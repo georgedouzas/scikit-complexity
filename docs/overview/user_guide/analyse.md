@@ -128,7 +128,10 @@ The model has two fixed points.
 
 The imaginary part 0.663 is an angular frequency. Small cycles around the centre last `2 pi / 0.663`, about 9.5 years.
 The result also holds the Jacobian, the nullclines, where one rate is zero, and the divergence of the vector field.
-The fixed points come sorted by their values, so the order is the same in every run.
+The fixed points come sorted by their values, so the order is the same in every run. Only real fixed points are
+returned: a root of the equations whose value has an imaginary part at the parameter values is dropped, while a real
+root that Sage writes with complex numbers, such as the three real roots of a cubic by Cardano's formula, is kept.
+Points given through `points` are analysed as given.
 
 A plain equation needs no system class of its own. The normal form `dm/dt = a m - b m^3` of a pitchfork bifurcation
 is a `DynamicalSystem` of one line:
@@ -148,6 +151,22 @@ normal = stability(pitchfork)
 
 The origin is unstable and the two branches `±sqrt(a / b)` are stable, as for the magnetisation of a magnet below its
 critical temperature.
+
+A state that the rates read only through periodic functions, such as a phase, has its fixed points listed over one
+period. A state is periodic when its declaration gives a period, or when every rate is unchanged by a shift of `2 pi`.
+Sage solves `Δω + ε sin φ = 0` of the Adler equation for its principal branch alone, and `stability` adds the other
+branch of the period:
+
+```python continuation
+from skcomplex.core.analysis import stability
+from skcomplex.systems.physics.nonlinear_oscillators import AdlerEquationSystem
+
+locked = stability(AdlerEquationSystem(phi=0.0, detuning=0.5, epsilon=1.0))
+[str(point['difference.phi']) for point in locked.fixed_points], locked.classifications
+```
+
+The phase difference locks at `π + arcsin(Δω / ε)`, `7π / 6` here, a stable node, while `-arcsin(Δω / ε)` is unstable.
+Points that differ by whole periods are reported once. When `|Δω| > ε` there is no fixed point, and the phases drift.
 
 A group on a fixed network is written out one equation per member, with every sum, mean, or count over the neighbours
 written out too, so the Jacobian holds the coupling. A point gives a group state by its name, with one value per
