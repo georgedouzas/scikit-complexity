@@ -4,6 +4,7 @@ import networkx as nx
 import numpy as np
 import pytest
 
+from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 from skcomplex.systems.biology.collective_behaviour import (
     AntColonyOptimizationSystem,
@@ -95,7 +96,10 @@ BUILT_IN_SHORTEST = [
     1.41815588346,
     1.41815588346,
 ]
+LOCK_IN_RHO = 0.1
+LOCK_IN_ROUNDS = 30
 BRIDGES = (13.09, 10.91)
+DIAMOND = ((0, 1, 1.0), (1, 4, 1.0), (0, 2, 1.0), (2, 3, 1.0), (3, 4, 1.0), (0, 4, 3.5))
 
 
 def _shortest(interaction, is_open=None) -> float:
@@ -124,6 +128,14 @@ def test_colony_finds_a_short_path_and_heals_a_disruption():
 def _tau(trajectory) -> np.ndarray:
     """Return the pheromone of every segment at every frame, one row per frame."""
     return trajectory.get_values('roads.tau')
+
+
+def _bridges(weights=BRIDGES) -> nx.MultiGraph:
+    """Return the two bridges between `'A'` and `'B'` with the given lengths."""
+    graph = nx.MultiGraph()
+    for weight in weights:
+        graph.add_edge('A', 'B', weight=weight)
+    return graph
 
 
 @pytest.mark.parametrize('lengths', [BRIDGES, BRIDGES[::-1]])
@@ -157,3 +169,99 @@ def test_built_in_network_keeps_its_trajectory():
     trajectory = AntColonyOptimizationSystem(n_points=20, random_state=0, until=30).prepare().simulate()
     np.testing.assert_allclose(_tau(trajectory)[-1], BUILT_IN_TAU, atol=1e-9)
     np.testing.assert_allclose(trajectory.get_values('search.shortest'), BUILT_IN_SHORTEST, atol=1e-9)
+
+
+def test_given_graph_finds_its_shortest_path():
+    """Test that the edges of the shortest path of a small graph hold the most pheromone, of the known length."""
+    graph = nx.Graph()
+    graph.add_weighted_edges_from(DIAMOND)
+    system = AntColonyOptimizationSystem(graph=graph, source=0, target=4, ants=50, random_state=0, until=30)
+    trajectory = system.prepare().simulate()
+    tau = _tau(trajectory)
+    assert tau.shape == (31, 6)
+    path = [list(graph.edges()).index(edge) for edge in ((0, 1), (1, 4))]
+    assert sorted(np.argsort(tau[-1])[-2:].tolist()) == sorted(path)
+    assert trajectory.get_values('search.shortest').shape == (31,)
+    assert trajectory.get_values('search.shortest')[-1] == pytest.approx(
+        nx.shortest_path_length(graph, 0, 4, weight='weight'),
+    )
+
+
+def test_given_graph_takes_labels_of_any_type():
+    """Test that string labels give the same run as integer labels."""
+    graph = nx.Graph()
+    graph.add_weighted_edges_from(DIAMOND)
+    named = nx.relabel_nodes(graph, dict(enumerate('ABCDE')))
+    runs = [
+        AntColonyOptimizationSystem(graph=given, source=source, target=target, random_state=3, until=10)
+        .prepare()
+        .simulate()
+        for given, source, target in ((graph, 0, 4), (named, 'A', 'E'))
+    ]
+    np.testing.assert_array_equal(_tau(runs[0]), _tau(runs[1]))
+
+
+def _invalid_graphs() -> list:
+    """Return the invalid arguments of a given graph with the parameter each error names."""
+    graph = nx.Graph()
+    graph.add_weighted_edges_from(DIAMOND)
+    unweighted = nx.path_graph(3)
+    negative = nx.Graph([(0, 1, {'weight': -1.0})])
+    split = nx.Graph([(0, 1, {'weight': 1.0}), (2, 3, {'weight': 1.0})])
+    return [
+        ({'graph': [(0, 1)], 'source': 0, 'target': 1}, 'graph'),
+        ({'graph': nx.DiGraph([(0, 1, {'weight': 1.0})]), 'source': 0, 'target': 1}, 'graph'),
+        ({'graph': unweighted, 'source': 0, 'target': 2}, 'graph'),
+        ({'graph': negative, 'source': 0, 'target': 1}, 'graph'),
+        ({'graph': graph, 'target': 4}, 'source'),
+        ({'graph': graph, 'source': 9, 'target': 4}, 'source'),
+        ({'graph': graph, 'source': 0}, 'target'),
+        ({'graph': graph, 'source': 0, 'target': 'Z'}, 'target'),
+        ({'graph': graph, 'source': 0, 'target': 0}, 'target'),
+        ({'graph': split, 'source': 0, 'target': 3}, 'target'),
+        ({'source': 0}, 'source'),
+        ({'target': 1}, 'target'),
+    ]
+
+
+@pytest.mark.parametrize(('params', 'name'), _invalid_graphs())
+def test_invalid_given_graph_raises(params, name):
+    """Test that an invalid graph, source, or target raises naming the system and the parameter."""
+    with pytest.raises(ValidationError, match=f'{name} of the system AntColonyOptimizationSystem'):
+        AntColonyOptimizationSystem(**params).prepare()
+
+
+@pytest.mark.parametrize('weights', [BRIDGES, BRIDGES[::-1]])
+def test_two_bridges_send_the_pheromone_to_the_short_bridge(weights):
+    """Test the two-bridge experiment of 200 ants: the pheromone moves to the bridge of length 10.91."""
+    system = AntColonyOptimizationSystem(graph=_bridges(weights), source='A', target='B', ants=200, random_state=0)
+    trajectory = system.set_params(until=20).prepare().simulate()
+    tau = _tau(trajectory)[-1]
+    short = weights.index(10.91)
+    assert tau[short] > 2 * tau[1 - short]
+    assert trajectory.get_values('search.shortest')[-1] == pytest.approx(10.91)
+
+
+@pytest.mark.slow
+def test_small_colonies_lock_in_on_the_long_bridge_more_often():
+    """Test that over 50 seeds, 2 ants end on the longer bridge more often than 200 ants."""
+
+    def locked(ants: int) -> float:
+        shares = []
+        for seed in range(50):
+            system = AntColonyOptimizationSystem(
+                graph=_bridges(),
+                source='A',
+                target='B',
+                ants=ants,
+                rho=LOCK_IN_RHO,
+                random_state=seed,
+                until=LOCK_IN_ROUNDS,
+            )
+            tau = _tau(system.prepare().simulate())[-1]
+            shares.append(tau[0] > tau[1])
+        return float(np.mean(shares))
+
+    small, large = locked(2), locked(200)
+    assert small > large
+    assert small > 0.05

@@ -56,3 +56,49 @@ roads.set_title('Pheromone at the end, cut roads dotted')
 roads.set_aspect('equal')
 fig.tight_layout()
 plt.show()
+
+# %%
+# The two-bridge experiment
+# -------------------------
+# A given graph replaces the Delaunay network. Two bridges of lengths 13.09 and 10.91 join the nest `'A'` and the food
+# `'B'`, as parallel edges of a multigraph, the experiment of Goss et al. (1989) and Deneubourg et al. (1990). Member
+# `e` of `roads` is edge `e` of the multigraph, so `roads.tau` holds the pheromone of each bridge. A large colony should
+# move its pheromone to the short bridge within a few rounds. A small colony follows the first chance trails, so it can
+# lock in on the long bridge, and the share of seeds that end there should fall as the colony grows.
+
+bridges = nx.MultiGraph([('A', 'B', {'weight': 13.09}), ('A', 'B', {'weight': 10.91})])
+
+
+def run_bridges(ants: int, seed: int, until: int = 30):
+    """Return the trajectory of the two-bridge experiment for a colony and a seed."""
+    system = AntColonyOptimizationSystem(
+        graph=bridges,
+        source='A',
+        target='B',
+        ants=ants,
+        rho=0.1,
+        random_state=seed,
+        until=until,
+    )
+    return system.prepare().simulate()
+
+
+fig, (shares, locked) = plt.subplots(1, 2, figsize=(11, 4.5))
+for ants in (2, 20, 200):
+    tau = run_bridges(ants, 0).get_values('roads.tau')
+    shares.plot(tau[:, 1] / tau.sum(axis=1), label=f'{ants} ants')
+shares.set_xlabel('round')
+shares.set_ylabel('share of pheromone on the short bridge')
+shares.set_title('Large colonies choose the short bridge')
+shares.legend()
+colonies = [1, 2, 5, 20, 200]
+lock_in = []
+for ants in colonies:
+    finals = [run_bridges(ants, seed).get_values('roads.tau')[-1] for seed in range(20)]
+    lock_in.append(np.mean([tau[0] > tau[1] for tau in finals]))
+locked.semilogx(colonies, lock_in, 'o-')
+locked.set_xlabel('ants')
+locked.set_ylabel('share of 20 seeds locked on the long bridge')
+locked.set_title('Small colonies lock in')
+fig.tight_layout()
+plt.show()
