@@ -9,7 +9,7 @@ from sage.all__sagemath_symbolics import SR
 
 from ...components.laws import BaseLaw, UpdateLaw
 from ...errors import ValidationError
-from ..enums import ReadKind
+from .._enums import ReadKind
 from ..problems._kernel_scope import KernelScope
 from ..problems._topology_kernel import TopologyKernel
 from ._base import BasePass

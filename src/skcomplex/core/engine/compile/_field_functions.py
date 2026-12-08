@@ -18,8 +18,8 @@ from ...components.spaces import CellComplexSpace, LatticeSpace, PhaseSpace
 from ...enums import VariableKind
 from ...errors import PipelineError, ValidationError
 from ...types import Array, VectorFunction
+from .._enums import ReadKind
 from .._utils import declarations_of
-from ..enums import ReadKind
 from ..problems import Layout, RunState
 from ..problems._expression_printer import ExpressionPrinter
 from ..problems._field_element import FieldElement

@@ -12,6 +12,10 @@ from typing import Protocol
 import numpy as np
 import numpy.typing as npt
 
+__all__: list[str] = [
+    'Rule',
+]
+
 type Rule = Callable[..., bool]
 type Candidates = Sequence[tuple[Sequence[int], float]]
 

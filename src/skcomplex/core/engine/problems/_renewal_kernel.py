@@ -11,7 +11,7 @@ import numpy.typing as npt
 
 from ...errors import SolverError, ValidationError
 from ...types import Array, Indices
-from ..enums import ReadKind
+from .._enums import ReadKind
 from ..types import Drawn
 from ._base import BaseKernel, BaseRecord
 from ._draw_kernel import DrawKernel

@@ -1,5 +1,9 @@
 """Define the type of one match of a requester with a provider."""
 
+__all__: list[str] = [
+    'Match',
+]
+
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 

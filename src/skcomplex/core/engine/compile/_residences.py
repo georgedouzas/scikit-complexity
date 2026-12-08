@@ -12,8 +12,8 @@ from sage.modules.free_module_element import FreeModuleElement
 from ...components.laws import BaseLaw, UpdateLaw
 from ...components.laws.utils import where
 from ...errors import ValidationError
+from .._enums import ReadKind
 from .._utils import components_of, symbol, vector
-from ..enums import ReadKind
 from ..problems import Entry
 from ..problems._kernel_scope import KernelScope
 from ..problems._reference import Reference

@@ -24,9 +24,9 @@ from ...components.spaces import BaseSpace
 from ...enums import ElementKind, FormKind, VariableKind
 from ...errors import PipelineError, SkcomplexError
 from ...types import AnyArray, Array, ProcessKey, VectorFunction
+from .._enums import ReadKind
 from .._utils import _WienerProcess, declarations_of
 from ..backends import BaseBackend
-from ..enums import ReadKind
 from ..problems import Entry, Problem
 from ..problems._composite_system import CompositeSystem
 from ..problems._diffusive_limit import DiffusiveLimit

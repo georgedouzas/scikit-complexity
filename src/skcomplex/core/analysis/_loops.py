@@ -15,9 +15,8 @@ from sage.all__sagemath_symbolics import SR, Expression, dirac_delta
 from .._tags import AnalysisTags, Tags, carry_tags
 from ..components.laws.utils._delays import delay_parts
 from ..engine._utils import symbols_of
-from ..engine.problems import Problem
+from ..engine.problems import LoopTerm, Problem
 from ..engine.problems._expression_printer import ExpressionPrinter
-from ..engine.problems._transfer_network import LoopTerm
 from ..engine.runtime import TrajectoryResult
 from ..errors import AnalysisError
 from ..types import Array

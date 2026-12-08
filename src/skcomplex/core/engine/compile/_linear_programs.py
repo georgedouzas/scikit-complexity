@@ -14,8 +14,8 @@ from sage.all__sagemath_symbolics import SR, Expression
 from scipy import sparse
 
 from ...types import Array, Indices
+from .._enums import LinearProgramBound
 from .._utils import symbol, symbols_of
-from ..enums import LinearProgramBound
 from ..problems import Layout, Problem, RunState
 from ..problems._expression_printer import ExpressionPrinter
 from ..problems._kernel_scope import KernelScope

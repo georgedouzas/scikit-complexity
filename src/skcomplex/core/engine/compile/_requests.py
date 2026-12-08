@@ -7,8 +7,8 @@ from sage.all__sagemath_symbolics import SR, Expression
 from sage.modules.free_module_element import FreeModuleElement
 
 from ...components.laws import BaseLaw, JumpLaw, UpdateLaw
+from .._enums import ReadKind
 from .._utils import vector
-from ..enums import ReadKind
 from ..problems._kernel_scope import KernelScope
 from ..problems._topology_kernel import TopologyKernel, _TopologyRequest
 from ._base import BasePass

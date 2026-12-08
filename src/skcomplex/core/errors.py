@@ -5,6 +5,44 @@
 
 from sklearn.exceptions import NotFittedError
 
+__all__: list[str] = [
+    'AlgebraicStateError',
+    'AnalysisError',
+    'BackendError',
+    'BackendWarning',
+    'CapacityError',
+    'ConservationError',
+    'ContextError',
+    'EnumerationLimitError',
+    'ExperimentError',
+    'HorizonError',
+    'IncompatibleLawsError',
+    'InfeasibleError',
+    'LabelError',
+    'MissingExtraError',
+    'NotPreparedError',
+    'ParameterError',
+    'ParameterShapeError',
+    'PhaseSpaceTooLargeError',
+    'PipelineError',
+    'RegistryError',
+    'RewritingError',
+    'RoleElementError',
+    'RoleError',
+    'SimulationError',
+    'SkcomplexError',
+    'SolverError',
+    'SpaceError',
+    'SpaceTooLargeError',
+    'TagError',
+    'TensorShapeError',
+    'TensorSymmetryError',
+    'UnobservedStatesWarning',
+    'UnregisteredLawError',
+    'ValidationError',
+    'ValidationWarning',
+]
+
 
 class SkcomplexError(Exception):
     """An error at the root of every error that the library raises.

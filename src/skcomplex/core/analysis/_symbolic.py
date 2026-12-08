@@ -34,9 +34,8 @@ from sage.symbolic.function import BuiltinFunction
 
 from .._tags import AnalysisTags, Tags, carry_tags
 from ..engine._utils import components_of, domain_of
-from ..engine.problems import BaseProblem, Problem
+from ..engine.problems import BaseProblem, Problem, TransferNetwork
 from ..engine.problems._operator_problem import OperatorProblem
-from ..engine.problems._transfer_network import TransferNetwork
 from ..engine.runtime._utils import compile_problem
 from ..enums import FormKind
 from ..errors import AnalysisError, ConservationError

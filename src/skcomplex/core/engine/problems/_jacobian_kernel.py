@@ -15,8 +15,8 @@ from scipy.special import logsumexp
 
 from ...errors import ValidationError
 from ...types import Array, Indices
+from .._enums import ReadKind
 from .._utils import symbols_of
-from ..enums import ReadKind
 from ..types import Sparse
 from ._base import BaseKernel
 from ._expression_printer import ExpressionPrinter

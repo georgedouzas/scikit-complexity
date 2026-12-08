@@ -12,7 +12,7 @@ from ..._tags import Tags
 from ...base import BaseConfig
 from ...errors import ValidationError
 from ...types import Array, Indices, VectorFunction
-from ..enums import ReadKind
+from .._enums import ReadKind
 from ..problems import RunState
 from ..problems._law_kernel import LawKernel, _JumpChannels, _Output, _WienerBlock
 from ..problems._lowered_kernels import LoweredKernels

@@ -19,8 +19,8 @@ from ...components.laws.utils import clip, logistic, stop_gradient, where
 from ...enums import DrawKind
 from ...errors import ValidationError
 from ...types import Array, Call, Indices
+from .._enums import ReadKind
 from .._utils import components_of, symbol, symbols_of, vector
-from ..enums import ReadKind
 from ..problems import Entry
 from ..problems._draw_kernel import DrawKernel, _NamedDraw
 from ..problems._draw_recorder import _Draw

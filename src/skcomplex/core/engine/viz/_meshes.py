@@ -12,7 +12,7 @@ import rerun.blueprint as rrb
 
 from ...components.spaces import CellComplexSpace
 from ...errors import ValidationError
-from ..enums import ComplexComponentKind
+from .._enums import ComplexComponentKind
 from ..problems import BaseProblem, CompiledElement, Frame
 from ..problems._base_problem import _CompiledAgents
 from ._base import BaseVisual

@@ -13,7 +13,7 @@ from sage.all__sagemath_symbolics import SR, Expression
 
 from ...errors import ValidationError
 from ...types import Array, Call, Indices
-from ..enums import ReadKind
+from .._enums import ReadKind
 from ..types import NumericFunction, OptionalPairs, ReadFunction
 from ._base import BaseKernel
 from ._expression_printer import ExpressionPrinter

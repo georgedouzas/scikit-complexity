@@ -5,4 +5,6 @@
 
 from sage.all__sagemath_symbolics import Expression
 
+__all__: list[str] = []
+
 type GateRates = dict[str, tuple[Expression, Expression]]

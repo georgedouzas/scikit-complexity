@@ -12,6 +12,11 @@ import xarray as xr
 
 from ..problems import BaseProblem
 
+__all__: list[str] = [
+    'Data',
+    'Horizon',
+]
+
 type Data = Mapping[str, object] | pd.DataFrame | xr.Dataset | DatasetSourceProtocol
 type Horizon = float | npt.ArrayLike
 

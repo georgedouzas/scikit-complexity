@@ -13,8 +13,8 @@ from ...components.laws.utils._cells import cell_operations_in
 from ...components.laws.utils._phase import axis_reductions_in
 from ...components.spaces import PhaseSpace
 from ...errors import IncompatibleLawsError, RoleError
+from .._enums import ReadKind
 from .._utils import components_of
-from ..enums import ReadKind
 from ..problems._draw_recorder import _Draw
 from ..problems._kernel_scope import KernelScope
 from ..problems._lowered_kernels import _BoundaryLaw

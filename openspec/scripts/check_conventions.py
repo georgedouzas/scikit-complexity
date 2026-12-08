@@ -69,6 +69,7 @@ FAMILY_PAGES = {
     'systems.md': 'skcomplex.core.systems',
 }
 GALLERY = Path('docs') / 'examples'
+API_LINK = re.compile(r'\]\[(skcomplex(?:\.\w+)+)\]')
 OWN_RECEIVERS = ('self', 'cls', 'super()')
 DOCTESTS = doctest.DocTestParser()
 LAYOUT_PACKAGES = ('skcomplex.core.',)
@@ -961,6 +962,101 @@ def _imported_modules(path: Path, package: str) -> list[tuple[int, str]]:
             module = '.'.join([*base, *([node.module] if node.module else [])])
             found += [(node.lineno, module)] + [(node.lineno, f'{module}.{alias.name}') for alias in node.names]
     return found
+
+
+def check_api_reference_matches_public_names(root: Path) -> list[str]:
+    """Return every public module without an `__all__`, export it does not bind, and API link to no public name.
+
+    The API reference documents exactly the `__all__` of each public module, so a module without one, or a link of a
+    page or a docstring to a name that no `__all__` exports, would let the reference and the public surface drift.
+    """
+    source = root / 'src'
+    exports = _public_exports(source)
+    found = [
+        f'{path.relative_to(root)}:1: {fault}' for path in _public_modules(source) for fault in _export_faults(path)
+    ]
+    pages = [*sorted((root / 'docs').rglob('*.md')), (root / README), *sorted(source.rglob('*.py'))]
+    for page in pages:
+        for line, target in _api_links(page.read_text(encoding='utf-8')):
+            if not _is_public_target(target, exports):
+                found.append(f'{page.relative_to(root)}:{line}: links {target}, which no __all__ exports')
+    return found
+
+
+def _public_modules(source: Path) -> list[Path]:
+    """Return the modules of the sources that the API reference documents, those with no private part in their path."""
+    return [
+        path
+        for path in sorted(source.rglob('*.py'))
+        if not any(part.startswith('_') for part in path.relative_to(source).parts[:-1])
+        and (path.name == '__init__.py' or not path.name.startswith('_'))
+    ]
+
+
+def _module_name(path: Path, source: Path) -> str:
+    """Return the dotted name of a module of the sources."""
+    parts = path.relative_to(source).with_suffix('').parts
+    return '.'.join(parts[:-1] if parts[-1] == '__init__' else parts)
+
+
+def _read_exports(tree: ast.Module) -> list[str] | None:
+    """Return the names that the `__all__` of a module lists, or `None` when it has none."""
+    for node in tree.body:
+        if isinstance(node, ast.AnnAssign | ast.Assign) and node.value is not None:
+            targets = [node.target] if isinstance(node, ast.AnnAssign) else node.targets
+            if any(isinstance(target, ast.Name) and target.id == '__all__' for target in targets):
+                return list(ast.literal_eval(node.value))
+    return None
+
+
+def _bound_names(tree: ast.Module) -> set[str]:
+    """Return the names that the top level of a module binds, by definition, assignment, or import."""
+    names = set()
+    for node in tree.body:
+        if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef):
+            names.add(node.name)
+        elif isinstance(node, ast.TypeAlias):
+            names.add(ast.unparse(node.name))
+        elif isinstance(node, ast.Assign | ast.AnnAssign):
+            targets = [node.target] if isinstance(node, ast.AnnAssign) else node.targets
+            names.update(name.id for target in targets for name in ast.walk(target) if isinstance(name, ast.Name))
+        elif isinstance(node, ast.Import | ast.ImportFrom):
+            names.update((alias.asname or alias.name).split('.')[0] for alias in node.names)
+    return names
+
+
+def _export_faults(path: Path) -> list[str]:
+    """Return the faults of the `__all__` of a public module: a missing `__all__`, or an export it does not bind."""
+    tree = ast.parse(path.read_text(encoding='utf-8'))
+    exported = _read_exports(tree)
+    if exported is None:
+        return ['a public module without an __all__']
+    bound = _bound_names(tree)
+    return [f'exports {name}, which it does not bind' for name in exported if name not in bound]
+
+
+def _public_exports(source: Path) -> dict[str, set[str]]:
+    """Return the names that the `__all__` of every public module of the sources lists, by dotted module name."""
+    return {
+        _module_name(path, source): set(_read_exports(ast.parse(path.read_text(encoding='utf-8'))) or [])
+        for path in _public_modules(source)
+    }
+
+
+def _api_links(text: str) -> list[tuple[int, str]]:
+    """Return every link of a text to an object of the library, such as `[stability][skcomplex.core.analysis.x]`."""
+    return [(text.count('\n', 0, match.start()) + 1, match.group(1)) for match in API_LINK.finditer(text)]
+
+
+def _is_public_target(target: str, exports: dict[str, set[str]]) -> bool:
+    """Return whether a dotted name is a public module, or a name its `__all__` exports with public attributes."""
+    parts = target.split('.')
+    for end in range(len(parts), 0, -1):
+        module = '.'.join(parts[:end])
+        if module in exports:
+            rest = parts[end:]
+            return not rest or (rest[0] in exports[module] and not any(part.startswith('_') for part in rest[1:]))
+    return False
 
 
 def check_core_never_imports_the_systems(root: Path) -> list[str]:
@@ -2080,7 +2176,7 @@ def check_no_spec_exists(root: Path) -> list[str]:
 
 
 def check_enums_and_protocols_live_in_their_modules(root: Path) -> list[str]:
-    """Return every enum outside an `enums` module and every protocol outside a `types` module, the systems aside."""
+    """Return every enum outside an `enums` module and every protocol outside a `types` module, public or private."""
 
     def skipped(name: str) -> bool:
         """Return whether a module is a system module."""
@@ -2089,8 +2185,8 @@ def check_enums_and_protocols_live_in_their_modules(root: Path) -> list[str]:
     def misplaced(value: type, module: str) -> bool:
         """Return whether an enum or a protocol is defined outside the module of its kind."""
         if issubclass(value, enum.Enum):
-            return not module.endswith('.enums')
-        return getattr(value, '_is_protocol', False) and not module.endswith('.types')
+            return not module.endswith(('.enums', '._enums'))
+        return getattr(value, '_is_protocol', False) and not module.endswith(('.types', '._types'))
 
     return [
         f'{_locate(value, root)}: {module.__name__}.{value.__qualname__}'
@@ -3103,7 +3199,30 @@ def check_layout_faults_are_named(folder: Path) -> list[str]:
     return _expected('_layout_faults', found, expected)
 
 
+def check_api_reference_faults_are_named(folder: Path) -> list[str]:
+    """Return a finding unless a missing `__all__`, an unbound export, and a link to a private name are named."""
+    package = folder / 'src' / 'skcomplex'
+    package.mkdir(parents=True)
+    (package / '__init__.py').write_text("from ._thing import Thing\n\n__all__ = ['Thing', 'Missing']\n")
+    (package / '_thing.py').write_text('class Thing:\n    pass\n')
+    (package / 'types.py').write_text('type Pair = tuple[int, int]\n')
+    (folder / 'docs').mkdir()
+    (folder / 'docs' / 'page.md').write_text('[a][skcomplex.Thing.run]\n\n[b][skcomplex._thing.Thing]\n')
+    (folder / README).write_text('[c][skcomplex.types]\n')
+    expected = [
+        'src/skcomplex/__init__.py:1: exports Missing, which it does not bind',
+        'src/skcomplex/types.py:1: a public module without an __all__',
+        'docs/page.md:3: links skcomplex._thing.Thing, which no __all__ exports',
+    ]
+    return _expected(
+        'check_api_reference_matches_public_names',
+        check_api_reference_matches_public_names(folder),
+        expected,
+    )
+
+
 SELF_CHECKS = (
+    check_api_reference_faults_are_named,
     check_layout_faults_are_named,
     check_run_setting_attributes_are_named,
     check_system_builds_are_named,
@@ -3124,6 +3243,7 @@ SELF_CHECKS = (
     check_learned_defaults_are_named,
 )
 CHECKS = (
+    check_api_reference_matches_public_names,
     check_tests_mirror_the_sources,
     check_no_source_hides_a_finding,
     check_documents_import_systems_from_their_subfield,

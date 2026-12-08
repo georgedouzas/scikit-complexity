@@ -28,8 +28,8 @@ from ...components.spaces import (
 )
 from ...errors import SpaceError, ValidationError
 from ...types import Array, Indices
+from .._enums import ReadKind
 from .._utils import symbol
-from ..enums import ReadKind
 from ..problems._cascade_kernel import CascadeKernel
 from ..problems._drive_kernel import DriveKernel
 from ..problems._entry import Entry

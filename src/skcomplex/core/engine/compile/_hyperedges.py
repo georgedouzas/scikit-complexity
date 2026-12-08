@@ -17,8 +17,8 @@ from ...components.laws.utils import maximum, minimum, where
 from ...components.spaces import NetworkSpace
 from ...errors import RoleError, ValidationError
 from ...types import Indices
+from .._enums import ReadKind
 from .._utils import vector
-from ..enums import ReadKind
 from ..problems._kernel_scope import KernelScope
 from ._base import BasePass
 from ._compilation import ACTIVE, MEMBERS, _Block, _Node, _Reduction

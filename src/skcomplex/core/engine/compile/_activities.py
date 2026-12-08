@@ -19,7 +19,7 @@ from ...components.spaces import (
 )
 from ...errors import ValidationError
 from ...types import Indices
-from ..enums import ReadKind
+from .._enums import ReadKind
 from ..problems._activity_recorder import _ActivityRecorder
 from ..problems._expression_printer import ExpressionPrinter
 from ..problems._kernel_scope import KernelScope

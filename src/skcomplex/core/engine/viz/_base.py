@@ -15,7 +15,7 @@ import rerun.blueprint as rrb
 from ...base import BaseConfig
 from ...components.spaces import BaseSpace, NetworkSpace
 from ...errors import ValidationError
-from ..enums import ComplexComponentKind
+from .._enums import ComplexComponentKind
 from ..problems import AgentSnapshotResult, BaseProblem, CompiledElement, Frame
 from ..problems._base_problem import _CompiledAgents
 from ..problems._layout import Layout

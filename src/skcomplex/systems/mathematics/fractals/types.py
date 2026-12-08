@@ -8,5 +8,9 @@ The types are the affine maps of a chaos game and the windows of a quadratic map
 
 from collections.abc import Sequence
 
+__all__: list[str] = [
+    'Window',
+]
+
 type AffineMap = Sequence[float]
 type Window = tuple[float, float, float, float]

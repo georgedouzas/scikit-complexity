@@ -20,7 +20,7 @@ class LinearProgramBound(IntEnum):
         LinearProgramKernel: Solves the linear program of a problem.
 
     Examples:
-        >>> from skcomplex.core.engine.enums import LinearProgramBound
+        >>> from skcomplex.core.engine._enums import LinearProgramBound
         >>> LinearProgramBound.ROW_LOWER.name, int(LinearProgramBound.ROW_LOWER)
         ('ROW_LOWER', 2)
     """
@@ -45,7 +45,7 @@ class ReadKind(StrEnum):
         Reference: Says which value a symbol stands for and how it is read.
 
     Examples:
-        >>> from skcomplex.core.engine.enums import ReadKind
+        >>> from skcomplex.core.engine._enums import ReadKind
         >>> ReadKind('neighbor')
         <ReadKind.NEIGHBOR: 'neighbor'>
     """
@@ -75,7 +75,7 @@ class LinearOperatorKind(StrEnum):
         LinearTerm: A term of the rate of a field built from these operators.
 
     Examples:
-        >>> from skcomplex.core.engine.enums import LinearOperatorKind
+        >>> from skcomplex.core.engine._enums import LinearOperatorKind
         >>> from skcomplex.systems.physics.heat import HeatDiffusionSystem
         >>> chain = HeatDiffusionSystem().prepare().simulate(horizon=0).problem.linear[0].chain
         >>> LinearOperatorKind(chain[0][0])
@@ -101,7 +101,7 @@ class ComplexComponentKind(StrEnum):
         BaseElement: Says how an element is drawn in its private class attribute `_visual`.
 
     Examples:
-        >>> from skcomplex.core.engine.enums import ComplexComponentKind
+        >>> from skcomplex.core.engine._enums import ComplexComponentKind
         >>> f'state/{ComplexComponentKind.PHASE}'
         'state/phase'
     """

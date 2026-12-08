@@ -16,10 +16,10 @@ from ...components.spaces import Neighborhood
 from ...enums import FormKind
 from ...errors import BackendWarning, ValidationError
 from ...types import Array, Indices, VectorFunction
+from .._enums import ReadKind
 from .._utils import symbols_of
 from ..backends import BaseBackend, NumpyBackend
 from ..backends._base import _LoweredFunctions
-from ..enums import ReadKind
 from ..problems import Entry, Layout, Problem, RunState
 from ..problems._composite_system import CompositeSystem
 from ..problems._draw_kernel import DrawKernel

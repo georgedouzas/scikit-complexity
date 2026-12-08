@@ -42,7 +42,7 @@ CHANGELOG_ARGS: list[str] = [
     '--convention',
     'conventional',
     '--template',
-    'keepachangelog',
+    'path:.github/changelog.md.jinja',
     '--trailers',
     '--sections',
     'feat,fix,docs,style,refactor,tests,chore',

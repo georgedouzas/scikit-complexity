@@ -77,9 +77,9 @@ def test_public_problems_are_the_bases_frames_and_two_forms():
 
 
 def test_public_records_are_the_solver_contract():
-    """The public records are the forms, what a backend is run with, their field records, and the run frames.
+    """The public records are the forms, the records the analyses read, and the run frames.
 
-    The run frames are what runs return to users.
+    The run frames are what runs return to users. What a backend is run with stays private to the engine.
     """
     expected = {
         'AgentSnapshotResult',
@@ -87,21 +87,15 @@ def test_public_records_are_the_solver_contract():
         'BaseRecord',
         'CascadeRecord',
         'CompiledElement',
-        'DiffusiveLimit',
         'Entry',
         'EventRecord',
         'Frame',
-        'KernelScope',
         'Layout',
         'LearningProblem',
-        'LinearTerm',
         'LoopTerm',
-        'LoweredKernels',
         'NetworkSnapshotResult',
         'OperatorProblem',
-        'Partition',
         'Problem',
-        'Reference',
         'RunState',
         'TensorEntries',
         'TransferNetwork',

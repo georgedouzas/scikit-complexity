@@ -12,8 +12,8 @@ from sage.modules.free_module_element import FreeModuleElement
 
 from ...components.laws import BaseLaw, EventLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
 from ...errors import PipelineError, ValidationError
+from .._enums import ReadKind
 from .._utils import symbol, vector
-from ..enums import ReadKind
 from ..problems import Entry
 from ..problems._expression_printer import ExpressionPrinter
 from ..problems._kernel_scope import KernelScope

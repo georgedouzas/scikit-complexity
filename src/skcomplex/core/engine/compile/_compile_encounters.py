@@ -15,10 +15,10 @@ from ...components.laws.utils._phase import COORDINATE_PREFIX
 from ...components.spaces import PhaseSpace
 from ...errors import ValidationError
 from ...types import Indices
+from .._enums import ReadKind
 from .._utils import symbols_of
 from ..backends import BaseBackend
 from ..compile._laws import _BilinearLaw
-from ..enums import ReadKind
 from ..problems._encounter_kernel import EncounterKernel, _TableValues
 from ..problems._field_element import FieldElement
 from ..problems._reference import Reference

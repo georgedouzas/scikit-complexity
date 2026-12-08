@@ -6,7 +6,7 @@
 from dataclasses import replace
 
 from ...components.laws import EventLaw
-from ..enums import ReadKind
+from .._enums import ReadKind
 from ..problems._kernel_scope import KernelScope
 from ..problems._neighborhood_kernel import _ReductionSchedule
 from ._base import BasePass

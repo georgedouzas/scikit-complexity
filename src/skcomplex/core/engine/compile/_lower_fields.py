@@ -12,7 +12,7 @@ from ...components.laws import BaseLaw, RateLaw
 from ...components.laws.utils import laplacian
 from ...components.laws.utils._phase import COORDINATE_PREFIX
 from ...components.spaces import BaseNeighborhood, CellComplexSpace, LatticeSpace
-from ..enums import LinearOperatorKind, ReadKind
+from .._enums import LinearOperatorKind, ReadKind
 from ..problems._diffusive_limit import DiffusiveLimit
 from ..problems._field_element import FieldElement
 from ..problems._kernel_scope import KernelScope

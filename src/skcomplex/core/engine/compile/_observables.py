@@ -22,8 +22,8 @@ from ...components.types import AgentViewProtocol
 from ...enums import FormKind, VariableKind
 from ...errors import ValidationError
 from ...types import AnyArray, Array, Declaration, Indices, Observable
+from .._enums import ReadKind
 from .._utils import binding_of, bound_labels, declarations_of, symbol, symbols_of, vector
-from ..enums import ReadKind
 from ..problems import BaseProblem, Entry, Problem, RunState
 from ..problems._composite_system import CompositeSystem
 from ..problems._declared_element import DeclaredElement

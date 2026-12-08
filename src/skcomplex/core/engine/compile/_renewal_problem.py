@@ -15,8 +15,8 @@ from sage.modules.free_module_element import FreeModuleElement
 from ...components.laws.utils._draws import DRAWS
 from ...errors import PipelineError, ValidationError
 from ...types import Indices
+from .._enums import ReadKind
 from .._utils import components_of, symbol, symbols_of
-from ..enums import ReadKind
 from ..problems._draw_recorder import _Draw
 from ..problems._expression_printer import ExpressionPrinter
 from ..problems._reference import Reference

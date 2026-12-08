@@ -12,8 +12,8 @@ import scipy.sparse
 from sage.all__sagemath_symbolics import Expression
 
 from ...errors import BackendError, ValidationError
+from .._enums import ReadKind
 from .._utils import symbols_of
-from ..enums import ReadKind
 from ..problems import BasePrinter, Entry
 from ..problems._expression_printer import ExpressionPrinter
 from ..problems._law_kernel import LawKernel, _Output

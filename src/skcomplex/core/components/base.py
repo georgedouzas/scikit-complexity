@@ -30,6 +30,11 @@ ROLE_CONTAINERS = (tuple, list, Sequence, Mapping, dict)
 STATE_ROLES = ('position', 'site', 'direction', 'phase', 'velocity', None)
 HIDDEN_FIELDS = ('kind', 'domain_tag')
 
+__all__: list[str] = [
+    'BaseComponent',
+]
+
+
 type _Declaration = _State | _Parameter | _RoleBinding
 
 

@@ -13,8 +13,8 @@ from ...components.laws.utils import shift_member
 from ...components.spaces import LatticeSpace, Neighborhood
 from ...components.spaces._lattice import BOUNDARIES
 from ...errors import ValidationError
+from .._enums import ReadKind
 from .._utils import domain_of, symbol, vector
-from ..enums import ReadKind
 from ..problems._draw_recorder import _Draw
 from ..problems._kernel_scope import KernelScope
 from ..problems._law_kernel import LATTICE_BOUNDARIES, MODES

@@ -12,7 +12,7 @@ from ...components.laws import NoiseLaw
 from ...components.spaces import LatticeSpace
 from ...errors import ValidationError
 from ...types import Indices
-from ..enums import ReadKind
+from .._enums import ReadKind
 from ..problems._field_element import FieldElement
 from ..problems._law_kernel import _NoiseProcess, _Output
 from ..problems._reference import Reference

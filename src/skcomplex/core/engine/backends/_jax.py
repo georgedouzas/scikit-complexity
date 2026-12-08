@@ -17,7 +17,7 @@ from ...components.laws import RateLaw, UpdateLaw
 from ...enums import FormKind
 from ...errors import BackendError, ValidationError
 from ...types import Array
-from ..enums import ReadKind
+from .._enums import ReadKind
 from ..problems._draw_kernel import DrawKernel
 from ..problems._expression_printer import ExpressionPrinter
 from ..problems._law_kernel import LawKernel

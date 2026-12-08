@@ -31,8 +31,8 @@ from ...components.spaces import (
 from ...enums import VariableKind
 from ...errors import PipelineError, RoleError, ValidationError
 from ...types import Call, Indices
+from .._enums import ReadKind
 from .._utils import declarations_of, domain_of, symbol, symbols_of, vector
-from ..enums import ReadKind
 from ..problems import Entry
 from ..problems._field_element import FieldElement
 from ..problems._kernel_scope import KernelScope

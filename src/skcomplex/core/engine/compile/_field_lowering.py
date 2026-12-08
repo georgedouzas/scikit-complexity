@@ -27,8 +27,8 @@ from ...components.laws.utils._phase import COORDINATE_PREFIX
 from ...components.spaces import BaseSpace, CellComplexSpace, LatticeSpace, Neighborhood, NetworkSpace, PhaseSpace
 from ...errors import ValidationError
 from ...types import Array, Indices, IntTuple
+from .._enums import ReadKind
 from .._utils import domain_of, symbol
-from ..enums import ReadKind
 from ..problems import RunState
 from ..problems._collision_kernel import CollisionKernel
 from ..problems._diffusive_limit import DiffusiveLimit

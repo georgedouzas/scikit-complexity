@@ -16,8 +16,8 @@ from ...components.laws.utils._delays import delay_parts
 from ...enums import VariableKind
 from ...errors import ConservationError, LabelError, ValidationError
 from ...types import Array
+from .._enums import ReadKind
 from .._utils import declarations_of, symbol, symbols_of
-from ..enums import ReadKind
 from ..problems import Entry
 from ..problems._draw_recorder import _Draw
 from ..problems._kernel_scope import KernelScope

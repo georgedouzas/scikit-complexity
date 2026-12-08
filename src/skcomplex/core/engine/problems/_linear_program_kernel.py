@@ -13,7 +13,7 @@ from scipy import sparse
 
 from ...errors import InfeasibleError, SolverError
 from ...types import Array, Indices
-from ..enums import LinearProgramBound
+from .._enums import LinearProgramBound
 from ._base import BaseKernel
 from ._reference import Reference
 from ._run_state import RunState

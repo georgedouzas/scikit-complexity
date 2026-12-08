@@ -5,6 +5,37 @@
 
 from enum import StrEnum
 
+__all__: list[str] = [
+    'BoundaryKind',
+    'CalibrationMethodKind',
+    'ComponentReductionKind',
+    'DataKind',
+    'DomainKind',
+    'DomainTag',
+    'DrawKind',
+    'ElementKind',
+    'ExecutorKind',
+    'FormKind',
+    'LawTag',
+    'LossKind',
+    'MoveKind',
+    'NoiseKind',
+    'OptimizerKind',
+    'OrderKind',
+    'PathReductionKind',
+    'RandomnessTag',
+    'SamplerKind',
+    'ScheduleKind',
+    'SeverityKind',
+    'SpaceTag',
+    'StructureTag',
+    'SymmetryKind',
+    'TieKind',
+    'TimeTag',
+    'TopologyKind',
+    'VariableKind',
+]
+
 
 class DataKind(StrEnum):
     """A kind of data that an analysis reads, whatever system or measurement made it.

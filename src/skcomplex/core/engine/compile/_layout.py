@@ -24,6 +24,7 @@ from ...components.spaces import BaseSpace, ContinuousSpace, LatticeSpace, Netwo
 from ...enums import VariableKind
 from ...errors import LabelError, SpaceError, ValidationError
 from ...types import Array, PowerSeries
+from .._enums import ReadKind
 from .._utils import (
     _WienerProcess,
     binding_of,
@@ -35,7 +36,6 @@ from .._utils import (
     symbol,
     vector,
 )
-from ..enums import ReadKind
 from ..problems import Entry, TensorEntries
 from ..problems._compiled_element import _Variable
 from ..problems._field_element import FieldElement

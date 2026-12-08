@@ -390,13 +390,16 @@ elements, interactions, and nested systems.
 ### The engine
 
 This section lists the packages of `skcomplex.core.engine`, which runs systems. They are listed in their import order
-too.
+too. The [API policy](../api_policy.md) says which of their names are public.
 
-- `types`: the types that only the engine reads.
-- `problems`: the compiled problems, their layouts of states and parameters, and their numeric functions.
+- `types`: the types of the engine. It exports the few that the systems, the analyses, and the experiments read too,
+  such as `TracedFunction`, and its private sibling `_enums` holds the enumerations that only the engine reads.
+- `problems`: the compiled problems, their layouts of states and parameters, and their numeric functions. It
+  exports the problems, layouts, kernels, and records that a system package reads, and keeps the rest private.
 - `backends`: the NumPy, Numba, and JAX [backends](glossary.md#backend), which lower expressions to numeric functions.
-- `compile`: the compilers and the passes that turn a system into a problem. They are private, except `BaseCompiler`,
-  `BasePass`, and `BaseLowering`, through which a system package brings a form of its own.
+- `compile`: the compilers and the passes that turn a system into a problem. It exports `BaseCompiler`, `BasePass`,
+  and `BaseLowering`, through which a system package brings a form of its own, the compilers and rules that the
+  systems of the library use, such as `OperatorCompiler` and `TableRule`, and `HilbertSpaceError`.
 - `solvers`: the solver contract, `step_count`, and every solver.
 - `runtime`: clocks, observers, and trajectories.
 - `viz`: the visuals and the Rerun observer.

@@ -34,9 +34,9 @@ from ...errors import (
     ValidationError,
 )
 from ...types import Call, ProcessKey
+from .._enums import ReadKind
 from .._utils import components_of, declarations_of, symbol, symbols_of, vector
 from ..compile._laws import _BilinearLaw
-from ..enums import ReadKind
 from ..problems import Entry, TensorEntries
 from ..problems._composite_system import CompositeSystem
 from ..problems._field_element import FieldElement

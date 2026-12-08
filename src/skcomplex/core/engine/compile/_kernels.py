@@ -17,8 +17,8 @@ from sage.modules.free_module_element import FreeModuleElement
 from ...components.laws import BaseLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
 from ...errors import PipelineError, ValidationError
 from ...types import Call, ProcessKey
+from .._enums import ReadKind
 from .._utils import _WienerProcess, components_of, symbols_of
-from ..enums import ReadKind
 from ..problems import Layout
 from ..problems._kernel_scope import KernelScope
 from ..problems._law_kernel import LawKernel, _NoiseProcess, _Output

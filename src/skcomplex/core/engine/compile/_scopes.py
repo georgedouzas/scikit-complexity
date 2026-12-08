@@ -25,8 +25,8 @@ from ...components.spaces import (
 from ...enums import VariableKind
 from ...errors import LabelError, RoleError, ValidationError
 from ...types import Indices
+from .._enums import ReadKind
 from .._utils import _WienerProcess, binding_of, bound_labels, declarations_of, domain_of, symbol, vector
-from ..enums import ReadKind
 from ..problems import Entry, Problem
 from ..problems._declared_element import DeclaredElement
 from ..problems._field_element import FieldElement

@@ -14,8 +14,8 @@ from ...components.interactions import BaseInteraction
 from ...components.laws.utils import reduction
 from ...errors import ValidationError
 from ...types import Observable
+from .._enums import ReadKind
 from .._utils import binding_of, vector
-from ..enums import ReadKind
 from ..problems import BaseProblem, Problem
 from ..problems._reference import Reference
 from ._compilation import _Block, _Declarations, _Node

@@ -16,8 +16,8 @@ from ...components.spaces import LatticeSpace
 from ...enums import FormKind, VariableKind
 from ...errors import PipelineError, ValidationError
 from ...types import Array, Call, Indices, Visual
+from .._enums import ReadKind
 from .._utils import components_of, declarations_of, symbols_of
-from ..enums import ReadKind
 from ..problems import CompiledElement, Layout, Problem
 from ..problems._base_problem import _CompiledInteraction
 from ..problems._event_kernel import EventKernel

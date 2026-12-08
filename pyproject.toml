@@ -313,7 +313,7 @@ allow-init-docstring = true
 paths = ["src", "tests"]
 min_confidence = 60
 # The members of the enums are vocabularies that the code matches by their string values, such as `'thread'`.
-exclude = ["src/skcomplex/core/enums.py", "src/skcomplex/core/engine/enums.py"]
+exclude = ["src/skcomplex/core/enums.py", "src/skcomplex/core/engine/_enums.py"]
 ignore_names = [
     "TMP_DIR",
     "FIXTURES_DIR",
@@ -477,7 +477,7 @@ layers = [
     "compile",
     "backends",
     "problems",
-    "types | enums",
+    "types | _enums",
 ]
 
 [[tool.importlinter.contracts]]
