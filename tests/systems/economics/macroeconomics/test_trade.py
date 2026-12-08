@@ -1,5 +1,6 @@
 """Test the `_trade` module of `skcomplex.systems.economics.macroeconomics`."""
 
+import numpy as np
 import pytest
 
 from skcomplex.systems.economics.macroeconomics import ExchangeRatesSystem
@@ -37,7 +38,7 @@ def test_exchange_rates_hold_the_rise_and_the_elasticities_on_the_adjustments():
     params = built.get_params()
     assert (params['PH_adjustment__inflation'], params['X_adjustment__export_elasticity']) == (0.2, -0.5)
     assert 'home__inflation' not in params
-    steady = built.set_params(PH_adjustment__inflation=0.0).prepare().simulate(until=2.0).get_values('home.PH')
+    steady = built.set_params(PH_adjustment__inflation=0.0).prepare().simulate(horizon=2.0).get_values('home.PH')
     assert steady[-1] == pytest.approx(steady[0])
 
 
@@ -45,8 +46,8 @@ def test_exchange_rates_observe_the_spending():
     """Test that the output reads the demand and the government spending of the spending, after `set_params` too."""
     built = ExchangeRatesSystem().prepare().system_
     assert built.get_params()['spending__government'] == 50.0
-    output = built.prepare().simulate(until=0.0).get_values('output')[0]
-    raised = built.set_params(spending__government=60.0).prepare().simulate(until=0.0).get_values('output')[0]
+    output = built.prepare().simulate(horizon=0.0).get_values('output')[0]
+    raised = built.set_params(spending__government=60.0).prepare().simulate(horizon=0.0).get_values('output')[0]
     assert raised == pytest.approx(output + 10.0)
 
 
@@ -56,6 +57,6 @@ def test_exchange_rates_read_the_world_price_of_the_imports():
     params = built.get_params()
     assert 'M_adjustment__world_price' in params
     assert 'E_adjustment__world_price' not in params
-    rate = built.prepare().simulate(until=1.0, dt=1.0).get_values('home.E')[1]
+    rate = built.prepare().simulate(horizon=np.arange(2.0)).get_values('home.E')[1]
     doubled = built.set_params(M_adjustment__world_price=2 * params['M_adjustment__world_price'])
-    assert doubled.prepare().simulate(until=1.0, dt=1.0).get_values('home.E')[1] == pytest.approx(2 * rate)
+    assert doubled.prepare().simulate(horizon=np.arange(2.0)).get_values('home.E')[1] == pytest.approx(2 * rate)

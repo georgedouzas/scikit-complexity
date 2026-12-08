@@ -62,7 +62,7 @@ plt.show()
 recorded = (
     DeffuantSystem(n_agents=100, confidence=0.25, steepness=50.0, random_state=0)
     .prepare()
-    .simulate(until=50, record_draws=True)
+    .simulate(record_draws=True, horizon=50)
 )
 fit = calibrate(
     DeffuantSystem(n_agents=100, steepness=50.0, random_state=0),
@@ -75,7 +75,7 @@ grid = np.linspace(0.15, 0.35, 21)
 scores = [
     DeffuantSystem(n_agents=100, confidence=bound, steepness=50.0, random_state=0)
     .prepare()
-    .simulate(until=50, replay=recorded)
+    .simulate(replay=recorded, horizon=50)
     .log_probability
     for bound in grid
 ]

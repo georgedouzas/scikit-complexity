@@ -506,6 +506,8 @@ class SpatialPrisonersDilemmaSystem(BaseSystem):
 
     The imitation is of the best neighbour or by the Fermi rule. The system has the strategies `players.strategy`.
 
+    `simulate()` runs to time 50 in frames 1 apart by default.
+
     Args:
         shape:
             The number of rows and columns of the periodic lattice.
@@ -528,17 +530,21 @@ class SpatialPrisonersDilemmaSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -566,6 +572,8 @@ class SpatialPrisonersDilemmaSystem(BaseSystem):
         100
     """
 
+    _horizon = np.arange(51.0)
+
     _topics = ('lattice', 'games', 'cooperation', 'evolution')
 
     @staticmethod
@@ -590,10 +598,11 @@ class SpatialPrisonersDilemmaSystem(BaseSystem):
         share: float = 0.9,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 50,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -602,10 +611,11 @@ class SpatialPrisonersDilemmaSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -646,6 +656,8 @@ class PublicGoodsGameSystem(BaseSystem):
     `1 / (1 + exp((P_own - P_other) / K))` of the payoffs of the same step, at the noise `K`. The system has the
     strategies `players.strategy` and the payoffs `players.payoff`.
 
+    `simulate()` runs to time 50 in frames 1 apart by default.
+
     Args:
         shape:
             The number of rows and columns of the periodic lattice.
@@ -665,17 +677,21 @@ class PublicGoodsGameSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -701,6 +717,8 @@ class PublicGoodsGameSystem(BaseSystem):
         100
     """
 
+    _horizon = np.arange(51.0)
+
     _topics = ('lattice', 'games', 'cooperation', 'public goods')
 
     def __init__(
@@ -712,10 +730,11 @@ class PublicGoodsGameSystem(BaseSystem):
         share: float = 0.5,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 50,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -724,10 +743,11 @@ class PublicGoodsGameSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -781,6 +801,8 @@ class IteratedLatticeDilemmaSystem(BaseSystem):
 
     The system has the strategies `players.strategy`.
 
+    `simulate()` runs to time 100 in frames 1 apart by default.
+
     Args:
         shape:
             The number of rows and columns of the periodic lattice.
@@ -812,17 +834,21 @@ class IteratedLatticeDilemmaSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -848,6 +874,8 @@ class IteratedLatticeDilemmaSystem(BaseSystem):
         100
     """
 
+    _horizon = np.arange(101.0)
+
     _topics = ('lattice', 'games', 'cooperation', 'iterated', 'mutation')
 
     def __init__(
@@ -863,10 +891,11 @@ class IteratedLatticeDilemmaSystem(BaseSystem):
         extremes: bool = False,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 100,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -875,10 +904,11 @@ class IteratedLatticeDilemmaSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

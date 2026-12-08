@@ -15,7 +15,7 @@ def _cost_over_entropy(exponent: float, costs: np.ndarray) -> float:
 def test_mandelbrot_least_effort_frequencies() -> None:
     """Test that the frequencies follow a power law of the solved exponent, which minimises cost over entropy."""
     system = MandelbrotLeastEffortSystem().prepare()
-    trajectory = system.simulate(until=1.0)
+    trajectory = system.simulate(horizon=1.0)
     exponent = float(trajectory.get_values('language.exponent')[0])
     costs = np.asarray(system.system_.get_params()['effort__cost'], dtype=float)
     probabilities = trajectory.get_values('words.probability')[0]

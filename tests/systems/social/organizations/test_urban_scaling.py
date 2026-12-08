@@ -18,8 +18,8 @@ def _totals(alpha: float, gamma: float, seeds: list[int]) -> np.ndarray:
     result = sweep(
         lambda **arguments: GravityUrbanScalingSystem(**arguments).prepare().system_.set_params(observables=[total]),
         bounds,
-        until=1.0,
         scoring={'total': lambda trajectory: float(np.ravel(trajectory.get_values('total_contacts'))[0])},
+        horizon=1.0,
     )
     series = result['score_total']
     return series.reshape(len(POPULATIONS), len(seeds)).mean(axis=1)

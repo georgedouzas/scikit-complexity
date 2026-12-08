@@ -46,6 +46,6 @@ def test_obesity_holds_the_traits_of_the_people_on_the_diet_and_the_meals():
     params = system.get_params()
     assert np.shape(params['diet__height']) == np.shape(params['meals__habit']) == (12,)
     assert np.shape(params['meals__kind']) == (4,)
-    light = system.set_params(meals__habit=np.zeros(12)).prepare().simulate(until=14)
-    heavy = system.set_params(meals__habit=np.full(12, 2.0)).prepare().simulate(until=14)
+    light = system.set_params(meals__habit=np.zeros(12)).prepare().simulate(horizon=14)
+    heavy = system.set_params(meals__habit=np.full(12, 2.0)).prepare().simulate(horizon=14)
     assert _values(heavy, 'people', 'weight').mean() > _values(light, 'people', 'weight').mean()

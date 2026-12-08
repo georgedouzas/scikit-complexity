@@ -48,5 +48,5 @@ def test_fishery_capital_holds_its_cost_and_lifetime_on_the_capital_flows():
         10.0,
     )
     assert 'fishery__lifetime' not in params
-    idle = built.set_params(investment__growth_goal=0.0).prepare().simulate(until=10.0, dt=10.0)
+    idle = built.set_params(investment__growth_goal=0.0).prepare().simulate(horizon=np.arange(2) * 10.0)
     assert np.isclose(idle.get_values('fishery.capital')[-1], 5.0 * np.exp(-1.0), rtol=1e-3)

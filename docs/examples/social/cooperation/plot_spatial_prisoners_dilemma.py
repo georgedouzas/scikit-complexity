@@ -23,7 +23,7 @@ ROUNDS = 100
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
 system = SpatialPrisonersDilemmaSystem(temptation=1.85, random_state=0)
-trajectory = system.prepare().simulate(until=ROUNDS, observers=[observer])
+trajectory = system.prepare().simulate(observers=[observer], horizon=ROUNDS)
 
 # %%
 # Three regimes of the temptation
@@ -37,7 +37,7 @@ trajectory = system.prepare().simulate(until=ROUNDS, observers=[observer])
 
 def cooperators(temptation, rounds=ROUNDS):
     """Return the share of cooperators after every round."""
-    run = SpatialPrisonersDilemmaSystem(temptation=temptation, random_state=0).prepare().simulate(until=rounds)
+    run = SpatialPrisonersDilemmaSystem(temptation=temptation, random_state=0).prepare().simulate(horizon=rounds)
     return run.get_values('players.strategy').reshape(rounds + 1, -1).mean(axis=1)
 
 

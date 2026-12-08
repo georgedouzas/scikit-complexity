@@ -40,7 +40,7 @@ blueprint = rrb.Blueprint(
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
 trajectory = (
-    system.set_params(observables=observables, random_state=0, until=STEPS).prepare().simulate(observers=[observer])
+    system.set_params(observables=observables, random_state=0).prepare().simulate(horizon=STEPS, observers=[observer])
 )
 
 # %%

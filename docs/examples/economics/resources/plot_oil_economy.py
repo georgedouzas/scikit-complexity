@@ -22,7 +22,7 @@ SYSTEM = 'oil_economy'
 UNTIL = 100.0
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = OilEconomySystem(until=UNTIL).prepare().simulate(observers=[observer])
+trajectory = OilEconomySystem().prepare().simulate(observers=[observer], horizon=UNTIL)
 
 # %%
 # More oil, a later peak
@@ -34,7 +34,7 @@ trajectory = OilEconomySystem(until=UNTIL).prepare().simulate(observers=[observe
 
 fig, (capital, extraction) = plt.subplots(1, 2, figsize=(10, 4))
 for index, resource in enumerate((1000.0, 2000.0, 4000.0)):
-    trajectory = OilEconomySystem(resource=resource, until=UNTIL, dt=0.5).prepare().simulate()
+    trajectory = OilEconomySystem(resource=resource).prepare().simulate(horizon=np.arange(0.0, UNTIL + 0.5 / 2, 0.5))
     times, stock = trajectory.times, trajectory.get_values('oil.capital')
     peak = times[stock.argmax()]
     capital.plot(times, stock, color=f'C{index}', label=f'resource {resource:.0f}, peak at {peak:.0f}')

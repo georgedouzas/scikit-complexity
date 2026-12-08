@@ -25,8 +25,8 @@ N_BANKS, DENSITY, ROUNDS = 50, 0.1, 10
 
 def cascade(bank):
     """Return the trajectory of the cascade from the default of one bank."""
-    system = DebtrankSystem(n_banks=N_BANKS, density=DENSITY, distressed=(bank,), random_state=0, until=ROUNDS)
-    return system.prepare().simulate()
+    system = DebtrankSystem(n_banks=N_BANKS, density=DENSITY, distressed=(bank,), random_state=0)
+    return system.prepare().simulate(horizon=ROUNDS)
 
 
 def debtrank(trajectory):
@@ -40,7 +40,6 @@ system = DebtrankSystem(
     density=DENSITY,
     distressed=(int(ranks.argmax()),),
     random_state=0,
-    until=ROUNDS,
 )
 whole_run = rrb.TimeRange(start=rrb.TimeRangeBoundary.infinite(), end=rrb.TimeRangeBoundary.infinite())
 blueprint = rrb.Blueprint(
@@ -50,7 +49,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(observers=[observer], horizon=ROUNDS)
 
 # %%
 # DebtRank of every bank

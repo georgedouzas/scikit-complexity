@@ -50,7 +50,7 @@ for victory in ('fermi', 'local', 'tullock'):
     finals = []
     for strength in strengths:
         model = NonlinearPairwiseGroupConflictSystem(n_cells=50, victory=victory, group_strength=strength, exponent=2.0)
-        run = model.set_params(solver=RungeKuttaSolver(dt=0.02)).prepare().simulate(dt=15.0)
+        run = model.set_params(solver=RungeKuttaSolver(dt=0.02)).prepare().simulate(horizon=np.arange(2) * 15.0)
         finals.append(run.get_values('groups.x')[-1].reshape(50) @ ((np.arange(50) + 0.5) / 50) / 50)
     means.plot(strengths, finals, 'o-', label=victory)
 means.set_xlabel('strength of between-group conflict lambda')

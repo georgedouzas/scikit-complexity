@@ -53,7 +53,9 @@ module = importlib.import_module('translated_world')
 
 system = module.WorldSystem()
 observer = RerunObserver('translated_world_population', save_path='translated_world_population.rrd', interval=1)
-trajectory = system.prepare().simulate(dt=module.DT, observers=[observer])
+trajectory = system.prepare().simulate(
+    horizon=np.arange(round(module.UNTIL / module.DT) + 1) * module.DT, observers=[observer]
+)
 
 # %%
 # Shifting dominance

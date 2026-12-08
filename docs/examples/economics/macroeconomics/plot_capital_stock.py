@@ -26,9 +26,8 @@ system = CapitalStockSystem(
     investment_fraction=0.25,
     output_per_capital=OUTPUT,
     lifetime=LIFETIME,
-    until=UNTIL,
 )
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(observers=[observer], horizon=UNTIL)
 
 # %%
 # Loop dominance
@@ -46,9 +45,8 @@ for index, fraction in enumerate(fractions):
         investment_fraction=fraction,
         output_per_capital=OUTPUT,
         lifetime=LIFETIME,
-        until=UNTIL,
     )
-    trajectory = system.prepare().simulate()
+    trajectory = system.prepare().simulate(horizon=UNTIL)
     rate = fraction * OUTPUT - 1 / LIFETIME
     paths.semilogy(
         trajectory.times[::3],

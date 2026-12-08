@@ -34,12 +34,7 @@ def test_perishable_goods_duopoly_symmetry_breaking(ratio):
         .system_
     )
     asymmetry = np.abs(
-        system.set_params(random_state=0)
-        .prepare()
-        .simulate(
-            until=300,
-        )
-        .get_values('m')[-50:],
+        system.set_params(random_state=0).prepare().simulate(horizon=300).get_values('m')[-50:],
     ).mean()
     if ratio < 1:
         assert asymmetry == pytest.approx(_asymmetry_at_mean_field(ratio * critical, control), abs=0.1)
@@ -51,7 +46,7 @@ def test_perishable_goods_duopoly_reads_the_temperature_of_the_choice():
     """Test that the asymmetry of the customers reads the temperature of the choice, before and after `set_params`."""
     system = PerishableGoodsDuopolySystem(n_customers=50, temperature=0.1, random_state=0).prepare().system_
     for temperature in (0.1, 0.01):
-        trajectory = system.set_params(choice__temperature=temperature).prepare().simulate(until=1)
+        trajectory = system.set_params(choice__temperature=temperature).prepare().simulate(horizon=1)
         customers = trajectory.get_agents('customers', 0).values
         expected = np.mean(np.tanh((customers['s1'] - customers['s2']) / (2 * temperature)))
         assert trajectory.get_values('m')[0] == pytest.approx(expected)

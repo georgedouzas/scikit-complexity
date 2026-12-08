@@ -10,7 +10,7 @@ from ..conftest import _agents, _run
 
 def test_boltzmann_wealth_stays_constant():
     """Test that the total wealth of all traders equals its initial value at every frame."""
-    trajectory = BoltzmannWealthSystem(n_agents=100, random_state=0).prepare().simulate(until=50)
+    trajectory = BoltzmannWealthSystem(n_agents=100, random_state=0).prepare().simulate(horizon=50)
     totals = {float(trajectory.get_agents('traders', frame).values['wealth'].sum()) for frame in range(51)}
     assert totals == {100.0}
 

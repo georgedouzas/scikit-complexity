@@ -312,6 +312,8 @@ class InfluentialsSystem(BaseSystem):
     its level of caring. The interaction `learning` holds the influence of every agent. The system has the group
     `people`.
 
+    `simulate()` runs to time 20 by default, in frames at the default spacing of its form.
+
     Args:
         shape:
             The number of columns and rows of the grid.
@@ -331,17 +333,21 @@ class InfluentialsSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -368,6 +374,8 @@ class InfluentialsSystem(BaseSystem):
         20
     """
 
+    _horizon = 20
+
     _topics = ('opinion', 'agents', 'grid', 'influentials')
 
     def __init__(
@@ -379,10 +387,11 @@ class InfluentialsSystem(BaseSystem):
         news_report: bool = False,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 20,
-        dt: float | None = None,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -391,10 +400,11 @@ class InfluentialsSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -445,6 +455,8 @@ class ThresholdAdoptionSystem(BaseSystem):
 
     It is started by the 2.5% of agents with the lowest thresholds. The system has the group `people`.
 
+    `simulate()` runs to time 25 by default, in frames at the default spacing of its form.
+
     Args:
         n_agents:
             The number of agents, placed at random on a square torus.
@@ -471,17 +483,21 @@ class ThresholdAdoptionSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -507,6 +523,8 @@ class ThresholdAdoptionSystem(BaseSystem):
         40
     """
 
+    _horizon = 25
+
     _topics = ('opinion', 'agents', 'innovation', 'threshold')
 
     def __init__(
@@ -520,10 +538,11 @@ class ThresholdAdoptionSystem(BaseSystem):
         shifting: float = 0.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 25,
-        dt: float | None = None,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -532,10 +551,11 @@ class ThresholdAdoptionSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

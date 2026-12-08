@@ -18,7 +18,7 @@ def test_axelrod_order_disorder_transition():
     for traits in (2, 50):
         system = AxelrodSystem(shape=(8, 8), features=3, traits=traits, random_state=0).prepare().system_
         trajectory = (
-            system.set_params(random_state=0, observables=culture_observables(8, 8)).prepare().simulate(until=300)
+            system.set_params(random_state=0, observables=culture_observables(8, 8)).prepare().simulate(horizon=300)
         )
         regions[traits] = trajectory.get_values('largest_region')[-1]
     assert regions[2] > 0.5

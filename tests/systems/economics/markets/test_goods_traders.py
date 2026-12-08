@@ -8,7 +8,7 @@ from skcomplex.systems.economics.markets import GoodsTradersSystem
 
 def test_goods_traders_trades_conserve_goods():
     """Test that 50 steps of barter keep the total of every good while utility rises and prices converge."""
-    trajectory = GoodsTradersSystem(random_state=0).prepare().simulate(until=50)
+    trajectory = GoodsTradersSystem(random_state=0).prepare().simulate(horizon=50)
     for good in ('sugar', 'spice', 'salt'):
         np.testing.assert_allclose(trajectory.get_values(good), trajectory.get_values(good)[0], rtol=1e-9)
     dispersion = trajectory.get_values('exchange.dispersion')
@@ -18,7 +18,7 @@ def test_goods_traders_trades_conserve_goods():
 
 def test_goods_traders_of_two_goods_trade_no_salt():
     """Test that toy traders of two goods hold no salt and still trade."""
-    trajectory = GoodsTradersSystem(n_goods=2, random_state=0).prepare().simulate(until=5)
+    trajectory = GoodsTradersSystem(n_goods=2, random_state=0).prepare().simulate(horizon=5)
     assert np.all(trajectory.get_values('salt') == 0)
     assert np.nansum(trajectory.get_values('exchange.volume')) > 0
 
@@ -33,5 +33,7 @@ def test_goods_traders_hold_the_weights_on_the_exchange():
     """Test that traders with the same weights after `set_params` have no reason to trade at the same holdings."""
     system = GoodsTradersSystem(n_traders=10, n_goods=2, low=5.0, high=5.0, random_state=0).prepare().system_
     assert np.shape(system.get_params()['exchange__first_weight']) == (10,)
-    trajectory = system.set_params(exchange__first_weight=0.5, exchange__second_weight=0.5).prepare().simulate(until=3)
+    trajectory = (
+        system.set_params(exchange__first_weight=0.5, exchange__second_weight=0.5).prepare().simulate(horizon=3)
+    )
     assert np.nansum(trajectory.get_values('exchange.volume')) == 0

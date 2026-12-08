@@ -23,14 +23,14 @@ STEPS = 5000
 
 def run(**settings):
     """Return the trajectory of the fisheries with some settings."""
-    return FisheryMeasurementErrorsSystem(sigma_r=1.4, **settings, random_state=0, until=STEPS).prepare().simulate()
+    return FisheryMeasurementErrorsSystem(sigma_r=1.4, **settings, random_state=0).prepare().simulate(horizon=STEPS)
 
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=10)
 trajectory = (
-    FisheryMeasurementErrorsSystem(sigma_r=1.4, error=0.2, random_state=0, until=STEPS)
+    FisheryMeasurementErrorsSystem(sigma_r=1.4, error=0.2, random_state=0)
     .prepare()
-    .simulate(observers=[observer])
+    .simulate(observers=[observer], horizon=STEPS)
 )
 
 # %%

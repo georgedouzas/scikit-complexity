@@ -19,9 +19,9 @@ from skcomplex.systems.economics.resources import VonThunenSystem
 
 SYSTEM = 'von_thunen'
 
-system = VonThunenSystem(until=1.0)
+system = VonThunenSystem()
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(observers=[observer], horizon=1.0)
 
 # %%
 # Rings against the transport rate of the inner crop
@@ -31,7 +31,7 @@ trajectory = system.prepare().simulate(observers=[observer])
 
 rates = [(0.2, 0.2, 0.2), (0.25, 0.2, 0.2), (0.3, 0.2, 0.2)]
 scoring = {'crop': lambda trajectory: trajectory.get_values('plain.crop')[0]}
-result = sweep(VonThunenSystem(), {'rates': rates}, until=1.0, scoring=scoring)
+result = sweep(VonThunenSystem(), {'rates': rates}, scoring=scoring, horizon=1.0)
 crops = result['score_crop']
 fig, axes = plt.subplots(1, 3, figsize=(10, 3.5))
 for ax, rate, crop in zip(axes, rates, crops, strict=True):

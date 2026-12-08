@@ -280,6 +280,8 @@ class MajorityRuleSystem(BaseSystem):
     neighbours and keeps its own when they tie, the majority rule of Argun et al. (2021, section 4.3). The system has
     the opinions `voters.opinion`.
 
+    `simulate()` runs to time 50 in frames 1 apart by default.
+
     Args:
         shape:
             The number of rows and columns.
@@ -293,17 +295,21 @@ class MajorityRuleSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -329,6 +335,8 @@ class MajorityRuleSystem(BaseSystem):
         100
     """
 
+    _horizon = np.arange(51.0)
+
     _topics = ('lattice', 'opinion', 'voting')
 
     def __init__(
@@ -338,10 +346,11 @@ class MajorityRuleSystem(BaseSystem):
         density: float = 0.5,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 50,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -350,10 +359,11 @@ class MajorityRuleSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -579,7 +589,9 @@ class VoterSystem(BaseSystem):
     interactions `separation_*`.
 
     The system has the group `voters`, whose opinions are the state `voters.opinion` in node order, so
-    `simulate(initial_state={'voters.opinion': x0})` starts them from chosen opinions in place of the drawn ones.
+    the start data `prepare({'voters.opinion': x0})` starts them from chosen opinions in place of the drawn ones.
+
+    `simulate()` runs to time 100 by default, in frames at the default spacing of its form.
 
     Args:
         graph:
@@ -621,17 +633,21 @@ class VoterSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -664,15 +680,17 @@ class VoterSystem(BaseSystem):
         >>> from skcomplex.systems.social.opinion_dynamics import VoterSystem
         >>> VoterSystem(graph=nx.cycle_graph(8), random_state=0).prepare().system_.elements[0].n_members
         8
-        >>> system = VoterSystem(graph=nx.star_graph(3), random_state=0, until=1).prepare()
-        >>> trajectory = system.simulate(initial_state={'voters.opinion': [1.0, 0.0, 0.0, 1.0]})
+        >>> system = VoterSystem(graph=nx.star_graph(3), random_state=0).prepare()
+        >>> trajectory = system.prepare({'voters.opinion': [1.0, 0.0, 0.0, 1.0]}).simulate(horizon=1)
         >>> trajectory.get_agents('voters', 0).values['opinion'].tolist()
         [1.0, 0.0, 0.0, 1.0]
-        >>> coevolving = VoterSystem(n_voters=30, network='coevolving', random_state=0, until=5).prepare()
-        >>> trajectory = coevolving.simulate()
+        >>> coevolving = VoterSystem(n_voters=30, network='coevolving', random_state=0).prepare()
+        >>> trajectory = coevolving.simulate(horizon=5)
         >>> int(trajectory.get_network(-1).sources.size) == int(trajectory.get_network(0).sources.size)
         True
     """
+
+    _horizon = 100
 
     _topics = ('opinion', 'agents', 'network', 'voting', 'contrarians', 'adaptive network', 'rewiring')
 
@@ -691,10 +709,11 @@ class VoterSystem(BaseSystem):
         activity: float | None = None,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 100,
-        dt: float | None = None,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -703,10 +722,11 @@ class VoterSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -865,6 +885,8 @@ class JoinAClubSystem(BaseSystem):
     system has the groups `voters` and `ties`, the choice `choice` with the probability `deciding` that an agent
     reconsiders in a step, and the interaction `separation`.
 
+    `simulate()` runs to time 150 by default, in frames at the default spacing of its form.
+
     Args:
         n_agents:
             The number of agents.
@@ -887,17 +909,21 @@ class JoinAClubSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -923,6 +949,8 @@ class JoinAClubSystem(BaseSystem):
         'ClubMemberElement'
     """
 
+    _horizon = 150
+
     _topics = ('opinion', 'spins', 'clubs', 'adaptive network', 'heat bath')
 
     def __init__(
@@ -935,10 +963,11 @@ class JoinAClubSystem(BaseSystem):
         rewiring: float = 0.5,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 150,
-        dt: float | None = None,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -947,10 +976,11 @@ class JoinAClubSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

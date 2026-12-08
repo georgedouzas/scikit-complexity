@@ -77,6 +77,8 @@ class OilEconomySystem(StockFlowSystem):
     falling yields cut the profit, and declines with depreciation, leaving part of the resource in the ground. The
     system has the resource `oil.resource` and the capital `oil.capital`.
 
+    `simulate()` runs to time 100 in frames 1 apart by default.
+
     Args:
         resource:
             The initial resource stock.
@@ -105,17 +107,21 @@ class OilEconomySystem(StockFlowSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -139,6 +145,8 @@ class OilEconomySystem(StockFlowSystem):
         >>> OilEconomySystem(resource=2000.0, price=4.0).prepare().system_.get_params()['flows__price']
         4.0
     """
+
+    _horizon = np.arange(101.0)
 
     _topics = ('nonrenewable resource', 'system dynamics', 'ode')
 
@@ -176,10 +184,11 @@ class OilEconomySystem(StockFlowSystem):
         price_table: Sequence[float] | None = None,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 100.0,
-        dt: float | None = 1.0,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -189,10 +198,11 @@ class OilEconomySystem(StockFlowSystem):
             element='oil',
             label=label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -289,6 +299,8 @@ class FisheryCapitalSystem(BaseSystem):
     settle at an equilibrium. A technology that keeps the yield high at low stocks lets the fleet overshoot, and the
     stock and then the fleet collapse. The system has the resource `fishery.resource` and the capital `fishery.capital`.
 
+    `simulate()` runs to time 100 in frames 1 apart by default.
+
     Args:
         resource:
             The initial resource stock.
@@ -314,17 +326,21 @@ class FisheryCapitalSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -349,6 +365,8 @@ class FisheryCapitalSystem(BaseSystem):
         10.0
     """
 
+    _horizon = np.arange(101.0)
+
     _topics = ('renewable resource', 'system dynamics', 'ode')
 
     def __init__(
@@ -362,10 +380,11 @@ class FisheryCapitalSystem(BaseSystem):
         yield_table: Sequence[float] = FISH_YIELD,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 100.0,
-        dt: float | None = 1.0,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -374,10 +393,11 @@ class FisheryCapitalSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

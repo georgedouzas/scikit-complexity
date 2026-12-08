@@ -35,7 +35,7 @@ runs = {
 }
 fig, (shares, groups) = plt.subplots(1, 2, figsize=(10, 4))
 for name, item in runs.items():
-    trajectory = item.set_params(random_state=0).prepare().simulate(until=50)
+    trajectory = item.set_params(random_state=0).prepare().simulate(horizon=50)
     share = [np.mean(trajectory.get_agents('voters', frame).values['opinion']) for frame in range(51)]
     shares.plot(trajectory.times, share, label=name)
 shares.set_xlabel('sweeps')

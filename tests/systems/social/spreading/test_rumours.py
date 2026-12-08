@@ -11,7 +11,7 @@ def test_maki_thompson_leaves_a_fifth_ignorant():
     finals = [
         MakiThompsonSystem(n_people=1000, random_state=seed)
         .prepare()
-        .simulate(until=40, dt=0.5)
+        .simulate(horizon=np.arange(81) * 0.5)
         .get_values('ignorants.n')[-1]
         for seed in range(5)
     ]

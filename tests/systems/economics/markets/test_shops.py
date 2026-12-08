@@ -90,7 +90,7 @@ class QuoteElement(Element):
 def _run(element: Element, adjustment: PriceAdjustmentInteraction, until: int) -> TrajectoryResult:
     """Return the trajectory of an element whose quote a price adjustment steps."""
     system = System(elements=[element], interactions=[adjustment], random_state=0)
-    return system.prepare().simulate(until=until)
+    return system.prepare().simulate(horizon=until)
 
 
 def _crowded(agent: AgentViewProtocol, system: SystemViewProtocol) -> float:
@@ -106,7 +106,7 @@ def test_interest_rate_rule():
         solver=MesaSolver(phases={'policy': {}}),
     )
     observables = [Observable('price_level', group='shops', variable='price')]
-    trajectory = system.set_params(random_state=0, observables=observables).prepare().simulate(until=40)
+    trajectory = system.set_params(random_state=0, observables=observables).prepare().simulate(horizon=40)
     rate, inflation = trajectory.get_values('bank.rate'), trajectory.get_values('bank.inflation')
     changed = np.diff(rate) != 0
     assert changed.any()
@@ -117,8 +117,8 @@ def test_interest_rate_rule():
 
 def test_digital_market_closes_shops_and_lowers_prices():
     """Test that shopping online leaves fewer shops, a larger leader, and lower prices than shopping in person."""
-    local = ShopsSystem(online=0.0, random_state=0).prepare().simulate(until=100)
-    digital = ShopsSystem(online=1.0, random_state=0).prepare().simulate(until=100)
+    local = ShopsSystem(online=0.0, random_state=0).prepare().simulate(horizon=100)
+    digital = ShopsSystem(online=1.0, random_state=0).prepare().simulate(horizon=100)
     assert digital.get_values('open_shops')[-1] < local.get_values('open_shops')[-1]
     assert digital.get_values('concentration')[-1] > 2 * local.get_values('concentration')[-1]
     assert digital.get_values('mean_price')[50:].mean() < local.get_values('mean_price')[50:].mean()

@@ -12,6 +12,7 @@ crime persists.
 # of the security forces, which rise and fall in turn toward their balance.
 
 import matplotlib.pyplot as plt
+import numpy as np
 import rerun.blueprint as rrb
 
 from skcomplex.core.engine.viz import RerunObserver
@@ -34,7 +35,7 @@ blueprint = rrb.Blueprint(
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
 system = CriminalitySystem()
-trajectory = system.prepare().simulate(until=100, observers=[observer])
+trajectory = system.prepare().simulate(observers=[observer], horizon=100)
 
 # %%
 # The cycle of crime and security
@@ -43,7 +44,7 @@ trajectory = system.prepare().simulate(until=100, observers=[observer])
 # in the plane of mean criminality and security forces should spiral into the balance, and without deterrence and
 # recruitment crime should spread through most of the society.
 
-unchecked = CriminalitySystem(deterrence=0.0, recruitment=0.0).prepare().simulate(until=100, dt=0.5)
+unchecked = CriminalitySystem(deterrence=0.0, recruitment=0.0).prepare().simulate(horizon=np.arange(201) * 0.5)
 unchecked_criminality = unchecked.get_values('mean_criminality')
 fig, (phase_axis, time_axis) = plt.subplots(1, 2, figsize=(10, 4))
 phase_axis.plot(trajectory.get_values('mean_criminality'), trajectory.get_values('security_forces'))

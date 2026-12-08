@@ -155,6 +155,8 @@ class HilsaFisherySystem(BaseSystem):
     `hilsa.young_entering_ocean_catch`, and `hilsa.adult_catch`, per month, over months. The observables of the system
     are the nests `hilsa.nests`, and the weights `hilsa.adult_weight` and `hilsa.juvenile_weight` in tonnes.
 
+    `simulate()` runs to time 120 in frames 0.5 apart by default.
+
     Args:
         spawners:
             The initial number of adults about to spawn.
@@ -177,17 +179,21 @@ class HilsaFisherySystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -211,6 +217,8 @@ class HilsaFisherySystem(BaseSystem):
         >>> HilsaFisherySystem(adult_harvest=0.5).prepare().system_.get_params()['spawning__adult_harvest']
         0.5
     """
+
+    _horizon = np.arange(241) * 0.5
 
     _topics = ('fishery', 'life cycle', 'stocks and flows', 'system dynamics', 'ode')
 
@@ -279,10 +287,11 @@ class HilsaFisherySystem(BaseSystem):
         migration_loss: float = 0.25,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 120.0,
-        dt: float | None = 0.5,
         observables: Sequence[Observable] = OBSERVABLES,
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -291,10 +300,11 @@ class HilsaFisherySystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

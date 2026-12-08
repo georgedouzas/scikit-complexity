@@ -41,8 +41,8 @@ trajectory = system.prepare().simulate(observers=[observer])
 
 def stationary(tax):
     """Return the stationary distribution and Gini coefficient of a run with a policy of a tax rate."""
-    system_system = KineticWealthWelfareSystem(tax=tax, until=200, dt=100.0)
-    run = system_system.prepare().simulate()
+    system_system = KineticWealthWelfareSystem(tax=tax)
+    run = system_system.prepare().simulate(horizon=np.arange(3) * 100.0)
     return run.get_values('wealth.x')[-1], run.get_values('gini')[-1]
 
 
