@@ -3,6 +3,7 @@
 import numpy as np
 import pytest
 
+from skcomplex.core.errors import ValidationError
 from skcomplex.systems.mathematics.stochastic_processes import (
     CascadingSampleSpaceReducingSystem,
     FragmentationSystem,
@@ -19,6 +20,35 @@ def test_sample_space_reducing_visits_follow_zipf():
     counts = np.bincount(visits.astype(int), minlength=11)
     assert counts[1] / counts[2] == pytest.approx(2, rel=0.1)
     assert counts[1] / counts[5] == pytest.approx(5, rel=0.15)
+
+
+def _get_scaled_visits(restart: str) -> np.ndarray:
+    """Return the visits of every state times the state, over the visits of state 1, of 200 balls on 10 states."""
+    trajectory = _run(SampleSpaceReducingSystem(n_balls=200, n_states=10, restart=restart), 2000)
+    visits = np.concatenate([trajectory.get_agents('balls', frame).values['level'] for frame in range(1, 2001)])
+    counts = np.bincount(visits.astype(int), minlength=11)[1:]
+    return counts * np.arange(1, 11) / counts[0]
+
+
+@pytest.mark.slow
+def test_sample_space_reducing_top_restart_visits_the_top_as_often_as_state_one():
+    """Test that the default restart gives Zipf's law below the top and visits the top as often as state 1."""
+    scaled = _get_scaled_visits('top')
+    assert scaled[:-1] == pytest.approx(np.ones(9), abs=0.1)
+    assert scaled[-1] / 10 == pytest.approx(1, rel=0.05)
+
+
+@pytest.mark.slow
+def test_sample_space_reducing_random_restart_follows_zipf_at_every_state():
+    """Test that the random restart gives Zipf's law at every state, the top included."""
+    scaled = _get_scaled_visits('random')
+    assert scaled == pytest.approx(np.ones(10), abs=0.1)
+
+
+def test_sample_space_reducing_rejects_an_unknown_restart():
+    """Test that an unknown restart raises an error naming the restarts."""
+    with pytest.raises(ValidationError, match='restart'):
+        SampleSpaceReducingSystem(restart='bottom').prepare()
 
 
 def test_fragmentation_conserves_the_total_size():

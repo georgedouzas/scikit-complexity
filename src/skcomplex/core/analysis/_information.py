@@ -24,7 +24,7 @@ from ._utils import load_module
 from .types import DataSource
 
 KINDS: dict[str, dict[str, object]] = {
-    'mutual': {},
+    'mutual': {'method': 'plugin', 'n_neighbors': 3},
     'auto-mutual': {'max_delay': 100},
     'transfer': {'history': 1, 'lag': 1, 'method': 'plugin', 'n_neighbors': 3},
     'active-storage': {'history': 1},
@@ -111,8 +111,9 @@ def information(
             The trajectory, or an array with one row per time and one column per series.
 
         kind:
-            What to return. `'mutual'` gives the mutual information `H(X) + H(Y) - H(X, Y)` of every pair of series, by
-            counts of symbols. `'transfer'` gives the transfer entropy `H(Y_t | Y_past) - H(Y_t | Y_past, X_{t-lag})`
+            What to return. `'mutual'` gives the mutual information `H(X) + H(Y) - H(X, Y)` of every pair of series,
+            the entropy of a series with itself on the diagonal for `'plugin'`, and `inf` for the real methods.
+            `'transfer'` gives the transfer entropy `H(Y_t | Y_past) - H(Y_t | Y_past, X_{t-lag})`
             from every series to every series, the target conditioned on `history` past values. `'kl-divergence'`
             gives the Kullback-Leibler divergence of every series, a probability vector, from every series.
             `'auto-mutual'` gives the mutual information of every series with itself delayed by 0 to `max_delay`
@@ -129,7 +130,8 @@ def information(
             the delay of the source of the transfer entropy, `max_delay` the largest delay of the auto mutual
             information, and `dimension` the largest block length of the correlation information. `method` is
             `'plugin'` for counts of symbols, `'gaussian'` for the closed form of a fitted Gaussian, or `'knn'` for the
-            Kraskov, Stögbauer, and Grassberger estimate of `n_neighbors` neighbours, and the transfer entropy takes
+            Kraskov, Stögbauer, and Grassberger estimate of `n_neighbors` neighbours. The mutual information takes the
+            three methods, and its real methods give the total correlation of every pair. The transfer entropy takes
             `'plugin'` or `'knn'`.
 
         variables:
@@ -162,10 +164,10 @@ def information(
     Examples:
         >>> import numpy as np
         >>> from skcomplex.core.analysis import information
-        >>> x = np.random.default_rng(0).integers(0, 2, 10000)
-        >>> transfer = information(np.column_stack([x, np.roll(x, 1)]), kind='transfer')
-        >>> transfer.information.round(1).tolist()
-        [[nan, 1.0], [0.0, nan]]
+        >>> x, noise = np.random.default_rng(0).normal(size=(2, 20000))
+        >>> pair = np.column_stack([x, 0.6 * x + 0.8 * noise])
+        >>> information(pair, kind='mutual', kind_params={'method': 'gaussian'}).information.round(2).tolist()
+        [[inf, 0.32], [0.32, inf]]
     """
     _validate_source(information, source)
     params = _get_kind_params('information', kind, kind_params, KINDS)
@@ -259,8 +261,12 @@ def _compute_pair(
     """
     if kind == 'transfer' and same:
         return math.nan
-    if kind == 'mutual':
+    if kind == 'mutual' and params['method'] == 'plugin':
         return _mutual_information(first, second, base=base)
+    if kind == 'mutual':
+        if same:
+            return math.inf
+        return _total(np.column_stack([first, second]), params['method'], params['n_neighbors']) / math.log(base)
     if kind == 'transfer':
         return _transfer_entropy(
             first,

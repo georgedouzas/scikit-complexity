@@ -598,7 +598,9 @@ Among the kinds of `information`:
 - `'o-information-gradients'` gives the share of every variable.
 
 They take the `'plugin'` estimator of `dit` for symbols, `'gaussian'` for the closed form of a fitted Gaussian, or
-`'knn'` for chains of `ennemi` estimates.
+`'knn'` for chains of `ennemi` estimates. The kind `'mutual'` takes the same `method`, and on real series gives the
+total correlation of every pair. The information of a real series with itself is infinite, so the diagonal holds `inf`
+for `'gaussian'` and `'knn'`.
 
 - `partial_information` splits what two sources of symbols tell about a target into redundant, unique, and
   synergistic parts, with a redundancy measure of `dit`.

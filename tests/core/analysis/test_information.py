@@ -282,3 +282,32 @@ def test_result_is_frozen():
     result = _analysis('transfer', _bits(0, 2), history=2)
     with pytest.raises(FrozenInstanceError):
         result.information = 0.0
+
+
+@pytest.mark.parametrize('method', ['gaussian', 'knn'])
+def test_information_mutual_real_methods_match_closed_form(method):
+    """Test that the mutual information of correlated Gaussians is `-log2(1 - 0.36) / 2` by the real methods."""
+    rng = np.random.default_rng(0)
+    x = rng.normal(size=SAMPLES)
+    y = 0.6 * x + 0.8 * rng.normal(size=SAMPLES)
+    mutual = _information('mutual', np.column_stack([x, y]), method=method)
+    assert mutual[0, 1] == pytest.approx(-math.log2(1 - 0.36) / 2, abs=0.01)
+    assert mutual[1, 0] == pytest.approx(mutual[0, 1], abs=0.01)
+    assert np.isinf(np.diag(mutual)).all()
+
+
+def test_information_mutual_plugin_default_unchanged():
+    """Test that the default method of the mutual information gives the plug-in counts."""
+    bits = _bits(3, 2)
+    bits[:, 1] = np.where(np.random.default_rng(4).random(SAMPLES) < 0.1, 1 - bits[:, 0], bits[:, 0])
+    default = _information('mutual', bits)
+    assert _information('mutual', bits, method='plugin').tolist() == default.tolist()
+    flip = 0.1 * math.log2(0.1) + 0.9 * math.log2(0.9)
+    assert default[0, 1] == pytest.approx(1 + flip, abs=0.01)
+    assert np.diag(default) == pytest.approx([1.0, 1.0], abs=0.01)
+
+
+def test_information_mutual_unknown_method():
+    """Test that an unknown method of the mutual information names the three methods."""
+    with pytest.raises(AnalysisError, match='plugin, gaussian, knn'):
+        information([0, 1, 0, 1], kind='mutual', kind_params={'method': 'binning'})
