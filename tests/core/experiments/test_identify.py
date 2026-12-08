@@ -163,6 +163,15 @@ def _fit_labels(labels, dt=0.1):
     return identify(values, method='dmd', variables=labels, dt=dt)
 
 
+def _logistic_iterates(size: int = 300) -> np.ndarray:
+    """Return iterates of the logistic map `x <- 3.7 x (1 - x)` from 0.3."""
+    values = np.empty(size)
+    values[0] = 0.3
+    for t in range(size - 1):
+        values[t + 1] = 3.7 * values[t] * (1 - values[t])
+    return values
+
+
 def test_identify_sindy_rediscovers_lorenz():
     """Test that SINDy recovers the seven terms of the Lorenz system with coefficients within 1%."""
     result = identify(_lorenz_trajectory())
@@ -536,3 +545,26 @@ def test_identify_logs_its_scores_when_verbose(caplog):
     assert not caplog.records
     identify(_damped_rotation(), method='dmd', variables=['x', 'y'], dt=0.05, verbose=1)
     assert any('scores r2' in record.getMessage() for record in caplog.records)
+
+
+def test_identify_sindy_discrete_recovers_logistic_map():
+    """Test that the discrete fit of SINDy recovers the logistic map `3.7 x - 3.7 x^2` and predicts its samples."""
+    result = identify(_logistic_iterates()[:, None], method_params={'degree': 2, 'discrete': True}, variables=['x'])
+    assert result['features'] == ['1', 'x', 'x^2']
+    assert result['coefficients'] == pytest.approx(np.array([[0.0, 3.7, -3.7]]), abs=1e-6)
+    assert result['score_r2'] > 0.999
+
+
+def test_identify_sindy_discrete_runs_as_map():
+    """Test that the system of the discrete fit prepares under discrete time and iterates the map once per step."""
+    result = identify(_logistic_iterates()[:, None], method_params={'degree': 2, 'discrete': True}, variables=['x'])
+    prepared = result['system'].prepare()
+    assert prepared.form_ == FormKind.DISCRETE
+    run = prepared.simulate(until=10)
+    assert run.get_values('surrogate.x') == pytest.approx(_logistic_iterates(11), abs=1e-6)
+
+
+def test_identify_sindy_continuous_unchanged():
+    """Test that the continuous fit of SINDy on the logistic map keeps the rate law it fitted before."""
+    result = identify(_logistic_iterates()[:, None], dt=1.0, method_params={'degree': 2}, variables=['x'])
+    assert result['coefficients'] == pytest.approx(np.array([[-0.484, 1.908, -1.603]]), abs=1e-3)

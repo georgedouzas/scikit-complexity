@@ -362,6 +362,21 @@ identification finds `dx/dt = -0.1 x - y` and `dy/dt = x - 0.1 y`. The reservoir
 its law is an update, and its run from the end of the spiral forecasts 50 samples of both variables after the first
 frame.
 
+A map, such as the logistic map, has no rates. The setting `discrete` of `'sindy'` fits the next sample of every
+variable as a sparse sum of monomials of the current one.
+
+```python continuation
+logistic = [0.3]
+for _ in range(299):
+    logistic.append(3.7 * logistic[-1] * (1 - logistic[-1]))
+fitted_map = identify(logistic, method_params={'discrete': True}, variables=['x'])
+iterates = fitted_map['system'].prepare().simulate(until=3).get_values('surrogate.x')
+fitted_map['coefficients'][0, 1:].round(3).tolist(), fitted_map['system'].prepare().form_, iterates.round(4).tolist()
+```
+
+The fit finds the map `x_(t+1) = 3.7 x_t - 3.7 x_t^2`, with no constant term, its system prepares as a discrete map, and its run repeats the
+iterates 0.3, 0.777, 0.6411, and 0.8513.
+
 `identify` takes one or more trajectories or arrays sampled at a uniform step `dt`, and the settings of its method in
 `method_params`. It returns a dict, as `cross_validate` does, with these entries:
 
@@ -383,7 +398,11 @@ The three methods differ in what they fit and add:
   takes every input as a parameter whose allowed values are its range in the samples, which a `schedule` of
   `simulate` drives. The system `koopman_model_predictive_control` uses these matrices to predict.
 - `'sindy'` fits sparse identification of nonlinear dynamics with PySINDy. It adds the monomials of the variables in
-  `features`, their coefficients in `coefficients`, and a system with one symbolic rate law per variable.
+  `features`, their coefficients in `coefficients`, and a system with one symbolic rate law per variable. With the
+  setting `discrete` it fits a map with the `DiscreteSINDy` of PySINDy, and its system holds one update law per
+  variable that steps once per sample. The setting `threshold` drops every coefficient below it in absolute value, so
+  the default 0.1 drops terms of 0.1, such as the damping of the examples of Brunton et al. (2016), and a smaller
+  threshold keeps them.
 - `'reservoir'` fits a next-generation reservoir or an echo state network from ReservoirPy, with a ridge readout of
   the increments over one sample. It works on standardized variables unless the setting `standardize` is false, and
   adds the fitted `node` and `readout`. Its system is an update law that steps once per sample, holds the memory of the
