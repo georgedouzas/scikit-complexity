@@ -16,6 +16,8 @@ from skcomplex.core.systems import System
 from skcomplex.core.types import Period, Role
 from skcomplex.systems.physics.common.mechanics import HamiltonianInteraction
 
+from .....conftest import _horizon
+
 
 class OscillatorElement(Element):
     """Element with a canonical pair."""
@@ -108,7 +110,7 @@ def test_run_wraps_an_angle_coordinate():
     """Test that an angle coordinate of a rotor wraps around its period."""
     rotor = HamiltonianInteraction('rotor', target='wheel', hamiltonian=lambda s: s.target.p**2 / 2 - cos(s.target.q))
     system = System(elements=[RotorElement('wheel')], interactions=[rotor])
-    trajectory = system.prepare().simulate(horizon=np.arange(2001) * 0.01)
+    trajectory = system.prepare().simulate(horizon=_horizon(20, 0.01))
     values = trajectory.get_values('wheel.q')
     assert np.abs(values).max() <= np.pi
     assert np.abs(np.diff(values)).max() > np.pi

@@ -43,6 +43,8 @@ from skcomplex.systems.biology.physiology import MackeyGlassSystem
 from skcomplex.systems.engineering.processes import BathtubSystem
 from skcomplex.systems.physics.mechanics import BouncingBallSystem, HuygensClocksSystem
 
+from ....conftest import _horizon
+
 SOLVERS = [
     item
     for item in vars(solvers).values()
@@ -299,7 +301,7 @@ def test_mackey_glass_is_periodic_at_six():
         MackeyGlassSystem(tau=6.0)
         .prepare()
         .system_.prepare()
-        .simulate(horizon=np.arange(6001) * 0.1)
+        .simulate(horizon=_horizon(600, 0.1))
         .get_values('cells.x')[3000:]
     )
     peaks = values[1:-1][(values[1:-1] > values[:-2]) & (values[1:-1] > values[2:])]
@@ -314,7 +316,7 @@ def test_hutchinson_oscillates_above_threshold():
         HutchinsonSystem(r=1.0, tau=2.0)
         .prepare()
         .system_.prepare()
-        .simulate(horizon=np.arange(2001) * 0.1)
+        .simulate(horizon=_horizon(200, 0.1))
         .get_values('population.x')
     )
     middle, late = values[1000:1500], values[1500:]
@@ -329,7 +331,7 @@ def test_hutchinson_settles_below_threshold():
         HutchinsonSystem(r=1.0, tau=1.0)
         .prepare()
         .system_.prepare()
-        .simulate(horizon=np.arange(2001) * 0.1)
+        .simulate(horizon=_horizon(200, 0.1))
         .get_values('population.x')
     )
     assert values[-1] == pytest.approx(100, abs=1e-3)
@@ -338,7 +340,7 @@ def test_hutchinson_settles_below_threshold():
 @pytest.mark.parametrize('solver', [ScipyODESolver, RungeKuttaSolver])
 def test_delayed_decay_matches_method_of_steps(solver):
     """Test that `x' = -x(t - 1)` with history 1 matches its exact solution `1 - t + (t - 1)^2 / 2` on [1, 2]."""
-    trajectory = _system('d', _delayed, solver(), x=1.0).prepare().simulate(horizon=np.arange(21) * 0.1)
+    trajectory = _system('d', _delayed, solver(), x=1.0).prepare().simulate(horizon=_horizon(2, 0.1))
     times = trajectory.times
     exact = np.where(times <= 1, 1 - times, 1 - times + (times - 1) ** 2 / 2)
     assert trajectory.get_values('d.x') == pytest.approx(exact, abs=1e-6)
@@ -347,7 +349,7 @@ def test_delayed_decay_matches_method_of_steps(solver):
 def test_declared_history_is_read_before_the_start():
     """Test that a history given as a function of time feeds the delayed state before the start."""
     trajectory = (
-        _system('d', _delayed, x=1.0, **{'x[-1]': lambda t: 1 + t}).prepare().simulate(horizon=np.arange(11) * 0.1)
+        _system('d', _delayed, x=1.0, **{'x[-1]': lambda t: 1 + t}).prepare().simulate(horizon=_horizon(1, 0.1))
     )
     assert trajectory.get_values('d.x')[-1] == pytest.approx(1 - 0.5, abs=1e-5)
 
@@ -360,7 +362,7 @@ def test_history_is_keyed_by_state():
 @pytest.mark.parametrize('solver', [ScipyODESolver, RungeKuttaSolver])
 def test_bouncing_ball_impact_times(solver):
     """Test that the impact times of a ball with restitution 0.8 match the analytic times within 1e-6."""
-    trajectory = BouncingBallSystem(solver=solver()).prepare().simulate(horizon=np.arange(331) * 0.01)
+    trajectory = BouncingBallSystem(solver=solver()).prepare().simulate(horizon=_horizon(3.3, 0.01))
     times = np.asarray([event.time for event in trajectory.events])
     assert times.size == 7
     assert times == pytest.approx(_impact_times(times.size), abs=1e-6)
@@ -371,7 +373,7 @@ def test_bouncing_ball_impact_times(solver):
 
 def test_terminal_event_ends_the_run():
     """Test that a terminal event at 3.2 ends the run there with the state at the crossing."""
-    trajectory = _system('clock', _clock, x=0.0).prepare().simulate(horizon=np.arange(21) * 0.5)
+    trajectory = _system('clock', _clock, x=0.0).prepare().simulate(horizon=_horizon(10, 0.5))
     assert trajectory.times[-1] == pytest.approx(3.2)
     assert trajectory.get_values('clock.x')[-1] == pytest.approx(3.2)
     assert [event.label for event in trajectory.events] == ['laws']
@@ -385,7 +387,7 @@ def test_event_without_reset_fires_once():
         x = s.target.x
         return [RateLaw(x.diff(s.t), -1), EventLaw(x, direction=-1)]
 
-    trajectory = _system('m', marker, x=1.0).prepare().simulate(horizon=np.arange(5) * 0.5)
+    trajectory = _system('m', marker, x=1.0).prepare().simulate(horizon=_horizon(2, 0.5))
     assert [event.time for event in trajectory.events] == pytest.approx([1.0])
     assert trajectory.get_values('m.x')[-1] == pytest.approx(-1.0)
 
@@ -400,13 +402,13 @@ def test_chattering_event_raises(solver):
         return [RateLaw(x.diff(s.t), -1), EventLaw(x, {x: 1e-12}, direction=-1)]
 
     with pytest.raises(SolverError, match='chattering'):
-        _system('c', sticky, solver(), x=1.0).prepare().simulate(horizon=np.arange(5) * 0.5)
+        _system('c', sticky, solver(), x=1.0).prepare().simulate(horizon=_horizon(2, 0.5))
 
 
 @pytest.mark.parametrize('solver', [ScipyODESolver, RungeKuttaSolver])
 def test_step_response(solver):
     """Test that a first-order system is unforced before a step at 5 and follows the step response after it."""
-    trajectory = _system('f', _first_order, solver(), y=0.0, k=1.0).prepare().simulate(horizon=np.arange(41) * 0.25)
+    trajectory = _system('f', _first_order, solver(), y=0.0, k=1.0).prepare().simulate(horizon=_horizon(10, 0.25))
     times, values = trajectory.times, trajectory.get_values('f.y')
     assert np.all(values[times < 5] == 0.0)
     assert values == pytest.approx(np.where(times >= 5, 1 - np.exp(-(times - 5)), 0.0), abs=1e-6)
@@ -422,7 +424,7 @@ def test_pulse_train_and_series_breakpoints():
 
     system = _system('d', driven, y=0.0).prepare()
     assert system._problem.breakpoints.get_between(0.0, 5.0) == [0.5, 1.0, 2.0, 2.5, 3.0, 4.0, 4.5]
-    trajectory = system.simulate(horizon=np.arange(11) * 0.5)
+    trajectory = system.simulate(horizon=_horizon(5, 0.5))
     assert trajectory.get_values('d.y')[-1] == pytest.approx(1.5 + 2.0, abs=1e-6)
 
 
@@ -492,7 +494,7 @@ def test_steppers_without_hybrid_path_reject_events():
 def test_fixed_step_longer_than_delay_is_rejected():
     """Test that a fixed step longer than the smallest delay raises an error."""
     with pytest.raises(SolverError, match='smallest delay'):
-        _system('d', _delayed, RungeKuttaSolver(dt=2.0), x=1.0).prepare().simulate(horizon=np.arange(2) * 2.0)
+        _system('d', _delayed, RungeKuttaSolver(dt=2.0), x=1.0).prepare().simulate(horizon=_horizon(2, 2))
 
 
 def test_events_are_attached_to_frames():
@@ -504,7 +506,7 @@ def test_events_are_attached_to_frames():
             if inputs is not None:
                 frames.append(inputs)
 
-    BouncingBallSystem().prepare().simulate(observers=[Collector()], horizon=np.arange(4) * 0.5)
+    BouncingBallSystem().prepare().simulate(observers=[Collector()], horizon=_horizon(1.5, 0.5))
     assert [len(frame.events) for frame in frames] == [0, 1, 0, 1]
 
 
@@ -532,7 +534,7 @@ def test_periodic_breakpoints_over_unbounded_runs():
     """Test that periodic breakpoints bound a persistent integrator, which looks for the next one without an end."""
     system = _system('a', _monthly_dose, c=0.0, k=0.1).prepare()
     assert system._problem.breakpoints.get_next_after(1.0) == 21.0
-    trajectory = system.simulate(horizon=np.arange(21) * 0.5)
+    trajectory = system.simulate(horizon=_horizon(10, 0.5))
     expected = (1 - math.exp(-0.1 / 24)) / 0.1 * math.exp(-0.1 * (10 - 1 / 24))
     assert trajectory.get_values('a.c')[-1] == pytest.approx(expected, rel=1e-5)
 
@@ -547,7 +549,7 @@ def test_delay_of_parameter_expression():
     """Test that a delay that is an expression of parameters takes its smallest value from their values."""
     system = _system('d', _scaled_delay, x=1.0, tau=0.5).prepare()
     assert system._problem.delays[0].minimum == 1.0
-    trajectory = system.simulate(horizon=np.arange(7) * 0.5)
+    trajectory = system.simulate(horizon=_horizon(3, 0.5))
     assert trajectory.get_values('d.x')[-1] == pytest.approx(-1 / 6, abs=1e-6)
 
 

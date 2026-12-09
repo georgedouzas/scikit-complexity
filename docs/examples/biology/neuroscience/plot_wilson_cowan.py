@@ -11,6 +11,7 @@ population activity.
 # every second frame with the default blueprint, whose primary view is the time series of both activities.
 
 import matplotlib.pyplot as plt
+import numpy as np
 
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.biology.neuroscience import WilsonCowanSystem
@@ -18,7 +19,7 @@ from skcomplex.systems.biology.neuroscience import WilsonCowanSystem
 SYSTEM = 'wilson_cowan'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=2)
-trajectory = WilsonCowanSystem(P=1.25).prepare().simulate(observers=[observer], horizon=50)
+trajectory = WilsonCowanSystem(P=1.25).prepare().simulate(observers=[observer], horizon=np.arange(251) * 0.2)
 
 # %%
 # Limit cycle against rest

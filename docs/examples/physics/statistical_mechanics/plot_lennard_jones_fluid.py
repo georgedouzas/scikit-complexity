@@ -22,7 +22,7 @@ SYSTEM = 'lennard_jones_fluid'
 
 system = LennardJonesFluidSystem(random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=2)
-trajectory = system.prepare().simulate(observers=[observer], horizon=2.5)
+trajectory = system.prepare().simulate(observers=[observer], horizon=np.arange(501) * 0.005)
 
 # %%
 # Structure of a gas and a liquid

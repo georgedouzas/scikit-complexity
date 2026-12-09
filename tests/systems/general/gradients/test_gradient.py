@@ -18,6 +18,8 @@ from skcomplex.core.systems import System
 from skcomplex.core.types import Role
 from skcomplex.systems.general.gradients import GradientInteraction
 
+from ....conftest import _horizon
+
 KAPPA = 0.5
 
 
@@ -187,7 +189,7 @@ def test_simulate_divides_every_member_by_its_own_mass():
         elements=[Element('a', values={'x': [-1.0], 'm': 1.0}), Element('b', values={'x': [1.0], 'm': 3.0})],
         interactions=[PairWellInteraction('well', first='a', second='b')],
     )
-    trajectory = system.prepare().simulate(horizon=np.arange(21) * 0.1)
+    trajectory = system.prepare().simulate(horizon=_horizon(2, 0.1))
     momentum = trajectory.get_values("a.x'")[:, 0] + 3.0 * trajectory.get_values("b.x'")[:, 0]
     np.testing.assert_allclose(momentum, 0.0, atol=1e-9)
 

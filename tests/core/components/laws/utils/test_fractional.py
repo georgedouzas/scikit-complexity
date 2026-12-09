@@ -18,6 +18,8 @@ from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
 
+from .....conftest import _horizon
+
 
 class AnomalousRelaxation(Interaction):
     """Interaction of the anomalous relaxation `D^alpha x = -k x`, with another law chosen by `extra`."""
@@ -85,7 +87,7 @@ def test_fractional_rejects_a_target_that_is_not_a_state():
 def test_relaxation_follows_the_mittag_leffler_solution_of_order_one_half():
     """Test that `D^0.5 x = -k x` follows `E_0.5(-k t^0.5) = erfcx(k t^0.5)`."""
     system = relaxation(k=0.8, alpha=0.5).prepare()
-    trajectory = system.simulate(horizon=np.arange(11) * 0.5)
+    trajectory = system.simulate(horizon=_horizon(5, 0.5))
     exact = erfcx(0.8 * np.sqrt(trajectory.times))
     np.testing.assert_allclose(trajectory.get_values('cell.x'), exact, atol=1e-4)
 
@@ -99,7 +101,7 @@ def test_relaxation_follows_the_mittag_leffler_series():
             interactions=[AnomalousRelaxation('relax', k=1.0, alpha=0.7)],
             solver=solver,
         )
-        trajectory = system.prepare().simulate(horizon=np.arange(7) * 0.5)
+        trajectory = system.prepare().simulate(horizon=_horizon(3, 0.5))
         np.testing.assert_allclose(trajectory.get_values('cell.x'), exact, atol=1e-3)
 
 

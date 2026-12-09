@@ -32,6 +32,8 @@ from skcomplex.systems.mathematics.dynamical_systems import FiniteTimeBlowUpSyst
 from skcomplex.systems.physics.heat import HeatDiffusionSystem
 from skcomplex.systems.physics.mechanics import HarmonicOscillatorSystem
 
+from ....conftest import _horizon
+
 STIFF_SIZE = 4000
 SIZE = 400
 
@@ -146,7 +148,7 @@ def _stepped_solver(problem, until, dt):
 
 def test_default_solver_leaves_lsoda_for_states_its_dense_matrix_cannot_hold():
     """Test that 10^4 coupled states leave LSODA, a banded field of 6400 states keeps it, and LSODA names the limit."""
-    trajectory = _relaxing_group(10_000).prepare().simulate(horizon=np.arange(3) * 0.5)
+    trajectory = _relaxing_group(10_000).prepare().simulate(horizon=_horizon(1, 0.5))
     assert _stepped_solver(trajectory.problem, 1, 0.5).method_ != 'LSODA'
     start = np.linspace(0.0, 1.0, 10_000)
     np.testing.assert_allclose(trajectory.states[-1], 0.5 + (start - 0.5) * np.exp(-1), atol=1e-5)
@@ -157,7 +159,7 @@ def test_default_solver_leaves_lsoda_for_states_its_dense_matrix_cannot_hold():
     assert 'lband' in banded.jacobian_options_
     with pytest.raises(SolverError, match='dense 10000 x 10000 matrix'):
         _relaxing_group(10_000).set_params(solver=ScipyODESolver(method='LSODA')).prepare().simulate(
-            horizon=np.arange(3) * 0.5,
+            horizon=_horizon(1, 0.5),
         )
 
 
@@ -202,7 +204,7 @@ def test_default_solver_starts_from_rest_with_a_vanishing_drift():
         x, v = s.target.x, s.target.v
         return [RateLaw(x.diff(s.t), v), RateLaw(v.diff(s.t), -4 * x + sin(s.t))]
 
-    trajectory = _system('oscillator', forced, x=0.0, v=0.0).prepare().simulate(horizon=np.arange(501) * 0.01)
+    trajectory = _system('oscillator', forced, x=0.0, v=0.0).prepare().simulate(horizon=_horizon(5, 0.01))
     times = trajectory.times
     expected = (np.sin(times) - np.sin(2 * times) / 2) / 3
     np.testing.assert_allclose(trajectory.get_values('oscillator.x'), expected, atol=1e-6)
@@ -261,7 +263,7 @@ def test_default_solver_names_a_state_sliding_along_a_discontinuity():
 def test_default_solver_names_a_blow_up():
     """Test that a solution that diverges in finite time ends in an error that names the blow-up."""
     with pytest.raises(SolverError, match='blows up'):
-        FiniteTimeBlowUpSystem().prepare().simulate(horizon=np.arange(201) * 0.01)
+        FiniteTimeBlowUpSystem().prepare().simulate(horizon=_horizon(2, 0.01))
 
 
 def test_default_solver_follows_fast_exponential_growth():
@@ -270,7 +272,7 @@ def test_default_solver_follows_fast_exponential_growth():
     The state lies on a fast manifold, grows without a blow-up, and stays close to its growth rate.
     """
     system = TakensBogdanovFormSystem(x=5.0, y=5.0, beta1=0.1, beta2=-1.0).prepare()
-    values = system.simulate(horizon=np.arange(201) * 0.1).get_values('form.x')
+    values = system.simulate(horizon=_horizon(20, 0.1)).get_values('form.x')
     assert np.log(values[-1] / values[-11]) == pytest.approx(1.0, rel=0.01)
 
 

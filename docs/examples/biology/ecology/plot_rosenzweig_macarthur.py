@@ -13,6 +13,7 @@ collapse by thirty orders of magnitude before they return, a rate-induced tippin
 # time series of both populations.
 
 import matplotlib.pyplot as plt
+import numpy as np
 
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.biology.ecology import RosenzweigMacarthurSystem
@@ -20,7 +21,9 @@ from skcomplex.systems.biology.ecology import RosenzweigMacarthurSystem
 SYSTEM = 'rosenzweig_macarthur'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = RosenzweigMacarthurSystem(rate=0.002).prepare().simulate(observers=[observer], horizon=149)
+trajectory = (
+    RosenzweigMacarthurSystem(rate=0.002).prepare().simulate(observers=[observer], horizon=np.arange(299) * 0.5)
+)
 
 # %%
 # Slow and fast change
@@ -29,7 +32,7 @@ trajectory = RosenzweigMacarthurSystem(rate=0.002).prepare().simulate(observers=
 # fast rise should send them through a collapse of many orders of magnitude before they recover.
 
 fast = trajectory
-slow = RosenzweigMacarthurSystem(rate=0.0002).prepare().simulate(horizon=149)
+slow = RosenzweigMacarthurSystem(rate=0.0002).prepare().simulate(horizon=np.arange(299) * 0.5)
 fig, ax = plt.subplots(figsize=(8, 4))
 ax.semilogy(slow.times, slow.get_values('prey.x'), label='rate 0.0002: tracks the point')
 ax.semilogy(fast.times, fast.get_values('prey.x'), label='rate 0.002: tips')

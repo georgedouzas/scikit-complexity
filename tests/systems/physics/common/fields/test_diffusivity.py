@@ -9,6 +9,8 @@ from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 from skcomplex.systems.physics.common.fields import DiffusivityInteraction
 
+from .....conftest import _horizon
+
 CELLS, SPACING, COEFFICIENT, WIDTH, UNTIL = 200, 0.1, 0.5, 1.0, 2.0
 
 
@@ -45,5 +47,5 @@ def test_run_reads_the_field_its_target_binds():
         field = Element(label, values={'u': _gaussian(positions, WIDTH**2)}, space=space)
         heat = DiffusivityInteraction('heat', target=label, state='u', coefficient=lambda s: COEFFICIENT)
         system = System(elements=[field], interactions=[heat]).prepare()
-        values.append(system.simulate(horizon=np.arange(3) * 0.5).get_values(f'{label}.u'))
+        values.append(system.simulate(horizon=_horizon(1, 0.5)).get_values(f'{label}.u'))
     np.testing.assert_allclose(values[1], values[0])

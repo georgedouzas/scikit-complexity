@@ -48,7 +48,7 @@ blueprint = rrb.Blueprint(
 )
 system = TakensBogdanovFormSystem(x=focus(-0.1) + 0.02, y=0.0, beta1=-0.1)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=8)
-trajectory = system.prepare().simulate(observers=[observer], horizon=200)
+trajectory = system.prepare().simulate(observers=[observer], horizon=np.arange(2001) * 0.1)
 saddle = (1 + np.sqrt(1 + 0.4)) / 2
 outside = TakensBogdanovFormSystem(x=saddle - 0.01, y=0.0, beta1=-0.1).prepare().simulate(horizon=60)
 strips = [

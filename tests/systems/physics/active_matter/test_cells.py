@@ -7,6 +7,8 @@ import numpy as np
 from skcomplex.core.engine.solvers import SDESolver
 from skcomplex.systems.physics.active_matter import SzaboCellsSystem
 
+from ....conftest import _horizon
+
 
 def _order(trajectory, size, start, stop=None):
     """Return the mean normalized velocity of the cells from the displacements between frames, over frames."""
@@ -35,7 +37,7 @@ def test_szabo_cells_repel_and_adhere():
     for start, sign in ((0.7, 1), (0.95, -1)):
         system = SzaboCellsSystem(n_cells=2, density=2 / 100.0, eta=0.0, v0=0.0, solver=SDESolver(dt=0.001))
         positions = np.array([[5.0, 5.0], [5.0 + start, 5.0]])
-        trajectory = system.prepare({'cells.x': positions}).simulate(horizon=np.arange(2) * 0.01)
+        trajectory = system.prepare({'cells.x': positions}).simulate(horizon=_horizon(0.01, 0.01))
         gap = trajectory.get_values('cells.x')[-1]
         assert sign * (gap[1, 0] - gap[0, 0] - start) > 0
 
@@ -44,7 +46,7 @@ def test_szabo_cells_reads_neighbours_within_a_diameter():
     """Test that a pair beyond the diameter of a cell exerts no force."""
     system = SzaboCellsSystem(n_cells=2, density=2 / 100.0, eta=0.0, v0=0.0, solver=SDESolver(dt=0.01))
     positions = np.array([[5.0, 5.0], [6.5, 5.0]])
-    trajectory = system.prepare({'cells.x': positions}).simulate(horizon=np.arange(2) * 0.1)
+    trajectory = system.prepare({'cells.x': positions}).simulate(horizon=_horizon(0.1, 0.1))
     final = trajectory.get_values('cells.x')[-1]
     assert np.allclose(final, positions)
 
@@ -54,6 +56,6 @@ def test_szabo_cells_uses_minimum_image_of_the_periodic_box():
     size = 10.0
     system = SzaboCellsSystem(n_cells=2, density=2 / size**2, eta=0.0, v0=0.0, solver=SDESolver(dt=0.001))
     positions = np.array([[0.2, 5.0], [9.25, 5.0]])
-    trajectory = system.prepare({'cells.x': positions}).simulate(horizon=np.arange(2) * 0.01)
+    trajectory = system.prepare({'cells.x': positions}).simulate(horizon=_horizon(0.01, 0.01))
     final = trajectory.get_values('cells.x')[-1]
     assert final[0, 0] < 0.2

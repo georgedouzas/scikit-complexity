@@ -13,6 +13,7 @@ from skcomplex.systems.physics.criticality import (
     SandpileSystem,
 )
 
+from ....conftest import _horizon
 from ...conftest import EventsObserver
 
 
@@ -26,7 +27,7 @@ def test_sandpile_avalanches_follow_power_law():
     observer = EventsObserver(lambda frame: (frame.get_lattice('pile.height') < 4).all())
     SandpileSystem(shape=(40, 40), random_state=0).prepare().simulate(
         observers=[observer],
-        horizon=np.arange(31) * 1000,
+        horizon=_horizon(30000, 1000),
     )
     sizes = np.asarray([event.size for event in observer.events_ if event.time > 8_000])
     assert observer.passed_
@@ -54,7 +55,7 @@ def test_forest_fire_burns_graph_by_distance():
 
 def test_manna_sandpile_settles_below_two_grains():
     """Test that the Manna pile records avalanches, stays stable between grains, and fills to a critical density."""
-    trajectory = MannaSandpileSystem(shape=(16, 16), random_state=0).prepare().simulate(horizon=np.arange(31) * 100)
+    trajectory = MannaSandpileSystem(shape=(16, 16), random_state=0).prepare().simulate(horizon=_horizon(3000, 100))
     heights = trajectory.get_lattice('pile.height')
     assert heights.max() < 2
     assert trajectory.events
@@ -112,7 +113,7 @@ def test_forest_fire_events_of_a_driven_forest():
 def test_sandpile_with_random_neighbors_has_mean_field_avalanches():
     """Test that a sandpile with random neighbours stays stable and has the mean-field size exponent 3/2."""
     system = SandpileSystem(shape=(32, 32), neighbors='random', conservation=0.999, random_state=0).prepare()
-    trajectory = system.simulate(horizon=np.arange(111) * 1000)
+    trajectory = system.simulate(horizon=_horizon(110000, 1000))
     sizes = np.asarray([event.size for event in trajectory.events if event.time > 10_000])
     fitted = fit_law(
         sizes,

@@ -22,7 +22,9 @@ SYSTEM = 'network_structure_analysis'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
 trajectory = (
-    NetworkStructureAnalysisSystem(null_samples=0, random_state=0).prepare().simulate(observers=[observer], horizon=1)
+    NetworkStructureAnalysisSystem(null_samples=0, random_state=0)
+    .prepare()
+    .simulate(observers=[observer], horizon=np.arange(2.0))
 )
 
 # %%

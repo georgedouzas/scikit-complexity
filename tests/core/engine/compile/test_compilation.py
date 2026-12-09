@@ -1,13 +1,13 @@
 """Test the `_compilation` module of `skcomplex.core.engine.compile`."""
 
-import numpy as np
-
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import ConstraintLaw, ObjectiveLaw
 from skcomplex.core.components.spaces import ContinuousSpace
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
+
+from ....conftest import _horizon
 
 
 class BalanceInteraction(Interaction):
@@ -41,7 +41,7 @@ def test_points_placed_in_a_space_with_no_laws_record_one_frame():
     square = ContinuousSpace(extent=(10.0, 10.0))
     disks = Element('disks', values={'x': [[1.0, 2.0], [3.0, 4.0]]}, n_members=2, space=square)
     system = System(elements=[disks], space=square).prepare()
-    trajectory = system.simulate(horizon=np.arange(101) * 0.01)
+    trajectory = system.simulate(horizon=_horizon(1, 0.01))
     assert system.form_ == 'static solution'
     assert trajectory.times.tolist() == [0.0]
     assert trajectory.get_values('disks.x').tolist() == [[[1.0, 2.0], [3.0, 4.0]]]

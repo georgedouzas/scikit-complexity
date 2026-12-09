@@ -19,6 +19,8 @@ from skcomplex.core.types import Role, Step, WienerProcess
 from skcomplex.systems.economics.common.assets import AssetElement, GeometricBrownianMotionInteraction
 from skcomplex.systems.economics.finance import GeometricBrownianMotionSystem
 
+from ....conftest import _horizon
+
 
 class DriveInteraction(Interaction):
     """Unit noise on two elements from the two processes of Wiener processes."""
@@ -103,7 +105,7 @@ def test_shared_process_keeps_difference(backend, method):
         backend=backend(),
         random_state=0,
     )
-    trajectory = system.prepare().simulate(horizon=np.arange(51) * 0.1)
+    trajectory = system.prepare().simulate(horizon=_horizon(5, 0.1))
     np.testing.assert_array_equal(trajectory.get_values('pair.x'), trajectory.get_values('pair.y'))
     assert np.corrcoef(trajectory.get_values('pair.x'), trajectory.get_values('pair.y'))[0, 1] == pytest.approx(1.0)
 

@@ -18,13 +18,14 @@ from skcomplex.systems.physics.waves import (
     StandingWavesSystem,
 )
 
+from ....conftest import _horizon
 from ..conftest import _run, _series
 
 
 def test_plucked_spring_chain_keeps_its_fundamental_mode():
     """Test that the fundamental transverse mode of the chain oscillates at `2 sqrt(k / m) sin(pi / (2 (N + 1)))`."""
     n_masses = 15
-    trajectory = SpringChainSystem(n_masses=n_masses).prepare().simulate(horizon=np.arange(41) * 0.1)
+    trajectory = SpringChainSystem(n_masses=n_masses).prepare().simulate(horizon=_horizon(4, 0.1))
     heights = np.stack([_series(trajectory, f'mass_{index}.x')[0][:, 1] for index in range(n_masses)], axis=1)
     mode = np.sin(np.pi * np.arange(1, n_masses + 1) / (n_masses + 1))
     amplitude = heights @ mode / (mode @ mode)
@@ -58,7 +59,7 @@ def test_potential_energy_changes_the_velocity_by_the_force_over_the_mass():
         space=ContinuousSpace(n_dim=1),
         solver=ScipyODESolver(rtol=1e-10, atol=1e-12),
     )
-    trajectory = system.prepare().simulate(horizon=np.arange(41) * 0.1)
+    trajectory = system.prepare().simulate(horizon=_horizon(4, 0.1))
     np.testing.assert_allclose(trajectory.get_values('ball.x')[:, 0], np.cos(trajectory.times), atol=1e-7)
 
 
@@ -73,7 +74,7 @@ def test_harmonic_potential_oscillates_about_its_center():
         space=ContinuousSpace(n_dim=1),
         solver=ScipyODESolver(rtol=1e-10, atol=1e-12),
     )
-    trajectory = system.prepare().simulate(horizon=np.arange(31) * 0.1)
+    trajectory = system.prepare().simulate(horizon=_horizon(3, 0.1))
     np.testing.assert_allclose(trajectory.get_values('ball.x')[:, 0], 1.0 + np.cos(2.0 * trajectory.times), atol=1e-6)
 
 
@@ -92,7 +93,7 @@ def test_spring_conserves_energy():
         space=ContinuousSpace(n_dim=2),
         solver=ScipyODESolver(rtol=1e-10, atol=1e-12),
     )
-    trajectory = system.prepare().simulate(horizon=np.arange(51) * 0.1)
+    trajectory = system.prepare().simulate(horizon=_horizon(5, 0.1))
     speeds = [(trajectory.get_values(f"{name}.x'") ** 2).sum(axis=1) for name in 'ab']
     kinetic = 0.5 * speeds[0] + 0.5 * 2.0 * speeds[1]
     distance = np.linalg.norm(trajectory.get_values('a.x') - trajectory.get_values('b.x'), axis=1)

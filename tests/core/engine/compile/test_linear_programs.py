@@ -20,6 +20,8 @@ from skcomplex.core.errors import InfeasibleError, ValidationError
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
 
+from ....conftest import _horizon
+
 TOY_NAMES = ('v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7', 'b1', 'b2', 'vbio')
 TOY_REVERSIBLE = ('v4', 'v6', 'b2')
 
@@ -569,11 +571,11 @@ def test_cosimulated_program_approaches_the_direct_approach():
     for interval in (0.1, 0.05, 0.025):
         solver = CoSimulationSolver(sync_dt=interval, solvers={'medium': RungeKuttaSolver(dt=0.001)})
         system = _culture(nested=True, glucose=0.5, solver=solver).prepare()
-        errors.append(system.simulate(horizon=np.arange(6) * 0.1).get_values('medium/culture.x')[-1])
+        errors.append(system.simulate(horizon=_horizon(0.5, 0.1)).get_values('medium/culture.x')[-1])
     direct = (
         _culture(nested=False, glucose=0.5, solver=RungeKuttaSolver(dt=0.001))
         .prepare()
-        .simulate(horizon=np.arange(6) * 0.1)
+        .simulate(horizon=_horizon(0.5, 0.1))
     )
     reference = float(direct.get_values('culture.x')[-1])
     gaps = [abs(float(item) - reference) for item in errors]
@@ -616,8 +618,8 @@ def test_group_program_on_a_single_site_matches_the_well_mixed_culture():
         solver=RungeKuttaSolver(dt=0.01),
     )
     single = _lattice_system(1, np.array([0]), solver=RungeKuttaSolver(dt=0.01))
-    first = mixed.prepare().simulate(horizon=np.arange(6) * 0.1)
-    second = single.prepare().simulate(horizon=np.arange(6) * 0.1)
+    first = mixed.prepare().simulate(horizon=_horizon(0.5, 0.1))
+    second = single.prepare().simulate(horizon=_horizon(0.5, 0.1))
     assert float(np.ravel(second.get_values('cells.biomass'))[-1]) == pytest.approx(
         float(first.get_values('cell.biomass')[-1]),
         rel=1e-6,
@@ -627,7 +629,7 @@ def test_group_program_on_a_single_site_matches_the_well_mixed_culture():
 def test_recorded_exchange_is_zero_after_depletion():
     """Test that a trajectory holds the uptake at every frame, and that it is zero once the substrate is gone."""
     system = _culture(nested=False, biomass=1.0, glucose=0.1, solver=RungeKuttaSolver(dt=0.001))
-    trajectory = system.prepare().simulate(horizon=np.arange(21) * 0.1)
+    trajectory = system.prepare().simulate(horizon=_horizon(2, 0.1))
     uptake = trajectory.get_values('fluxes.uptake')
     assert len(uptake) == len(trajectory.times)
     assert float(uptake[0]) > 0

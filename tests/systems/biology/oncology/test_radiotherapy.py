@@ -5,6 +5,8 @@ import numpy as np
 from skcomplex.core.engine.solvers import ScipyODESolver
 from skcomplex.systems.biology.oncology import LQRadiosensitizerSystem, RadiotherapyCompetitionSystem
 
+from ....conftest import _horizon
+
 PRECISE = ScipyODESolver(rtol=1e-10, atol=1e-12)
 
 
@@ -37,9 +39,9 @@ def test_lq_radiosensitizer_regrows_at_the_inhibited_rate():
 
 def test_radiotherapy_competition_lets_normal_cells_survive():
     """Test that the tumour excludes the normal cells without radiation and that irradiation lets them coexist."""
-    untreated = RadiotherapyCompetitionSystem(a2=0.0, epsilon=0.0).prepare().simulate(horizon=np.arange(151) * 20.0)
+    untreated = RadiotherapyCompetitionSystem(a2=0.0, epsilon=0.0).prepare().simulate(horizon=_horizon(3000, 20))
     assert untreated.get_values('tissue.N')[-1] < 1e-3
     assert abs(untreated.get_values('tissue.A')[-1] - 1.0) < 1e-3
-    treated = RadiotherapyCompetitionSystem().prepare().simulate(horizon=np.arange(101) * 20.0)
+    treated = RadiotherapyCompetitionSystem().prepare().simulate(horizon=_horizon(2000, 20))
     assert treated.get_values('tissue.N')[-1] > 0.05
     assert treated.get_values('tissue.A')[-1] < 0.8

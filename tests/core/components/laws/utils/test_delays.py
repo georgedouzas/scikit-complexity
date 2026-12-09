@@ -12,6 +12,8 @@ from skcomplex.core.components.laws.utils import distributed_delay, step
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.core.systems import System
 
+from .....conftest import _horizon
+
 STEP_RESPONSES = {
     'material1': (lambda value, time: distributed_delay(value, time, 1), lambda t: 1 - np.exp(-t / 2)),
     'material3': (lambda value, time: distributed_delay(value, time, 3), lambda t: stats.gamma(3, scale=2 / 3).cdf(t)),
@@ -40,7 +42,7 @@ def _delayed(kind):
 
 def test_third_order_delay_follows_the_erlang_step_response():
     """Test that the output of a third-order delay of a step reaches half the step 5.35 after it."""
-    trajectory = _delayed('material_delay3').prepare().simulate(horizon=np.arange(1401) * 0.01)
+    trajectory = _delayed('material_delay3').prepare().simulate(horizon=_horizon(14, 0.01))
     times = np.asarray(trajectory.times)
     output = trajectory.get_values('integrate.material_delay3_0')[:, 2] / 2.0
     assert times[np.argmax(output >= 0.5)] - 1.0 == pytest.approx(stats.gamma(3, scale=2).median(), abs=0.02)
@@ -63,7 +65,7 @@ def test_stock_and_flow_delays_follow_their_step_responses(name, backend):
     """Test that the delays of a step rise as their step responses in NumPy and SciPy."""
     delay, response = STEP_RESPONSES[name]
     system = _system(lambda s: delay(step(s.t, 1.0), 2.0), backend)
-    trajectory = system.prepare().simulate(horizon=np.arange(9001) * 0.001)
+    trajectory = system.prepare().simulate(horizon=_horizon(9, 0.001))
     times = np.asarray(trajectory.times)
     rates = np.gradient(trajectory.get_values('d.out'), times)
     later = times > 1.5

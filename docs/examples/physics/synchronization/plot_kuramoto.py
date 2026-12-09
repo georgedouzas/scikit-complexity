@@ -89,7 +89,7 @@ for delay in delays:
     run = (
         KuramotoSystem(n_oscillators=5, K=2.0, omega=1.0, sigma=0.06, tau=delay, random_state=0)
         .prepare()
-        .simulate(horizon=150)
+        .simulate(horizon=np.arange(301) * 0.5)
     )
     times, phase = np.asarray(run.times), np.ravel(run.get_values('oscillator_0.theta'))
     late = times > 100

@@ -17,6 +17,8 @@ from skcomplex.core.errors import LabelError, ValidationError
 from skcomplex.core.systems import System
 from skcomplex.core.types import Observable, Quantity
 
+from ....conftest import _horizon
+
 
 class TallyElement(Element):
     """Element with a setting next to its value."""
@@ -152,7 +154,7 @@ def test_expression_of_states_is_an_observable_of_the_laws():
         == '-debt_firm*r_firm*(debt_firm/equity_firm - 1)'
     )
     leverage = Observable('leverage', _firm_leverage)
-    trajectory = system.set_params(observables=[leverage]).prepare().simulate(horizon=np.arange(5) * 0.5)
+    trajectory = system.set_params(observables=[leverage]).prepare().simulate(horizon=_horizon(2, 0.5))
     debt, equity = trajectory.get_values('firm.debt'), trajectory.get_values('firm.equity')
     np.testing.assert_allclose(trajectory.get_values('leverage'), debt / equity)
 
@@ -193,7 +195,7 @@ def test_numpy_scalar_values_match_floats():
         return [RateLaw(s.target.x, -0.5 * s.target.x), RateLaw(s.target.x, 1.0)]
 
     first, second = (
-        _system(Element('d', values={'x': 2.0}), laws).prepare().simulate(horizon=np.arange(5) * 0.5).get_values('d.x')
+        _system(Element('d', values={'x': 2.0}), laws).prepare().simulate(horizon=_horizon(2, 0.5)).get_values('d.x')
         for laws in (numpy_laws, float_laws)
     )
     assert np.array_equal(first, second)

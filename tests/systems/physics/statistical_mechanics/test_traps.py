@@ -5,11 +5,13 @@ import pytest
 
 from skcomplex.systems.physics.statistical_mechanics import TrapSystem
 
+from ....conftest import _horizon
+
 
 def test_trap_system_escapes_grow_as_t_to_the_temperature():
     """Test that the escapes per walker below the glass temperature grow as t^T."""
     trajectory = (
-        TrapSystem(n_walkers=5000, temperature=0.5, random_state=0).prepare().simulate(horizon=np.arange(1001) * 100)
+        TrapSystem(n_walkers=5000, temperature=0.5, random_state=0).prepare().simulate(horizon=_horizon(100000, 100))
     )
     late = trajectory.times > 1000
     escapes = trajectory.get_values('escapes.renewals')[late] / 5000

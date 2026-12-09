@@ -18,6 +18,8 @@ from skcomplex.systems.physics.common.particles._stokesian_mobility import (
     _source_flows,
 )
 
+from .....conftest import _horizon
+
 
 class SphereElement(Element):
     """Spheres with a position, an orientation, and a force and a trap centre of their own."""
@@ -60,7 +62,7 @@ def _system(interaction, positions, *, orientations=None, forces=None, centers=N
 def _velocities(interaction, positions, **kwargs):
     """Return the velocities of the spheres over a short run of the rate form."""
     system = _system(interaction, positions, **kwargs)
-    trajectory = system.prepare().simulate(horizon=np.arange(2) * 1e-06)
+    trajectory = system.prepare().simulate(horizon=_horizon(1e-06, 1e-06))
     return (trajectory.get_values('spheres.x')[-1] - trajectory.get_values('spheres.x')[0]) / 1e-6
 
 

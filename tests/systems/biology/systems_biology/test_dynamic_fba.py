@@ -7,6 +7,8 @@ from skcomplex.core.engine.solvers import CoSimulationSolver, RungeKuttaSolver
 from skcomplex.core.errors import ValidationError
 from skcomplex.systems.biology.systems_biology import DynamicFBASystem
 
+from ....conftest import _horizon
+
 KM = 0.015
 
 
@@ -45,7 +47,7 @@ def test_static_optimisation_approaches_the_direct_approach():
             .prepare()
             .system_.set_params(solver=solver)
             .prepare()
-            .simulate(horizon=np.arange(61) * 0.1)
+            .simulate(horizon=_horizon(6, 0.1))
         )
         errors.append(abs(float(trajectory.get_values('culture/biomass.x')[-1]) - reference))
     assert errors[1] <= errors[0] * 0.75 + 1e-9

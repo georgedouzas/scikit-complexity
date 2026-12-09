@@ -21,6 +21,8 @@ from skcomplex.core.experiments import ensemble
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
 
+from ....conftest import _horizon
+
 CLASSES = 9
 HORIZON = 2.0
 PARTICLES = (1_000, 10_000, 100_000)
@@ -167,7 +169,7 @@ def test_particles_converge_to_the_ode_solution():
 def test_particles_keep_the_density_of_conservative_encounters():
     """Test that conservative encounters keep the number of particles, so the total density stays exact."""
     trajectory = (
-        _system(solver=KineticSolver(n=2000)).set_params(random_state=1).prepare().simulate(horizon=np.arange(5) * 0.5)
+        _system(solver=KineticSolver(n=2000)).set_params(random_state=1).prepare().simulate(horizon=_horizon(2, 0.5))
     )
     totals = np.asarray(trajectory.get_values('wealth.x')).sum(axis=1)
     np.testing.assert_allclose(totals, totals[0], rtol=1e-12)

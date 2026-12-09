@@ -4,12 +4,14 @@ import numpy as np
 
 from skcomplex.systems.physics.synchronization import TopologicalKuramotoSystem
 
+from ....conftest import _horizon
+
 SYNCHRONIZATION_GAP = 0.3
 
 
 def _final_order(coupling):
     """Return the mean over the last frames of the order parameter of the link phases of a run at a coupling."""
-    trajectory = TopologicalKuramotoSystem(coupling=coupling).prepare().simulate(horizon=np.arange(201) * 0.2)
+    trajectory = TopologicalKuramotoSystem(coupling=coupling).prepare().simulate(horizon=_horizon(40, 0.2))
     return float(np.mean(trajectory.get_values('link_order')[-20:]))
 
 
@@ -68,7 +70,7 @@ def test_nodes_links_triangles_system_stays_incoherent_where_the_nodes_links_sys
     orders = {}
     for model in ('NL', 'NLT'):
         system = TopologicalKuramotoSystem(coupling=0.5, model=model, random_state=0)
-        trajectory = system.prepare().simulate(horizon=np.arange(201) * 0.2)
+        trajectory = system.prepare().simulate(horizon=_horizon(40, 0.2))
         orders[model] = float(np.mean(trajectory.get_values('node_order')[-20:]))
     assert orders['NL'] > 0.9
     assert orders['NLT'] < 0.4

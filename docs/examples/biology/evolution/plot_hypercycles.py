@@ -35,7 +35,12 @@ trajectory = (
 # over instead: about `sqrt(2 omega / alpha) ≈ 4.5` of them survive for `alpha = 0.1` and the slowest die out.
 
 ring = trajectory
-complete = HypercyclesSystem(molecules=10, topology='complete').prepare().simulate(horizon=200).get_values('soup.x')
+complete = (
+    HypercyclesSystem(molecules=10, topology='complete')
+    .prepare()
+    .simulate(horizon=np.arange(401) * 0.5)
+    .get_values('soup.x')
+)
 fig, (left, right) = plt.subplots(1, 2, figsize=(11, 4))
 left.semilogy(ring.times, ring.get_values('soup.x'))
 left.set_ylim(1e-5, 1)

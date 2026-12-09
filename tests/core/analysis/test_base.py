@@ -64,7 +64,7 @@ from skcomplex.systems.physics.synchronization import (
 from skcomplex.systems.social.opinion_dynamics import VoterSystem
 from skcomplex.systems.social.spreading import SimonYuleSystem
 
-from ...conftest import _queue_run
+from ...conftest import _horizon, _queue_run
 
 
 class BirthDeathElement(Element):
@@ -162,7 +162,7 @@ def test_series_labels_of_every_scalar_series():
 
 def test_jump_path_of_a_gillespie_run():
     """Test that the jump path of a birth-death run keeps only the frames where the state changed."""
-    trajectory = _birth_death('cells').set_params(random_state=0).prepare().simulate(horizon=np.arange(2001) * 0.01)
+    trajectory = _birth_death('cells').set_params(random_state=0).prepare().simulate(horizon=_horizon(20, 0.01))
     path = _read_path(trajectory)
     assert path.label == 'cells.n'
     assert np.all(np.diff(path.states) != 0)

@@ -29,6 +29,8 @@ from skcomplex.systems.chemistry.pattern_formation import GrayScottSystem
 from skcomplex.systems.physics.fluids import KuramotoSivashinskySystem
 from skcomplex.systems.physics.heat import HeatDiffusionSystem, HeatLShapeSystem
 
+from ....conftest import _horizon
+
 RNG = np.random.default_rng(1)
 PAYOFF = RNG.normal(size=(20, 20))
 
@@ -277,7 +279,7 @@ def test_implicit_solver_agrees_with_explicit_on_screened_diffusion():
     finals = [
         system.set_params(solver=ScipyODESolver(method, rtol=1e-10, atol=1e-12))
         .prepare()
-        .simulate(horizon=np.arange(2) * 0.5)
+        .simulate(horizon=_horizon(0.5, 0.5))
         .states[-1]
         for method in ('BDF', 'RK45')
     ]

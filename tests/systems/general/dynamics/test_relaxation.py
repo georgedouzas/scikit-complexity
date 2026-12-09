@@ -15,6 +15,8 @@ from skcomplex.systems.engineering.common.traffic import SpeedAdaptationInteract
 from skcomplex.systems.general.dynamics import RelaxationInteraction
 from skcomplex.systems.physics.fluids import RelaxationTimeInteraction
 
+from ....conftest import _horizon
+
 FIELD_CLASSES = (
     LeakyIntegrationInteraction,
     MassExchangeInteraction,
@@ -32,9 +34,7 @@ def _stock(interaction):
 def test_relaxation_follows_the_exponential_approach():
     """Test that a constant goal and time give `goal (1 - exp(-t / time))`."""
     trajectory = (
-        _stock(RelaxationInteraction('relax', target='stock', goal=2.0, time=0.5))
-        .prepare()
-        .simulate(np.arange(3) * 0.5)
+        _stock(RelaxationInteraction('relax', target='stock', goal=2.0, time=0.5)).prepare().simulate(_horizon(1, 0.5))
     )
     np.testing.assert_allclose(trajectory.get_values('stock.x'), 2.0 * (1 - np.exp(-trajectory.times / 0.5)), rtol=1e-5)
 

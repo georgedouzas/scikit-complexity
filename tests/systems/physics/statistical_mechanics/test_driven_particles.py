@@ -12,6 +12,8 @@ from skcomplex.systems.physics.statistical_mechanics import (
     ZeroRangeProcessSystem,
 )
 
+from ....conftest import _horizon
+
 
 def tree_occupation_probabilities(*, n_levels, branches, nu, alpha, beta_ext, dissipation):
     """Return the probabilities `z_j` that a node of level `j` is occupied, from the balance of currents of Bertin."""
@@ -36,7 +38,7 @@ def test_zero_range_process_condensation():
     """
     for density in (3.0, 0.25):
         system = ZeroRangeProcessSystem(n_sites=50, density=density, b=4.0, backend=NumbaBackend(), random_state=0)
-        trajectory = system.prepare().simulate(horizon=np.arange(201) * 100.0)
+        trajectory = system.prepare().simulate(horizon=_horizon(20000, 100))
         occupations = trajectory.get_values('sites.n')[50:]
         assert (occupations.sum(axis=1) == round(density * 50)).all()
         largest = occupations.max(axis=1).mean()
@@ -66,7 +68,7 @@ def test_dissipative_zero_range_level_profile():
 def test_asep_phases(alpha, gamma, current, bulk):
     """Test the current and the bulk density of the low-density, high-density, and maximal-current phases."""
     system = ASEPSystem(n_sites=100, alpha=alpha, gamma=gamma, backend=NumbaBackend(), random_state=0)
-    trajectory = system.prepare().simulate(horizon=np.arange(2001) * 2.0)
+    trajectory = system.prepare().simulate(horizon=_horizon(4000, 2))
     occupations = trajectory.get_values('lane.n')[250:]
     assert abs(gamma * occupations[:, -1].mean() - current) < 0.02
     assert abs(occupations[:, 40:60].mean() - bulk) < 0.05

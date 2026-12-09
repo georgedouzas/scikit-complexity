@@ -21,6 +21,8 @@ from skcomplex.core.systems import System
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 from skcomplex.systems.mathematics.dynamical_systems import LorenzSystem
 
+from ...conftest import _horizon
+
 MATRIX = np.asarray([[-0.1, 2.0, 0.0], [-2.0, -0.3, 0.5], [0.0, 0.0, -0.5]])
 DRIVEN = np.asarray([[-0.1, 1.0], [-1.0, -0.2]])
 DRIVE = np.asarray([0.0, 1.0])
@@ -107,13 +109,13 @@ def _linear_trajectory():
         interactions=[Interaction('flow', roles={'target': 'linear'}, laws=_linear_laws)],
         solver=solver,
     )
-    return system.prepare().simulate(horizon=np.arange(201) * 0.05)
+    return system.prepare().simulate(horizon=_horizon(10, 0.05))
 
 
 def _lorenz_trajectory():
     """Return a noise-free trajectory of the Lorenz system, sampled every 0.002 for 10 time units."""
     solver = ScipyODESolver(method='DOP853', rtol=1e-10, atol=1e-10)
-    return LorenzSystem(solver=solver).prepare().simulate(horizon=np.arange(5001) * 0.002)
+    return LorenzSystem(solver=solver).prepare().simulate(horizon=_horizon(10, 0.002))
 
 
 def _lorenz_samples():
@@ -216,7 +218,7 @@ def test_identify_sindy_system_prepares_as_differential_equations():
     prepared = result['system'].prepare()
     assert prepared.form_ == FormKind.ODE
     assert isinstance(prepared.solver_, ScipyODESolver)
-    run = prepared.simulate(horizon=np.arange(251) * 0.002)
+    run = prepared.simulate(horizon=_horizon(0.5, 0.002))
     assert np.allclose(run.get_values('surrogate.x'), trajectory.get_values('lorenz.x')[:251], atol=0.05)
     assert result['score_r2'] > 0.999
 
@@ -234,7 +236,7 @@ def test_identify_sindy_fits_an_array():
 def test_identify_sindy_system_continues_lotka_volterra():
     """Test that the system of SINDy run from the last sample continues a Lotka-Volterra run for 50 steps."""
     solver = ScipyODESolver(method='DOP853', rtol=1e-10, atol=1e-10)
-    trajectory = LotkaVolterraSystem(solver=solver).prepare().simulate(horizon=np.arange(2001) * 0.01)
+    trajectory = LotkaVolterraSystem(solver=solver).prepare().simulate(horizon=_horizon(20, 0.01))
     names = ['prey.x', 'predators.x']
     values = np.column_stack([trajectory.get_values(name) for name in names])
     result = identify(_data(values[:1001], names, dt=0.01), method_params={'threshold': 0.01})
@@ -268,7 +270,7 @@ def test_identify_dmd_system_prepares_as_differential_equations():
     assert prepared.form_ == FormKind.ODE
     assert isinstance(prepared.solver_, ScipyODESolver)
     solver = ScipyODESolver(method='DOP853', rtol=1e-10, atol=1e-10)
-    run = result['system'].set_params(solver=solver).prepare().simulate(horizon=np.arange(201) * 0.05)
+    run = result['system'].set_params(solver=solver).prepare().simulate(horizon=_horizon(10, 0.05))
     assert np.allclose(run.get_values('surrogate.y'), trajectory.get_values('linear.y'), atol=1e-6)
 
 

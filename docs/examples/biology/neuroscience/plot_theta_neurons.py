@@ -20,7 +20,9 @@ SYSTEM = 'theta_neurons'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
 trajectory = (
-    ThetaNeuronsSystem(n_neurons=4, kappa=1.5, random_state=0).prepare().simulate(observers=[observer], horizon=10)
+    ThetaNeuronsSystem(n_neurons=4, kappa=1.5, random_state=0)
+    .prepare()
+    .simulate(observers=[observer], horizon=np.arange(101) * 0.1)
 )
 
 # %%

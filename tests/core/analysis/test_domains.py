@@ -12,6 +12,8 @@ from skcomplex.systems.chemistry.pattern_formation import BrusselatorSystem
 from skcomplex.systems.physics.pattern_formation import SwiftHohenbergSystem
 from skcomplex.systems.physics.statistical_mechanics import IsingSystem
 
+from ...conftest import _horizon
+
 
 def _domains(kind: str, source: object, times: object = None, **settings: object) -> DomainsResult:
     """Return the domain analysis of a source for one kind, run."""
@@ -81,7 +83,7 @@ def test_pattern_wavelength_turing_patterns_on_two_domains():
     rolls = SwiftHohenbergSystem(random_state=0).prepare().simulate().get_lattice('cells.u')[-1]
     wavelength = _domains('wavelength', rolls, spacing=16 * math.pi / 64).wavelength[0]
     assert wavelength == pytest.approx(2 * math.pi, rel=0.05)
-    brusselator = BrusselatorSystem(b=1.95).prepare().simulate(horizon=np.arange(41) * 10.0)
+    brusselator = BrusselatorSystem(b=1.95).prepare().simulate(horizon=_horizon(400, 10))
     spots = brusselator.get_lattice('cells.u')[-1]
     critical = 2 * math.pi / math.sqrt(1 / math.sqrt(1.0 * 8.0))
     assert _domains('wavelength', spots).wavelength[0] == pytest.approx(critical, rel=0.1)

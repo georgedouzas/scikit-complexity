@@ -29,7 +29,7 @@ WAVE_NUMBER = 0.5
 system = VlasovEquationSystem(positions=64, velocities=128, setup='two-stream', amplitude=1e-4)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', primary='gas/x', interval=1)
 solver = SemiLagrangianSolver(0.25)
-simulation = system.set_params(solver=solver).prepare().simulate(observers=[observer], horizon=50)
+simulation = system.set_params(solver=solver).prepare().simulate(observers=[observer], horizon=np.arange(201) * 0.25)
 
 # %%
 # Damping and growth of the density wave

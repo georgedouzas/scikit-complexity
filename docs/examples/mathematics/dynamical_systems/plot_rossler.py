@@ -43,7 +43,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=25)
-trajectory = RosslerSystem().prepare().simulate(observers=[observer], horizon=300)
+trajectory = RosslerSystem().prepare().simulate(observers=[observer], horizon=np.arange(6001) * 0.05)
 points = np.column_stack([trajectory.get_values(f'rossler.{state}') for state in 'xyz'])[400:]
 observer.recording_.log('attractor', rr.LineStrips3D([points], radii=0.06, colors=[255, 170, 40]), static=True)
 observer.recording_.flush()
@@ -55,7 +55,7 @@ observer.recording_.flush()
 # single-humped curve like the logistic map, which is how the fold of the band makes the flow chaotic. The power
 # spectrum of `x` should keep a sharp peak at the mean rotation frequency near 1 / 6 above a broad chaotic background.
 
-x = RosslerSystem().prepare().simulate(horizon=3000).get_values('rossler.x')[400:]
+x = RosslerSystem().prepare().simulate(horizon=np.arange(60001) * 0.05).get_values('rossler.x')[400:]
 maxima = x[find_peaks(x)[0]]
 power = spectrum(x, kind_params={'dt': 0.05})
 frequencies, density = power.frequencies, power.power[0]

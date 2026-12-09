@@ -19,6 +19,7 @@ from skcomplex.systems.physics.celestial_mechanics import (
 from skcomplex.systems.physics.celestial_mechanics._orbits import GravityInteraction
 from skcomplex.systems.physics.common.particles import InertiaInteraction
 
+from ....conftest import _horizon
 from ..conftest import _relative_spread, _run, _series, _upward_crossings
 
 
@@ -43,7 +44,7 @@ def test_gravity_keeps_circular_orbit():
         space=ContinuousSpace(n_dim=2),
         solver=ScipyODESolver(rtol=1e-10, atol=1e-12),
     )
-    trajectory = system.prepare().simulate(horizon=np.arange(13) * 0.5)
+    trajectory = system.prepare().simulate(horizon=_horizon(6, 0.5))
     radius = np.linalg.norm(trajectory.get_values('planet.x') - trajectory.get_values('sun.x'), axis=1)
     assert np.allclose(radius, 10.0, rtol=1e-4)
 

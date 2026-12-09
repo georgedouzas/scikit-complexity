@@ -22,7 +22,7 @@ SYSTEM = 'oil_economy'
 UNTIL = 100.0
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = OilEconomySystem().prepare().simulate(observers=[observer], horizon=UNTIL)
+trajectory = OilEconomySystem().prepare().simulate(observers=[observer], horizon=np.arange(101.0))
 
 # %%
 # More oil, a later peak

@@ -14,6 +14,8 @@ from skcomplex.systems.chemistry.pattern_formation import GrayScottSystem
 from skcomplex.systems.physics.nonlinear_oscillators import VanDerPolSystem
 from skcomplex.systems.physics.statistical_mechanics import IsingSystem
 
+from ...conftest import _horizon
+
 RUNS = 20_000
 
 
@@ -141,7 +143,7 @@ def test_sample_entropy_of_white_noise():
 
 def test_sample_entropy_of_periodic_orbits_on_two_domains():
     """Test that the Van der Pol limit cycle and the logistic map at r = 3.2 give sample entropies below 0.05."""
-    trajectory = VanDerPolSystem().prepare().simulate(horizon=np.arange(10001) * 0.01)
+    trajectory = VanDerPolSystem().prepare().simulate(horizon=_horizon(100, 0.01))
     cycle = trajectory.get_values('oscillator.x')[len(trajectory.times) // 2 :]
     assert _entropy('sample', cycle, dimension=2)[0] < 0.05
     assert _entropy('sample', _logistic(3.2, 3000), dimension=2)[0] < 0.05

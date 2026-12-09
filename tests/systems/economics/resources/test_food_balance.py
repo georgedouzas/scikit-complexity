@@ -6,6 +6,7 @@ import pytest
 from skcomplex.core.errors import ValidationError
 from skcomplex.systems.economics.resources import RiceFoodBalanceSystem
 
+from ....conftest import _horizon
 from ..conftest import _run, _simulate
 
 
@@ -34,7 +35,7 @@ def test_rice_food_balance_holds_its_rates_on_the_flows():
     params = built.get_params()
     assert (params['people__birth_fraction'], params['land__planning_time']) == (0.03, 15.0)
     assert 'region__birth_fraction' not in params
-    trajectory = built.set_params(people__birth_fraction=0.0).prepare().simulate(horizon=np.arange(2) * 10.0)
+    trajectory = built.set_params(people__birth_fraction=0.0).prepare().simulate(horizon=_horizon(10, 10))
     assert np.isclose(trajectory.get_values('region.population')[-1], 2.8e6 * np.exp(-10.0 / 65.0), rtol=1e-3)
 
 

@@ -13,6 +13,8 @@ from skcomplex.systems.physics.active_matter import (
     RunAndTumbleSystem,
 )
 
+from ....conftest import _horizon
+
 
 def _long_time_slope(times, displacements, start):
     """Return the slope of the mean squared displacement against time after a start index."""
@@ -61,7 +63,7 @@ def test_run_and_tumble_diffuses_with_the_persistence_of_runs():
 
 def test_depot_particles_reach_the_pumped_speed():
     """Test that depot-pumped particles start at rest and move at `sqrt(q / gamma - c / d)`."""
-    trajectory = DepotBrownianParticlesSystem(random_state=0).prepare().simulate(np.arange(21) * 0.5)
+    trajectory = DepotBrownianParticlesSystem(random_state=0).prepare().simulate(_horizon(10, 0.5))
     speeds = np.linalg.norm(trajectory.get_values('walkers.v')[-1], axis=-1)
     assert speeds.mean() == pytest.approx(np.sqrt(10 / 20 - 1 / 10), rel=0.05)
 

@@ -18,6 +18,7 @@ from skcomplex.systems.physics.synchronization import (
     OttAntonsenSystem,
 )
 
+from ....conftest import _horizon
 from ..conftest import ACCURATE, _run, _run_observed, _series
 from .conftest import _random_drift
 
@@ -27,7 +28,7 @@ THETA = np.array([0.1, 1.3, 2.9, -2.1, -0.8])
 def test_delayed_kuramoto_synchronizes():
     """Test that strongly coupled delayed oscillators lock their phases, all to all and along a ring."""
     system = KuramotoSystem(n_oscillators=5, K=2.0, omega=1.0, sigma=0.06, tau=1.0, random_state=0)
-    order = system.prepare().simulate(np.arange(501) * 0.1).get_values('order')
+    order = system.prepare().simulate(_horizon(50, 0.1)).get_values('order')
     assert order[-1] > 0.99
     ring = KuramotoSystem(n_oscillators=6, K=2.0, sigma=0.0, tau=0.5, graph='watts_strogatz', degree=2, rewiring=0.0)
     assert len(ring.prepare().system_.interactions) == 6 + 12
@@ -115,7 +116,7 @@ def test_nonlocal_ring_rotates_rigidly_when_synchronized():
     """Test that a synchronized ring turns at `omega - (2R + 1) sin(alpha) / (2R)`, counting every neighbour once."""
     system = NonlocalRingChimeraSystem(n_oscillators=30, R=4, omega=1.0).prepare().system_
     system.elements[0].theta = np.zeros(30)
-    trajectory = system.set_params(solver=ACCURATE).prepare().simulate(horizon=np.arange(5) * 0.5)
+    trajectory = system.set_params(solver=ACCURATE).prepare().simulate(horizon=_horizon(2, 0.5))
     theta = _series(trajectory, 'ring.theta')[0]
     assert np.allclose(theta[-1], theta[-1][0])
     assert theta[-1][0] == pytest.approx(2.0 * (1.0 - 9 * math.sin(1.46) / 8), rel=1e-6)

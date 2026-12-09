@@ -40,7 +40,11 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=25)
-trajectory = OUDrivenRosslerSystem(rho=1.5, random_state=0).prepare().simulate(observers=[observer], horizon=600)
+trajectory = (
+    OUDrivenRosslerSystem(rho=1.5, random_state=0)
+    .prepare()
+    .simulate(observers=[observer], horizon=np.arange(6001) * 0.1)
+)
 points = np.column_stack([trajectory.get_values(f'rossler.{state}') for state in 'xyz'])[500:]
 observer.recording_.log('attractor', rr.LineStrips3D([points], radii=0.05, colors=[255, 170, 40]), static=True)
 observer.recording_.flush()
@@ -53,7 +57,7 @@ observer.recording_.flush()
 # controls, the diagram that Cestnik and Martens reconstruct from such data. The control should be Gaussian with the
 # standard deviation 0.15.
 
-long = OUDrivenRosslerSystem(rho=1.5, random_state=1).prepare().simulate(horizon=3000)
+long = OUDrivenRosslerSystem(rho=1.5, random_state=1).prepare().simulate(horizon=np.arange(30001) * 0.1)
 x, eta = long.get_values('rossler.x'), long.get_values('rossler.eta')
 peaks = find_peaks(x)[0]
 fig, (diagram, density) = plt.subplots(1, 2, figsize=(10, 4))

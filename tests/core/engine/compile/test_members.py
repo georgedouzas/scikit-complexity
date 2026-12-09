@@ -25,6 +25,8 @@ from skcomplex.systems.physics.statistical_mechanics import (
     ZeroRangeProcessSystem,
 )
 
+from ....conftest import _horizon
+
 
 class LookAheadInteraction(Interaction):
     """Update of every car to the position of the car a number of places ahead."""
@@ -108,7 +110,7 @@ def test_shift_member_runs_the_same_on_both_backends():
             solver=RungeKuttaSolver(dt=0.01),
             backend=backend,
         )
-        trajectory = system.prepare().simulate(horizon=np.arange(5) * 0.5)
+        trajectory = system.prepare().simulate(horizon=_horizon(2, 0.5))
         assert trajectory.problem.backend == backend._get_name()
         trajectories.append(trajectory.get_values('cars.x'))
     np.testing.assert_allclose(trajectories[1], trajectories[0], rtol=1e-10)
@@ -208,7 +210,7 @@ def test_jump_at_member_offset_leaves_past_a_fixed_end(backend):
     system = _hopping([0.0, 0.0, 0.0, 0.0, 1.0], boundary='fixed').set_params(backend=backend()).prepare()
     problem = system._problem
     assert problem.stoichiometry[4].tolist() == [0.0, 0.0, 0.0, 0.0, -1.0]
-    trajectory = system.set_params(random_state=0).prepare().simulate(horizon=np.arange(11) * 10.0)
+    trajectory = system.set_params(random_state=0).prepare().simulate(horizon=_horizon(100, 10))
     assert np.asarray(trajectory.get_values('sites.n'))[-1].tolist() == [0.0] * 5
 
 
@@ -231,7 +233,7 @@ def test_jump_at_member_offset_matches_per_link_interactions(backend):
         prepared = system.set_params(backend=backend(), random_state=np.random.default_rng(0)).prepare()
         finals = [
             np.asarray(
-                prepared.simulate(horizon=np.arange(2) * 2.0).get_values('sites.n'),
+                prepared.simulate(horizon=_horizon(2, 2)).get_values('sites.n'),
             )[-1]
             for seed in range(200)
         ]

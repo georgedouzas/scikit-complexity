@@ -4,6 +4,7 @@ import numpy as np
 
 from skcomplex.systems.chemistry.kinetics import CatalystPelletSystem, PulsedElectrochemicalReactorSystem
 
+from ....conftest import _horizon
 from .conftest import _run
 
 
@@ -35,5 +36,5 @@ def test_catalyst_pellet_holds_its_constants_on_the_transfer_and_the_reaction():
     params = built.get_params()
     assert (params['transfer__h'], params['reaction__k'], params['reaction__K']) == (0.2, 5.0, 10.0)
     assert 'pellet__k' not in params
-    unreacted = built.set_params(reaction__k=0.0).prepare().simulate(horizon=np.arange(2) * 100.0)
+    unreacted = built.set_params(reaction__k=0.0).prepare().simulate(horizon=_horizon(100, 100))
     assert np.isclose(unreacted.get_values('pellet.c')[-1], 1.0, atol=1e-3)

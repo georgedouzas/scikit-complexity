@@ -10,11 +10,13 @@ from skcomplex.systems.general.elements import NonnegativeElement
 from skcomplex.systems.social.crowds import EvacuationSystem
 from skcomplex.systems.social.opinion_dynamics import KineticOpinionSystem
 
+from ....conftest import _horizon
+
 
 def test_welfare_policy_lowers_the_gini_coefficient():
     """Test that a policy moving activity from the richest to the poorest classes lowers the stationary Gini."""
-    without = KineticWealthWelfareSystem().prepare().simulate(horizon=np.arange(5) * 50.0)
-    with_policy = KineticWealthWelfareSystem(tax=0.2).prepare().simulate(horizon=np.arange(5) * 50.0)
+    without = KineticWealthWelfareSystem().prepare().simulate(horizon=_horizon(200, 50))
+    with_policy = KineticWealthWelfareSystem(tax=0.2).prepare().simulate(horizon=_horizon(200, 50))
     assert with_policy.get_values('gini')[-1] < without.get_values('gini')[-1] - 0.05
     assert with_policy.get_values('gini')[-1] == pytest.approx(with_policy.get_values('gini')[-2], abs=1e-4)
     np.testing.assert_allclose(without.get_values('density'), 1.0, rtol=1e-10)
@@ -22,7 +24,7 @@ def test_welfare_policy_lowers_the_gini_coefficient():
 
 def test_wealth_gini_matches_its_definition():
     """Test that the Gini observable equals the mean absolute difference of wealth over twice the mean."""
-    trajectory = KineticWealthWelfareSystem().prepare().simulate(horizon=np.arange(2) * 20.0)
+    trajectory = KineticWealthWelfareSystem().prepare().simulate(horizon=_horizon(20, 20))
     f = np.asarray(trajectory.get_values('wealth.x')[-1])
     wealth = np.linspace(0.0, 1.0, f.size)
     expected = (f[:, None] * f[None, :] * np.abs(wealth[:, None] - wealth[None, :])).sum() / (

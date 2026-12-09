@@ -7,6 +7,7 @@ from skcomplex.core.analysis import SpectrumResult, spectrum
 from skcomplex.core.errors import AnalysisError, ValidationError
 from skcomplex.systems.physics.statistical_mechanics import IsingSystem
 
+from ...conftest import _horizon
 from ..engine.compile.conftest import phase_system
 
 
@@ -48,7 +49,7 @@ def test_unknown_kind_and_ignored_setting():
 
 def test_power_spectrum_rejects_complex_series():
     """Test that the power spectrum of a complex series names the real views to take first."""
-    values = phase_system().prepare().simulate(horizon=np.arange(51) * 0.1).get_values('osc.z')
+    values = phase_system().prepare().simulate(horizon=_horizon(5, 0.1)).get_values('osc.z')
     with pytest.raises(ValidationError, match=r'complex.*values\.real.*values\.imag.*np\.abs.*np\.angle'):
         spectrum(values)
     assert spectrum(values.real).power.size

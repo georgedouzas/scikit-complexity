@@ -15,6 +15,7 @@ from skcomplex.systems.social.opinion_dynamics import (
     VotingInteraction,
 )
 
+from ....conftest import _horizon
 from ..conftest import _run, _values
 
 STAR_OPINIONS = [1.0] * 6 + [0.0] * 5
@@ -42,7 +43,7 @@ def test_single_voter_updates_keep_the_degree_weighted_magnetisation_a_martingal
     ends = np.array(
         [
             system.prepare(initial_state)
-            .simulate(horizon=np.arange(2) * 400)
+            .simulate(horizon=_horizon(400, 400))
             .get_agents('voters', -1)
             .values['opinion']
             .mean()
@@ -118,7 +119,7 @@ def test_coevolving_voter_fragments_fast_when_rewiring_dominates():
     slow, fast = (
         VoterSystem(n_voters=200, network='coevolving', rewiring=rewiring, random_state=0)
         .prepare()
-        .simulate(horizon=np.arange(11) * 20)
+        .simulate(horizon=_horizon(200, 20))
         for rewiring in (0.1, 0.8)
     )
     assert _discordant(slow, 2) > 0.15
@@ -136,7 +137,7 @@ def test_coevolving_voter_keeps_the_number_of_edges():
     trajectory = (
         VoterSystem(n_voters=100, network='coevolving', rewiring=0.5, random_state=1)
         .prepare()
-        .simulate(horizon=np.arange(6) * 10)
+        .simulate(horizon=_horizon(50, 10))
     )
     sizes = {trajectory.get_network(frame).sources.size for frame in range(len(trajectory.times))}
     assert len(sizes) == 1
@@ -144,8 +145,8 @@ def test_coevolving_voter_keeps_the_number_of_edges():
 
 def test_join_a_club_separates_members_from_outsiders_at_strong_coupling():
     """Test that strong coupling cuts the acquaintances across the club boundary, and zero coupling keeps many."""
-    strong = JoinAClubSystem(n_agents=200, beta=1.0, random_state=0).prepare().simulate(horizon=np.arange(16) * 10)
-    free = JoinAClubSystem(n_agents=200, beta=0.0, random_state=0).prepare().simulate(horizon=np.arange(16) * 10)
+    strong = JoinAClubSystem(n_agents=200, beta=1.0, random_state=0).prepare().simulate(horizon=_horizon(150, 10))
+    free = JoinAClubSystem(n_agents=200, beta=0.0, random_state=0).prepare().simulate(horizon=_horizon(150, 10))
     assert _discordant(strong, -1) < 0.02
     assert _discordant(free, -1) > 0.25
     members = strong.get_values('voters.opinion')[-1]

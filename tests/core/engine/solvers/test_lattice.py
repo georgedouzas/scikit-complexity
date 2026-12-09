@@ -23,6 +23,8 @@ from skcomplex.systems.computer_science.automata import ElementaryAutomatonSyste
 from skcomplex.systems.physics.criticality import ForestFireSystem, SandpileSystem
 from skcomplex.systems.physics.statistical_mechanics import IsingSystem, XYSystem
 
+from ....conftest import _horizon
+
 NEAREST = Neighborhood('radius', {'radius': 1, 'metric': 'manhattan', 'center': True})
 
 
@@ -308,7 +310,7 @@ def test_relaxation_records_avalanches():
 
 def test_relaxation_profiles_of_a_sandpile():
     """Test that every avalanche of a sandpile has a profile of positive counts that sums to its size."""
-    trajectory = SandpileSystem(shape=(20, 20), random_state=0).prepare().simulate(horizon=np.arange(2) * 5000)
+    trajectory = SandpileSystem(shape=(20, 20), random_state=0).prepare().simulate(horizon=_horizon(5000, 5000))
     assert trajectory.events
     for event in trajectory.events:
         assert len(event.profile) == event.duration
@@ -354,7 +356,7 @@ def test_activity_of_a_forest_costs_less_than_its_rule():
     for activity in (False, True):
         system = _forest(activity).prepare()
         start = time.perf_counter()
-        system.set_params(random_state=0).prepare().simulate(horizon=np.arange(2) * 500)
+        system.set_params(random_state=0).prepare().simulate(horizon=_horizon(500, 500))
         timings[activity] = time.perf_counter() - start
     assert timings[True] < 2 * timings[False]
 
@@ -415,12 +417,12 @@ def test_samplers_order_cold_ising(sampler):
     cold = (
         IsingSystem(shape=16, temperature=0.5, initial='up', sampler=sampler, random_state=0)
         .prepare()
-        .simulate(horizon=np.arange(5) * 50.0)
+        .simulate(horizon=_horizon(200, 50))
     )
     hot = (
         IsingSystem(shape=16, temperature=10.0, initial='up', sampler=sampler, random_state=0)
         .prepare()
-        .simulate(horizon=np.arange(5) * 50.0)
+        .simulate(horizon=_horizon(200, 50))
     )
     assert abs(cold.states[-1].mean()) > 0.95
     assert abs(hot.states[-1].mean()) < 0.3
@@ -432,7 +434,7 @@ def test_temperature_changes_live():
         IsingSystem(shape=16, temperature=0.5, initial='up', random_state=0)
         .prepare()
         .simulate(
-            np.arange(5) * 50.0,
+            _horizon(200, 50),
             data={'sampling.temperature': (np.array([0.0, 100.0]), np.array([0.5, 20.0]))},
         )
     )
@@ -479,9 +481,9 @@ def test_relaxation_over_active_sites_matches_the_full_update():
         _pile(lambda heights: heights >= 4, sparse_sites)
         .set_params(random_state=0)
         .prepare()
-        .simulate(horizon=np.arange(2) * 5000)
+        .simulate(horizon=_horizon(5000, 5000))
     )
-    full = _pile(None, full_sites).set_params(random_state=0).prepare().simulate(horizon=np.arange(2) * 5000)
+    full = _pile(None, full_sites).set_params(random_state=0).prepare().simulate(horizon=_horizon(5000, 5000))
     np.testing.assert_array_equal(sparse.get_values('pile.height')[-1], full.get_values('pile.height')[-1])
     assert [event.duration for event in sparse.events] == [event.duration for event in full.events]
     assert [event.time for event in sparse.events] == [event.time for event in full.events]

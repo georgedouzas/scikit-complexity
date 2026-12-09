@@ -22,6 +22,8 @@ from skcomplex.core.systems import System
 from skcomplex.core.types import Observable, Role, Step
 from skcomplex.systems.computer_science.neural_networks import ElmanNetworkSystem
 
+from ....conftest import _horizon
+
 RATES = {'alpha': 1.1, 'beta': 0.4, 'gamma': 0.4, 'delta': 0.1}
 TIMES = np.linspace(0.4, 20.0, 50)
 LOSS = Observable('error', 0.0)
@@ -267,7 +269,7 @@ def test_time_between_frames():
     system, data = _elman(n_bits=60)
     system.prepare(data)
     with pytest.raises(ValidationError, match=r'0\.5, which is not a whole step'):
-        system.simulate(horizon=np.arange(5) * 0.5)
+        system.simulate(horizon=_horizon(2, 0.5))
 
 
 def test_loss_at_the_start():

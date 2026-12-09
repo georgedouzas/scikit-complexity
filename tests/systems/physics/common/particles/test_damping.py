@@ -9,6 +9,8 @@ from skcomplex.core.systems import System
 from skcomplex.systems.general.elements import PointElement
 from skcomplex.systems.physics.common.particles import DampingInteraction, InertiaInteraction
 
+from .....conftest import _horizon
+
 
 def test_linear_drag_slows_particle():
     """Test that drag decays the velocity exponentially."""
@@ -17,7 +19,7 @@ def test_linear_drag_slows_particle():
         interactions=[InertiaInteraction('inertia', target='p'), DampingInteraction('air', target='p', gamma=0.5)],
         space=ContinuousSpace(n_dim=1),
     )
-    velocity = system.prepare().simulate(horizon=np.arange(5) * 0.5).get_values("p.x'")[-1, 0]
+    velocity = system.prepare().simulate(horizon=_horizon(2, 0.5)).get_values("p.x'")[-1, 0]
     assert velocity == pytest.approx(np.exp(-1.0), rel=1e-4)
 
 
@@ -32,6 +34,6 @@ def test_damping_decays_velocity_at_rate_gamma_over_mass():
         space=ContinuousSpace(n_dim=2),
         solver=ScipyODESolver(rtol=1e-10, atol=1e-12),
     )
-    trajectory = system.prepare().simulate(horizon=np.arange(9) * 0.5)
+    trajectory = system.prepare().simulate(horizon=_horizon(4, 0.5))
     expected = np.exp(-0.5 * trajectory.times)[:, None] * np.array([2.0, -1.0])
     np.testing.assert_allclose(trajectory.get_values("p.x'"), expected, rtol=1e-7)

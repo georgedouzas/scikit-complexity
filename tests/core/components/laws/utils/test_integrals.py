@@ -28,6 +28,8 @@ from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 from skcomplex.core.types import Observable
 
+from .....conftest import _horizon
+
 
 class AmountElement(Element):
     """Element that holds one nonnegative scalar `x`, an amount, or one per site of a space."""
@@ -68,7 +70,7 @@ def _observed(values: np.ndarray, axis: tuple, function: Callable[[SimpleNamespa
     space = PhaseSpace(LatticeSpace((1,)), [axis]).prepare()
     observables = [Observable('value', function, group='g', kind=np.asarray)]
     system = System(elements=[AmountElement('g', x=values, space=space)], observables=observables).prepare()
-    trajectory = system.set_params(observables=observables).prepare().simulate(horizon=np.arange(2) * 0.1)
+    trajectory = system.set_params(observables=observables).prepare().simulate(horizon=_horizon(0.1, 0.1))
     return np.asarray(trajectory.get_values('value'), dtype=float)[-1].ravel()
 
 

@@ -14,10 +14,12 @@ from skcomplex.systems.computer_science.automata import GameOfLifeSystem
 from skcomplex.systems.physics.active_matter import VicsekSystem
 from skcomplex.systems.physics.statistical_mechanics import IsingSystem
 
+from ....conftest import _horizon
+
 
 def test_trajectory_reads_values_by_name():
     """Test that a trajectory returns the values of a state by name and is not indexed."""
-    trajectory = LotkaVolterraSystem().prepare().system_.prepare().simulate(horizon=np.arange(11) * 0.1)
+    trajectory = LotkaVolterraSystem().prepare().system_.prepare().simulate(horizon=_horizon(1, 0.1))
     values = trajectory.get_values('prey.x')
     assert values.shape[0] == trajectory.times.size
     with pytest.raises(TypeError):
@@ -32,7 +34,7 @@ def test_member_keeps_the_parameters_of_interactions():
         interactions=lotka.interactions,
     )
     ensemble = _replicate_prepared(plain, 2, {'prey.x': [20.0, 40.0]})
-    trajectory = ensemble.prepare().simulate(horizon=np.arange(11) * 0.1)
+    trajectory = ensemble.prepare().simulate(horizon=_horizon(1, 0.1))
     member = trajectory.get_member(1, LotkaVolterraSystem().prepare())
     assert float(member.get_values('prey.x')[0]) == 40.0
     assert float(member.get_values('growth.r')[0]) == 1.1
@@ -42,7 +44,7 @@ def _falling_trajectory() -> TrajectoryResult:
     """Return the trajectory of a body falling for one second."""
     gravity = Interaction('gravity', roles={'target': 'body'}, laws=lambda s: [RateLaw(s.target.h.diff(s.t, 2), -9.81)])
     system = System(elements=[Element('body', values={'h': 1.0})], interactions=[gravity]).prepare()
-    return system.prepare({"body.h'": 2.0}).simulate(horizon=np.arange(3) * 0.5)
+    return system.prepare({"body.h'": 2.0}).simulate(horizon=_horizon(1, 0.5))
 
 
 def test_names_show_derivatives_with_primes():
@@ -100,7 +102,7 @@ def test_get_values_reads_a_state_of_a_fixed_group_as_rows():
 
 def test_to_dataset_holds_the_states_and_parameters_of_an_ode_run_over_time():
     """The dataset of an ODE run holds every state and parameter over `time`, with the times of the frames."""
-    trajectory = LotkaVolterraSystem().prepare().simulate(np.arange(11) * 0.1)
+    trajectory = LotkaVolterraSystem().prepare().simulate(_horizon(1, 0.1))
     dataset = trajectory.to_dataset()
     assert dataset['time'].values.tolist() == trajectory.times.tolist()
     assert dataset['prey.x'].dims == ('time',)

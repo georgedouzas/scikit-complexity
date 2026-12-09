@@ -18,7 +18,7 @@ from skcomplex.systems.physics.criticality import ZhangSandpileSystem
 SYSTEM = 'zhang_sandpile'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = ZhangSandpileSystem(random_state=0).prepare().simulate(observers=[observer], horizon=10000)
+trajectory = ZhangSandpileSystem(random_state=0).prepare().simulate(observers=[observer], horizon=np.arange(101) * 100)
 
 # %%
 # Avalanches and energies

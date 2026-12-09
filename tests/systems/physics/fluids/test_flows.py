@@ -4,12 +4,14 @@ import numpy as np
 
 from skcomplex.systems.physics.fluids import RayleighBenardSystem, ShallowWaterSystem
 
+from ....conftest import _horizon
+
 
 def test_shallow_water_holds_gravity_on_the_momentum():
     """Test that gravity is a parameter of the momentum, so water without it stays still."""
     built = ShallowWaterSystem(n_cells=20, g=9.81).prepare().system_
     assert built.get_params()['momentum__g'] == 9.81
-    still = built.set_params(momentum__g=0.0).prepare().simulate(horizon=np.arange(3) * 0.05).get_values('channel.h')
+    still = built.set_params(momentum__g=0.0).prepare().simulate(horizon=_horizon(0.1, 0.05)).get_values('channel.h')
     np.testing.assert_allclose(still[-1], still[0])
 
 

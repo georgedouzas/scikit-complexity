@@ -18,6 +18,8 @@ from skcomplex.systems.biology.collective_behaviour import (
     SpatialFlightInteraction,
 )
 
+from ....conftest import _horizon
+
 
 def test_boids_align():
     """Test that boids starting with random headings become a polarized flock."""
@@ -69,7 +71,7 @@ def test_boids_3d_align_in_three_dimensions():
 
 def test_bird_swarm_flies_together():
     """Test that the swarm reaches the speed `sqrt(alpha / beta)` and stays together."""
-    trajectory = BirdSwarmSystem(random_state=0).prepare().simulate(horizon=np.arange(101) * 0.5)
+    trajectory = BirdSwarmSystem(random_state=0).prepare().simulate(horizon=_horizon(50, 0.5))
     positions, velocities = trajectory.get_values('birds.x')[-1], trajectory.get_values("birds.x'")[-1]
     speeds = np.hypot(velocities[:, 0], velocities[:, 1])
     assert np.median(speeds) == pytest.approx(math.sqrt(2.0), rel=0.1)

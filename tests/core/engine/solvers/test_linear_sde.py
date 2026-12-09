@@ -13,6 +13,8 @@ from skcomplex.core.errors import SolverError, TagError
 from skcomplex.core.systems import System
 from skcomplex.systems.mathematics.stochastic_processes import WeakeningOrnsteinUhlenbeckSystem
 
+from ....conftest import _horizon
+
 ROTATION = np.array([[-1.0, -2.0], [2.0, -1.0]])
 
 
@@ -103,7 +105,7 @@ def test_a_noise_amplitude_that_depends_on_the_state_is_refused():
 
 def test_a_linear_flow_matches_its_matrix_exponential():
     """Test that every frame of the rotating flow equals the exponential of 0.7 A applied to the previous frame."""
-    trajectory = _system(_rotation, x=1.0, y=0.5).prepare().simulate(horizon=np.arange(6) * 0.7)
+    trajectory = _system(_rotation, x=1.0, y=0.5).prepare().simulate(horizon=_horizon(3.5, 0.7))
     frames = np.column_stack([trajectory.get_values('o.x'), trajectory.get_values('o.y')])
     propagator = scipy.linalg.expm(0.7 * ROTATION)
     np.testing.assert_allclose(frames[1:], frames[:-1] @ propagator.T, rtol=0, atol=1e-12)
@@ -139,6 +141,6 @@ def test_runs_with_the_same_seed_are_equal():
 def test_shared_noise_enters_the_covariance():
     """Test that two states driven by one shared process keep their initial difference times e^-t."""
     system = _system(_shared, x=1.0, y=-1.0).set_params(random_state=0)
-    trajectory = system.prepare().simulate(horizon=np.arange(9) * 0.5)
+    trajectory = system.prepare().simulate(horizon=_horizon(4, 0.5))
     difference = trajectory.get_values('o.x') - trajectory.get_values('o.y')
     np.testing.assert_allclose(difference, 2.0 * np.exp(-trajectory.times), rtol=0, atol=1e-12)

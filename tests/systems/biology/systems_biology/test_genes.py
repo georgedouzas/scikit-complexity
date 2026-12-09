@@ -9,6 +9,7 @@ from skcomplex.systems.biology.systems_biology import (
     ToggleSwitchSystem,
 )
 
+from ....conftest import _horizon
 from ..conftest import TOLERANCE
 
 
@@ -25,7 +26,7 @@ def test_repressilator_oscillates_as_equations_and_jumps():
     periods = []
     for mode in ('rate', 'jump'):
         system = RepressilatorSystem(mode=mode).prepare().system_
-        trajectory = system.set_params(random_state=1).prepare().simulate(horizon=np.arange(501) * 0.5)
+        trajectory = system.set_params(random_state=1).prepare().simulate(horizon=_horizon(250, 0.5))
         protein = trajectory.get_values('gene_0.p')[trajectory.times > 50]
         assert protein.max() > 3 * max(protein.min(), 1.0)
         periods.append(_autocorrelation_period(protein, 0.5))

@@ -30,6 +30,8 @@ from skcomplex.systems.physics.fluids import (
 from skcomplex.systems.physics.heat import HeatLShapeSystem, harmonic
 from skcomplex.systems.physics.pattern_formation import SwiftHohenbergSystem
 
+from ....conftest import _horizon
+
 
 def test_split_solver_linear_part_matches_linear_rates():
     """Test that the linear part of the rates equals the rates of a small perturbation of the coupled convection."""
@@ -59,7 +61,7 @@ def test_l_shaped_steady_state_converges_at_second_order():
             (HeatLShapeSystem(refine=refine).prepare().system_)
             .set_params(solver=SplitSolver(dt=10.0))
             .prepare()
-            .simulate(horizon=np.arange(6) * 100.0)
+            .simulate(horizon=_horizon(500, 100))
         )
         nodes = skfem.MeshTri.init_lshaped().refined(refine).p.T
         away = np.hypot(nodes[:, 0], nodes[:, 1]) > 0.25
@@ -105,7 +107,7 @@ def _diffused(discretization):
     exact = np.exp(-9 * 0.1) * np.sin(3 * positions) + 0.5 * np.exp(-25 * 0.1) * np.cos(5 * positions)
     space = LatticeSpace(n, spacing=spacing, discretization=discretization)
     system = _heat_rod(space, SplitSolver(method='crank-nicolson', dt=1e-4), u=initial).prepare()
-    values = system.simulate(horizon=np.arange(2) * 0.1).states[-1]
+    values = system.simulate(horizon=_horizon(0.1, 0.1)).states[-1]
     return np.abs(values - exact).max()
 
 
@@ -173,7 +175,7 @@ def test_steppers_need_linear_terms():
 
 def test_burgers_shock_is_conservative():
     """Test that the Burgers shock keeps its total within 1e-12 and forms no new extrema."""
-    trajectory = BurgersSystem().prepare().simulate(horizon=np.arange(9) * 0.25)
+    trajectory = BurgersSystem().prepare().simulate(horizon=_horizon(2, 0.25))
     values = trajectory.get_values('line.u')
     totals = values.sum(axis=1)
     assert np.abs(totals - totals[0]).max() < 1e-12 * totals[0]
@@ -186,7 +188,7 @@ def test_burgers_shock_is_conservative():
 @pytest.mark.slow
 def test_dam_break_conserves_water():
     """Test that the dam break conserves its water and keeps the depth between the two initial depths."""
-    values = ShallowWaterSystem().prepare().simulate(horizon=np.arange(11) * 0.05).get_values('channel.h')
+    values = ShallowWaterSystem().prepare().simulate(horizon=_horizon(0.5, 0.05)).get_values('channel.h')
     assert values[-1].sum() == pytest.approx(values[0].sum(), rel=1e-12)
     assert 1.0 - 1e-9 <= values[-1].min() <= values[-1].max() <= 2.0 + 1e-9
 
@@ -201,13 +203,13 @@ def test_mesh_fields_stream_as_meshes(tmp_path):
         def log(self, path, archetype):
             self.logged.append((path, type(archetype).__name__))
 
-    trajectory = HeatLShapeSystem(refine=1).prepare().simulate(horizon=np.arange(2) * 0.1)
+    trajectory = HeatLShapeSystem(refine=1).prepare().simulate(horizon=_horizon(0.1, 0.1))
     problem, recording = trajectory.problem, Meshes()
     visual = RerunObserver().prepare(problem).visuals_[0].set_params(recording=recording).prepare(problem)
     visual.apply(Frame(0, 0.0, trajectory.states[-1], trajectory.parameters[-1], problem))
     assert recording.logged == [('plate/u', 'Mesh3D')]
     observer = RerunObserver('mesh', save_path=tmp_path / 'mesh.rrd')
-    HeatLShapeSystem(refine=1).prepare().simulate(observers=[observer], horizon=np.arange(3) * 0.1)
+    HeatLShapeSystem(refine=1).prepare().simulate(observers=[observer], horizon=_horizon(0.2, 0.1))
     assert observer.logged_frames_ == 3
 
 
@@ -251,7 +253,7 @@ def test_swift_hohenberg_rolls():
         (SwiftHohenbergSystem().prepare().system_)
         .set_params(solver=SplitSolver(method='etdrk4', dt=0.5))
         .prepare()
-        .simulate(horizon=np.arange(21) * 10.0)
+        .simulate(horizon=_horizon(200, 10))
     )
     values = trajectory.get_lattice('cells.u')[-1]
     n, length = values.shape[0], 16 * math.pi

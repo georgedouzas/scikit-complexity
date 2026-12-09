@@ -28,7 +28,7 @@ trajectory = (
     system.set_params(solver=RungeKuttaSolver(dt=0.05))
     .set_params(random_state=0)
     .prepare()
-    .simulate(observers=[observer], horizon=UNTIL)
+    .simulate(observers=[observer], horizon=np.arange(301) * 0.2)
 )
 
 # %%
@@ -55,7 +55,10 @@ fig, (order, speed) = plt.subplots(1, 2, figsize=(10, 4))
 for index, walkers in enumerate((20, 40, 60)):
     system = SocialForceSystem(n_walkers=walkers, length=LENGTH, speed=SPEED, random_state=0)
     trajectory = (
-        system.set_params(solver=RungeKuttaSolver(dt=0.05)).set_params(random_state=0).prepare().simulate(horizon=UNTIL)
+        system.set_params(solver=RungeKuttaSolver(dt=0.05))
+        .set_params(random_state=0)
+        .prepare()
+        .simulate(horizon=np.arange(301) * 0.2)
     )
     rightward, leftward = trajectory.get_values('rightward.x'), trajectory.get_values('leftward.x')
     order.plot(

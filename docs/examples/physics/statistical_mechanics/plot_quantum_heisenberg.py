@@ -34,7 +34,7 @@ system.prepare().simulate(observers=[observer])
 # antiferromagnetic rings from exact diagonalisation in the sector of zero magnetisation. It approaches the Bethe
 # ansatz value `1/4 - ln 2` of the infinite chain as the ring grows.
 
-magnon = QuantumHeisenbergSystem(delta=0.0).prepare().simulate(horizon=4.0)
+magnon = QuantumHeisenbergSystem(delta=0.0).prepare().simulate(horizon=np.arange(81) * 0.05)
 
 
 sizes = np.arange(4, 15, 2)

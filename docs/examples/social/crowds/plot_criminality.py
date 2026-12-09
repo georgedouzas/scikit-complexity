@@ -35,7 +35,7 @@ blueprint = rrb.Blueprint(
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
 system = CriminalitySystem()
-trajectory = system.prepare().simulate(observers=[observer], horizon=100)
+trajectory = system.prepare().simulate(observers=[observer], horizon=np.arange(201) * 0.5)
 
 # %%
 # The cycle of crime and security

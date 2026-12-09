@@ -8,6 +8,7 @@ from skcomplex.core.systems import System
 from skcomplex.systems.physics.common.particles import InertiaInteraction
 from skcomplex.systems.physics.mechanics import ElasticLinkInteraction, TwoMassSpringDamperSystem
 
+from ....conftest import _horizon
 from ..conftest import _run, _series
 
 
@@ -27,7 +28,7 @@ def test_elastic_link_conserves_energy_and_momentum():
     link = ElasticLinkInteraction('spring', first='a', second='b', k=3.0, length=1.0, inertia=labels)
     solver = ScipyODESolver(rtol=1e-10, atol=1e-12)
     system = System(elements=masses, interactions=[*inertias, link], solver=solver).prepare()
-    trajectory = system.prepare({"a.x'": 1.0}).simulate(horizon=np.arange(51) * 0.1)
+    trajectory = system.prepare({"a.x'": 1.0}).simulate(horizon=_horizon(5, 0.1))
     xa, xb, va, vb = (trajectory.get_values(name) for name in ('a.x', 'b.x', "a.x'", "b.x'"))
     energy = 0.5 * va**2 + 0.5 * 2.0 * vb**2 + 0.5 * 3.0 * (np.abs(xb - xa) - 1.0) ** 2
     np.testing.assert_allclose(energy, energy[0], rtol=1e-6)

@@ -1,7 +1,5 @@
 """Test the `_predation` module of `skcomplex.systems.biology.common.populations`."""
 
-import numpy as np
-
 from skcomplex.core.systems import System
 from skcomplex.systems.biology.common.populations import (
     LogisticGrowthInteraction,
@@ -9,6 +7,8 @@ from skcomplex.systems.biology.common.populations import (
     PopulationElement,
     PredationInteraction,
 )
+
+from .....conftest import _horizon
 
 
 def test_lotka_volterra_oscillates():
@@ -21,7 +21,7 @@ def test_lotka_volterra_oscillates():
             MortalityInteraction('death', target='foxes', d=0.4),
         ],
     )
-    trajectory = system.prepare().simulate(horizon=np.arange(501) * 0.1)
+    trajectory = system.prepare().simulate(horizon=_horizon(50, 0.1))
     rabbits = trajectory.get_values('rabbits.x')
     assert rabbits.min() > 0
     assert rabbits.max() > 2 * rabbits.min()

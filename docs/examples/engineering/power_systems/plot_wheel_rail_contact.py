@@ -32,7 +32,7 @@ trajectory = system.prepare().simulate(observers=[observer])
 loads = np.linspace(250.0, 2000.0, 8)
 peaks = [
     np.abs(
-        WheelRailContactSystem(F=load).prepare().simulate(horizon=10).get_values('rail.z'),
+        WheelRailContactSystem(F=load).prepare().simulate(horizon=np.arange(201) * 0.05).get_values('rail.z'),
     ).max()
     for load in loads
 ]

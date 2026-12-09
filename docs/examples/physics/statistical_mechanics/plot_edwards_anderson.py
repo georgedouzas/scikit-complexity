@@ -21,7 +21,7 @@ SYSTEM = 'edwards_anderson'
 
 system = EdwardsAndersonSystem(shape=48, temperature=0.5, random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=2)
-simulation = system.prepare().simulate(observers=[observer], horizon=1000)
+simulation = system.prepare().simulate(observers=[observer], horizon=np.arange(201) * 5)
 
 # %%
 # Energy, magnetization, and freezing against temperature

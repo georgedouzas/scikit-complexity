@@ -13,6 +13,8 @@ from skcomplex.core.systems import System
 from skcomplex.systems.biology.common.kinetics import CompartmentElement
 from skcomplex.systems.biology.common.populations import GrowthInteraction
 
+from .....conftest import _horizon
+
 N0 = 2.0
 K = 100.0
 
@@ -73,7 +75,7 @@ def test_growth_logistic_inflects_at_half_the_capacity():
         elements=[CompartmentElement('population', x=1.0)],
         interactions=[GrowthInteraction('growth', target='population', r=1.0, K=100.0, form='logistic')],
     )
-    trajectory = system.prepare().simulate(horizon=np.arange(2001) * 0.01)
+    trajectory = system.prepare().simulate(horizon=_horizon(20, 0.01))
     population = np.asarray(trajectory.get_values('population.x'))
     assert population[-1] == pytest.approx(100.0, rel=1e-6)
     inflection = population[np.argmax(np.diff(population))]

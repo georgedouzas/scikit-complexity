@@ -7,6 +7,8 @@ from scipy.integrate import solve_ivp
 from skcomplex.core.engine.backends import NumbaBackend
 from skcomplex.systems.biology.ecology import NeutralClusteringSystem
 
+from ....conftest import _horizon
+
 
 def _expected_sample_variance(sites, alpha, beta, n, times):
     """Return the expected variance over the sites of a ring, from the exact moment equations of neutral clustering."""
@@ -30,7 +32,7 @@ def test_neutral_clustering_variance_grows_linearly_without_hops():
         system.set_params(backend=NumbaBackend())
         .set_params(random_state=seed)
         .prepare()
-        .simulate(horizon=np.arange(6) * 2.0)
+        .simulate(horizon=_horizon(10, 2))
         for seed in range(6)
     ]
     times = runs[0].times

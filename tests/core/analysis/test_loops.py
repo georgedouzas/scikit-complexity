@@ -12,6 +12,8 @@ from skcomplex.systems.economics.innovation import BassDiffusionSystem
 from skcomplex.systems.mathematics.dynamical_systems import LogisticMapSystem
 from skcomplex.systems.physics.mechanics import HarmonicOscillatorSystem
 
+from ...conftest import _horizon
+
 
 def _loops(source, **settings):
     """Return the loops of a source."""
@@ -97,10 +99,10 @@ def test_members_of_a_group_are_nodes_with_the_signs_of_the_jacobian():
 
 def test_dominance_follows_the_gains_of_any_system():
     """Test that the gains of an oscillator stay `-k / m` and those of predation start at the gains of its loops."""
-    trajectory = HarmonicOscillatorSystem().prepare().simulate(horizon=np.arange(11) * 0.1)
+    trajectory = HarmonicOscillatorSystem().prepare().simulate(horizon=_horizon(1, 0.1))
     dominance = _loops(trajectory, kind='dominance')
     assert dominance.gains == pytest.approx(np.full((len(trajectory.times), 1), -1.0))
-    trajectory = LotkaVolterraSystem().prepare().system_.prepare().simulate(horizon=np.arange(11) * 0.1)
+    trajectory = LotkaVolterraSystem().prepare().system_.prepare().simulate(horizon=_horizon(1, 0.1))
     dominance = _loops(trajectory, kind='dominance')
     assert dominance.gains[0] == pytest.approx(_loops(LotkaVolterraSystem().prepare().system_).gains)
     assert dominance.polarities[int(dominance.dominant[0])] == 'balancing'
@@ -108,6 +110,6 @@ def test_dominance_follows_the_gains_of_any_system():
 
 def test_flow_matrix_needs_flows():
     """Test that the flow matrix of a system without flows raises an error that names the Jacobian instead."""
-    trajectory = LotkaVolterraSystem().prepare().system_.prepare().simulate(horizon=np.arange(11) * 0.1)
+    trajectory = LotkaVolterraSystem().prepare().system_.prepare().simulate(horizon=_horizon(1, 0.1))
     with pytest.raises(AnalysisError, match='declares no flows'):
         _loops(trajectory, kind='flow-matrix')

@@ -17,6 +17,8 @@ from skcomplex.core.errors import SolverError, ValidationError
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
 
+from ....conftest import _horizon
+
 
 class BranchInteraction(Interaction):
     """Component between the nodes `a` and `b`, whose current `i`, held by `branch`, adds into both node balances.
@@ -424,7 +426,7 @@ def test_noise_law_reads_a_symbolic_solution():
         laws=lambda s: [ConstraintLaw(s.target.y, 0.0, target=s.target.y), NoiseLaw(s.target.x, s.target.y)],
     )
     system = System(elements=[Element('watch', values={'x': 1.0, 'y': 0.0})], interactions=[laws], random_state=0)
-    trajectory = system.prepare().simulate(horizon=np.arange(6) * 0.1)
+    trajectory = system.prepare().simulate(horizon=_horizon(0.5, 0.1))
     assert np.allclose(trajectory.get_values('watch.x').ravel(), 1.0)
 
 

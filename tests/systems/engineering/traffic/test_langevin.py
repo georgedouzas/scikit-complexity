@@ -4,6 +4,8 @@ import numpy as np
 
 from skcomplex.systems.engineering.traffic import LangevinTrafficSystem, TrafficDensityEquationSystem
 
+from ....conftest import _horizon
+
 
 def test_langevin_traffic_follows_desired_speed_with_density_dependent_noise() -> None:
     """Mean speed equals the desired speed of the density and the speed variance equals `D1 rho / gamma`."""
@@ -24,7 +26,7 @@ def test_traffic_density_equation_jams_above_threshold_density() -> None:
             .prepare()
             .system_
         )
-        rho = system.simulate(horizon=np.arange(31) * 10.0).get_values('road.rho')
+        rho = system.simulate(horizon=_horizon(300, 10)).get_values('road.rho')
         spreads.append(rho[-1].std() / rho[0].std())
         assert abs(rho[-1].mean() - rho[0].mean()) < 1e-9
     stable, unstable = spreads

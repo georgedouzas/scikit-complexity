@@ -11,6 +11,8 @@ from skcomplex.systems.physics.active_matter import VicsekSystem
 from skcomplex.systems.physics.statistical_mechanics import IsingSystem, QuantumHeisenbergSystem
 from skcomplex.systems.physics.synchronization import KuramotoSystem
 
+from ...conftest import _horizon
+
 
 def _discover(source: object) -> ApplicableAnalysesResult:
     """Return the analyses that apply to a source."""
@@ -95,7 +97,7 @@ def test_discovery_leaves_out_analyses_whose_tags_the_system_lacks():
 
 def test_discovery_lists_only_core_analyses():
     """Test that a quantum spin chain lists only public analyses of the core."""
-    discovery = applicable_analyses(QuantumHeisenbergSystem(n_sites=4).prepare().simulate(horizon=np.arange(11) * 0.1))
+    discovery = applicable_analyses(QuantumHeisenbergSystem(n_sites=4).prepare().simulate(horizon=_horizon(1, 0.1)))
     functions = [item.func for analyses in discovery.analyses.values() for item in analyses]
     assert functions
     assert all(

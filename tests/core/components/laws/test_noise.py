@@ -15,6 +15,8 @@ from skcomplex.core.engine.solvers import SDESolver
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 
+from ....conftest import _horizon
+
 
 @pytest.mark.parametrize('process', ['market', ('market', 'rates'), None])
 def test_noise_takes_a_label_labels_or_no_process(process):
@@ -102,7 +104,7 @@ def test_conserved_noise_has_site_variance_of_links():
     """Test that every site of a periodic lattice gains the variance `2 d (a / h)^2` per unit time."""
     space = LatticeSpace((16, 16), spacing=0.5)
     system = _density(space, _shake, {'rho': 0.0, 'a': 0.5}, solver=SDESolver(dt=0.05))
-    sites = system.set_params(random_state=0).prepare().simulate(horizon=np.arange(2) * 4.0).get_values('f.rho')[-1]
+    sites = system.set_params(random_state=0).prepare().simulate(horizon=_horizon(4, 4)).get_values('f.rho')[-1]
     assert sites.var() == pytest.approx(4 * (0.5 / 0.5) ** 2 * 4, rel=0.15)
 
 

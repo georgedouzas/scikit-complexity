@@ -11,6 +11,7 @@ and a constant drug infusion ends the bursts by clearing the tumour in one of it
 # frame with the default blueprint, whose primary view is the time series of the cells and the drug.
 
 import matplotlib.pyplot as plt
+import numpy as np
 
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.biology.oncology import DelayedRestingHuntingChemotherapySystem
@@ -18,7 +19,9 @@ from skcomplex.systems.biology.oncology import DelayedRestingHuntingChemotherapy
 SYSTEM = 'delayed_resting_hunting_chemotherapy'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = DelayedRestingHuntingChemotherapySystem(u=0.03).prepare().simulate(observers=[observer], horizon=1000)
+trajectory = (
+    DelayedRestingHuntingChemotherapySystem(u=0.03).prepare().simulate(observers=[observer], horizon=np.arange(201) * 5)
+)
 
 # %%
 # Oscillations and clearance
@@ -26,7 +29,7 @@ trajectory = DelayedRestingHuntingChemotherapySystem(u=0.03).prepare().simulate(
 # Untreated, the tumour and the hunting cells should keep oscillating out of phase, with the tumour repeatedly nearly
 # cleared and regrowing. With the infusion, the drug should finish the tumour off in its first deep trough.
 
-untreated = DelayedRestingHuntingChemotherapySystem().prepare().simulate(horizon=1000)
+untreated = DelayedRestingHuntingChemotherapySystem().prepare().simulate(horizon=np.arange(201) * 5)
 treated = trajectory
 fig, (tumour, phase) = plt.subplots(1, 2, figsize=(10, 4))
 tumour.plot(untreated.times, untreated.get_values('patient.A'), label='untreated')

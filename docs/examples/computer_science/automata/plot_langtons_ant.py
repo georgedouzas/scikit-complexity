@@ -21,7 +21,7 @@ SYSTEM = 'langtons_ant'
 CENTER = 60
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = LangtonsAntSystem(shape=(120, 120)).prepare().simulate(observers=[observer], horizon=12000)
+trajectory = LangtonsAntSystem(shape=(120, 120)).prepare().simulate(observers=[observer], horizon=np.arange(121) * 100)
 
 # %%
 # From the blob to the highway

@@ -14,6 +14,8 @@ from skcomplex.core.errors import BackendWarning, ValidationError
 from skcomplex.core.systems import System
 from skcomplex.core.types import Call, Role
 
+from ....conftest import _horizon
+
 
 class BounceInteraction(Interaction):
     """Fall and bounce of a ball, with the guard and the reset given by the argument `law`."""
@@ -57,7 +59,7 @@ def _ball(law, backend='auto'):
 
 def _trajectory(law, backend=None):
     """Return the trajectory of a ball whose crossing has the given form."""
-    return _ball(law, backend or NumpyBackend()).prepare().simulate(horizon=np.arange(1001) * 0.001)
+    return _ball(law, backend or NumpyBackend()).prepare().simulate(horizon=_horizon(1, 0.001))
 
 
 @pytest.mark.parametrize('law', ['functions', 'relative', 'mixed'])
@@ -86,7 +88,7 @@ def test_crossing_with_a_function_reads_every_member_of_a_group():
 
     herd = Element('herd', values={'y': [1.0, 2.0]}, n_members=2)
     system = System(elements=[herd], interactions=[Interaction('fall', roles={'target': 'herd'}, laws=laws)])
-    trajectory = system.prepare().simulate(horizon=np.arange(151) * 0.01)
+    trajectory = system.prepare().simulate(horizon=_horizon(1.5, 0.01))
     assert np.asarray(trajectory.get_values('herd.y'))[-1] == pytest.approx([4.5, 0.5], abs=1e-6)
 
 

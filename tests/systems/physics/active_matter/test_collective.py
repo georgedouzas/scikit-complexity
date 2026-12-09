@@ -16,6 +16,8 @@ from skcomplex.systems.physics.active_matter import (
 from skcomplex.systems.physics.active_matter._collective import SoftSphereInteraction
 from skcomplex.systems.physics.common.particles import LAMMPS_FIXES, LAMMPS_PAIRS
 
+from ....conftest import _horizon
+
 
 def _pair(interaction, distance, solver):
     """Return a system of two particles at a distance with one pair interaction."""
@@ -51,7 +53,7 @@ def test_soft_spheres_with_inertia_divide_the_push_by_the_mass():
         x = (
             system.set_params(solver=SymplecticSolver(dt=0.001))
             .prepare()
-            .simulate(horizon=np.arange(501) * 0.001)
+            .simulate(horizon=_horizon(0.5, 0.001))
             .get_values('pair.x')
         )
         return x[:, 1, 0] - x[:, 0, 0]
@@ -72,7 +74,7 @@ def test_motility_induced_phase_separation_gathers_disks():
     """Test that fast repulsive swimmers gather into clusters without passing through each other."""
     system = MotilityInducedPhaseSeparationSystem(n_particles=200, solver=SDESolver(dt=0.005), random_state=0).prepare()
     size = system.system_.elements[0].space.prepare().extent_[0]
-    trajectory = system.simulate(horizon=np.arange(11) * 0.5)
+    trajectory = system.simulate(horizon=_horizon(5, 0.5))
     positions = trajectory.get_values('swimmers.x')
     assert _mean_neighbors(positions[-1], size, 1.1) > 3 * _mean_neighbors(positions[0], size, 1.1)
     distances = np.linalg.norm(positions[-1][:, None] - positions[-1][None], axis=-1)
@@ -84,7 +86,7 @@ def test_living_crystals_form_only_with_phoretic_attraction():
     neighbors = {}
     for v0 in (0.0, 50.0):
         system = LivingCrystalsSystem(n_particles=50, size=30.0, v0=v0, solver=SDESolver(dt=0.002), random_state=0)
-        trajectory = system.prepare().simulate(horizon=np.arange(11) * 0.5)
+        trajectory = system.prepare().simulate(horizon=_horizon(5, 0.5))
         neighbors[v0] = _mean_neighbors(trajectory.get_values('swimmers.x')[-1], 30.0, 2.5)
     assert neighbors[50.0] > 4 * neighbors[0.0]
 

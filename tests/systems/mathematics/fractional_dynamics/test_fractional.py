@@ -11,17 +11,16 @@ from skcomplex.systems.mathematics.fractional_dynamics import (
     FractionalRelaxationSystem,
 )
 
+from ....conftest import _horizon
+
 
 def test_fractional_relaxation_is_slower_than_exponential():
     """Test that relaxation of order 0.5 stays above the exponential decay of order 1 at long times."""
     exponential = (
-        FractionalRelaxationSystem(order=1).prepare().simulate(horizon=np.arange(201) * 0.1).get_values('relaxation.x')
+        FractionalRelaxationSystem(order=1).prepare().simulate(horizon=_horizon(20, 0.1)).get_values('relaxation.x')
     )
     fractional = (
-        FractionalRelaxationSystem(order=0.5)
-        .prepare()
-        .simulate(horizon=np.arange(201) * 0.1)
-        .get_values('relaxation.x')
+        FractionalRelaxationSystem(order=0.5).prepare().simulate(horizon=_horizon(20, 0.1)).get_values('relaxation.x')
     )
     assert np.all(fractional[50:] > exponential[50:])
     assert exponential[50] == pytest.approx(np.exp(-5.0), rel=1e-4)
@@ -46,10 +45,7 @@ def test_fractional_relaxation_rejects_an_order_above_one():
 def test_fractional_oscillator_damps_without_friction():
     """Test that the fractional oscillator of order 0.8 loses amplitude through its memory alone."""
     trajectory = (
-        FractionalOscillatorSystem(order=0.8)
-        .prepare()
-        .simulate(horizon=np.arange(301) * 0.1)
-        .get_values('oscillator.x')
+        FractionalOscillatorSystem(order=0.8).prepare().simulate(horizon=_horizon(30, 0.1)).get_values('oscillator.x')
     )
     assert np.min(trajectory) < -0.1
     assert np.max(np.abs(trajectory[-50:])) < 0.2
@@ -57,7 +53,7 @@ def test_fractional_oscillator_damps_without_friction():
 
 def test_fractional_lorenz_stays_on_bounded_attractor():
     """Test that the fractional Lorenz flow of order 0.995 stays bounded and keeps switching between both wings."""
-    trajectory = FractionalLorenzSystem().prepare().simulate(horizon=np.arange(801) * 0.05).get_values('lorenz.x')
+    trajectory = FractionalLorenzSystem().prepare().simulate(horizon=_horizon(40, 0.05)).get_values('lorenz.x')
     late = trajectory[-200:]
     assert np.all(np.abs(trajectory) < 30)
     assert np.sum(np.diff(np.sign(late)) != 0) >= 2
@@ -73,7 +69,7 @@ def test_set_params_changes_the_order():
 
 def test_oscillator_of_order_one_follows_the_cosine_without_damping():
     """Test that the undamped oscillator of order 1 follows `cos(omega t)`."""
-    trajectory = FractionalOscillatorSystem(order=1.0, omega=2.0).prepare().simulate(horizon=np.arange(11) * 0.5)
+    trajectory = FractionalOscillatorSystem(order=1.0, omega=2.0).prepare().simulate(horizon=_horizon(5, 0.5))
     np.testing.assert_allclose(trajectory.get_values('oscillator.x'), np.cos(2.0 * trajectory.times), atol=1e-4)
 
 

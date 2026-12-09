@@ -26,7 +26,7 @@ observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default',
 trajectory = (
     ManyBodyAlignmentSwarmSystem(n_agents=40, random_state=0, backend=NumbaBackend())
     .prepare()
-    .simulate(observers=[observer], horizon=100)
+    .simulate(observers=[observer], horizon=np.arange(201) * 0.5)
 )
 
 # %%
@@ -40,8 +40,8 @@ trajectory = (
 pairwise = ManyBodyAlignmentSwarmSystem(n_agents=40, kappa_v=0.0, kappa_4=0.0, random_state=0)
 flanking = ManyBodyAlignmentSwarmSystem(n_agents=40, kappa_4=0.0, random_state=0)
 collectives = {
-    'pairwise': pairwise.set_params(backend=NumbaBackend()).prepare().simulate(horizon=100),
-    '3-body': flanking.set_params(backend=NumbaBackend()).prepare().simulate(horizon=100),
+    'pairwise': pairwise.set_params(backend=NumbaBackend()).prepare().simulate(horizon=np.arange(201) * 0.5),
+    '3-body': flanking.set_params(backend=NumbaBackend()).prepare().simulate(horizon=np.arange(201) * 0.5),
     '2+3+4-body': trajectory,
 }
 fig, (order, path) = plt.subplots(1, 2, figsize=(11, 4))

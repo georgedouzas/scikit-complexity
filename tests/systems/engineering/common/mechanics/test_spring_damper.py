@@ -9,6 +9,8 @@ from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 from skcomplex.systems.engineering.common.mechanics import SpringDamperInteraction
 
+from .....conftest import _horizon
+
 
 def test_prepare_keeps_the_momentum_and_damps_the_relative_motion():
     """Test that the spring and damper keep the momentum at 0 and damp the gap of the masses."""
@@ -34,5 +36,5 @@ def test_the_masses_are_parameters_that_set_params_reaches():
     body = Element('body', values={'a': 1.0, 'b': 0.0})
     joint = SpringDamperInteraction('joint', target='body', states=('a', 'b'), k=4.0)
     system = System(elements=[body], interactions=[joint]).set_params(joint__m2=100.0)
-    trajectory = system.prepare().simulate(horizon=np.arange(2) * 0.5)
+    trajectory = system.prepare().simulate(horizon=_horizon(0.5, 0.5))
     assert abs(trajectory.get_values('body.b')[-1]) < abs(1.0 - trajectory.get_values('body.a')[-1])

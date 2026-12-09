@@ -13,6 +13,8 @@ from skcomplex.core.systems import System
 from skcomplex.core.types import Role
 from skcomplex.systems.engineering.common.signals import PulseInteraction
 
+from .....conftest import _horizon
+
 
 class DecayInteraction(Interaction):
     """Decay of the amount `c` at rate 1."""
@@ -67,7 +69,7 @@ def test_pulses_on_a_group_set_every_member_from_its_own_state():
     bodies = Element('bodies', n_members=3, values={'c': [0.0, 1.0, 2.0]})
     dose = PulseInteraction('dose', target='bodies', reset={'c': lambda s: s.target.c + 1.0}, times=(1.0,))
     decay = DecayInteraction('decay', target='bodies')
-    trajectory = System(elements=[bodies], interactions=[decay, dose]).prepare().simulate(horizon=np.arange(9) * 0.25)
+    trajectory = System(elements=[bodies], interactions=[decay, dose]).prepare().simulate(horizon=_horizon(2, 0.25))
     expected = (np.array([0.0, 1.0, 2.0]) * np.exp(-1.0) + 1.0) * np.exp(-1.0)
     np.testing.assert_allclose(trajectory.get_values('bodies.c')[-1], expected, rtol=1e-3)
 
@@ -91,7 +93,7 @@ def test_prepare_kicks_a_derivative_named_with_a_prime():
     kick = PulseInteraction('kick', target='body', reset={"x'": lambda s: s.target.x.diff(s.t) + 1.0}, times=(1.0,))
     body = Element('body', values={'x': 0.0})
     system = System(elements=[body], interactions=[CoastInteraction('coast', target='body'), kick])
-    trajectory = system.prepare().simulate(horizon=np.arange(7) * 0.5)
+    trajectory = system.prepare().simulate(horizon=_horizon(3, 0.5))
     assert trajectory.get_values('body.x')[-1] == pytest.approx(2.0)
 
 

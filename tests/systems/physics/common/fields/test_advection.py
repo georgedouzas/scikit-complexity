@@ -12,6 +12,8 @@ from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 from skcomplex.systems.physics.common.fields import AdvectionInteraction
 
+from .....conftest import _horizon
+
 CELLS = 64
 
 
@@ -23,7 +25,7 @@ def _run(*interactions, discretization='finite-volume', label='tube'):
     space = LatticeSpace((CELLS,), spacing=spacing, boundary='periodic', discretization=discretization)
     field = Element(label, values=values, space=space)
     system = System(elements=[field], interactions=list(interactions)).prepare()
-    return system.simulate(horizon=np.arange(5) * 0.05).get_values(f'{label}.u')
+    return system.simulate(horizon=_horizon(0.2, 0.05)).get_values(f'{label}.u')
 
 
 def test_run_matches_the_conservation_law_of_the_flux_v_u():

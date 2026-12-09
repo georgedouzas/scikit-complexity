@@ -39,7 +39,7 @@ from skcomplex.systems.biology.collective_behaviour import BoidsSystem
 from skcomplex.systems.biology.common.populations import ExponentialGrowthInteraction, PopulationElement
 from skcomplex.systems.general.agents import MovementInteraction
 
-from ....conftest import QueueInteraction, _queue_run
+from ....conftest import QueueInteraction, _horizon, _queue_run
 
 TOWNS = ['Bree', 'Dale', 'Esgaroth']
 SEEN: list[object] = []
@@ -542,7 +542,7 @@ def test_agent_runs_are_reproducible():
 def test_agent_frames_use_integer_steps():
     """Test that agent-based systems reject a non-integer frame duration."""
     with pytest.raises(ValidationError, match=r'0\.5, which is not a whole step'):
-        _breeders(2).prepare().simulate(horizon=np.arange(3) * 0.5)
+        _breeders(2).prepare().simulate(horizon=_horizon(1, 0.5))
 
 
 def test_boltzmann_wealth_keeps_wealth():

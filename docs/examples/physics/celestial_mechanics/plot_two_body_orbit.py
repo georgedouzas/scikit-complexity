@@ -21,7 +21,7 @@ SYSTEM = 'two_body_orbit'
 
 system = TwoBodyOrbitSystem(eccentricity=0.6, mass=1000.0, radius=10.0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=2)
-trajectory = system.prepare().simulate(observers=[observer], horizon=24.8)
+trajectory = system.prepare().simulate(observers=[observer], horizon=np.arange(497) * 0.05)
 
 # %%
 # Kepler's first and second laws

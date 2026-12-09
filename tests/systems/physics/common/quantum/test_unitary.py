@@ -21,6 +21,8 @@ from skcomplex.systems.physics.common.quantum import (
 )
 from skcomplex.systems.physics.statistical_mechanics._quantum_spins import SpinElement
 
+from .....conftest import _horizon
+
 OMEGA = 2.0
 GAMMA = 0.5
 
@@ -153,7 +155,7 @@ def test_unitary_evolution_rejects_open_systems():
 
 def test_lindblad_evolution_follows_spontaneous_decay():
     """Test that the excited population decays as exp(-gamma t) with trace 1."""
-    trajectory = _qubit(DecayInteraction).set_params(observables=Z).prepare().simulate(horizon=np.arange(9) * 0.5)
+    trajectory = _qubit(DecayInteraction).set_params(observables=Z).prepare().simulate(horizon=_horizon(4, 0.5))
     assert np.allclose((1 + trajectory.get_values('z')) / 2, np.exp(-GAMMA * trajectory.times), atol=1e-6)
     traces = np.trace(trajectory.get_values('system.state'), axis1=1, axis2=2)
     assert np.allclose(traces, 1, atol=1e-10)
@@ -161,7 +163,7 @@ def test_lindblad_evolution_follows_spontaneous_decay():
 
 def test_lindblad_evolution_lowers_purity():
     """Test that dephasing lowers the purity from 1 frame after frame."""
-    purity = _qubit(DephasingInteraction).simulate(horizon=np.arange(21) * 0.2).get_values('purity')
+    purity = _qubit(DephasingInteraction).simulate(horizon=_horizon(4, 0.2)).get_values('purity')
     assert purity[0] == pytest.approx(1)
     assert np.all(np.diff(purity) <= 1e-10)
 
@@ -170,7 +172,7 @@ def test_jump_trajectories_are_reproducible():
     """Test that two seeded trajectories of a decaying qubit are identical."""
     system = _qubit(DecayInteraction, JumpTrajectoriesSolver())
     system.set_params(random_state=3, observables=Z).prepare()
-    runs = [system.simulate(horizon=np.arange(21) * 0.5) for _ in range(2)]
+    runs = [system.simulate(horizon=_horizon(10, 0.5)) for _ in range(2)]
     assert np.array_equal(runs[0].get_values('z'), runs[1].get_values('z'))
     assert set(np.round(runs[0].get_values('z'), 8)) <= {-1.0, 1.0}
 
@@ -180,7 +182,7 @@ def test_jump_trajectories_average_to_the_master_equation():
     system = _qubit(DecayInteraction, JumpTrajectoriesSolver())
     system.set_params(random_state=np.random.default_rng(0), observables=Z).prepare()
     values = np.array(
-        [system.simulate(horizon=np.arange(9) * 0.5).get_values('z') for _ in range(500)],
+        [system.simulate(horizon=_horizon(4, 0.5)).get_values('z') for _ in range(500)],
     )
     excited = (1 + values) / 2
     times = np.arange(9) * 0.5
@@ -194,7 +196,7 @@ def test_operator_solvers_follow_parameter_updates():
         _chain(6)
         .set_params(observables=MAGNETIZATION)
         .prepare()
-        .simulate(np.arange(5) * 0.5, data={'xxz.delta': (np.array([0.0, 1.0]), np.array([1.0, 0.0]))})
+        .simulate(_horizon(2, 0.5), data={'xxz.delta': (np.array([0.0, 1.0]), np.array([1.0, 0.0]))})
     )
     energy = trajectory.get_values('energy')
     assert np.ptp(energy[:2]) < 1e-8

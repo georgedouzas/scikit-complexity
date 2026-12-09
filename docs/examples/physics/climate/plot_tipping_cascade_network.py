@@ -29,7 +29,7 @@ controls = np.zeros(40)
 controls[0] = 1.2
 system = TippingCascadeNetworkSystem(graph=graph, c=controls, d=0.2)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-simulation = system.prepare().simulate(observers=[observer], horizon=18)
+simulation = system.prepare().simulate(observers=[observer], horizon=np.arange(181) * 0.1)
 
 # %%
 # Tipping order and the role of the coupling

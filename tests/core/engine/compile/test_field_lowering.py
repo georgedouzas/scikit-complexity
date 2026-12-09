@@ -31,6 +31,8 @@ from skcomplex.core.engine.solvers import RungeKuttaSolver
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 
+from ....conftest import _horizon
+
 
 def _field(label, laws, space, *, size=None, solver=None, backend=None, **values):
     """Return the system of one field of values on a space whose laws are a function of its namespace."""
@@ -52,7 +54,7 @@ def _heat_kernel(backend):
     initial = np.zeros(n)
     initial[n // 2] = 1 / spacing
     rod = _heat('rod', LatticeSpace(n, spacing=spacing), u=initial, solver=RungeKuttaSolver(dt=0.001), backend=backend)
-    values = rod.prepare().simulate(horizon=np.arange(2) * 0.5).states[-1]
+    values = rod.prepare().simulate(horizon=_horizon(0.5, 0.5)).states[-1]
     kernel = np.exp(-((positions - positions[n // 2]) ** 2) / 2) / np.sqrt(2 * np.pi)
     return values, kernel
 
@@ -60,7 +62,7 @@ def _heat_kernel(backend):
 def test_uniform_decay():
     """Test that every site of a 50 x 50 field follows the exponential decay of the single-site equation."""
     grid = _field('grid', lambda m: [RateLaw(m.u, -m.k * m.u)], LatticeSpace((50, 50)), u=2.0, k=0.5)
-    trajectory = grid.prepare().simulate(horizon=np.arange(5) * 0.5)
+    trajectory = grid.prepare().simulate(horizon=_horizon(2, 0.5))
     expected = 2 * np.exp(-0.5 * trajectory.times)[:, None] * np.ones(2500)
     assert trajectory.get_values('grid.u') == pytest.approx(expected, rel=1e-5)
 
@@ -104,7 +106,7 @@ def test_zero_flux_conserves_mass(backend):
 def test_fixed_boundary_holds_edge_value():
     """Test that a fixed boundary drives a line towards the linear profile between its two edge values."""
     rod = _heat('rod', LatticeSpace(20, boundary={'u': ('fixed', 1.0)}))
-    values = rod.prepare().simulate(horizon=np.arange(11) * 50).states[-1]
+    values = rod.prepare().simulate(horizon=_horizon(500, 50)).states[-1]
     assert values == pytest.approx(np.ones(20), abs=1e-3)
 
 
@@ -182,7 +184,7 @@ def test_laplacian_damps_the_checkerboard_mode(discretization):
     checkerboard = 0.01 * np.cos(np.pi * (rows + columns))
     space = LatticeSpace((16, 16), spacing=1.0, discretization=discretization)
     field = _field('m', lambda m: [RateLaw(m.u, m.u + laplacian(m.u))], space, u=checkerboard)
-    final = np.asarray(field.prepare().simulate(horizon=np.arange(51) * 0.01).get_values('m.u'))[-1]
+    final = np.asarray(field.prepare().simulate(horizon=_horizon(0.5, 0.01)).get_values('m.u'))[-1]
     expected = (
         0.01 * np.exp((1 - 8) * 0.5)
         if discretization == 'finite-difference'

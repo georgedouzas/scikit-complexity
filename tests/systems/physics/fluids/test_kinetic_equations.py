@@ -25,6 +25,8 @@ from skcomplex.systems.physics.fluids import (
     VlasovEquationSystem,
 )
 
+from ....conftest import _horizon
+
 
 def sod_density(points: npt.NDArray[np.float64], time: float, gamma: float) -> npt.NDArray[np.float64]:
     """Return the density of the exact Euler solution of the Sod shock tube.
@@ -69,7 +71,7 @@ def test_bgk_sod_shock_tube_near_the_fluid_limit() -> None:
     positions, velocities = 200, 48
     system = BGKEquationSystem(positions=positions, velocities=velocities, knudsen=1e-4)
     solver = StrangSplittingSolver(RungeKuttaSolver(method='ssprk', dt=0.001), RungeKuttaSolver(dt=2e-4), dt=0.001)
-    trajectory = system.set_params(solver=solver).prepare().simulate(np.arange(2) * 0.2)
+    trajectory = system.set_params(solver=solver).prepare().simulate(_horizon(0.2, 0.2))
     values = trajectory.get_values('gas.x')[-1].reshape(positions, velocities)
     width = 12.0 / velocities
     density = values.sum(axis=1) * width
@@ -134,7 +136,7 @@ def test_run_reaches_the_ornstein_uhlenbeck_variance():
         solver=SDESolver(dt=0.005),
         random_state=0,
     )
-    values = system.prepare().simulate(horizon=np.arange(13) * 0.5).get_values('walkers.n')[-4:]
+    values = system.prepare().simulate(horizon=_horizon(6, 0.5)).get_values('walkers.n')[-4:]
     assert values.var(axis=1).mean() == pytest.approx(sigma**2 / (2 * theta), rel=0.05)
     assert values.mean() == pytest.approx(0.0, abs=0.01)
 
@@ -146,7 +148,7 @@ def test_run_relaxes_towards_a_goal_of_the_namespace():
         interactions=[RelaxationTimeInteraction('adaptation', target='belief', goal=lambda s: s.t, time=2.0)],
         solver=ScipyODESolver(rtol=1e-10, atol=1e-12),
     )
-    trajectory = system.prepare().simulate(horizon=np.arange(7) * 0.5)
+    trajectory = system.prepare().simulate(horizon=_horizon(3, 0.5))
     expected = trajectory.times - 2.0 * (1 - np.exp(-trajectory.times / 2.0))
     np.testing.assert_allclose(trajectory.get_values('belief.x'), expected, rtol=1e-7, atol=1e-9)
 
@@ -157,7 +159,7 @@ def test_a_goal_of_a_number_pulls_every_component_of_a_vector():
         elements=[Element('point', values={'x': np.array([0.0, 2.0])})],
         interactions=[RelaxationTimeInteraction('relaxation', target='point', goal=1.0, time=0.1)],
     )
-    assert system.prepare().simulate(horizon=np.arange(2) * 5.0).get_values('point.x')[-1] == pytest.approx([1.0, 1.0])
+    assert system.prepare().simulate(horizon=_horizon(5, 5)).get_values('point.x')[-1] == pytest.approx([1.0, 1.0])
 
 
 def test_prepare_rejects_a_goal_that_is_not_a_function():

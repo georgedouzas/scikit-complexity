@@ -23,6 +23,8 @@ from skcomplex.core.errors import SolverError
 from skcomplex.core.systems import System
 from skcomplex.systems.social.cooperation import SimplexSpace
 
+from ....conftest import _horizon
+
 
 class AmountElement(Element):
     """Element that holds one nonnegative scalar `x`, an amount, or one per site of a space."""
@@ -107,7 +109,7 @@ def test_landau_damping_with_large_steps() -> None:
     gas = AmountElement('gas', x=start, space=space)
     drift = _transport('vlasov', 'gas', lambda s: [component * s.target.x for component in poisson_drift(s)])
     system = System(elements=[gas], interactions=[drift], solver=SemiLagrangianSolver(dt=0.25))
-    trajectory = system.prepare().simulate(horizon=np.arange(121) * 0.25)
+    trajectory = system.prepare().simulate(horizon=_horizon(30, 0.25))
     values = np.asarray(trajectory.get_values('gas.x')).reshape(-1, positions, velocities)
     density = values.sum(axis=2) * space.spacings_[1]
     field = np.fft.ifft(np.fft.fft(density - density.mean(axis=1, keepdims=True), axis=1), axis=1).real

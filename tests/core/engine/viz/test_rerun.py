@@ -38,7 +38,7 @@ from skcomplex.systems.physics.statistical_mechanics import IdealGasSystem
 from skcomplex.systems.social.opinion_dynamics import VoterSystem
 from skcomplex.systems.social.segregation import SchellingSystem
 
-from ....conftest import BodyElement
+from ....conftest import BodyElement, _horizon
 from .conftest import _prepared, _problem_of, _views, default_blueprint
 
 
@@ -315,7 +315,7 @@ def test_group_is_logged_as_one_batch(monkeypatch, tmp_path):
     observer = RerunObserver('test', save_path=tmp_path / 'gas.rrd')
     IdealGasSystem(n_molecules=10_000, random_state=0).prepare().simulate(
         observers=[observer],
-        horizon=np.arange(3) * 0.01,
+        horizon=_horizon(0.02, 0.01),
     )
     batches = [entry for entry in logged if entry[0] == 'gas']
     assert len(batches) == 3
@@ -424,7 +424,7 @@ def _logged(monkeypatch, tmp_path, system):
 
     monkeypatch.setattr(rr.RecordingStream, 'log', log)
     observer = RerunObserver('test', save_path=tmp_path / 'run.rrd')
-    system.prepare().simulate(observers=[observer], horizon=np.arange(3) * 0.5)
+    system.prepare().simulate(observers=[observer], horizon=_horizon(1, 0.5))
     return logged
 
 
@@ -644,7 +644,7 @@ def test_rerun_observer_check_rejects_settings_without_the_default_blueprint(set
 def test_rerun_observer_saves_blueprint_next_to_recording(tmp_path):
     """Test that a saved recording gets its blueprint with the same stem."""
     observer = RerunObserver('test', save_path=tmp_path / 'run.rrd', blueprint='default')
-    LotkaVolterraSystem().prepare().simulate(observers=[observer], horizon=np.arange(11) * 0.1)
+    LotkaVolterraSystem().prepare().simulate(observers=[observer], horizon=_horizon(1, 0.1))
     assert (tmp_path / 'run.rrd').exists()
     assert (tmp_path / 'run.rbl').exists()
     assert isinstance(observer.blueprint_, rrb.Blueprint)
@@ -653,7 +653,7 @@ def test_rerun_observer_saves_blueprint_next_to_recording(tmp_path):
 def test_rerun_observer_without_blueprint_writes_recording_only(tmp_path):
     """Test that no blueprint is sent or saved when none is given."""
     observer = RerunObserver('test', save_path=tmp_path / 'run.rrd')
-    LotkaVolterraSystem().prepare().simulate(observers=[observer], horizon=np.arange(11) * 0.1)
+    LotkaVolterraSystem().prepare().simulate(observers=[observer], horizon=_horizon(1, 0.1))
     assert observer.blueprint_ is None
     assert not (tmp_path / 'run.rbl').exists()
 
@@ -662,7 +662,7 @@ def test_rerun_observer_accepts_given_blueprint(tmp_path):
     """Test that a given blueprint is sent unchanged."""
     blueprint = rrb.Blueprint(rrb.TimeSeriesView(origin='/prey'))
     observer = RerunObserver('test', save_path=tmp_path / 'run.rrd', blueprint=blueprint)
-    LotkaVolterraSystem().prepare().simulate(observers=[observer], horizon=np.arange(11) * 0.1)
+    LotkaVolterraSystem().prepare().simulate(observers=[observer], horizon=_horizon(1, 0.1))
     assert observer.blueprint_ is blueprint
 
 
@@ -670,7 +670,7 @@ def test_rerun_observer_rejects_unknown_blueprint(tmp_path):
     """Test that an unknown blueprint name is rejected."""
     observer = RerunObserver('test', save_path=tmp_path / 'run.rrd', blueprint='grid')
     with pytest.raises(ValidationError, match='default'):
-        LotkaVolterraSystem().prepare().simulate(observers=[observer], horizon=np.arange(11) * 0.1)
+        LotkaVolterraSystem().prepare().simulate(observers=[observer], horizon=_horizon(1, 0.1))
 
 
 def test_default_blueprint_puts_named_primary_view_first():

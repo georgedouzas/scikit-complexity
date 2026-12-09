@@ -56,7 +56,7 @@ def equilibrium(gap):
 
 counts = np.arange(10, 61, 5)
 finals = [
-    IntelligentDriverSystem(n_cars=int(n)).prepare().simulate(horizon=200).get_values("cars.x'")[-1].mean()
+    IntelligentDriverSystem(n_cars=int(n)).prepare().simulate(horizon=np.arange(201.0)).get_values("cars.x'")[-1].mean()
     for n in counts
 ]
 grid = np.arange(10, 61)

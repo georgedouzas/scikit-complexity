@@ -17,6 +17,8 @@ from skcomplex.core.engine.compile._pass_compiler import PassCompiler
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
 
+from ....conftest import _horizon
+
 
 def _degree(node):
     """Return the degree of a candidate node, the weight of preferential attachment."""
@@ -86,7 +88,7 @@ def _growing(size):
 @pytest.mark.slow
 def test_preferential_attachment_gives_a_tail_exponent_near_three():
     """Test that Barabási-Albert growth to 10,000 nodes with two edges each gives a degree tail exponent near 3."""
-    trajectory = _growing(3).set_params(random_state=3).prepare().simulate(horizon=np.arange(11) * 1000.0)
+    trajectory = _growing(3).set_params(random_state=3).prepare().simulate(horizon=_horizon(10000, 1000))
     snapshot = trajectory.get_network(-1)
     degrees = np.bincount(np.concatenate([snapshot.sources, snapshot.targets]))
     assert snapshot.nodes.size == 10_003
@@ -97,7 +99,7 @@ def test_preferential_attachment_gives_a_tail_exponent_near_three():
 def test_growth_runs_on_numba_and_agrees_with_numpy():
     """Test that a network growing from 10 to 1,000 nodes runs on Numba with its present nodes, as on NumPy."""
     numpy, numba = (
-        _growing(10).set_params(backend=backend, random_state=5).prepare().simulate(horizon=np.arange(11) * 99.0)
+        _growing(10).set_params(backend=backend, random_state=5).prepare().simulate(horizon=_horizon(990, 99))
         for backend in (NumpyBackend(), NumbaBackend())
     )
     assert np.allclose(numpy.parameters, numba.parameters, atol=1e-12, equal_nan=True)

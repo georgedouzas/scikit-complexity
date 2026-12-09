@@ -19,7 +19,7 @@ SYSTEM = 'driven_damped_oscillator'
 
 system = DrivenDampedOscillatorSystem(x=0.0, v=0.0, c=0.1, F=0.5, omega=1.0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=8)
-trajectory = system.prepare().simulate(observers=[observer], horizon=90)
+trajectory = system.prepare().simulate(observers=[observer], horizon=np.arange(1801) * 0.05)
 
 # %%
 # Resonance curve
@@ -31,7 +31,11 @@ trajectory = system.prepare().simulate(observers=[observer], horizon=90)
 frequencies = np.linspace(0.5, 1.5, 21)
 amplitudes = []
 for frequency in frequencies:
-    run = DrivenDampedOscillatorSystem(x=0.0, v=0.0, c=0.1, F=0.5, omega=frequency).prepare().simulate(horizon=150)
+    run = (
+        DrivenDampedOscillatorSystem(x=0.0, v=0.0, c=0.1, F=0.5, omega=frequency)
+        .prepare()
+        .simulate(horizon=np.arange(3001) * 0.05)
+    )
     steady = np.ravel(run.get_values('mass.x'))[np.asarray(run.times) > 100]
     amplitudes.append(np.abs(steady).max())
 grid = np.linspace(0.5, 1.5, 300)

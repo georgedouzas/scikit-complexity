@@ -5,6 +5,8 @@ import numpy as np
 from skcomplex.core.engine.backends import NumbaBackend
 from skcomplex.systems.physics.statistical_mechanics import AbsorbingBirthDeathSystem
 
+from ....conftest import _horizon
+
 
 def test_absorbing_birth_death_metastable_and_absorbed():
     """Test that the active state fluctuates around `rho_0` and dies out below `nu`.
@@ -14,7 +16,7 @@ def test_absorbing_birth_death_metastable_and_absorbed():
     active = (
         AbsorbingBirthDeathSystem(kappa=2.0, backend=NumbaBackend(), random_state=0)
         .prepare()
-        .simulate(horizon=np.arange(2001) * 0.5)
+        .simulate(horizon=_horizon(1000, 0.5))
     )
     density = active.get_values('particles.n')[100:] / 100
     assert abs(density.mean() - 1.0) < 0.05
@@ -22,6 +24,6 @@ def test_absorbing_birth_death_metastable_and_absorbed():
     absorbed = (
         AbsorbingBirthDeathSystem(kappa=0.5, backend=NumbaBackend(), random_state=0)
         .prepare()
-        .simulate(np.arange(201) * 0.5)
+        .simulate(_horizon(100, 0.5))
     )
     assert absorbed.get_values('particles.n')[-1] == 0

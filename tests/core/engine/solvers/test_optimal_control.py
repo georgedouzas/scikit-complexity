@@ -17,6 +17,8 @@ from skcomplex.core.errors import SolverError, ValidationError
 from skcomplex.core.systems import System
 from skcomplex.core.types import Step
 
+from ....conftest import _horizon
+
 HORIZON = 1.0
 
 
@@ -78,7 +80,7 @@ def _regulated_plant(solver='auto'):
 )
 def test_optimal_control_reads_the_controls_of_an_objective_law(solver, riccati_control):
     """Test that an objective law with controls gives the Riccati control, with the default solver too."""
-    trajectory = _regulated_plant(solver).simulate(horizon=np.arange(21) * 0.05)
+    trajectory = _regulated_plant(solver).simulate(horizon=_horizon(1, 0.05))
     np.testing.assert_allclose(trajectory.get_values('plant.u'), riccati_control(trajectory.times), atol=2e-3)
 
 
@@ -98,14 +100,14 @@ def test_optimal_control_bounds_a_control_by_its_allowed_values():
         interactions=[regulator],
         solver=OptimalControlSolver(method_params={'nodes': 21}),
     ).prepare()
-    controls = system.simulate(horizon=np.arange(11) * 0.1).get_values('plant.u')
+    controls = system.simulate(horizon=_horizon(1, 0.1)).get_values('plant.u')
     assert controls.min() >= -0.2 - 1e-8
     np.testing.assert_allclose(controls[:3], -0.2, atol=1e-6)
 
 
 def test_default_solver_follows_the_laws(linear_quadratic):
     """Test that the default solver of a system without an objective law keeps its controls at their values."""
-    trajectory = linear_quadratic(cost=False).simulate(horizon=np.arange(3) * 0.5)
+    trajectory = linear_quadratic(cost=False).simulate(horizon=_horizon(1, 0.5))
     np.testing.assert_allclose(trajectory.get_values('plant.u'), 0.0)
     np.testing.assert_allclose(trajectory.get_values('plant.x'), 1.0)
 
@@ -177,7 +179,7 @@ def _singular_level(cost, discount):
 def test_collocation_matches_riccati_solution():
     """Test that the collocation control of the scalar linear-quadratic problem matches the Riccati solution."""
     trajectory = _linear_quadratic(OptimalControlSolver(method_params={'nodes': 51})).simulate(
-        horizon=np.arange(21) * 0.05,
+        horizon=_horizon(1, 0.05),
     )
     np.testing.assert_allclose(trajectory.get_values('plant.u'), _riccati_control(trajectory.times), atol=1e-3)
 
@@ -188,7 +190,7 @@ def test_collocation_trapezoidal_matches_riccati_solution_inside_the_run():
     The match holds between the end nodes, where the control is least exact.
     """
     solver = OptimalControlSolver(method_params={'nodes': 101, 'scheme': 'trapezoidal'})
-    trajectory = _linear_quadratic(solver).simulate(horizon=np.arange(21) * 0.05)
+    trajectory = _linear_quadratic(solver).simulate(horizon=_horizon(1, 0.05))
     inside = slice(1, -1)
     np.testing.assert_allclose(
         trajectory.get_values('plant.u')[inside],
@@ -200,7 +202,7 @@ def test_collocation_trapezoidal_matches_riccati_solution_inside_the_run():
 def test_collocation_with_trust_region_method():
     """Test that the trust-region method of SciPy solves the transcription too."""
     solver = OptimalControlSolver(method_params={'nodes': 11, 'optimizer': 'trust-constr', 'tolerance': 1e-8})
-    trajectory = _linear_quadratic(solver).simulate(horizon=np.arange(11) * 0.1)
+    trajectory = _linear_quadratic(solver).simulate(horizon=_horizon(1, 0.1))
     np.testing.assert_allclose(trajectory.get_values('plant.u'), _riccati_control(trajectory.times), atol=1e-2)
 
 
@@ -209,7 +211,7 @@ def test_collocation_harvests_bang_bang():
     solver = OptimalControlSolver(method_params={'nodes': 101, 'scheme': 'trapezoidal'})
     harvest = Interaction('harvest', roles={'target': 'fishery'}, laws=_harvest)
     system = System(elements=[FisheryElement('fishery')], interactions=[harvest], solver=solver)
-    trajectory = system.prepare().simulate(horizon=np.arange(41) * 0.5)
+    trajectory = system.prepare().simulate(horizon=_horizon(20, 0.5))
     effort, resource = trajectory.get_values('fishery.effort'), trajectory.get_values('fishery.x')
     level = _singular_level(cost=0.2, discount=0.1)
     assert effort[0] == pytest.approx(1.0, abs=1e-6)
@@ -248,7 +250,7 @@ def _quartic(s):
 
 def test_pontryagin_matches_riccati_solution(linear_quadratic, riccati_control):
     """Test that the Pontryagin control of the scalar linear-quadratic problem matches the Riccati solution."""
-    trajectory = linear_quadratic(OptimalControlSolver(method='pontryagin')).simulate(horizon=np.arange(21) * 0.05)
+    trajectory = linear_quadratic(OptimalControlSolver(method='pontryagin')).simulate(horizon=_horizon(1, 0.05))
     np.testing.assert_allclose(trajectory.get_values('plant.u'), riccati_control(trajectory.times), atol=1e-3)
     solution = (
         OptimalControlSolver(method='pontryagin').prepare(dataclasses.replace(trajectory.problem, until=1.0)).solution_
@@ -259,9 +261,9 @@ def test_pontryagin_matches_riccati_solution(linear_quadratic, riccati_control):
 
 def test_pontryagin_terminal_cost_pulls_the_state_to_zero(linear_quadratic):
     """Test that a terminal cost on the state lowers the state at the horizon and enters the cost of the solution."""
-    free = linear_quadratic(OptimalControlSolver(method='pontryagin')).simulate(horizon=np.arange(11) * 0.1)
+    free = linear_quadratic(OptimalControlSolver(method='pontryagin')).simulate(horizon=_horizon(1, 0.1))
     pinned = linear_quadratic(OptimalControlSolver(method='pontryagin'), terminal=10.0).simulate(
-        horizon=np.arange(11) * 0.1,
+        horizon=_horizon(1, 0.1),
     )
     final = pinned.get_values('plant.x')[-1]
     assert abs(final) < abs(free.get_values('plant.x')[-1])
@@ -280,7 +282,7 @@ def test_pontryagin_projects_the_control_onto_its_bounds(linear_quadratic):
     trajectory = (
         linear_quadratic(OptimalControlSolver(method='pontryagin'))
         .prepare({'plant.x': 30.0})
-        .simulate(horizon=np.arange(11) * 0.1)
+        .simulate(horizon=_horizon(1, 0.1))
     )
     assert trajectory.get_values('plant.u').min() == pytest.approx(-10.0)
 

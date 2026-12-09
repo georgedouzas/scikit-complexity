@@ -21,6 +21,7 @@ from skcomplex.systems.physics.cosmology import (
     OppenheimerSnyderCollapseSystem,
 )
 
+from ....conftest import _horizon
 from ..conftest import _run, _series
 
 ACCURATE = ScipyODESolver(method='DOP853', rtol=1e-10, atol=1e-12)
@@ -133,7 +134,7 @@ def test_dust_universe_follows_the_einstein_de_sitter_solution():
         source=lambda s: diagonal_matrix(SR, [-s.target.rho / s.target.a**3, 0, 0, 0]),
     )
     system = System(elements=[universe], interactions=[einstein], solver=ACCURATE).prepare()
-    trajectory = system.simulate(horizon=np.arange(21) * 0.1)
+    trajectory = system.simulate(horizon=_horizon(2, 0.1))
     expected = (1.5 * np.asarray(trajectory.times) + 1) ** (2 / 3)
     assert np.ravel(trajectory.get_values('universe.a')) == pytest.approx(expected, rel=1e-8)
 
@@ -154,7 +155,7 @@ def test_warped_plane_reduces_to_the_wave_equation_of_a_field():
     space = LatticeSpace((n_sites,), spacing=spacing, boundary='periodic', discretization='spectral')
     plane = Element('plane', values={'u': 2 + 0.1 * np.sin(positions), "u'": 0.0}, space=space)
     system = System(elements=[plane], interactions=[einstein], solver=ACCURATE).prepare()
-    trajectory = system.simulate(horizon=np.arange(11) * 0.1)
+    trajectory = system.simulate(horizon=_horizon(1, 0.1))
     expected = 2 + 0.1 * np.sin(positions) * np.cos(1.0)
     assert np.asarray(trajectory.get_values('plane.u'))[-1] == pytest.approx(expected, abs=1e-6)
 

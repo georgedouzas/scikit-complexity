@@ -28,6 +28,8 @@ from skcomplex.systems.physics.active_matter import ActiveGelsSystem
 from skcomplex.systems.physics.statistical_mechanics import IdealGasSystem
 from skcomplex.systems.social.opinion_dynamics import AxelrodSystem
 
+from ..conftest import _horizon
+
 CONFORMANCE_FRAMES = 10
 SLOW = {'ActiveGelsSystem', 'CocoaSystem', 'HigherOrderRandomLotkaVolterraSystem'}
 FIELDS = [
@@ -182,8 +184,8 @@ def test_system_class_matches_components():
             MortalityInteraction('death', target='predators', d=0.4),
         ],
     )
-    first = LotkaVolterraSystem(a=0.2).prepare().system_.prepare().simulate(horizon=np.arange(51) * 0.1).states
-    second = built.prepare().simulate(horizon=np.arange(51) * 0.1).states
+    first = LotkaVolterraSystem(a=0.2).prepare().system_.prepare().simulate(horizon=_horizon(5, 0.1)).states
+    second = built.prepare().simulate(horizon=_horizon(5, 0.1)).states
     assert np.array_equal(first, second)
 
 

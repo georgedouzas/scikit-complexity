@@ -12,12 +12,13 @@ from skcomplex.systems.physics.climate import (
     SuteraFraedrichTippingSystem,
 )
 
+from ....conftest import _horizon
 from ..conftest import _run_default
 
 
 def _final(system):
     """Return the trajectory of a cascade run with a fixed seed to time 500."""
-    return system.set_params(random_state=0).prepare().simulate(horizon=np.arange(1001) * 0.5)
+    return system.set_params(random_state=0).prepare().simulate(horizon=_horizon(500, 0.5))
 
 
 def test_sutera_fraedrich_tipping_has_a_critical_rate():
@@ -131,7 +132,7 @@ def test_hopf_follower_oscillates_after_the_leader_tips():
 def test_ramped_stochastic_fold_with_equal_controls_keeps_a_constant_control():
     """Test that a ramp from `phi0` to the same `phi1` holds the state on the lower branch at `phi0`."""
     system = RampedStochasticFoldSystem(phi0=0.2, phi1=0.2, sigma=0.0)
-    x = np.ravel(system.prepare().simulate(horizon=np.arange(101) * 0.5).get_values('system.x'))
+    x = np.ravel(system.prepare().simulate(horizon=_horizon(50, 0.5)).get_values('system.x'))
     roots = np.roots([-1.0, 0.0, 1.0, 0.2])
     lower = min(root.real for root in roots if abs(root.imag) < 1e-9)
     np.testing.assert_allclose(x, lower, rtol=0, atol=1e-6)
