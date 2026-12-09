@@ -20,6 +20,9 @@ PDM names the common ones as scripts.
   - `pdm formatting code`: format only the code.
   - `pdm formatting docstrings`: format only the docstrings.
 
+The formatting never wraps a docstring summary. A summary stays on one line, and one that is too long fails the checks
+with its file and line. Shorten it by hand to one line under 80 characters.
+
 ### Checks
 
 - `pdm checks all` or `pdm checks`: run all checks.
