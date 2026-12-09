@@ -496,23 +496,6 @@ function of an equation by its name. Expressions SHALL print and compile as befo
 - **WHEN** the printer and compile tests run after the conversion
 - **THEN** every expression prints, differentiates, and compiles as before
 
-### Requirement: The components package holds the base of every component
-`skcomplex.core.components.base` SHALL define `BaseComponent`, the base of every component, and SHALL import only the
-root modules of `skcomplex.core`. The base of each family of components SHALL live in the `_base` module of its
-package: `BaseElement` in `elements`, `BaseInteraction` in `interactions`, `BaseNeighborhood` and `BaseSpace` in
-`spaces`, and `BaseSystem` in `systems`. The base of any other concept SHALL live in that concept's
-package, such as `BaseLaw`, the base of every law, in `laws`.
-
-#### Scenario: The bases of components
-- **WHEN** a user imports `BaseComponent` from `skcomplex.core.components.base`, and `BaseElement`,
-  `BaseInteraction`, `BaseLaw`, `BaseSpace`, and `BaseSystem` from their packages
-- **THEN** every import succeeds, and every base but `BaseComponent` and `BaseLaw` is a subclass of `BaseComponent`
-
-#### Scenario: Other bases
-- **WHEN** a user imports `BaseSolver` from `skcomplex.core.engine.solvers` and `BaseBackend` from
-  `skcomplex.core.engine.backends`
-- **THEN** every import succeeds, and neither is a subclass of `BaseComponent`
-
 ### Requirement: One word names the building blocks of a system
 The building blocks of a system, which are its elements, interactions, spaces, neighbourhoods, times, and the
 system itself, SHALL be called components in names, messages, docstrings, documentation pages, specs, and plans. The
@@ -595,3 +578,23 @@ Analyses follow the same test by their users. The core SHALL never import `skcom
 #### Scenario: One text of the rule
 - **WHEN** a reviewer reads `openspec/constitution.md`, `CONTRIBUTING.md`, and the extension page of the user guide
 - **THEN** each states the same ordered test as this requirement
+
+### Requirement: The bases of component families
+`skcomplex.core.components.base` SHALL define `BaseComponent`, the base of every component, and SHALL import only the
+root modules of `skcomplex.core`. The base of each family of components SHALL live in the `_base` module of its
+package: `BaseElement` in `elements`, `BaseInteraction` in `interactions`, `BaseNeighborhood` and `BaseSpace` in
+`spaces`, and `BaseSystem` in `systems`.
+
+#### Scenario: The bases of components
+- **WHEN** a user imports `BaseComponent` from `skcomplex.core.components.base`, and `BaseElement`,
+  `BaseInteraction`, `BaseLaw`, `BaseSpace`, and `BaseSystem` from their packages
+- **THEN** every import succeeds, and every base but `BaseComponent` and `BaseLaw` is a subclass of `BaseComponent`
+
+### Requirement: Other bases live in the package of their concept
+The base of any concept other than a family of components SHALL live in that concept's package, such as `BaseLaw`, the
+base of every law, in `laws`.
+
+#### Scenario: Other bases
+- **WHEN** a user imports `BaseSolver` from `skcomplex.core.engine.solvers` and `BaseBackend` from
+  `skcomplex.core.engine.backends`
+- **THEN** every import succeeds, and neither is a subclass of `BaseComponent`

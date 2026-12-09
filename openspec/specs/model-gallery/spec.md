@@ -147,30 +147,6 @@ examples whose key changed. Screenshots SHALL NOT be committed to the repository
 - **WHEN** the source of `biology/ecology` changes
 - **THEN** the next build recaptures the ecology examples only
 
-### Requirement: The gallery is part of the documentation
-The documentation build SHALL show every example with its code, its caption, and its screenshot in a gallery grouped by
-field and subfield. Every registered system SHALL have a page with its pattern, whichever examples the build runs, and
-the page of a system with an example SHALL show its screenshot above its pattern and link to the example. A default build
-SHALL run a sample of three fast systems per field, and a
-build of every example, `SKCOMPLEX_GALLERY=all`, SHALL run them all. A strict build of every example SHALL fail when an
-implemented system has no screenshot. The page of an example SHALL show the description and the references of its system from the catalog.
-
-#### Scenario: System page
-- **WHEN** a user opens the documentation page of a system with an example
-- **THEN** the page shows its screenshot and a link to its example above its class and equations
-
-#### Scenario: System page without an example in the build
-- **WHEN** a sample build leaves out the example of a system and a user opens the page of the system
-- **THEN** the page shows its class and equations, without a screenshot or a link to an example
-
-#### Scenario: Example references
-- **WHEN** a user opens the gallery page of the `WolfSheepSystem` example
-- **THEN** the page shows the description and the references the catalog gives for `WolfSheepSystem`
-
-#### Scenario: Strict build without a screenshot
-- **WHEN** the strict documentation build of every example finds a registered system without a cached or captured screenshot
-- **THEN** the build fails and names the system
-
 ### Requirement: Recordings open interactively
 Each example page SHALL offer the example's recording in an embedded Rerun web viewer, loaded only when the user asks
 for it. The recording SHALL be published with the documentation within the recording budget.
@@ -202,3 +178,38 @@ or the timeout, the number of attempts, and the last lines of the viewer's log.
 #### Scenario: A viewer that never starts
 - **WHEN** every attempt exits with an error
 - **THEN** the capture raises a `GalleryError` that gives the exit code, the three attempts, and the end of the log
+
+### Requirement: Gallery examples run at the spacing they assume
+Every gallery example SHALL run its systems at the frame spacing that its text, its figures, and its recording assume,
+by stating its grid whenever that spacing differs from the default spacing of a bare horizon.
+
+#### Scenario: An example that needs a fine step
+- **WHEN** an example plots a quantity that needs frames 0.05 apart over 300 time units
+- **THEN** it passes an explicit grid of that spacing, not the bare horizon 300
+
+### Requirement: The gallery pages show examples and systems
+The documentation build SHALL show every example with its code, its caption, and its screenshot in a gallery grouped by
+field and subfield. Every registered system SHALL have a page with its pattern, whichever examples the build runs, and
+the page of a system with an example SHALL show its screenshot above its pattern and link to the example. The page of
+an example SHALL show the description and the references of its system from the catalog.
+
+#### Scenario: System page
+- **WHEN** a user opens the documentation page of a system with an example
+- **THEN** the page shows its screenshot and a link to its example above its class and equations
+
+#### Scenario: System page without an example in the build
+- **WHEN** a sample build leaves out the example of a system and a user opens the page of the system
+- **THEN** the page shows its class and equations, without a screenshot or a link to an example
+
+#### Scenario: Example references
+- **WHEN** a user opens the gallery page of the `WolfSheepSystem` example
+- **THEN** the page shows the description and the references the catalog gives for `WolfSheepSystem`
+
+### Requirement: Gallery builds run a sample or every example
+A default documentation build SHALL run a sample of three fast systems per field, and a build of every example,
+`SKCOMPLEX_GALLERY=all`, SHALL run them all. A strict build of every example SHALL fail when an implemented system has
+no screenshot.
+
+#### Scenario: Strict build without a screenshot
+- **WHEN** the strict documentation build of every example finds a registered system without a cached or captured screenshot
+- **THEN** the build fails and names the system

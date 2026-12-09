@@ -7,6 +7,6 @@
 
 ## 2. Verification
 
-- [ ] 2.1 Archive the change and verify `openspec validate --specs --strict` passes for every spec
-- [ ] 2.2 Run `nox -s checks` and fix every finding
-- [ ] 2.3 Commit as a conventional `docs` commit
+- [x] 2.1 Archive the change and verify `openspec validate --specs --strict` passes for every spec
+- [x] 2.2 Run `nox -s checks` and fix every finding
+- [x] 2.3 Commit as a conventional `docs` commit

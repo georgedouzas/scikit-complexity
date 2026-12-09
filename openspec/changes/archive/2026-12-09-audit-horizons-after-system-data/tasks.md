@@ -13,5 +13,5 @@
 
 ## 3. Verification
 
-- [ ] 3.1 Run `nox -s checks`, the full suite, the convention check, and the strict docs build, and fix every finding
+- [x] 3.1 Run `nox -s checks`, the full suite, the convention check, and the strict docs build, and fix every finding
 - [x] 3.2 Commit the gallery as a `docs` commit and the tests as a `test` commit

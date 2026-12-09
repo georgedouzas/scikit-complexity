@@ -135,32 +135,6 @@ class that generates source SHALL load it through a `SourceLoader`.
 - **WHEN** a user lists the attributes of `BaseConfig`
 - **THEN** it has no method that loads source and no cache directory
 
-### Requirement: Preparing validates first
-`prepare` SHALL check the settings of an object, and the specs it owns, at the start of `_prepare`, before the object
-derives anything or sets any attribute ending in `_`, raising the error that names the component and the argument at
-fault. A bad setting SHALL be reported before a missing or wrong context. An owner SHALL prepare the components it
-owns, and SHALL call `_check` on the specs it reads. A composite that fails on one component MAY leave earlier
-components prepared, and preparing again SHALL replace their attributes.
-
-#### Scenario: A bad spec fails at prepare
-- **WHEN** a user builds a system with an interaction that holds an invalid spec, and simulates it
-- **THEN** building succeeds, and preparing raises an error that names the interaction and the argument, before the
-  interaction sets any attribute ending in `_`
-
-#### Scenario: An invalid setting without a context
-- **WHEN** a user prepares a compiler that has an invalid setting and passes no system
-- **THEN** the error names the setting, not the missing system
-
-#### Scenario: Changing a setting
-- **WHEN** a user prepares an object, sets a parameter to an invalid value with `set_params`, and prepares it again
-- **THEN** the second `prepare` raises an error that names the parameter
-
-#### Scenario: Removed names
-- **WHEN** a user lists the attributes of `BaseConfig`, `BaseSpec`, and `BaseComponent`, and the names in
-  `skcomplex.core.errors`
-- **THEN** none has `check`, `BaseConfig` and `BaseComponent` have no `_check` and no `_validated`, `BaseSpec` has no
-  `prepare` and no `run`, and `NotCheckedError` does not exist
-
 ### Requirement: Estimators are the components and the engine
 The estimators of the library SHALL be the systems, which are prepared and simulated, and the engine classes, which
 are prepared and run. Elements, interactions, spaces, and neighbourhoods SHALL be components that a system prepares,
@@ -202,29 +176,6 @@ SHALL work on the model parameters and the settings.
   interactions=[...])`, and prepares it with `solver='scipy_ode'`
 - **THEN** `system_` is the prepared `System`, its solver is the SciPy solver, and `states_` names the states of its
   elements
-
-### Requirement: General systems enter the core only when fields share them
-The core SHALL hold only the systems that are building blocks: `BaseSystem`, the base of every system, and
-`System`, the composite of elements, interactions, and nested systems that the engine flattens. A general
-system that builds a `System` from core components, such as `ReactionNetworkSystem`, is a recipe. It SHALL be
-named after its mathematics, never after a field quantity, and SHALL live in a subpackage of
-`skcomplex.systems.general` when systems of two fields share its structure, or in the `common` package of one field
-otherwise. A ready-made system SHALL subclass only `BaseSystem`, general systems of `skcomplex.systems.general`, or
-systems of its own field.
-
-#### Scenario: Shared structure
-- **WHEN** an epidemic model and a chemical kinetics model both build species and reactions with product propensities
-- **THEN** both subclass `ReactionNetworkSystem` of `skcomplex.systems.general.reactions`, and neither imports the
-  other's field
-
-#### Scenario: Import a general system
-- **WHEN** a user imports `ReactionNetworkSystem` from `skcomplex.systems.general.reactions`
-- **THEN** the import succeeds, and the class is a subclass of `BaseSystem` from `skcomplex.core.systems`
-
-#### Scenario: The core holds no general system
-- **WHEN** a user lists `skcomplex.core.systems`
-- **THEN** it exports `BaseSystem` and `System`, and importing `ReactionNetworkSystem` from it
-  fails with `ImportError`
 
 ### Requirement: Each family has prepare and its own verb
 Systems SHALL have `prepare` and `simulate`. Solvers, backends, observers, compilers, and kernels SHALL have `prepare`
@@ -359,3 +310,56 @@ values.
 #### Scenario: A value in the wrong place
 - **WHEN** a user builds a ready-made system with `until=10`
 - **THEN** Python raises a `TypeError` for the unexpected keyword
+
+### Requirement: Preparing checks settings first
+`prepare` SHALL check the settings of an object, and the specs it owns, at the start of `_prepare`, before the object
+derives anything or sets any attribute ending in `_`, raising the error that names the component and the argument at
+fault. A bad setting SHALL be reported before a missing or wrong context.
+
+#### Scenario: An invalid setting without a context
+- **WHEN** a user prepares a compiler that has an invalid setting and passes no system
+- **THEN** the error names the setting, not the missing system
+
+#### Scenario: Changing a setting
+- **WHEN** a user prepares an object, sets a parameter to an invalid value with `set_params`, and prepares it again
+- **THEN** the second `prepare` raises an error that names the parameter
+
+#### Scenario: Removed names
+- **WHEN** a user lists the attributes of `BaseConfig`, `BaseSpec`, and `BaseComponent`, and the names in
+  `skcomplex.core.errors`
+- **THEN** none has `check`, `BaseConfig` and `BaseComponent` have no `_check` and no `_validated`, `BaseSpec` has no
+  `prepare` and no `run`, and `NotCheckedError` does not exist
+
+### Requirement: The core holds only building-block systems
+The core SHALL hold only the systems that are building blocks: `BaseSystem`, the base of every system, and
+`System`, the composite of elements, interactions, and nested systems that the engine flattens. A general
+system that builds a `System` from core components, such as `ReactionNetworkSystem`, is a recipe. It SHALL live in a
+subpackage of `skcomplex.systems.general` when systems of two fields share its structure, or in the `common` package of
+one field otherwise.
+
+#### Scenario: Import a general system
+- **WHEN** a user imports `ReactionNetworkSystem` from `skcomplex.systems.general.reactions`
+- **THEN** the import succeeds, and the class is a subclass of `BaseSystem` from `skcomplex.core.systems`
+
+#### Scenario: The core holds no general system
+- **WHEN** a user lists `skcomplex.core.systems`
+- **THEN** it exports `BaseSystem` and `System`, and importing `ReactionNetworkSystem` from it
+  fails with `ImportError`
+
+### Requirement: Owners prepare what they own
+An owner SHALL prepare the components it owns, and SHALL call `_check` on the specs it reads. A composite that fails on
+one component MAY leave earlier components prepared, and preparing again SHALL replace their attributes.
+
+#### Scenario: A bad spec fails at prepare
+- **WHEN** a user builds a system with an interaction that holds an invalid spec, and simulates it
+- **THEN** building succeeds, and preparing raises an error that names the interaction and the argument, before the
+  interaction sets any attribute ending in `_`
+
+### Requirement: General systems are named after their mathematics
+A general system SHALL be named after its mathematics, never after a field quantity. A ready-made system SHALL subclass
+only `BaseSystem`, general systems of `skcomplex.systems.general`, or systems of its own field.
+
+#### Scenario: Shared structure
+- **WHEN** an epidemic model and a chemical kinetics model both build species and reactions with product propensities
+- **THEN** both subclass `ReactionNetworkSystem` of `skcomplex.systems.general.reactions`, and neither imports the
+  other's field

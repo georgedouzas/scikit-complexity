@@ -13,6 +13,6 @@
 
 ## 3. Verification
 
-- [ ] 3.1 Run the full suite with `-n 6` three times and verify none of the five fails
+- [x] 3.1 Run the full suite with `-n 6` three times and verify none of the five fails
 - [x] 3.2 Run `nox -s checks` and the convention check, and fix every finding
 - [x] 3.3 Commit as a conventional `test` commit

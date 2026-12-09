@@ -110,27 +110,6 @@ raise no warning from the branch it does not choose.
 - **WHEN** the NumPy backend evaluates `where(x > 0, 1 / x, 0)` at `x = 0` and `x = 2` with warnings turned into errors
 - **THEN** it returns 0 and 0.5 and raises nothing
 
-### Requirement: Components are defined without subclassing
-`Element(label, values={...})` SHALL define an element from data, and
-`Interaction(label, roles={...}, params={...}, laws=callable)` SHALL define an interaction from a function that returns
-its laws, and both SHALL behave like subclassed components in members, cloning, and parameters. The laws of a one-off
-interaction SHALL read every entry of `params` as a parameter `s.<name>`, as the laws of a subclass read its arguments,
-and a system SHALL list the entry as `<interaction label>__<name>` in `get_params` and `set_params`.
-
-#### Scenario: One-off growth system
-- **WHEN** a user builds an element from data with a value `n` and an interaction with one role and a rate law, without
-  writing a class
-- **THEN** the system prepares and simulates exactly like the same system written with classes
-
-#### Scenario: Defined types form groups
-- **WHEN** a user creates an element from data with `n_members=100`
-- **THEN** it prepares once for its 100 members, and its parameters appear in the nested parameters of the system
-
-#### Scenario: Model parameters of a one-off interaction
-- **WHEN** a user builds `Interaction('growth', roles={'target': 'fish'}, params={'r': 0.5}, laws=...)` whose law reads
-  `s.r`, and calls `set_params(growth__r=1.0)` on its system
-- **THEN** the rate law holds the parameter `growth.r`, and the next run grows the fish at the rate 1.0
-
 ### Requirement: States take discrete and periodic domains
 States SHALL accept boolean, finite-alphabet, and angle domains besides the real and integer domains, and angle states
 SHALL stay within one turn after every step.
@@ -975,3 +954,27 @@ NOT read them with `getattr` by a computed name.
 #### Scenario: Convention check
 - **WHEN** the convention checks run over the library
 - **THEN** they report every `getattr` with a computed name on a component of the library
+
+### Requirement: Elements and interactions are defined from data
+`Element(label, values={...})` SHALL define an element from data, and
+`Interaction(label, roles={...}, params={...}, laws=callable)` SHALL define an interaction from a function that returns
+its laws, and both SHALL behave like subclassed components in members, cloning, and parameters.
+
+#### Scenario: One-off growth system
+- **WHEN** a user builds an element from data with a value `n` and an interaction with one role and a rate law, without
+  writing a class
+- **THEN** the system prepares and simulates exactly like the same system written with classes
+
+#### Scenario: Defined types form groups
+- **WHEN** a user creates an element from data with `n_members=100`
+- **THEN** it prepares once for its 100 members, and its parameters appear in the nested parameters of the system
+
+### Requirement: One-off interactions read their params as parameters
+The laws of a one-off interaction SHALL read every entry of `params` as a parameter `s.<name>`, as the laws of a
+subclass read its arguments, and a system SHALL list the entry as `<interaction label>__<name>` in `get_params` and
+`set_params`.
+
+#### Scenario: Model parameters of a one-off interaction
+- **WHEN** a user builds `Interaction('growth', roles={'target': 'fish'}, params={'r': 0.5}, laws=...)` whose law reads
+  `s.r`, and calls `set_params(growth__r=1.0)` on its system
+- **THEN** the rate law holds the parameter `growth.r`, and the next run grows the fish at the rate 1.0

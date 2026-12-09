@@ -6,22 +6,6 @@ its components and a function checks them before it runs, apart from the topics 
 
 ## Requirements
 
-### Requirement: Components declare capability tags
-Every element, interaction, and law SHALL return its capability tags from a plain method `get_tags()`, as a frozen
-`Tags` value with these fields: `time` (continuous, discrete, static), `domains` (real, integer, boolean, categorical,
-complex, vector, matrix group, power series), `space` (none, continuous, lattice, network, hypergraph, cell complex,
-phase space, curved spacetime), `laws` (rate, noise, jump, update, equation, sampling, topology), `randomness`
-(deterministic, stochastic), `structure` (fixed, variable membership, changing topology), and flags such as
-`differentiable`. Tags SHALL depend only on the parameters of the component, so they are known before `prepare`.
-
-#### Scenario: Tags of an element
-- **WHEN** `get_tags()` is called on an element with a boolean state on a lattice
-- **THEN** its tags hold the domain `boolean` and the space `lattice`, before the element is prepared
-
-#### Scenario: Tags that follow a parameter
-- **WHEN** an interaction whose `kind` parameter selects a jump law is given `kind='stochastic'`
-- **THEN** its tags hold the law kind `jump` and the randomness `stochastic`
-
 ### Requirement: Roles accept tags
 An interaction SHALL declare, per role, the tags of the elements it accepts, and `prepare` SHALL reject an element
 whose tags it does not accept, with a message that names the role, the element, and the tag.
@@ -68,3 +52,22 @@ names the components and the tag.
 #### Scenario: Components that disagree
 - **WHEN** a system holds an element on a lattice and an element on a network with no space that joins them
 - **THEN** `get_tags()` raises an error that names both elements and the tag `space`
+
+### Requirement: Components return capability tags
+Every element, interaction, and law SHALL return its capability tags from a plain method `get_tags()`, as a frozen
+`Tags` value with the fields `time`, `domains`, `space`, `laws`, `randomness`, and `structure`, and flags such as
+`differentiable`. Tags SHALL depend only on the parameters of the component, so they are known before `prepare`.
+
+#### Scenario: Tags that follow a parameter
+- **WHEN** an interaction whose `kind` parameter selects a jump law is given `kind='stochastic'`
+- **THEN** its tags hold the law kind `jump` and the randomness `stochastic`
+
+### Requirement: Tag fields take named values
+The fields of `Tags` SHALL take these values: `time` (continuous, discrete, static), `domains` (real, integer, boolean,
+categorical, complex, vector, matrix group, power series), `space` (none, continuous, lattice, network, hypergraph, cell
+complex, phase space, curved spacetime), `laws` (rate, noise, jump, update, equation, sampling, topology), `randomness`
+(deterministic, stochastic), and `structure` (fixed, variable membership, changing topology).
+
+#### Scenario: Tags of an element
+- **WHEN** `get_tags()` is called on an element with a boolean state on a lattice
+- **THEN** its tags hold the domain `boolean` and the space `lattice`, before the element is prepared

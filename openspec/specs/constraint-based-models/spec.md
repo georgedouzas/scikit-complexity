@@ -135,13 +135,22 @@ and fix.
 - **WHEN** two laws over shared variables both hold objectives
 - **THEN** the report holds an issue with the code `linear-program-objectives` that names both paths
 
-### Requirement: Elementary modes and extreme pathways are enumerated
+### Requirement: The extra is optional and named
+The default install SHALL NOT install or import COBRApy, StrainDesign, or MICOM. Every class that needs them SHALL raise
+`MissingExtraError` naming the class, the extra `metabolism`, and the install command.
+
+#### Scenario: Missing extra
+- **WHEN** a user without the extra calls `cobra_measures(system, kind='variability')`
+- **THEN** `MissingExtraError` says that it needs `pip install 'scikit-complexity[metabolism]'`
+
+#### Scenario: Default install stays importable
+- **WHEN** the package and its system catalog are imported without the extra
+- **THEN** no module of the extra is imported, and every system that needs it is listed in the catalog
+
+### Requirement: Elementary modes are enumerated
 `elementary_modes` SHALL enumerate exactly, for the kind `'modes'`, the steady-state vectors of a program with
-minimal support in which every irreversible variable runs in its declared direction, and, for the kind `'pathways'`,
-the generators of the cone with every reversible internal variable split and each exchange kept as one variable, of
-either sign when it is reversible, none of which is a non-negative combination of the others (Raman 2021, Section 9.8).
-It SHALL take the directions from the bounds at the initial values, and SHALL stop after a time limit with
-`EnumerationLimitError`.
+minimal support in which every irreversible variable runs in its declared direction. It SHALL take the directions from
+the bounds at the initial values, and SHALL stop after a time limit with `EnumerationLimitError`.
 
 #### Scenario: Toy network modes
 - **WHEN** the elementary modes of Raman's toy network are enumerated and normalised to the uptake `b1`
@@ -165,6 +174,15 @@ It SHALL take the directions from the bounds at the initial values, and SHALL st
 - **WHEN** a program whose balance of `A` has the right side 5 is enumerated
 - **THEN** a named error names the balance and says that modes are defined at steady state
 
+#### Scenario: Genome-scale network
+- **WHEN** the elementary modes of the E. coli core system are enumerated with a limit of 5 s
+- **THEN** the analysis raises `EnumerationLimitError` within 6 s
+
+### Requirement: Extreme pathways are the generators of the split cone
+For the kind `'pathways'`, `elementary_modes` SHALL enumerate exactly the generators of the cone with every reversible
+internal variable split and each exchange kept as one variable, of either sign when it is reversible, none of which is
+a non-negative combination of the others (Raman 2021, Section 9.8).
+
 #### Scenario: Pathways and modes
 - **WHEN** the extreme pathways and elementary modes of the toy network are computed
 - **THEN** every pathway is a mode, every mode is a non-negative combination of pathways, and both sets hold the same 2
@@ -173,19 +191,3 @@ It SHALL take the directions from the bounds at the initial values, and SHALL st
 #### Scenario: Figure 9.2 of Raman
 - **WHEN** the elementary modes and extreme pathways of the network of Figure 9.2 of Raman (2021) are enumerated
 - **THEN** there are 7 modes and 4 pathways, every pathway is a mode, and the pathways from `C` to `G` yield 1 and 2
-
-#### Scenario: Genome-scale network
-- **WHEN** the elementary modes of the E. coli core system are enumerated with a limit of 5 s
-- **THEN** the analysis raises `EnumerationLimitError` within 6 s
-
-### Requirement: The extra is optional and named
-The default install SHALL NOT install or import COBRApy, StrainDesign, or MICOM. Every class that needs them SHALL raise
-`MissingExtraError` naming the class, the extra `metabolism`, and the install command.
-
-#### Scenario: Missing extra
-- **WHEN** a user without the extra calls `cobra_measures(system, kind='variability')`
-- **THEN** `MissingExtraError` says that it needs `pip install 'scikit-complexity[metabolism]'`
-
-#### Scenario: Default install stays importable
-- **WHEN** the package and its system catalog are imported without the extra
-- **THEN** no module of the extra is imported, and every system that needs it is listed in the catalog

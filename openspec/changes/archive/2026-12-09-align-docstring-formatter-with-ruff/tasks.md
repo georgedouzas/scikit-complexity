@@ -9,5 +9,5 @@
 
 ## 2. Verification
 
-- [ ] 2.1 Run `nox -s checks` and the convention check, and fix every finding
+- [x] 2.1 Run `nox -s checks` and the convention check, and fix every finding
 - [x] 2.2 Commit as a conventional `chore` commit

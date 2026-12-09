@@ -107,25 +107,6 @@ update together only links that share no face, and every draw SHALL come from th
 - **WHEN** the colored schedule colors the links of the complex of a periodic lattice with 15 sites along one axis
 - **THEN** no two links of one class share a plaquette
 
-### Requirement: Exterior operations check the degree
-`PassCompiler` SHALL report, with the code `law-degree`, a codifferential of a site state, an exterior derivative of a
-state of the highest degree of a complex, and a sampling of a hyperedge group, each with the path of the law and a fix
-that names the operation of the right degree. It SHALL report a coface reduction outside a cell complex with the code
-`law-space`. A reduction over a whole group, such as a mean, SHALL add no degree to the value it appears in, while the
-exterior operations inside its argument SHALL still be checked.
-
-#### Scenario: Several link issues at once
-- **WHEN** a system applies `codifferential` to a site state and samples a hyperedge group
-- **THEN** the report holds two issues with the code `law-degree`, each with its own path and fix
-
-#### Scenario: Order parameter of another degree
-- **WHEN** a rate on links is scaled by the mean over the faces of a function of the exterior derivative of the links
-- **THEN** the report holds no issue with the code `law-degree`
-
-#### Scenario: Misapplied operation inside a mean
-- **WHEN** a rate on sites is scaled by the mean of the codifferential of a site state
-- **THEN** the report holds an issue with the code `law-degree` for that law
-
 ### Requirement: Link fields evolve in real time
 Edge groups SHALL run with rate laws under continuous time and the existing solvers, so the evolution of a potential
 and an electric field on links follows `A_t = -E` and `E_t = δ dA - J`. Without a current, the codifferential of the
@@ -171,26 +152,6 @@ more than two dimensions SHALL be drawn as a chosen 2D slice.
 - **THEN** the recording holds the plaquette sums as a 32 × 32 image with a cyclic color map and the links as 2048
   colored segments at every recorded frame
 
-### Requirement: Link states take values in a matrix group
-A state SHALL be declarable with a compact matrix group, `SU(n)` or `U(n)`, which stores the `2 n^2` real components of
-the matrix of every member, the real and imaginary part of every entry in row order. The group SHALL convert matrices
-to and from their components, draw matrices from the Haar measure of the group and near its identity, and project
-matrices onto the group, the unitary factor of their polar decomposition, divided by the principal root of its
-determinant for `SU(n)`. A matrix group state SHALL be neither a vector nor a tensor, of order 1 without lags.
-
-#### Scenario: SU(3) links store their components
-- **WHEN** a group of links of the complex of a periodic 4 × 4 lattice declares an SU(3) state with the identity as
-  default
-- **THEN** the state holds 18 components for each of the 32 links, which are the identity matrix of every link
-
-#### Scenario: Draws stay in the group
-- **WHEN** matrices of SU(2), SU(3), U(1), or U(2) are drawn from the Haar measure or near the identity
-- **THEN** they are unitary, and of unit determinant for the special unitary groups, within 1e-12
-
-#### Scenario: Projection undoes rounding
-- **WHEN** matrices of a group are perturbed by 1e-6 and projected
-- **THEN** the projected matrices lie in the group and within 1e-5 of the original matrices
-
 ### Requirement: Holonomies are path-ordered products of link matrices
 The matrix group SHALL give the holonomy of paths of oriented edges, the product of the matrix of every edge along its
 orientation and of its inverse against it, from the first edge of a path to the last, with padding that contributes the
@@ -211,13 +172,30 @@ their traversal, whose signed sum is the row of the face in the edge-to-face inc
   cycle basis of a network are read
 - **THEN** every boundary is a closed walk, and its signed edges sum to the row of the face in the incidence
 
-### Requirement: Monte Carlo samples matrix link states
-`WilsonSamplingInteraction` SHALL sample a matrix group state on the edges of a cell complex with a holonomy score, a class
-function of the holonomy of every face, whose local objective of an edge sums the score over the holonomies of the faces
-around it started at the edge. A move SHALL multiply a link by a random matrix of the group near the identity, draw it
-from the Haar measure, or be a function of the link matrices, accepted by the Metropolis or the Glauber rule, with a
-colored or random-sequential schedule. Every sweep SHALL project links onto the group. A drive SHALL change a state
-of several components per member as a whole, with components on a last axis.
+### Requirement: The pass compiler checks the degree of exterior operations
+`PassCompiler` SHALL report, with the code `law-degree`, a codifferential of a site state, an exterior derivative of a
+state of the highest degree of a complex, and a sampling of a hyperedge group, each with the path of the law and a fix
+that names the operation of the right degree. It SHALL report a coface reduction outside a cell complex with the code
+`law-space`.
+
+#### Scenario: Several link issues at once
+- **WHEN** a system applies `codifferential` to a site state and samples a hyperedge group
+- **THEN** the report holds two issues with the code `law-degree`, each with its own path and fix
+
+### Requirement: Link states store matrix group components
+A state SHALL be declarable with a compact matrix group, `SU(n)` or `U(n)`, which stores the `2 n^2` real components of
+the matrix of every member, the real and imaginary part of every entry in row order. A matrix group state SHALL be
+neither a vector nor a tensor, of order 1 without lags.
+
+#### Scenario: SU(3) links store their components
+- **WHEN** a group of links of the complex of a periodic 4 × 4 lattice declares an SU(3) state with the identity as
+  default
+- **THEN** the state holds 18 components for each of the 32 links, which are the identity matrix of every link
+
+### Requirement: Wilson sampling of matrix link states
+`WilsonSamplingInteraction` SHALL sample a matrix group state on the edges of a cell complex with a holonomy score, a
+class function of the holonomy of every face, whose local objective of an edge sums the score over the holonomies of
+the faces around it started at the edge. Every sweep SHALL project links onto the group.
 
 #### Scenario: Two-dimensional SU(2)
 - **WHEN** the Wilson action `-(beta / 2) Re tr U_p` with `beta = 2` is sampled on a periodic 16 × 16 lattice for 300
@@ -227,6 +205,37 @@ of several components per member as a whole, with components on a last axis.
 #### Scenario: Two-dimensional SU(3)
 - **WHEN** the Wilson action `-(beta / 3) Re tr U_p` with `beta = 4` is sampled on a periodic 12 × 12 lattice
 - **THEN** the mean of `Re tr U_p / 3` is within 0.01 of the one-plaquette integral over the Haar measure of SU(3)
+
+### Requirement: Reductions over a group add no degree
+A reduction over a whole group, such as a mean, SHALL add no degree to the value it appears in, while `PassCompiler`
+SHALL still check the exterior operations inside its argument.
+
+#### Scenario: Order parameter of another degree
+- **WHEN** a rate on links is scaled by the mean over the faces of a function of the exterior derivative of the links
+- **THEN** the report holds no issue with the code `law-degree`
+
+#### Scenario: Misapplied operation inside a mean
+- **WHEN** a rate on sites is scaled by the mean of the codifferential of a site state
+- **THEN** the report holds an issue with the code `law-degree` for that law
+
+### Requirement: Matrix groups convert, draw, and project matrices
+A matrix group SHALL convert matrices to and from their components, draw matrices from the Haar measure of the group
+and near its identity, and project matrices onto the group, the unitary factor of their polar decomposition, divided by
+the principal root of its determinant for `SU(n)`.
+
+#### Scenario: Draws stay in the group
+- **WHEN** matrices of SU(2), SU(3), U(1), or U(2) are drawn from the Haar measure or near the identity
+- **THEN** they are unitary, and of unit determinant for the special unitary groups, within 1e-12
+
+#### Scenario: Projection undoes rounding
+- **WHEN** matrices of a group are perturbed by 1e-6 and projected
+- **THEN** the projected matrices lie in the group and within 1e-5 of the original matrices
+
+### Requirement: Moves of matrix links
+A move of `WilsonSamplingInteraction` SHALL multiply a link by a random matrix of the group near the identity, draw it
+from the Haar measure, or be a function of the link matrices, accepted by the Metropolis or the Glauber rule, with a
+colored or random-sequential schedule. A drive SHALL change a state of several components per member as a whole, with
+components on a last axis.
 
 #### Scenario: Links stay in the group
 - **WHEN** SU(3) links are sampled for 20 sweeps with the colored or the random-sequential schedule
