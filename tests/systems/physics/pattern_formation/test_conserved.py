@@ -11,7 +11,7 @@ from ....conftest import _horizon
 def _domain_speed(**coupling):
     """Return the speed of the domains of the nonreciprocal Cahn-Hilliard system over the second half of a run."""
     length = 40.0
-    system = NonreciprocalCahnHilliardSystem(shape=(64,), length=length, **coupling)
+    system = NonreciprocalCahnHilliardSystem(shape=(64,), length=length, random_state=0, **coupling)
     phi = system.prepare().simulate(horizon=_horizon(300, 2)).get_lattice('mixture.phi')
     modes = np.fft.rfft(phi, axis=1)
     mode = 1 + np.argmax(np.abs(modes[-1, 1:]))

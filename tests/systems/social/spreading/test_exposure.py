@@ -11,7 +11,11 @@ from ..conftest import _run
 
 def _prevalence(**settings) -> np.ndarray:
     """Return the share of infected participants at every frame of a run of 400 steps."""
-    return _run(HypergraphExposureSisSystem(**settings), 400, dt=1).get_values('participants.infected').mean(axis=1)
+    return (
+        _run(HypergraphExposureSisSystem(**settings, random_state=0), 400, dt=1)
+        .get_values('participants.infected')
+        .mean(axis=1)
+    )
 
 
 @pytest.mark.parametrize('backend', [NumpyBackend(), NumbaBackend()], ids=['numpy', 'numba'])

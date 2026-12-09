@@ -100,7 +100,7 @@ def test_brusselator_and_schnakenberg_hold_their_supplies_on_the_reactions():
     params = brusselator.get_params()
     assert (params['feed__k'], params['conversion__k'], params['v_diffusion__Dv']) == (1.5, 2.5, 6.0)
     assert 'cells__b' not in params
-    reactor = BrusselatorSystem(shape=None, u=1.0, v=1.0).prepare().system_
+    reactor = BrusselatorSystem(shape=None, u=1.0, v=1.0, random_state=0).prepare().system_
     stopped = reactor.set_params(feed__k=0.0, conversion__k=0.0).prepare().simulate(horizon=_horizon(50, 50))
     assert stopped.get_values('reactor.u')[-1] < stopped.get_values('reactor.u')[0]
     schnakenberg = SchnakenbergSystem(shape=(8, 8), a=0.2, b=0.8, random_state=0).prepare().system_.get_params()

@@ -58,8 +58,8 @@ def _undeclared_laws(compiled: object) -> list[str]:
 
 def test_tuned_solver_depends_on_the_model_parameters():
     """Test that a system class whose tuned solver depends on its model parameters gives it for these."""
-    assert ActiveGelsSystem(shape=(4, 4)).prepare().solver_.dt == 5e-4
-    polar = ActiveGelsSystem(shape=(4, 4), order='polar').prepare()
+    assert ActiveGelsSystem(shape=(4, 4), random_state=0).prepare().solver_.dt == 5e-4
+    polar = ActiveGelsSystem(shape=(4, 4), order='polar', random_state=0).prepare()
     assert polar.solver_.dt == 0.05
     assert polar.simulate(horizon=2.0).times[-1] == 2.0
 
@@ -70,7 +70,7 @@ def test_simulate_reads_the_run_settings_of_an_instance():
     trajectory = system.simulate(horizon=1)
     assert system.observables_
     assert all(len(trajectory.get_values(spec.label)) == len(trajectory.times) for spec in system.observables_)
-    assert OrderBookSystem().invariants == {'total_money': 1e-6, 'total_shares': 1e-6}
+    assert OrderBookSystem(random_state=0).invariants == {'total_money': 1e-6, 'total_shares': 1e-6}
 
 
 def test_importing_the_systems_imports_no_system_module():
@@ -191,7 +191,7 @@ def test_system_class_matches_components():
 
 def test_simulate_uses_the_tuned_settings():
     """Test that simulating a system without a horizon uses its tuned frame times."""
-    trajectory = SIRSystem().prepare().simulate()
+    trajectory = SIRSystem(random_state=0).prepare().simulate()
     np.testing.assert_array_equal(trajectory.times, SIRSystem._horizon)
 
 

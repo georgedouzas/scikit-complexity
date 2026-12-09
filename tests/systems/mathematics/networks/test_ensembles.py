@@ -61,7 +61,7 @@ def _sizes(system, until=30):
 def _once(graph, keep, strategy='random', random_state=0, until=3):
     """Return the trajectory of a removal once on a graph with the kept probability `keep`."""
     params = {'keep': keep}
-    system = NetworkAttackSystem(graph=graph, strategy=strategy, removal='once', removal_params=params)
+    system = NetworkAttackSystem(graph=graph, strategy=strategy, removal='once', removal_params=params, random_state=0)
     return system.set_params(random_state=random_state).prepare().simulate(horizon=until)
 
 

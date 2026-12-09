@@ -97,7 +97,9 @@ def test_gillespie_replay_gives_the_path_log_likelihood_at_other_rates():
     """Test the replayed log-likelihood against the closed form of a jump process path."""
     trajectory, infection = _sir_firings()
     beta, gamma = 0.0004, 0.15
-    replayed = SIRSystem(mode='jump', beta=beta, gamma=gamma).prepare().simulate(replay=trajectory, horizon=60)
+    replayed = (
+        SIRSystem(mode='jump', beta=beta, gamma=gamma, random_state=0).prepare().simulate(replay=trajectory, horizon=60)
+    )
     np.testing.assert_array_equal(replayed.states, trajectory.states)
     susceptible, infected, last, expected = 990.0, 10.0, 0.0, 0.0
     for fired_at, law in zip(trajectory.draws.firing_times, trajectory.draws.firing_laws, strict=True):

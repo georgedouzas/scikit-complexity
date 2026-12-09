@@ -30,7 +30,7 @@ def test_recorder_builds_the_trajectory_of_its_frames():
 def test_recorder_keeps_one_row_of_parameters_that_stay_the_same():
     """Test that frames share unchanged parameters, so large constant parameters take no memory per frame."""
     recorder = RecorderObserver()
-    SIRSystem().prepare().simulate(observers=[recorder], horizon=np.arange(3.0))
+    SIRSystem(random_state=0).prepare().simulate(observers=[recorder], horizon=np.arange(3.0))
     parameters = recorder.trajectory_.parameters
     assert parameters.shape[0] == 3
     assert parameters.shape[1] > 0
