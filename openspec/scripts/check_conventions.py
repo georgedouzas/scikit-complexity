@@ -11,6 +11,7 @@ import doctest
 import enum
 import importlib
 import inspect
+import math
 import multiprocessing
 import pkgutil
 import re
@@ -126,6 +127,10 @@ FIELD_TERMS = (
 )
 RUN_SETTINGS = ('until', 'dt', 'observables', 'invariants')
 HORIZON_SETTINGS = ('until', 'dt')
+FIRST_SPACING = 0.01
+SPACING_MANTISSAS = (1, 2, 5)
+MAX_FRAMES = 1000
+SPACING_TOLERANCE = 1e-9
 MOLECULAR_TERMS = ('rna', 'protein', 'genotype', 'hydrophobicity', 'residue', 'nucleotide')
 ALLOWED_MAGIC_READS = frozenset(
     [
@@ -2460,6 +2465,163 @@ def check_systems_state_default_horizon(root: Path) -> list[str]:
     ]
 
 
+def _grid_spacing(node: ast.expr) -> float | None:
+    """Return the spacing of a grid written `np.arange(n) * step` or `np.arange(n)`, or `None` for another value."""
+    step = 1.0
+    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Mult):
+        right = node.right.value if isinstance(node.right, ast.Constant) else None
+        if not isinstance(right, int | float):
+            return None
+        step, node = float(right), node.left
+    if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == 'arange'):
+        return None
+    return step if len(node.args) == 1 and isinstance(node.args[0], ast.Constant) else None
+
+
+def _tuned_spacings(paths: list[Path]) -> dict[str, float | None]:
+    """Return the spacing of the tuned horizon of every system class of the modules, or `None` where it tunes no grid.
+
+    A class that sets no `_horizon` takes the spacing of the base class it names, when one of the modules defines it.
+    """
+    own: dict[str, float | None] = {}
+    bases: dict[str, list[str]] = {}
+    for path in paths:
+        for node in _read_tree(path).body:
+            if not isinstance(node, ast.ClassDef):
+                continue
+            bases[node.name] = [base.id for base in node.bases if isinstance(base, ast.Name)]
+            for item in node.body:
+                if isinstance(item, ast.Assign) and any(getattr(t, 'id', None) == '_horizon' for t in item.targets):
+                    own[node.name] = _grid_spacing(item.value)
+    spacings = {}
+    for name in bases:
+        seen, current = set(), name
+        while current not in own and current in bases and current not in seen:
+            seen.add(current)
+            current = next((base for base in bases[current] if base in bases), '')
+        spacings[name] = own.get(current)
+    return spacings
+
+
+def _default_spacing(end: float) -> float:
+    """Return the default spacing of a bare horizon, the smallest of 0.01, 0.02, 0.05, and so on within 1000 frames."""
+    exponent = round(math.log10(FIRST_SPACING))
+    while True:
+        for mantissa in SPACING_MANTISSAS:
+            spacing = float(f'{mantissa}e{exponent}')
+            if end / spacing <= MAX_FRAMES * (1 + SPACING_TOLERANCE):
+                return spacing
+        exponent += 1
+
+
+def _module_numbers(tree: ast.Module) -> dict[str, float]:
+    """Return the numbers that the module level of an example binds to names, single or unpacked from a tuple."""
+    numbers: dict[str, float] = {}
+    for node in tree.body:
+        if not (isinstance(node, ast.Assign) and len(node.targets) == 1):
+            continue
+        target, value = node.targets[0], node.value
+        pairs = (
+            list(zip(target.elts, value.elts, strict=True))
+            if isinstance(target, ast.Tuple) and isinstance(value, ast.Tuple) and len(target.elts) == len(value.elts)
+            else [(target, value)]
+        )
+        for name, item in pairs:
+            number = _number(item, numbers)
+            if isinstance(name, ast.Name) and number is not None:
+                numbers[name.id] = number
+    return numbers
+
+
+def _number(node: ast.expr, numbers: dict[str, float]) -> float | None:
+    """Return the value of a number, a bound name, or arithmetic of them, or `None` for any other expression."""
+    if isinstance(node, ast.Constant) and isinstance(node.value, int | float) and not isinstance(node.value, bool):
+        return float(node.value)
+    if isinstance(node, ast.Name):
+        return numbers.get(node.id)
+    if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub):
+        operand = _number(node.operand, numbers)
+        return None if operand is None else -operand
+    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add | ast.Sub | ast.Mult | ast.Div):
+        left, right = _number(node.left, numbers), _number(node.right, numbers)
+        if left is None or right is None or (isinstance(node.op, ast.Div) and right == 0):
+            return None
+        operations = {ast.Add: left + right, ast.Sub: left - right, ast.Mult: left * right}
+        return operations.get(type(node.op), left / right if right else None)
+    return None
+
+
+def _chain_class(node: ast.expr, classes: dict[str, str]) -> str | None:
+    """Return the class that a chain of calls such as `LorenzSystem().prepare()` starts from, through bound names."""
+    while isinstance(node, ast.Call | ast.Attribute):
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
+            return node.func.id
+        node = node.func if isinstance(node, ast.Call) else node.value
+    return classes.get(node.id) if isinstance(node, ast.Name) else None
+
+
+def _bare_horizons(path: Path) -> list[tuple[int, str, float]]:
+    """Return every `simulate` call of an example that gives a bare number horizon, with its line, class, and end."""
+    tree = _read_tree(path)
+    numbers = _module_numbers(tree)
+    statements = sorted(
+        (node for node in ast.walk(tree) if isinstance(node, ast.Assign) and len(node.targets) == 1),
+        key=lambda node: node.lineno,
+    )
+    calls = sorted(
+        (
+            node
+            for node in ast.walk(tree)
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == 'simulate'
+        ),
+        key=lambda node: node.lineno,
+    )
+    found = []
+    for call in calls:
+        classes: dict[str, str] = {}
+        for statement in statements:
+            target = statement.targets[0]
+            if statement.lineno <= call.lineno and isinstance(target, ast.Name):
+                bound = _chain_class(statement.value, classes)
+                if bound is not None:
+                    classes[target.id] = bound
+        keywords = {keyword.arg: keyword.value for keyword in call.keywords if keyword.arg}
+        horizon = keywords.get('horizon', call.args[0] if call.args else None)
+        end = None if horizon is None else _number(horizon, numbers)
+        name = _chain_class(call.func.value, classes) if isinstance(call.func, ast.Attribute) else None
+        if end is not None and name is not None:
+            found.append((call.lineno, name, end))
+    return found
+
+
+def _unstated_grids(path: Path, spacings: dict[str, float | None]) -> list[tuple[int, str, float, float]]:
+    """Return every bare horizon of an example that moves a system off the spacing it tunes, with the two spacings.
+
+    A system tuned to frames 1 apart is left out: one that steps keeps them under a bare horizon, and telling it from
+    one that does not needs the system prepared.
+    """
+    found = []
+    for line, name, end in _bare_horizons(path):
+        tuned = spacings.get(name)
+        if tuned is None or math.isclose(tuned, 1.0) or end <= 0:
+            continue
+        default = _default_spacing(end)
+        if not math.isclose(tuned, default, rel_tol=SPACING_TOLERANCE):
+            found.append((line, name, tuned, default))
+    return found
+
+
+def check_gallery_keeps_the_spacing_systems_tune(root: Path) -> list[str]:
+    """Return every gallery call whose bare horizon runs a system off its tuned spacing without stating its grid."""
+    spacings = _tuned_spacings(sorted((root / SOURCE / 'systems').rglob('*.py')))
+    return [
+        f'{path.relative_to(root)}:{line}: a bare horizon runs {name} at frames {default} apart, not the {tuned} it '
+        'tunes, so the call states its grid'
+        for path in sorted((root / GALLERY).rglob('plot_*.py'))
+        for line, name, tuned, default in _unstated_grids(path, spacings)
+    ]
+
+
 def _system_builds(path: Path) -> list[tuple[int, str, str]]:
     """Return every system class of a module that defines `prepare` or sets `system_`, with its line and the fault.
 
@@ -3092,6 +3254,58 @@ def check_run_setting_attributes_are_named(folder: Path) -> list[str]:
     return _expected('_run_setting_attributes', _run_setting_attributes(path), expected)
 
 
+def check_unstated_grids_are_named(folder: Path) -> list[str]:
+    """Return a finding unless a bare horizon that moves a system off its tuned spacing is named, and kept ones not."""
+    systems = _write_module(
+        folder,
+        'systems',
+        """
+        import numpy as np
+
+
+        class RosslerSystem:
+            _horizon = np.arange(4001) * 0.05
+
+
+        class DrivenRosslerSystem(RosslerSystem):
+            pass
+
+
+        class GrowthSystem:
+            _horizon = np.arange(151.0)
+
+
+        class LorenzSystem:
+            _horizon = np.arange(1001) * 0.1
+
+
+        class SandpileSystem:
+            _horizon = 100
+        """,
+    )
+    example = _write_module(
+        folder,
+        'plot_rossler',
+        """
+        import numpy as np
+
+        UNTIL, STEP = 300, 0.05
+
+        system = RosslerSystem()
+        trajectory = system.prepare().simulate(horizon=UNTIL)
+        driven = DrivenRosslerSystem().prepare().simulate(3000)
+        stated = system.prepare().simulate(horizon=np.arange(6001) * STEP)
+        growth = GrowthSystem().prepare().simulate(horizon=150)
+        lorenz = LorenzSystem().prepare().simulate(horizon=100)
+        sandpile = SandpileSystem().prepare().simulate(horizon=10000)
+        tuned = RosslerSystem().prepare().simulate()
+        """,
+    )
+    spacings = _tuned_spacings([systems])
+    expected = [(7, 'RosslerSystem', 0.05, 0.5), (8, 'DrivenRosslerSystem', 0.05, 5.0)]
+    return _expected('_unstated_grids', _unstated_grids(example, spacings), expected)
+
+
 def check_system_builds_are_named(folder: Path) -> list[str]:
     """Return a finding unless a system class that writes `prepare` or sets `system_` is named, and no other."""
     path = _write_module(
@@ -3226,6 +3440,7 @@ SELF_CHECKS = (
     check_layout_faults_are_named,
     check_run_setting_attributes_are_named,
     check_system_builds_are_named,
+    check_unstated_grids_are_named,
     check_misplaced_constants_are_named,
     check_constant_gaps_are_named,
     check_unowned_functions_are_named,
@@ -3293,6 +3508,7 @@ CHECKS = (
     check_systems_prepare_and_simulate,
     check_systems_take_run_settings_as_parameters,
     check_systems_state_default_horizon,
+    check_gallery_keeps_the_spacing_systems_tune,
     check_systems_build_only_in_build_system,
 )
 
