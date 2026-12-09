@@ -168,13 +168,13 @@ def formatting(session: nox.Session, file: str) -> None:
 @nox.session(python=PYTHON_VERSIONS)
 @nox.parametrize('file', FILES)
 def checks(session: nox.Session, file: str) -> None:
-    """Check code quality, dependencies, type annotations, or the conventions.
+    """Check code quality, dependencies, type annotations, the conventions, or the specs.
 
     Arguments:
         session: The nox session.
         file: The file to be checked.
     """
-    arg = check_cli(session, ['all', 'quality', 'dependencies', 'types', 'security', 'docs', 'conventions'])
+    arg = check_cli(session, ['all', 'quality', 'dependencies', 'types', 'security', 'docs', 'conventions', 'specs'])
     session.run('pdm', 'install', '-dG', 'checks', '--no-default', external=True)
     if arg in ['quality', 'all']:
         session.run('ruff', 'check', file)
@@ -220,6 +220,8 @@ def checks(session: nox.Session, file: str) -> None:
         env = {'PDM_IGNORE_ACTIVE_VENV': '1'}
         session.run('pdm', 'install', '--prod', *EXTRAS, env=env, external=True)
         session.run('pdm', 'run', 'python', CONVENTIONS, env=env, external=True)
+    if arg in ['specs', 'all'] and file == 'src' and session.python == PYTHON_VERSIONS[0]:
+        session.run('openspec', 'validate', '--specs', '--strict', external=True)
 
 
 @nox.session(python=PYTHON_VERSIONS)
