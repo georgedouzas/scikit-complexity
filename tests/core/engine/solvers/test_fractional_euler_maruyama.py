@@ -14,6 +14,8 @@ from skcomplex.core.errors import SolverError, TagError
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
 
+from ....conftest import _horizon
+
 
 class NoiseInteraction(Interaction):
     """Unit noise of the walkers, fractional with a Hurst index or ordinary without one."""
@@ -65,7 +67,7 @@ def test_fractional_euler_maruyama_correlates_consecutive_increments():
 def test_fractional_euler_maruyama_gives_superdiffusion():
     """Test that the ensemble mean squared displacement of 1000 members with H = 0.75 scales with exponent 1.5."""
     system = _walkers(0.75, solver=FractionalEulerMaruyamaSolver(dt=0.01)).prepare()
-    trajectory = system.set_params(random_state=0).prepare().simulate(horizon=np.arange(101) * 0.1)
+    trajectory = system.set_params(random_state=0).prepare().simulate(horizon=_horizon(10, 0.1))
     squared = np.mean(trajectory.get_values('w.x')[1:] ** 2, axis=1)
     assert np.polyfit(np.log(trajectory.times[1:]), np.log(squared), 1)[0] == pytest.approx(1.5, abs=0.05)
 
@@ -76,7 +78,7 @@ def test_fractional_euler_maruyama_matches_noise_at_one_half():
     for fractional in (True, False):
         solver = FractionalEulerMaruyamaSolver(dt=0.01) if fractional else SDESolver(dt=0.01)
         system = _walkers(0.5, members=4000, fractional=fractional, solver=solver).prepare()
-        final = system.set_params(random_state=1).prepare().simulate(horizon=np.arange(3) * 0.5).get_values('w.x')[-1]
+        final = system.set_params(random_state=1).prepare().simulate(horizon=_horizon(1, 0.5)).get_values('w.x')[-1]
         variances.append((final.var(), final.var() * np.sqrt(2 / final.size)))
     (first, first_error), (second, second_error) = variances
     assert abs(first - second) < 2 * np.hypot(first_error, second_error)
@@ -86,7 +88,7 @@ def test_fractional_euler_maruyama_takes_the_horizon_from_the_run():
     """Test that a run without an explicit horizon completes, and two runs with random state 0 are equal."""
     system = _walkers(0.3, members=20, solver=FractionalEulerMaruyamaSolver(dt=0.01)).prepare()
     runs = [
-        system.set_params(random_state=0).prepare().simulate(horizon=np.arange(21) * 0.1).get_values('w.x')
+        system.set_params(random_state=0).prepare().simulate(horizon=_horizon(2, 0.1)).get_values('w.x')
         for _ in range(2)
     ]
     assert runs[0].shape == (21, 20)
@@ -99,7 +101,7 @@ def test_fractional_euler_maruyama_takes_the_horizon_from_the_run():
 )
 def test_fractional_noise_runs_with_the_fractional_euler_maruyama_by_default(system):
     """Test that a system of fractional noise runs without a solver, whether or not its tags name its laws."""
-    trajectory = system.set_params(random_state=0).prepare().simulate(horizon=np.arange(3) * 0.5)
+    trajectory = system.set_params(random_state=0).prepare().simulate(horizon=_horizon(1, 0.5))
     assert trajectory.get_values('w.x').shape == (3, 2)
     assert np.all(trajectory.get_values('w.x')[-1] != 0.0)
 

@@ -42,7 +42,7 @@ from skcomplex.systems.economics.resources import HilsaFisherySystem
 from skcomplex.systems.physics.common.particles import ConstantForceInteraction, InertiaInteraction
 from skcomplex.systems.physics.statistical_mechanics import IdealGasSystem
 
-from ....conftest import BodyElement, _correlated, _summed, _weighted
+from ....conftest import BodyElement, _correlated, _horizon, _summed, _weighted
 
 STORED_GEOMETRIC_BROWNIAN_MOTION = [
     100.0,
@@ -205,7 +205,7 @@ def test_closed_economy_changes_money_only_by_lending_and_repayment():
 
 def test_trajectory_returns_group_arrays():
     """Test that a group state over 100 frames has the shape `(100, 500, 2)`."""
-    trajectory = _pushed_gas().prepare().simulate(np.arange(100) * 0.01)
+    trajectory = _pushed_gas().prepare().simulate(_horizon(0.99, 0.01))
     assert trajectory.get_values('gas.x').shape == (100, 500, 2)
     assert trajectory.get_values('inertia.mass').shape == (100, 500)
 
@@ -213,7 +213,7 @@ def test_trajectory_returns_group_arrays():
 def test_group_parameter_changes_by_drive_data():
     """Test that a driven mass of every member applies to the frames after the change."""
     data = {'inertia.mass': ([0.0, 0.2], [1.0, 2.0])}
-    trajectory = _pushed_gas().prepare().simulate(np.arange(41) * 0.01, data)
+    trajectory = _pushed_gas().prepare().simulate(_horizon(0.4, 0.01), data)
     changed = int(np.argmax(np.all(trajectory.get_values('inertia.mass') == 2.0, axis=1)))
     assert changed > 0
     accelerations = np.diff(trajectory.get_values("gas.x'")[:, :, 0], axis=0) / 0.01
@@ -224,19 +224,19 @@ def test_group_parameter_changes_by_drive_data():
 def test_group_parameter_takes_per_member_values():
     """Test that a driven group parameter accepts one value per member."""
     data = {'inertia.mass': ([0.0], [[1.0, 2.0, 4.0]])}
-    trajectory = _pushed_gas(3).prepare().simulate(np.arange(2) * 0.1, data)
+    trajectory = _pushed_gas(3).prepare().simulate(_horizon(0.1, 0.1), data)
     assert trajectory.get_values('inertia.mass')[-1].tolist() == [1.0, 2.0, 4.0]
 
 
 def test_group_parameter_with_wrong_shape_raises_error():
     """Test that a driven group parameter rejects values that do not broadcast to the group."""
     with pytest.raises(ValidationError, match=r'At t = 0\.0, the data drives inertia\.mass .* broadcasts'):
-        _pushed_gas(3).prepare().simulate(np.arange(2) * 0.1, {'inertia.mass': ([0.0], [[1.0, 2.0]])})
+        _pushed_gas(3).prepare().simulate(_horizon(0.1, 0.1), {'inertia.mass': ([0.0], [[1.0, 2.0]])})
 
 
 def test_reflecting_box_keeps_members_inside_ode_run():
     """Test that no member crosses a wall of a reflecting box in an ODE system."""
-    trajectory = IdealGasSystem(n_molecules=500, kT=4.0, random_state=1).prepare().simulate(np.arange(201) * 0.01)
+    trajectory = IdealGasSystem(n_molecules=500, kT=4.0, random_state=1).prepare().simulate(_horizon(2, 0.01))
     positions = trajectory.get_values('gas.x')
     assert np.all((positions >= 0) & (positions <= 1))
 
@@ -249,14 +249,14 @@ def test_ideal_gas_runs_in_real_time():
         clock=RealTimeClock(speed=1.0),
         record=False,
     ).prepare()
-    simulation.apply(np.arange(501) * 0.01)
+    simulation.apply(_horizon(5, 0.01))
     assert simulation.clock_.max_lag_ <= 0.1
 
 
 def test_simulation_hands_frames_to_observers():
     """Test that observers receive one frame per frame time and the end of the run."""
     counter = FrameCounterObserver()
-    Simulation(_compiled(_growth()), observers=[counter]).prepare().apply(np.arange(11) * 0.1)
+    Simulation(_compiled(_growth()), observers=[counter]).prepare().apply(_horizon(1, 0.1))
     assert np.allclose(counter.times_, np.linspace(0, 1, 11))
     assert counter.stopped_
 
@@ -299,7 +299,7 @@ def test_simulation_real_time_paces_frames():
     """Test that a real-time run takes at least its simulated duration."""
     clock = RealTimeClock(speed=1.0)
     start = time.perf_counter()
-    _growth().prepare().simulate(np.arange(6) * 0.1, clock=clock)
+    _growth().prepare().simulate(_horizon(0.5, 0.1), clock=clock)
     assert time.perf_counter() - start >= 0.5
     assert clock.max_lag_ >= 0.0
 
@@ -354,8 +354,8 @@ def test_trajectory_unknown_name_raises_error():
 
 def test_simulation_same_random_state_is_reproducible():
     """Test that a fixed random state reproduces a stochastic run."""
-    first = _epidemic().set_params(random_state=0).prepare().simulate(np.arange(41) * 0.5)
-    second = _epidemic().set_params(random_state=0).prepare().simulate(np.arange(41) * 0.5)
+    first = _epidemic().set_params(random_state=0).prepare().simulate(_horizon(20, 0.5))
+    second = _epidemic().set_params(random_state=0).prepare().simulate(_horizon(20, 0.5))
     assert np.array_equal(first.states, second.states)
 
 
@@ -437,7 +437,7 @@ def test_simulate_drives_a_bounded_control():
     data = {'heater.power': ([0.0, 1.0], [0.0, 1.0])}
     heater = HeaterElement('heater')
     system = System(elements=[heater], interactions=[Interaction('heating', roles={'target': 'heater'}, laws=_heating)])
-    trajectory = system.prepare().simulate(np.arange(7) * 0.5, data)
+    trajectory = system.prepare().simulate(_horizon(3, 0.5), data)
     np.testing.assert_array_equal(trajectory.get_values('heater.power'), [0, 0, 1, 1, 1, 1, 1])
     assert trajectory.get_values('heater.T')[2] == pytest.approx(0.0)
     assert trajectory.get_values('heater.T')[-1] == pytest.approx(1 - np.exp(-2.0), rel=1e-3)
@@ -447,11 +447,7 @@ def test_correlated_noise_repeats_with_same_seed():
     """Test that two runs of a correlated Wiener processes with random state 0 on the Numba backend are equal."""
     system = _correlated([[1.0, 0.5], [0.5, 1.0]])
     runs = [
-        system.set_params(backend=NumbaBackend())
-        .set_params(random_state=0)
-        .prepare()
-        .simulate(np.arange(21) * 0.1)
-        .states
+        system.set_params(backend=NumbaBackend()).set_params(random_state=0).prepare().simulate(_horizon(2, 0.1)).states
         for _ in range(2)
     ]
     np.testing.assert_array_equal(*runs)
@@ -460,7 +456,7 @@ def test_correlated_noise_repeats_with_same_seed():
 def test_perfect_correlation_keeps_states_equal():
     """Test that processes of correlation 1 keep two states with unit noise equal at every frame."""
     system = _correlated([[1.0, 1.0], [1.0, 1.0]]).set_params(random_state=0)
-    trajectory = system.prepare().simulate(np.arange(21) * 0.1)
+    trajectory = system.prepare().simulate(_horizon(2, 0.1))
     np.testing.assert_allclose(trajectory.get_values('a.n'), trajectory.get_values('b.n'), atol=1e-12)
 
 
@@ -468,7 +464,7 @@ def test_perfect_correlation_keeps_states_equal():
 def test_unnamed_noise_reproduces_stored_trajectory(backend):
     """Test that geometric Brownian motion with random state 0 repeats the stored trajectory on both backends."""
     system = GeometricBrownianMotionSystem(backend=backend(), random_state=0).prepare()
-    trajectory = system.simulate(np.arange(11) * 0.05)
+    trajectory = system.simulate(_horizon(0.5, 0.05))
     np.testing.assert_array_equal(trajectory.get_values('asset.price'), STORED_GEOMETRIC_BROWNIAN_MOTION)
 
 
@@ -487,7 +483,7 @@ class _ReleaseCountingSolver(RungeKuttaSolver):
 
 def test_simulation_releases_the_solver_at_the_last_frame():
     """Test that a run fits the solver once and releases it with the run of its last frame."""
-    simulation = Simulation(_compiled(_growth()), solver=_ReleaseCountingSolver()).prepare().apply(np.arange(11) * 0.1)
+    simulation = Simulation(_compiled(_growth()), solver=_ReleaseCountingSolver()).prepare().apply(_horizon(1, 0.1))
     assert simulation.stepper_.releases_ == 1
     assert simulation.trajectory_.times.size == 11
 
@@ -517,14 +513,14 @@ def test_drive_shaped_parameter_of_wrong_shape_raises_error():
     """Test that a matrix parameter driven with the transposed shape names the parameter and both shapes."""
     data = {'input.W': ([0.0], [np.ones((2, 4))])}
     with pytest.raises(ValidationError, match=r'(?s)input\.W = .* of shape \(4, 2\).* has shape \(2, 4\)'):
-        _weighted(np.ones((4, 2)), [1.0, 2.0]).prepare().simulate(np.arange(2) * 0.1, data)
+        _weighted(np.ones((4, 2)), [1.0, 2.0]).prepare().simulate(_horizon(0.1, 0.1), data)
 
 
 def test_trajectory_values_shaped_parameter_has_its_shape():
     """Test that a matrix parameter is read from a trajectory with its shape after a change as a whole."""
     weights = np.arange(8.0).reshape(4, 2)
     data = {'input.W': ([0.0, 0.2], [weights, 2 * weights])}
-    values = _weighted(weights, [1.0, 2.0]).prepare().simulate(np.arange(4) * 0.1, data).get_values('input.W')
+    values = _weighted(weights, [1.0, 2.0]).prepare().simulate(_horizon(0.3, 0.1), data).get_values('input.W')
     assert values.shape[1:] == (4, 2)
     np.testing.assert_array_equal(values[-1], 2 * weights)
 
@@ -534,7 +530,7 @@ def test_trajectory_values_adaptive_shaped_parameter_of_an_interaction(backend):
     """Test that an adaptive matrix parameter of an interaction is recorded with its shape at every frame."""
     weights = np.arange(8.0).reshape(4, 2)
     system = _weighted(weights, [1.0, 2.0]).set_params(backend=backend())
-    trajectory = system.prepare().simulate(np.arange(11) * 0.1)
+    trajectory = system.prepare().simulate(_horizon(1, 0.1))
     assert trajectory.get_values('input.W').shape == (11, 4, 2)
     np.testing.assert_allclose(trajectory.get_values('hidden.x')[-1], weights @ [1.0, 2.0], atol=1e-12)
 

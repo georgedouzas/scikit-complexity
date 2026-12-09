@@ -15,6 +15,8 @@ from skcomplex.systems.mathematics.networks import (
 )
 from skcomplex.systems.social.segregation import SchellingSystem
 
+from ...conftest import _horizon
+
 
 def _network(kind: str, source: object, random_state: int | None = None, **settings: object) -> NetworkMeasuresResult:
     """Return the network analysis of a source for one kind, run."""
@@ -201,7 +203,7 @@ def test_network_analysis_of_every_frame_of_a_trajectory():
 
 def test_network_analysis_of_a_growing_network_reads_every_frame():
     """Test that the summary of a Barabási-Albert trajectory follows its growth and measures its last frame."""
-    trajectory = BarabasiAlbertSystem(random_state=1).prepare().simulate(horizon=np.arange(6) * 10)
+    trajectory = BarabasiAlbertSystem(random_state=1).prepare().simulate(horizon=_horizon(50, 10))
     summary = _network('summary', trajectory)
     last = trajectory.get_network(-1).get_graph()
     assert summary.n_nodes.tolist() == [3, 13, 23, 33, 43, 53]

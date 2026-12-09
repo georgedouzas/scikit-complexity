@@ -11,6 +11,8 @@ from skcomplex.core.components.spaces import LatticeSpace
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 
+from ....conftest import _horizon
+
 CELLS = 40
 
 
@@ -42,15 +44,15 @@ def test_rate_with_a_divergence_compiles_to_a_finite_volume_kernel_and_a_source(
     """Test that the divergence becomes the flux of the field and the other term a source that adds to the total."""
     system = _field(_burgers).prepare()
     assert len(system._problem.volumes) == 1
-    values = system.simulate(horizon=np.arange(11) * 0.1).get_values('line.u')
+    values = system.simulate(horizon=_horizon(1, 0.1)).get_values('line.u')
     assert values[-1].sum() - values[0].sum() == pytest.approx(0.2 * CELLS, rel=1e-9)
 
 
 def test_scheme_of_the_field_chooses_the_numerical_flux():
     """Test that the Godunov flux of the scheme gives another run than the Rusanov flux, with the same total."""
     godunov = _field(_burgers, 'godunov')
-    first = _field(_burgers).prepare().simulate(horizon=np.arange(11) * 0.1).get_values('line.u')
-    second = godunov.prepare().simulate(horizon=np.arange(11) * 0.1).get_values('line.u')
+    first = _field(_burgers).prepare().simulate(horizon=_horizon(1, 0.1)).get_values('line.u')
+    second = godunov.prepare().simulate(horizon=_horizon(1, 0.1)).get_values('line.u')
     assert not np.allclose(first[-1], second[-1])
     assert second[-1].sum() == pytest.approx(first[-1].sum(), rel=1e-9)
 

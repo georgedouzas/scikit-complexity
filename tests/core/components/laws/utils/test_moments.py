@@ -19,6 +19,8 @@ from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 from skcomplex.core.types import Observable, Role
 
+from .....conftest import _horizon
+
 CLASSES = 9
 ACTIVITIES = np.linspace(0.0, 1.0, CLASSES)
 PROFILE = np.array([0.05, 0.2, 0.3, 0.2, 0.1, 0.05, 0.05, 0.03, 0.02])
@@ -140,7 +142,7 @@ def test_normalised_start_holds_the_profile():
 
 def test_mean_activity_is_recorded_at_every_frame():
     """Test that the mean activity moment is the activity-weighted sum divided by the density at every frame."""
-    trajectory = _system().set_params(observables=OBSERVABLES).prepare().simulate(horizon=np.arange(11) * 0.5)
+    trajectory = _system().set_params(observables=OBSERVABLES).prepare().simulate(horizon=_horizon(5, 0.5))
     states = np.asarray(trajectory.get_values('wealth.x'))
     expected = states @ ACTIVITIES / states.sum(axis=1)
     np.testing.assert_allclose(trajectory.get_values('mean_activity'), expected, rtol=1e-12)

@@ -5,6 +5,8 @@ import pytest
 
 from skcomplex.systems.biology.epidemiology import HeterogeneousMeanFieldSIRSystem
 
+from ....conftest import _horizon
+
 
 def _degree_moments(exponent, k_min, k_max):
     """Return the degrees, their probabilities, and the first two moments of a power-law degree distribution."""
@@ -29,7 +31,7 @@ def test_heterogeneous_mean_field_sir_early_growth_rate():
     degrees, probabilities, first, second = _degree_moments(2.5, 3, 100)
     beta, mu = 0.13, 1.0
     system = HeterogeneousMeanFieldSIRSystem(beta=beta, mu=mu, infected=1e-9)
-    trajectory = system.prepare().simulate(horizon=np.arange(25) * 0.5)
+    trajectory = system.prepare().simulate(horizon=_horizon(12, 0.5))
     theta = trajectory.get_values('network.i') @ ((degrees - 1) * probabilities) / first
     selected = trajectory.times >= 4
     rate = np.polyfit(trajectory.times[selected], np.log(theta[selected]), 1)[0]

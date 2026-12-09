@@ -22,6 +22,8 @@ from skcomplex.core.types import Step
 from skcomplex.systems.physics.fluids import BurgersSystem, ShallowWaterSystem
 from skcomplex.systems.social.cooperation import SimplexSpace
 
+from ....conftest import _horizon
+
 N_STATES = 5
 DAM_SPEED_UP = 15.0
 
@@ -99,7 +101,7 @@ def test_run_keeps_burgers_shock_conservative_and_monotone():
     system = BurgersSystem(n_cells=400).prepare()
     initial = np.asarray(system.system_.elements[0].u)
     _, volume = _volume(system)
-    values = system.simulate(horizon=np.arange(2) * 2.0).states[-1]
+    values = system.simulate(horizon=_horizon(2, 2)).states[-1]
     assert volume.closed_form is True
     assert values.sum() == pytest.approx(initial.sum(), rel=1e-12)
     assert initial.min() - 1e-12 <= values.min() <= values.max() <= initial.max() + 1e-12
@@ -115,7 +117,7 @@ def test_run_falls_back_to_numerical_eigenvalues_without_closed_form():
     flux = Interaction('flux', roles={'target': 'line'}, laws=_cyclic_laws)
     system = System(elements=[field], interactions=[flux], solver=RungeKuttaSolver(method='ssprk', dt=0.01))
     _, volume = _volume(system)
-    trajectory = system.simulate(horizon=np.arange(2) * 0.5)
+    trajectory = system.simulate(horizon=_horizon(0.5, 0.5))
     assert volume.closed_form is False
     for index in range(N_STATES):
         total = values[f'u{index}'].sum()

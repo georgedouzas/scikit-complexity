@@ -9,6 +9,8 @@ import pytest
 from skcomplex.core.errors import ValidationError
 from skcomplex.systems.biology.systems_biology import EnzymeAdaptationCircuitSystem
 
+from ....conftest import _horizon
+
 
 def _sensitivity_and_precision(links=None) -> tuple[float, float]:
     """Return the sensitivity and the precision of the output to the input step of 20 percent, as Ma et al.
@@ -20,7 +22,7 @@ def _sensitivity_and_precision(links=None) -> tuple[float, float]:
         if links is None
         else EnzymeAdaptationCircuitSystem(links=links).prepare().system_
     )
-    trajectory = system.prepare().simulate(horizon=np.arange(8001) * 0.1)
+    trajectory = system.prepare().simulate(horizon=_horizon(800, 0.1))
     output, times = trajectory.get_values('C.X'), trajectory.times
     before, after = output[times < 300][-1], output[times >= 300]
     peak = after[np.argmax(np.abs(after - before))]

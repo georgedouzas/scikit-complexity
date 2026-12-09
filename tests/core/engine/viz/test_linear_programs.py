@@ -13,6 +13,8 @@ from skcomplex.core.errors import ValidationError
 from skcomplex.systems.biology.ecology import CometsSystem, LotkaVolterraSystem
 from skcomplex.systems.biology.systems_biology import DynamicFBASystem, FluxBalanceSystem
 
+from ....conftest import _horizon
+
 TOY_VARIABLES = 10
 TOY_ROWS = 8
 
@@ -82,7 +84,7 @@ def test_visual_rejects_an_element_without_a_program():
 def test_observer_streams_a_batch_culture_to_a_file(tmp_path: Path):
     """Test that a dynamic FBA run saves its recording with the variables and the objective series."""
     observer = RerunObserver('culture', save_path=tmp_path / 'run.rrd', blueprint='default', interval=10)
-    trajectory = DynamicFBASystem().prepare().system_.simulate(observers=[observer], horizon=np.arange(21) * 0.05)
+    trajectory = DynamicFBASystem().prepare().system_.simulate(observers=[observer], horizon=_horizon(1, 0.05))
     assert (tmp_path / 'run.rrd').exists()
     assert observer.logged_frames_ == 3
     objective = trajectory.get_values('fba/cell.objective_0')
@@ -93,5 +95,5 @@ def test_observer_logs_the_growth_of_every_site_as_an_image(tmp_path: Path):
     """Test that a lattice logs its growth variable through the image visual of its group."""
     observer = RerunObserver('colony', save_path=tmp_path / 'colony.rrd', interval=1)
     system = CometsSystem(shape=(4, 4)).prepare().system_
-    system.simulate(observers=[observer], horizon=np.arange(2) * 0.1)
+    system.simulate(observers=[observer], horizon=_horizon(0.1, 0.1))
     assert (tmp_path / 'colony.rrd').exists()

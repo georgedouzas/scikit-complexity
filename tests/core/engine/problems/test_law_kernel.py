@@ -15,6 +15,8 @@ from skcomplex.core.errors import BackendWarning, ValidationError
 from skcomplex.core.systems import System
 from skcomplex.core.types import Call, Observable
 
+from ....conftest import _horizon
+
 STEPS = 2000
 MATRIX = [[0.9, 0.1], [0.4, 0.6]]
 BATCH_SHAPES: list[tuple[int, ...]] = []
@@ -70,13 +72,13 @@ def test_call_rejects_relative_names_next_to_arguments():
 
 def test_relative_call_reads_its_own_values_under_every_label():
     """Test that one function reads its own states under two labels and in a nested system."""
-    reference = _system('a', _symbolic).prepare().simulate(horizon=np.arange(101) * 0.01)
+    reference = _system('a', _symbolic).prepare().simulate(horizon=_horizon(1, 0.01))
     expected = reference.get_values('a.n')[-1]
     c, c_laws = _counts('c', _relative)
     inner = System('inner', elements=[c], interactions=[c_laws])
     (a, a_laws), (b, b_laws) = _counts('a', _relative), _counts('b', _relative, n=1.0)
     system = System(elements=[a, b], interactions=[a_laws, b_laws], systems=[inner])
-    trajectory = system.prepare().simulate(horizon=np.arange(101) * 0.01)
+    trajectory = system.prepare().simulate(horizon=_horizon(1, 0.01))
     for name in ('a.n', 'b.n', 'inner/c.n'):
         assert trajectory.get_values(name)[-1] == pytest.approx(expected, rel=1e-6)
 
@@ -96,7 +98,7 @@ def test_random_call_repeats_with_one_seed():
 def test_vectorized_call_runs_once_over_the_group():
     """Test that a function declared to run over the whole group gets arrays of all members in one call."""
     BATCH_SHAPES.clear()
-    trajectory = _system('herd', _batch, size=1000).prepare().simulate(horizon=np.arange(4) * 0.01)
+    trajectory = _system('herd', _batch, size=1000).prepare().simulate(horizon=_horizon(0.03, 0.01))
     assert set(BATCH_SHAPES) == {(1000,)}
     assert np.asarray(trajectory.get_values('herd.n'))[-1] == pytest.approx(np.full(1000, np.exp(0.015)), rel=1e-4)
 
@@ -244,7 +246,7 @@ def _function_sum(s):
 def _reduced(laws, backend):
     """Return the final values of a group that grows by a reduction over it."""
     system = _system('herd', laws, n=np.array([1.0, 2.0, 4.0]), size=3, backend=backend)
-    trajectory = system.prepare().simulate(horizon=np.arange(51) * 0.01)
+    trajectory = system.prepare().simulate(horizon=_horizon(0.5, 0.01))
     return np.asarray(trajectory.get_values('herd.n'))[-1]
 
 
@@ -270,7 +272,7 @@ def test_observable_function_records_its_value_at_every_frame():
     observables = [Observable('learned', function=_system_output)]
     for backend in (NumpyBackend(), NumbaBackend()):
         system = _system('a', _symbolic, backend=backend).prepare()
-        trajectory = system.set_params(observables=observables).prepare().simulate(horizon=np.arange(11) * 0.1)
+        trajectory = system.set_params(observables=observables).prepare().simulate(horizon=_horizon(1, 0.1))
         expected = 2.0 * np.asarray(trajectory.get_values('a.n')) + np.asarray(trajectory.times)
         assert np.asarray(trajectory.get_values('learned')) == pytest.approx(expected)
 
@@ -298,7 +300,7 @@ def _burgers(scheme, scheme_params=None):
         laws=lambda s: [RateLaw(s.target.u, -divergence([s.target.u**2 / 2]))],
     )
     system = System(elements=[field], interactions=[flux], solver=RungeKuttaSolver(method='ssprk', dt=0.01))
-    return np.asarray(system.prepare().simulate(horizon=np.arange(2) * 0.5).get_values('line.u'))[-1]
+    return np.asarray(system.prepare().simulate(horizon=_horizon(0.5, 0.5)).get_values('line.u'))[-1]
 
 
 def test_scheme_speed_function_equals_the_eigenvalues():

@@ -13,6 +13,8 @@ from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 from skcomplex.systems.mathematics.dynamical_systems import LogisticMapSystem
 from skcomplex.systems.mathematics.stochastic_processes import WeakeningParticleElement
 
+from ...conftest import _horizon
+
 
 def test_replicate_runs_many_initial_conditions_at_once():
     """Test that member i of a replicated logistic map follows the single map from the i-th initial value."""
@@ -28,9 +30,9 @@ def test_replicate_runs_systems_with_interactions():
     """Test that member i of replicated predators and prey follows the single system from the i-th initial prey."""
     starts = np.asarray([20.0, 40.0, 60.0])
     replicated = _replicate_prepared(LotkaVolterraSystem().prepare().system_, 3, {'prey.x': starts})
-    values = np.asarray(replicated.prepare().simulate(horizon=np.arange(51) * 0.1).get_values('predators.x'))
+    values = np.asarray(replicated.prepare().simulate(horizon=_horizon(5, 0.1)).get_values('predators.x'))
     for index, start in enumerate(starts):
-        single = LotkaVolterraSystem(prey=float(start)).prepare().simulate(horizon=np.arange(51) * 0.1)
+        single = LotkaVolterraSystem(prey=float(start)).prepare().simulate(horizon=_horizon(5, 0.1))
         np.testing.assert_allclose(values[:, index], np.ravel(single.get_values('predators.x')), rtol=1e-5)
 
 
@@ -69,8 +71,8 @@ def test_replicate_prepared_runs_elements_whose_class_takes_no_size():
     """Test that populations whose class takes no `n_members` replicate, member i starting from the i-th prey."""
     system = LotkaVolterraSystem().prepare().system_
     replicated = _replicate_prepared(system, 2, {'prey.x': [20.0, 40.0]}).prepare()
-    values = np.asarray(replicated.simulate(np.arange(3) * 0.5).get_values('prey.x'))
-    single = LotkaVolterraSystem(prey=40.0).prepare().simulate(np.arange(3) * 0.5)
+    values = np.asarray(replicated.simulate(_horizon(1, 0.5)).get_values('prey.x'))
+    single = LotkaVolterraSystem(prey=40.0).prepare().simulate(_horizon(1, 0.5))
     np.testing.assert_allclose(values[:, 1], np.ravel(single.get_values('prey.x')), rtol=1e-5)
 
 
@@ -79,7 +81,7 @@ def test_replicate_prepared_takes_one_starting_derivative_per_member():
     coast = Interaction('coast', roles={'target': 'mass'}, laws=lambda s: [RateLaw(s.target.x.diff(s.t, 2), 0)])
     system = System(elements=[Element('mass', values={'x': 0.0})], interactions=[coast])
     replicated = _replicate_prepared(system, 2, {"mass.x'": np.array([1.0, -2.0])}).prepare()
-    final = replicated.simulate(np.arange(101) * 0.01).get_values('mass.x')[-1]
+    final = replicated.simulate(_horizon(1, 0.01)).get_values('mass.x')[-1]
     assert final == pytest.approx(np.array([1.0, -2.0]), rel=1e-6)
 
 

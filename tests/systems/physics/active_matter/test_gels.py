@@ -4,6 +4,8 @@ import numpy as np
 
 from skcomplex.systems.physics.active_matter import ActiveViscoelasticGelSystem
 
+from ....conftest import _horizon
+
 
 def _force_balance_residual(density, displacement, velocity, spacing):
     """Return the largest residual of `(gamma - eta d_xx) v = d_x (E u_x + Ta(c))` on the stencils of the field."""
@@ -44,7 +46,7 @@ def test_active_viscoelastic_gel_velocity_follows_the_stress_after_set_params():
     """
     system = ActiveViscoelasticGelSystem(n_sites=32, random_state=0).prepare()
     built = system.system_.set_params(stress__E=0.5).prepare()
-    trajectory = built.simulate(horizon=np.arange(3) * 0.1)
+    trajectory = built.simulate(horizon=_horizon(0.2, 0.1))
     density = np.asarray(trajectory.get_values('gel.c'))
     displacement = np.asarray(trajectory.get_values('gel.u'))
     velocity = np.asarray(trajectory.get_values('v'))

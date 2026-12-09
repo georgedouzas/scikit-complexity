@@ -24,6 +24,8 @@ from skcomplex.systems.engineering.common.electrical import (
     VoltageSourceInteraction,
 )
 
+from .....conftest import _horizon
+
 
 def _nodes(*names):
     """Return one node element of potential `v` per name."""
@@ -75,7 +77,7 @@ def _component_chua(solver='auto'):
 @pytest.mark.parametrize('solver', [ScipyODESolver(), RungeKuttaSolver(dt=1e-3)], ids=['scipy', 'rk4'])
 def test_series_rlc_oscillates_at_its_resonance(solver):
     """Test that the capacitor voltage of a series RLC circuit oscillates within 1% of `1 / (2 pi sqrt(L C))`."""
-    trajectory = _series_rlc(solver).prepare().simulate(horizon=np.arange(2001) * 0.005)
+    trajectory = _series_rlc(solver).prepare().simulate(horizon=_horizon(10, 0.005))
     voltage = trajectory.get_values('tank.u').ravel()
     peaks, _ = find_peaks(voltage)
     frequency = (len(peaks) - 1) / (trajectory.times[peaks[-1]] - trajectory.times[peaks[0]])
@@ -84,14 +86,14 @@ def test_series_rlc_oscillates_at_its_resonance(solver):
 
 def test_series_rlc_runs_on_the_numba_backend():
     """Test that the linear equations of a circuit lower to symbolic laws that the Numba backend runs."""
-    trajectory = _series_rlc(backend=NumbaBackend()).prepare().simulate(horizon=np.arange(101) * 0.01)
+    trajectory = _series_rlc(backend=NumbaBackend()).prepare().simulate(horizon=_horizon(1, 0.01))
     assert trajectory.problem.backend == 'numba'
     assert trajectory.get_values('tank.u')[-1] < 1.0
 
 
 def test_currents_into_every_node_sum_to_zero():
     """Test that the currents of the capacitor, the resistor, and the inductor balance at the middle node."""
-    trajectory = _series_rlc().prepare().simulate(horizon=np.arange(21) * 0.1)
+    trajectory = _series_rlc().prepare().simulate(horizon=_horizon(2, 0.1))
     top, middle = trajectory.get_values('top.v'), trajectory.get_values('middle.v')
     np.testing.assert_allclose((top - middle) / 0.05, trajectory.get_values('coil.i'), atol=1e-8)
     np.testing.assert_allclose(trajectory.get_values('tank.i'), -trajectory.get_values('coil.i'), atol=1e-8)
@@ -112,7 +114,7 @@ def test_diode_current_solves_the_diode_equation():
             GroundInteraction('ground', node='zero', branch='earth'),
         ],
     )
-    trajectory = system.prepare().simulate(horizon=np.arange(5) * 0.25)
+    trajectory = system.prepare().simulate(horizon=_horizon(1, 0.25))
 
     def balance(current):
         return 1e-6 * (math.exp((1.0 - 100.0 * current) / 0.025) - 1) - current
@@ -133,7 +135,7 @@ def test_current_source_drives_a_resistor():
             GroundInteraction('ground', node='zero', branch='earth'),
         ],
     )
-    trajectory = system.prepare().simulate(horizon=np.arange(3) * 0.5)
+    trajectory = system.prepare().simulate(horizon=_horizon(1, 0.5))
     assert np.allclose(trajectory.get_values('top.v').ravel(), 2.0)
 
 
@@ -152,15 +154,15 @@ def test_operational_amplifier_inverts_with_the_ratio_of_its_resistors():
             GroundInteraction('ground', node='zero', branch='earth'),
         ],
     )
-    trajectory = system.prepare().simulate(horizon=np.arange(3) * 0.5)
+    trajectory = system.prepare().simulate(horizon=_horizon(1, 0.5))
     assert np.allclose(trajectory.get_values('output.v').ravel(), -1.5)
 
 
 def test_component_chua_follows_chua():
     """Test that the capacitor voltages of the component circuit follow `ChuaSystem` until chaos parts the runs."""
     solver = ScipyODESolver(method='RK45', rtol=1e-10, atol=1e-10)
-    circuit = _component_chua(solver).prepare().simulate(horizon=np.arange(401) * 0.05)
-    written = ChuaSystem(solver=solver).prepare().simulate(horizon=np.arange(401) * 0.05)
+    circuit = _component_chua(solver).prepare().simulate(horizon=_horizon(20, 0.05))
+    written = ChuaSystem(solver=solver).prepare().simulate(horizon=_horizon(20, 0.05))
     assert np.allclose(
         circuit.get_values('first.u').ravel(),
         written.get_values('circuit.x').ravel(),
@@ -177,7 +179,7 @@ def test_component_chua_follows_chua():
 
 def test_component_chua_visits_both_scrolls():
     """Test that the component circuit meets the bounds of the test of `chua`."""
-    trajectory = _component_chua().prepare().simulate(horizon=np.arange(2001) * 0.05)
+    trajectory = _component_chua().prepare().simulate(horizon=_horizon(100, 0.05))
     voltage = trajectory.get_values('first.u')[400:]
     assert np.abs(voltage).max() < 3.0
     assert 0.2 < (voltage > 0).mean() < 0.8

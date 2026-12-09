@@ -9,6 +9,8 @@ from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 from skcomplex.systems.chemistry.kinetics import MassExchangeInteraction
 
+from ....conftest import _horizon
+
 
 def test_state_follows_a_moving_goal():
     """Test that a mass exchange towards the goal `t` follows `t - time (1 - exp(-t / time))`."""
@@ -17,7 +19,7 @@ def test_state_follows_a_moving_goal():
         interactions=[MassExchangeInteraction('relaxation', target='cell', goal=lambda s: s.t, time=2.0)],
         solver=ScipyODESolver(rtol=1e-10, atol=1e-12),
     )
-    trajectory = system.prepare().simulate(horizon=np.arange(7) * 0.5)
+    trajectory = system.prepare().simulate(horizon=_horizon(3, 0.5))
     expected = trajectory.times - 2.0 * (1 - np.exp(-trajectory.times / 2.0))
     np.testing.assert_allclose(trajectory.get_values('cell.x'), expected, rtol=1e-7, atol=1e-9)
 
@@ -39,5 +41,5 @@ def test_params_are_read_by_the_functions_and_listed_by_name():
     )
     system = System(elements=[Element('cell', values={'x': 0.0})], interactions=[relaxation])
     assert system.get_params()['relaxation__F'] == 2.0
-    trajectory = system.set_params(relaxation__F=4.0).prepare().simulate(horizon=np.arange(2) * 0.5)
+    trajectory = system.set_params(relaxation__F=4.0).prepare().simulate(horizon=_horizon(0.5, 0.5))
     assert np.isclose(trajectory.get_values('cell.x')[-1], 1 - np.exp(-2.0), rtol=1e-3)

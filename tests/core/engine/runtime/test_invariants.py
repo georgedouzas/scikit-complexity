@@ -12,6 +12,8 @@ from skcomplex.core.errors import ConservationError, ValidationError
 from skcomplex.core.systems import System
 from skcomplex.core.types import Observable
 
+from ....conftest import _horizon
+
 TOTAL_WEALTH = Observable('total_wealth', group='traders', variable='wealth', kind='sum')
 
 
@@ -65,7 +67,7 @@ def test_invariant_observer_checks_continuous_runs():
     level = Observable('level', group='tank', variable='a', kind='sum')
     system = System(elements=[Element('tank', values={'a': 1.0})], interactions=[filling]).prepare()
     with pytest.raises(ConservationError, match=r'invariant level .* at frame 1'):
-        system.set_params(observables=[level], invariants={'level': 0.1}).prepare().simulate(horizon=np.arange(5) * 0.5)
+        system.set_params(observables=[level], invariants={'level': 0.1}).prepare().simulate(horizon=_horizon(2, 0.5))
 
 
 @pytest.mark.parametrize('invariants', [['total'], {'total': -1.0}, {'total': 'tight'}])

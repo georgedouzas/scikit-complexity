@@ -9,6 +9,8 @@ from skcomplex.systems.economics.finance import GeometricBrownianMotionSystem
 from skcomplex.systems.mathematics.stochastic_processes import PoissonProcessSystem
 from skcomplex.systems.physics.statistical_mechanics import IdealGasSystem, IsingSystem
 
+from ...conftest import _horizon
+
 
 def _distribution(kind: str, source: object, **settings: object) -> DistributionResult:
     """Return the run distribution analysis of a source for one kind."""
@@ -98,7 +100,7 @@ def test_moment_ratio_of_any_sample():
     ising = _distribution('moment-ratio', magnetisations)
     assert ising.cumulant[0] == pytest.approx(2 / 3, abs=0.02)
     assert abs(ising.cumulant[1]) < 0.15
-    market = GeometricBrownianMotionSystem(random_state=0).prepare().simulate(horizon=np.arange(10001) * 0.01)
+    market = GeometricBrownianMotionSystem(random_state=0).prepare().simulate(horizon=_horizon(100, 0.01))
     returns = np.diff(np.log(market.get_values('asset.price')))
     prices = _distribution('moment-ratio', returns)
     assert prices.ratio[0] == pytest.approx(3, rel=0.1)

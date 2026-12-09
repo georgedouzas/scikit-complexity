@@ -36,7 +36,7 @@ from skcomplex.core.types import (
     check_random_state,
 )
 
-from ..conftest import _total, _two_populations
+from ..conftest import _horizon, _total, _two_populations
 
 GROUPS = [MatrixGroup('SU', 2), MatrixGroup('SU', 3), MatrixGroup('U', 1), MatrixGroup('U', 2)]
 PAIR = Neighborhood('lattice', {'offsets': ((0,), (1,))})
@@ -244,14 +244,14 @@ def test_observable_module_function_pickles():
         _two_populations()
         .set_params(observables=observables)
         .prepare()
-        .simulate(horizon=np.arange(3) * 0.5)
+        .simulate(horizon=_horizon(1, 0.5))
         .get_values('total')
     )
     values = (
         _two_populations()
         .set_params(observables=restored)
         .prepare()
-        .simulate(horizon=np.arange(3) * 0.5)
+        .simulate(horizon=_horizon(1, 0.5))
         .get_values('total')
     )
     assert np.allclose(values, expected)
@@ -412,7 +412,7 @@ def test_tensor_state_holds_the_independent_components_and_stays_traceless():
     start = np.tile([0.2, 0.1], (4, 1))
     sites = OrderElement('sites', Q=start, space=LatticeSpace((2, 2)))
     system = System(elements=[sites], interactions=[RelaxationInteraction('relax', target='sites')]).prepare()
-    frames = np.asarray(system.simulate(horizon=np.arange(3) * 10.0).get_values('sites.Q'))
+    frames = np.asarray(system.simulate(horizon=_horizon(20, 10)).get_values('sites.Q'))
     assert frames.shape == (3, 4, 2)
     order = 2 * (frames[-1] ** 2).sum(axis=1)
     assert np.allclose(order, 0.5, atol=1e-4)
@@ -443,7 +443,7 @@ def test_rate_law_relaxes_a_tensor_state(backend):
     """Test that a decay of the matrix of a tensor gives every independent component its rate."""
     start = np.tile([1.0, 0.5], (9, 1))
     system = _film(LatticeSpace((3, 3)), _decay, Q=start, backend=backend()).prepare()
-    final = system.simulate(horizon=np.arange(101) * 0.01).get_values('film.Q')[-1]
+    final = system.simulate(horizon=_horizon(1, 0.01)).get_values('film.Q')[-1]
     assert np.allclose(final, start * np.exp(-1.0), rtol=1e-4)
 
 
@@ -451,7 +451,7 @@ def test_tensor_relaxes_to_the_fixed_matrix_of_its_edges():
     """Test that a traceless tensor between edges holding one fixed matrix relaxes to it at every site within 1e-6."""
     anchor = np.array([[0.4, 0.3], [0.3, -0.4]])
     space = LatticeSpace((5, 5), boundary={'Q': ('fixed', anchor)})
-    final = _film(space, _smooth).prepare().simulate(horizon=np.arange(1201) * 0.05).get_values('film.Q')[-1]
+    final = _film(space, _smooth).prepare().simulate(horizon=_horizon(60, 0.05)).get_values('film.Q')[-1]
     assert np.allclose(final, np.tile([0.4, 0.3], (25, 1)), atol=1e-6)
 
 

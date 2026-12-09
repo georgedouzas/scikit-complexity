@@ -13,11 +13,13 @@ from skcomplex.systems.physics.soft_matter import (
     ScaledBrownianMotionSystem,
 )
 
+from ....conftest import _horizon
+
 
 def test_brownian_motion_is_ballistic_then_diffusive():
     """Test that inertial Brownian motion is ballistic below `m / gamma` and diffusive above, and overdamped is not."""
     system = BrownianMotionSystem(n_particles=4000, solver=SDESolver(dt=0.001), random_state=0).prepare()
-    trajectory = system.simulate(horizon=np.arange(21) * 0.05)
+    trajectory = system.simulate(horizon=_horizon(1, 0.05))
     positions = trajectory.get_values('beads.x')[..., 0]
     assert (positions[2] ** 2).mean() == pytest.approx(2 * (0.1 - 1 + np.exp(-0.1)), rel=0.1)
     overdamped = BrownianMotionSystem(
@@ -26,7 +28,7 @@ def test_brownian_motion_is_ballistic_then_diffusive():
         solver=SDESolver(dt=0.01),
         random_state=0,
     ).prepare()
-    trajectory = overdamped.simulate(np.arange(21) * 0.5)
+    trajectory = overdamped.simulate(_horizon(10, 0.5))
     assert (trajectory.get_values('beads.x')[-1] ** 2).mean() == pytest.approx(2 * 10, rel=0.1)
 
 
@@ -63,7 +65,7 @@ def test_kramers_escape_rate():
 def test_multiplicative_noise_conventions_give_their_stationary_densities(noise, left):
     """Test that the fraction in the low-noise half follows the stationary density of each convention."""
     system = MultiplicativeNoiseSystem(n_particles=500, s0=1.0, ds=1.0, L=10.0, convention=noise, random_state=0)
-    trajectory = system.prepare().simulate(horizon=np.arange(8001) * 0.05)
+    trajectory = system.prepare().simulate(horizon=_horizon(400, 0.05))
     positions = trajectory.get_values('particles.x')[2000:]
     assert (positions < 5).mean() == pytest.approx(left, abs=0.03)
 
@@ -75,7 +77,7 @@ def test_scaled_brownian_motion_has_the_anomalous_exponent():
         .set_params(solver=SDESolver(dt=0.001), random_state=0)
         .prepare()
     )
-    trajectory = system.simulate(horizon=np.arange(101) * 0.1)
+    trajectory = system.simulate(horizon=_horizon(10, 0.1))
     squared = (trajectory.get_values('walkers.x') ** 2).mean(axis=1)
     exponent = np.polyfit(np.log(trajectory.times[10:]), np.log(squared[10:]), 1)[0]
     assert exponent == pytest.approx(0.5, abs=0.05)

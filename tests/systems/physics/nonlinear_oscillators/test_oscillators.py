@@ -20,6 +20,7 @@ from skcomplex.systems.physics.nonlinear_oscillators import (
     VanDerPolSystem,
 )
 
+from ....conftest import _horizon
 from ..conftest import _run, _series, _upward_crossings
 
 
@@ -29,7 +30,7 @@ def _run_van_der_pol(x, mu, A=0.0, omega=1.0):
     damping = ForcedVanDerPolInteraction('damping', target='oscillator', mu=mu, A=A, omega=omega)
     solver = ScipyODESolver(rtol=1e-9, atol=1e-11)
     system = System(elements=[oscillator], interactions=[damping], solver=solver)
-    return system.prepare().simulate(horizon=np.arange(2001) * 0.05)
+    return system.prepare().simulate(horizon=_horizon(100, 0.05))
 
 
 def test_unforced_oscillator_reaches_its_limit_cycle():
@@ -162,16 +163,14 @@ def test_impulsive_oscillator_shifts_and_scales_the_dipole_impulses():
 def test_fractional_van_der_pol_keeps_oscillating():
     """Test that the fractional Van der Pol oscillator of order 0.95 keeps oscillating."""
     system = VanDerPolSystem(order=0.95).prepare()
-    late = system.simulate(horizon=np.arange(401) * 0.1).get_values('oscillator.x')[-150:]
+    late = system.simulate(horizon=_horizon(40, 0.1)).get_values('oscillator.x')[-150:]
     assert np.max(late) > 1.0
     assert np.min(late) < -1.0
 
 
 def test_fractional_van_der_pol_of_order_near_one_reaches_a_cycle_of_amplitude_two():
     """Test that the fractional oscillator of order 0.999 started near rest grows to a cycle of amplitude near 2."""
-    late = (
-        VanDerPolSystem(x=0.1, order=0.999).prepare().simulate(horizon=np.arange(601) * 0.1).get_values('oscillator.x')
-    )
+    late = VanDerPolSystem(x=0.1, order=0.999).prepare().simulate(horizon=_horizon(60, 0.1)).get_values('oscillator.x')
     assert np.max(np.abs(late[-200:])) == pytest.approx(2.0, abs=0.1)
 
 

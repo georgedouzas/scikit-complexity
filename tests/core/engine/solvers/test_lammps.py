@@ -39,7 +39,7 @@ from skcomplex.systems.physics.common.particles import (
 from skcomplex.systems.physics.statistical_mechanics import IdealGasSystem
 from skcomplex.systems.physics.waves import HarmonicPotentialInteraction
 
-from ....conftest import BodyElement
+from ....conftest import BodyElement, _horizon
 
 CUTOFF = 2.5
 
@@ -298,7 +298,7 @@ def test_lammps_thermostat_temperature_changes_live():
         random_state=0,
     )
     trajectory = system.prepare().simulate(
-        np.arange(41) * 0.5,
+        _horizon(20, 0.5),
         data={'bath.temperature': (np.array([0.0, 10.0]), np.array([1.0, 3.0]))},
     )
     temperature = (trajectory.get_values("gas.x'") ** 2).sum(axis=2).mean(axis=1) / 2
@@ -417,7 +417,7 @@ def _crowds(solver):
     )
     forces = CrowdsLennardJonesInteraction('lj', first='left', second='right')
     system = System(elements=[left, right], interactions=[forces], space=space, solver=solver)
-    return system.prepare().simulate(horizon=np.arange(3) * 0.05).get_values('right.x')
+    return system.prepare().simulate(horizon=_horizon(0.1, 0.05)).get_values('right.x')
 
 
 def test_lammps_runs_a_pair_force_within_a_radius_as_its_native_pair_style():

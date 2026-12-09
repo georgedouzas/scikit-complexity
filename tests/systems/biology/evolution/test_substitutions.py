@@ -7,6 +7,8 @@ import pytest
 
 from skcomplex.systems.biology.evolution import OriginFixationWalkSystem
 
+from ....conftest import _horizon
+
 
 def test_origin_fixation_walk_samples_fitness_to_the_power_n_minus_one():
     """Test that the time spent on each genome of four loci matches the stationary law Q ~ f^(N - 1)."""
@@ -25,7 +27,7 @@ def test_origin_fixation_walk_samples_fitness_to_the_power_n_minus_one():
 def test_origin_fixation_walk_climbs_the_landscape():
     """Test that a large population ends near the single peak of a landscape of random fields."""
     system = OriginFixationWalkSystem(loci=16, N=1000.0, mu=0.01, random_state=0)
-    trajectory = system.prepare().simulate(horizon=np.arange(101) * 10.0)
+    trajectory = system.prepare().simulate(horizon=_horizon(1000, 10))
     fields = system.system_.get_params()['substitution__h']
     assert trajectory.get_values('fitness')[-1] == pytest.approx(1.0 + np.abs(fields).sum(), abs=0.02)
     assert trajectory.get_values('fitness')[-1] > trajectory.get_values('fitness')[0]

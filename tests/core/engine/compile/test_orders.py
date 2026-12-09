@@ -14,6 +14,8 @@ from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
 
+from ....conftest import _horizon
+
 
 class _Drag(Interaction):
     """Interaction whose law differentiates a product in time, `(m v)' = -c v`, or the speed itself."""
@@ -66,7 +68,7 @@ def test_hyperedges_read_the_derivatives_of_their_other_members():
         space=ContinuousSpace(n_dim=2),
     )
     align = Interaction('align', roles={'target': 'birds'}, laws=_velocity_alignment)
-    trajectory = System(elements=[birds], interactions=[align]).prepare().simulate(horizon=np.arange(2) * 0.01)
+    trajectory = System(elements=[birds], interactions=[align]).prepare().simulate(horizon=_horizon(0.01, 0.01))
     velocities = trajectory.get_values("birds.x'")[-1]
     assert velocities[0, 0] == pytest.approx(1.0 - 2.0 * 0.01, abs=1e-3)
     assert velocities[1, 0] == pytest.approx(-1.0 + 2.0 * 0.01, abs=1e-3)

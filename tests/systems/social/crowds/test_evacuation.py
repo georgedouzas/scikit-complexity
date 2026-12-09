@@ -5,10 +5,12 @@ import numpy as np
 from skcomplex.core.engine.solvers import KineticSolver
 from skcomplex.systems.social.crowds import EvacuationSystem
 
+from ....conftest import _horizon
+
 
 def test_evacuation_empties_the_building():
     """Test that the evacuated fraction grows monotonically to the whole crowd and the density is kept."""
-    trajectory = EvacuationSystem().prepare().simulate(horizon=np.arange(21) * 2.0)
+    trajectory = EvacuationSystem().prepare().simulate(horizon=_horizon(40, 2))
     evacuated = trajectory.get_values('evacuated')
     assert evacuated[0] == 0.0
     assert np.all(np.diff(evacuated) >= -1e-12)
@@ -18,6 +20,6 @@ def test_evacuation_empties_the_building():
 
 def test_evacuation_runs_with_particles():
     """Test that the particle solver evacuates the building like the gain and loss equations."""
-    equations = EvacuationSystem().prepare().simulate(horizon=np.arange(3) * 3.0)
-    particles = EvacuationSystem(solver=KineticSolver(n=20_000, dt=0.01)).prepare().simulate(horizon=np.arange(3) * 3.0)
+    equations = EvacuationSystem().prepare().simulate(horizon=_horizon(6, 3))
+    particles = EvacuationSystem(solver=KineticSolver(n=20_000, dt=0.01)).prepare().simulate(horizon=_horizon(6, 3))
     np.testing.assert_allclose(particles.get_values('evacuated'), equations.get_values('evacuated'), atol=0.03)

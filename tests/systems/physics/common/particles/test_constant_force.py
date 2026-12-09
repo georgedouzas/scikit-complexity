@@ -7,6 +7,8 @@ from skcomplex.core.systems import System
 from skcomplex.systems.general.elements import PointElement
 from skcomplex.systems.physics.common.particles import ConstantForceInteraction, InertiaInteraction
 
+from .....conftest import _horizon
+
 
 def test_particle_constant_acceleration():
     """Test that a constant force displaces a particle by `F * t**2 / (2 * m)`."""
@@ -18,7 +20,7 @@ def test_particle_constant_acceleration():
         ],
         space=ContinuousSpace(n_dim=3),
     )
-    position = system.prepare().simulate(horizon=np.arange(5) * 0.5).get_values('p.x')[-1]
+    position = system.prepare().simulate(horizon=_horizon(2, 0.5)).get_values('p.x')[-1]
     assert np.allclose(position, [4.0, 0.0, -2.0])
 
 

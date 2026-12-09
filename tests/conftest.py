@@ -1,6 +1,7 @@
 """Configuration for the pytest test suite."""
 
 import importlib
+import math
 from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, ClassVar
@@ -106,6 +107,17 @@ class HoldingElement(Element):
     ) -> None:
         super().__init__(label, values=values, n_members=n_members, space=space)
         self.n = n
+
+
+def _horizon(until: float | None, dt: float | None = None) -> float | npt.NDArray[np.float64] | None:
+    """Return the frame times from 0 to `until` every `dt`, or `until` alone at the default spacing without `dt`.
+
+    The last frame is `until` itself, even when it is not a whole number of steps, as the frames of a run were.
+    """
+    if dt is None or until is None:
+        return until
+    steps = math.ceil(until / dt - 1e-9)
+    return np.minimum(np.arange(steps + 1) * float(dt), until)
 
 
 def _summed(inputs: tuple[Role, ...], weights: float | Sequence[float] = 1.0) -> System:

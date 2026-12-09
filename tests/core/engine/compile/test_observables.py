@@ -29,7 +29,7 @@ from skcomplex.systems.economics.resources import HarvestingSystem
 from skcomplex.systems.engineering.mechatronics import QuarterCarSystem
 from skcomplex.systems.physics.waves import LatticeGaugeFieldsSystem
 
-from ....conftest import GrowthInteraction, HoldingElement, _total, _two_populations
+from ....conftest import GrowthInteraction, HoldingElement, _horizon, _total, _two_populations
 from .conftest import phase_system
 
 FIELD_WEIGHTS = np.ones((4, 4)) - np.eye(4)
@@ -468,7 +468,7 @@ def test_complex_observable_is_complex():
         phase_system(z=3 + 4j, omega=0.0)
         .set_params(observables=observables)
         .prepare()
-        .simulate(horizon=np.arange(2) * 0.5)
+        .simulate(horizon=_horizon(0.5, 0.5))
     )
     assert trajectory.get_values('double')[0] == 6 + 8j
     assert trajectory.get_values('size')[0] == 5.0
@@ -476,7 +476,7 @@ def test_complex_observable_is_complex():
 
 def test_order_parameter_every_frame():
     """Test that the modulus of the mean of exp(i theta) is recorded at every frame between 0 and 1."""
-    trajectory = _oscillators().set_params(observables=ORDER).prepare().simulate(horizon=np.arange(21) * 0.5)
+    trajectory = _oscillators().set_params(observables=ORDER).prepare().simulate(horizon=_horizon(10, 0.5))
     order = trajectory.get_values('order')
     assert order.shape == (21,)
     assert np.all((order >= 0) & (order <= 1))
@@ -487,7 +487,7 @@ def test_order_parameter_every_frame():
 def test_expression_observable_of_elements():
     """Test that a system observable combines symbols of single elements and earlier observables."""
     observables = [Observable('total', _total), Observable('share', _share)]
-    trajectory = _two_populations().set_params(observables=observables).prepare().simulate(horizon=np.arange(3) * 0.5)
+    trajectory = _two_populations().set_params(observables=observables).prepare().simulate(horizon=_horizon(1, 0.5))
     assert np.allclose(trajectory.get_values('total'), trajectory.get_values('a.n') + trajectory.get_values('b.n'))
     assert np.allclose(trajectory.get_values('share'), trajectory.get_values('a.n') / trajectory.get_values('total'))
 
@@ -582,7 +582,7 @@ def test_observable_of_an_element_records_its_expression_with_delays():
     observed = Observable('perceived', _perceived, element='tank')
     tank = Element('tank', values={'n': 1.0, 'perception_time': 2.0})
     system = System(elements=[tank], interactions=[_rule('tank', lambda n: [RateLaw(n.n, 2.0 - _perceived(n))])])
-    trajectory = system.set_params(observables=[observed]).prepare().simulate(horizon=np.arange(9) * 0.5)
+    trajectory = system.set_params(observables=[observed]).prepare().simulate(horizon=_horizon(4, 0.5))
     perceived = trajectory.get_values('tank.perceived')
     np.testing.assert_allclose(perceived, trajectory.get_values('tank_rule.smoothing_delay1_0')[:, 0])
     assert perceived[0] == pytest.approx(1.0)
@@ -625,7 +625,7 @@ def test_observable_reads_the_derivative_of_a_plain_element():
     trajectory = (
         system.set_params(observables=[Observable('energy', _spring_energy)])
         .prepare()
-        .simulate(horizon=np.arange(7) * 0.5)
+        .simulate(horizon=_horizon(3, 0.5))
     )
     np.testing.assert_allclose(trajectory.get_values('energy'), 0.5, rtol=1e-3)
 
@@ -656,7 +656,7 @@ def _springs():
 def test_reduction_over_members_reads_their_derivatives():
     """Test that the mean energy of masses on springs reads `x'` of every mass, so it is conserved."""
     observable = Observable('energy', _member_energy, group='masses', kind='mean')
-    trajectory = _springs().set_params(observables=[observable]).prepare().simulate(horizon=np.arange(7) * 0.5)
+    trajectory = _springs().set_params(observables=[observable]).prepare().simulate(horizon=_horizon(3, 0.5))
     np.testing.assert_allclose(trajectory.get_values('energy'), 7 / 3, rtol=1e-3)
 
 

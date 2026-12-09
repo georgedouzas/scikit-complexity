@@ -20,6 +20,8 @@ from skcomplex.core.errors import RoleError, ValidationError
 from skcomplex.core.systems import System
 from skcomplex.core.types import Observable, Period, Role
 
+from ....conftest import _horizon
+
 RNG = np.random.default_rng(0)
 
 
@@ -470,7 +472,7 @@ def test_observable_read_in_its_own_partition():
         interactions=[saving, ReaderInteraction('reader', target='account', source='mean_wealth')],
     )
     observables = [Observable('mean_wealth', group='savers', variable='W')]
-    simulation = system.set_params(observables=observables).prepare().simulate(horizon=np.arange(11) * 0.5)
+    simulation = system.set_params(observables=observables).prepare().simulate(horizon=_horizon(5, 0.5))
     problem, trajectory = simulation.problem, simulation
     assert not problem.partitions
     index = problem.states.get_entry('account.x').start

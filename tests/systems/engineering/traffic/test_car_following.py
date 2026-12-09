@@ -21,6 +21,8 @@ from skcomplex.systems.engineering.traffic import (
     OptimalVelocitySystem,
 )
 
+from ....conftest import _horizon
+
 
 def _cars(trajectory, n_cars, variable):
     """Return a variable of every car as an array of shape (frames, cars)."""
@@ -180,7 +182,7 @@ def test_ring_roads_match_one_interaction_per_car(factory, interaction, until):
 @pytest.mark.parametrize(('reaction', 'grows'), [(1.0, True), (0.3, False)])
 def test_delayed_car_following_instability(reaction, grows):
     """Test that oscillations grow along the chain when `omega < 2 reaction sin(omega T)` and decay otherwise."""
-    trajectory = DelayedCarFollowingSystem(n_cars=5, reaction=reaction).prepare().simulate(horizon=np.arange(121) * 0.5)
+    trajectory = DelayedCarFollowingSystem(n_cars=5, reaction=reaction).prepare().simulate(horizon=_horizon(60, 0.5))
     amplitudes = np.ptp(_cars(trajectory, 5, "x'")[60:], axis=0)
     assert (amplitudes[-1] > amplitudes[0]) == grows
 

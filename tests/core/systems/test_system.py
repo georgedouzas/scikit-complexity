@@ -39,6 +39,8 @@ from skcomplex.core.types import Observable, Role
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 from skcomplex.systems.general.reactions import ReactionInteraction
 
+from ...conftest import _horizon
+
 
 def meadow_system(solver: RungeKuttaSolver | str = 'auto') -> System:
     """Return a system of one nested Lotka-Volterra meadow."""
@@ -158,7 +160,7 @@ def test_prepare_uses_named_solver() -> None:
     """A solver given to the system runs the problem."""
     system = meadow_system(solver=RungeKuttaSolver()).prepare()
     assert isinstance(system.solver_, RungeKuttaSolver)
-    assert system.simulate(horizon=np.arange(101) * 0.01).times[-1] == pytest.approx(1.0)
+    assert system.simulate(horizon=_horizon(1, 0.01)).times[-1] == pytest.approx(1.0)
 
 
 def test_prepare_compiles_for_the_named_backend() -> None:
@@ -487,7 +489,7 @@ def test_prepare_reduces_over_the_members_of_a_hyperedge():
     space = NetworkSpace(nx.empty_graph(4), hyperedges=[(0, 1, 2)])
     nodes = Element('nodes', values={'x': np.array([3.0, 0.0, 0.0, 5.0])}, space=space)
     system = System(elements=[nodes], interactions=[_Majority('majority')]).prepare()
-    last = system.simulate(horizon=np.arange(51) * 0.01).get_values('nodes.x')[-1]
+    last = system.simulate(horizon=_horizon(0.5, 0.01)).get_values('nodes.x')[-1]
     assert last == pytest.approx([1.0 + 2.0 * np.exp(-1.0), 1.0 - np.exp(-1.0), 1.0 - np.exp(-1.0), 5.0], abs=1e-5)
 
 
@@ -512,7 +514,7 @@ def test_prepare_keeps_the_breakpoints_of_a_lookup_table():
     """
     system = System(elements=[Element('stock', values={'x': 2.0})], interactions=[_Lookup('lookup')]).prepare()
     assert '< 0.25' in system.equations_['stock.x']
-    assert system.simulate(horizon=np.arange(2) * 0.5).get_values('stock.x')[-1] == pytest.approx(1.0)
+    assert system.simulate(horizon=_horizon(0.5, 0.5)).get_values('stock.x')[-1] == pytest.approx(1.0)
 
 
 def _growth(label: str, target: str) -> Interaction:
@@ -548,7 +550,7 @@ def test_interactions_couple_the_elements_of_nested_systems_by_path():
     """Test that an interaction couples the elements of a nested system by their path."""
     meadow = System('meadow', elements=[Element('rabbits', values={'n': 2.0})])
     system = System(systems=[meadow], interactions=[_growth('growth', 'meadow/rabbits')]).prepare()
-    trajectory = system.simulate(horizon=np.arange(3) * 0.5)
+    trajectory = system.simulate(horizon=_horizon(1, 0.5))
     assert trajectory.get_values('meadow/rabbits.n')[-1] == pytest.approx(2.0 * np.e, rel=1e-4)
 
 
@@ -556,10 +558,10 @@ def test_periodic_space_wraps_positions_and_keeps_velocities():
     """Test that a point crossing the side of a periodic space re-enters on the opposite side with its velocity."""
     space = ContinuousSpace(extent=(1.0, 1.0), boundary='periodic')
     point = Element('p', values={'x': 0.9, 'y': 0.5, "x'": 1.0, "y'": 0.0})
-    trajectory = System(elements=[point], space=space).prepare().simulate(horizon=np.arange(2) * 0.2)
+    trajectory = System(elements=[point], space=space).prepare().simulate(horizon=_horizon(0.2, 0.2))
     assert trajectory.get_values('p.x')[-1] == pytest.approx(0.1)
     gas = Element('gas', values={'x': [0.95], 'y': [0.5], "x'": [1.0], "y'": [0.0]}, n_members=1)
-    trajectory = System(elements=[gas], space=space).prepare().simulate(horizon=np.arange(3) * 0.1)
+    trajectory = System(elements=[gas], space=space).prepare().simulate(horizon=_horizon(0.2, 0.1))
     assert trajectory.get_values('gas.x')[-1] == pytest.approx([0.15])
     assert trajectory.get_values("gas.x'")[-1] == pytest.approx([1.0])
 

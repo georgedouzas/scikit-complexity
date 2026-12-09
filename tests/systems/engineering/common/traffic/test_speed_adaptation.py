@@ -9,6 +9,8 @@ from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 from skcomplex.systems.engineering.common.traffic import CarElement, SpeedAdaptationInteraction
 
+from .....conftest import _horizon
+
 
 def test_speed_adapts_towards_a_moving_desired_speed():
     """Test that adapting towards the desired speed `t` follows `t - time (1 - exp(-t / time))`."""
@@ -17,7 +19,7 @@ def test_speed_adapts_towards_a_moving_desired_speed():
         interactions=[SpeedAdaptationInteraction('adaptation', target='car', goal=lambda s: s.t, time=2.0)],
         solver=ScipyODESolver(rtol=1e-10, atol=1e-12),
     )
-    trajectory = system.prepare().simulate(horizon=np.arange(7) * 0.5)
+    trajectory = system.prepare().simulate(horizon=_horizon(3, 0.5))
     expected = trajectory.times - 2.0 * (1 - np.exp(-trajectory.times / 2.0))
     np.testing.assert_allclose(trajectory.get_values('car.x'), expected, rtol=1e-7, atol=1e-9)
 

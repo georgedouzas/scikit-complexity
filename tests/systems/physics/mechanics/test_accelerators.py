@@ -7,6 +7,8 @@ import pytest
 
 from skcomplex.systems.physics.mechanics import BeamBeamMapSystem, FrictionOscillatorSystem
 
+from ....conftest import _horizon
+
 
 def _beam_beam_orbit(x, y, nu, c, until):
     """Return the positions and momenta of an orbit of the beam-beam map."""
@@ -49,5 +51,5 @@ def test_friction_oscillator_loses_a_fixed_amplitude_every_swing_and_sticks():
 
 def test_friction_oscillator_stays_put_inside_the_static_band():
     """Test that a mass released inside the band `|k x| <= mu_s m g` never moves."""
-    trajectory = FrictionOscillatorSystem(x=0.055).prepare().simulate(horizon=np.arange(51) * 0.1)
+    trajectory = FrictionOscillatorSystem(x=0.055).prepare().simulate(horizon=_horizon(5, 0.1))
     assert np.ptp(np.ravel(trajectory.get_values('mass.x'))) == 0

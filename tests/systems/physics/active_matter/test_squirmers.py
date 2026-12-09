@@ -7,6 +7,8 @@ from skcomplex.core.components.spaces import ContinuousSpace
 from skcomplex.core.systems import System
 from skcomplex.systems.physics.active_matter import SquirmerElement, SquirmerSlipInteraction, SquirmersSystem
 
+from ....conftest import _horizon
+
 
 def _pair(beta, offset, until=8.0):
     """Return the positions and orientations of two squirmers that start along `x` at an offset."""
@@ -67,7 +69,7 @@ def test_repulsion_range_follows_the_current_radius():
         x, p = [[0.0, 0.0, 0.0], [3.0, 0.0, 0.0]], [[0.0, 0.0, 1.0], [0.0, 0.0, 1.0]]
         squirmers = SquirmerElement('squirmers', x=x, p=p, n_members=2)
         system = System(elements=[squirmers], interactions=[slip], space=ContinuousSpace(n_dim=3))
-        positions = system.prepare().simulate(horizon=np.arange(3) * 0.5).get_values('squirmers.x')[-1]
+        positions = system.prepare().simulate(horizon=_horizon(1, 0.5)).get_values('squirmers.x')[-1]
         return float(np.linalg.norm(positions[1] - positions[0]))
 
     slip = SquirmerSlipInteraction('slip', target='squirmers', B1=0.0, B2=0.0)

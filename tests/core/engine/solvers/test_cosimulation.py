@@ -25,6 +25,8 @@ from skcomplex.systems.biology.common.populations import (
 from skcomplex.systems.economics.markets import CobwebInteraction, MarketElement
 from skcomplex.systems.economics.resources import HarvestingSystem
 
+from ....conftest import _horizon
+
 
 def breed(agent, system):
     """Create one offspring of an agent."""
@@ -194,7 +196,7 @@ def test_mix_across_subsystems_gives_partitions():
 def test_held_input_keeps_start_of_interval_value():
     """Test that an ODE reading a count of agents uses its value from the start of the synchronisation interval."""
     system = _counting_system(3, solver=CoSimulationSolver(sync_dt=2)).prepare()
-    trajectory = system.simulate(horizon=np.arange(2) * 2)
+    trajectory = system.simulate(horizon=_horizon(2, 2))
     assert trajectory.get_values('land/soil.x')[-1] == pytest.approx(3 * 2)
     assert trajectory.get_values('village/farmers_count.value').tolist() == [3.0, 12.0]
 
@@ -290,7 +292,7 @@ def test_sync_interval_must_divide_frame():
     """Test that a synchronisation interval that does not divide the frame names both values."""
     system = _lotka_volterra(CoSimulationSolver(split=True, sync_dt=0.03)).prepare()
     with pytest.raises(ValidationError, match=r'0\.03.*0\.1'):
-        system.simulate(horizon=np.arange(2) * 0.1)
+        system.simulate(horizon=_horizon(0.1, 0.1))
 
 
 def test_sync_interval_must_be_whole_steps_for_agents():
@@ -324,11 +326,11 @@ def test_single_form_needs_split():
 def test_split_lotka_volterra_converges():
     """Test that the splitting error shrinks by a factor of at least 1.8 with each halving of `sync_dt`."""
     precise = ScipyODESolver(rtol=1e-10, atol=1e-12)
-    joint = _lotka_volterra(precise).prepare().simulate(horizon=np.arange(101) * 0.1).states[-1]
+    joint = _lotka_volterra(precise).prepare().simulate(horizon=_horizon(10, 0.1)).states[-1]
     errors = []
     for interval in (0.1, 0.05, 0.025):
         solver = CoSimulationSolver(split=True, sync_dt=interval, solvers={'prey': precise, 'predators': precise})
-        split = _lotka_volterra(solver).prepare().simulate(horizon=np.arange(101) * 0.1).states[-1]
+        split = _lotka_volterra(solver).prepare().simulate(horizon=_horizon(10, 0.1)).states[-1]
         errors.append(np.abs(split - joint).max())
     assert errors[0] >= 1.8 * errors[1]
     assert errors[1] >= 1.8 * errors[2]

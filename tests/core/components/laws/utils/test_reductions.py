@@ -42,6 +42,8 @@ from skcomplex.core.experiments import sweep
 from skcomplex.core.systems import System
 from skcomplex.core.types import Period, Role
 
+from .....conftest import _horizon
+
 BACKENDS = (NumpyBackend(), NumbaBackend())
 GAMMA = 0.5
 CRITICAL = 2 * GAMMA
@@ -465,8 +467,8 @@ def _order(phases):
 @pytest.mark.slow
 def test_kuramoto_synchronizes_above_the_critical_coupling():
     """Test that 1000 oscillators on a complete graph stay incoherent below `2 gamma` and synchronize above it."""
-    below = _kuramoto(0.5 * CRITICAL, NumbaBackend()).prepare().simulate(horizon=np.arange(21) * 0.5)
-    above = _kuramoto(3 * CRITICAL, NumbaBackend()).prepare().simulate(horizon=np.arange(21) * 0.5)
+    below = _kuramoto(0.5 * CRITICAL, NumbaBackend()).prepare().simulate(horizon=_horizon(10, 0.5))
+    above = _kuramoto(3 * CRITICAL, NumbaBackend()).prepare().simulate(horizon=_horizon(10, 0.5))
     weak, strong = _order(below.get_values('oscillators.theta')), _order(
         above.get_values('oscillators.theta'),
     )
@@ -477,7 +479,7 @@ def test_kuramoto_synchronizes_above_the_critical_coupling():
 
 def test_kuramoto_agrees_across_backends():
     """Test that the Kuramoto run on a complete graph gives the same phases on NumPy and Numba."""
-    runs = [_kuramoto(3 * CRITICAL, backend).prepare().simulate(horizon=np.arange(5) * 0.5) for backend in BACKENDS]
+    runs = [_kuramoto(3 * CRITICAL, backend).prepare().simulate(horizon=_horizon(2, 0.5)) for backend in BACKENDS]
     assert np.allclose(
         runs[0].get_values('oscillators.theta'),
         runs[1].get_values('oscillators.theta'),

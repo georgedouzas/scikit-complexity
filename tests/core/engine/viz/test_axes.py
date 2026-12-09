@@ -15,6 +15,8 @@ from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 from skcomplex.core.types import Tensor
 
+from ....conftest import _horizon
+
 
 class _NematicElement(Element):
     """Element with a density, a vector, and a symmetric traceless tensor."""
@@ -74,7 +76,7 @@ def _logged(state, scalar, every):
             if inputs is not None:
                 frames.append(inputs)
 
-    system.simulate(observers=[FrameObserver()], horizon=np.arange(3) * 0.1)
+    system.simulate(observers=[FrameObserver()], horizon=_horizon(0.2, 0.1))
     for frame in frames:
         visual.apply(frame)
     return recording.logged, len(frames), visual
@@ -95,7 +97,7 @@ def test_run_writes_a_recording_in_the_viewer_stream(tmp_path):
     """The nematic with a visual of axes writes a recording of its frames."""
     visuals = {'film': ('axes', {'state': 'Q', 'scalar': 'rho', 'every': 2})}
     observer = RerunObserver('test', save_path=tmp_path / 'run.rrd', visuals=visuals)
-    _film().prepare().simulate(observers=[observer], horizon=np.arange(3) * 0.1)
+    _film().prepare().simulate(observers=[observer], horizon=_horizon(0.2, 0.1))
     assert isinstance(observer.visuals_[0], AxisVisual)
     assert observer.logged_frames_ >= 2
     assert (tmp_path / 'run.rrd').stat().st_size > 0

@@ -1,16 +1,16 @@
 """Test the `_processes` module of `skcomplex.systems.engineering.processes`."""
 
-import numpy as np
 import pytest
 
 from skcomplex.systems.engineering.processes import BathtubSystem, CascadeClassifierSystem
 
+from ....conftest import _horizon
 from ...conftest import _run_monitored
 
 
 def test_bathtub_drains_then_holds():
     """Test that the tub loses five gallons per minute until the faucet opens, and then holds its level."""
-    trajectory = BathtubSystem().prepare().simulate(horizon=np.arange(21) * 0.5)
+    trajectory = BathtubSystem().prepare().simulate(horizon=_horizon(10, 0.5))
     assert trajectory.get_values('tub.water')[10] == pytest.approx(25.0)
     assert trajectory.get_values('tub.water')[-1] == pytest.approx(25.0)
 
@@ -19,7 +19,7 @@ def test_bathtub_drains_then_holds():
 def test_cascade_classifier_fractional_extraction(n_stages, k, feed_stage):
     """Test that the share of the feed in the fine product matches Barsky's fractional extraction."""
     system = CascadeClassifierSystem(n_stages=n_stages, k=k, feed_stage=feed_stage).prepare().system_
-    trajectory = system.simulate(horizon=np.arange(41) * 10.0)
+    trajectory = system.simulate(horizon=_horizon(400, 10))
     fine = trajectory.get_values('fine.m')
     entry = (n_stages + 1) // 2 if feed_stage is None else feed_stage
     ratio = (1 - k) / k

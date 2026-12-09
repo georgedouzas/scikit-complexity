@@ -21,6 +21,8 @@ from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
 
+from ....conftest import _horizon
+
 CLASSES = 9
 
 
@@ -169,7 +171,7 @@ def test_conserved_bilinear_law_without_a_second_density_redistributes_linearly(
         space=space,
         solver=RungeKuttaSolver(dt=1e-3),
     )
-    trajectory = system.prepare().simulate(horizon=np.arange(7) * 0.5)
+    trajectory = system.prepare().simulate(horizon=_horizon(3, 0.5))
     values = np.asarray(trajectory.get_values('mass.x'))
     np.testing.assert_allclose(values[:, 0], np.exp(-np.asarray(trajectory.times)), atol=1e-6)
     np.testing.assert_allclose(values.sum(axis=1), 1.0, atol=1e-12)

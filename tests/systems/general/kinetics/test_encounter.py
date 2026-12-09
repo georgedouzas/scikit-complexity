@@ -17,6 +17,8 @@ from skcomplex.core.types import Role
 from skcomplex.systems.general.elements import NonnegativeElement
 from skcomplex.systems.general.kinetics import EncounterInteraction
 
+from ....conftest import _horizon
+
 CLASSES = 3
 SIZE, HALF_WIDTH = 32, 8.0
 
@@ -144,7 +146,7 @@ def test_linear_encounter_erases_polarization_at_the_rate_of_the_noise() -> None
     trajectory = (
         System(elements=[gas], interactions=[diffusion], solver=RungeKuttaSolver(dt=0.01))
         .prepare()
-        .simulate(horizon=np.arange(101) * 0.01)
+        .simulate(horizon=_horizon(1, 0.01))
     )
     values = np.asarray(trajectory.get_values('gas.x')).reshape(-1, 3, 32)
     assert np.abs(values[-1].sum(axis=1) / start.sum(axis=1) - 1.0).max() < 1e-12
@@ -164,7 +166,7 @@ def test_encounter_pairs_classes_at_the_same_position() -> None:
     trajectory = (
         System(elements=[gas], interactions=[move], solver=RungeKuttaSolver(dt=0.01))
         .prepare()
-        .simulate(horizon=np.arange(101) * 0.01)
+        .simulate(horizon=_horizon(1, 0.01))
     )
     final = trajectory.get_values('gas.x')[-1].reshape(2, 2)
     assert final.sum(axis=1) == pytest.approx([1.0, 1.0])
@@ -252,7 +254,7 @@ def test_bkw_solution_within_1e_4_and_density_constant() -> None:
     trajectory = (
         System(elements=[gas], interactions=[collide], solver=RungeKuttaSolver(dt=0.1))
         .prepare()
-        .simulate(horizon=np.arange(51) * 0.1)
+        .simulate(horizon=_horizon(5, 0.1))
     )
     final = trajectory.get_values('gas.x')[-1].reshape(SIZE, SIZE)
     assert np.abs(final - bkw(5.0, vx, vy)).max() < 1e-4
@@ -269,13 +271,13 @@ def test_density_factor_speeds_relaxation_twice() -> None:
     slow = (
         System(elements=[gas], interactions=[plain], solver=RungeKuttaSolver(dt=0.1))
         .prepare()
-        .simulate(horizon=np.arange(21) * 0.1)
+        .simulate(horizon=_horizon(2, 0.1))
     )
     first = slow.get_values('gas.x')[-1]
     fast = (
         System(elements=[gas], interactions=[faster], solver=RungeKuttaSolver(dt=0.05))
         .prepare()
-        .simulate(horizon=np.arange(21) * 0.05)
+        .simulate(horizon=_horizon(1, 0.05))
     )
     second = fast.get_values('gas.x')[-1]
     assert np.abs(first - second).max() / np.abs(first - start.ravel()).max() < 0.01

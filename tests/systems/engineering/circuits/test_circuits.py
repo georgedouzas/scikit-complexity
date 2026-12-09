@@ -17,6 +17,8 @@ from skcomplex.systems.engineering.circuits import (
 )
 from skcomplex.systems.physics.mechanics import DrivenDampedOscillatorSystem
 
+from ....conftest import _horizon
+
 
 def _peaks(series):
     """Return the values of the local maxima of a series."""
@@ -26,7 +28,7 @@ def _peaks(series):
 
 def test_chua_double_scroll_visits_both_scrolls():
     """Test that the double-scroll attractor stays bounded and visits both sides of the origin."""
-    trajectory = ChuaSystem().prepare().simulate(horizon=np.arange(2001) * 0.05)
+    trajectory = ChuaSystem().prepare().simulate(horizon=_horizon(100, 0.05))
     x = trajectory.get_values('circuit.x')[400:]
     assert np.abs(x).max() < 3.0
     assert 0.2 < (x > 0).mean() < 0.8
@@ -34,7 +36,7 @@ def test_chua_double_scroll_visits_both_scrolls():
 
 def test_chua_sine_diode_has_several_scrolls():
     """Test that the sine diode gives a bounded attractor spanning more than two scrolls."""
-    trajectory = ChuaSystem(nonlinearity='sine').prepare().simulate(horizon=np.arange(1201) * 0.5)
+    trajectory = ChuaSystem(nonlinearity='sine').prepare().simulate(horizon=_horizon(600, 0.5))
     x = trajectory.get_values('circuit.x')[100:]
     assert np.abs(x).max() < 15.0
     assert x.min() < -4 * 1.3
@@ -51,7 +53,7 @@ def test_chua_rejects_unknown_nonlinearity():
 def test_mixed_mode_chua_oscillations(c, mixed):
     """Test that small oscillations come between the spikes for `c = 0.00053` and not for `c = 0.00105`."""
     solver = ScipyODESolver(method='Radau')
-    trajectory = MixedModeChuaSystem(c=c, solver=solver).prepare().simulate(horizon=np.arange(501) * 0.1)
+    trajectory = MixedModeChuaSystem(c=c, solver=solver).prepare().simulate(horizon=_horizon(50, 0.1))
     peaks = _peaks(trajectory.get_values('circuit.x')[100:])
     assert (peaks > 1.0).sum() >= 4
     assert ((peaks < 0.3).sum() >= 4) == mixed
@@ -59,7 +61,7 @@ def test_mixed_mode_chua_oscillations(c, mixed):
 
 def test_memristor_oscillator_keeps_oscillating():
     """Test that the memristor circuit neither decays nor diverges."""
-    trajectory = MemristorOscillatorSystem().prepare().simulate(horizon=np.arange(2001) * 0.1)
+    trajectory = MemristorOscillatorSystem().prepare().simulate(horizon=_horizon(200, 0.1))
     voltage = trajectory.get_values('circuit.v')
     assert np.abs(voltage).max() < 10.0
     assert np.ptp(voltage[-500:]) > 0.5
@@ -70,13 +72,13 @@ def test_tunnel_diode_limit_cycle_amplitude():
 
     The limit cycle has the amplitude `2 sqrt(alpha / 3)`.
     """
-    trajectory = TunnelDiodeOscillatorSystem(alpha=1.0, gamma=1.0).prepare().simulate(horizon=np.arange(1001) * 0.05)
+    trajectory = TunnelDiodeOscillatorSystem(alpha=1.0, gamma=1.0).prepare().simulate(horizon=_horizon(50, 0.05))
     assert np.abs(trajectory.get_values('circuit.V')[-300:]).max() == pytest.approx(2 * math.sqrt(1 / 3), rel=0.02)
 
 
 def test_impulsive_circuit_kicks_the_rate():
     """Test that every impulse fires once per period and raises the rate by `A / (L C)`."""
-    trajectory = ImpulsiveCircuitsSystem(A=0.5, L=2.0, C=0.5, T=2.0).prepare().simulate(horizon=np.arange(201) * 0.05)
+    trajectory = ImpulsiveCircuitsSystem(A=0.5, L=2.0, C=0.5, T=2.0).prepare().simulate(horizon=_horizon(10, 0.05))
     rate = trajectory.names.index("circuit.x'")
     events = [event for event in trajectory.events if event.label == 'impulse']
     assert [round(event.time, 6) for event in events] == [2.0, 4.0, 6.0, 8.0, 10.0][: len(events)]

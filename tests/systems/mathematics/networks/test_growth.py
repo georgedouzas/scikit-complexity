@@ -15,6 +15,7 @@ from skcomplex.systems.mathematics.networks import (
     VertexCopyingSystem,
 )
 
+from ....conftest import _horizon
 from .conftest import _final_graph
 
 
@@ -230,6 +231,6 @@ def test_graphlet_arrival_reads_alpha_of_its_interaction_after_set_params():
     """Test that the weight of the graphlet reads `alpha` of its interaction, which `set_params` moves."""
     built = GraphletArrivalSystem(alpha=0.0).prepare().system_
     assert built.get_params()['graphlet__alpha'] == 0.0
-    trajectory = built.set_params(graphlet__alpha=1.0, random_state=0).prepare().simulate(horizon=np.arange(2) * 500)
+    trajectory = built.set_params(graphlet__alpha=1.0, random_state=0).prepare().simulate(horizon=_horizon(500, 500))
     degrees = np.array([degree for _, degree in trajectory.get_network(-1).get_graph().degree])
     assert np.mean(degrees == 2) == pytest.approx(6 / 15, abs=0.05)

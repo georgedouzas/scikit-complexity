@@ -11,6 +11,8 @@ from skcomplex.core.engine.solvers import RungeKuttaSolver, ScipyODESolver
 from skcomplex.core.errors import SpaceError, ValidationError
 from skcomplex.core.systems import System
 
+from ....conftest import _horizon
+
 
 def _ball(x: float, velocity: float, boundary: str, solver: object = 'auto') -> System:
     """Return one point `p` of a box of side 1 at a position, which moves at a starting velocity with no law."""
@@ -113,14 +115,14 @@ def test_continuous_space_keeps_regions_in_two_dimensions():
 
 def test_reflecting_box_reverses_crossing_particle():
     """Test that a particle crossing a wall comes back into the box with its velocity reversed."""
-    trajectory = _ball(0.9, 1.0, 'reflecting').prepare().simulate(horizon=np.arange(2) * 0.2)
+    trajectory = _ball(0.9, 1.0, 'reflecting').prepare().simulate(horizon=_horizon(0.2, 0.2))
     assert trajectory.get_values('p.x')[-1, 0, 0] == pytest.approx(0.9)
     assert trajectory.get_values("p.x'")[-1, 0, 0] == pytest.approx(-1.0)
 
 
 def test_periodic_box_wraps_leaving_particle():
     """Test that a particle leaving through one side enters through the opposite side."""
-    trajectory = _ball(0.9, 1.0, 'periodic').prepare().simulate(horizon=np.arange(2) * 0.2)
+    trajectory = _ball(0.9, 1.0, 'periodic').prepare().simulate(horizon=_horizon(0.2, 0.2))
     assert trajectory.get_values('p.x')[-1, 0, 0] == pytest.approx(0.1)
     assert trajectory.get_values("p.x'")[-1, 0, 0] == pytest.approx(1.0)
 
@@ -128,6 +130,6 @@ def test_periodic_box_wraps_leaving_particle():
 @pytest.mark.parametrize('solver', [RungeKuttaSolver(), ScipyODESolver()], ids=['rk4', 'scipy'])
 def test_long_frame_keeps_particle_in_reflecting_box(solver):
     """Test that a frame of duration 5 reflects a particle four times and ends at 0.5 with velocity -1."""
-    trajectory = _ball(0.5, 1.0, 'reflecting', solver).prepare().simulate(horizon=np.arange(2) * 5.0)
+    trajectory = _ball(0.5, 1.0, 'reflecting', solver).prepare().simulate(horizon=_horizon(5, 5))
     assert trajectory.get_values('p.x')[-1, 0, 0] == pytest.approx(0.5, abs=1e-6)
     assert trajectory.get_values("p.x'")[-1, 0, 0] == pytest.approx(-1.0, abs=1e-6)

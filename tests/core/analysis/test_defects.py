@@ -8,6 +8,8 @@ from skcomplex.core.errors import AnalysisError
 from skcomplex.core.systems import System
 from skcomplex.systems.physics.common.oscillators import PhaseOscillatorElement, PhaseRotationInteraction
 
+from ...conftest import _horizon
+
 
 def _defect_pair(size):
     """Return a periodic nematic field with a +1/2 defect at a plaquette and a -1/2 defect at another one."""
@@ -181,7 +183,7 @@ def test_winding_reads_the_state_of_a_group_on_a_ring():
     theta = np.mod(2 * np.pi * 2 * np.arange(size) / size, 2 * np.pi)
     ring = PhaseOscillatorElement('ring', theta=theta.tolist(), n_members=size)
     turn = PhaseRotationInteraction('turn', target='ring', omega=1.0)
-    trajectory = System(elements=[ring], interactions=[turn]).prepare().simulate(horizon=np.arange(5) * 0.5)
+    trajectory = System(elements=[ring], interactions=[turn]).prepare().simulate(horizon=_horizon(2, 0.5))
     found = defects(trajectory, period=2 * np.pi, kind='winding', variables=['ring.theta'])
     assert found.windings.tolist() == [2.0] * len(trajectory.times)
 

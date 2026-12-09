@@ -13,6 +13,7 @@ from skcomplex.systems.social.organizations import (
     SuccessToTheSuccessfulSystem,
 )
 
+from ....conftest import _horizon
 from ...conftest import _run_seeded
 
 
@@ -95,7 +96,7 @@ def test_traps_hold_the_goals_margins_and_perceptions_on_their_interactions():
     """Test that the goals, margins, and delays the elements held are parameters the observables follow."""
     escalation = EscalationSystem().prepare().system_
     assert escalation.get_params()['build__perception_delay'] == 1.0
-    wider = escalation.set_params(build__margin=0.5).prepare().simulate(horizon=np.arange(2) * 5.0)
+    wider = escalation.set_params(build__margin=0.5).prepare().simulate(horizon=_horizon(5, 5))
     assert wider.get_values('race.desired_a')[0] == pytest.approx(1.5 * 10.5)
     policy = PolicyResistanceSystem(goals=(60.0, 20.0, 40.0)).prepare().system_
     assert policy.get_params()['actions__goal_a'] == 60.0

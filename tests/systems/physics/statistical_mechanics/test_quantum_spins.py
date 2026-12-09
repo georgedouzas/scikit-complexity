@@ -11,6 +11,8 @@ from skcomplex.systems.physics.common.quantum import QuantumCompiler, operator_m
 from skcomplex.systems.physics.statistical_mechanics import QuantumHeisenbergSystem
 from skcomplex.systems.physics.statistical_mechanics._quantum_spins import SpinElement, _get_spin_space
 
+from ....conftest import _horizon
+
 
 def test_quantum_heisenberg_ground_state_of_the_ring():
     """Test that the ring of four spins has the ground energy -2."""
@@ -21,7 +23,7 @@ def test_quantum_heisenberg_ground_state_of_the_ring():
 
 def test_quantum_heisenberg_single_magnon_follows_bessel_functions():
     """Test that one flipped spin of the XX ring spreads as J_d(J t)² with a conserved magnetisation."""
-    trajectory = QuantumHeisenbergSystem(delta=0.0).prepare().simulate(horizon=np.arange(21) * 0.1)
+    trajectory = QuantumHeisenbergSystem(delta=0.0).prepare().simulate(horizon=_horizon(2, 0.1))
     sz = trajectory.get_values('sz')
     for distance in range(-5, 6):
         expected = jv(abs(distance), trajectory.times) ** 2
@@ -31,7 +33,7 @@ def test_quantum_heisenberg_single_magnon_follows_bessel_functions():
 
 def test_quantum_heisenberg_run_by_name_records_states_and_observables():
     """Test that a run records 21 complex states and the local magnetisation of every site."""
-    trajectory = QuantumHeisenbergSystem().prepare().simulate(horizon=np.arange(21) * 0.1)
+    trajectory = QuantumHeisenbergSystem().prepare().simulate(horizon=_horizon(2, 0.1))
     assert len(trajectory.times) == 21
     assert trajectory.get_values('system.state').shape == (21, 4096)
     assert np.iscomplexobj(trajectory.get_values('system.state'))
@@ -41,7 +43,7 @@ def test_quantum_heisenberg_run_by_name_records_states_and_observables():
 def test_quantum_heisenberg_dephasing_destroys_coherence():
     """Test that dephasing lowers the purity, which a unitary run keeps at 1, and conserves the magnetisation."""
     trajectory = (
-        QuantumHeisenbergSystem(n_sites=6, initial='neel', gamma=0.1).prepare().simulate(horizon=np.arange(21) * 0.2)
+        QuantumHeisenbergSystem(n_sites=6, initial='neel', gamma=0.1).prepare().simulate(horizon=_horizon(4, 0.2))
     )
     values = operator_measures(trajectory, kind='purity').purity
     assert np.all(np.diff(values) <= 1e-10)
@@ -51,7 +53,7 @@ def test_quantum_heisenberg_dephasing_destroys_coherence():
 
 def test_quantum_heisenberg_starts_from_the_ground_state():
     """Test that the initial state `'ground'` starts the ring at the lowest energy, where it stays."""
-    trajectory = QuantumHeisenbergSystem(n_sites=4, initial='ground').prepare().simulate(horizon=np.arange(3) * 0.5)
+    trajectory = QuantumHeisenbergSystem(n_sites=4, initial='ground').prepare().simulate(horizon=_horizon(1, 0.5))
     magnetization = trajectory.get_values('magnetization')
     assert np.ptp(magnetization) < 1e-8
     assert magnetization[0] == pytest.approx(0.0, abs=1e-8)
@@ -72,7 +74,7 @@ def test_quantum_heisenberg_streams_a_light_cone(tmp_path):
     first = blueprint.root_container.contents[0]
     assert isinstance(first, rrb.Container | rrb.Spatial2DView)
     observer = RerunObserver('light_cone', save_path=tmp_path / 'run.rrd')
-    system.simulate(observers=[observer], horizon=np.arange(5) * 0.5)
+    system.simulate(observers=[observer], horizon=_horizon(2, 0.5))
     assert observer.logged_frames_ == 5
     assert repr(ExpectationVisual()) == 'ExpectationVisual()'
 

@@ -7,6 +7,8 @@ from skcomplex.core.analysis import FitLawResult, events, fit_law
 from skcomplex.core.errors import AnalysisError
 from skcomplex.systems.physics.criticality import SandpileSystem, crackling_noise
 
+from ....conftest import _horizon
+
 DURATIONS = (20, 40, 80)
 MAX_GENERATIONS = 5000
 SANDPILE_DURATIONS = (10, 20, 40)
@@ -71,7 +73,7 @@ def test_crackling_noise_branching_process_scaling():
 @pytest.mark.slow
 def test_crackling_noise_collapses_sandpile_avalanche_shapes():
     """Test that the avalanches of a sandpile give mean shapes that rise and fall and a mean size exponent near 1.8."""
-    trajectory = SandpileSystem(shape=(64, 64), random_state=0).prepare().simulate(horizon=np.arange(2) * 100_000)
+    trajectory = SandpileSystem(shape=(64, 64), random_state=0).prepare().simulate(horizon=_horizon(100000, 100000))
     crackling = crackling_noise(trajectory.events, durations=SANDPILE_DURATIONS, min_duration=5)
     assert sorted(crackling.mean_shapes) == list(SANDPILE_DURATIONS)
     for shape in crackling.mean_shapes.values():

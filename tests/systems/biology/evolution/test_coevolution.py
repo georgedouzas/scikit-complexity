@@ -9,6 +9,8 @@ import pytest
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.systems.biology.evolution import BakSneppenSystem
 
+from ....conftest import _horizon
+
 
 @pytest.mark.parametrize('backend', [NumpyBackend(), NumbaBackend()])
 def test_bak_sneppen_renews_the_least_fit_species_and_its_neighbours(backend):
@@ -37,7 +39,7 @@ def test_bak_sneppen_renews_the_neighbours_of_a_node():
 def test_bak_sneppen_self_organises():
     """Test that Bak-Sneppen on a ring of 200 gathers its fitnesses above a threshold near 0.667."""
     system = BakSneppenSystem(n_species=200, backend=NumbaBackend(), random_state=0).prepare()
-    trajectory = system.simulate(horizon=np.arange(21) * 100_000)
+    trajectory = system.simulate(horizon=_horizon(2000000, 100000))
     states = np.asarray(trajectory.states)
     late = states[11:].ravel()
     assert np.median(states[-1]) > 0.75
@@ -57,7 +59,7 @@ def test_bak_sneppen_random_neighbors_renew_k_species():
 def test_bak_sneppen_random_neighbors_gather_above_one_over_k():
     """Test that the fitnesses of the random neighbour model gather above 1 / 3, uniform over the tenths above it."""
     system = BakSneppenSystem(n_species=1000, neighbors='random', k=3, random_state=0).prepare()
-    states = np.asarray(system.simulate(horizon=np.arange(101) * 2_000).states)
+    states = np.asarray(system.simulate(horizon=_horizon(200000, 2000)).states)
     late = states[50:].ravel()
     counts, _ = np.histogram(late, bins=6, range=(0.4, 1.0))
     assert np.mean(late < 1 / 3) < 0.05

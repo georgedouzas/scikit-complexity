@@ -11,7 +11,7 @@ from skcomplex.systems.economics.resources import (
     PartialAdjustmentInteraction,
 )
 
-from ....conftest import NodeElement
+from ....conftest import NodeElement, _horizon
 from ...conftest import _peak, _run_monitored
 
 
@@ -48,7 +48,7 @@ def test_partial_adjustment_follows_a_moving_target():
         interactions=[adjustment],
         solver=ScipyODESolver(rtol=1e-10, atol=1e-12),
     )
-    trajectory = system.prepare().simulate(horizon=np.arange(7) * 0.5)
+    trajectory = system.prepare().simulate(horizon=_horizon(3, 0.5))
     expected = trajectory.times - 2.0 * (1 - np.exp(-trajectory.times / 2.0))
     np.testing.assert_allclose(trajectory.get_values('policy.x'), expected, rtol=1e-7, atol=1e-9)
 

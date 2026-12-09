@@ -5,6 +5,8 @@ from scipy.linalg import expm
 
 from skcomplex.systems.biology.oncology import ImmunoOncologyQspSystem
 
+from ....conftest import _horizon
+
 
 def test_treatment_shrinks_the_tumour():
     """Test that doses every two weeks for 180 days leave a smaller tumour than no doses from the same state."""
@@ -17,7 +19,7 @@ def test_treatment_shrinks_the_tumour():
 def test_antibody_decays_in_two_exponential_phases():
     """Test that one dose without T cells decays as the matrix exponential of the two-compartment kinetics."""
     system = ImmunoOncologyQspSystem(effector=0.0, treg=0.0, recruitment=0.0, treg_recruitment=0.0, period=1000.0)
-    trajectory = system.prepare().simulate(horizon=np.arange(121) * 0.5)
+    trajectory = system.prepare().simulate(horizon=_horizon(60, 0.5))
     times = trajectory.times
     amounts = np.stack([trajectory.get_values('central.x'), trajectory.get_values('peripheral.x')], axis=1)
     assert np.all(trajectory.get_values('effector.x') == 0.0)

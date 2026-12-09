@@ -6,17 +6,17 @@ from skcomplex.core.engine.compile._pass_compiler import PassCompiler
 from skcomplex.core.engine.solvers import KineticSolver
 from skcomplex.systems.social.crowds import CriminalitySystem
 
+from ....conftest import _horizon
+
 
 def test_security_forces_respond_to_criminality():
     """Test that recruitment reads the mean criminality, so security grows while crime is high and crime recedes."""
-    trajectory = CriminalitySystem(random_state=0).prepare().simulate(horizon=np.arange(31) * 2.0)
+    trajectory = CriminalitySystem(random_state=0).prepare().simulate(horizon=_horizon(60, 2))
     security = trajectory.get_values('security_forces')
     assert security.max() > 5 * security[0]
     assert trajectory.get_values('mean_criminality')[-1] < trajectory.get_values('mean_criminality')[0]
     weak = (
-        CriminalitySystem(deterrence=0.0, recruitment=0.0, random_state=0)
-        .prepare()
-        .simulate(horizon=np.arange(2) * 60.0)
+        CriminalitySystem(deterrence=0.0, recruitment=0.0, random_state=0).prepare().simulate(horizon=_horizon(60, 60))
     )
     assert weak.get_values('mean_criminality')[-1] > 0.5
 

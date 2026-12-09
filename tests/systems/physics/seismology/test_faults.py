@@ -4,6 +4,7 @@ import numpy as np
 
 from skcomplex.systems.physics.seismology import EarthquakesSystem
 
+from ....conftest import _horizon
 from ...conftest import EventsObserver
 
 
@@ -12,7 +13,7 @@ def test_earthquakes_have_broad_sizes():
     observer = EventsObserver()
     EarthquakesSystem(shape=(30, 30), random_state=0).prepare().simulate(
         observers=[observer],
-        horizon=np.arange(51) * 100,
+        horizon=_horizon(5000, 100),
     )
     sizes = np.asarray([event.size for event in observer.events_])
     assert sizes.min() == 1

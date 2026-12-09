@@ -33,6 +33,8 @@ from skcomplex.systems.general.matching import MatchingInteraction
 from skcomplex.systems.general.reactions import ReactionInteraction
 from skcomplex.systems.physics.common.avalanches import TopplingInteraction
 
+from ....conftest import _horizon
+
 RENAMED = {
     'choice': (
         ChoiceInteraction,
@@ -505,7 +507,7 @@ def test_prepare_leaves_the_user_interaction_unchanged():
     """The engine prepares a clone of an interaction for every binding, so the object the user gave has no laws."""
     pull = PullInteraction('pull', target='bodies')
     bodies = Element('bodies', values={'x': [1.0, 2.0]}, n_members=2)
-    System(elements=[bodies], interactions=[pull]).prepare().simulate(horizon=np.arange(3) * 0.5)
+    System(elements=[bodies], interactions=[pull]).prepare().simulate(horizon=_horizon(1, 0.5))
     assert not hasattr(pull, 'laws_')
 
 
@@ -616,10 +618,10 @@ def test_list_argument_is_a_vector_parameter_that_a_schedule_drives():
     bead = Element('bead', values={'x': [1.0, 1.0]})
     system = System(elements=[bead], interactions=[TrapInteraction('trap')]).prepare()
     assert system.parameters_ == ('trap.k[0]', 'trap.k[1]')
-    final = system.simulate(horizon=np.arange(3) * 0.5).get_values('bead.x')[-1]
+    final = system.simulate(horizon=_horizon(1, 0.5)).get_values('bead.x')[-1]
     assert final == pytest.approx(np.exp([-1.0, -2.0]), rel=1e-4)
     driven = system.simulate(
-        np.arange(3) * 0.5,
+        _horizon(1, 0.5),
         data={'trap.k[0]': (np.array([0.0]), np.array([3.0])), 'trap.k[1]': (np.array([0.0]), np.array([0.0]))},
     )
     assert driven.get_values('bead.x')[-1] == pytest.approx(np.exp([-3.0, 0.0]), rel=1e-4)
@@ -671,7 +673,7 @@ def test_noise_on_a_derivative_is_written_in_sage():
         langevin(lambda x, t: NoiseLaw(x.diff(t, 2), 0.5))
         .set_params(random_state=0)
         .prepare()
-        .simulate(horizon=np.arange(11) * 0.1)
+        .simulate(horizon=_horizon(1, 0.1))
     )
 
     def laws(s):
@@ -680,7 +682,7 @@ def test_noise_on_a_derivative_is_written_in_sage():
 
     kick = Interaction('kick', roles={'target': 'p'}, laws=laws)
     first = System(elements=[Element('p', values={'x': 0.0, 'v': 0.0})], interactions=[kick], random_state=0).prepare()
-    explicit = first.simulate(horizon=np.arange(11) * 0.1)
+    explicit = first.simulate(horizon=_horizon(1, 0.1))
     assert np.ptp(sage.get_values("p.x'")) > 0
     assert sage.get_values("p.x'") == pytest.approx(explicit.get_values('p.v'))
 
@@ -715,7 +717,7 @@ def test_an_argument_holding_wiener_processes_binds_them():
         ],
         random_state=0,
     )
-    trajectory = system.prepare().simulate(horizon=np.arange(11) * 0.1)
+    trajectory = system.prepare().simulate(horizon=_horizon(1, 0.1))
     assert np.ptp(trajectory.get_values('a.x')) > 0
     np.testing.assert_allclose(trajectory.get_values('a.x'), trajectory.get_values('b.x'))
 
@@ -780,7 +782,7 @@ def test_subclass_of_a_rate_law_on_a_derivative_moves_the_state():
             laws=lambda s: [law(s.target.x.diff(s.t), -s.target.x)],
         )
         system = System(elements=[Element('hares', values={'x': 1.0})], interactions=[harvest]).prepare()
-        return system.simulate(horizon=np.arange(3) * 0.5).get_values('hares.x')
+        return system.simulate(horizon=_horizon(1, 0.5)).get_values('hares.x')
 
     np.testing.assert_allclose(run(HarvestLaw), run(RateLaw))
     assert run(HarvestLaw)[-1] == pytest.approx(np.exp(-1.0), rel=1e-4)
@@ -845,7 +847,7 @@ def _lennard_jones_gas(laws, backend, masses=None):
     )
     solver = SymplecticSolver(dt=0.005)
     system = System(elements=[gas], interactions=[pairs], space=space, solver=solver, backend=backend())
-    return system.prepare().simulate(horizon=np.arange(11) * 0.05).get_values('gas.x')
+    return system.prepare().simulate(horizon=_horizon(0.5, 0.05)).get_values('gas.x')
 
 
 @pytest.mark.parametrize('backend', [NumpyBackend, NumbaBackend])

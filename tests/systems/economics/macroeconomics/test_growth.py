@@ -10,6 +10,8 @@ from skcomplex.systems.economics.macroeconomics import (
     SolowGrowthInteraction,
 )
 
+from ....conftest import _horizon
+
 
 @pytest.mark.parametrize('cv', [0.6, 1.2])
 def test_multiplier_accelerator_stability(cv):
@@ -26,7 +28,7 @@ def test_solow_reaches_steady_state():
         elements=[EconomyElement('country', k=1.0)],
         interactions=[SolowGrowthInteraction('solow', target='country', s=s, alpha=alpha, delta=delta)],
     )
-    capital = system.prepare().simulate(horizon=np.arange(31) * 10.0).get_values('country.k')[-1]
+    capital = system.prepare().simulate(horizon=_horizon(300, 10)).get_values('country.k')[-1]
     assert capital == pytest.approx((s / delta) ** (1 / (1 - alpha)), rel=1e-3)
 
 

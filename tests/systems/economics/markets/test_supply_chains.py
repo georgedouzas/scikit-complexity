@@ -6,6 +6,7 @@ import numpy as np
 
 from skcomplex.systems.economics.markets import BeerGameSystem
 
+from ....conftest import _horizon
 from ...conftest import _run_seeded
 
 
@@ -28,7 +29,7 @@ def test_beer_game_holds_the_rules_of_every_echelon_on_its_interactions():
     assert params['brewery__production_delay'] == 3.0
     assert 'retailer__theta' not in params
     flat = {'retailer_backlog__demand_step': 0.0, 'retailer_expected__demand_step': 0.0}
-    still = system.set_params(**flat).prepare().simulate(horizon=np.arange(41) * 0.5)
+    still = system.set_params(**flat).prepare().simulate(horizon=_horizon(20, 0.5))
     assert np.allclose(still.get_values('customers.orders'), 4.0)
     assert np.allclose(still.get_values('factory.orders'), 4.0)
 
@@ -40,6 +41,6 @@ def test_beer_game_holds_the_dispatch_time_and_the_mail_delay_on_the_timing():
     assert (params['timing__dispatch_time'], params['timing__mail_delay']) == (1.0, 2.0)
     assert params['retailer_shipping__dispatch_time'] == params['customers__dispatch_time'] == 'timing.dispatch_time'
     assert not any(name.endswith('__mail_delay') for name in params if not name.startswith('timing'))
-    slow = system.set_params(timing__mail_delay=4.0).prepare().simulate(horizon=np.arange(73) * 0.5)
-    fast = BeerGameSystem().prepare().simulate(horizon=np.arange(73) * 0.5)
+    slow = system.set_params(timing__mail_delay=4.0).prepare().simulate(horizon=_horizon(36, 0.5))
+    fast = BeerGameSystem().prepare().simulate(horizon=_horizon(36, 0.5))
     assert slow.get_values('factory.orders').max() > fast.get_values('factory.orders').max()

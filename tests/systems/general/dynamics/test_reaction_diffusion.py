@@ -8,6 +8,8 @@ import pytest
 from skcomplex.core.errors import ValidationError
 from skcomplex.systems.general.dynamics import EquationInteraction, ReactionDiffusionSystem
 
+from ....conftest import _horizon
+
 
 class DecaySystem(ReactionDiffusionSystem):
     """A field that decays through a reaction it returns as an interaction, with its own boundary."""
@@ -38,7 +40,7 @@ def test_reaction_diffusion_front_moves_at_the_fisher_speed():
         boundary='reflecting',
         parameters={'r': r},
     )
-    trajectory = system.prepare().simulate(horizon=np.arange(5) * 20.0)
+    trajectory = system.prepare().simulate(horizon=_horizon(80, 20))
     values = trajectory.get_values('medium.u')
     speed = (front_position(values[4], spacing) - front_position(values[2], spacing)) / 40.0
     assert speed == pytest.approx(2 * np.sqrt(r * D), rel=0.05)
@@ -77,7 +79,7 @@ def test_reaction_diffusion_spectral_diffusion_damps_a_mode():
         shape=size,
         discretization='spectral',
     )
-    values = system.prepare().simulate(horizon=np.arange(2) * 10.0).get_values('medium.u')
+    values = system.prepare().simulate(horizon=_horizon(10, 10)).get_values('medium.u')
     np.testing.assert_allclose(values[-1], initial * np.exp(-2.0 * k**2 * 10.0), atol=1e-4)
 
 

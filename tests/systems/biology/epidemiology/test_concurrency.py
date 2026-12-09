@@ -4,6 +4,7 @@ import numpy as np
 
 from skcomplex.systems.biology.epidemiology import PairFormationSISSystem, WattsMayConcurrencySystem
 
+from ....conftest import _horizon
 from ..conftest import _run_precise
 
 
@@ -33,7 +34,7 @@ def test_pair_formation_concurrency_raises_the_prevalence():
                 .prepare()
                 .system_.set_params(random_state=seed)
                 .prepare()
-                .simulate(horizon=np.arange(51) * 0.5)
+                .simulate(horizon=_horizon(25, 0.5))
             )
             runs.append(trajectory.get_values('people.i')[20:].mean())
         return float(np.mean(runs))

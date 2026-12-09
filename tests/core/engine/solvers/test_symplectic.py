@@ -22,6 +22,8 @@ from skcomplex.core.systems import System
 from skcomplex.core.types import Role, Step
 from skcomplex.systems.physics.common.mechanics import HamiltonianInteraction
 
+from ....conftest import _horizon
+
 
 class SoftSphereInteraction(Interaction):
     """Soft repulsion `k * (cutoff - r) ** 2 / 2` between the members of a group within the cutoff."""
@@ -119,7 +121,7 @@ def _oscillator() -> System:
 def _final_error(backend: type, dt: float) -> float:
     """Return the error of the oscillator at time 10 for an internal step."""
     system = _oscillator().set_params(backend=backend(), solver=SymplecticSolver(order=4, dt=dt)).prepare()
-    trajectory = system.simulate(horizon=np.arange(2) * 10.0)
+    trajectory = system.simulate(horizon=_horizon(10, 10))
     return float(abs(trajectory.get_values('mass.x')[-1] - np.cos(10.0)))
 
 
@@ -133,7 +135,7 @@ def test_run_converges_at_fourth_order(backend):
 def test_run_bounds_the_energy_of_a_long_run():
     """Test that the energy of the oscillator drifts by less than 1e-6 over a thousand periods."""
     system = _oscillator().set_params(solver=SymplecticSolver(order=4, dt=0.05)).prepare()
-    trajectory = system.simulate(horizon=np.arange(61) * 100.0)
+    trajectory = system.simulate(horizon=_horizon(6000, 100))
     energy = sum(trajectory.get_values(f'mass.{name}') ** 2 for name in ('x', 'y', 'px', 'py')) / 2
     assert np.ptp(energy) < 1e-6
 

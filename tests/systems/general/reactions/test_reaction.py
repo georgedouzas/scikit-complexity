@@ -17,6 +17,8 @@ from skcomplex.core.types import Role
 from skcomplex.systems.general.elements import NonnegativeElement
 from skcomplex.systems.general.reactions import ReactionInteraction
 
+from ....conftest import _horizon
+
 UNITS = 100_000
 SEEDS = range(4)
 
@@ -123,7 +125,7 @@ def test_reaction_reads_modifiers_without_changing_them():
             ),
         ],
     )
-    trajectory = system.prepare().simulate(horizon=np.arange(5) * 0.5)
+    trajectory = system.prepare().simulate(horizon=_horizon(2, 0.5))
     assert trajectory.get_values('E.x').tolist() == [1.0] * 5
     np.testing.assert_allclose(trajectory.get_values('S.x'), np.exp(-np.asarray(trajectory.times)), rtol=1e-4)
 
@@ -136,7 +138,7 @@ def test_reaction_moves_states_of_one_element_with_real_coefficients():
             ReactionInteraction('dimerization', reactants={('cell', 'x'): 2}, products={('cell', 'y'): 1.5}, k=0.5),
         ],
     )
-    trajectory = system.prepare().simulate(horizon=np.arange(9) * 0.5)
+    trajectory = system.prepare().simulate(horizon=_horizon(4, 0.5))
     x, y = trajectory.get_values('cell.x'), trajectory.get_values('cell.y')
     times = np.asarray(trajectory.times)
     np.testing.assert_allclose(x, 1 / (1 + times), rtol=1e-4)
@@ -170,7 +172,7 @@ def test_reaction_takes_a_propensity_function():
             ),
         ],
     )
-    trajectory = system.prepare().simulate(horizon=np.arange(2) * 0.001)
+    trajectory = system.prepare().simulate(horizon=_horizon(0.001, 0.001))
     rate = (trajectory.get_values('B.x')[-1] - trajectory.get_values('B.x')[0]) / 0.001
     assert rate == pytest.approx(8 / 9, rel=1e-3)
 
@@ -255,7 +257,7 @@ def test_reaction_runs_at_every_site_of_a_field():
     cells = ConcentrationElement('cells', x=values['x'], space=LatticeSpace((3,)))
     dimerization = ReactionInteraction('dimerization', target='cells', reactants={'x': 2}, products={'y': 1.5}, k=0.5)
     system = System(elements=[cells], interactions=[dimerization])
-    trajectory = system.prepare().simulate(horizon=np.arange(9) * 0.5)
+    trajectory = system.prepare().simulate(horizon=_horizon(4, 0.5))
     x, y = trajectory.get_lattice('cells.x')[-1], trajectory.get_lattice('cells.y')[-1]
     np.testing.assert_allclose(x, values['x'] / (1 + values['x'] * 4), rtol=1e-4)
     np.testing.assert_allclose(y, 0.75 * (values['x'] - x), rtol=1e-4)
@@ -267,7 +269,7 @@ def test_reaction_jumps_in_every_member_of_a_group():
     group = ConcentrationElement('cells', x=values['x'], n_members=2)
     conversion = ReactionInteraction('conversion', target='cells', reactants={'x': 1}, products={'y': 1}, mode='jump')
     system = System(elements=[group], interactions=[conversion], random_state=0)
-    states = system.prepare().simulate(horizon=np.arange(3) * 0.5).states
+    states = system.prepare().simulate(horizon=_horizon(1, 0.5)).states
     totals = states[:, :2] + states[:, 2:]
     assert np.all(totals == values['x'])
     assert np.all(states == np.round(states))
@@ -280,7 +282,7 @@ def test_reaction_subclass_reads_species_under_its_own_roles():
         elements=[NonnegativeElement('A', x=8.0), NonnegativeElement('B')],
         interactions=[ConversionInteraction('conversion', source='A', sink='B', c=0.5)],
     )
-    trajectory = system.prepare().simulate(horizon=np.arange(5) * 0.5)
+    trajectory = system.prepare().simulate(horizon=_horizon(2, 0.5))
     times = np.asarray(trajectory.times)
     np.testing.assert_allclose(trajectory.get_values('A.x'), 8 * np.exp(-0.5 * times), rtol=1e-4)
     np.testing.assert_allclose(trajectory.get_values('A.x') + trajectory.get_values('B.x'), 8.0)
@@ -316,7 +318,7 @@ def test_reaction_scales_changes_by_parametric_coefficients(epsilon, delta):
         propensity=lambda s: s.target.x,
     )
     system = System(elements=[ScaledElement('box', epsilon=epsilon, delta=delta)], interactions=[conversion])
-    trajectory = system.prepare().simulate(horizon=np.arange(101) * 0.01)
+    trajectory = system.prepare().simulate(horizon=_horizon(1, 0.01))
     x = np.exp(-np.asarray(trajectory.times) / epsilon)
     np.testing.assert_allclose(trajectory.get_values('box.x'), x, rtol=1e-4)
     np.testing.assert_allclose(trajectory.get_values('box.y'), epsilon / delta * (1 - x), rtol=1e-4, atol=1e-8)
@@ -334,7 +336,7 @@ def test_reaction_reads_its_params_in_coefficients_and_propensity():
     )
     system = System(elements=[ConcentrationElement('box', x=1.0, y=0.0)], interactions=[conversion])
     system.set_params(conversion__c=2.0)
-    trajectory = system.prepare().simulate(horizon=np.arange(101) * 0.01)
+    trajectory = system.prepare().simulate(horizon=_horizon(1, 0.01))
     x = np.exp(-4 * np.asarray(trajectory.times))
     np.testing.assert_allclose(trajectory.get_values('box.x'), x, rtol=1e-4)
     np.testing.assert_allclose(trajectory.get_values('box.y'), 0.5 * (1 - x), rtol=1e-4, atol=1e-8)
@@ -401,6 +403,6 @@ def test_get_laws_reads_a_renamed_target(mode):
         SiteReactionInteraction('dimerization', sites='cells', **arguments),
     ):
         system = System(elements=[cells], interactions=[dimerization], random_state=0)
-        states.append(system.prepare().simulate(horizon=np.arange(5) * 0.5).states)
+        states.append(system.prepare().simulate(horizon=_horizon(2, 0.5)).states)
     np.testing.assert_allclose(states[1], states[0])
     assert not np.allclose(states[0][-1], states[0][0])

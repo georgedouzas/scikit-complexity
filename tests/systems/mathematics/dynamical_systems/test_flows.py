@@ -23,6 +23,7 @@ from skcomplex.systems.mathematics.dynamical_systems import (
     ThomasSystem,
 )
 
+from ....conftest import _horizon
 from ..conftest import _run
 
 
@@ -123,7 +124,7 @@ def test_lorenz_element_reaches_the_convection_fixed_point():
 def test_identical_rossler_copies_synchronize_with_strong_coupling(k, synchronized):
     """Test that identical Rössler copies coupled strongly through their second coordinate synchronize completely."""
     system = RosslerSystem(n_oscillators=2, k=k, mismatch=0.0, random_state=0, solver=ScipyODESolver(rtol=1e-8))
-    trajectory = system.prepare().simulate(horizon=np.arange(161) * 0.5)
+    trajectory = system.prepare().simulate(horizon=_horizon(80, 0.5))
     first, second = (np.asarray(trajectory.get_values(name), dtype=float) for name in ('rossler_0.x', 'rossler_1.x'))
     assert (np.abs(first - second)[-20:].max() < 1e-4) == synchronized
 

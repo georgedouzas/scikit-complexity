@@ -8,6 +8,8 @@ from skcomplex.core.systems import System
 from skcomplex.core.types import Role
 from skcomplex.systems.physics.common.mechanics import LagrangianInteraction
 
+from .....conftest import _horizon
+
 SOLVER = ScipyODESolver(method='DOP853', rtol=1e-10, atol=1e-12)
 
 
@@ -54,7 +56,7 @@ def test_lagrangian_interaction_damps_and_forces_a_spring():
     mass = Element('mass', values={'x': 0.0, 'm': 1.0, 'k': 4.0})
     motion = DampedSpringInteraction('motion', target='mass', c=0.4, F=2.0)
     trajectory = (
-        System(elements=[mass], interactions=[motion], solver=SOLVER).prepare().simulate(horizon=np.arange(51) * 0.1)
+        System(elements=[mass], interactions=[motion], solver=SOLVER).prepare().simulate(horizon=_horizon(5, 0.1))
     )
     t = trajectory.times
     omega = np.sqrt(4.0 - 0.2**2)
@@ -66,7 +68,7 @@ def test_lagrangian_interaction_conserves_the_energy_of_coupled_velocities():
     """Test that coordinates with coupled velocities keep the energy `u² + u v + v² + (x² + y²) / 2`."""
     body = Element('body', values={'x': 1.0, 'y': 0.0})
     system = System(elements=[body], interactions=[CartesianPairInteraction('motion', target='body')], solver=SOLVER)
-    trajectory = system.prepare({"body.y'": 0.5}).simulate(horizon=np.arange(101) * 0.1)
+    trajectory = system.prepare({"body.y'": 0.5}).simulate(horizon=_horizon(10, 0.1))
     x, y, u, v = (trajectory.get_values(name) for name in ('body.x', 'body.y', "body.x'", "body.y'"))
     energy = u**2 + u * v + v**2 + (x**2 + y**2) / 2
     assert np.ptp(energy) < 1e-8

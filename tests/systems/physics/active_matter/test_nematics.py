@@ -15,6 +15,8 @@ from skcomplex.systems.physics.active_matter import (
     PolarGelFlowInteraction,
 )
 
+from ....conftest import _horizon
+
 
 def test_corotational_transport_of_a_tensor_is_a_square_matrix():
     """Test that the corotational transport of a symmetric tensor keeps its shape."""
@@ -79,7 +81,7 @@ def test_molecular_field_is_the_negative_derivative_of_the_energy():
 @pytest.mark.slow
 def test_dry_active_nematics_conserves_the_density():
     """The total density stays constant within 1e-10 relative error over 100 time units."""
-    trajectory = DryActiveNematicsSystem(shape=(32, 32)).prepare().simulate(horizon=np.arange(6) * 20.0)
+    trajectory = DryActiveNematicsSystem(shape=(32, 32)).prepare().simulate(horizon=_horizon(100, 20))
     totals = np.asarray(trajectory.get_values('nematic.rho')).sum(axis=1)
     assert np.max(np.abs(totals - totals[0])) < 1e-10 * totals[0]
     assert np.abs(np.asarray(trajectory.get_values('nematic.Q'))).max() > 0.1
@@ -90,7 +92,7 @@ def test_active_gels_passive_nematic_relaxes_to_the_scalar_order():
     """A uniform passive nematic has no flow, and its scalar order relaxes to `sqrt(-2 a / c)`."""
     a, c = -0.5, 2.0
     system = ActiveGelsSystem(shape=(8, 8), a=a, c=c, zeta=0.0, perturbation=0.0, solver=RungeKuttaSolver(dt=0.05))
-    trajectory = system.prepare({'gel.Q': np.tile([0.2, 0.0], (64, 1))}).simulate(horizon=np.arange(4) * 10.0)
+    trajectory = system.prepare({'gel.Q': np.tile([0.2, 0.0], (64, 1))}).simulate(horizon=_horizon(30, 10))
     assert np.abs(np.asarray(trajectory.get_values('u_x'))).max() < 1e-8
     assert np.abs(np.asarray(trajectory.get_values('u_y'))).max() < 1e-8
     frames = np.asarray(trajectory.get_lattice('gel.Q'))
@@ -153,7 +155,7 @@ def _polar_film(zeta):
     )
     rows = np.tile(np.arange(sites) * 2 * width / sites, 4)
     start = np.column_stack([np.ones(4 * sites), 0.01 * np.sin(np.pi * rows / width)])
-    trajectory = system.prepare({'gel.p': start}).simulate(horizon=np.arange(21) * 50.0)
+    trajectory = system.prepare({'gel.p': start}).simulate(horizon=_horizon(1000, 50))
     return _kinetic_energy(trajectory)
 
 

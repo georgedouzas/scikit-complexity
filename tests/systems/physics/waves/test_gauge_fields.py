@@ -8,6 +8,8 @@ from skcomplex.core.components.spaces import CellComplexSpace, LatticeSpace
 from skcomplex.core.errors import AnalysisError, ValidationError
 from skcomplex.systems.physics.waves import LatticeGaugeFieldsSystem, gauge_observables
 
+from ....conftest import _horizon
+
 SIDE = 32
 
 
@@ -66,7 +68,7 @@ def test_maxwell_dynamics_conserve_the_gauss_law_and_the_energy():
     trajectory = (
         LatticeGaugeFieldsSystem(dynamics='hamiltonian', charges=_charge_pair(), random_state=0)
         .prepare()
-        .simulate(horizon=np.arange(101) * 0.5)
+        .simulate(horizon=_horizon(50, 0.5))
     )
     assert trajectory.get_values('gauss_residual').max() < 1e-10
     energy = trajectory.get_values('field_energy')

@@ -1,6 +1,5 @@
 """Test the `_optimal_therapy` module of `skcomplex.systems.biology.oncology`."""
 
-import numpy as np
 import pytest
 
 from skcomplex.core.systems import System
@@ -11,13 +10,15 @@ from skcomplex.systems.biology.oncology import (
     TumourImmuneChemotherapyInteraction,
 )
 
+from ....conftest import _horizon
+
 
 def test_optimal_chemotherapy_shrinks_the_tumour():
     """Test that the optimal infusion ends with a smaller tumour than no treatment, starting at the largest dose."""
     treated = OptimalChemotherapySystem().prepare().simulate()
     dynamics = TumourImmuneChemotherapyInteraction('dynamics', target='patient')
     untreated = System(elements=[TumourImmuneChemotherapyElement('patient')], interactions=[dynamics])
-    untreated = untreated.prepare().simulate(horizon=np.arange(121) * 0.25)
+    untreated = untreated.prepare().simulate(horizon=_horizon(30, 0.25))
     assert treated.get_values('patient.u')[0] == pytest.approx(1.0)
     assert treated.get_values('patient.A')[-1] < 0.5 * untreated.get_values('patient.A')[-1]
 

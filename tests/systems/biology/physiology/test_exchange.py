@@ -19,6 +19,8 @@ from skcomplex.systems.biology.physiology import (
     NanotubeGapJunctionExchangeSystem,
 )
 
+from ....conftest import _horizon
+
 
 class _DegreeCellElement(ExchangingCellElement):
     """Cells that also hold the degree of their node."""
@@ -78,7 +80,7 @@ def test_nanotube_gap_junction_exchange_destabilizes_past_the_threshold():
         system = (
             NanotubeGapJunctionExchangeSystem(graph=graph, xi=share * critical, x=0.1, random_state=0).prepare().system_
         )
-        final[share] = system.prepare().simulate(horizon=np.arange(401) * 0.5).get_values('cells.x')[-1].mean()
+        final[share] = system.prepare().simulate(horizon=_horizon(200, 0.5)).get_values('cells.x')[-1].mean()
     assert final[0.8] < 0.01
     assert final[1.2] > 10
 
@@ -106,8 +108,8 @@ def test_nanotube_gap_junction_exchange_keeps_the_trajectory_of_the_coupling_in_
         xi=params['exchange__xi'],
     )
     previous = System(elements=[cells], interactions=[exchange])
-    trajectory = system.prepare().simulate(horizon=np.arange(201) * 0.5)
-    expected = previous.prepare().simulate(horizon=np.arange(201) * 0.5)
+    trajectory = system.prepare().simulate(horizon=_horizon(100, 0.5))
+    expected = previous.prepare().simulate(horizon=_horizon(100, 0.5))
     assert np.abs(trajectory.get_values('cells.x') - expected.get_values('cells.x')).max() < 1e-10
 
 

@@ -26,6 +26,8 @@ from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 from skcomplex.systems.engineering.control import PendulumSwingUpSystem
 
+from ....conftest import _horizon
+
 
 class AmountElement(Element):
     """Element that holds one nonnegative scalar `x`, an amount."""
@@ -52,7 +54,7 @@ def _relaxing_system() -> System:
 
 def test_run_takes_explicit_steps():
     """Test that every step of a run is the state plus the step times the rate at the start of the step."""
-    trajectory = _relaxing_system().prepare().simulate(horizon=np.arange(7) * 0.5)
+    trajectory = _relaxing_system().prepare().simulate(horizon=_horizon(3, 0.5))
     expected = [0.0]
     for _ in range(6):
         expected.append(expected[-1] + 0.5 * (10.0 - expected[-1]) / 2.0)
@@ -63,7 +65,7 @@ def test_run_splits_a_frame_into_steps():
     """Test that a frame longer than the step takes several steps."""
     system = _relaxing_system().prepare()
     frames = system.simulate(horizon=np.arange(4.0))
-    steps = system.simulate(horizon=np.arange(7) * 0.5)
+    steps = system.simulate(horizon=_horizon(3, 0.5))
     assert np.allclose(frames.get_values('tank.x'), steps.get_values('tank.x')[::2])
 
 
@@ -86,14 +88,14 @@ def _stepped_rate(s):
 
 def test_run_reads_delays_from_the_steps_of_the_run():
     """Test that a delayed value reads the state of the step that the delay names, the first state before the start."""
-    trajectory = _rate_system(_delayed_rate, x=1.0, dt=0.25).prepare().simulate(horizon=np.arange(9) * 0.25)
+    trajectory = _rate_system(_delayed_rate, x=1.0, dt=0.25).prepare().simulate(horizon=_horizon(2, 0.25))
     expected = [1.0, 1.25, 1.5, 1.75, 2.0, 2.25, 2.5625, 2.9375, 3.375]
     assert np.allclose(trajectory.get_values('tank.x'), expected)
 
 
 def test_run_steps_over_a_signal():
     """Test that a signal of time takes its new value at the step that starts at its time."""
-    trajectory = _rate_system(_stepped_rate, dt=0.25).prepare().simulate(horizon=np.arange(9) * 0.25)
+    trajectory = _rate_system(_stepped_rate, dt=0.25).prepare().simulate(horizon=_horizon(2, 0.25))
     assert np.allclose(trajectory.get_values('tank.x'), [0.0, 0.0, 0.0, 0.0, 0.0, 0.5, 1.0, 1.5, 2.0])
 
 
@@ -102,7 +104,7 @@ def test_fixed_step_integrators_step_over_switches_of_the_drift():
     system = PendulumSwingUpSystem(solver=RungeKuttaSolver(dt=0.01))
     assert any(event.hidden for event in PassCompiler().prepare(system.prepare().system_).apply().problem_.events)
     start = time.perf_counter()
-    trajectory = system.prepare().simulate(horizon=np.arange(751) * 0.1)
+    trajectory = system.prepare().simulate(horizon=_horizon(75, 0.1))
     assert time.perf_counter() - start < 30
     assert trajectory.times[-1] == pytest.approx(75)
 
@@ -138,7 +140,7 @@ def test_numerical_fluxes_conserve(riemann):
     line = Element('line', values={'u': initial}, space=space)
     flux = Interaction('flux', roles={'target': 'line'}, laws=_shock_laws)
     system = System(elements=[line], interactions=[flux], solver=RungeKuttaSolver(method='ssprk', dt=0.01)).prepare()
-    values = system.simulate(horizon=np.arange(2) * 2.0).states[-1]
+    values = system.simulate(horizon=_horizon(2, 2)).states[-1]
     assert values.sum() == pytest.approx(initial.sum(), rel=1e-12)
     assert initial.min() - 1e-12 <= values.min() <= values.max() <= initial.max() + 1e-12
 
@@ -154,6 +156,6 @@ def test_viscous_burgers_respects_diffusive_limit():
     system = System(elements=[line], interactions=[flux], solver=RungeKuttaSolver(method='ssprk', dt=0.01)).prepare()
     with warnings.catch_warnings():
         warnings.simplefilter('error')
-        values = system.simulate(horizon=np.arange(11) * 0.05).get_values('line.u')
+        values = system.simulate(horizon=_horizon(0.5, 0.05)).get_values('line.u')
     assert values.min() >= initial.min() - 1e-12
     assert values.max() <= initial.max() + 1e-12

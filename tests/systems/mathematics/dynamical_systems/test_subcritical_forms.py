@@ -9,16 +9,18 @@ from skcomplex.systems.mathematics.dynamical_systems import (
     SubcriticalHopfFormSystem,
 )
 
+from ....conftest import _horizon
+
 
 def test_subcritical_hopf_form_is_bistable():
     """Test that the focus and the cycle of radius `r² = (1 + √(1 + 4 alpha)) / 2` attract small and large starts."""
     alpha = -0.1
     radius = math.sqrt((1 + math.sqrt(1 + 4 * alpha)) / 2)
-    small = SubcriticalHopfFormSystem(x=0.1, alpha=alpha).prepare().simulate(horizon=np.arange(1001) * 0.1).states[-1]
-    large = SubcriticalHopfFormSystem(x=1.0, alpha=alpha).prepare().simulate(horizon=np.arange(1001) * 0.1).states[-1]
+    small = SubcriticalHopfFormSystem(x=0.1, alpha=alpha).prepare().simulate(horizon=_horizon(100, 0.1)).states[-1]
+    large = SubcriticalHopfFormSystem(x=1.0, alpha=alpha).prepare().simulate(horizon=_horizon(100, 0.1)).states[-1]
     assert np.hypot(*small) < 1e-3
     assert np.hypot(*large) == pytest.approx(radius, abs=1e-4)
-    gone = SubcriticalHopfFormSystem(x=1.0, alpha=-0.3).prepare().simulate(horizon=np.arange(1001) * 0.1).states[-1]
+    gone = SubcriticalHopfFormSystem(x=1.0, alpha=-0.3).prepare().simulate(horizon=_horizon(100, 0.1)).states[-1]
     assert np.hypot(*gone) < 1e-3
 
 

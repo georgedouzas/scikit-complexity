@@ -20,6 +20,8 @@ from skcomplex.core.errors import SolverError, TagError, ValidationError
 from skcomplex.core.systems import System
 from skcomplex.core.types import Step
 
+from ....conftest import _horizon
+
 SCHEMES = ['grunwald-letnikov', 'l1', 'abm']
 
 
@@ -164,7 +166,7 @@ def test_ordinary_stepper_rejects_fractional_form():
 
 def test_simulation_runs_fractional_system_with_default_solver():
     """Test that a simulation runs a fractional system with the fractional predictor-corrector by default."""
-    trajectory = _relaxing().prepare().simulate(horizon=np.arange(11) * 0.5)
+    trajectory = _relaxing().prepare().simulate(horizon=_horizon(5, 0.5))
     assert DEFAULT_SOLVERS[trajectory.problem.form] is FractionalSolver
     exact = float(_MittagLefflerFunction._get_mittag_leffler(0.6, 1.0, -(5.0**0.6)))
     assert trajectory.get_values('a.x')[-1] == pytest.approx(exact, abs=1e-4)

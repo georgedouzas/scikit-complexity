@@ -5,6 +5,8 @@ import pytest
 
 from skcomplex.systems.biology.collective_behaviour import BinaryAntDecisionSystem, RatsSystem
 
+from ....conftest import _horizon
+
 
 def test_binary_ant_decision_breaks_symmetry():
     """Test that ants pick one branch in most stochastic runs, while the deterministic mode stays symmetric."""
@@ -15,17 +17,13 @@ def test_binary_ant_decision_breaks_symmetry():
             .prepare()
             .system_.set_params(random_state=seed)
             .prepare()
-            .simulate(horizon=np.arange(101) * 10.0)
+            .simulate(horizon=_horizon(1000, 10))
             .states[-1]
         )
         shares.append(state.max() / state.sum())
     assert sum(share > 0.75 for share in shares) >= 4
     state = (
-        BinaryAntDecisionSystem(mode='rate')
-        .prepare()
-        .system_.prepare()
-        .simulate(horizon=np.arange(101) * 10.0)
-        .states[-1]
+        BinaryAntDecisionSystem(mode='rate').prepare().system_.prepare().simulate(horizon=_horizon(1000, 10)).states[-1]
     )
     assert state[0] == pytest.approx(state[1])
 

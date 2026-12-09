@@ -9,6 +9,8 @@ from skcomplex.core.engine.solvers import SDESolver
 from skcomplex.core.systems import System
 from skcomplex.systems.physics.common.particles import FrictionNoiseInteraction
 
+from .....conftest import _horizon
+
 
 def test_friction_noise_diffuses_every_axis_with_temperature_over_friction():
     """Test that beads in a plane spread with the variance `2 temperature t / gamma` along each axis."""
@@ -22,5 +24,5 @@ def test_friction_noise_diffuses_every_axis_with_temperature_over_friction():
         solver=solver,
         random_state=0,
     ).prepare()
-    positions = system.simulate(horizon=np.arange(2) * 5.0).get_values('beads.x')[-1]
+    positions = system.simulate(horizon=_horizon(5, 5)).get_values('beads.x')[-1]
     assert positions.var(axis=0) == pytest.approx([5.0, 5.0], rel=0.1)

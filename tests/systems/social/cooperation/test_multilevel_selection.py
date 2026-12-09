@@ -24,6 +24,8 @@ from skcomplex.systems.social.cooperation import (
     TwoLevelReplicatorSystem,
 )
 
+from ....conftest import _horizon
+
 SIZE = 12
 
 
@@ -103,7 +105,7 @@ def test_moment_over_a_simplex_weights_every_cell_by_its_volume() -> None:
     start = 2.0 * (space.volumes_ > 0)
     groups = AmountElement('groups', x=start, space=space)
     observables = [Observable('total', total, group='groups')]
-    trajectory = System(elements=[groups], observables=observables).prepare().simulate(horizon=np.arange(2) * 0.1)
+    trajectory = System(elements=[groups], observables=observables).prepare().simulate(horizon=_horizon(0.1, 0.1))
     values = np.asarray(trajectory.get_values('total'), dtype=float)
     assert np.abs(values - 1.0).max() < 1e-12
 
@@ -126,7 +128,7 @@ def test_replicator_flow_on_a_simplex_conserves_the_density(solver: object) -> N
         laws=lambda s: [RateLaw(s.target.x, -divergence([item * s.target.x for item in replicator_drift(s)]))],
     )
     trajectory = (
-        System(elements=[groups], interactions=[flow], solver=solver).prepare().simulate(horizon=np.arange(5) * 0.5)
+        System(elements=[groups], interactions=[flow], solver=solver).prepare().simulate(horizon=_horizon(2, 0.5))
     )
     final = trajectory.get_values('groups.x')[-1].reshape(space.shape_)
     weights = space.volumes_ / SIZE**2
