@@ -81,7 +81,7 @@ def test_pattern_wavelength_turing_patterns_on_two_domains():
     rolls = SwiftHohenbergSystem(random_state=0).prepare().simulate().get_lattice('cells.u')[-1]
     wavelength = _domains('wavelength', rolls, spacing=16 * math.pi / 64).wavelength[0]
     assert wavelength == pytest.approx(2 * math.pi, rel=0.05)
-    brusselator = BrusselatorSystem(b=1.95).prepare().simulate(horizon=np.arange(41) * 10.0)
+    brusselator = BrusselatorSystem(b=1.95, random_state=0).prepare().simulate(horizon=np.arange(41) * 10.0)
     spots = brusselator.get_lattice('cells.u')[-1]
     critical = 2 * math.pi / math.sqrt(1 / math.sqrt(1.0 * 8.0))
     assert _domains('wavelength', spots).wavelength[0] == pytest.approx(critical, rel=0.1)

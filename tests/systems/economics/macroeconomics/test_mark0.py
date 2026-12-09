@@ -19,9 +19,9 @@ def test_mark0_settles_at_full_employment_without_a_shock():
 def test_mark0_strong_shock_tips_into_a_recession_that_easy_credit_prevents():
     """Test the L shape of a strong long demand shock without policy and the recovery with adaptive credit."""
     shock = {'shock_length': 9, 'dc': 0.5}
-    recession = _run(Mark0System(**shock), 250).get_values('economy.unemployment')
+    recession = _run(Mark0System(**shock, random_state=0), 250).get_values('economy.unemployment')
     assert recession[200:].mean() > 0.5
-    helped = _run(Mark0System(**shock, credit='adaptive'), 250)
+    helped = _run(Mark0System(**shock, credit='adaptive', random_state=0), 250)
     assert helped.get_values('economy.unemployment')[200:].mean() < 0.1
     assert np.sum(helped.get_values('economy.bankruptcies')[100:110]) == 0
 

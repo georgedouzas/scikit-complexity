@@ -7,7 +7,7 @@ from skcomplex.systems.physics.synchronization import SwarmalatorsSystem
 
 def _swarm_order(J, K):
     """Return the order parameters `S+`, `S-`, and the phase coherence of swarmalators at the end of a run."""
-    trajectory = SwarmalatorsSystem(n_units=60, J=J, K=K).prepare().simulate(horizon=60)
+    trajectory = SwarmalatorsSystem(n_units=60, J=J, K=K, random_state=0).prepare().simulate(horizon=60)
     positions = np.asarray(trajectory.get_values('units.x'))[-1]
     phases = np.asarray(trajectory.get_values('units.theta'))[-1]
     centred = positions - positions.mean(axis=0)

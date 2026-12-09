@@ -39,7 +39,7 @@ def test_coupled_maps_reject_an_unknown_graph():
 @pytest.mark.parametrize(('epsilon', 'synchronized'), [(0.2, False), (0.9, True)])
 def test_coupled_maps_on_networks_synchronize_at_strong_coupling(epsilon, synchronized):
     """Test that chaotic logistic maps on a network fall onto one orbit at strong coupling and stay apart at weak."""
-    system = CoupledMapLatticesOnNetworksSystem(n_nodes=100, epsilon=epsilon)
+    system = CoupledMapLatticesOnNetworksSystem(n_nodes=100, epsilon=epsilon, random_state=0)
     spread = np.asarray(
         _run_observed(system, 200.0, 1.0).get_values('spread'),
     )

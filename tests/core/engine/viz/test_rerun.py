@@ -179,7 +179,7 @@ def test_rerun_observer_leaves_out_a_coupling_tensor(monkeypatch, tmp_path):
 
     monkeypatch.setattr(rr.RecordingStream, 'log', log)
     _run(
-        HigherOrderRandomLotkaVolterraSystem(n_species=4).prepare().system_,
+        HigherOrderRandomLotkaVolterraSystem(n_species=4, random_state=0).prepare().system_,
         RerunObserver('test', save_path=tmp_path / 'run.rrd'),
         until=0.2,
     )

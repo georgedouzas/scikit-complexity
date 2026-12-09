@@ -46,7 +46,9 @@ def test_kramers_escape_rate():
     """Test that particles hop between the wells at the Kramers rate within 25%."""
     D, size, until = 0.1, 200, 400
     solver = SDESolver(dt=0.01)
-    system = KramersEscapeSystem(n_particles=size, D=D).set_params(solver=solver, random_state=0).prepare()
+    system = (
+        KramersEscapeSystem(n_particles=size, D=D, random_state=0).set_params(solver=solver, random_state=0).prepare()
+    )
     trajectory = system.simulate(horizon=np.arange(0.0, until + 0.1 / 2, 0.1))
     positions = trajectory.get_values('particles.x')
     wells = np.sign(positions[0])

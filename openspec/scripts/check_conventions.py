@@ -2692,6 +2692,112 @@ def check_concept_packages_hold_only_their_concept(root: Path) -> list[str]:
     ]
 
 
+def _reads_own_random_state(node: ast.ClassDef) -> bool:
+    """Return whether the code of a class reads `self.random_state`."""
+    return any(
+        isinstance(item, ast.Attribute)
+        and item.attr == 'random_state'
+        and isinstance(item.value, ast.Name)
+        and item.value.id == 'self'
+        for item in ast.walk(node)
+    )
+
+
+def _drawing_systems(systems: Path) -> set[str]:
+    """Return the names of the ready-made system classes that draw from their `random_state`, or derive from one."""
+    classes = {
+        node.name: node
+        for path in sorted(systems.rglob('*.py'))
+        for node in _read_tree(path).body
+        if isinstance(node, ast.ClassDef) and node.name.endswith('System')
+    }
+    drawing = {name for name, node in classes.items() if _reads_own_random_state(node)}
+    grown = True
+    while grown:
+        derived = {name for name, node in classes.items() if {_base_name(base) for base in node.bases} & drawing}
+        grown = not derived <= drawing
+        drawing |= derived
+    return drawing
+
+
+def _is_simulating(node: ast.FunctionDef) -> bool:
+    """Return whether a function calls `simulate`, or a run helper of the tests, whose name begins with `_run`."""
+    return any(
+        isinstance(item, ast.Call)
+        and (
+            (isinstance(item.func, ast.Attribute) and item.func.attr == 'simulate')
+            or (isinstance(item.func, ast.Name) and item.func.id.startswith('_run'))
+        )
+        for item in ast.walk(node)
+    )
+
+
+def _seeding_dicts(function: ast.FunctionDef) -> set[str]:
+    """Return the names that a function binds to a dict display with the key `random_state`."""
+    return {
+        target.id
+        for statement in ast.walk(function)
+        if isinstance(statement, ast.Assign)
+        and isinstance(statement.value, ast.Dict)
+        and any(isinstance(key, ast.Constant) and key.value == 'random_state' for key in statement.value.keys)
+        for target in statement.targets
+        if isinstance(target, ast.Name)
+    }
+
+
+def _names_seed(call: ast.Call, dicts: set[str]) -> bool:
+    """Return whether a call names the keyword `random_state`, or unpacks a dict of a seed by its name."""
+    return any(
+        keyword.arg == 'random_state'
+        or (keyword.arg is None and isinstance(keyword.value, ast.Name) and keyword.value.id in dicts)
+        for keyword in call.keywords
+    )
+
+
+def _seeded_arguments(function: ast.FunctionDef) -> set[int]:
+    """Return the ids of the calls that a function passes to a call naming `random_state`, which seeds them."""
+    return {
+        id(argument)
+        for call in ast.walk(function)
+        if isinstance(call, ast.Call) and _names_seed(call, set())
+        for argument in [*call.args, *(keyword.value for keyword in call.keywords)]
+    }
+
+
+def _unseeded_simulations(path: Path, drawing: set[str]) -> list[tuple[int, str, str]]:
+    """Return every system that draws and that a simulating function of a test module builds without a seed.
+
+    A function simulates when it calls `simulate` or a run helper. A system is seeded when its call names the keyword
+    `random_state`, when it unpacks a dict of the function that holds the key `random_state`, or when it is passed to
+    a call that names it, as `calibrate` seeds the system it takes. Each finding holds the line of the call, the
+    function, and the system.
+    """
+    tree = _read_tree(path)
+    bodies: list[list[ast.stmt]] = [tree.body, *(node.body for node in tree.body if isinstance(node, ast.ClassDef))]
+    functions = [node for body in bodies for node in body if isinstance(node, ast.FunctionDef)]
+    return [
+        (call.lineno, function.name, name)
+        for function in functions
+        if _is_simulating(function)
+        for seeded, dicts in [(_seeded_arguments(function), _seeding_dicts(function))]
+        for call in ast.walk(function)
+        if isinstance(call, ast.Call)
+        and (name := _base_name(call.func)) in drawing
+        and not _names_seed(call, dicts)
+        and id(call) not in seeded
+    ]
+
+
+def check_tests_seed_the_systems_they_simulate(root: Path) -> list[str]:
+    """Return every test that simulates a ready-made system that draws from its `random_state`, with no seed."""
+    drawing = _drawing_systems(root / SOURCE / 'systems')
+    return [
+        f'{path.relative_to(root)}:{line}: {function} simulates {name} without a random_state'
+        for path in sorted((root / TESTS).rglob('*.py'))
+        for line, function, name in _unseeded_simulations(path, drawing)
+    ]
+
+
 def check_tests_mirror_the_sources(root: Path) -> list[str]:
     """Return every test file that mirrors no module, as `tests/<package>/test_<module>.py` does `_<module>.py`."""
     return [
@@ -3120,6 +3226,64 @@ def check_system_builds_are_named(folder: Path) -> list[str]:
     return _expected('_system_builds', _system_builds(path), expected)
 
 
+def check_unseeded_simulations_are_named(folder: Path) -> list[str]:
+    """Return a finding unless a test that simulates a drawing system with no seed is named, and no other test."""
+    systems = folder / SOURCE / 'systems'
+    systems.mkdir(parents=True)
+    _write_module(
+        systems,
+        '_dice',
+        """
+        class DiceSystem:
+            def _build_system(self):
+                return check_random_state(self.random_state)
+
+
+        class LoadedDiceSystem(DiceSystem):
+            pass
+
+
+        class CoinSystem:
+            def _build_system(self):
+                return None
+        """,
+    )
+    (folder / TESTS).mkdir()
+    _write_module(
+        folder / TESTS,
+        'test_dice',
+        """
+        def _roll(seed):
+            return DiceSystem(random_state=seed).prepare().simulate()
+
+
+        def test_dice_roll():
+            DiceSystem(sides=6).prepare().simulate()
+
+
+        def test_dice_structure():
+            assert DiceSystem().prepare().system_
+
+
+        def test_dice_runs():
+            _run(LoadedDiceSystem(), 1.0, 0.1)
+            CoinSystem().prepare().simulate()
+            calibrate(DiceSystem(), random_state=0)
+            common = {'sides': 6, 'random_state': 1}
+            DiceSystem(**common).prepare().simulate()
+        """,
+    )
+    expected = [
+        'tests/test_dice.py:7: test_dice_roll simulates DiceSystem without a random_state',
+        'tests/test_dice.py:15: test_dice_runs simulates LoadedDiceSystem without a random_state',
+    ]
+    return _expected(
+        'check_tests_seed_the_systems_they_simulate',
+        check_tests_seed_the_systems_they_simulate(folder),
+        expected,
+    )
+
+
 def check_part_names_are_named(folder: Path) -> list[str]:
     """Return a finding unless a class and a docstring that call a component a part are named, and kept meanings not."""
     path = _write_module(
@@ -3226,6 +3390,7 @@ SELF_CHECKS = (
     check_layout_faults_are_named,
     check_run_setting_attributes_are_named,
     check_system_builds_are_named,
+    check_unseeded_simulations_are_named,
     check_misplaced_constants_are_named,
     check_constant_gaps_are_named,
     check_unowned_functions_are_named,
@@ -3294,6 +3459,7 @@ CHECKS = (
     check_systems_take_run_settings_as_parameters,
     check_systems_state_default_horizon,
     check_systems_build_only_in_build_system,
+    check_tests_seed_the_systems_they_simulate,
 )
 
 

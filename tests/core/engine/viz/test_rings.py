@@ -25,7 +25,7 @@ class Logs:
 
 def test_phase_ring_visual_logs_wrapped_phases_against_index():
     """Test that every oscillator of a chimera ring is a point at its index and its phase in (-π, π], drawn upward."""
-    trajectory = NonlocalRingChimeraSystem(n_oscillators=20, R=3).prepare().simulate(horizon=0.0)
+    trajectory = NonlocalRingChimeraSystem(n_oscillators=20, R=3, random_state=0).prepare().simulate(horizon=0.0)
     problem = trajectory.problem
     frame = Frame(0, 0.0, trajectory.states[-1], trajectory.parameters[-1], problem)
     logs = Logs()

@@ -11,7 +11,7 @@ from .conftest import _random_drift
 
 def _final_order(K2: float, phases: np.ndarray | None) -> float:
     """Return the order parameter over the last quarter of a run of 40 oscillators coupled by triangles."""
-    system = HypergraphKuramotoSystem(n_oscillators=40, K2=K2, phases=phases)
+    system = HypergraphKuramotoSystem(n_oscillators=40, K2=K2, phases=phases, random_state=0)
     order = np.asarray(_run_observed(system, 40.0, 0.5).get_values('order'))
     return float(order[-20:].mean())
 

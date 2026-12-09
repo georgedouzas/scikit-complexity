@@ -321,7 +321,7 @@ def test_activity_of_two_fires_that_never_touch_gives_two_events():
     cover = np.ones((5, 9))
     cover[:, 4] = 0.0
     cover[2, 0] = cover[2, 8] = 2.0
-    forest = ForestFireSystem(shape=(5, 9), boundary='fixed', growth=0.0, lightning=0.0).prepare()
+    forest = ForestFireSystem(shape=(5, 9), boundary='fixed', growth=0.0, lightning=0.0, random_state=0).prepare()
     trajectory = forest.prepare({'forest.cover': cover.ravel()}).simulate(horizon=np.arange(21.0))
     assert [event.label for event in trajectory.events] == ['fire', 'fire']
     assert sum(event.size for event in trajectory.events) == 40
@@ -443,7 +443,7 @@ def test_temperature_changes_live():
 
 def test_monte_carlo_wraps_angles_after_every_sweep():
     """Test that Monte Carlo rotations of the XY system keep every angle in (-π, π]."""
-    values = XYSystem(shape=16).prepare().simulate(horizon=50).get_values('spins.theta')
+    values = XYSystem(shape=16, random_state=0).prepare().simulate(horizon=50).get_values('spins.theta')
     assert np.all((values > -np.pi) & (values <= np.pi))
 
 

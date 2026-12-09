@@ -214,7 +214,9 @@ def test_mesh_fields_stream_as_meshes(tmp_path):
 @pytest.mark.slow
 def test_decaying_turbulence_loses_energy():
     """Test that decaying turbulence loses energy monotonically and enstrophy faster than energy."""
-    vorticity = DecayingTurbulenceSystem().prepare().simulate(horizon=np.arange(21.0)).get_lattice('flow.omega')
+    vorticity = (
+        DecayingTurbulenceSystem(random_state=0).prepare().simulate(horizon=np.arange(21.0)).get_lattice('flow.omega')
+    )
     energy = _energies(vorticity)
     enstrophy = 0.5 * (vorticity**2).sum(axis=(1, 2))
     assert np.all(np.diff(energy) < 0)
@@ -248,7 +250,7 @@ def test_symmetry_needs_periodic_lattice():
 def test_swift_hohenberg_rolls():
     """Test that Swift-Hohenberg above onset forms rolls with a wavelength within 5% of 2 pi."""
     trajectory = (
-        (SwiftHohenbergSystem().prepare().system_)
+        (SwiftHohenbergSystem(random_state=0).prepare().system_)
         .set_params(solver=SplitSolver(method='etdrk4', dt=0.5))
         .prepare()
         .simulate(horizon=np.arange(21) * 10.0)

@@ -95,11 +95,14 @@ def test_ikeda_rest_point_loses_stability_at_a_quarter_turn_of_delay():
 
 def test_rossler_runs_on_the_backend_it_is_given():
     """Test that the Rössler system given the Numba backend runs on it, with the trajectory of the default backend."""
-    system = RosslerSystem(backend=NumbaBackend()).prepare()
+    system = RosslerSystem(backend=NumbaBackend(), random_state=0).prepare()
     assert isinstance(system.backend_, NumbaBackend)
     assert 'backend' in system.get_params()
     numba = system.simulate(horizon=5.0).get_values('rossler.x')
-    assert numba == pytest.approx(RosslerSystem().prepare().simulate(horizon=5.0).get_values('rossler.x'), rel=1e-6)
+    assert numba == pytest.approx(
+        RosslerSystem(random_state=0).prepare().simulate(horizon=5.0).get_values('rossler.x'),
+        rel=1e-6,
+    )
 
 
 def test_lorenz_element_settles_on_a_fixed_point_below_the_first_bifurcation():

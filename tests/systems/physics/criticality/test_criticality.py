@@ -45,7 +45,7 @@ def test_forest_fire_burns_graph_by_distance():
     graph = nx.connected_watts_strogatz_graph(500, 4, 0.1, seed=0)
     cover = np.ones(500)
     cover[0] = 2
-    system = HexagonalForestFireSystem(graph=graph, growth=0.0, lightning=0.0, cover=cover)
+    system = HexagonalForestFireSystem(graph=graph, growth=0.0, lightning=0.0, cover=cover, random_state=0)
     covers = system.prepare().simulate(horizon=np.arange(41.0)).get_values('forest.cover')
     distances = nx.single_source_shortest_path_length(graph, 0)
     assert (covers == 2).any(axis=0).all()
@@ -65,7 +65,7 @@ def test_forest_fire_records_one_fire_from_a_corner():
     """Test that a fire from a corner of a full fixed forest is one event that burns every tree in diamonds."""
     cover = np.ones(100)
     cover[0] = 2
-    system = ForestFireSystem(shape=(10, 10), boundary='fixed', growth=0.0, lightning=0.0).prepare()
+    system = ForestFireSystem(shape=(10, 10), boundary='fixed', growth=0.0, lightning=0.0, random_state=0).prepare()
     (fire,) = system.prepare({'forest.cover': cover}).simulate(horizon=np.arange(41.0)).events
     assert (fire.label, fire.time, fire.size, fire.duration, fire.area) == ('fire', 0.0, 100, 19, 100)
     assert fire.profile == (*range(1, 11), *range(9, 0, -1))
@@ -77,11 +77,11 @@ def test_forest_fire_boundary_of_a_strip():
     for boundary, step in (('periodic', 1), ('fixed', 19)):
         cover = np.ones(100)
         cover[rows] = 2
-        system = ForestFireSystem(shape=(5, 20), boundary=boundary, growth=0.0, lightning=0.0).prepare()
+        system = ForestFireSystem(shape=(5, 20), boundary=boundary, growth=0.0, lightning=0.0, random_state=0).prepare()
         covers = system.prepare({'forest.cover': cover}).simulate(horizon=np.arange(26.0)).get_values('forest.cover')
         assert np.argmax(covers[:, rows + 19] == 2, axis=0).tolist() == [step] * 5
     with pytest.raises(ValidationError, match='boundary'):
-        ForestFireSystem(boundary='open').prepare()
+        ForestFireSystem(boundary='open', random_state=0).prepare()
 
 
 def _space_time_fires(burning: np.ndarray, side: int) -> list[int]:

@@ -120,7 +120,16 @@ def test_active_passive_flocking_runs_a_panicked_crowd():
     velocities = crowd.prepare().simulate(horizon=np.arange(21) * 0.5).get_values("agents.x'")[-LAST_TEN_TIME_UNITS:]
     speeds = np.linalg.norm(velocities, axis=-1)
     assert speeds[:, 90:].mean() > speeds[:, :90].mean()
-    alone = ActivePassiveFlockingSystem(n_agents=2, n_active=1, v0=0.0, eta=0.0, size=100.0, initial_speed=0.0, **panic)
+    alone = ActivePassiveFlockingSystem(
+        n_agents=2,
+        n_active=1,
+        v0=0.0,
+        eta=0.0,
+        size=100.0,
+        initial_speed=0.0,
+        **panic,
+        random_state=0,
+    )
     start = {'agents.x': np.array([[10.0, 10.0], [60.0, 60.0]]), "agents.x'": np.zeros((2, 2))}
     final = alone.prepare(start).simulate(horizon=np.arange(2) * 0.01).get_values("agents.x'")[-1]
     assert final[0].tolist() == [0.0, 0.0]
@@ -182,7 +191,16 @@ def test_active_passive_flocking_brings_active_agents_to_their_speed():
 
 def test_active_passive_flocking_flocks_from_the_velocities_of_both_kinds_without_itself():
     """Test that an active agent follows the velocity of a passive neighbour, and feels nothing with no neighbour."""
-    system = ActivePassiveFlockingSystem(n_agents=2, n_active=1, v0=0.0, mu=0.0, eta=0.0, epsilon=0.0, size=1.0)
+    system = ActivePassiveFlockingSystem(
+        n_agents=2,
+        n_active=1,
+        v0=0.0,
+        mu=0.0,
+        eta=0.0,
+        epsilon=0.0,
+        size=1.0,
+        random_state=0,
+    )
     start = {'agents.x': np.array([[0.5, 0.5], [0.55, 0.5]]), "agents.x'": np.array([[0.0, 0.0], [0.0, 1.0]])}
     near = system.prepare(start).simulate(horizon=np.arange(2) * 0.01)
     assert near.get_values("agents.x'")[-1][0].tolist() == pytest.approx([0.0, 0.01], abs=1e-6)
@@ -193,7 +211,7 @@ def test_active_passive_flocking_flocks_from_the_velocities_of_both_kinds_withou
 
 def test_active_passive_flocking_repels_with_the_force_of_the_book():
     """Test that the repulsion has the size `epsilon (1 - r / (2 r_0))^(3/2)` and pushes overlapping agents apart."""
-    system = ActivePassiveFlockingSystem(n_agents=2, n_active=1, alpha=0.0, eta=0.0, mu=0.0)
+    system = ActivePassiveFlockingSystem(n_agents=2, n_active=1, alpha=0.0, eta=0.0, mu=0.0, random_state=0)
     gap = 0.025
     start = {'agents.x': np.array([[0.5, 0.5], [0.5 + gap, 0.5]]), "agents.x'": np.zeros((2, 2))}
     final = system.prepare(start).simulate(horizon=np.arange(2) * 0.0001)
@@ -265,7 +283,15 @@ def test_active_passive_flocking_reads_only_active_noise():
 
 def test_active_passive_flocking_holds_the_repulsion_on_the_interaction():
     """Test that the strength and the exponent of the repulsion are parameters of the repulsion, so 0 stops it."""
-    system = ActivePassiveFlockingSystem(n_agents=2, n_active=1, alpha=0.0, eta=0.0, mu=0.0, epsilon=10.0)
+    system = ActivePassiveFlockingSystem(
+        n_agents=2,
+        n_active=1,
+        alpha=0.0,
+        eta=0.0,
+        mu=0.0,
+        epsilon=10.0,
+        random_state=0,
+    )
     built = system.prepare().system_
     assert (built.get_params()['repulsion__epsilon'], built.get_params()['repulsion__exponent']) == (10.0, 1.5)
     start = {'agents.x': np.array([[0.5, 0.5], [0.525, 0.5]]), "agents.x'": np.zeros((2, 2))}
