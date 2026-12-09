@@ -11,6 +11,7 @@ day seed a secondary tumour that does the same at the second site.
 # the cells at both sites.
 
 import matplotlib.pyplot as plt
+import numpy as np
 
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.biology.oncology import DelayedMetastasisSystem
@@ -18,7 +19,7 @@ from skcomplex.systems.biology.oncology import DelayedMetastasisSystem
 SYSTEM = 'delayed_metastasis'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = DelayedMetastasisSystem().prepare().simulate(observers=[observer], horizon=6)
+trajectory = DelayedMetastasisSystem().prepare().simulate(observers=[observer], horizon=np.arange(121) * 0.05)
 
 # %%
 # Takeover at both sites

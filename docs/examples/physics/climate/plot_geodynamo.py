@@ -20,7 +20,7 @@ SYSTEM = 'geodynamo'
 
 system = GeodynamoSystem()
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=5)
-trajectory = system.prepare().simulate(observers=[observer], horizon=600)
+trajectory = system.prepare().simulate(observers=[observer], horizon=np.arange(1201) * 0.5)
 
 # %%
 # Two polarities and irregular reversals
@@ -29,7 +29,7 @@ trajectory = system.prepare().simulate(observers=[observer], horizon=600)
 # polarity. In a long run, counting a reversal when `|D|` exceeds 0.5 with the opposite sign, the times spent in one
 # polarity should be irregular, with a broad distribution of durations.
 
-run = GeodynamoSystem().prepare().simulate(horizon=20000)
+run = GeodynamoSystem().prepare().simulate(horizon=np.arange(40001) * 0.5)
 settled = run.times > 500
 times, Q, D = run.times[settled], run.get_values('dynamo.Q')[settled], run.get_values('dynamo.D')[settled]
 strong = np.abs(D) > 0.5

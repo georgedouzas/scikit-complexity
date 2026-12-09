@@ -22,7 +22,7 @@ SYSTEM = 'simplicial_contagion'
 
 system = SimplicialContagionSystem(share=0.4, random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', primary='observables', interval=1)
-trajectory = system.prepare().simulate(observers=[observer], horizon=30)
+trajectory = system.prepare().simulate(observers=[observer], horizon=np.arange(61) * 0.5)
 
 # %%
 # Two stable prevalences
@@ -35,7 +35,11 @@ trajectory = system.prepare().simulate(observers=[observer], horizon=30)
 
 def prevalence(infectivity, share):
     """Return the mean share of infected nodes over the last ten time units of a run."""
-    run = SimplicialContagionSystem(infectivity=infectivity, share=share, random_state=0).prepare().simulate(horizon=30)
+    run = (
+        SimplicialContagionSystem(infectivity=infectivity, share=share, random_state=0)
+        .prepare()
+        .simulate(horizon=np.arange(61) * 0.5)
+    )
     infected = run.get_values('nodes.infected')
     return infected.reshape(len(infected), -1).mean(axis=1)[-20:].mean()
 

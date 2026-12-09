@@ -9,6 +9,7 @@ up, the wheel responds first and fast, the body follows slowly, and both settle 
 # The road rises by 5 cm at half a second. The default blueprint shows both displacements and the energy of the springs.
 
 import matplotlib.pyplot as plt
+import numpy as np
 
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.engineering.mechatronics import QuarterCarSystem
@@ -17,7 +18,7 @@ SYSTEM = 'quarter_car'
 
 system = QuarterCarSystem(height=0.05)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=3)
-trajectory = system.prepare().simulate(observers=[observer], horizon=3.0)
+trajectory = system.prepare().simulate(observers=[observer], horizon=np.arange(601) * 0.005)
 
 # %%
 # The step response

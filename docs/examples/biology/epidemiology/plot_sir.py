@@ -69,7 +69,9 @@ plt.show()
 # the health states of the travellers, the infected should rise, peak, and decline while the recovered accumulate, as
 # in the well-mixed epidemic but slowed by the travel between cities.
 
-travellers = SIRSystem(mode='agents', mode_params={'residents': 20}, random_state=0).prepare().simulate(horizon=150)
+travellers = (
+    SIRSystem(mode='agents', mode_params={'residents': 20}, random_state=0).prepare().simulate(horizon=np.arange(151.0))
+)
 health = np.array(
     [travellers.get_agents('travellers', frame).values['health'] for frame in range(len(travellers.times))],
 )

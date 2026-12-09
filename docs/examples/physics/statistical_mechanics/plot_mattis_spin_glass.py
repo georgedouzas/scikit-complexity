@@ -21,7 +21,7 @@ SYSTEM = 'mattis_spin_glass'
 
 system = MattisSpinGlassSystem(shape=48, temperature=1.5, random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-simulation = system.prepare().simulate(observers=[observer], horizon=400)
+simulation = system.prepare().simulate(observers=[observer], horizon=np.arange(201) * 2)
 
 # %%
 # Hidden order and the gauge transformation

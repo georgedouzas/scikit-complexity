@@ -23,7 +23,7 @@ observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default',
 trajectory = (
     WeakeningOrnsteinUhlenbeckSystem(n_particles=4, random_state=0)
     .prepare()
-    .simulate(observers=[observer], horizon=200)
+    .simulate(observers=[observer], horizon=np.arange(4001) * 0.05)
 )
 
 # %%
@@ -34,7 +34,9 @@ trajectory = (
 # `|x|` near 5, beyond which the run is too short to fill the slowly relaxing tail, far above the Gaussian of an
 # Ornstein-Uhlenbeck process with the same stiffness near the origin, of variance `D / k = 0.25`.
 
-ensemble = WeakeningOrnsteinUhlenbeckSystem(n_particles=500, random_state=1).prepare().simulate(horizon=200)
+ensemble = (
+    WeakeningOrnsteinUhlenbeckSystem(n_particles=500, random_state=1).prepare().simulate(horizon=np.arange(4001) * 0.05)
+)
 positions = np.abs(ensemble.get_values('particles.x')[2000:].ravel())
 edges = np.geomspace(0.05, 30, 40)
 density, _ = np.histogram(positions, bins=edges, density=True)

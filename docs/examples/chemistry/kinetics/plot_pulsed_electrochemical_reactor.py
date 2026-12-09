@@ -20,7 +20,9 @@ from skcomplex.systems.chemistry.kinetics import PulsedElectrochemicalReactorSys
 SYSTEM = 'pulsed_electrochemical_reactor'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=5)
-trajectory = PulsedElectrochemicalReactorSystem().prepare().simulate(observers=[observer], horizon=120)
+trajectory = (
+    PulsedElectrochemicalReactorSystem().prepare().simulate(observers=[observer], horizon=np.arange(1201) * 0.1)
+)
 
 # %%
 # Locking to the pulse train

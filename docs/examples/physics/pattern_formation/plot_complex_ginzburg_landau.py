@@ -28,7 +28,7 @@ def wrap_angle(angles):
 
 system = ComplexGinzburgLandauSystem(random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(observers=[observer], horizon=150)
+trajectory = system.prepare().simulate(observers=[observer], horizon=np.arange(151.0))
 
 # %%
 # Defects and amplitude

@@ -23,7 +23,7 @@ MU = 0.01215
 
 system = RestrictedThreeBodySystem(x=0.5, y=0.0, vx=0.0, vy=1.0, mu=MU)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=8)
-trajectory = system.prepare().simulate(observers=[observer], horizon=40)
+trajectory = system.prepare().simulate(observers=[observer], horizon=np.arange(2001) * 0.02)
 
 # %%
 # Jacobi constant and the forbidden region

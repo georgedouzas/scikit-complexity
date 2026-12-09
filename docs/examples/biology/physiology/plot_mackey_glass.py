@@ -10,6 +10,7 @@ feedback makes the concentration oscillate irregularly, a chaotic signal that ne
 # fourth frame with the default blueprint, whose primary view is the time series of the concentration.
 
 import matplotlib.pyplot as plt
+import numpy as np
 
 from skcomplex.core.analysis import embedding
 from skcomplex.core.engine.viz import RerunObserver
@@ -28,7 +29,7 @@ trajectory = MackeyGlassSystem(tau=17.0).prepare().simulate(observers=[observer]
 
 fig, axes = plt.subplots(1, 2, figsize=(10, 4.5))
 for ax, tau in zip(axes, [6.0, 17.0], strict=True):
-    trajectory = MackeyGlassSystem(tau=tau).prepare().simulate(horizon=1000)
+    trajectory = MackeyGlassSystem(tau=tau).prepare().simulate(horizon=np.arange(2001) * 0.5)
     values = trajectory.get_values('cells.x')[trajectory.times > 200]
     vectors = embedding(values, delay=int(tau / 0.5), kind_params={'dimension': 2}).points
     ax.plot(vectors[:, 1], vectors[:, 0], linewidth=0.6)

@@ -19,7 +19,7 @@ from skcomplex.systems.biology.ecology import MangroveSuccessionSystem
 SYSTEM = 'mangrove_succession'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = MangroveSuccessionSystem().prepare().simulate(observers=[observer], horizon=299)
+trajectory = MangroveSuccessionSystem().prepare().simulate(observers=[observer], horizon=np.arange(300.0))
 
 # %%
 # The order of dominance

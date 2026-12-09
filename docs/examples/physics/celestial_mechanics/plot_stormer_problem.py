@@ -19,7 +19,7 @@ SYSTEM = 'stormer_problem'
 
 system = StormerProblemSystem()
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=20)
-trajectory = system.prepare().simulate(observers=[observer], horizon=100)
+trajectory = system.prepare().simulate(observers=[observer], horizon=np.arange(5001) * 0.02)
 
 # %%
 # Conserved quantities

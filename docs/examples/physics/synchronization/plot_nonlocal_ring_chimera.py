@@ -21,7 +21,7 @@ SYSTEM = 'nonlocal_ring_chimera'
 
 system = NonlocalRingChimeraSystem()
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(observers=[observer], horizon=200)
+trajectory = system.prepare().simulate(observers=[observer], horizon=np.arange(201.0))
 
 # %%
 # Frequencies along the ring

@@ -41,7 +41,7 @@ blueprint = rrb.Blueprint(
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=2)
 trajectory = FractionalOscillatorSystem(order=0.8).prepare().simulate(observers=[observer])
-harmonic = FractionalOscillatorSystem(order=1.0).prepare().simulate(horizon=2 * np.pi)
+harmonic = FractionalOscillatorSystem(order=1.0).prepare().simulate(horizon=np.append(np.arange(63) * 0.1, 2 * np.pi))
 strips = [
     np.column_stack([100 * run.get_values('oscillator.x'), -100 * run.get_values('oscillator.v')])
     for run in (harmonic, trajectory)

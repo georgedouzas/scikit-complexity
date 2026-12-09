@@ -21,7 +21,7 @@ SYSTEM = 'sherrington_kirkpatrick'
 
 system = SherringtonKirkpatrickSystem(n_spins=200, temperature=0.3, random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(observers=[observer], horizon=100)
+trajectory = system.prepare().simulate(observers=[observer], horizon=np.arange(201) * 0.5)
 
 # %%
 # Energy and freezing against temperature

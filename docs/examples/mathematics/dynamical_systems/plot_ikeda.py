@@ -40,7 +40,7 @@ trajectory = IkedaSystem().prepare().simulate(observers=[observer])
 gains = np.linspace(0.2, 2.0, 37)
 low, high = [], []
 for a in gains:
-    x = IkedaSystem(a=a).prepare().simulate(horizon=300).get_values('ikeda.x')[-500:]
+    x = IkedaSystem(a=a).prepare().simulate(horizon=np.arange(3001) * 0.1).get_values('ikeda.x')[-500:]
     low.append(x.min())
     high.append(x.max())
 fig, (series, diagram) = plt.subplots(1, 2, figsize=(10, 4))

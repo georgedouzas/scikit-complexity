@@ -21,7 +21,7 @@ SYSTEM = 'network_diffusion'
 
 graph = nx.karate_club_graph()
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = NetworkDiffusionSystem(graph=graph).prepare().simulate(observers=[observer], horizon=0.6)
+trajectory = NetworkDiffusionSystem(graph=graph).prepare().simulate(observers=[observer], horizon=np.arange(61) * 0.01)
 contents = trajectory.get_values('nodes.u')
 
 # %%
@@ -31,7 +31,7 @@ contents = trajectory.get_values('nodes.u')
 # times as `exp(-D λ2 t)`, with `λ2` the algebraic connectivity of the club, the smallest nonzero eigenvalue of its
 # Laplacian.
 
-run = NetworkDiffusionSystem(graph=graph).prepare().simulate(horizon=20)
+run = NetworkDiffusionSystem(graph=graph).prepare().simulate(horizon=np.arange(201) * 0.1)
 distance = np.linalg.norm(run.get_values('nodes.u') - 1 / graph.number_of_nodes(), axis=1)
 connectivity = nx.algebraic_connectivity(graph, weight=None, seed=0)
 fig, (decay, by_distance) = plt.subplots(1, 2, figsize=(11, 4))

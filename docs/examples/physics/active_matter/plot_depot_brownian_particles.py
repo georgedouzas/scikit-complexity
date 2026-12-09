@@ -24,7 +24,7 @@ SYSTEM = 'depot_brownian_particles'
 system = DepotBrownianParticlesSystem(random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
 solver = SDESolver(dt=0.01)
-trajectory = system.set_params(solver=solver).prepare().simulate(observers=[observer], horizon=20)
+trajectory = system.set_params(solver=solver).prepare().simulate(observers=[observer], horizon=np.arange(201) * 0.1)
 
 # %%
 # Bifurcation to active motion

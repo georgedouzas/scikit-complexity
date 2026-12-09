@@ -38,7 +38,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=12)
-trajectory = SprottJerkSystem().prepare().simulate(observers=[observer], horizon=300)
+trajectory = SprottJerkSystem().prepare().simulate(observers=[observer], horizon=np.arange(3001) * 0.1)
 points = np.column_stack([trajectory.get_values(name) for name in ('jerk.x', "jerk.x'", "jerk.x''")])[200:]
 observer.recording_.log('attractor', rr.LineStrips3D([points], radii=0.01, colors=[255, 170, 40]), static=True)
 observer.recording_.flush()

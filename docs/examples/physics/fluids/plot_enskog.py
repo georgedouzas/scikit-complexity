@@ -40,7 +40,9 @@ system = EnskogSystem(positions=POSITIONS, velocities=VELOCITIES, knudsen=KNUDSE
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', primary='observables', interval=1)
 solver = StrangSplittingSolver(SemiLagrangianSolver(0.1), RungeKuttaSolver(dt=0.05), 0.1)
 trajectory = (
-    system.set_params(solver=solver, observables=observables).prepare().simulate(observers=[observer], horizon=5.5)
+    system.set_params(solver=solver, observables=observables)
+    .prepare()
+    .simulate(observers=[observer], horizon=np.arange(56) * 0.1)
 )
 
 # %%

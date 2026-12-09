@@ -30,7 +30,7 @@ trajectory = CoupledColpittsSystem().prepare().simulate(observers=[observer])
 
 fig, ax = plt.subplots(figsize=(6, 4))
 for coupling in [0.0, 0.4]:
-    trajectory = CoupledColpittsSystem(k=coupling).prepare().simulate(horizon=400)
+    trajectory = CoupledColpittsSystem(k=coupling).prepare().simulate(horizon=np.arange(8001) * 0.05)
     settled = trajectory.times > 100
     phases = []
     for index in range(2):

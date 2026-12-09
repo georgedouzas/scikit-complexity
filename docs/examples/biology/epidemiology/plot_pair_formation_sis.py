@@ -12,6 +12,7 @@ monogamy, because the infection passes on before the partnership that brought it
 # with the infected people bright, as partnerships dissolve and form.
 
 import matplotlib.pyplot as plt
+import numpy as np
 
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.biology.epidemiology import PairFormationSISSystem
@@ -20,7 +21,9 @@ SYSTEM = 'pair_formation_sis'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
 trajectory = (
-    PairFormationSISSystem(n_people=200, k=3, random_state=1).prepare().simulate(observers=[observer], horizon=30)
+    PairFormationSISSystem(n_people=200, k=3, random_state=1)
+    .prepare()
+    .simulate(observers=[observer], horizon=np.arange(61) * 0.5)
 )
 
 # %%
@@ -31,7 +34,7 @@ trajectory = (
 
 fig, ax = plt.subplots(figsize=(7, 4.5))
 for k in (1, 2, 4):
-    run = PairFormationSISSystem(n_people=300, k=k, random_state=0).prepare().simulate(horizon=30)
+    run = PairFormationSISSystem(n_people=300, k=k, random_state=0).prepare().simulate(horizon=np.arange(61) * 0.5)
     ax.plot(run.times, run.get_values('people.i').mean(axis=1), label=f'k = {k}')
 ax.plot(trajectory.times, trajectory.get_values('people.i').mean(axis=1), ':', label='run above')
 ax.set_xlabel('time')

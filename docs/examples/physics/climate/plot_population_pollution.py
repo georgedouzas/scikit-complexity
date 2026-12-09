@@ -18,7 +18,7 @@ from skcomplex.systems.physics.climate import PopulationPollutionSystem
 SYSTEM = 'population_pollution'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=4)
-trajectory = PopulationPollutionSystem().prepare().simulate(observers=[observer], horizon=50)
+trajectory = PopulationPollutionSystem().prepare().simulate(observers=[observer], horizon=np.arange(201) * 0.25)
 
 # %%
 # The four curves of Bala et al.

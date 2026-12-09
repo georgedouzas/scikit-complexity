@@ -19,7 +19,7 @@ SYSTEM = 'ott_antonsen'
 
 system = OttAntonsenSystem(r=0.1, K=2.0, Delta=0.5)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(observers=[observer], horizon=20)
+trajectory = system.prepare().simulate(observers=[observer], horizon=np.arange(201) * 0.1)
 
 # %%
 # Exact growth and the bifurcation diagram

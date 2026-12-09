@@ -18,7 +18,7 @@ from skcomplex.systems.chemistry.pattern_formation import GrayScottSystem
 SYSTEM = 'gray_scott'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', primary='cells/v', interval=2)
-trajectory = GrayScottSystem(random_state=0).prepare().simulate(observers=[observer], horizon=10000)
+trajectory = GrayScottSystem(random_state=0).prepare().simulate(observers=[observer], horizon=np.arange(501) * 20)
 
 # %%
 # Final pattern and its radial power spectrum

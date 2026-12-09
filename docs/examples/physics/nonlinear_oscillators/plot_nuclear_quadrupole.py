@@ -27,7 +27,7 @@ def start(q2, p2, energy=ENERGY):
 
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=8)
-trajectory = start(1.0, 0.0).prepare().simulate(observers=[observer], horizon=100)
+trajectory = start(1.0, 0.0).prepare().simulate(observers=[observer], horizon=np.arange(2001) * 0.05)
 
 # %%
 # Poincaré section

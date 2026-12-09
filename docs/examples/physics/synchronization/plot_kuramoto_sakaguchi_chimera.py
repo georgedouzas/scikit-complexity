@@ -22,7 +22,7 @@ SYSTEM = 'kuramoto_sakaguchi_chimera'
 
 system = KuramotoSakaguchiChimeraSystem()
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=2)
-trajectory = system.prepare().simulate(observers=[observer], horizon=300)
+trajectory = system.prepare().simulate(observers=[observer], horizon=np.arange(301.0))
 
 # %%
 # Order parameters

@@ -40,7 +40,9 @@ seed = np.zeros(1000)
 seed[0] = 1.0
 shares = []
 for run in range(60):
-    outbreak = outbreaks.set_params(random_state=run).prepare({'hosts.state': seed}).simulate(horizon=60.0)
+    outbreak = (
+        outbreaks.set_params(random_state=run).prepare({'hosts.state': seed}).simulate(horizon=np.arange(241) * 0.25)
+    )
     shares.append(float((outbreak.get_values('hosts.state')[-1] == 2).mean()))
 transmissibility = 0.5 / 1.5
 expected = brentq(lambda share: share - 1 + np.exp(-5 * transmissibility * share), 1e-6, 1.0)

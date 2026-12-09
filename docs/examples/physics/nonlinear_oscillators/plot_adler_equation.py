@@ -19,7 +19,7 @@ SYSTEM = 'adler_equation'
 
 system = AdlerEquationSystem(phi=0.0, detuning=0.5, epsilon=1.0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(observers=[observer], horizon=20)
+trajectory = system.prepare().simulate(observers=[observer], horizon=np.arange(201) * 0.1)
 
 # %%
 # Locking and phase slips
