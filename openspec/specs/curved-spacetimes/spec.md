@@ -1,7 +1,8 @@
 # curved-spacetimes Specification
 
 ## Purpose
-TBD - created by archiving change add-general-relativity. Update Purpose after archive.
+Models curved spacetimes: spaces with a metric that derive their curvature, interactions that move points along
+geodesics and reduce the field equations of an ansatz, and relativity systems checked against known results.
 
 ## Requirements
 

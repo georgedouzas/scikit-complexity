@@ -1,7 +1,8 @@
 # capability-tags Specification
 
 ## Purpose
-TBD - created by archiving change align-api-with-scikit-learn. Update Purpose after archive.
+Lets components, roles, and functions declare what they can do as capability tags, so a system derives its tags from
+its components and a function checks them before it runs, apart from the topics that file a system in the catalog.
 
 ## Requirements
 
