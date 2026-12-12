@@ -42,6 +42,7 @@ from ._examples import (
     system_references,
     system_sources,
 )
+from ._parallel import gallery_jobs, is_worker, run_stale, stale_scripts
 from ._runner import RunReport, run_example, run_examples, summarize
 from ._scraper import EMBED_CLASS, RerunScraper, images_markdown
 from ._screenshots import finished_observers, thumbnail_of
@@ -79,20 +80,24 @@ __all__: list[str] = [
     'finished_observers',
     'first_view',
     'gallery_interval',
+    'gallery_jobs',
     'has_bands',
     'has_light_chrome',
     'has_notification',
     'images_markdown',
     'is_blank',
     'is_placeholder',
+    'is_worker',
     'library_systems',
     'missing_series',
     'plot_signature',
     'plot_signatures',
     'run_example',
     'run_examples',
+    'run_stale',
     'scaffold_example',
     'scaffold_examples',
+    'stale_scripts',
     'summarize',
     'system_references',
     'system_sources',

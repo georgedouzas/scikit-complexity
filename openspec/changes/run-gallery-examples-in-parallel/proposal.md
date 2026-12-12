@@ -12,9 +12,12 @@ also slow down as they go: an example that runs in 13 s alone took 69 s near the
   pass of `mkdocs-gallery` finds every example up to date and only assembles the gallery indexes.
 - The number of workers is `SKCOMPLEX_GALLERY_JOBS`, half the CPUs by default, and `nox -s docs -- build` and
   `nox -s gallery` pass it through. One worker keeps the old serial behaviour.
-- Each example runs in a fresh process of the pool, one example per process, so leaked threads, caches, and memory
-  of earlier examples no longer slow down later ones, and the budget of an example measures that example alone.
+- Each worker loads the configuration once and runs its examples one after the other, as the serial pass does, with
+  an equal share of the threads, so the workers do not oversubscribe the processors.
 - The cache key is unchanged: a change to the core still reruns every example, now in parallel.
+- The pages of the system catalog prepare each system once. Today the inventory check and the system pages each
+  prepare a fresh system of every class, and preparing compiles a system and trains some of them, which takes most of
+  the build outside the examples.
 
 ## Capabilities
 
@@ -26,5 +29,8 @@ also slow down as they go: an example that runs in 13 s alone took 69 s near the
 
 ## Impact
 
-`docs/gallery_conf.py`, `docs/gallery_tools/` (a new module for the parallel pass and its tests), and `noxfile.py`.
-With 8 workers a full rebuild should take about 8 minutes instead of an hour. No library code changes.
+`docs/gallery_conf.py`, `docs/gallery_hooks.py`, `docs/gallery_tools/` (a new module for the parallel pass),
+`docs/generate_systems.py`, `docs/inventory_checks.py`, and `noxfile.py`.
+On 8 CPUs the 23 stale examples of the sample build take 41 s on the default 4 workers instead of 212 s, so a
+rebuild of every example takes about a quarter of the time. The rest of the site still takes about 11 minutes. No
+library code changes.

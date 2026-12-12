@@ -9,15 +9,22 @@ runs them again.
 
 ## Decisions
 
-- **Pre-pass in the configuration.** `docs/gallery_conf.py`, which `mkdocs-gallery` loads before it walks the
-  galleries, runs the parallel pass after `mark_stale`. A worker builds the `GalleryScript` of its example from the
+- **Pre-pass in a hook.** The `on_config` hook of `docs/gallery_hooks.py` runs after `mkdocs-gallery` parsed its
+  configuration, which loads `docs/gallery_conf.py` and marks the stale examples, and before `on_pre_build` walks the
+  galleries. A worker builds the `GalleryScript` of its example from the
   same configuration and calls `generate_file_md` on it, so the pages are exactly those of the serial build.
-- **One example per process.** The pool uses the spawn context and `max_tasks_per_child=1`, so every example starts
-  from a fresh interpreter, as `gallery_tools run` already does. The cost is one import of the package per example,
-  about 3 s, which the parallelism repays.
-- **Errors stay where they were.** A worker that fails leaves the checksum unwritten, so the serial pass runs that
-  example again in the build process and reports its error as today. A failing example costs one extra run, and the
-  error messages and the strict build do not change.
+- **Workers run several examples.** The pool uses the spawn context, and each worker loads the configuration once
+  and then runs examples one after the other, as the serial pass does in the build process. A fresh process per
+  example cost one import of the package each, about 9 s, which ate most of the gain. Each worker gets an equal share
+  of the threads (`NUMBA_NUM_THREADS`, `OMP_NUM_THREADS`), so the workers do not oversubscribe the processors.
+- **Errors stay where they were.** `mkdocs-gallery` writes the checksum of an example even when it fails, with an
+  error page. After the pool, the build removes the checksums of the pages that show an error, as `GalleryBuild.forget`
+  already does at the end of a build, so the serial pass runs those examples again in the build process and reports
+  their errors as today. A failing example costs one extra run, and the error messages and the strict build do not
+  change. A worker that raises before it writes anything leaves its example stale, which the serial pass runs too.
+- **One prepared system per class.** `inventory_checks.prepared_system` builds and prepares the system of a class once
+  per build, and both the inventory check and the system pages read their tags, components, and equations from it.
+  Preparing is idempotent, so the pages are unchanged.
 - **Rejected: narrower cache keys.** Keying an example on the core modules it imports would rerun fewer examples, but
   nearly every example imports the engine, so it would save little and could miss real changes to screenshots.
 - **Rejected: sharded builds.** Running one `properdocs build` per shard of examples would rebuild the whole site in
@@ -25,7 +32,7 @@ runs them again.
 
 ## Risks / Trade-offs
 
-- The pre-pass depends on the internal `GalleryScript` and `generate_file_md` of `mkdocs-gallery`, so the version of
-  `mkdocs-gallery` is pinned, and a test builds one example page through the pre-pass to catch an upgrade that breaks
-  it.
+- The pre-pass depends on the internal `GalleryScript` and `generate_file_md` of `mkdocs-gallery`, so `mkdocs-gallery` is
+  pinned below the next minor release. Every documentation build with stale examples runs the pre-pass, so the strict
+  build of the documentation workflow catches a pre-pass that breaks.
 - Memory grows with the number of workers; heavy examples may need fewer workers on a small machine.

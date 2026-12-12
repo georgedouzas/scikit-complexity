@@ -139,6 +139,7 @@ def gallery(session: nox.Session) -> None:
         'PYTHONPATH': 'docs',
         'SKCOMPLEX_GALLERY': '' if arguments.sample else 'all',
         'SKCOMPLEX_GALLERY_BACKEND': arguments.backend,
+        'SKCOMPLEX_GALLERY_JOBS': str(arguments.jobs),
     }
     run = ['pdm', 'run', 'python', '-m', 'gallery_tools', 'run', '--backend', arguments.backend]
     session.run(*run, '--jobs', str(arguments.jobs), *selection, env=env, external=True)
