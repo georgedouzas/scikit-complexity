@@ -295,7 +295,7 @@ class NeighborSearch(BaseSearch):
 
         In a periodic box of the periods the positions are triangulated with their periodic images, and every edge joins
         the members of its two ends. Too few members, or members in a degenerate position, give every member all the
-        others.
+        others. The pairs are sorted by reader and then by neighbour, found as unique codes `reader * size + other`.
         """
         size, dimension = positions.shape
         if periods is None:
@@ -316,8 +316,8 @@ class NeighborSearch(BaseSearch):
         ends = np.concatenate([simplices[:, second].ravel(), simplices[:, first].ravel()])
         readers, others = owners[starts], owners[ends]
         keep = readers != others
-        pairs = np.unique(np.stack([readers[keep], others[keep]], axis=1), axis=0)
-        return pairs[:, 0].astype(np.intp), pairs[:, 1].astype(np.intp)
+        codes = np.unique(readers[keep].astype(np.int64) * size + others[keep])
+        return (codes // size).astype(np.intp), (codes % size).astype(np.intp)
 
     @staticmethod
     def _get_rows(readers: Indices, others: Indices, size: int) -> Pairs:

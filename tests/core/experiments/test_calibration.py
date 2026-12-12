@@ -1,5 +1,7 @@
 """Test the `_calibration` module of `skcomplex.core.experiments`."""
 
+import copy
+
 import numpy as np
 import pytest
 from scipy import stats
@@ -8,11 +10,13 @@ from sklearn.metrics import r2_score
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.experiments import CalibrationResult, calibrate
 from skcomplex.core.experiments._calibration import (
+    KEPT_RUNS,
     _CalibrationObjective,
     _check_priors,
     _get_observations,
     _numpyro_prior,
 )
+from skcomplex.core.experiments._utils import get_seeds
 from skcomplex.systems.biology.ecology import LogisticGrowthSystem
 from skcomplex.systems.biology.epidemiology import SIRSystem
 from skcomplex.systems.economics.markets import BrockHommesSystem
@@ -129,6 +133,26 @@ def test_point_fit_searches_the_central_part_of_a_scipy_prior():
     assert result.estimates['r'] == pytest.approx(0.8, rel=0.05)
 
 
+def test_objective_reuses_a_run_asked_for_again(monkeypatch):
+    """Test that a candidate run again at the same parameters and seed is not built again, and a copy keeps no runs."""
+    series, dataset = _get_observations(LogisticGrowthSystem(n=10.0), _logistic_data(), 'squares')
+    objective = _CalibrationObjective(
+        LogisticGrowthSystem(n=10.0),
+        series,
+        _check_priors(LOGISTIC_BOUNDS),
+        data=dataset,
+    )
+    expected = objective.get_residuals([0.8, 500.0])
+    objective.simulate([0.8, 500.0])['population.x'][:] = 0.0
+    monkeypatch.setattr(objective, 'build', lambda *_: pytest.fail('The kept run was built again.'))
+    np.testing.assert_array_equal(objective.get_residuals([0.8, 500.0]), expected)
+    assert objective in KEPT_RUNS
+    assert copy.copy(objective) not in KEPT_RUNS
+    monkeypatch.undo()
+    other = objective.get_residuals([0.7, 500.0])
+    assert not np.array_equal(other, objective.get_residuals([0.8, 500.0]))
+
+
 def _brock_hommes_data():
     """Return the price deviations of a small Brock-Hommes market."""
     truth = BrockHommesSystem(n_traders=20, intensity=4.0, strength=1.3, random_state=0).prepare().simulate(horizon=60)
@@ -149,7 +173,7 @@ def test_global_fit_is_reproducible_and_beats_the_midpoints():
         series,
         _check_priors(bounds),
         data=dataset,
-        seeds=[0],
+        seeds=get_seeds(0, 3)[:1],  # The seed of the single replicate of `random_state=0`.
     )
     best = objective.get_loss(list(first.estimates.values()), 'squares')
     assert best < objective.get_loss([4.25, 1.3], 'squares')
@@ -327,6 +351,22 @@ def test_abc_smc_compares_summary_statistics():
     assert result.diagnostics['summaries'] == 3
 
 
+def test_abc_smc_runs_its_candidates_on_the_executor():
+    """Test that ABC-SMC on a thread pool runs every candidate there and returns normalised weights."""
+    data = _logistic_data()
+    result = calibrate(
+        LogisticGrowthSystem(),
+        data,
+        LOGISTIC_BOUNDS,
+        method='abc_smc',
+        method_params={'n_samples': 20, 'max_simulations': 60},
+        random_state=0,
+        executor='thread',
+    )
+    assert result.weights.sum() == pytest.approx(1.0)
+    assert result.diagnostics['simulations'] >= 20
+
+
 def test_variational_calibration_needs_a_differentiable_system():
     """Test that variational calibration of a stochastic system names the tag and the other methods."""
     data = {'I.x': ([0.0, 1.0], [10.0, 12.0])}
@@ -350,6 +390,23 @@ def test_variational_calibration_recovers_the_logistic_parameters(loss):
     assert result.estimates['K'] == pytest.approx(500, rel=0.05)
     assert result.diagnostics['losses'].size == 2000
     assert result.success
+
+
+def test_predictive_check_runs_when_first_read():
+    """Test that the predictive check of a result runs once, when first read."""
+    calls = []
+
+    def compute():
+        calls.append(1)
+        return {'coverage': 0.9}
+
+    fields = {'estimates': {}, 'scores': {}, 'covariance': None, 'simulated': {}, 'success': True}
+    result = CalibrationResult(LogisticGrowthSystem(), **fields, predictive_check=compute)
+    assert not calls
+    assert result.predictive == {'coverage': 0.9}
+    assert result.predictive['coverage'] == 0.9
+    assert len(calls) == 1
+    assert CalibrationResult(LogisticGrowthSystem(), **fields).predictive is None
 
 
 @pytest.mark.slow

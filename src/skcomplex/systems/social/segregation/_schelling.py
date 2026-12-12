@@ -112,8 +112,8 @@ class RelocationInteraction(MovementInteraction):
         neighbors = agent.get_neighbors()
         if not neighbors:
             return None
-        kind = system.get_parameter('kind', agent)
-        similar = sum(system.get_parameter('kind', neighbor) == kind for neighbor in neighbors) / len(neighbors)
+        kinds = [system.get_parameter('kind', neighbor) for neighbor in neighbors]
+        similar = kinds.count(system.get_parameter('kind', agent)) / len(neighbors)
         return system.get_random_empty_cell() if similar < system.get_parameter('threshold') else None
 
     def _get_sorted_destination(self, resident: AgentViewProtocol, system: SystemView) -> object:
@@ -135,7 +135,7 @@ class RelocationInteraction(MovementInteraction):
         best, best_share = None, -1.0
         for _ in range(int(self.choices or 0)):
             cell = system.get_random_empty_cell()
-            column, row = (int(item) for item in np.asarray(cell).ravel())
+            column, row = RelocationInteraction._get_cell(cell)
             around = [
                 kinds[column + dx, row + dy]
                 for dx in (-1, 0, 1)
@@ -150,8 +150,15 @@ class RelocationInteraction(MovementInteraction):
                 best, best_share = cell, share
         if best is not None:
             kinds.pop(resident.location_key, None)
-            kinds[tuple(int(item) for item in np.asarray(best).ravel())] = kind
+            kinds[RelocationInteraction._get_cell(best)] = kind
         return best
+
+    @staticmethod
+    def _get_cell(location: object) -> tuple[int, ...]:
+        """Return the coordinates of a cell as a tuple of integers."""
+        if type(location) is not tuple:
+            location = np.ravel(np.asarray(location))
+        return tuple(int(item) for item in location)
 
 
 @runtime_checkable
@@ -308,15 +315,21 @@ class BlockMovesInteraction(MovementInteraction):
             BlockMovesInteraction._get_block(cell, self.side, self.width // self.side),
         )
         cells = self.side**2
-        before = np.array([counts.get(origin, 0), counts.get(destination, 0)]) / cells
-        after = before + np.array([-1, 1]) / cells
+        before = (counts.get(origin, 0) / cells, counts.get(destination, 0) / cells)
+        after = (before[0] + -1 / cells, before[1] + 1 / cells)
         slope, intercept = self.slope, self.intercept
         own = slope * (after[1] - before[0])
-        total = cells * float(
-            (after * (slope * after + intercept)).sum() - (before * (slope * before + intercept)).sum(),
+        total = cells * (
+            BlockMovesInteraction._get_global_utility(after, slope, intercept)
+            - BlockMovesInteraction._get_global_utility(before, slope, intercept)
         )
         change = (1 - self.altruism) * own + self.altruism * total
-        return float(1 / (1 + np.exp(np.clip(self.beta * change, -50, 50))))
+        return float(1 / (1 + np.exp(min(max(self.beta * change, -50.0), 50.0))))
+
+    @staticmethod
+    def _get_global_utility(densities: tuple[float, float], slope: float, intercept: float) -> float:
+        """Return the sum of `rho * u(rho)` over the densities of two blocks."""
+        return densities[0] * (slope * densities[0] + intercept) + densities[1] * (slope * densities[1] + intercept)
 
     def _get_block_of(self, agent: AgentViewProtocol, system: SystemViewProtocol) -> float:
         """Return the index of the block that holds the cell of an agent."""
@@ -330,7 +343,7 @@ class BlockMovesInteraction(MovementInteraction):
     @staticmethod
     def _get_block(location: object, side: int, columns: int) -> int:
         """Return the index of the block that holds a cell."""
-        column, row = (int(item) for item in np.ravel(np.asarray(location)))
+        column, row = RelocationInteraction._get_cell(location)
         return (row // side) * columns + column // side
 
 
@@ -353,8 +366,6 @@ class SchellingSystem(BaseSystem):
     grid that are of their kind, near `minority^2 + (1 - minority)^2` for a random start and near 1 when segregated,
     as `neighbors(kind='like-share')` gives it for the grid of kinds with fixed edges, and `largest_cluster`, the share
     of the residents in the largest cluster of one kind connected through Moore neighbours.
-
-    `simulate()` runs to time 50 by default, in frames at the default spacing of its form.
 
     Args:
         shape:
@@ -444,8 +455,6 @@ class SchellingSystem(BaseSystem):
         True
     """
 
-    _horizon = 50
-
     _topics = ('segregation', 'agents', 'grid', 'stochastic')
 
     def __init__(
@@ -527,9 +536,10 @@ class SchellingSystem(BaseSystem):
     def _get_grid(residents: npt.ArrayLike, *, kinds: npt.NDArray[np.float64], shape: tuple[int, int]) -> np.ndarray:
         """Return the grid of the kinds of the residents at their cells, `EMPTY_CELL` for empty cells."""
         grid = np.full(shape, EMPTY_CELL)
-        for resident in np.asarray(residents, dtype=object).ravel():
-            x, y = (int(item) for item in resident.location)
-            grid[x, y] = kinds[resident.member]
+        views = np.asarray(residents, dtype=object).ravel()
+        if views.size:
+            cells = np.array([resident.location for resident in views], dtype=int).reshape(views.size, -1)
+            grid[cells[:, 0], cells[:, 1]] = kinds[[resident.member for resident in views]]
         return grid
 
     @staticmethod

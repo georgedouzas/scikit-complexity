@@ -3,7 +3,6 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-import inspect
 from collections.abc import Mapping
 from typing import Self
 
@@ -158,7 +157,7 @@ class DeclaredElement(Element):
                 declaration of a role, which only interactions take.
         """
         super()._prepare(context)
-        arguments = inspect.signature(type(self)).parameters
+        arguments = type(self)._get_constructor_names()
         for name, fields in self._get_declared_fields().items():
             if not name.isidentifier() or name in arguments:
                 error_msg = f'Element {self.label!r} declares {name!r}. Use an identifier that no argument takes.'

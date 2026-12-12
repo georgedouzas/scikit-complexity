@@ -497,7 +497,7 @@ class Simulation(BaseConfig[None, float]):
                 The group has a capacity of its own, so it does not grow.
         """
         system = self.problem_.system
-        tree = None if system is None else self._get_grown(PassCompiler().prepare(system).system_, error)
+        tree = None if system is None else self._get_grown(PassCompiler()._get_declared_system(system), error)
         if tree is None:
             raise error
         observables = self.observables or tuple(item for path, item in self.problem_.observables if not path)

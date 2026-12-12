@@ -212,6 +212,24 @@ class BaseCompiler(BaseConfig[CompositeSystem, Mapping[str, object]]):
         """Set `system_`, the system with declarations for its plain elements."""
         self.system_ = system
 
+    def _get_declared_system(self, system: CompositeSystem) -> CompositeSystem:
+        """Return the system that `prepare` declares, without looking for its issues.
+
+        A run that grows a group compiles again a system it has validated already, so it needs only the declarations,
+        not the issues, whose search costs about as much as the compilation.
+
+        Args:
+            system:
+                The system, with the observables of the compiler attached.
+
+        Returns:
+            system:
+                The system with declarations for its plain elements, as `system_` holds it after `prepare`.
+        """
+        system = system.prepare().system_ if system._nests_classes() else system
+        self._set_declared_system(self._copy_with_observables(system, self.observables))
+        return self.system_
+
     def _get_issues(self, system: CompositeSystem) -> list[Issue]:
         """Return the issues of a system that the compiler finds before compiling it.
 

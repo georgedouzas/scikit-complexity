@@ -4,10 +4,12 @@
 # License: MIT
 
 import copy
+import functools
 import inspect
 from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import fields as dataclass_fields
 from dataclasses import is_dataclass, replace
+from operator import is_ as operator_is
 from operator import lt as operator_lt
 from types import SimpleNamespace, UnionType
 from typing import ClassVar, Self, Union, cast, get_args, get_origin
@@ -34,6 +36,7 @@ from ..types import AgentViewProtocol, RequirementsResult, SystemViewProtocol
 
 GRID_CANDIDATES = ('neighbors', 'cell', 'local')
 WIENER_SIZE = 3
+CACHE_ATTRIBUTES = frozenset({'_declared_from', '_declared_fields'})
 
 
 class BaseInteraction(BaseComponent[SimpleNamespace]):
@@ -70,6 +73,10 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
 
     _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = ()
     laws_: Sequence[BaseLaw]
+
+    _declared_from: tuple[list[object], Mapping[str, tuple[object, Declaration]]] | None = None
+    """The attributes the variables declared from data were last read from and those variables, or `None` before the
+    first read."""
 
     def _get_argument(self, name: str) -> object:
         """Return the value of an argument of the general interaction.
@@ -139,6 +146,23 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         )
 
     def _get_declared(self) -> Mapping[str, tuple[object, Declaration]]:
+        """Return the variables the interaction declares from data.
+
+        They are read once per set of attributes.
+
+        Compiling reads them for every node and law, and a run that grows a group compiles again, so they are read again
+        only when an attribute is set to another object, as `set_params` does. Every reader takes them as they are and
+        changes none.
+        """
+        values = [value for name, value in vars(self).items() if name not in CACHE_ATTRIBUTES]
+        known = self._declared_from
+        if known is not None and len(known[0]) == len(values) and all(map(operator_is, values, known[0])):
+            return known[1]
+        declared = self._find_declared()
+        self._declared_from = (values, declared)
+        return declared
+
+    def _find_declared(self) -> Mapping[str, tuple[object, Declaration]]:
         """Return the numeric arguments of an interaction as parameters, by name.
 
         An argument annotated with a declaration keeps its declaration, and a role or a setting that is no number
@@ -204,11 +228,13 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         return numeric and BaseInteraction._get_shape_of(array)[1] is not None
 
     @classmethod
+    @functools.cache
     def _get_allowed(cls) -> dict[str, object]:
         """Return the allowed values `Annotated` gives each argument, by name.
 
         A set, such as `{0, 1}`, is a finite set of values, and any other container of values, such as `RealSet.open(0,
-        oo)`, is taken as it is.
+        oo)`, is taken as it is. They are read once per class, since compiling a system reads them for every
+        interaction.
         """
         allowed: dict[str, object] = {}
         for name, argument in inspect.signature(cls.__init__, eval_str=True).parameters.items():
@@ -727,7 +753,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         parameter = self._get_parameter(name)
         if self._declares(parameter):
             return system.get_parameter(parameter)
-        return float(cast('float', self._get_law_params()[parameter]))
+        return float(cast('float', self._get_law_param(parameter)))
 
     def _get_parameter_symbol(self, name: str, namespace: SimpleNamespace) -> object:
         """Return the symbol of a parameter in a symbolic form.
@@ -749,7 +775,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         parameter = self._get_parameter(name)
         if self._declares(parameter) or parameter in vars(namespace):
             return vars(namespace)[parameter]
-        return self._get_law_params()[parameter]
+        return self._get_law_param(parameter)
 
     def _check_variant(
         self,
@@ -1082,6 +1108,12 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         """
         if role.variadic or role.noise:
             return ()
+        return cls._get_state_name_arguments()
+
+    @classmethod
+    @functools.cache
+    def _get_state_name_arguments(cls) -> tuple[str, ...]:
+        """Return the arguments whose type hints hold names of states, read once per class."""
         hints = inspect.signature(cls.__init__, eval_str=True).parameters.items()
         return tuple(name for name, argument in hints if cls._is_state_names(argument.annotation))
 

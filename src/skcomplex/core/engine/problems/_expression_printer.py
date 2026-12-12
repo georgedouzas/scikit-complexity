@@ -343,6 +343,18 @@ class ExpressionPrinter(BasePrinter[Sequence[Expression], Sequence[Expression]])
         expressions = [SR(expression) for expression in inputs]
         self.bound_: dict[PrintedKey, str] = {}
         self.canonical_: dict[PrintedKey, str] = {}
+        self._nodes: dict[int, tuple[Expression, tuple[Expression, ...], PrintedKey]] = {}
+        self._interned: dict[tuple[object, ...], PrintedKey] = {}
+        try:
+            self._print_all(expressions)
+        finally:
+            self._nodes, self._interned = {}, {}
+
+    def _print_all(self, expressions: list[Expression]) -> None:
+        """Set the assignments and the code of expressions.
+
+        A compiled printer sets its NumPy function instead.
+        """
         counts = self._get_subexpressions(expressions)
         assignments: list[tuple[str, str]] = []
 
@@ -473,9 +485,9 @@ class ExpressionPrinter(BasePrinter[Sequence[Expression], Sequence[Expression]])
             if factor.is_numeric():
                 coefficient *= self._get_numeric(factor)
                 continue
-            exponent = factor.operands()[1] if factor.operator() is operator.pow else None
+            exponent = self._get_children(factor)[1] if factor.operator() is operator.pow else None
             if exponent is not None and exponent.is_numeric() and self._is_negative(self._get_numeric(exponent)):
-                base = factor.operands()[0]
+                base = self._get_children(factor)[0]
                 denominator.append(self._wrap(self._get_power(base, -exponent), PRODUCT + 1))
                 continue
             numerator.append(self._wrap(self._print(factor), PRODUCT))
@@ -545,11 +557,11 @@ class ExpressionPrinter(BasePrinter[Sequence[Expression], Sequence[Expression]])
         if self._is_product(item):
             return self._get_product(item)
         if function is operator.pow:
-            return self._get_product(item) if self._is_reciprocal(item) else self._get_power(*item.operands())
+            return self._get_product(item) if self._is_reciprocal(item) else self._get_power(*self._get_children(item))
         if function in RELATIONS:
-            return self._get_template(RELATIONS[function], item.operands())
+            return self._get_template(RELATIONS[function], self._get_children(item))
         name = function.name() if hasattr(function, 'name') else str(function)
-        return self._get_template(name, item.operands())
+        return self._get_template(name, self._get_children(item))
 
     def _get_canonical(self, item: Expression) -> str:
         """Return the canonical form of an expression.
@@ -564,7 +576,7 @@ class ExpressionPrinter(BasePrinter[Sequence[Expression], Sequence[Expression]])
         if key not in self.canonical_:
             function = item.operator()
             name = function.name() if hasattr(function, 'name') else getattr(function, '__name__', str(function))
-            operands = [self._get_canonical(operand) for operand in item.operands()]
+            operands = [self._get_canonical(operand) for operand in self._get_children(item)]
             if self._is_sum(item) or self._is_product(item):
                 operands.sort()
             self.canonical_[key] = f'{name}({", ".join(operands)})'
@@ -575,7 +587,7 @@ class ExpressionPrinter(BasePrinter[Sequence[Expression], Sequence[Expression]])
 
         Those of a sum or a product come in canonical order, with numbers last.
         """
-        operands = list(item.operands())
+        operands = list(self._get_children(item))
         if self._is_sum(item) or self._is_product(item):
             operands.sort(key=lambda operand: (bool(operand.is_numeric()), self._get_canonical(operand)))
         return operands
@@ -623,18 +635,47 @@ class ExpressionPrinter(BasePrinter[Sequence[Expression], Sequence[Expression]])
         exponent = item.operands()[1]
         return bool(exponent.is_numeric() and exponent.pyobject() < 0)
 
-    @staticmethod
-    def _get_key(item: Expression) -> PrintedKey:
+    def _get_children(self, item: Expression) -> tuple[Expression, ...]:
+        """Return the operands of an expression.
+
+        They are the same objects on every call during a run.
+
+        Sage makes new operand objects on every call. Keeping them lets the keys of subexpressions be found by
+        identity, so that the key of a subexpression is computed once per run.
+        """
+        node = self._nodes.get(id(item))
+        if node is not None:
+            return node[1]
+        children = tuple(item.operands())
+        self._nodes[id(item)] = (item, children, self._get_key_of(item, children))
+        return children
+
+    def _get_key(self, item: Expression) -> PrintedKey:
         """Return the key of an expression in tables.
 
         The key equals the keys of structurally identical expressions. Sage's `==` builds a relation whose truth Maxima
-        may be asked to prove, so tables of expressions are keyed by the structural hash and the printed form of an
-        expression instead.
+        may be asked to prove, and printing every subexpression takes time in its size, so the key numbers the distinct
+        structures instead: a symbol or number by its structural hash and printed form, and a compound expression by its
+        structural hash, its operator, and the keys of its operands.
         """
-        return hash(item), str(item)
+        node = self._nodes.get(id(item))
+        if node is not None:
+            return node[2]
+        if item.operator() is None:
+            return self._get_key_of(item, ())
+        self._get_children(item)
+        return self._nodes[id(item)][2]
 
-    @staticmethod
-    def _get_subexpressions(expressions: Sequence[Expression]) -> Counter[PrintedKey]:
+    def _get_key_of(self, item: Expression, children: tuple[Expression, ...]) -> PrintedKey:
+        """Return the key of an expression from the keys of its operands."""
+        function = item.operator()
+        if function is None:
+            structure: tuple[object, ...] = (hash(item), str(item))
+        else:
+            structure = (hash(item), str(function), tuple(self._get_key(child) for child in children))
+        return self._interned.setdefault(structure, len(self._interned))
+
+    def _get_subexpressions(self, expressions: Sequence[Expression]) -> Counter[PrintedKey]:
         """Return how often every compound subexpression occurs in expressions."""
         counts: Counter[PrintedKey] = Counter()
         stack = list(expressions)
@@ -642,11 +683,11 @@ class ExpressionPrinter(BasePrinter[Sequence[Expression], Sequence[Expression]])
             item = stack.pop()
             if item.operator() is None:
                 continue
-            if ExpressionPrinter._is_reciprocal(item):
-                stack.append(item.operands()[0])
+            if self._is_reciprocal(item):
+                stack.append(self._get_children(item)[0])
                 continue
-            key = ExpressionPrinter._get_key(item)
+            key = self._get_key(item)
             counts[key] += 1
             if counts[key] == 1:
-                stack.extend(item.operands())
+                stack.extend(self._get_children(item))
         return counts

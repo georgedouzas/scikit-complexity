@@ -605,6 +605,22 @@ def test_an_interaction_without_a_class_sets_its_params_in_a_new_mapping():
     assert 'r' not in growth.get_params(deep=False)
 
 
+def test_an_interaction_without_a_class_reads_its_declarations_again_once_an_attribute_changes():
+    """Test that the declarations, read once per set of attributes, follow `set_params` and a new attribute value."""
+    pull = Interaction('pull', roles={'target': 'ball'}, params={'k': 1.0})
+    assert pull.get_declarations() is not pull.get_declarations()
+    assert (list(pull.get_declarations()), pull._get_declared() is pull._get_declared()) == (['k', 'target'], True)
+    pull.set_params(params={'k': 2, 'c': 0.5})
+    assert [(name, fields['kind']) for name, fields in pull.get_declarations().items()] == [
+        ('k', 'parameter'),
+        ('c', 'parameter'),
+        ('target', 'role'),
+    ]
+    assert pull._get_declared()['k'][0] == 2
+    pull.roles = {'target': 'ball', 'source': 'wall'}
+    assert list(pull.get_declarations()) == ['k', 'c', 'target', 'source']
+
+
 def test_an_interaction_without_a_class_passes_its_params_to_array_functions():
     """Test that the function of a whole array of an `UpdateLaw` receives the entries of `params` by keyword."""
 

@@ -147,14 +147,15 @@ class _CapacityRows:
             CapacityError:
                 Every row holds a member.
         """
-        free = np.flatnonzero(~self.get_present(p))
-        if not free.size:
+        present = self.get_present(p)
+        row = int(np.argmin(present)) if present.size else 0
+        if not present.size or present[row]:
             error_msg = (
                 f'The group {self.path} holds {self.active.rows} members, its capacity, and a topology request adds '
                 'another. Give the element room for more members.'
             )
             raise CapacityError(error_msg, path=self.path, rows=self.active.rows)
-        return int(free[0])
+        return row
 
     def get_ends(self, p: Array) -> tuple[Indices, Indices]:
         """Return the source and target node of every edge row.

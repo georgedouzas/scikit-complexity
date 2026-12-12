@@ -618,12 +618,13 @@ class _StateInference:
             copied.observables = list(system.observables)
         return copied, replaced
 
-    def _has_plain(self, system: CompositeSystem, space: BaseSpace | None = None) -> bool:
+    @classmethod
+    def _has_plain(cls, system: CompositeSystem, space: BaseSpace | None = None) -> bool:
         """Return whether a system tree holds a plain element."""
         space = system.space or space
-        if any(self._is_plain(self._get_placed(element, space)) for element in system.elements):
+        if any(cls._is_plain(cls._get_placed(element, space)) for element in system.elements):
             return True
-        return any(isinstance(nested, CompositeSystem) and self._has_plain(nested, space) for nested in system.systems)
+        return any(isinstance(nested, CompositeSystem) and cls._has_plain(nested, space) for nested in system.systems)
 
     @staticmethod
     def _get_lags(law: BaseLaw, named: Mapping[str, str]) -> dict[str, int]:

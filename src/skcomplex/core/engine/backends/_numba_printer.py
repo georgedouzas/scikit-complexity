@@ -937,6 +937,44 @@ class NumbaPrinter(BasePrinter[_ReductionSchedule, Sequence[tuple[str, str, list
         value = {'sum': acc, 'count': cnt, 'mean': mean}[reduction.kind]
         return [*lines, f'{INDENT}p[{start}] = {value}']
 
+    def _get_shared_search_lines(
+        self,
+        reduction: NeighborhoodKernel,
+        index: int,
+        searches: dict[str, int],
+    ) -> list[str]:
+        """Return the lines that find the neighbours of every member.
+
+        They reuse an earlier search of the same members.
+
+        A metric search reads only the state, which no reduction changes, so the same search finds the same neighbours
+        within one call of `_reduce`. The reductions of the components of a vector, for example, search once. The
+        searches maps the code of every metric search, with its index left out, to the index of its rows.
+
+        Args:
+            reduction:
+                The neighbourhood reduction.
+
+            index:
+                The index of the reduction.
+
+            searches:
+                The earlier metric searches of the function, updated with this one.
+
+        Returns:
+            lines:
+                The lines that give the rows `_ip<k>_` and neighbours `_ix<k>_`.
+        """
+        lines = self._search_lines(reduction, index)
+        if reduction.search.method != 'metric':
+            return lines
+        key = re.sub(rf'\b(_[a-z]+){index}_', r'\1_', '\n'.join(lines))
+        if key not in searches:
+            searches[key] = index
+            return lines
+        earlier = searches[key]
+        return [f'{INDENT}_ip{index}_, _ix{index}_ = _ip{earlier}_, _ix{earlier}_']
+
     def _search_lines(self, reduction: NeighborhoodKernel, index: int) -> list[str]:
         """Return the lines that find the neighbours of every member.
 
@@ -1101,12 +1139,18 @@ class NumbaPrinter(BasePrinter[_ReductionSchedule, Sequence[tuple[str, str, list
         self.functions_[f'_cf{index}_'] = np.asarray(coefficients, dtype=float)
         return f' * _cf{index}_[_e_]'
 
-    def _get_neighborhood_lines(self, reduction: NeighborhoodKernel, index: int) -> list[str]:
+    def _get_neighborhood_lines(
+        self,
+        reduction: NeighborhoodKernel,
+        index: int,
+        searches: dict[str, int] | None = None,
+    ) -> list[str]:
         """Return the lines that compute a neighbourhood reduction of every member.
 
-        They write it into the extended parameters.
+        They write it into the extended parameters. A search an earlier reduction already ran is reused, as
+        `searches` records.
         """
-        lines = self._search_lines(reduction, index)
+        lines = self._get_shared_search_lines(reduction, index, {} if searches is None else searches)
         sides = {item: reduction.reads[item].side for item in reduction.symbols}
         shared = [item for item in reduction.symbols if sides[item] == 'shared']
         readers = [item for item in reduction.symbols if sides[item] == 'reader']
@@ -1211,9 +1255,10 @@ class NumbaPrinter(BasePrinter[_ReductionSchedule, Sequence[tuple[str, str, list
             f'{INDENT}p = np.empty({size})',
             f'{INDENT}p[: p0.size] = p0',
         ]
+        searches: dict[str, int] = {}
         for index, reduction in enumerate(reductions.steps):
             if isinstance(reduction, NeighborhoodKernel):
-                lines += self._get_neighborhood_lines(reduction, index)
+                lines += self._get_neighborhood_lines(reduction, index, searches)
             else:
                 lines += self._get_reduction_lines(reduction, index)
         lines.append(f'{INDENT}return p')

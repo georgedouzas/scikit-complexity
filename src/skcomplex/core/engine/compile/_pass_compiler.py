@@ -298,6 +298,25 @@ class PassCompiler(BaseCompiler):
         except SkcomplexError:
             self.nodes_ = None
 
+    def _get_declared_system(self, system: CompositeSystem) -> CompositeSystem:
+        """Return the system that `prepare` declares, without looking for its issues.
+
+        A system tree without plain elements, nested classes, or observables to attach is declared already, as the
+        system of a compiled problem is, so it is returned as it is, without being flattened.
+
+        Args:
+            system:
+                The system.
+
+        Returns:
+            system:
+                The system with declarations for its plain elements, as `system_` holds it after `prepare`.
+        """
+        if self.observables or system._nests_classes() or _StateInference._has_plain(system):
+            return super()._get_declared_system(system)
+        self.system_ = system
+        return system
+
     def _get_probed_issues(self, issues: list[Issue]) -> list[Issue]:
         """Return the issues with a failure of the probe in place of a later one.
 

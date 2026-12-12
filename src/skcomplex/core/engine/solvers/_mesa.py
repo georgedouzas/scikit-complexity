@@ -183,20 +183,24 @@ class SystemView:
         if dot:
             return self._get_parameter_of(label, parameter)
         stepper = self._stepper
-        layout = stepper.problem_.parameters
-        try:
-            entry, indices = layout.locate(f'{self._owner}.{name}')
-        except KeyError as error:
-            value = self._get_sequence_item(name)
-            if value is not None:
-                return value
-            prefix = f'{self._owner}.'
-            names = [item.name[len(prefix) :] for item in layout.entries if item.name.startswith(prefix)]
-            error_msg = (
-                f'{self._owner or "The system"} has no parameter {name!r}. Its parameters are: '
-                f'{", ".join(names) or "none"}.'
-            )
-            raise SimulationError(error_msg) from error
+        key = (self._owner, name)
+        place = stepper._parameter_places.get(key)
+        if place is None:
+            layout = stepper.problem_.parameters
+            try:
+                place = stepper._parameter_places[key] = layout.locate(f'{self._owner}.{name}')
+            except KeyError as error:
+                value = self._get_sequence_item(name)
+                if value is not None:
+                    return value
+                prefix = f'{self._owner}.'
+                names = [item.name[len(prefix) :] for item in layout.entries if item.name.startswith(prefix)]
+                error_msg = (
+                    f'{self._owner or "The system"} has no parameter {name!r}. Its parameters are: '
+                    f'{", ".join(names) or "none"}.'
+                )
+                raise SimulationError(error_msg) from error
+        entry, indices = place
         if entry.size != 1:
             error_msg = f'{entry.name} has {entry.size} components. Read one of them as {name}[i].'
             raise SimulationError(error_msg)
@@ -286,6 +290,62 @@ class SystemView:
             raise LabelError(error_msg)
         return path
 
+    def _find_member_place(self, label: str, name: str, *, action: str) -> tuple[Entry, slice, str | None]:
+        """Return the entry and slice of a parameter per member, and the group of its rows.
+
+        The group is the one whose starting members own the rows.
+
+        The group is `None` for a parameter of one value or one whose rows follow no role. `_get_member_place` keeps the
+        place for the run, since the layout and the declarations do not change while it runs.
+
+        Args:
+            label:
+                The label of another interaction, or `''` for the owner.
+
+            name:
+                The name of the parameter.
+
+            action:
+                What the rules do with the value, `'read'` or `'set'`, for the messages of errors.
+
+        Returns:
+            place:
+                The entry of the parameter, the slice of its values, and the group of its rows.
+
+        Raises:
+            SimulationError:
+                The owner has no such parameter.
+
+            LabelError:
+                No interaction of the system of the owner has the label, or that interaction has no such parameter.
+        """
+        problem = self._stepper.problem_
+        path = self._get_interaction_path(label, name) if label else self._owner
+        if label:
+            entry, indices = self._locate_of(label, name)
+        elif problem.parameters.has(f'{path}.{name}'):
+            entry, indices = problem.parameters.locate(f'{path}.{name}')
+        else:
+            error_msg = f'{path or "The system"} has no parameter {name!r} to {action} for an agent.'
+            raise SimulationError(error_msg)
+        if entry.size == 1:
+            return entry, indices, None
+        record = next(item for item in problem.interactions if item.path == path)
+        shape = record.interaction.get_declarations().get(name, {}).get('shape') or ()
+        group = record.roles.get(str(shape[0])) if len(shape) == 1 else None
+        return entry, indices, group if isinstance(group, str) else None
+
+    def _get_member_place(self, label: str, name: str, *, action: str) -> tuple[Entry, slice, str | None]:
+        """Return the place `_find_member_place` finds for a parameter per member.
+
+        It is found once per run.
+        """
+        key = (self._owner, label, name)
+        place = self._stepper._member_places.get(key)
+        if place is None:
+            place = self._stepper._member_places[key] = self._find_member_place(label, name, action=action)
+        return place
+
     def _locate_member(
         self,
         label: str,
@@ -322,22 +382,10 @@ class SystemView:
             LabelError:
                 No interaction of the system of the owner has the label, or that interaction has no such parameter.
         """
-        stepper = self._stepper
-        layout = stepper.problem_.parameters
-        path = self._get_interaction_path(label, name) if label else self._owner
-        shown = f'{label}.{name}' if label else name
-        if label:
-            entry, indices = self._locate_of(label, name)
-        elif layout.has(f'{path}.{name}'):
-            entry, indices = layout.locate(f'{path}.{name}')
-        else:
-            error_msg = f'{path or "The system"} has no parameter {name!r} to {action} for an agent.'
-            raise SimulationError(error_msg)
+        entry, indices, group = self._get_member_place(label, name, action=action)
         if entry.size == 1:
             return entry, indices, None
-        record = next(item for item in stepper.problem_.interactions if item.path == path)
-        shape = record.interaction.get_declarations().get(name, {}).get('shape') or ()
-        group = record.roles.get(str(shape[0])) if len(shape) == 1 else None
+        shown = f'{label}.{name}' if label else name
         member = agent.member
         if group != agent.group or member is None or member >= entry.rows:
             error_msg = (
@@ -385,6 +433,48 @@ class SystemView:
             raise SimulationError(error_msg)
         return int(index[:-1])
 
+    def _get_member_read(self, label: str, name: str) -> tuple[Array, Array | None, int, str | None]:
+        """Return how to read a parameter per member for any agent.
+
+        It is kept while the vector of parameters is the same.
+
+        Agent rules read a parameter per member for every agent and its neighbours, so the stepper keeps the rows of
+        the parameter as a view of the vector, which sees every change of a value in place.
+
+        Args:
+            label:
+                The label of another interaction, or `''` for the owner.
+
+            name:
+                The name of the parameter, or `name[j]` for a component of a vector per member.
+
+        Returns:
+            read:
+                The vector of parameters, the view of the rows of the parameter, the column of the value, and the group
+                whose starting members own the rows, `None` for a parameter of one value. The view is `None` when the
+                parameter is read through `_locate_member` alone, for its errors.
+
+        Raises:
+            SimulationError:
+                The owner has no such parameter.
+
+            LabelError:
+                No interaction of the system of the owner has the label, or that interaction has no such parameter.
+        """
+        parameters = self._stepper.parameters_
+        base, bracket, index = name.partition('[')
+        entry, indices, group = self._get_member_place(label, base, action='read')
+        if entry.size == 1:
+            return parameters, parameters[indices].reshape(1, 1), 0, None
+        if group is None:
+            return parameters, None, 0, None
+        rows = parameters[indices].reshape(entry.rows, -1)
+        if not entry.member_shape:
+            return parameters, rows, 0, group
+        if not bracket or not index.endswith(']') or not index[:-1].isdigit() or int(index[:-1]) >= rows.shape[1]:
+            return parameters, None, 0, None
+        return parameters, rows, int(index[:-1]), group
+
     def _get_member_value(self, label: str, name: str, agent: AgentViewProtocol) -> float:
         """Return the value of a parameter per member for one agent.
 
@@ -410,9 +500,21 @@ class SystemView:
                 The owner has no such parameter, the agent is no starting member of the group its role binds, or a
                 vector per member is read with no index.
         """
+        stepper = self._stepper
+        key = (self._owner, label, name)
+        read = stepper._member_reads.get(key)
+        if read is None or read[0] is not stepper.parameters_:
+            read = stepper._member_reads[key] = self._get_member_read(label, name)
+        _, rows, column, group = read
+        if rows is not None:
+            if group is None:
+                return float(rows[0, 0])
+            member = agent.member
+            if member is not None and member < len(rows) and group == agent.group:
+                return float(rows[member, column])
         name, bracket, index = name.partition('[')
         entry, indices, member = self._locate_member(label, name, agent)
-        values = self._stepper.parameters_[indices]
+        values = stepper.parameters_[indices]
         if member is None:
             return float(values[0])
         row = values.reshape(entry.rows, -1)[member]
@@ -557,7 +659,7 @@ class SystemView:
         """
         space = self._stepper.space_
         if isinstance(space, MesaContinuousSpace):
-            return tuple(float(side) for side in space.size)
+            return tuple(float(side) for side in space.size.tolist())
         if isinstance(space, OrthogonalMooreGrid | OrthogonalVonNeumannGrid):
             return tuple(int(item) for item in space.dimensions)
         return None
@@ -923,13 +1025,15 @@ class SystemView:
         """
         stepper = self._stepper
         history = stepper.reported_
-        values = history.get(self._report_name(name), history.get(name, stepper.observed_.get(name, ())))
-        array = (
+        recorded = history.get(self._report_name(name), history.get(name, stepper.observed_.get(name, ())))
+        values = list(recorded)
+        if window is not None:
+            values = values[len(values) - min(window, len(values)) :]
+        return (
             np.asarray(values, dtype=float)
             if all(isinstance(item, numbers.Real) for item in values)
             else np.fromiter(values, dtype=object, count=len(values))
         )
-        return array if window is None else array[len(array) - min(window, len(array)) :]
 
     def get_observable(self, name: str) -> object:
         """Return the current value of an observable of the system.
@@ -1115,6 +1219,8 @@ class AgentView:
         the places of other agents.
         """
         location = self.location
+        if type(location) is tuple and all(type(item) is int for item in location):
+            return location
         if isinstance(location, tuple | list | np.ndarray):
             values = np.asarray(location)
             if np.issubdtype(values.dtype, np.integer) or np.all(values == np.round(values)):
@@ -1601,6 +1707,7 @@ class MesaSolver(ExternalSolver):
         )
         roles = {item.path: item.roles for item in problem.interactions}
         self._views = {compiled.path: SystemView(self, compiled.path) for compiled in problem.agents}
+        self._reset_places()
         self._rules: list[tuple[SystemView, _RuleLaw]] = []
         self._member_rules: dict[str, list[tuple[SystemView, _RuleLaw]]] = {}
         for owner, rule in problem.system_rules:
@@ -1630,6 +1737,16 @@ class MesaSolver(ExternalSolver):
             self._resolve_references(compiled)
         self._populating = False
         self._collect()
+
+    def _reset_places(self) -> None:
+        """Forget the places of the parameters and the references the rules have read.
+
+        They are kept for one run.
+        """
+        self._member_places: dict[tuple[str, str, str], tuple[Entry, slice, str | None]] = {}
+        self._member_reads: dict[tuple[str, str, str], tuple[Array, Array | None, int, str | None]] = {}
+        self._parameter_places: dict[tuple[str, str], tuple[Entry, slice]] = {}
+        self._references: dict[tuple[str, str], str | None] = {}
 
     def _check(self) -> None:
         """Raise an error for an activation that is not one of the known orders.
@@ -1960,6 +2077,8 @@ class MesaSolver(ExternalSolver):
     def _get_reference_of(self, compiled: _CompiledAgents, state: str) -> str | None:
         """Return the path of the group a reference state of a group names members of.
 
+        It is found once per group and state, since agents read the members they name at every step.
+
         Args:
             compiled:
                 The compiled agent group.
@@ -1976,6 +2095,9 @@ class MesaSolver(ExternalSolver):
             KeyError:
                 The state names no member of a group.
         """
+        key = (compiled.path, state)
+        if key in self._references:
+            return self._references[key]
         declaration = self._get_declarations(compiled).get(state)
         if declaration is None or declaration.reference is None:
             error_msg = (
@@ -1984,9 +2106,11 @@ class MesaSolver(ExternalSolver):
             )
             raise KeyError(error_msg)
         try:
-            return self._resolve_group(declaration.reference, compiled.path)
+            path = self._resolve_group(declaration.reference, compiled.path)
         except SimulationError:
-            return None
+            path = None
+        self._references[key] = path
+        return path
 
     def _resolve_references(self, compiled: _CompiledAgents) -> None:
         """Turn the initial positions of the reference states of a group into ids.
@@ -2082,9 +2206,9 @@ class MesaSolver(ExternalSolver):
         if not isinstance(space, MesaContinuousSpace):
             error_msg = 'Delaunay neighbours triangulate positions, so they need a continuous space.'
             raise SpaceError(error_msg)
-        members = self._get_group_agents(group)
-        key = (float(self.system_.time), self.visit_, group, len(members))
+        key = (float(self.system_.time), self.visit_, group, self._count_group_agents(group))
         if self.triangulation_[0] != key:
+            members = self._get_group_agents(group)
             positions = np.asarray([MesaSolver._get_location_of(item) for item in members], dtype=float)
             periods = tuple(float(side) for side in space.size) if space.torus else None
             readers, others = NeighborSearch._get_delaunay(positions.reshape(len(members), -1), periods)
@@ -2112,6 +2236,22 @@ class MesaSolver(ExternalSolver):
             if compiled.path == group:
                 return list(self.system_.agents_by_type.get(agent_class, []))
         return []
+
+    def _count_group_agents(self, group: str) -> int:
+        """Return the number of alive Mesa agents of a group, without listing them.
+
+        Args:
+            group:
+                The path of the group.
+
+        Returns:
+            count:
+                The number of agents.
+        """
+        for agent_class, compiled in self._classes.items():
+            if compiled.path == group:
+                return len(self.system_.agents_by_type.get(agent_class, ()))
+        return 0
 
     def _push_parameters(self, p: Array) -> None:
         """Make new parameter values visible to the rules."""
@@ -2218,6 +2358,8 @@ class MesaSolver(ExternalSolver):
         location = self._get_location_of(agent)
         if isinstance(self.problem_.agent_space, NetworkSpace):
             return [location]
+        if type(location) is tuple and isinstance(agent, ContinuousSpaceAgent):
+            return list(location)
         return np.ravel(np.asarray(location, dtype=float)).tolist()
 
     def _set_positions(self, agent: mesa.Agent, positions: Sequence[str]) -> None:
@@ -2749,8 +2891,12 @@ class MesaSolver(ExternalSolver):
     def _get_location_of(agent: mesa.Agent) -> object:
         """Return the location of a Mesa agent.
 
-        It is grid coordinates, a network node, a position, or `None`.
+        It is grid coordinates, a network node, a position, or `None`. A position is read as a tuple of floats straight
+        from the array of positions of the space, as rules read the positions of agents often.
         """
+        if isinstance(agent, ContinuousSpaceAgent):
+            space = agent.space
+            return None if space is None else tuple(space.agent_positions[agent._mesa_index].tolist())
         cell = getattr(agent, 'cell', None)
         if cell is not None:
             return cell.coordinate

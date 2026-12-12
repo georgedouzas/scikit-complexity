@@ -420,6 +420,33 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
                 found[name] = stored[name]
         return found
 
+    def _get_law_param(self, name: str) -> object:
+        """Return the argument of a name that `_get_law_params` gives, reading it alone.
+
+        Agent rules read an argument for every agent in every step, so it reads the one argument and not all of them.
+
+        Args:
+            name:
+                The name of the argument.
+
+        Returns:
+            value:
+                The value of the argument.
+
+        Raises:
+            KeyError:
+                `_get_law_params` gives no argument of that name.
+        """
+        names, base_names = type(self)._get_law_param_names()
+        value = getattr(self, name) if name in names else None
+        if value is None and name in base_names:
+            stored = vars(self)
+            if name in stored:
+                return stored[name]
+        if value is None and name not in names:
+            raise KeyError(name)
+        return value
+
     def _get_compiled_params(self) -> dict[str, object]:
         """Return the parameters the laws read that the compiler may declare, by name.
 

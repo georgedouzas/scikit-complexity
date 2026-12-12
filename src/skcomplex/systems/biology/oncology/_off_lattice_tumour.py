@@ -178,7 +178,7 @@ class TumourGrowthInteraction(Interaction):
         """Age a cell, divide and invade if it is a cancer cell, and move it by its springs."""
         cell = cast('SpringCellView', agent)
         cell.age += 1.0
-        neighbours = [cast('SpringCellView', item) for item in cell.get_neighbors(over=DELAUNAY)]
+        neighbours = cast('list[SpringCellView]', cell.get_neighbors(over=DELAUNAY))
         if cell.cancer:
             self._divide(cell, system)
             self._invade(cell, neighbours, system)
@@ -189,7 +189,7 @@ class TumourGrowthInteraction(Interaction):
         """Return the distance of a cell to the nearest healthy cell, from a tree kept for the step."""
         storage = system.storage
         if storage.get('time') != system.time:
-            cells = [cast('SpringCellView', item) for item in system.get_agents('target')]
+            cells = cast('list[SpringCellView]', system.get_agents('target'))
             healthy = [item.location for item in cells if not item.cancer]
             storage['time'] = system.time
             storage['tree'] = cKDTree(np.asarray(healthy, dtype=float)) if healthy else None
@@ -225,20 +225,31 @@ class TumourGrowthInteraction(Interaction):
         chosen.age = 0.0
 
     def _relax(self, cell: SpringCellView, neighbours: list[SpringCellView], system: SystemViewProtocol) -> None:
-        """Move a cell by the forces of the springs to its neighbours, Eq. 2.2."""
+        """Move a cell by the forces of the springs to its neighbours, Eq. 2.2.
+
+        The few springs of a cell are summed in plain floats in the order of its neighbours, from a negative zero that
+        leaves the first force as it is.
+        """
         if not neighbours:
             return
-        position = np.asarray(cell.location, dtype=float)
-        differences = position - np.asarray([item.location for item in neighbours], dtype=float)
-        lengths = np.maximum(np.linalg.norm(differences, axis=1), 1e-9)
+        x, y = cast('tuple[float, float]', cell.location)
         length = system.get_parameter('s')
-        pulls = np.where(lengths < SPRING_CUTOFF * length, length - lengths, 0.0)
-        force = (differences / lengths[:, None] * pulls[:, None]).sum(axis=0)
-        moved = position + system.get_parameter('lam') * force
-        if np.any(moved < 0) or np.any(moved > np.asarray(system.dimensions, dtype=float)):
+        cutoff = SPRING_CUTOFF * length
+        force_x = force_y = -0.0
+        for item in neighbours:
+            other_x, other_y = cast('tuple[float, float]', item.location)
+            difference_x, difference_y = x - other_x, y - other_y
+            distance = max(math.sqrt(difference_x * difference_x + difference_y * difference_y), 1e-9)
+            pull = length - distance if distance < cutoff else 0.0
+            force_x += difference_x / distance * pull
+            force_y += difference_y / distance * pull
+        lam = system.get_parameter('lam')
+        moved_x, moved_y = x + lam * force_x, y + lam * force_y
+        width, height = cast('tuple[float, float]', system.dimensions)
+        if moved_x < 0 or moved_y < 0 or moved_x > width or moved_y > height:
             cell.remove()
             return
-        cell.move_to(tuple(float(item) for item in moved))
+        cell.move_to((moved_x, moved_y))
 
     @staticmethod
     def _get_inside(position: np.ndarray, system: SystemViewProtocol) -> tuple[float, ...]:
@@ -262,8 +273,6 @@ class OffLatticeTumourGrowthSystem(BaseSystem):
     from `g_age1` to `g_age2` at the day `tau`, so the tumour grows in two phases. Time runs in hours. The system has
     the variable group `cells` and the observable `tumour_area`, in squared cell diameters, the summary that ABC-SMC
     compares.
-
-    `simulate()` runs to time 240 by default, in frames at the default spacing of its form.
 
     Args:
         side:
@@ -339,8 +348,6 @@ class OffLatticeTumourGrowthSystem(BaseSystem):
         >>> OffLatticeTumourGrowthSystem(side=6).prepare().system_.space.extent
         (6.0, 6.0)
     """
-
-    _horizon = 240.0
 
     _topics = ('tumour growth', 'agents', 'off-lattice', 'springs', 'delaunay', 'stochastic')
 

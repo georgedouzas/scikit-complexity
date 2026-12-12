@@ -3,11 +3,16 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+import contextlib
+import copy
 import functools
 import logging
+import os
 import tempfile
+import threading
+import weakref
 from collections.abc import Callable, Mapping, Sequence
-from concurrent.futures import Executor
+from concurrent.futures import Executor, ProcessPoolExecutor, ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -91,6 +96,9 @@ PREDICTIVE_QUANTILES = (0.05, 0.5, 0.95)
 RHAT_LIMIT = 1.05
 LEARNING_RATE = 0.01
 SEED_LIMIT = 2**32
+MAX_RUNS_KEPT = 256
+RUNS_LOCK = threading.Lock()
+KEPT_RUNS: weakref.WeakKeyDictionary[object, dict[tuple[bytes, int], dict[str, Array]]] = weakref.WeakKeyDictionary()
 
 
 type Series = dict[str, tuple[Array, Array]]
@@ -140,10 +148,14 @@ class CalibrationResult:
             The diagnostics of the method, such as the tolerances and acceptance rates of ABC-SMC, the split R-hat and
             effective sample sizes of MCMC, or the loss history of variational calibration.
 
+        predictive_check:
+            The function that runs the draws of the predictive check, or `None` for a point fit.
+
+    Attributes:
         predictive:
             The 5%, 50%, and 95% quantiles of the simulated series of posterior draws at the data times by path, under
             `q05`, `q50`, and `q95`, and the share of observed points inside the band under `coverage`, or `None` for
-            a point fit.
+            a point fit. Its draws run when it is first read.
 
     See Also:
         calibrate: Returns this result.
@@ -167,7 +179,17 @@ class CalibrationResult:
     samples: dict[str, Array] | None = None
     weights: Array | None = None
     diagnostics: dict[str, object] = field(default_factory=dict)
-    predictive: dict[str, object] | None = None
+    predictive_check: Callable[[], dict[str, object]] | None = field(default=None, repr=False, compare=False)
+
+    @functools.cached_property
+    def predictive(self) -> dict[str, object] | None:
+        """Return the predictive check of the posterior.
+
+        Its draws run the first time it is read.
+
+        It runs up to 200 more simulations, so a calibration whose check nobody reads does not pay for them.
+        """
+        return None if self.predictive_check is None else self.predictive_check()
 
 
 class _CalibrationObjective:
@@ -204,6 +226,10 @@ class _CalibrationObjective:
 
         executor:
             `'serial'`, `'thread'`, `'process'`, or a `concurrent.futures` executor of the runs of an evaluation.
+
+    A candidate is a function of its parameter vector and its seed, so the values of a run are kept by both and a run
+    asked for again, such as the estimate that a local fit, its covariance, and its result each evaluate, or the same
+    point that a finite difference gradient evaluates twice, is not built, compiled, and simulated again.
     """
 
     def __init__(
@@ -274,9 +300,25 @@ class _CalibrationObjective:
         return {path: np.mean([run[path] for run in runs], axis=0) for path in self.series}
 
     def _simulate_seeded(self, values: Sequence[float] | Array, seed: int) -> dict[str, Array]:
-        """Return the values of one seeded run of a candidate at the data times."""
+        """Return the values of one seeded run of a candidate at the data times.
+
+        The values are kept by the exact bits of the parameter vector and the seed, so a run asked for again is reused.
+        The kept runs live outside the objective, in `KEPT_RUNS`, so an objective sent to a worker process carries none,
+        and they go once the objective does.
+        """
+        key = (np.asarray(values, dtype=float).tobytes(), int(seed))
+        with RUNS_LOCK:
+            kept = KEPT_RUNS.get(self, {}).get(key)
+        if kept is not None:
+            return {path: value.copy() for path, value in kept.items()}
         trajectory = simulate_system(self.build(values, seed), self.times, random_state=seed)
-        return self._get_at_times(trajectory)
+        run = self._get_at_times(trajectory)
+        with RUNS_LOCK:
+            runs = KEPT_RUNS.setdefault(self, {})
+            if len(runs) >= MAX_RUNS_KEPT:
+                del runs[next(iter(runs))]
+            runs[key] = {path: value.copy() for path, value in run.items()}
+        return run
 
     def _get_at_times(self, trajectory: TrajectoryResult) -> dict[str, Array]:
         """Return the values of a trajectory interpolated at the data times by path."""
@@ -600,26 +642,37 @@ def _get_observations(
 
 
 def _fit_local(objective: _CalibrationObjective, loss: str, start: Array) -> tuple[Array, bool]:
-    """Return the local SciPy fit of a loss from a start, and whether it converged."""
+    """Return the local SciPy fit of a loss from a start, and whether it converged.
+
+    The optimiser works in units of the box, from 0 at its lower bound to 1 at its upper one, so parameters of very
+    different sizes, such as a rate of `1e-10` and one of `0.1`, take steps of the same size.
+    """
     low, high = objective.box
+    span = np.where(high > low, high - low, 1.0)
+    unit = np.clip((np.asarray(start, dtype=float) - low) / span, 0.0, 1.0)
+    bounds = [(0.0, 1.0)] * len(unit)
+
+    def scaled(values: Array) -> Array:
+        return low + np.asarray(values, dtype=float) * span
+
     if loss == 'squares':
-        fit = least_squares(objective.get_residuals, start, bounds=(low, high), x_scale='jac')
-        return np.asarray(fit.x, dtype=float), bool(fit.success)
+        fit = least_squares(lambda values: objective.get_residuals(scaled(values)), unit, bounds=(0.0, 1.0))
+        return scaled(fit.x), bool(fit.success)
     if loss == 'likelihood':
         count = objective.observed.size
         fit = minimize(
-            lambda values: 0.5 * count * np.log(np.sum(objective.get_residuals(values) ** 2)),
-            start,
-            bounds=list(zip(low, high, strict=True)),
+            lambda values: 0.5 * count * np.log(np.sum(objective.get_residuals(scaled(values)) ** 2)),
+            unit,
+            bounds=bounds,
         )
     else:
         fit = minimize(
-            lambda values: min(objective.get_loss(values, loss), np.finfo(float).max),
-            start,
-            bounds=list(zip(low, high, strict=True)),
+            lambda values: min(objective.get_loss(scaled(values), loss), np.finfo(float).max),
+            unit,
+            bounds=bounds,
             method='Nelder-Mead',
         )
-    return np.asarray(fit.x, dtype=float), bool(fit.success)
+    return scaled(fit.x), bool(fit.success)
 
 
 def _fit_global(objective: _CalibrationObjective, loss: str, n_trials: int, random_state: int) -> Array:
@@ -704,6 +757,23 @@ def _weighted_median(values: Array, weights: Array) -> float:
     return float(values[order][np.searchsorted(cumulative, 0.5 * cumulative[-1])])
 
 
+def _get_abc_sampler(executor: str | Executor, stack: contextlib.ExitStack) -> pyabc.sampler.Sampler:
+    """Return the sampler of ABC-SMC on an executor.
+
+    It runs one candidate after the other for `'serial'`.
+
+    A pool made here closes with the stack, and the sampler keeps as many candidates in flight as the pool has workers.
+    """
+    if executor == 'serial':
+        return pyabc.sampler.SingleCoreSampler()
+    if isinstance(executor, Executor):
+        pool = executor
+    else:
+        pool = stack.enter_context(ThreadPoolExecutor() if executor == 'thread' else ProcessPoolExecutor())
+    workers = getattr(pool, '_max_workers', None) or os.cpu_count() or 1
+    return pyabc.sampler.ConcurrentFutureSampler(cfuture_executor=pool, client_max_jobs=workers)
+
+
 def _fit_abc(
     objective: _CalibrationObjective,
     n_samples: int,
@@ -716,33 +786,39 @@ def _fit_abc(
 
     The runs of the model are seeded from the random state. pyabc draws its particles from the global NumPy random
     state, which is left to the user, so a run repeats only when the user seeds NumPy. Its history lives in a temporary
-    SQLite file.
+    SQLite file. With an executor other than `'serial'` the candidates run on it, each with its runs one after the
+    other and a seed of its own from the entropy of its worker, since pyabc reseeds every job, so such a run does not
+    repeat.
     """
     names = objective.names
     priors = pyabc.Distribution(
         **{name: pyabc.RV(prior.dist.name, *prior.args, **prior.kwds) for name, prior in objective.priors.items()},
     )
     rng = check_random_state(random_state)
+    parallel = objective.executor != 'serial'
+    runs = copy.copy(objective)
+    runs.executor = 'serial'
 
     def model(parameters: Mapping[str, float]) -> dict[str, float]:
-        seed = int(rng.integers(SEED_LIMIT))
-        summaries = objective.get_summaries(objective.simulate([parameters[name] for name in names], [seed]))
+        seed = int((np.random.default_rng() if parallel else rng).integers(SEED_LIMIT))
+        summaries = runs.get_summaries(runs.simulate([parameters[name] for name in names], [seed]))
         return {f's{index}': float(value) for index, value in enumerate(summaries)}
 
     observed = objective.get_summaries({path: values for path, (_, values) in objective.series.items()})
-    abc = pyabc.ABCSMC(
-        model,
-        priors,
-        pyabc.AdaptivePNormDistance(p=2),
-        population_size=n_samples,
-        sampler=pyabc.sampler.SingleCoreSampler(),
-    )
-    with tempfile.TemporaryDirectory() as directory:
-        database = f'sqlite:///{Path(directory) / "abc.db"}'
-        abc.new(database, {f's{index}': float(value) for index, value in enumerate(observed)})
-        history = abc.run(minimum_epsilon=0.0, max_total_nr_simulations=max_simulations)
-        frame, weights = history.get_distribution(m=0, t=history.max_t)
-        populations = history.get_all_populations()
+    with contextlib.ExitStack() as stack:
+        abc = pyabc.ABCSMC(
+            model,
+            priors,
+            pyabc.AdaptivePNormDistance(p=2),
+            population_size=n_samples,
+            sampler=_get_abc_sampler(objective.executor, stack),
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            database = f'sqlite:///{Path(directory) / "abc.db"}'
+            abc.new(database, {f's{index}': float(value) for index, value in enumerate(observed)})
+            history = abc.run(minimum_epsilon=0.0, max_total_nr_simulations=max_simulations)
+            frame, weights = history.get_distribution(m=0, t=history.max_t)
+            populations = history.get_all_populations()
     populations = populations[populations['t'] >= 0]
     diagnostics: dict[str, object] = {
         'epsilons': np.asarray(populations['epsilon'], dtype=float),
@@ -885,11 +961,11 @@ def _posterior_result(
 ) -> CalibrationResult:
     """Return the result of a posterior method with its medians and covariance.
 
-    It also holds the predictive check.
+    It also holds the predictive check, which runs when it is first read.
     """
     estimate = np.asarray([_weighted_median(column, weights) for column in samples.T])
     covariance = np.atleast_2d(np.cov(samples.T, aweights=weights)) if len(samples) > 1 else None
-    predictive = objective.get_predictive(samples, weights, loss, random_state)
+    predictive = functools.partial(objective.get_predictive, samples, weights, loss, random_state)
     return _result(
         objective,
         estimate,
@@ -913,7 +989,7 @@ def _result(
     samples: dict[str, Array] | None = None,
     weights: Array | None = None,
     diagnostics: dict[str, object] | None = None,
-    predictive: dict[str, object] | None = None,
+    predictive: Callable[[], dict[str, object]] | None = None,
 ) -> CalibrationResult:
     """Return the result of a calibration at an estimate, with its scores.
 
@@ -935,7 +1011,7 @@ def _result(
         samples=samples,
         weights=weights,
         diagnostics=diagnostics or {},
-        predictive=predictive,
+        predictive_check=predictive,
     )
 
 
@@ -1022,7 +1098,7 @@ def calibrate(
 
         executor:
             `'serial'`, `'thread'`, `'process'`, or a `concurrent.futures` executor of the runs of every evaluation
-            and of the predictive check.
+            and of the predictive check, and of the candidates of `'abc_smc'`, which then do not repeat.
 
         verbose:
             The level of the messages of the `skcomplex` logger during the call, 0 for warnings only, 1 for progress,

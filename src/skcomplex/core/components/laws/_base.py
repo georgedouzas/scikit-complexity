@@ -181,6 +181,17 @@ class BaseLaw(ABC):
         """Return the value of every field of the law by name, shared, not copied."""
         return {item.name: getattr(self, item.name) for item in fields(self)}
 
+    @classmethod
+    @functools.cache
+    def _get_argument_names(cls) -> tuple[str, ...]:
+        """Return the names of the arguments of the constructor besides the label.
+
+        They are in order, and read once per class.
+
+        Compiling reads the values of every law many times, so the signature of a class is parsed once.
+        """
+        return tuple(name for name in inspect.signature(cls).parameters if name != 'label')
+
     def _get_values(self, include: Collection[str] | None = None, exclude: Collection[str] = ()) -> list[object]:
         """Return the values of the arguments of the law besides its label.
 
@@ -200,8 +211,8 @@ class BaseLaw(ABC):
         """
         names = [
             name
-            for name in inspect.signature(type(self)).parameters
-            if name != 'label' and (include is None or name in include) and name not in exclude
+            for name in type(self)._get_argument_names()
+            if (include is None or name in include) and name not in exclude
         ]
         stack: list[object] = [getattr(self, name) for name in reversed(names)]
         found: list[object] = []

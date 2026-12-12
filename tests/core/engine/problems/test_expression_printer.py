@@ -130,6 +130,14 @@ def test_repeated_subexpressions_are_computed_once():
     assert codes == ['_cse0', '3*_cse0']
 
 
+def test_equal_subexpressions_with_different_numbers_are_bound_apart():
+    """Test that subexpressions that differ only in an exact and a floating-point number are not bound together."""
+    exact, inexact = (X + 1) ** 2, (X + 1.0) ** 2
+    assignments, codes = ExpressionPrinter().prepare().apply([exact, 3 * exact, inexact, 3 * inexact]).code_
+    assert assignments == [('_cse0', '(x + 1)**2'), ('_cse1', '(x + 1.0)**2')]
+    assert codes == ['_cse0', '3*_cse0', '_cse1', '3*_cse1']
+
+
 def _printed_law(order: str) -> str:
     """Return the code of a law in every dialect, its symbols created in a forward or backward order."""
     indices = range(12) if order == 'forward' else reversed(range(12))

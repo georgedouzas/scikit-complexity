@@ -126,6 +126,17 @@ def test_law_params_follow_set_params_and_read_the_arguments_of_the_bases():
     assert AnnotatedComponent('a', x=1.0)._get_law_params()['x'] == 1.0
 
 
+def test_law_param_reads_one_parameter_as_law_params_gives_it():
+    """Test that one parameter the laws read is the entry of all of them, and an unknown name raises a `KeyError`."""
+    component = ExtendedComponent('c', other='b')
+    component.x = 2.0
+    interaction = Interaction('growth', roles={'target': 'fish'}, params={'r': 0.5, 'label': 'entry'})
+    for item in (component, interaction):
+        assert {name: item._get_law_param(name) for name in item._get_law_params()} == item._get_law_params()
+    with pytest.raises(KeyError):
+        component._get_law_param('unknown')
+
+
 def test_components_derive_from_the_component_base():
     """Test that every component of a system is a component, and no component is an engine class."""
     components = (BaseElement, BaseInteraction, System, BaseSpace, BaseNeighborhood)

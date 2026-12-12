@@ -2,14 +2,16 @@
 
 import numpy as np
 import pytest
-from sage.all__sagemath_symbolics import I, arg, conjugate, exp, gamma, imag_part, real_part
+from sage.all__sagemath_symbolics import SR, I, arg, conjugate, exp, gamma, imag_part, real_part, sin
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import ConstraintLaw, EventLaw, JumpLaw, RateLaw, UpdateLaw
 from skcomplex.core.components.laws.utils import laplacian, mod, reduction, where
 from skcomplex.core.components.spaces import LatticeSpace, Neighborhood
+from skcomplex.core.engine._utils import symbol
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
+from skcomplex.core.engine.compile._complex import LowerComplexPass
 from skcomplex.core.engine.solvers import (
     RungeKuttaSolver,
     ScipyODESolver,
@@ -24,6 +26,22 @@ from ....conftest import _horizon
 from .conftest import QuadraticElement, phase_system, quadratic_system
 
 STIFF = (SplitSolver(dt=0.05), SplitSolver(method='imex2', dt=0.05), SplitSolver(method='crank-nicolson', dt=0.05))
+X, Y = symbol('x'), symbol('y')
+SHARED = sin(X) ** 2 + sin(X) + 1.0
+NESTED = SHARED**2 + sin(SHARED) + SHARED
+IMAGINARY_TERMS = [
+    2 * I * X,
+    X**I,
+    exp(I * X),
+    (1 + 2 * I) * X,
+    X + SR(1j),
+    X + SR(complex(1, 0)),
+    X * SR(2.0) * I,
+    abs(X + I * Y),
+    NESTED,
+    NESTED + I,
+    NESTED * (NESTED + I * Y),
+]
 
 
 def _system(element, laws, **settings):
@@ -242,3 +260,9 @@ def test_unsupported_complex_laws_are_rejected(law, message):
     system = _system(Element('a', values={'z': 1.0 + 0j}), lambda a, t: law(a))
     with pytest.raises(ValidationError, match=message):
         system.prepare()
+
+
+@pytest.mark.parametrize('expression', IMAGINARY_TERMS)
+def test_has_imaginary_agrees_with_sage(expression):
+    """Test that the check of the imaginary unit, which visits shared subexpressions once, agrees with Sage's `has`."""
+    assert LowerComplexPass._has_imaginary(expression) == bool(expression.has(I))

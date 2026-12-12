@@ -229,7 +229,7 @@ class LowerComplexPass(BasePass):
             expression:
                 The expression with `abs(a + I*b)` written as `sqrt(a^2 + b^2)`.
         """
-        if expression.operator() is None or not expression.has(I):
+        if expression.operator() is None or not LowerComplexPass._has_imaginary(expression):
             return expression
         operands = [LowerComplexPass._get_modulus_form(operand) for operand in expression.operands()]
         if LowerComplexPass._get_name_of(expression) == 'abs':
@@ -262,7 +262,7 @@ class LowerComplexPass(BasePass):
                 applies a function whose real and imaginary parts Sage cannot write.
         """
         parsed: Expression = SR(expression)
-        if not parsed.has(I):
+        if not LowerComplexPass._has_imaginary(parsed):
             return parsed, SR(0)
         if parsed.is_relational():
             return LowerComplexPass._split_relation(parsed, owner), SR(0)
@@ -414,6 +414,47 @@ class LowerComplexPass(BasePass):
         )
 
     @staticmethod
+    def _has_imaginary(expression: Expression) -> bool:
+        """Check whether an expression holds the imaginary unit.
+
+        It answers as `expression.has(I)` does.
+
+        Sage shares repeated subexpressions, but `has` walks every occurrence, so it takes time in the size of the
+        written-out expression, which grows exponentially with nested substitutions. This walk checks each distinct
+        subexpression once. Structurally identical subexpressions, those `is_trivially_equal` finds equal, hold the
+        imaginary unit together, and an expression without operands is checked by Sage.
+
+        Args:
+            expression:
+                The expression.
+
+        Returns:
+            has_imaginary:
+                Whether the expression holds the imaginary unit or a number with a nonzero imaginary part.
+        """
+        known: dict[int, list[tuple[Expression, bool]]] = {}
+
+        def get_known(item: Expression) -> bool | None:
+            """Return whether a checked subexpression holds the imaginary unit, or `None` if it is not checked."""
+            return next((found for other, found in known.get(hash(item), ()) if other.is_trivially_equal(item)), None)
+
+        stack = [expression]
+        while stack:
+            item = stack[-1]
+            if get_known(item) is not None:
+                stack.pop()
+                continue
+            operands = item.operands()
+            unknown = [operand for operand in operands if get_known(operand) is None]
+            if operands and unknown:
+                stack.extend(unknown)
+                continue
+            found = any(get_known(operand) for operand in operands) if operands else bool(item.has(I))
+            known.setdefault(hash(item), []).append((item, found))
+            stack.pop()
+        return bool(get_known(expression))
+
+    @staticmethod
     def _has_complex(value: object) -> bool:
         """Check whether a law value or one of its components holds a complex number.
 
@@ -426,7 +467,7 @@ class LowerComplexPass(BasePass):
                 Whether the value holds the imaginary unit or a number with a nonzero imaginary part.
         """
         if isinstance(value, Expression):
-            return bool(value.has(I))
+            return LowerComplexPass._has_imaginary(value)
         if isinstance(value, np.ndarray) and value.dtype != object:
             return bool(np.iscomplexobj(value) and np.any(value.imag != 0))
         if isinstance(value, np.ndarray):

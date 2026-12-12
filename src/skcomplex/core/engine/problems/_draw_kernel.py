@@ -224,7 +224,7 @@ class DrawKernel(BaseKernel):
             values:
                 One value per member.
         """
-        values = [np.broadcast_to(np.asarray(item, dtype=float), (size,)) for item in arguments]
+        values = [np.full(size, np.asarray(item, dtype=float)) for item in arguments]
         if draw.distribution == 'uniform':
             return values[0] + values[1] * rng.random(size)
         if draw.distribution == 'norm':

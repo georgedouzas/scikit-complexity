@@ -78,13 +78,13 @@ VISUALS: dict[str, type[BaseVisual]] = {
 class RerunObserver(BaseObserver):
     """An observer that logs the frames of a run to the Rerun viewer.
 
-    It draws every element of a system with the visual its class names, in the Rerun viewer or in a `.rrd` file, such
-    as `system.simulate(observers=[RerunObserver(save_path='run.rrd')])`. `prepare(problem)` builds the
-    visuals and lays out their views, `apply(frame)` draws one frame, and `apply(final=True)` writes out what is left.
-    Each frame also draws the parameters and the renewals of renewal laws, on timelines of the simulated time and the
-    step. The default layout puts the pictures of space first, side by side, and the lines over time below them. A
-    subclass draws more with `_log_extra`. It replays a predator and prey cycle, the spread of an epidemic on a network,
-    and the patterns of a chemical reaction.
+    It draws every element of a system with the visual its class names, in the Rerun viewer or in a `.rrd` file, such as
+    `system.simulate(observers=[RerunObserver(save_path='run.rrd')])`. `prepare(problem)` builds the visuals and lays
+    out their views, `apply(frame)` draws one frame, and `apply(final=True)` writes out what is left. Each frame also
+    draws the renewals of renewal laws, and the parameters whose values changed since they were last drawn, on timelines
+    of the simulated time and the step. The default layout puts the pictures of space first, side by side, and the lines
+    over time below them. A subclass draws more with `_log_extra`. It replays a predator and prey cycle, the spread of
+    an epidemic on a network, and the patterns of a chemical reaction.
 
     Read more in the user guide, under Observe.
 
@@ -238,7 +238,7 @@ class RerunObserver(BaseObserver):
         self.views_ = [view for row in rows for view in row]
         self.blueprint_ = self._get_default_blueprint(rows, spatial) if self.blueprint == 'default' else self.blueprint
         if self.save_path is not None:
-            self.recording_.save(self.save_path, default_blueprint=self.blueprint_)
+            self._write_recording(Path(self.save_path))
             if self.blueprint_ is not None:
                 self.blueprint_.save(self.application_id, Path(self.save_path).with_suffix('.rbl'))
         if self.spawn and self._display_is_missing():
@@ -258,6 +258,7 @@ class RerunObserver(BaseObserver):
             for group in agents:
                 self.recording_.log(group.path, rr.GraphEdges(edges, graph_type='undirected'), static=True)
         self.logged_frames_ = 0
+        self._logged_parameters: dict[str, np.ndarray] = {}
 
     @staticmethod
     def _display_is_missing() -> bool:
@@ -473,9 +474,11 @@ class RerunObserver(BaseObserver):
             values = np.atleast_1d(np.abs(observed) if np.iscomplexobj(observed) else observed)
             self.recording_.log(self._get_entity_path(name, owners), rr.Scalars(values))
         for name in frame.problem.parameters.names:
-            parameter = frame.get_value(name)
-            if np.ndim(parameter) <= MATRIX_RANK:
+            parameter = np.asarray(frame.get_value(name))
+            last = self._logged_parameters.get(name)
+            if parameter.ndim <= MATRIX_RANK and (last is None or not np.array_equal(last, parameter)):
                 BaseVisual._log_scalars(self.recording_, f'parameters/{name}', parameter)
+                self._logged_parameters[name] = parameter.copy()
         for record in frame.events:
             if isinstance(record, _RenewalRecord):
                 self.recording_.log(f'renewals/{record.label}', rr.TextLog(self._get_renewal_text(record)))
@@ -493,6 +496,34 @@ class RerunObserver(BaseObserver):
         if not (self.spawn or self.connect):
             config.flush_tick = FILE_FLUSH_TICK_SECONDS
         return config
+
+    def _write_recording(self, path: Path) -> None:
+        """Stream the recording to a file, with the blueprint as its default.
+
+        Rerun writes the blueprint through a stream of its own, which holds its threads until it is disconnected, so the
+        stream is closed once the file has the blueprint. A process that saves many recordings, such as the docs build,
+        would otherwise run out of threads.
+
+        Args:
+            path:
+                The file of the recording.
+        """
+        if self.blueprint_ is None:
+            self.recording_.save(path)
+            return
+        stream = rr.RecordingStream._from_native(
+            bindings.new_blueprint(
+                application_id=self.application_id,
+                make_default=False,
+                make_thread_default=False,
+                default_enabled=True,
+            ),
+        )
+        stream.set_time('blueprint', sequence=0)
+        self.blueprint_.to_blueprint()._log_to_stream(stream)
+        memory = stream.memory_recording()
+        bindings.save(path=str(path), default_blueprint=memory.storage, recording=self.recording_.to_native())
+        stream.disconnect()
 
     def _release(self) -> None:
         """Flush the recording, and warn after a while about an unreachable viewer.

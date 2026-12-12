@@ -84,6 +84,7 @@ class MemberLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
             raise ValidationError(error_msg)
         self.time_ = layout.time
         self.shifted_ = {}
+        self._reads: dict[tuple[Expression, int, str, float], Expression] = {}
 
     def _apply(self, inputs: list[BaseLaw] | None) -> None:
         """Set laws whose member offset reads are lowered to neighbour reads.
@@ -163,9 +164,8 @@ class MemberLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         if not offset:
             return base
         key = (base, offset, boundary, fill)
-        for item, value in self.shifted_.items():
-            if value == key:
-                return item
+        if key in self._reads:
+            return self._reads[key]
         reference = self.scope.references[base]
         target = symbol(f'{base}__shift{len(self.shifted_)}', domain_of(base))
         read = self._get_neighbor_read(reference.entry.rows, offset, boundary, fill)
@@ -175,6 +175,7 @@ class MemberLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
             Reference(reference.entry, reference.is_state, reference.column, ReadKind.NEIGHBOR, read),
         )
         self.shifted_[target] = key
+        self._reads[key] = target
         return target
 
     def _shift(self, expression: Expression, offset: int, boundary: str, fill: float) -> Expression:

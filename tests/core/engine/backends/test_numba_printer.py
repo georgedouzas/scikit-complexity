@@ -7,6 +7,9 @@ import pytest
 
 from skcomplex.core.engine.backends import NumbaBackend
 from skcomplex.systems.chemistry.pattern_formation import SchnakenbergSystem
+from skcomplex.systems.physics.active_matter import ActivePassiveFlockingSystem
+
+SMALL_CROWD = {'n_agents': 30, 'n_active': 5}
 
 
 def test_member_kernels_of_a_small_field_run_serially(tmp_path):
@@ -16,6 +19,16 @@ def test_member_kernels_of_a_small_field_run_serially(tmp_path):
     source = '\n'.join(path.read_text() for path in tmp_path.rglob('skcomplex_kernels_*.py'))
     assert 'parallel=False' in source
     assert 'parallel=True' not in source
+
+
+def test_reductions_of_the_components_of_a_vector_search_their_neighbours_once(tmp_path):
+    """Test that the reductions of the two components of a force over the same neighbours run one search."""
+    backend = NumbaBackend(cache_dir=tmp_path)
+    numba = ActivePassiveFlockingSystem(backend=backend, random_state=0, **SMALL_CROWD).prepare().simulate(horizon=0.1)
+    source = '\n'.join(path.read_text() for path in tmp_path.rglob('skcomplex_kernels_*.py'))
+    numpy = ActivePassiveFlockingSystem(random_state=0, **SMALL_CROWD).prepare().simulate(horizon=0.1)
+    assert source.count('_radius_neighbours(_pos') == 2
+    np.testing.assert_allclose(numba.get_values('agents.x'), numpy.get_values('agents.x'))
 
 
 @pytest.mark.slow

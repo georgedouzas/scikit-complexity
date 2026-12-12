@@ -88,16 +88,19 @@ def test_rerun_observer_saves_recording(tmp_path):
 
 
 def test_rerun_observers_release_the_threads_of_finished_recordings(tmp_path):
-    """Test that many observers in one process, as in the docs build, do not accumulate recording threads."""
+    """Test that many observers in one process, as in the docs build, do not accumulate recording threads.
+
+    The recordings have a default blueprint, as in the gallery, which Rerun writes through a stream of its own.
+    """
     psutil = pytest.importorskip('psutil')
     system = System(
         elements=[PopulationElement('a')],
         interactions=[ExponentialGrowthInteraction('g', target='a')],
     )
-    _run(system, RerunObserver('test', save_path=tmp_path / 'first.rrd'))
+    _run(system, RerunObserver('test', save_path=tmp_path / 'first.rrd', blueprint='default'))
     before = psutil.Process().num_threads()
     for index in range(20):
-        _run(system, RerunObserver('test', save_path=tmp_path / f'run{index}.rrd'))
+        _run(system, RerunObserver('test', save_path=tmp_path / f'run{index}.rrd', blueprint='default'))
     assert psutil.Process().num_threads() - before < 10
 
 
@@ -148,7 +151,7 @@ def test_points_visual_logs_positions(n_dim, archetype):
 
 
 def test_rerun_observer_logs_parameters(monkeypatch, tmp_path):
-    """Test that parameters and states are logged every frame, besides static styles."""
+    """Test that states are logged every frame and a constant parameter once, besides static styles."""
     logged = []
     original = rr.RecordingStream.log
 
@@ -163,8 +166,32 @@ def test_rerun_observer_logs_parameters(monkeypatch, tmp_path):
         interactions=[ExponentialGrowthInteraction('g', target='a')],
     )
     _run(system, RerunObserver('test', save_path=tmp_path / 'run.rrd'), until=0.2)
-    assert logged.count('parameters/g.r') == 3
+    assert logged.count('parameters/g.r') == 1
     assert logged.count('a/x') == 3
+
+
+def test_rerun_observer_logs_a_parameter_again_when_it_changes(monkeypatch, tmp_path):
+    """Test that a parameter is logged again at the frame where its value changes, and not at the frames between."""
+    logged = []
+    original = rr.RecordingStream.log
+
+    def log(self, path, *args, **kwargs):
+        if not kwargs.get('static'):
+            logged.append(path)
+        return original(self, path, *args, **kwargs)
+
+    system = System(
+        elements=[PopulationElement('a')],
+        interactions=[ExponentialGrowthInteraction('g', target='a')],
+    )
+    trajectory = _run(system, RerunObserver('test', save_path=tmp_path / 'first.rrd'), until=0.1)
+    problem, states, parameters = trajectory.problem, trajectory.states[-1], np.asarray(trajectory.parameters[-1])
+    monkeypatch.setattr(rr.RecordingStream, 'log', log)
+    observer = RerunObserver('test', save_path=tmp_path / 'run.rrd').prepare(problem)
+    for step, values in enumerate([parameters, parameters, 2.0 * parameters, 2.0 * parameters]):
+        observer.apply(Frame(step, 0.1 * step, states, values, problem))
+    observer.apply(final=True)
+    assert logged.count('parameters/g.r') == 2
 
 
 def test_rerun_observer_leaves_out_a_coupling_tensor(monkeypatch, tmp_path):
