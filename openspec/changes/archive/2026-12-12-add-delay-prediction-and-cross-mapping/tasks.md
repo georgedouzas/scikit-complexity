@@ -7,9 +7,10 @@
   to `DEP002` of the deptry settings, since it is imported by name through `load_module`, and relock with `pdm lock`.
   Verify that the lock resolves with the current numpy and Python pins and names the kEDM wheels for manylinux x86_64
   and macOS arm64
-- [ ] 1.2 Record `kedm` with its last release 0.10.1 of 2026-01-14 in the runtime dependencies of the Project Profile
+- [x] 1.2 Record `kedm` with its last release 0.10.1 of 2026-01-14 in the runtime dependencies of the Project Profile
   of `openspec/constitution.md` with its marker, keep the Platforms line, and open an upstream request for aarch64
-  wheels or a source distribution. Verify that `nox -s checks` passes `deptry` and `pip-audit`
+  wheels or a source distribution. Verify that `nox -s checks` passes `deptry` and `pip-audit`. Recorded in 2a34ef296;
+  the upstream request is left to the maintainer, since it posts to another project
 - [x] 1.3 Make the kinds `'prediction'` and `'cross-mapping'` raise `AnalysisError` naming kEDM and the platform when
   `load_module('kedm')` fails, and verify with `test_embedding_without_kedm`, which hides the module, the scenario
   kEDM not installed
