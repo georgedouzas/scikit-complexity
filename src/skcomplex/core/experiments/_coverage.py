@@ -6,10 +6,11 @@
 import functools
 from collections.abc import Mapping, Sequence
 from concurrent.futures import Executor, ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 import numpy.typing as npt
+from sklearn.base import clone
 
 from .._tags import ExperimentTags, Tags, carry_tags
 from ..enums import CalibrationMethodKind
@@ -56,7 +57,7 @@ class CoverageResult:
             The true value of every data set, by parameter.
 
         results:
-            The calibration of every data set.
+            The calibration of every data set, each with its fitted system unprepared.
 
     See Also:
         posterior_coverage: Returns this result.
@@ -101,7 +102,8 @@ def _calibrate_truth(
     """Return the calibration of data simulated at one true parameter vector.
 
     The draw is the true parameter vector and the seed of its data, its noise, and its calibration, whose seeds it
-    spawns.
+    spawns. The result holds its fitted system unprepared, since a prepared system holds generated code that does not
+    cross to the process that collects the results.
     """
     truth, seed = draw
     run_seed, noise_seed, calibration_seed = get_seeds(seed, 3)
@@ -113,7 +115,7 @@ def _calibrate_truth(
     for path in names:
         values = np.interp(times, trajectory.times, np.asarray(trajectory.get_values(path), dtype=float))
         data[path] = (times, values + noise * rng.standard_normal(times.size))
-    return calibrate(
+    result = calibrate(
         source,
         data,
         bounds,
@@ -123,6 +125,7 @@ def _calibrate_truth(
         random_state=calibration_seed,
         verbose=verbose,
     )
+    return replace(result, system=clone(result.system))
 
 
 @carry_tags(Tags('experiment', experiment_tags=ExperimentTags()))

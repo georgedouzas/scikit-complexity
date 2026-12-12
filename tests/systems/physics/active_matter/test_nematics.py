@@ -124,8 +124,8 @@ def test_active_gels_polar_defaults_differ_from_the_nematic():
 def test_active_gels_extensile_nematic_turbulence_conserves_the_charge():
     """Well above the bend threshold defects appear in pairs, the charge stays 0, and the kinetic energy settles."""
     system = ActiveGelsSystem(random_state=0)
-    gel = system._get_gel()
-    assert gel.zeta > 10 * 2 * gel.K * (2 * np.pi / 10.0) ** 2
+    constants = system._get_constants()
+    assert constants['zeta'] > 10 * 2 * constants['K'] * (2 * np.pi / 10.0) ** 2
     trajectory = _run_gel(system, until=0.5, dt=0.025)
     axes = alignment(np.asarray(trajectory.get_lattice('gel.Q')), kind='principal-axis').axes
     angles = np.arctan2(axes[..., 1], axes[..., 0])

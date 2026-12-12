@@ -25,7 +25,7 @@ def test_period_doubling_of_logistic_map():
     assert np.all(periods[(rates > 2.8) & (rates < 2.98)] == 1)
     assert np.all(periods[(rates > 3.02) & (rates < 3.43)] == 2)
     assert np.all(periods[(rates > 3.47) & (rates < 3.53)] == 4)
-    assert periods[rates > 3.9].min() > 32
+    assert np.all(periods[rates > 3.9] == 0)
 
 
 def test_vectorised_orbit_diagram_matches_the_serial_sweep():

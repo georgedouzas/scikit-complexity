@@ -9,6 +9,7 @@ from sklearn.base import clone
 
 from skcomplex.core import Tags
 from skcomplex.core.engine.problems import Problem
+from skcomplex.core.engine.runtime import TrajectoryResult
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.core.errors import RegistryError, ValidationError
 from skcomplex.core.systems import BaseSystem, System
@@ -21,7 +22,6 @@ from skcomplex.systems.biology.common.populations import (
     PredationInteraction,
 )
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
-from skcomplex.systems.biology.epidemiology import SIRSystem
 from skcomplex.systems.economics.finance import OrderBookSystem
 from skcomplex.systems.mathematics.stochastic_processes import PoissonProcessSystem
 from skcomplex.systems.physics.active_matter import ActiveGelsSystem
@@ -31,7 +31,8 @@ from skcomplex.systems.social.opinion_dynamics import AxelrodSystem
 from ..conftest import _horizon
 
 CONFORMANCE_FRAMES = 10
-SLOW = {'ActiveGelsSystem', 'CocoaSystem', 'HigherOrderRandomLotkaVolterraSystem'}
+CONFORMANCE_SPACING = 0.05
+SLOW = {'ActiveGelsSystem', 'CocoaSystem', 'HigherOrderRandomLotkaVolterraSystem', 'HyperbolicChemotaxisSystem'}
 FIELDS = [
     'biology',
     'chemistry',
@@ -43,6 +44,22 @@ FIELDS = [
     'social',
 ]
 PROBED_COLUMNS = 40
+
+
+def _short_run(system: BaseSystem, path: Path) -> tuple[TrajectoryResult, RerunObserver]:
+    """Return a run of a few frames of a system and its recording, in whole steps where its form takes only those."""
+    prepared = system.prepare()
+    for spacing in (CONFORMANCE_SPACING, 1.0):
+        observer = RerunObserver(type(system).__name__, save_path=path)
+        try:
+            trajectory = prepared.simulate(np.arange(CONFORMANCE_FRAMES + 1) * spacing, observers=[observer])
+        except ValidationError as error:
+            if 'not a whole step' not in str(error):
+                raise
+            continue
+        return trajectory, observer
+    error_msg = f'{type(system).__name__} runs neither {CONFORMANCE_SPACING} apart nor in whole steps.'
+    raise AssertionError(error_msg)
 
 
 def _undeclared_laws(compiled: object) -> list[str]:
@@ -189,12 +206,6 @@ def test_system_class_matches_components():
     assert np.array_equal(first, second)
 
 
-def test_simulate_uses_the_tuned_settings():
-    """Test that simulating a system without a horizon uses its tuned frame times."""
-    trajectory = SIRSystem(random_state=0).prepare().simulate()
-    np.testing.assert_array_equal(trajectory.times, SIRSystem._horizon)
-
-
 @pytest.mark.parametrize(
     'system',
     [pytest.param(system, marks=pytest.mark.slow) if name in SLOW else system for name, system in all_systems()],
@@ -203,17 +214,7 @@ def test_simulate_uses_the_tuned_settings():
 def test_system_conforms(system: type[BaseSystem], tmp_path: Path):
     """Test that a ready-made system is built, validated, compiled, simulated, logged, and cloned generically."""
     built = system()
-    observer = RerunObserver(system.__name__, save_path=tmp_path / 'run.rrd')
-    tuned = system._horizon
-    horizon: float | np.ndarray
-    if tuned is None:
-        horizon = float(CONFORMANCE_FRAMES)
-    elif np.ndim(tuned):
-        horizon = np.asarray(tuned)[: CONFORMANCE_FRAMES + 1]
-    else:
-        horizon = min(tuned, CONFORMANCE_FRAMES)
-    built.set_params(random_state=0)
-    trajectory = built.prepare().simulate(horizon, observers=[observer])
+    trajectory, observer = _short_run(built.set_params(random_state=0), tmp_path / 'run.rrd')
     assert _undeclared_laws(built.system_._composite) == []
     problem = trajectory.problem
     assert observer.logged_frames_ == len(trajectory.times)
@@ -254,20 +255,23 @@ def test_jacobian_pattern_holds_finite_differences(system: type[BaseSystem]):
 @pytest.mark.slow
 def test_seeded_runs_of_a_stochastic_system_repeat():
     """Test that seeded runs repeat, for random initial conditions and for stochastic dynamics."""
-    gas = IdealGasSystem(random_state=0).prepare().simulate().get_values("gas.x'")
-    np.testing.assert_array_equal(gas, IdealGasSystem(random_state=0).prepare().simulate().get_values("gas.x'"))
+    gas = IdealGasSystem(random_state=0).prepare().simulate(horizon=np.arange(201) * 0.01).get_values("gas.x'")
+    np.testing.assert_array_equal(
+        gas,
+        IdealGasSystem(random_state=0).prepare().simulate(horizon=np.arange(201) * 0.01).get_values("gas.x'"),
+    )
     assert not np.array_equal(
         gas,
-        IdealGasSystem(random_state=0).prepare().simulate().get_values("gas.x'"),
+        IdealGasSystem(random_state=None).prepare().simulate(horizon=np.arange(201) * 0.01).get_values("gas.x'"),
     )
-    counts = PoissonProcessSystem(random_state=0).prepare().simulate().get_values('counters.count')
+    counts = PoissonProcessSystem(random_state=0).prepare().simulate(30.0).get_values('counters.count')
     np.testing.assert_array_equal(
         counts,
-        PoissonProcessSystem(random_state=0).prepare().simulate().get_values('counters.count'),
+        PoissonProcessSystem(random_state=0).prepare().simulate(30.0).get_values('counters.count'),
     )
     assert not np.array_equal(
         counts,
-        PoissonProcessSystem(random_state=None).prepare().simulate().get_values('counters.count'),
+        PoissonProcessSystem(random_state=None).prepare().simulate(30.0).get_values('counters.count'),
     )
 
 

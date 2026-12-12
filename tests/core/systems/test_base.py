@@ -2,7 +2,7 @@
 
 from collections.abc import Mapping
 from types import SimpleNamespace
-from typing import Any, ClassVar
+from typing import Any
 
 import numpy as np
 import pytest
@@ -19,13 +19,12 @@ from skcomplex.core.systems import BaseSystem, System
 from skcomplex.core.types import Observable, Role
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 from skcomplex.systems.computer_science.neural_networks import ElmanNetworkSystem
+from skcomplex.systems.economics.markets import BrockHommesSystem
 from skcomplex.systems.mathematics.dynamical_systems import LorenzSystem
 
 
 class MeadowSystem(BaseSystem):
     """System of one Lotka-Volterra meadow whose prey grow at the rate `r`."""
-
-    _horizon: ClassVar[float | np.ndarray | None] = 4.0
 
     def __init__(
         self,
@@ -58,9 +57,9 @@ def test_simulate_returns_trajectory() -> None:
     assert trajectory.times[-1] == pytest.approx(2.0)
 
 
-def test_simulate_uses_tuned_end_time() -> None:
-    """A run without an end time uses the tuned one."""
-    assert MeadowSystem().prepare().simulate().times[-1] == pytest.approx(4.0)
+def test_simulate_ends_at_the_end_time_of_the_call() -> None:
+    """A run with an end time ends at it."""
+    assert MeadowSystem().prepare().simulate(horizon=4).times[-1] == pytest.approx(4.0)
 
 
 def test_simulate_runs_many_times() -> None:
@@ -253,16 +252,12 @@ def test_simulate_a_static_system_needs_no_end_time():
     assert trajectory.get_values('p.x')[-1] == pytest.approx(2.0, abs=1e-6)
 
 
-class HorizonMeadowSystem(MeadowSystem):
-    """System of one meadow whose tuned horizon is an array of frame times."""
-
-    _horizon = np.arange(7) * 0.5
-
-
-def test_simulate_uses_the_frames_of_the_tuned_horizon():
-    """Test that a run without a horizon takes the frame times of the class attribute `_horizon`."""
-    system = HorizonMeadowSystem().prepare()
-    assert system.simulate().times.tolist() == pytest.approx([0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0])
+def test_simulate_runs_through_the_frames_of_an_array_horizon():
+    """Test that an array horizon gives the frame times of the run."""
+    system = MeadowSystem().prepare()
+    assert system.simulate(horizon=np.arange(7) * 0.5).times.tolist() == pytest.approx(
+        [0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0],
+    )
     assert system.simulate(horizon=np.arange(5.0)).times.tolist() == pytest.approx([0.0, 1.0, 2.0, 3.0, 4.0])
 
 
@@ -297,9 +292,16 @@ def _tank(**settings: Any) -> System:
 
 
 def test_simulate_without_a_horizon_raises():
-    """Test that a system with no tuned horizon asks for one when `simulate` is given none."""
-    with pytest.raises(ValidationError, match=r"system 'pond' has no default horizon. Pass one to `simulate`"):
+    """Test that a system that is not static asks for a horizon when `simulate` is given none."""
+    with pytest.raises(ValidationError, match=r"system 'pond' runs to the horizon of the call. Pass one to `simulate`"):
         _tank().prepare().simulate()
+
+
+def test_ready_made_systems_keep_no_default_horizon():
+    """Test that a ready-made system asks for a horizon, since no class keeps a default."""
+    assert not hasattr(BaseSystem, '_horizon')
+    with pytest.raises(ValidationError, match='runs to the horizon of the call'):
+        LotkaVolterraSystem().prepare().simulate()
 
 
 @pytest.mark.parametrize(
@@ -449,3 +451,9 @@ def test_prepare_rejects_nudging_of_a_form_without_rates():
     atoms = System(elements=[Element('atoms', values={'n': 10.0})], interactions=[decay], learning='nudging')
     with pytest.raises(ValidationError, match='is a jump process, but nudging needs rate laws'):
         atoms.set_params(random_state=0).prepare({'atoms.n': ([0.0, 1.0], [10.0, 9.0])})
+
+
+def test_data_compare_a_report_of_agent_based_rules():
+    """Test that data over time named after a report of agent-based rules compare with it."""
+    system = BrockHommesSystem(n_traders=5).prepare({'pricing.deviation': ([1.0, 2.0], [0.1, 0.2])})
+    assert system.bindings_ == {'pricing.deviation': ('pricing.deviation', 'compare')}

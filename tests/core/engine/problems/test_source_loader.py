@@ -13,6 +13,15 @@ def test_source_loader_imports_a_function(tmp_path):
     assert len(list(tmp_path.glob('skcomplex_test_*.py'))) == 1
 
 
+def test_source_loader_writes_code_an_earlier_load_imported_to_its_own_directory(tmp_path):
+    """Test that a loader writes the file of code another directory already loaded."""
+    source = 'def quadruple(x):\n    return 4 * x\n'
+    SourceLoader('skcomplex_test').prepare(tmp_path / 'first').apply(source)
+    loader = SourceLoader('skcomplex_test').prepare(tmp_path / 'second').apply(source)
+    assert loader.module_.quadruple(2) == 8
+    assert len(list((tmp_path / 'second').glob('skcomplex_test_*.py'))) == 1
+
+
 def test_source_loader_defaults_to_the_cache_directory():
     """Test that a loader prepared with no directory writes to the default cache directory."""
     assert SourceLoader('skcomplex_test').prepare().directory_ == CACHE_DIR

@@ -1,6 +1,5 @@
 """Configuration for the pytest test suite."""
 
-import importlib
 import math
 from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
@@ -32,11 +31,7 @@ def pytest_addoption(parser: pytest.Parser) -> None:
 
 
 def pytest_configure(config: pytest.Config) -> None:
-    """Register the benchmark marker, and import the package's warnings in the main thread.
-
-    The controller of a parallel run rebuilds the warnings its workers send, and Sage imports only in a main thread.
-    """
-    importlib.import_module('skcomplex.core.components.base')
+    """Register the benchmark marker."""
     config.addinivalue_line('markers', 'benchmark: a timing benchmark, run with --benchmarks on an idle machine')
     config.addinivalue_line('markers', 'slow: a test that takes more than 10 seconds, run with --slow')
     config.addinivalue_line('markers', 'network: a test that downloads from the network, run with --network')
