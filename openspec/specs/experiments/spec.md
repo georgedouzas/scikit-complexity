@@ -131,7 +131,9 @@ does not fit the method.
 
 ### Requirement: Bounds are priors
 Every bound of `calibrate` SHALL be a pair `(low, high)`, read as a uniform prior, or a SciPy distribution, read as the
-prior of that parameter. Point fits SHALL search within the pair, or within the central 99.9% of the distribution.
+prior of that parameter. Point fits SHALL search within the pair, or within the central 99.9% of the distribution. The
+local point fit SHALL search in units of that box, from 0 at its lower bound to 1 at its upper one, so parameters of
+very different sizes take steps of the same size.
 
 #### Scenario: Normal prior
 - **WHEN** a user calibrates the logistic growth system by MCMC with the prior `scipy.stats.norm(0.8, 0.05)` on `r`
@@ -153,7 +155,8 @@ evaluations of the loss, and SHALL return the best evaluated parameters as the e
 ### Requirement: ABC-SMC samples an approximate posterior
 `calibrate` with `method='abc_smc'` SHALL sample an approximate posterior by sequential Monte Carlo approximate
 Bayesian computation, comparing the summaries of simulated and observed data with an adaptive distance, and SHALL stop
-at a final tolerance or after `budget` simulations.
+at a final tolerance or after `budget` simulations. With an `executor` other than `'serial'` it SHALL run its
+candidates on that executor, each with its own runs one after the other and a seed of its own.
 
 #### Scenario: Stochastic SIR
 - **WHEN** a user calibrates `beta` and `gamma` of the stochastic SIR system by ABC-SMC to the infected counts of one
@@ -163,6 +166,10 @@ at a final tolerance or after `budget` simulations.
 #### Scenario: Summary statistics
 - **WHEN** a user passes `summary=` a function that maps the series to the final counts of three cell phases
 - **THEN** ABC-SMC compares the three counts of every simulation with the three observed counts
+
+#### Scenario: Candidates on a pool
+- **WHEN** a user calibrates the logistic growth system by ABC-SMC with `executor='thread'`
+- **THEN** the candidates run on a thread pool and the weights of the samples sum to 1
 
 ### Requirement: MCMC samples the posterior of a likelihood
 `calibrate` with `method='mcmc'` SHALL sample the posterior of the Gaussian likelihood or of the event likelihood with
@@ -213,20 +220,30 @@ hold `None` in `samples`, `weights`, and `predictive`.
 ### Requirement: Posterior predictive checks are part of the result
 A `CalibrationResult` of a posterior method SHALL hold in `predictive` the 5%, 50%, and 95% quantiles of the simulated
 series of posterior draws at the data times, by path, and the share of observed points inside the central 90% band.
+The check SHALL run when `predictive` is first read, and once only.
 
 #### Scenario: Well-specified model
 - **WHEN** a user calibrates the logistic growth system by MCMC on data from the same system with 5% Gaussian noise
 - **THEN** the share of observed points inside the 90% band lies between 0.75 and 1
 
+#### Scenario: Check nobody reads
+- **WHEN** a user calibrates by a posterior method and never reads `predictive`
+- **THEN** no simulation of the predictive check runs
+
 ### Requirement: Posterior coverage is an experiment
 `posterior_coverage(system, bounds, times, ...)` SHALL draw parameters from the priors, simulate data at them, calibrate
 each data set with a posterior method, and return a frozen `CoverageResult` with the empirical coverage of the central
-credible intervals at each requested level, by parameter, and the rank of every true value among its samples.
+credible intervals at each requested level, by parameter, and the rank of every true value among its samples. Each
+calibration in its results SHALL hold its fitted system unprepared, so the calibrations run on any executor.
 
 #### Scenario: Calibrated posterior
 - **WHEN** a user calls `posterior_coverage` on the logistic growth system with MCMC, 40 truths, and the levels 0.5 and
   0.9
 - **THEN** the empirical coverage at each level lies within 0.2 of the level for every parameter
+
+#### Scenario: Calibrations on processes
+- **WHEN** a user calls `posterior_coverage` with `executor='process'`
+- **THEN** it returns the truths and ranks of the serial run, and every calibration holds its fitted system unprepared
 
 ### Requirement: Identifiability is an experiment function
 The experiments layer SHALL hold `identifiability(system, data, bounds, *, method, ...)`, with `method` one of
@@ -427,3 +444,11 @@ such as a string, a number, or a tuple, and the fractions and errors SHALL be ke
 #### Scenario: Tuple labels
 - **WHEN** a user runs `basin_stability` of `LogisticGrowthSystem` with a classifier that returns `('a', 1)`
 - **THEN** the labels are tuples and the fractions are `{('a', 1): 1.0}`
+
+### Requirement: Repeated candidates reuse their run
+A calibration objective SHALL reuse the values of a run when a candidate is scored again with the same parameter
+values and seed, without compiling or simulating it again, and the reused values SHALL equal a new run.
+
+#### Scenario: Repeated candidate
+- **WHEN** a profile scores the same parameter vector twice with the same seed
+- **THEN** the second score reuses the first run, without compiling or simulating, and equals it

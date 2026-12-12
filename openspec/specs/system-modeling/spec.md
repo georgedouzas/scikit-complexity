@@ -263,7 +263,8 @@ that names the state and the increment when an increment holds a symbol.
 ### Requirement: Observables pickle
 An observable SHALL raise a named validation error when it is created with an expression or a reduction that cannot
 be pickled, naming the observable and asking for a module-level function or a symbolic expression. Every system built
-from valid observables SHALL pickle.
+from valid observables SHALL pickle before it is prepared. A prepared system holds generated code, so it SHALL cross to
+another process as an unprepared clone with the same parameters.
 
 #### Scenario: Lambda observable
 - **WHEN** a user creates an observable `total` whose expression is a lambda
@@ -978,3 +979,23 @@ subclass read its arguments, and a system SHALL list the entry as `<interaction 
 - **WHEN** a user builds `Interaction('growth', roles={'target': 'fish'}, params={'r': 0.5}, laws=...)` whose law reads
   `s.r`, and calls `set_params(growth__r=1.0)` on its system
 - **THEN** the rate law holds the parameter `growth.r`, and the next run grows the fish at the rate 1.0
+
+### Requirement: Interactions read their declarations again when an attribute is replaced
+An interaction SHALL keep the variables it declares from data between reads, and SHALL read them again once one of its
+attributes is set to another object, as `set_params` does.
+
+#### Scenario: Roles replaced
+- **WHEN** an interaction that declares variables from its `roles` is given new `roles` through `set_params`
+- **THEN** its declarations follow the new roles
+
+#### Scenario: Growing network
+- **WHEN** a run grows its network many times without changing its interactions
+- **THEN** each interaction reads its declarations once, and each growth validates the system once
+
+### Requirement: Numba reductions search the same neighbours once
+The Numba backend SHALL run a metric neighbour search once per evaluation of its reductions, and every later reduction
+over the same members and neighbourhood SHALL reuse its neighbours, with the same results as separate searches.
+
+#### Scenario: Components of a vector force
+- **WHEN** a system sums a vector over the neighbours within a radius, one reduction per component
+- **THEN** the generated code searches those neighbours once, and the trajectory equals that of the NumPy backend

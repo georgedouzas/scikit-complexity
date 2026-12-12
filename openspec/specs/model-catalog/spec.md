@@ -18,22 +18,6 @@ uses.
 - **WHEN** a reader opens the page of `LotkaVolterraSystem`
 - **THEN** it shows `from skcomplex.systems.biology.ecology import LotkaVolterraSystem`, and lists the element and interaction classes of its system
 
-### Requirement: Ready-made systems are imported from their subfield
-Every ready-made system SHALL be a public class of its subfield package, imported as
-`from skcomplex.systems.<field>.<subfield> import <Name>System`, SHALL carry its field, topics, and references, and
-SHALL take its tuned run settings as the private class attribute `_horizon`, documented in its docstring, and as the
-defaults of its parameters `observables` and `invariants`. `simulate` SHALL use the tuned horizon when the call gives
-none.
-
-#### Scenario: Direct use
-- **WHEN** a user runs `SIRSystem().prepare().simulate()` after
-  `from skcomplex.systems.biology.epidemiology import SIRSystem`
-- **THEN** the run uses the class's tuned horizon, solver, and observables
-
-#### Scenario: Tuned horizon in the docstring
-- **WHEN** a reader opens the docstring of a ready-made system whose class sets `_horizon`
-- **THEN** it states the end time and the frame spacing that `simulate()` uses by default
-
 ### Requirement: Systems are discovered with all_systems
 `all_systems(field=None, topics=(), tags=None)` SHALL return the name and class of every ready-made system, in the role
 of `sklearn.utils.all_estimators()`. Selecting by field or topics SHALL read the class definitions statically and import
@@ -386,3 +370,18 @@ bank as `capital_`, whether given or drawn.
 - **WHEN** `DebtrankSystem(random_state=1)` is prepared and simulated
 - **THEN** `liabilities_` and `capital_` are arrays of shapes `(10, 10)` and `(10,)`, and a `DebtrankSystem` given them
   explicitly gives the same distress at every frame
+
+### Requirement: Ready-made systems are public classes of their subfield
+Every ready-made system SHALL be a public class of its subfield package, imported as
+`from skcomplex.systems.<field>.<subfield> import <Name>System`, SHALL carry its field, topics, and references, and
+SHALL take its observables and invariants as the defaults of its parameters `observables` and `invariants`. It SHALL
+keep no default horizon.
+
+#### Scenario: Direct use
+- **WHEN** a user runs `SIRSystem().prepare().simulate(horizon=100)` after
+  `from skcomplex.systems.biology.epidemiology import SIRSystem`
+- **THEN** the run ends at time 100 and uses the class's solver and observables
+
+#### Scenario: No default run
+- **WHEN** a reader opens the docstring of a ready-made system
+- **THEN** it states no end time or frame spacing that `simulate` uses by default
