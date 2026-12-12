@@ -30,8 +30,9 @@ class ImageVisual(BaseVisual):
     It draws one pixel per site, with colours from `low` to `high`, such as `ImageVisual(low=0, high=1)` for a value
     between 0 and 1. A row of sites also builds an image with one row per frame, the oldest at the top, so the change
     over time reads from top to bottom. On a phase space it can show one plane through `slices` and the averages over
-    the extra axes through `moments`. It shows the patterns of a chemical reaction, the spins of a magnet, and the heat
-    spreading along a rod.
+    the extra axes through `moments`. A row of sites whose state holds a vector of components at every site, such as the
+    coefficients of a power series, draws one image of the sites by the components. It shows the patterns of a chemical
+    reaction, the spins of a magnet, and the heat spreading along a rod.
 
     Read more in the user guide, under Observe.
 
@@ -256,11 +257,13 @@ class ImageVisual(BaseVisual):
                 The frame.
         """
         for state, name in element.states.items():
-            shaped = frame.problem.states.get_entry(name).member_shape
-            if (self.states is not None and state not in self.states) or shaped:
+            if not self._is_drawn(frame.problem, state, name):
                 continue
             values = np.asarray(frame.get_lattice(name))
             path = BaseVisual._get_state_path(element.path, state)
+            if frame.problem.states.get_entry(name).member_shape:
+                self._log_image(recording, path, np.asarray(values, dtype=float).T, cyclic=False)
+                continue
             if self.moments:
                 self._log_moments(recording, element, path, np.asarray(values, dtype=float))
             if self.plane_:
@@ -327,7 +330,10 @@ class ImageVisual(BaseVisual):
         histories: list[rrb.View] = []
         views: list[rrb.View] = []
         for state, name in element.states.items():
-            if (self.states is not None and state not in self.states) or problem.states.get_entry(name).member_shape:
+            if not self._is_drawn(problem, state, name):
+                continue
+            if problem.states.get_entry(name).member_shape:
+                views.append(rrb.Spatial2DView(origin=BaseVisual._get_state_path(element.path, state), name=state))
                 continue
             path, shape = (
                 BaseVisual._get_state_path(element.path, state),
@@ -350,6 +356,31 @@ class ImageVisual(BaseVisual):
             else:
                 views.append(kind(origin=path, name=state))
         return [*histories, *views]
+
+    def _is_drawn(self, problem: BaseProblem, state: str, name: str) -> bool:
+        """Check whether a state of the group is drawn.
+
+        A chosen state with one value per site is drawn, and so is a vector state of a row of sites, as an image of the
+        sites by the components.
+
+        Args:
+            problem:
+                The compiled problem, with the lattice shape of every state.
+
+            state:
+                The name of the state in the group.
+
+            name:
+                The dotted name of the state.
+
+        Returns:
+            drawn:
+                Whether the state is drawn.
+        """
+        if self.states is not None and state not in self.states:
+            return False
+        member_shape = problem.states.get_entry(name).member_shape
+        return not member_shape or (len(member_shape) == 1 and len(problem.get_lattice_shape(name) or ()) == 1)
 
     def _get_moment_views(self, element: CompiledElement, path: str) -> list[rrb.View]:
         """Return the view of every logged moment.
