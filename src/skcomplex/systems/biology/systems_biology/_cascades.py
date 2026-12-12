@@ -75,8 +75,6 @@ class HormoneCascadeAmplifierSystem(BaseSystem):
     and the active stages `adenylate_cyclase.x`, `camp.x`, `protein_kinase_a.x`, `phosphorylase_kinase.x`, and
     `phosphorylase.x`.
 
-    `simulate()` runs to time 30 in frames 0.2 apart by default.
-
     Args:
         alpha:
             The activation rates of adenylate cyclase, cyclic AMP, protein kinase A, phosphorylase kinase, and
@@ -149,8 +147,6 @@ class HormoneCascadeAmplifierSystem(BaseSystem):
         >>> [element.label for element in HormoneCascadeAmplifierSystem().prepare().system_.elements][-1]
         'phosphorylase'
     """
-
-    _horizon = np.arange(151) * 0.2
 
     _topics = ('signalling', 'cascade', 'amplification', 'hormone', 'g protein', 'ode')
 

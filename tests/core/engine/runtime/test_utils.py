@@ -38,9 +38,7 @@ DECAY_OBSERVABLES = (Observable('double', _double, element='tank'),)
 
 
 class DecaySystem(BaseSystem):
-    """System of exponential decay, with a tuned horizon of frames 0.5 apart until time 2."""
-
-    _horizon = np.arange(5) * 0.5
+    """System of exponential decay."""
 
     def __init__(
         self,
@@ -72,8 +70,6 @@ LEAKY_OBSERVABLES = (Observable('level', _level, element='tank'),)
 
 class LeakySystem(BaseSystem):
     """System of one leaky tank, with tuned invariants and default drive data that stop the leak."""
-
-    _horizon = np.arange(5) * 0.5
 
     def __init__(
         self,
@@ -113,9 +109,9 @@ def test_simulate_returns_the_trajectory_through_a_horizon():
     assert trajectory.get_values('tank.x')[-1] == pytest.approx(np.exp(-1.0), rel=1e-3)
 
 
-def test_simulate_reads_the_tuned_settings_of_the_system():
-    """Test that the horizon, the start values, and the observables come from the system."""
-    trajectory = DecaySystem(k=0.5).prepare().simulate()
+def test_simulate_reads_the_settings_of_the_system():
+    """Test that the start values and the observables come from the system, and the frames from the horizon."""
+    trajectory = DecaySystem(k=0.5).prepare().simulate(horizon=np.arange(5) * 0.5)
     assert trajectory.times.tolist() == [0.0, 0.5, 1.0, 1.5, 2.0]
     assert trajectory.get_values('tank.x')[0] == 4.0
     assert trajectory.get_values('tank.double')[-1] == pytest.approx(8.0 * np.exp(-1.0), rel=1e-3)
@@ -123,7 +119,7 @@ def test_simulate_reads_the_tuned_settings_of_the_system():
 
 
 def test_simulate_takes_frame_times_and_observers():
-    """Test that given frame times replace the tuned horizon, and that observers receive every frame."""
+    """Test that given frame times are the frames of the run, and that observers receive every frame."""
     recorder = RecorderObserver()
     trajectory = DecaySystem().prepare().simulate(np.arange(3.0), observers=[recorder])
     assert trajectory.times.tolist() == [0.0, 1.0, 2.0]
@@ -131,9 +127,9 @@ def test_simulate_takes_frame_times_and_observers():
 
 
 def test_simulate_requires_a_horizon():
-    """Test that a system without a tuned horizon needs one."""
+    """Test that a system that is not static needs a horizon."""
     system = System(elements=[Element('tank', values={'x': 1.0})], interactions=[_decay()]).prepare()
-    with pytest.raises(ValidationError, match=r'has no default horizon\. Pass one to `simulate`'):
+    with pytest.raises(ValidationError, match=r'runs to the horizon of the call\. Pass one to `simulate`'):
         system.simulate()
 
 
@@ -168,10 +164,16 @@ def test_simulate_reads_the_tuned_invariants_and_default_data():
     """Test that the default drive data hold the level, which the tuned invariant checks."""
     system = LeakySystem().prepare()
     leaking = {'leak.k': ([0.0], [1.0])}
-    assert system.simulate().get_values('tank.x').tolist() == [1.0] * 5
+    assert system.simulate(horizon=np.arange(5) * 0.5).get_values('tank.x').tolist() == [1.0] * 5
     with pytest.raises(ConservationError, match=r'invariant tank\.level'):
-        system.simulate(data=leaking)
-    assert system.set_params(invariants={}).prepare().simulate(data=leaking).get_values('tank.x')[-1] < 1.0
+        system.simulate(horizon=np.arange(5) * 0.5, data=leaking)
+    assert (
+        system.set_params(invariants={})
+        .prepare()
+        .simulate(horizon=np.arange(5) * 0.5, data=leaking)
+        .get_values('tank.x')[-1]
+        < 1.0
+    )
 
 
 def test_prepare_rejects_a_tuned_backend_of_other_spaces():

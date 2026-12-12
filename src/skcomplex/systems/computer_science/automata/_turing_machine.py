@@ -170,8 +170,6 @@ class TuringMachineSystem(BaseSystem):
     `tape.symbol` and the head `tape.head`, which holds the index of the internal state of the head, in the sorted order
     of the states of the table, on its cell, that index plus one when the head has halted, and -1 elsewhere.
 
-    `simulate()` runs to time 20 in frames 1 apart by default.
-
     Args:
         n_cells:
             The number of cells of the ring of tape, large enough that the head never wraps around.
@@ -232,8 +230,6 @@ class TuringMachineSystem(BaseSystem):
         >>> int(TuringMachineSystem(n_cells=11).prepare().system_.elements[0].head[5])
         0
     """
-
-    _horizon = np.arange(21.0)
 
     _topics = ('lattice', 'turing machine', 'busy beaver', 'computation')
 

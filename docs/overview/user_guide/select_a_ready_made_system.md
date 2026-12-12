@@ -1,6 +1,6 @@
 # Select a ready-made system
 
-This page finds a system of the catalog, reads what it models, and runs it with the settings it was tuned for. The
+This page finds a system of the catalog, reads what it models, and runs it to a horizon of your choice. The
 catalog is the set of ready-made systems of `skcomplex.systems`, each a class built from the public components of the
 core.
 
@@ -8,13 +8,13 @@ core.
 
 This section runs one system of the catalog and reads its description. Every ready-made system is a class named after
 the system with the suffix `System`, such as `SIRSystem`, the epidemic model of Kermack and McKendrick (1927). You
-import it from its subfield, the package `skcomplex.systems.<field>.<subfield>`, and `simulate` runs it with its tuned
-settings.
+import it from its subfield, the package `skcomplex.systems.<field>.<subfield>`, and `simulate` runs it to the horizon
+of the call, here the end time 160.
 
 ```python
 from skcomplex.systems.biology.epidemiology import SIRSystem
 
-trajectory = SIRSystem().prepare().simulate()
+trajectory = SIRSystem().prepare().simulate(horizon=160)
 trajectory.get_values('I.x').max().round()
 ```
 
@@ -30,8 +30,6 @@ A system class says what it is through plain attributes and methods.
 - `get_params()` returns the parameters of its model with their defaults, as for any scikit-learn estimator.
 - `get_tags()` returns its capability [tags](glossary.md#tag), such as its time, its space, the kinds of its laws, and
   its randomness.
-- Its docstring states the tuned horizon, the end time of a run and the time between frames that `simulate` uses
-  when a call gives no horizon, such as `simulate()` running to time 160 in frames 1 apart.
 
 ```python continuation
 SIRSystem.__doc__.splitlines()[0], SIRSystem.get_field(), 'Kermack' in SIRSystem.__doc__
@@ -43,12 +41,12 @@ McKendrick (1927).
 
 ```python continuation
 system = SIRSystem()
-system.get_params(), system.get_tags().system_tags.laws, float(system.prepare().simulate().times[-1])
+system.get_params(), system.get_tags().system_tags.laws, float(system.prepare().simulate(horizon=160).times[-1])
 ```
 
 The parameters are 990 susceptible, 10 infected, and 0 recovered people, the infection rate `beta = 0.0003`, the
 recovery rate `gamma = 0.1`, `mode='rate'`, the label, and the run settings. The system holds rate laws, so it runs as differential
-equations, and its tuned run ends at time 160.
+equations, and the run ends at time 160, the end time of the call.
 
 ## Finding a system
 

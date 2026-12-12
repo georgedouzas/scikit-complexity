@@ -55,8 +55,6 @@ class HeatDiffusionSystem(BaseSystem):
 
     The system has the temperature `plate.u`.
 
-    `simulate()` runs to time 50 in frames 1 apart by default.
-
     Args:
         shape:
             The number of sites along every dimension.
@@ -115,8 +113,6 @@ class HeatDiffusionSystem(BaseSystem):
         >>> HeatDiffusionSystem(shape=(10, 10), boundary='fixed').prepare().system_.elements[0].space.boundary
         {'u': ('fixed', 0.0)}
     """
-
-    _horizon = np.arange(51.0)
 
     _topics = ('field', 'diffusion', 'pde')
 
@@ -203,8 +199,6 @@ class HeatLShapeSystem(BaseSystem):
     temperatures. The default boundary temperature is harmonic, so the steady state is known. The system has the
     temperature `plate.u` at the nodes of the mesh.
 
-    `simulate()` runs to time 2 in frames 0.1 apart by default.
-
     Args:
         refine:
             The number of uniform refinements of the mesh.
@@ -259,8 +253,6 @@ class HeatLShapeSystem(BaseSystem):
         >>> HeatLShapeSystem(refine=1).prepare().simulate(horizon=0).get_values('plate.u').shape[1]
         21
     """
-
-    _horizon = np.arange(21) * 0.1
 
     _topics = ('field', 'diffusion', 'finite element', 'mesh', 'pde')
 

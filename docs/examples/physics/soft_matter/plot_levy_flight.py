@@ -21,7 +21,7 @@ SYSTEM = 'levy_flight'
 
 system = LevyFlightSystem(n_walkers=500, mu=1.2, random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(201), observers=[observer])
 
 # %%
 # Superdiffusive spreading

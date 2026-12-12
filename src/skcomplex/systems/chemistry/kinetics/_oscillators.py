@@ -116,8 +116,6 @@ class OregonatorSystem(BaseSystem):
     it stiff. The concentrations are `reactor.x`, `reactor.y`, and `reactor.z`. The interaction `scales` holds
     `epsilon` and `delta`, which every reaction reads, bromate with bromide holds `q`, and the reduction holds `f`.
 
-    `simulate()` runs to time 30 in frames 0.05 apart by default.
-
     Args:
         x:
             The initial scaled concentration of bromous acid.
@@ -187,8 +185,6 @@ class OregonatorSystem(BaseSystem):
         >>> OregonatorSystem(f=0.8).prepare().system_.get_params()['catalyst_reduction__f']
         0.8
     """
-
-    _horizon = np.arange(601) * 0.05
 
     _topics = ('ode', 'oscillation', 'relaxation oscillation', 'stiff', 'Belousov-Zhabotinsky')
 
@@ -327,8 +323,6 @@ class CubicAutocatalysisSystem(BaseSystem):
     `db/dt = a b^2 - (F + k) b`. The washout state `(1, 0)` is always stable, and a reacting state coexists with it
     when `F + k < sqrt(F) / 2`. The concentrations are `reactor.a` and `reactor.b`.
 
-    `simulate()` runs to time 500 in frames 1 apart by default.
-
     Args:
         a:
             The initial concentration of the reactant.
@@ -387,8 +381,6 @@ class CubicAutocatalysisSystem(BaseSystem):
         >>> CubicAutocatalysisSystem(k=0.06).prepare().system_.get_params()['decay__k']
         0.06
     """
-
-    _horizon = np.arange(501.0)
 
     _topics = ('ode', 'autocatalysis', 'bistability', 'reactor')
 

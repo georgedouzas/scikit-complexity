@@ -226,8 +226,6 @@ class ClosedContourCellExchangeSystem(BaseSystem):
     and a chaotic environment, `r` near 4, desynchronizes them. The system has the concentrations `cells.x`, cell `i +
     1` next to cell `i`.
 
-    `simulate()` runs to time 200 in frames 1 apart by default.
-
     Args:
         n_cells:
             The number of cells of the contour.
@@ -285,8 +283,6 @@ class ClosedContourCellExchangeSystem(BaseSystem):
         >>> ClosedContourCellExchangeSystem(n_cells=5, random_state=0).prepare().system_.elements[0].n_members
         5
     """
-
-    _horizon = np.arange(201.0)
 
     _topics = ('map', 'logistic', 'coupled maps', 'ring', 'synchronization', 'cell communication')
 
@@ -357,8 +353,6 @@ class NanotubeGapJunctionExchangeSystem(BaseSystem):
     communication and the concentrations grow. On a regular graph of degree `k`, `xi_crit = alpha / (beta k)`. The
     system has the concentrations `cells.x`, one value per node.
 
-    `simulate()` runs to time 100 in frames 0.5 apart by default.
-
     Args:
         graph:
             The NetworkX graph of the gap junctions, or `None` for a modular Erdős-Rényi network of 100 cells in ten
@@ -426,8 +420,6 @@ class NanotubeGapJunctionExchangeSystem(BaseSystem):
         >>> system.prepare().system_.elements[0].x.size
         6
     """
-
-    _horizon = np.arange(201) * 0.5
 
     _topics = ('network', 'cell communication', 'gap junctions', 'nanotubes', 'stability', 'ode')
 

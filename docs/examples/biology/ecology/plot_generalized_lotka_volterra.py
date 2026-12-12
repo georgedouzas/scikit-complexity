@@ -19,7 +19,7 @@ from skcomplex.systems.biology.ecology import GeneralizedLotkaVolterraSystem
 SYSTEM = 'generalized_lotka_volterra'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=2)
-trajectory = GeneralizedLotkaVolterraSystem().prepare().simulate(observers=[observer])
+trajectory = GeneralizedLotkaVolterraSystem().prepare().simulate(horizon=np.arange(301) * 0.1, observers=[observer])
 
 # %%
 # Coexistence at the interior fixed point

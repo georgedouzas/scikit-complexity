@@ -23,7 +23,7 @@ SYSTEM = 'quantum_heisenberg'
 
 system = QuantumHeisenbergSystem()
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-system.prepare().simulate(observers=[observer])
+system.prepare().simulate(horizon=np.arange(161) * 0.05, observers=[observer])
 
 # %%
 # Magnon and ground-state energy

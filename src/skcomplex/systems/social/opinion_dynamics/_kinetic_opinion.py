@@ -226,8 +226,6 @@ class KineticOpinionSystem(BaseSystem):
     The system has the distribution `opinions` and the encounters `encounters`. Its standard observables are the mean
     opinion and the variance of the opinions.
 
-    `simulate()` runs to time 60 in frames 0.5 apart by default.
-
     Args:
         levels:
             The number of opinion levels.
@@ -290,8 +288,6 @@ class KineticOpinionSystem(BaseSystem):
         >>> KineticOpinionSystem(levels=5).prepare().system_.elements[0].x.size
         5
     """
-
-    _horizon = np.arange(121) * 0.5
 
     _topics = ('opinion', 'kinetic', 'distribution', 'polarization')
 

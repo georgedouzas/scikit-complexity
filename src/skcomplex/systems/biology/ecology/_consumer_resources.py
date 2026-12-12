@@ -387,8 +387,6 @@ class ConsumerResourceSystem(BaseSystem):
     tends to `a / d`, the resource to `min_i d / r_i`, and only the consumer with the largest `r_i` survives. The system
     has the populations `consumers.N` and the resources `resources.R`.
 
-    `simulate()` runs to time 100 in frames 0.5 apart by default.
-
     Args:
         consumers:
             The initial population sizes, or `None` for 0.1 each.
@@ -483,8 +481,6 @@ class ConsumerResourceSystem(BaseSystem):
         >>> [group.n_members for group in ConsumerResourceSystem().prepare().system_.elements]
         [2, 2]
     """
-
-    _horizon = np.arange(201) * 0.5
 
     _topics = ('consumer-resource', 'competitive exclusion', 'niche theory', 'ode')
 

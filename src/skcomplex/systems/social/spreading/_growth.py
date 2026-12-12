@@ -149,8 +149,6 @@ class SimonYuleSystem(BaseSystem):
     `k^-(1 + 1 / (1 - innovation))`. The number of distinct words grows as `innovation` times the length of the text.
     The system has the group `words`.
 
-    `simulate()` runs to time 20 by default, in frames at the default spacing of its form.
-
     Args:
         innovation:
             The probability that the next word is new.
@@ -204,8 +202,6 @@ class SimonYuleSystem(BaseSystem):
         >>> SimonYuleSystem().prepare().system_.elements[0].n_members
         1
     """
-
-    _horizon = 20
 
     _topics = ('agents', 'growth', 'power law', 'language')
 

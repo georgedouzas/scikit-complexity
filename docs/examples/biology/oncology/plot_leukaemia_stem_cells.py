@@ -11,6 +11,7 @@ their progeny out of it.
 # time series of the five populations.
 
 import matplotlib.pyplot as plt
+import numpy as np
 
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.biology.oncology import LeukaemiaStemCellsSystem
@@ -18,7 +19,7 @@ from skcomplex.systems.biology.oncology import LeukaemiaStemCellsSystem
 SYSTEM = 'leukaemia_stem_cells'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=2)
-trajectory = LeukaemiaStemCellsSystem().prepare().simulate(observers=[observer])
+trajectory = LeukaemiaStemCellsSystem().prepare().simulate(horizon=np.arange(501), observers=[observer])
 
 # %%
 # Competitive exclusion in the niche

@@ -52,8 +52,7 @@ def ensemble(
             every observable, or of every state when the system declares none, by its path.
 
         horizon:
-            The end time or the frame times of every run, routed to `simulate`, or `None` for the tuned horizon of the
-            system.
+            The end time or the frame times of every run, routed to `simulate`.
 
         data:
             The history routed to `prepare` of every run, such as start values or drivers, or `None` for none.

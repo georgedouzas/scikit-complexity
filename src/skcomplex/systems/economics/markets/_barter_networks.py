@@ -322,8 +322,6 @@ class WilhiteTradeNetworksSystem(BaseSystem):
     The system has the group `traders` on the network, the reporters `barter.trades` and `barter.searches`, and the
     observables `dispersion`, the spread of the logarithms of the rates, and `utility`, the mean utility.
 
-    `simulate()` runs to time 60 by default, in frames at the default spacing of its form.
-
     Args:
         n_agents:
             The number of traders.
@@ -394,8 +392,6 @@ class WilhiteTradeNetworksSystem(BaseSystem):
         >>> system.elements[0].n_members
         40
     """
-
-    _horizon = 60.0
 
     _topics = ('barter', 'trade', 'network', 'small world', 'agents')
 

@@ -39,7 +39,12 @@ trajectory = system.set_params(solver=solver).prepare().simulate(horizon=np.aran
 rayleighs = np.array([500.0, 700.0, 900.0, 1300.0, 2000.0])
 amplitudes = []
 for rayleigh in rayleighs:
-    run = RayleighBenardSystem(Ra=rayleigh, shape=(16, 16)).set_params(solver=solver).prepare().simulate()
+    run = (
+        RayleighBenardSystem(Ra=rayleigh, shape=(16, 16))
+        .set_params(solver=solver)
+        .prepare()
+        .simulate(horizon=np.arange(21) * 0.5)
+    )
     amplitudes.append(np.abs(run.get_values('flow.theta')[-1]).max())
 fig, ax = plt.subplots(figsize=(7, 4))
 ax.plot(rayleighs, amplitudes, 'o-', label='largest temperature departure at t = 10')

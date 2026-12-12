@@ -66,7 +66,7 @@ plt.show()
 # The simulated distributions of glutamate at the estimate should lie on the measured ones in both experiments.
 
 fig, axes = plt.subplots(1, 2, figsize=(10, 4), sharey=True)
-measured = {item.experiment: item.distribution for item in labelling.keywords['measurements']}
+measured = {experiment: distribution for experiment, _, distribution, _ in labelling.keywords['measurements']}
 for ax, (experiment, labels) in zip(axes, result.distributions.items(), strict=True):
     atoms = np.arange(labels['Glu'].size)
     ax.bar(atoms - 0.2, measured[experiment], width=0.4, label='measured')

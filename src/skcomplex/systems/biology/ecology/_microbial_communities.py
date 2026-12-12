@@ -170,8 +170,6 @@ class GeneralizedLotkaVolterraSystem(BaseSystem):
     in arbitrary units. The system has the abundances `species.x` of the members of the group `species`, the growth
     `growth`, and the interactions `glv`, whose matrix is the parameter `glv.a`.
 
-    `simulate()` runs to time 30 in frames 0.1 apart by default.
-
     Args:
         x:
             The initial abundances, or `None` for 0.1 each.
@@ -231,8 +229,6 @@ class GeneralizedLotkaVolterraSystem(BaseSystem):
         >>> GeneralizedLotkaVolterraSystem().prepare().system_.elements[0].n_members
         3
     """
-
-    _horizon = np.arange(301) * 0.1
 
     _topics = ('microbial community', 'Lotka-Volterra', 'interaction matrix', 'ode')
 

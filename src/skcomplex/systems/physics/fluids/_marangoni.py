@@ -114,8 +114,6 @@ class BenardMarangoniSystem(BaseSystem):
     sinking fluid. With `g > 0` and small `r > 0`, the cells are hexagons of rising fluid with a wavenumber near 1, and
     with `g = 0`, the layer of a fixed surface, they are rolls. The system has the field `layer.u`.
 
-    `simulate()` runs to time 300 in frames 5 apart by default.
-
     Args:
         shape:
             The number of sites along every axis of the periodic lattice.
@@ -174,8 +172,6 @@ class BenardMarangoniSystem(BaseSystem):
         >>> BenardMarangoniSystem(shape=(8, 8), g=0.5).prepare().system_.interactions[0].g
         0.5
     """
-
-    _horizon = np.arange(61) * 5.0
 
     _topics = ('field', 'convection', 'hexagons', 'surface tension', 'spectral', 'pde')
 

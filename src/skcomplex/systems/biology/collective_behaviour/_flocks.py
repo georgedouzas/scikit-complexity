@@ -606,8 +606,6 @@ class BoidsSystem(BaseSystem):
     alignment alone turns to one heading and keeps its spread in depth. The system has the group `flock` and the
     velocities `"x'"` and `"y'"` of its boids, and `"z'"` in three dimensions.
 
-    `simulate()` runs to time 100 in frames 1 apart by default.
-
     Args:
         n_dim:
             The number of dimensions of the torus, 2 or 3.
@@ -677,8 +675,6 @@ class BoidsSystem(BaseSystem):
         >>> BoidsSystem(n_dim=3, n_boids=10, size=20.0, random_state=0).prepare().system_.space.extent
         (20.0, 20.0, 20.0)
     """
-
-    _horizon = np.arange(101.0)
 
     _topics = ('agents', 'flocking', 'self-organization', 'continuous space', 'three dimensions')
 
@@ -815,8 +811,6 @@ class BirdSwarmSystem(BaseSystem):
     the swarm stays together and organizes into a flock or a rotating mill. The system has the positions `birds.x` and
     the velocities `birds.x'`.
 
-    `simulate()` runs to time 50 in frames 0.5 apart by default.
-
     Args:
         n_birds:
             The number of birds.
@@ -884,8 +878,6 @@ class BirdSwarmSystem(BaseSystem):
         >>> BirdSwarmSystem(n_birds=5, random_state=0).prepare().system_.elements[0].n_members
         5
     """
-
-    _horizon = np.arange(101) * 0.5
 
     _topics = ('swarms', 'particles', 'active matter', 'self-propulsion')
 

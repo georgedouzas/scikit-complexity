@@ -153,8 +153,6 @@ class PriorityQueuesSystem(BaseSystem):
     Its waiting times follow a power law as the choice becomes greedy. The system has the group `tasks` and the
     execution `execution`, which reports the waiting time of the task it executes at every step.
 
-    `simulate()` runs to time 200 by default, in frames at the default spacing of its form.
-
     Args:
         n_tasks:
             The length of the list of tasks.
@@ -207,8 +205,6 @@ class PriorityQueuesSystem(BaseSystem):
         >>> PriorityQueuesSystem(n_tasks=3, random_state=0).prepare().system_.elements[0].n_members
         3
     """
-
-    _horizon = 200
 
     _topics = ('queues', 'agents', 'bursts', 'power law')
 

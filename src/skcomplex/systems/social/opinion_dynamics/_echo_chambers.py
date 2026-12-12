@@ -209,8 +209,6 @@ class EchoChamberRadicalizationSystem(BaseSystem):
 
     The system has the group `agents`.
 
-    `simulate()` runs to time 100 by default, in frames at the default spacing of its form.
-
     Args:
         n_agents:
             The number of agents.
@@ -280,8 +278,6 @@ class EchoChamberRadicalizationSystem(BaseSystem):
         >>> EchoChamberRadicalizationSystem(n_agents=50, random_state=0).prepare().system_.elements[0].n_members
         50
     """
-
-    _horizon = 100
 
     _topics = ('opinion', 'agents', 'temporal network', 'polarization', 'echo chambers')
 

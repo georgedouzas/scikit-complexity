@@ -592,8 +592,6 @@ class ContinuousAndrogenSuppressionSystem(BaseSystem):
     the upper end makes the dependent cells decline. The system has the cells `tumour.AD` and `tumour.AI` and the
     androgen `tumour.U`.
 
-    `simulate()` runs to time 1500 in frames 5 apart by default.
-
     Args:
         AD:
             The initial androgen-dependent cells.
@@ -679,8 +677,6 @@ class ContinuousAndrogenSuppressionSystem(BaseSystem):
         >>> ContinuousAndrogenSuppressionSystem(a=0.6).prepare().system_.get_params()['suppression__a']
         0.6
     """
-
-    _horizon = np.arange(301) * 5.0
 
     _topics = ('hormone therapy', 'ode', 'prostate cancer', 'androgen')
 
@@ -813,8 +809,6 @@ class IdetaIntermittentAndrogenSystem(BaseSystem):
     days. The system has the cells `tumour.AD` and `tumour.AI`, the androgen `tumour.U`, the therapy `tumour.u`, and the
     switches as `on` and `off` events.
 
-    `simulate()` runs to time 600 in frames 2 apart by default.
-
     Args:
         AD:
             The initial androgen-dependent cells.
@@ -912,8 +906,6 @@ class IdetaIntermittentAndrogenSystem(BaseSystem):
         >>> IdetaIntermittentAndrogenSystem(h1=20.0).prepare().system_.interactions[-2].threshold
         20.0
     """
-
-    _horizon = np.arange(301) * 2.0
 
     _topics = ('hormone therapy', 'ode', 'prostate cancer', 'events', 'intermittent')
 
@@ -1093,8 +1085,6 @@ class ProstateCellQuotaSystem(BaseSystem):
     near its value for the initial quotas. The system has the cells `tumour.AD` and `tumour.AI`, the quotas `tumour.Q1`
     and `tumour.Q2`, the PSA `tumour.P`, and the androgen `tumour.U`.
 
-    `simulate()` runs to time 1500 in frames 5 apart by default.
-
     Args:
         AD:
             The initial androgen-dependent cells.
@@ -1225,8 +1215,6 @@ class ProstateCellQuotaSystem(BaseSystem):
         >>> ProstateCellQuotaSystem(q1=0.45).prepare().system_.get_params()['dependent_growth__q1']
         0.45
     """
-
-    _horizon = np.arange(301) * 5.0
 
     _topics = ('hormone therapy', 'ode', 'prostate cancer', 'cell quota', 'intermittent')
 
@@ -1470,8 +1458,6 @@ class ProstateAndrogenReceptorSystem(BaseSystem):
     and the PSA leak rate per million cells becomes `0.3125` per billion. The system has the cells `prostate.N`,
     `prostate.AD`, and `prostate.AI`, and the PSA `prostate.UIP` in the tissue and `prostate.UP` in the serum.
 
-    `simulate()` runs to time 26280 in frames 168 apart by default.
-
     Args:
         N:
             The initial normal epithelial cells.
@@ -1626,8 +1612,6 @@ class ProstateAndrogenReceptorSystem(BaseSystem):
         >>> ProstateAndrogenReceptorSystem(UT=5.0).prepare().system_.get_params()['normal_growth__UT']
         5.0
     """
-
-    _horizon = np.append(np.arange(157) * 168.0, 26280.0)
 
     _topics = ('hormone therapy', 'ode', 'prostate cancer', 'androgen receptor', 'PSA')
 
@@ -1942,8 +1926,6 @@ class PiecewiseLinearIASSystem(BaseSystem):
     days. The system has the cells `tumour.AD`, `tumour.AIR`, and `tumour.AII`, the therapy `tumour.u`, and the switches
     as `on` and `off` events.
 
-    `simulate()` runs to time 1500 in frames 5 apart by default.
-
     Args:
         patient:
             The patient type, 1, 2, or 3, which sets the rates and the initial cells.
@@ -2012,8 +1994,6 @@ class PiecewiseLinearIASSystem(BaseSystem):
         >>> PiecewiseLinearIASSystem(patient=3).prepare().system_.elements[0].AD
         11.02
     """
-
-    _horizon = np.arange(301) * 5.0
 
     _topics = ('hormone therapy', 'ode', 'prostate cancer', 'piecewise linear', 'events', 'intermittent')
 
@@ -2121,8 +2101,6 @@ class TamoxifenCellCycleSystem(BaseSystem):
     lymphocytes in millions, and time in hours. The system has the phases `tumour.Ag`, `tumour.As`, and `tumour.Am`, the
     drug masses `tumour.X0` to `tumour.X3`, and the lymphocytes `tumour.E`.
 
-    `simulate()` runs to time 2400 in frames 8 apart by default.
-
     Args:
         Ag:
             The initial volume of cells in the growth phase.
@@ -2229,8 +2207,6 @@ class TamoxifenCellCycleSystem(BaseSystem):
         >>> TamoxifenCellCycleSystem(u=0.0).prepare().system_.get_params()['dosing__dose']
         0.0
     """
-
-    _horizon = np.arange(301) * 8.0
 
     _topics = ('hormone therapy', 'ode', 'breast cancer', 'cell cycle', 'pharmacokinetics')
 

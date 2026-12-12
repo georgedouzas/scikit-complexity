@@ -21,7 +21,7 @@ SYSTEM = 'group_difference_automaton'
 
 system = GroupDifferenceAutomatonSystem(n_cells=60, random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(31), observers=[observer])
 
 # %%
 # Constants and the product around the ring

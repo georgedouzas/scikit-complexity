@@ -158,8 +158,6 @@ class DebtrankSystem(BaseSystem):
     has the group `banks`, the economic value `cascade.value` of every bank, and the distress weighted by it
     `value_at_risk`.
 
-    `simulate()` runs to time 10 by default, in frames at the default spacing of its form.
-
     Args:
         liabilities:
             The interbank liabilities, or `None` for a random network of `n_banks` banks.
@@ -234,8 +232,6 @@ class DebtrankSystem(BaseSystem):
         >>> DebtrankSystem(random_state=1).prepare().liabilities_.shape
         (10, 10)
     """
-
-    _horizon = 10.0
 
     _topics = ('systemic risk', 'network', 'contagion', 'agents')
 

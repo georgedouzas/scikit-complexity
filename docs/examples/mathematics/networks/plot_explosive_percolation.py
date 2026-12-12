@@ -19,8 +19,8 @@ from skcomplex.systems.mathematics.networks import ExplosivePercolationSystem
 
 SYSTEM = 'explosive_percolation'
 
-observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
-trajectory = ExplosivePercolationSystem(random_state=0).prepare().simulate(observers=[observer])
+observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=4)
+trajectory = ExplosivePercolationSystem(random_state=0).prepare().simulate(horizon=1000, observers=[observer])
 
 
 def largest(candidates, n_nodes=2000):

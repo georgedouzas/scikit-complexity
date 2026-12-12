@@ -213,8 +213,6 @@ class MandelbrotSystem(BaseSystem):
     escaped point stops at its escape time and colors the bands around the set. The system has the field `plane`, its
     orbits `plane.z`, and its escape times `plane.n`.
 
-    `simulate()` runs to time 100 in frames 1 apart by default.
-
     Args:
         shape:
             The number of sites along the imaginary and the real axis.
@@ -270,8 +268,6 @@ class MandelbrotSystem(BaseSystem):
         >>> system.get_params()['escape__c'][3:6].tolist()
         [(-1+0j), 0j, (1+0j)]
     """
-
-    _horizon = np.arange(101.0)
 
     _topics = ('fractal', 'complex', 'map', 'lattice', 'escape time')
 
@@ -365,8 +361,6 @@ class JuliaSystem(BaseSystem):
     connected, and outside it the set breaks into dust. The system has the field `plane`, its orbits `plane.z`, and its
     escape times `plane.n`.
 
-    `simulate()` runs to time 100 in frames 1 apart by default.
-
     Args:
         c:
             The constant of the map.
@@ -425,8 +419,6 @@ class JuliaSystem(BaseSystem):
         [(-1+1j), 1j, (1+1j)]
     """
 
-    _horizon = np.arange(101.0)
-
     _topics = ('fractal', 'complex', 'map', 'lattice', 'escape time')
 
     def __init__(
@@ -483,8 +475,6 @@ class InverseJuliaSystem(BaseSystem):
     and `1 - p`. For `omega = 0` the Julia set is the unit circle, and the default is Douady's rabbit. The system has
     the points `points.z`.
 
-    `simulate()` runs to time 30 in frames 1 apart by default.
-
     Args:
         omega:
             The constant of the quadratic map.
@@ -540,8 +530,6 @@ class InverseJuliaSystem(BaseSystem):
         >>> InverseJuliaSystem(omega=0.0, n_points=10, random_state=0).prepare().system_.elements[0].n_members
         10
     """
-
-    _horizon = np.arange(31.0)
 
     _topics = ('fractal', 'complex', 'iterated function system', 'random map', 'julia set')
 

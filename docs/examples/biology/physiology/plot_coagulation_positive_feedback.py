@@ -35,7 +35,7 @@ trajectory = CoagulationPositiveFeedbackSystem().prepare().simulate(observers=[o
 injuries = np.linspace(0.05, 2.0, 40)
 peaks, clots = [], []
 for injury in injuries:
-    trajectory = CoagulationPositiveFeedbackSystem(injury=injury).prepare().simulate()
+    trajectory = CoagulationPositiveFeedbackSystem(injury=injury).prepare().simulate(horizon=np.arange(1201) * 0.1)
     peaks.append(trajectory.get_values('blood.T').max())
     clots.append(trajectory.get_values('blood.F').max())
 fig, (response, clot) = plt.subplots(1, 2, figsize=(10, 4))

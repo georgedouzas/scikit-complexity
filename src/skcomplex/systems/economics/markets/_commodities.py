@@ -122,8 +122,6 @@ class CommodityCycleSystem(BaseSystem):
     `market.production`, `market.consumption`, `market.completions`, and `market.retirements`. The observables of the
     system are `market.coverage`, `market.price`, `market.expected_price`, and `market.capacity_orders`.
 
-    `simulate()` runs to time 60 in frames 0.25 apart by default.
-
     Args:
         inventory:
             The initial inventory of the commodity.
@@ -206,8 +204,6 @@ class CommodityCycleSystem(BaseSystem):
         >>> built.get_params()['capacity_flows__construction_delay']
         5.0
     """
-
-    _horizon = np.arange(241) * 0.25
 
     _topics = ('commodity cycle', 'delay', 'oscillations', 'stocks and flows', 'system dynamics', 'ode')
 

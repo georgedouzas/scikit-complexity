@@ -206,8 +206,6 @@ class RNANeutralNetworksSystem(BaseSystem):
     §13.3) through `neutral_network`. The folds come from ViennaRNA at 37 °C with its default energy parameters. Every
     walker records its score as `walk.score`. The system has the lattice `walkers` of the state `base`.
 
-    `simulate()` runs to time 300 by default, in frames at the default spacing of its form.
-
     Args:
         walkers:
             The number of walkers, the rows of the lattice.
@@ -277,8 +275,6 @@ class RNANeutralNetworksSystem(BaseSystem):
         >>> RNANeutralNetworksSystem(walkers=2, random_state=0).prepare().system_.elements[0].space.shape
         (2, 30)
     """
-
-    _horizon = 300
 
     _topics = ('rna', 'genotype networks', 'neutral networks', 'robustness', 'evolvability', 'monte carlo')
 

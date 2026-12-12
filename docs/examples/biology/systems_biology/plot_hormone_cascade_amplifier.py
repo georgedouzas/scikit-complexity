@@ -38,7 +38,12 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
-trajectory = HormoneCascadeAmplifierSystem().set_params(random_state=0).prepare().simulate(observers=[observer])
+trajectory = (
+    HormoneCascadeAmplifierSystem()
+    .set_params(random_state=0)
+    .prepare()
+    .simulate(horizon=np.arange(151) * 0.2, observers=[observer])
+)
 
 # %%
 # Amplification and the G-protein timer

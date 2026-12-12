@@ -39,7 +39,7 @@ cycles.set_title('Strategies emerge, grow, and vanish')
 cycles.legend(fontsize='small', ncol=2)
 for reward in (0.82, 0.84, 0.86):
     system = IteratedLatticeDilemmaSystem(reward=reward, extremes=True, random_state=0)
-    values = system.prepare().simulate().get_values('players.strategy')
+    values = system.prepare().simulate(horizon=np.arange(101)).get_values('players.strategy')
     regimes.plot(np.mean(values.reshape(101, -1) == 7, axis=1), label=f'R = {reward}')
 regimes.set_xlabel('steps')
 regimes.set_ylabel('share of cooperators')

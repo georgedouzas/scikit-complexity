@@ -75,8 +75,6 @@ class BoltzmannWealthSystem(BaseSystem):
     `(1/2)^(w+1)` for the mean wealth 1, so half the agents are broke. The sweep lets every agent with wealth give once
     per step, so fewer are broke, about 0.46. The system has the group `traders` and the transfer `gifts`.
 
-    `simulate()` runs to time 100 by default, in frames at the default spacing of its form.
-
     Args:
         n_agents:
             The number of agents.
@@ -136,8 +134,6 @@ class BoltzmannWealthSystem(BaseSystem):
         >>> float(trajectory.get_agents('traders', 20).values['wealth'].sum())
         10.0
     """
-
-    _horizon = 100.0
 
     _topics = ('wealth', 'agents', 'exchange')
 

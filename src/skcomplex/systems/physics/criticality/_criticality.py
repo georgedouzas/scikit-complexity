@@ -240,8 +240,6 @@ class SandpileSystem(BaseSystem):
     loss a pile with random neighbours has no edge to lose grains through, so it never stabilises. The system has the
     heights `pile.height`.
 
-    `simulate()` runs to time 20000 in frames 100 apart by default.
-
     Args:
         shape:
             The number of rows and columns.
@@ -307,8 +305,6 @@ class SandpileSystem(BaseSystem):
         >>> bool((mean_field.simulate(horizon=np.arange(2) * 200.0).get_lattice('pile.height') < 4).all())
         True
     """
-
-    _horizon = np.arange(201) * 100.0
 
     _topics = ('lattice', 'avalanches', 'power law')
 
@@ -395,8 +391,6 @@ class MannaSandpileSystem(BaseSystem):
     The pile starts from random stable heights of 0 or 1 grain, and its avalanches are recorded as `avalanche` events
     with their sizes, durations, and areas. The system has the heights `pile.height`.
 
-    `simulate()` runs to time 10000 in frames 50 apart by default.
-
     Args:
         shape:
             The number of rows and columns.
@@ -448,8 +442,6 @@ class MannaSandpileSystem(BaseSystem):
         >>> trajectory.get_values('pile.height').shape
         (3, 100)
     """
-
-    _horizon = np.arange(201) * 50.0
 
     _topics = ('lattice', 'avalanches', 'power law', 'stochastic')
 
@@ -508,8 +500,6 @@ class ForestFireSystem(BaseSystem):
     of trees that burn, its duration, its area, and its profile, the burning sites of every step. Two fires that touch
     are one fire, the usual cluster of burning sites of a forest fire model, and a fire still burning when the run ends
     is left out. The system has the covers `forest.cover`.
-
-    `simulate()` runs to time 500 in frames 1 apart by default.
 
     Args:
         shape:
@@ -583,8 +573,6 @@ class ForestFireSystem(BaseSystem):
         >>> {event.label for event in trajectory.events}
         {'fire'}
     """
-
-    _horizon = np.arange(501.0)
 
     _topics = ('lattice', 'fire', 'stochastic', 'power law')
 
@@ -663,8 +651,6 @@ class HexagonalForestFireSystem(BaseSystem):
     burning sites connected in space and time along the neighbours of the cells or the edges of the graph, whose size
     is the number of trees that burn. The system has the covers `forest.cover`.
 
-    `simulate()` runs to time 400 in frames 2 apart by default.
-
     Args:
         shape:
             The number of rows and columns of the triangular lattice, unused on a graph.
@@ -735,8 +721,6 @@ class HexagonalForestFireSystem(BaseSystem):
         ... ).shape[1]
         12
     """
-
-    _horizon = np.arange(201) * 2.0
 
     _topics = ('lattice', 'network', 'fire', 'stochastic', 'power law')
 

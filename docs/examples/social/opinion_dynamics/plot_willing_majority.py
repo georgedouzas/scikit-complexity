@@ -20,7 +20,7 @@ SYSTEM = 'willing_majority'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
 system = WillingMajoritySystem(zealots=0.1, zealot_opinion=1.0, random_state=0)
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=50, observers=[observer])
 
 # %%
 # Consensus and zealots
@@ -45,7 +45,7 @@ shares.legend()
 fractions = np.linspace(0.0, 0.4, 9)
 finals = []
 for fraction in fractions:
-    trajectory = WillingMajoritySystem(zealots=fraction, random_state=0).prepare().simulate()
+    trajectory = WillingMajoritySystem(zealots=fraction, random_state=0).prepare().simulate(horizon=50)
     opinions = trajectory.get_agents('voters', 50).values['opinion']
     finals.append(min(opinions.mean(), 1 - opinions.mean()))
 groups.plot(fractions, finals, 'o-')

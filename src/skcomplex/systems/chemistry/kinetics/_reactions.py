@@ -68,8 +68,6 @@ class MichaelisMentenSystem(ReactionNetworkSystem):
     are numbers of molecules and the reactions are the random events of Gillespie's algorithm. The amounts are `E.x`,
     `S.x`, `C.x`, and `P.x`.
 
-    `simulate()` runs to time 50 in frames 0.5 apart by default.
-
     Args:
         enzyme:
             The initial amount of free enzyme.
@@ -137,8 +135,6 @@ class MichaelisMentenSystem(ReactionNetworkSystem):
         >>> sorted(MichaelisMentenSystem(kinetics='jump').get_tags().system_tags.laws)
         ['jump']
     """
-
-    _horizon = np.arange(101) * 0.5
 
     _topics = ('enzyme kinetics', 'ode', 'jump process', 'gillespie')
 
@@ -235,8 +231,6 @@ class ChemicalLangevinEquationSystem(BaseSystem):
     113 molecules and the noise switches between them within 200 time units. The number of molecules is `reactor.x`.
     Each channel holds its rate constant as `k`, and the autocatalysis and the production hold `A` and `B`.
 
-    `simulate()` runs to time 200 in frames 0.05 apart by default.
-
     Args:
         x:
             The initial number of molecules of `X`.
@@ -305,8 +299,6 @@ class ChemicalLangevinEquationSystem(BaseSystem):
         >>> ChemicalLangevinEquationSystem(c4=3.0).prepare().system_.get_params()['conversion__k']
         3.0
     """
-
-    _horizon = np.arange(4001) * 0.05
 
     _topics = ('sde', 'chemical Langevin equation', 'bistability', 'noise')
 
@@ -417,8 +409,6 @@ class ChemicalLangevinNetworkSystem(ReactionNetworkSystem):
     total enzyme `E + C` and the total substrate `S + C + P` stay constant under the noise, as in the jump process. The
     amounts are `E.x`, `S.x`, `C.x`, and `P.x`.
 
-    `simulate()` runs to time 50 in frames 0.5 apart by default.
-
     Args:
         enzyme:
             The initial amount of free enzyme.
@@ -480,8 +470,6 @@ class ChemicalLangevinNetworkSystem(ReactionNetworkSystem):
         >>> [reaction.mode for reaction in ChemicalLangevinNetworkSystem().prepare().system_.interactions]
         ['langevin', 'langevin', 'langevin']
     """
-
-    _horizon = np.arange(101) * 0.5
 
     _topics = ('enzyme kinetics', 'sde', 'chemical Langevin equation', 'noise')
 

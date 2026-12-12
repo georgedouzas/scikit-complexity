@@ -32,8 +32,6 @@ class VibratingTableSystem(DynamicalSystem):
     The system has the current `shaker.i2`, the capacitor voltage `shaker.uC`, the displacement `shaker.x`, and the
     velocity `shaker.v`.
 
-    `simulate()` runs to time 40 in frames 0.01 apart by default.
-
     Args:
         U:
             The amplitude of the supply voltage in V.
@@ -115,8 +113,6 @@ class VibratingTableSystem(DynamicalSystem):
         >>> VibratingTableSystem(linear=True).get_params()['linear']
         True
     """
-
-    _horizon = np.arange(4001) * 0.01
 
     _topics = ('mechatronics', 'electromagnet', 'vibration', 'forcing', 'ode')
 

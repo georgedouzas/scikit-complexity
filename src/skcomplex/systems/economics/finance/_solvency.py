@@ -181,8 +181,6 @@ class DefaultCascadeSystem(BaseSystem):
     The system has the group `banks` and the cascade `cascade`, whose reporters are the number of defaulted banks
     `cascade.defaults` and the losses written off in the step `cascade.losses`.
 
-    `simulate()` runs to time 30 by default, in frames at the default spacing of its form.
-
     Args:
         liabilities:
             The interbank liabilities, or `None` for the random network of Gai and Kapadia.
@@ -261,8 +259,6 @@ class DefaultCascadeSystem(BaseSystem):
         >>> system.elements[0].n_members
         2
     """
-
-    _horizon = 30.0
 
     _topics = ('systemic risk', 'network', 'contagion', 'default cascade', 'agents')
 
@@ -383,8 +379,6 @@ class EisenbergNoeClearingSystem(BaseSystem):
     The system has the group `banks` of the payments `banks.payment`, and the clearing `clearing`, whose reporters are
     the total unpaid liabilities `clearing.shortfall` and the number of defaulting banks `clearing.defaults`.
 
-    `simulate()` runs to time 30 by default, in frames at the default spacing of its form.
-
     Args:
         liabilities:
             The interbank liabilities, or `None` for a random network.
@@ -445,8 +439,6 @@ class EisenbergNoeClearingSystem(BaseSystem):
         >>> system.elements[0].n_members
         2
     """
-
-    _horizon = 30.0
 
     _topics = ('systemic risk', 'network', 'clearing', 'payments', 'fixed point', 'agents')
 

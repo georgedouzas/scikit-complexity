@@ -19,8 +19,8 @@ from skcomplex.systems.engineering.mechatronics import MagneticLevitationSystem
 
 SYSTEM = 'magnetic_levitation'
 
-observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=5)
-trajectory = MagneticLevitationSystem().prepare().simulate(observers=[observer])
+observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
+trajectory = MagneticLevitationSystem().prepare().simulate(horizon=np.arange(201) * 0.1, observers=[observer])
 
 # %%
 # The closed-form periodic solution

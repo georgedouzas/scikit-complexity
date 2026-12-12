@@ -19,8 +19,8 @@ from skcomplex.systems.economics.finance import GuruOrderBookSystem
 
 SYSTEM = 'guru_order_book'
 
-observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-GuruOrderBookSystem(random_state=0).prepare().simulate(observers=[observer])
+observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=2)
+GuruOrderBookSystem(random_state=0).prepare().simulate(horizon=300, observers=[observer])
 trajectory = GuruOrderBookSystem(random_state=0).prepare().simulate(horizon=1000)
 
 # %%

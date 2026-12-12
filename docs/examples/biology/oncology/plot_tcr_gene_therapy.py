@@ -11,6 +11,7 @@ twelve thousand cells, far below the carrying capacity of a billion.
 # the default blueprint, whose primary view is the time series of the two populations.
 
 import matplotlib.pyplot as plt
+import numpy as np
 from scipy.optimize import fsolve
 
 from skcomplex.core.engine.viz import RerunObserver
@@ -20,7 +21,7 @@ SYSTEM = 'tcr_gene_therapy'
 
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=2)
-trajectory = TCRGeneTherapySystem().prepare().simulate(observers=[observer])
+trajectory = TCRGeneTherapySystem().prepare().simulate(horizon=np.arange(301) * 5, observers=[observer])
 
 # %%
 # Spiral into the dormant state

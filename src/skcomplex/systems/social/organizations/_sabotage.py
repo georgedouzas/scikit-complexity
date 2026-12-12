@@ -194,8 +194,6 @@ class InsiderSabotageSystem(BaseSystem):
 
     The risk builds up over the days of a year. The system has the groups `employees` and `supervisors`.
 
-    `simulate()` runs to time 365 by default, in frames at the default spacing of its form.
-
     Args:
         shape:
             The numbers of rows and columns of the torus.
@@ -291,8 +289,6 @@ class InsiderSabotageSystem(BaseSystem):
         >>> [group.n_members for group in system.elements]
         [20, 2]
     """
-
-    _horizon = 365
 
     _topics = ('organizations', 'agents', 'grid', 'insider threat')
 

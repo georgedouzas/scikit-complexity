@@ -134,8 +134,6 @@ class ActiveSystemBSystem(BaseSystem):
     conserves the total of `phi`, so its mean stays fixed. The lattice has unit spacing, and an explicit step must stay
     below about 1/32. The system has the field `fluid.phi`.
 
-    `simulate()` runs to time 1500 in frames 30 apart by default.
-
     Args:
         shape:
             The number of sites along every axis of the periodic lattice.
@@ -201,8 +199,6 @@ class ActiveSystemBSystem(BaseSystem):
         >>> ActiveSystemBSystem(shape=(8, 8), zeta=0.0).prepare().system_.interactions[0].zeta
         0.0
     """
-
-    _horizon = np.arange(51) * 30.0
 
     _topics = (
         'field',

@@ -18,8 +18,8 @@ from skcomplex.systems.economics.markets import FairFoodProgramSystem
 
 SYSTEM = 'fair_food_program'
 
-observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=10)
-trajectory = FairFoodProgramSystem(random_state=0).prepare().simulate(observers=[observer])
+observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=20)
+trajectory = FairFoodProgramSystem(random_state=0).prepare().simulate(horizon=5000, observers=[observer])
 
 # %%
 # The tipping point
@@ -31,7 +31,7 @@ trajectory = FairFoodProgramSystem(random_state=0).prepare().simulate(observers=
 times = np.asarray(trajectory.times)
 tipping = []
 for seed in range(10):
-    farms = FairFoodProgramSystem(random_state=seed).prepare().simulate().get_values('market.member_farms')
+    farms = FairFoodProgramSystem(random_state=seed).prepare().simulate(horizon=5000).get_values('market.member_farms')
     tipping.append(np.argmax(farms == farms.max()))
 fig, (levels, spread) = plt.subplots(1, 2, figsize=(10, 4))
 levels.plot(times, trajectory.get_values('market.committed_shops'), label='buyers at level 1')

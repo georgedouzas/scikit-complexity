@@ -10,6 +10,7 @@ steps.
 # default blueprint, whose primary view is the time series of LacI, TetR, and cI.
 
 import matplotlib.pyplot as plt
+import numpy as np
 
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.biology.systems_biology import BooleanRepressilatorSystem
@@ -17,7 +18,7 @@ from skcomplex.systems.biology.systems_biology import BooleanRepressilatorSystem
 SYSTEM = 'boolean_repressilator'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = BooleanRepressilatorSystem(x=(1, 0, 0)).prepare().simulate(observers=[observer])
+trajectory = BooleanRepressilatorSystem(x=(1, 0, 0)).prepare().simulate(horizon=np.arange(25), observers=[observer])
 
 # %%
 # Delayed repression

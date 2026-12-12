@@ -20,7 +20,7 @@ SYSTEM = 'surjective_linear_automaton'
 
 system = SurjectiveLinearAutomatonSystem(radius=5, modulus=2, random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(11), observers=[observer])
 
 # %%
 # A vanishing vector and a preimage

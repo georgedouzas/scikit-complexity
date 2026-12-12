@@ -272,8 +272,6 @@ class DePillisRadunskayaSystem(BaseSystem):
     constant rate `u` per day, untreated by default. The system has the cells `patient.E`, `patient.A`, `patient.N` and
     the drug `patient.U`.
 
-    `simulate()` runs to time 150 in frames 0.5 apart by default.
-
     Args:
         E:
             The initial immune cells.
@@ -341,8 +339,6 @@ class DePillisRadunskayaSystem(BaseSystem):
         >>> DePillisRadunskayaSystem(u=1.0).prepare().system_.elements[0].u
         1.0
     """
-
-    _horizon = np.arange(301) * 0.5
 
     _topics = ('chemotherapy', 'ode', 'tumour-immune', 'competition')
 
@@ -415,8 +411,6 @@ class MultidrugResistanceSystem(BaseSystem):
     infusion schedule, so the drugs are constant infusions whose concentrations settle within the book's range of 0 to
     50. The system has the populations `tumour.S`, `tumour.R1` to `tumour.R123`, the drugs `tumour.U1` to `tumour.U3`,
     and their toxicities `tumour.TX1` to `tumour.TX3`.
-
-    `simulate()` runs to time 300 in frames 1 apart by default.
 
     Args:
         S:
@@ -518,8 +512,6 @@ class MultidrugResistanceSystem(BaseSystem):
         >>> MultidrugResistanceSystem(u2=0.0).prepare().system_.get_params()['infusion_2__dose']
         0.0
     """
-
-    _horizon = np.arange(301.0)
 
     _topics = ('chemotherapy', 'ode', 'drug resistance', 'toxicity')
 
@@ -698,8 +690,6 @@ class DrugResistanceSwitchingSystem(DynamicalSystem):
     rate `alpha_m = 0.01` of the table and an effective dose of 1, so switching is off until `m2`, `alpha_p`, or `m5` is
     set. The system has the cells `tumour.S`, `tumour.Rm`, and `tumour.Rp`.
 
-    `simulate()` runs to time 400 in frames 1 apart by default.
-
     Args:
         S:
             The initial sensitive cells, the resistant cells starting at 0.
@@ -774,8 +764,6 @@ class DrugResistanceSwitchingSystem(DynamicalSystem):
         >>> DrugResistanceSwitchingSystem(alpha_m=0.0).prepare().system_.get_params()['equations__alpha_m']
         0.0
     """
-
-    _horizon = np.arange(401.0)
 
     _topics = ('chemotherapy', 'ode', 'drug resistance', 'phenotype switching')
 
@@ -907,8 +895,6 @@ class DelayedRestingHuntingChemotherapySystem(BaseSystem):
     infusion is a constant rate `u`, untreated by default, within the book's range of 0 to 0.03. The system has the
     cells `patient.E`, `patient.Q`, `patient.A` and the drug `patient.U`.
 
-    `simulate()` runs to time 1500 in frames 5 apart by default.
-
     Args:
         E:
             The initial hunting cells.
@@ -1007,8 +993,6 @@ class DelayedRestingHuntingChemotherapySystem(BaseSystem):
         >>> DelayedRestingHuntingChemotherapySystem(tau=10.0).prepare().system_.get_params()['recruitment__tau']
         10.0
     """
-
-    _horizon = np.arange(301) * 5.0
 
     _topics = ('chemotherapy', 'dde', 'delay', 'tumour-immune')
 
@@ -1179,8 +1163,6 @@ class DelayedMetastasisSystem(BaseSystem):
     book's range of 0 to 650. The system has the cells `patient.Np`, `patient.Ap`, `patient.Ns`, `patient.As` and the
     drugs `patient.Up` and `patient.Us`.
 
-    `simulate()` runs to time 10 in frames 0.05 apart by default.
-
     Args:
         Np:
             The initial normal cells at the primary site.
@@ -1320,8 +1302,6 @@ class DelayedMetastasisSystem(BaseSystem):
         >>> DelayedMetastasisSystem(up=650.0).prepare().system_.get_params()['infusion_Up__dose']
         650.0
     """
-
-    _horizon = np.arange(201) * 0.05
 
     _topics = ('chemotherapy', 'dde', 'delay', 'metastasis')
 

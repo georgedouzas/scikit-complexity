@@ -12,6 +12,7 @@ upbeat bias turns it into a drift toward high performance.
 # performance, the perceived state, and the desired state.
 
 import matplotlib.pyplot as plt
+import numpy as np
 
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.social.organizations import DriftToLowPerformanceSystem
@@ -19,7 +20,7 @@ from skcomplex.systems.social.organizations import DriftToLowPerformanceSystem
 SYSTEM = 'drift_to_low_performance'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
-trajectory = DriftToLowPerformanceSystem().prepare().simulate(observers=[observer])
+trajectory = DriftToLowPerformanceSystem().prepare().simulate(horizon=np.arange(201) * 0.5, observers=[observer])
 
 # %%
 # The trap and the two ways out
@@ -29,8 +30,8 @@ trajectory = DriftToLowPerformanceSystem().prepare().simulate(observers=[observe
 
 runs = {
     'eroding goals': trajectory,
-    'absolute standards': DriftToLowPerformanceSystem(absolute=True).prepare().simulate(),
-    'upbeat bias': DriftToLowPerformanceSystem(bias=-0.1).prepare().simulate(),
+    'absolute standards': DriftToLowPerformanceSystem(absolute=True).prepare().simulate(horizon=np.arange(201) * 0.5),
+    'upbeat bias': DriftToLowPerformanceSystem(bias=-0.1).prepare().simulate(horizon=np.arange(201) * 0.5),
 }
 fig, (performance, states) = plt.subplots(1, 2, figsize=(10, 4))
 for name, trajectory in runs.items():

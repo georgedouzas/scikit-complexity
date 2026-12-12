@@ -20,7 +20,7 @@ SYSTEM = 'kerner_konhauser'
 
 system = KernerKonhauserSystem()
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=2)
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(501) * 0.2, observers=[observer])
 
 # %%
 # Growth of the cluster

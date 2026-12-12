@@ -19,7 +19,9 @@ from skcomplex.systems.biology.ecology import ExponentialGrowthSystem
 SYSTEM = 'exponential_growth'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = ExponentialGrowthSystem(n=10.0, r=0.2).prepare().simulate(observers=[observer])
+trajectory = (
+    ExponentialGrowthSystem(n=10.0, r=0.2).prepare().simulate(horizon=np.arange(201) * 0.1, observers=[observer])
+)
 
 # %%
 # A straight line on a logarithmic scale

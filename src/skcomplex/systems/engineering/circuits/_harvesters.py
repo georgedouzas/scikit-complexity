@@ -106,8 +106,6 @@ class VibrationEnergyHarvesterSystem(BaseSystem):
     stands for the energy the bar absorbs. The system has the displacements `harvester.y1` and `harvester.y2`, and the
     observable `voltage`.
 
-    `simulate()` runs to time 10 in frames 0.01 apart by default.
-
     Args:
         m1:
             The unsprung mass.
@@ -183,8 +181,6 @@ class VibrationEnergyHarvesterSystem(BaseSystem):
         >>> VibrationEnergyHarvesterSystem(b=1000.0).prepare().system_.interactions[1].b
         1000.0
     """
-
-    _horizon = np.arange(1001) * 0.01
 
     _topics = ('energy harvesting', 'piezoelectric', 'vibration', 'vehicles', 'ode')
     _observables = (Observable('voltage', _get_piezo_voltage),)

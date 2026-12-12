@@ -36,7 +36,7 @@ system = DilutedHopfieldSystem(
     overlap=0.3,
     random_state=0,
 )
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(21), observers=[observer])
 
 # %%
 # The annealed map of the overlap

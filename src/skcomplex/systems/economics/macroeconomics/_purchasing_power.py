@@ -191,8 +191,6 @@ class CategorizedPurchasingPowerSystem(BaseSystem):
     `economy.w33`. The observables of the system are the indices `economy.y1` to `economy.y3` and the inputs of the
     economy `economy.u1` to `economy.u3`.
 
-    `simulate()` runs to time 15 in frames 0.05 apart by default.
-
     Args:
         policy:
             The size of the step policy of every sector.
@@ -259,8 +257,6 @@ class CategorizedPurchasingPowerSystem(BaseSystem):
         >>> CategorizedPurchasingPowerSystem(feedback=False).prepare().system_.interactions[0].feedback
         False
     """
-
-    _horizon = np.arange(301) * 0.05
 
     _topics = ('purchasing power', 'monetary policy', 'fiscal policy', 'decoupling', 'feedback', 'linear system', 'ode')
 

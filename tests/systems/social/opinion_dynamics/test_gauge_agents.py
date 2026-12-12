@@ -11,11 +11,11 @@ from skcomplex.systems.social.opinion_dynamics import GaugeNetworkAgentsSystem
 
 def test_frustration_blocks_agreement():
     """Test that a flat ring of 12 agents agrees with zero energy, and a flux of pi keeps an energy and a twist."""
-    flat = GaugeNetworkAgentsSystem(random_state=0).prepare().simulate()
+    flat = GaugeNetworkAgentsSystem(random_state=0).prepare().simulate(horizon=np.arange(201) * 0.5)
     assert flat.get_values('energy')[-1] < 1e-10
     assert flat.get_values('twist')[-1] < 1e-5
     assert np.ptp(np.angle(np.exp(1j * flat.get_values('agents.theta')[-1]))) < 1e-5
-    frustrated = GaugeNetworkAgentsSystem(flux=np.pi, random_state=0).prepare().simulate()
+    frustrated = GaugeNetworkAgentsSystem(flux=np.pi, random_state=0).prepare().simulate(horizon=np.arange(201) * 0.5)
     assert frustrated.get_values('energy')[-1] == pytest.approx(12 * (1 - np.cos(np.pi / 12)), abs=1e-6)
     assert frustrated.get_values('twist')[-1] == pytest.approx(np.pi, abs=1e-6)
 

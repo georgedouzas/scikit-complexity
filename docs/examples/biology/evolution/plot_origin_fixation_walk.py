@@ -22,7 +22,9 @@ from skcomplex.systems.biology.evolution import OriginFixationWalkSystem
 SYSTEM = 'origin_fixation_walk'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = OriginFixationWalkSystem(random_state=0).prepare().simulate(observers=[observer])
+trajectory = (
+    OriginFixationWalkSystem(random_state=0).prepare().simulate(horizon=np.arange(65) * 10, observers=[observer])
+)
 
 # %%
 # Climbing and the stationary law

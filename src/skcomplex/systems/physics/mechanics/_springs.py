@@ -119,8 +119,6 @@ class TwoMassSpringDamperSystem(BaseSystem):
     F2 cos(ω2 t)`. The system has the masses `first` and `second` and their positions `first.x` and `second.x`, and
     the interactions `first_inertia` and `second_inertia` hold their masses.
 
-    `simulate()` runs to time 30 in frames 0.05 apart by default.
-
     Args:
         x1:
             The initial position of the first mass.
@@ -211,8 +209,6 @@ class TwoMassSpringDamperSystem(BaseSystem):
         >>> TwoMassSpringDamperSystem(l1=2.0).prepare().system_.interactions[2].center
         2.0
     """
-
-    _horizon = np.arange(601) * 0.05
 
     _topics = ('mechanics', 'ode', 'oscillation', 'normal modes', 'forcing')
 

@@ -138,8 +138,6 @@ class NetworkHerdingSystem(BaseSystem):
     The system has the group `agents` of the choices `agents.c` and the herding `herding`, which holds the mean
     characteristic `herding.x` of every agent. The observable of the system is the mean choice `mean_choice`.
 
-    `simulate()` runs to time 50 by default, in frames at the default spacing of its form.
-
     Args:
         theta:
             The weights, `theta[i][j]` the weight of the past choice of `j` in the choice of `i`, or `None` for a random
@@ -207,8 +205,6 @@ class NetworkHerdingSystem(BaseSystem):
         >>> NetworkHerdingSystem(theta=[[0.0, 0.5], [0.5, 0.0]], x=[1.0, 1.0]).prepare().system_.elements[0].n_members
         2
     """
-
-    _horizon = 50.0
 
     _draws = True
 

@@ -67,8 +67,6 @@ from skcomplex.core.systems import BaseSystem, System
 
 
 class DrainingTankSystem(BaseSystem):
-    _horizon = np.arange(101) * 0.1
-
     def __init__(
         self,
         *,
@@ -121,16 +119,16 @@ tank.get_params(), tank.states_, tank.form_
 differential equation. The class runs like any system.
 
 ```python continuation
-round(float(tank.simulate().get_values('tank.level')[-1]), 3)
+round(float(tank.simulate(horizon=10).get_values('tank.level')[-1]), 3)
 ```
 
 The level falls to 0.135 at time 10, which is `exp(-0.2 * 10)`. `prepare` builds the components from the current
 parameters, keeps them as `system_`, and compiles them once. After `set_params(k=0.4)` the system must be prepared
 again before it simulates, and the next `prepare` builds the components with the new rate.
 
-The class attribute `_horizon` above holds the tuned frame times, which `simulate` reads when a call gives no horizon.
-The solver and the backend are the settings `solver=` and `backend=` of a system, as for `System`, and the data of a
-run go to `prepare` and `simulate`, not to the constructor.
+The class keeps no horizon. The call to `simulate` gives it, as `predict` takes the rows, here the end time 10. The
+solver and the backend are the settings `solver=` and `backend=` of a system, as for `System`, and the data of a run go
+to `prepare` and `simulate`, not to the constructor.
 
 ## Field realizations
 
@@ -154,8 +152,6 @@ from skcomplex.systems.biology.epidemiology import SIRSystem
 
 
 class VaccinatedSIRSystem(SIRSystem):
-    _horizon = np.arange(101.0)
-
     def __init__(
         self,
         *,
@@ -218,11 +214,13 @@ vaccinated = VaccinatedSIRSystem()
 
 The components hold the interactions `infection`, `recovery`, and `vaccination`. The subclass repeats the arguments of
 its parent in its `__init__`, since `get_params` reads the signature of the class, as in scikit-learn. It overrides one
-hook and calls the parent for the rest, so the infection, the recovery, the modes `rate`, `jump` and `langevin`,
-and the tuned frames keep working. Its own `_horizon` runs a hundred days instead of the hundred and sixty of its parent.
+hook and calls the parent for the rest, so the infection, the recovery, and the modes `rate`, `jump` and `langevin`
+keep working. The runs below take a hundred and sixty days for the parent and a hundred for the subclass.
 
 ```python continuation
-SIRSystem().prepare().simulate().get_values('I.x').max().round(), vaccinated.prepare().simulate().get_values('I.x').max().round()
+parent = SIRSystem().prepare().simulate(horizon=np.arange(161.0))
+child = vaccinated.prepare().simulate(horizon=np.arange(101.0))
+parent.get_values('I.x').max().round(), child.get_values('I.x').max().round()
 ```
 
 Vaccination lowers the peak of the epidemic from 304 to 132 infected people. The subclass is an estimator like its
@@ -230,7 +228,8 @@ parent, so every function of the library takes it.
 
 ```python continuation
 stochastic = vaccinated.set_params(mode='jump')
-stochastic.get_tags().system_tags.randomness, stochastic.set_params(random_state=0).prepare().simulate().get_values('I.x').max()
+run = stochastic.set_params(random_state=0).prepare().simulate(horizon=np.arange(101.0))
+stochastic.get_tags().system_tags.randomness, run.get_values('I.x').max()
 ```
 
 With `mode='jump'` the system is `'stochastic'`, and the run with the seed 0 peaks at 110 infected people. The

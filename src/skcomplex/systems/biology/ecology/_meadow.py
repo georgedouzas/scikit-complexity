@@ -321,8 +321,6 @@ class MeadowCapacitySystem(BaseSystem):
     the capacity runs out of grown patches all at once and dies out within a week, instead of shrinking to the capacity.
     The system has the groups `pasture` and `cows`.
 
-    `simulate()` runs to time 25 by default, in frames at the default spacing of its form.
-
     Args:
         shape:
             The numbers of sites of the lattice along x and y, `(width, height)`.
@@ -384,8 +382,6 @@ class MeadowCapacitySystem(BaseSystem):
         >>> [group.n_members for group in system.prepare().system_.elements]
         [100, 5]
     """
-
-    _horizon = 25
 
     _topics = ('carrying capacity', 'agents', 'grid', 'grazing', 'commons')
 

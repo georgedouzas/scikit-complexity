@@ -24,7 +24,7 @@ def test_rosenzweig_macarthur_tips_only_at_fast_rates():
 
 def test_rosenzweig_macarthur_prey_return_after_a_deep_collapse():
     """Test that the registered run follows the prey through a collapse far below any absolute tolerance and back."""
-    trajectory = RosenzweigMacarthurSystem().prepare().simulate()
+    trajectory = RosenzweigMacarthurSystem().prepare().simulate(horizon=np.arange(301) * 0.5)
     reference = _run_until(
         RosenzweigMacarthurSystem(),
         150.0,

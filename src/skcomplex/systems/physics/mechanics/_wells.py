@@ -85,8 +85,6 @@ class ParticleInAWellSystem(BaseSystem):
     `x`. The system has the particle `particle` and its position `particle.x` in one dimension, and the interaction
     `inertia` holds its mass.
 
-    `simulate()` runs to time 20 in frames 0.05 apart by default.
-
     Args:
         x:
             The initial position.
@@ -144,8 +142,6 @@ class ParticleInAWellSystem(BaseSystem):
         >>> ParticleInAWellSystem(k=3.0).prepare().system_.interactions[1].k
         3.0
     """
-
-    _horizon = np.arange(401) * 0.05
 
     _topics = ('mechanics', 'ode', 'potential', 'hamiltonian')
 

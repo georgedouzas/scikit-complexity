@@ -134,8 +134,6 @@ class TrapSystem(BaseSystem):
     the number of escapes grows as `t^T` instead of linearly, and the system ages without reaching equilibrium. The
     system has the places `walkers.x`, the depths `walkers.E`, and the escape count `escapes.renewals`.
 
-    `simulate()` runs to time 10000 in frames 50 apart by default.
-
     Args:
         n_walkers:
             The number of independent walkers.
@@ -192,8 +190,6 @@ class TrapSystem(BaseSystem):
         >>> TrapSystem(n_walkers=10, temperature=0.8).prepare().system_.interactions[0].temperature
         0.8
     """
-
-    _horizon = np.arange(201) * 50.0
 
     _topics = ('trap system', 'renewal process', 'aging', 'glass')
 

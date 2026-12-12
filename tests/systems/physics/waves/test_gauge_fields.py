@@ -37,7 +37,12 @@ def _charge_pair():
 
 def test_plaquette_of_the_defaults_is_the_exact_result():
     """Test that the default run after its transient is within 0.01 of `I_1(2) / I_0(2)`."""
-    series = LatticeGaugeFieldsSystem(random_state=0).prepare().simulate().get_values('mean_plaquette')
+    series = (
+        LatticeGaugeFieldsSystem(random_state=0)
+        .prepare()
+        .simulate(horizon=np.arange(5001))
+        .get_values('mean_plaquette')
+    )
     assert abs(series[1001:].mean() - iv(1, 2) / iv(0, 2)) < 0.01
 
 

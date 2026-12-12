@@ -12,6 +12,7 @@ overtake them in the bone marrow, spill into the blood, and end up outnumbering 
 # the time series of the five populations.
 
 import matplotlib.pyplot as plt
+import numpy as np
 
 from skcomplex.core.engine.solvers import ScipyODESolver
 from skcomplex.core.engine.viz import RerunObserver
@@ -24,7 +25,7 @@ simulation = (
     BoneMarrowBloodLeukaemiaSystem()
     .set_params(solver=ScipyODESolver(method='BDF'))
     .prepare()
-    .simulate(observers=[observer])
+    .simulate(horizon=np.arange(301) * 10, observers=[observer])
 )
 
 # %%

@@ -257,8 +257,6 @@ class SpatialTriadicPercolationSystem(BaseSystem):
     `links.negatives` and `links.positives`, the numbers of negative and positive regulators of every link, on a network
     whose nodes hold their positions.
 
-    `simulate()` runs to time 100 in frames 1 apart by default.
-
     Args:
         side:
             The side of the square torus.
@@ -331,8 +329,6 @@ class SpatialTriadicPercolationSystem(BaseSystem):
         >>> bool(giant[0] == 1.0 and giant[1] < 0.1)
         True
     """
-
-    _horizon = np.arange(101.0)
 
     _topics = ('network', 'hypergraph', 'percolation', 'triadic interactions', 'spatial network', 'pattern formation')
 

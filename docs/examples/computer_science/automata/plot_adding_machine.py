@@ -19,7 +19,7 @@ from skcomplex.systems.computer_science.automata import AddingMachineSystem
 SYSTEM = 'adding_machine'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
-trajectory = AddingMachineSystem(n_digits=6, base=2).prepare().simulate(observers=[observer])
+trajectory = AddingMachineSystem(n_digits=6, base=2).prepare().simulate(horizon=np.arange(65), observers=[observer])
 
 # %%
 # Counting and the portrait

@@ -160,8 +160,6 @@ class CocoaSystem(BaseSystem):
     `cocoa.insects`, and the flows `cocoa.planting`, `cocoa.abandonment`, and `cocoa.conversion` per year, over years.
     The observables of the system are `cocoa.cocoa_yield`, `cocoa.profit_per_area`, and `cocoa.profitability`.
 
-    `simulate()` runs to time 50 in frames 0.25 apart by default.
-
     Args:
         area:
             The initial planted area.
@@ -222,8 +220,6 @@ class CocoaSystem(BaseSystem):
         >>> CocoaSystem(subsidy=1.0).prepare().system_.get_params()['farming__subsidy']
         1.0
     """
-
-    _horizon = np.arange(201) * 0.25
 
     _topics = ('agriculture', 'boom and bust', 'stocks and flows', 'system dynamics', 'ode')
 

@@ -219,8 +219,6 @@ class TwoLevelBirthDeathSystem(BaseSystem):
 
     The system has the group `groups`.
 
-    `simulate()` runs to time 100 by default, in frames at the default spacing of its form.
-
     Args:
         groups:
             The number `m` of groups.
@@ -294,8 +292,6 @@ class TwoLevelBirthDeathSystem(BaseSystem):
         >>> TwoLevelBirthDeathSystem(groups=10, random_state=0).prepare().system_.elements[0].n_members
         10
     """
-
-    _horizon = 100
 
     _topics = ('agents', 'multilevel selection', 'punishment', 'birth-death', 'gillespie')
 

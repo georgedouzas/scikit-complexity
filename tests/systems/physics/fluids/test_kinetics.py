@@ -21,7 +21,7 @@ def test_wave_breaking_steepens_after_the_breaking_time():
 
 def test_discrete_velocity_boltzmann_conserves_mass_and_relaxes():
     """Test that the Carleman gas conserves its mass and relaxes to equal densities of both velocities."""
-    trajectory = DiscreteVelocityBoltzmannSystem().prepare().simulate()
+    trajectory = DiscreteVelocityBoltzmannSystem().prepare().simulate(horizon=np.arange(51) * 0.1)
     right, left = trajectory.get_values('gas.f_plus'), trajectory.get_values('gas.f_minus')
     assert (right + left).sum(axis=1) == pytest.approx(np.full(len(right), (right + left)[0].sum()))
     assert np.abs(right - left).max(axis=1)[-1] < 0.05 * np.abs(right - left).max(axis=1)[0]

@@ -62,8 +62,6 @@ class NeutralMacroecologySystem(BaseSystem):
     the discrete form of the gamma distribution that the Fokker-Planck equation of macroecology predicts and that fits
     the abundances of tropical trees. The system has the abundances `species.x`.
 
-    `simulate()` runs to time 100 in frames 1 apart by default.
-
     Args:
         species:
             The number of species.
@@ -129,8 +127,6 @@ class NeutralMacroecologySystem(BaseSystem):
         >>> NeutralMacroecologySystem(species=20).prepare().system_.elements[0].n_members
         20
     """
-
-    _horizon = np.arange(101.0)
 
     _topics = ('macroecology', 'neutral theory', 'jump process', 'species abundance')
 

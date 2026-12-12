@@ -301,8 +301,6 @@ class FreeGroupAutomatonSystem(BaseSystem):
     generators and their inverses, and takes the majority value, so the random start freezes into blocks of agreeing
     cells. Cells on the boundary count only their neighbours inside the ball. The system has the cells `cells.alive`.
 
-    `simulate()` runs to time 20 in frames 1 apart by default.
-
     Args:
         rank:
             The number of generators.
@@ -358,8 +356,6 @@ class FreeGroupAutomatonSystem(BaseSystem):
         ...     radius=3, random_state=0).prepare().simulate(horizon=1).get_values('cells.alive').shape
         (2, 53)
     """
-
-    _horizon = np.arange(21.0)
 
     _topics = ('group', 'cellular automaton', 'majority', 'free group')
 
@@ -421,8 +417,6 @@ class LamplighterAutomatonSystem(BaseSystem):
     generators `a` and `b`, so a few ones spread into nested, self-similar patterns over the Diestel-Leader graph of the
     group. The system has the cells `cells.alive`.
 
-    `simulate()` runs to time 20 in frames 1 apart by default.
-
     Args:
         radius:
             The radius of the ball.
@@ -476,8 +470,6 @@ class LamplighterAutomatonSystem(BaseSystem):
         ...     radius=3, random_state=0).prepare().simulate(horizon=1).get_values('cells.alive').shape
         (2, 39)
     """
-
-    _horizon = np.arange(21.0)
 
     _topics = ('group', 'cellular automaton', 'linear', 'lamplighter')
 
@@ -534,8 +526,6 @@ class HeisenbergAutomatonSystem(BaseSystem):
     The group has polynomial growth of degree 4. Every cell reads itself and the cells at `a`, `a^-1`, `b`, and `b^-1`,
     on the right, and takes the majority value. The system has the cells `cells.alive`.
 
-    `simulate()` runs to time 20 in frames 1 apart by default.
-
     Args:
         radius:
             The radius of the ball.
@@ -588,8 +578,6 @@ class HeisenbergAutomatonSystem(BaseSystem):
         ...     radius=2, random_state=0).prepare().simulate(horizon=1).get_values('cells.alive').shape
         (2, 17)
     """
-
-    _horizon = np.arange(21.0)
 
     _topics = ('group', 'cellular automaton', 'majority', 'nilpotent')
 
@@ -648,8 +636,6 @@ class BaumslagSolitarAutomatonSystem(BaseSystem):
     The group has exponential growth. Every cell reads itself and the cells at `a`, `a^-1`, `t`, and `t^-1`, and takes
     the majority value. The ball is built from a confluent rewriting system of the presentation, which GAP finds for
     `BS(1, n)`. The system has the cells `cells.alive`.
-
-    `simulate()` runs to time 20 in frames 1 apart by default.
 
     Args:
         m:
@@ -710,8 +696,6 @@ class BaumslagSolitarAutomatonSystem(BaseSystem):
         ...     radius=2, random_state=0).prepare().simulate(horizon=1).get_values('cells.alive').shape
         (2, 17)
     """
-
-    _horizon = np.arange(21.0)
 
     _topics = ('group', 'cellular automaton', 'majority', 'solvable')
 
@@ -778,8 +762,6 @@ class LinearRingAutomatonSystem(BaseSystem):
     spread as binomial coefficients reduced modulo the field size, a self-similar triangle. The system has the cells
     `cells.value`.
 
-    `simulate()` runs to time 40 in frames 1 apart by default.
-
     Args:
         n_cells:
             The order of the cyclic group, the number of cells of the ring.
@@ -831,8 +813,6 @@ class LinearRingAutomatonSystem(BaseSystem):
         >>> LinearRingAutomatonSystem(n_cells=11).prepare().simulate(horizon=1).get_values('cells.value').shape
         (2, 11)
     """
-
-    _horizon = np.arange(41.0)
 
     _topics = ('group', 'cellular automaton', 'linear', 'Laplacian')
 
@@ -890,8 +870,6 @@ class SubshiftsSystem(BaseSystem):
     admissible configurations, whose number grows as the power of the golden ratio. The system has the cells
     `cells.alive`.
 
-    `simulate()` runs to time 50 in frames 1 apart by default.
-
     Args:
         n_cells:
             The number of cells of the ring, the order of the cyclic group.
@@ -942,8 +920,6 @@ class SubshiftsSystem(BaseSystem):
         (2, 10)
     """
 
-    _horizon = np.arange(51.0)
-
     _topics = ('group', 'subshift', 'golden mean', 'Markov chain')
 
     def __init__(
@@ -992,8 +968,6 @@ class GrigorchukAutomatonSystem(BaseSystem):
     The group has intermediate growth. Every cell reads itself and the cells at the generators `a`, `b`, `c`, and `d`,
     all of order 2, and takes the majority value. The ball of radius 8 holds 271 sites, and cells on its boundary count
     only their neighbours inside it. The system has the cells `cells.alive`.
-
-    `simulate()` runs to time 20 in frames 1 apart by default.
 
     Args:
         radius:
@@ -1048,8 +1022,6 @@ class GrigorchukAutomatonSystem(BaseSystem):
         ...     radius=3, random_state=0).prepare().simulate(horizon=1).get_values('cells.alive').shape
         (2, 23)
     """
-
-    _horizon = np.arange(21.0)
 
     _topics = ('group', 'cellular automaton', 'majority', 'intermediate growth')
 

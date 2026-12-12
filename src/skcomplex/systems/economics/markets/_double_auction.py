@@ -322,8 +322,6 @@ class DoubleAuctionSystem(BaseSystem):
     traders adapt their bids and asks, is a different model. The system has the groups `buyers` and `sellers`, the
     market `auction`, and the realised `ledger.surplus` and `ledger.efficiency` of every trading period.
 
-    `simulate()` runs to time 20 by default, in frames at the default spacing of its form.
-
     Args:
         n_buyers:
             The number of buyers.
@@ -391,8 +389,6 @@ class DoubleAuctionSystem(BaseSystem):
         >>> [group.n_members for group in DoubleAuctionSystem(n_buyers=10, n_sellers=8).prepare().system_.elements]
         [10, 8]
     """
-
-    _horizon = 20.0
 
     _topics = ('market', 'agents', 'double auction', 'zero intelligence')
 

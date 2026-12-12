@@ -297,7 +297,7 @@ class of the subfield of `skcomplex.systems` in brackets.
 ```python
 from skcomplex.systems.physics.mechanics import BouncingBallSystem
 
-len(BouncingBallSystem().prepare().simulate().events) > 0
+len(BouncingBallSystem().prepare().simulate(horizon=3).events) > 0
 ```
 
 The bouncing ball of the catalog records its impacts as events, so the block returns `True`.

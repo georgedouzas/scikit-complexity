@@ -98,8 +98,6 @@ class SupplyChainDiffusionSystem(BaseSystem):
 
     The system has the group `firms` on the nodes of the network.
 
-    `simulate()` runs to time 10 by default, in frames at the default spacing of its form.
-
     Args:
         graph:
             A NetworkX directed graph of the supply network with the values of the goods as the edge attribute
@@ -159,8 +157,6 @@ class SupplyChainDiffusionSystem(BaseSystem):
         >>> SupplyChainDiffusionSystem(n_factories=10, random_state=0).prepare().system_.elements[0].n_members
         13
     """
-
-    _horizon = 10
 
     _topics = ('agents', 'network', 'supply chains', 'diffusion', 'labour standards')
 

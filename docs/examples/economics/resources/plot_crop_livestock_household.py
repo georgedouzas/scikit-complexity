@@ -29,7 +29,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
-trajectory = CropLivestockHouseholdSystem().prepare().simulate(observers=[observer])
+trajectory = CropLivestockHouseholdSystem().prepare().simulate(horizon=12, observers=[observer])
 
 # %%
 # Incomes and the maturation delay

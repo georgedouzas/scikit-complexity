@@ -215,8 +215,6 @@ class SocialForceSystem(BaseSystem):
 
     The crowds form lanes. The system has the groups `rightward` and `leftward`.
 
-    `simulate()` runs to time 20 in frames 0.2 apart by default.
-
     Args:
         n_walkers:
             The number of walkers in each direction.
@@ -272,8 +270,6 @@ class SocialForceSystem(BaseSystem):
         >>> [group.n_members for group in SocialForceSystem(n_walkers=5, random_state=0).prepare().system_.elements]
         [5, 5]
     """
-
-    _horizon = np.arange(101) * 0.2
 
     _topics = ('pedestrians', 'particles', 'lanes', 'self-organization')
 

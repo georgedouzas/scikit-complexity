@@ -139,8 +139,6 @@ class StormerProblemSystem(BaseSystem):
     orbits near the planet trace the radiation belts, and many of them are chaotic. The system has the coordinates
     `charge.x`, `charge.y`, and `charge.z`, and the velocities `charge.x'`, `charge.y'`, and `charge.z'`.
 
-    `simulate()` runs to time 20 in frames 0.02 apart by default.
-
     Args:
         x:
             The initial first coordinate, in units of the planet's radius.
@@ -208,8 +206,6 @@ class StormerProblemSystem(BaseSystem):
         >>> StormerProblemSystem(alpha=2.0).prepare().system_.interactions[0].alpha
         2.0
     """
-
-    _horizon = np.arange(1001) * 0.02
 
     _topics = ('mechanics', 'ode', 'second order', 'magnetism', 'chaos', 'hamiltonian')
 

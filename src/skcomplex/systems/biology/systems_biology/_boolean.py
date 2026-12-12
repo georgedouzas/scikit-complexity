@@ -295,8 +295,6 @@ class RandomBooleanNetworkSystem(BaseSystem):
     state `nodes.x` of shape `(n_nodes,)`, and the inputs `functions.inputs` and tables `functions.table` of a
     quenched network.
 
-    `simulate()` runs to time 50 in frames 1 apart by default.
-
     Args:
         n_nodes:
             The number of nodes.
@@ -364,8 +362,6 @@ class RandomBooleanNetworkSystem(BaseSystem):
         >>> system.elements[0].n_members, len(system.get_params()['functions__table'][0])
         (10, 8)
     """
-
-    _horizon = np.arange(51.0)
 
     _topics = ('boolean network', 'gene regulation', 'discrete map', 'criticality')
 
@@ -466,8 +462,6 @@ class YeastCellCycleSystem(BaseSystem):
     cell size signal, the network runs through the phases of the cycle into the stationary G1 state. The system has the
     values `<protein>.x`.
 
-    `simulate()` runs to time 15 in frames 1 apart by default.
-
     Args:
         active:
             The proteins that are on at the start, among `Cln3`, `MBF`, `SBF`, `Cln1_2`, `Cdh1`, `Swi5`, `Cdc20`,
@@ -518,8 +512,6 @@ class YeastCellCycleSystem(BaseSystem):
         >>> [node.label for node in YeastCellCycleSystem().prepare().system_.elements if node.x]
         ['Cln3', 'Cdh1', 'Sic1']
     """
-
-    _horizon = np.arange(16.0)
 
     _topics = ('boolean network', 'gene regulation', 'discrete map', 'cell cycle')
 

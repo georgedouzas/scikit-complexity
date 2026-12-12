@@ -36,7 +36,11 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=10)
-trajectory = AdaptiveResponseCostsSystem(strategy='adaptive').prepare().simulate(observers=[observer])
+trajectory = (
+    AdaptiveResponseCostsSystem(strategy='adaptive')
+    .prepare()
+    .simulate(horizon=np.arange(2001) * 0.1, observers=[observer])
+)
 
 # %%
 # The costs of the three levels of adaptivity
@@ -48,7 +52,7 @@ trajectory = AdaptiveResponseCostsSystem(strategy='adaptive').prepare().simulate
 
 totals = {}
 for strategy in STRATEGIES:
-    trajectory = AdaptiveResponseCostsSystem(strategy=strategy).prepare().simulate()
+    trajectory = AdaptiveResponseCostsSystem(strategy=strategy).prepare().simulate(horizon=np.arange(2001) * 0.1)
     totals[strategy] = [trajectory.get_values(f'organism.{kind}_cost')[-1] for kind in COSTS]
 fig, (bars, peaks) = plt.subplots(1, 2, figsize=(10, 4))
 bottom = np.zeros(len(STRATEGIES))

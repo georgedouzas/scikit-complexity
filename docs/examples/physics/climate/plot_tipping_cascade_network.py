@@ -39,7 +39,9 @@ simulation = system.prepare().simulate(observers=[observer], horizon=np.arange(1
 # element once its control passes 1, while the coupled network should tip all forty, already at a control a little
 # below 1, since the neighbours that the first element lifts slightly out of their lower states lift it in return.
 
-trajectory = TippingCascadeNetworkSystem(graph=graph, c=controls, d=0.2).prepare().simulate()
+trajectory = (
+    TippingCascadeNetworkSystem(graph=graph, c=controls, d=0.2).prepare().simulate(horizon=np.arange(401) * 0.1)
+)
 states = trajectory.get_values('elements.x')
 tipped_at = trajectory.times[np.argmax(states > 0, axis=0)]
 distance = nx.single_source_shortest_path_length(graph, 0)

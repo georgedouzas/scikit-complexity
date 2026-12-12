@@ -358,8 +358,6 @@ class KirschnerPanettaSystem(BaseSystem):
     volume units, the inputs in volume per day, and time in days, and the initial state is the book's. The system has
     the effector cells `site.E`, the tumour cells `site.A`, and the IL-2 `site.C`.
 
-    `simulate()` runs to time 1000 in frames 1 apart by default.
-
     Args:
         E:
             The initial effector cells.
@@ -460,8 +458,6 @@ class KirschnerPanettaSystem(BaseSystem):
         >>> KirschnerPanettaSystem(u1=1.0).prepare().system_.get_params()['adoptive_therapy__u1']
         1.0
     """
-
-    _horizon = np.arange(1001.0)
 
     _topics = ('immunotherapy', 'ode', 'adoptive therapy', 'IL-2', 'oscillations')
 
@@ -621,8 +617,6 @@ class DendriticCellVaccineSystem(BaseSystem):
     The system has the helper cells `site.EH`, the cytotoxic cells `site.E`, the tumour `site.A`, the dendritic cells
     `site.ED`, and the IL-2 `site.C`.
 
-    `simulate()` runs to time 2880 in frames 2 apart by default.
-
     Args:
         A:
             The initial tumour cells.
@@ -738,8 +732,6 @@ class DendriticCellVaccineSystem(BaseSystem):
         >>> DendriticCellVaccineSystem(dose=0.0).prepare().system_.get_params()['vaccine__dose']
         0.0
     """
-
-    _horizon = np.arange(1441) * 2.0
 
     _topics = ('immunotherapy', 'ode', 'vaccine', 'dendritic cells', 'dosing')
 
@@ -931,8 +923,6 @@ class AntiPD1CheckpointSystem(BaseSystem):
     limits the T cells, which grow without bound and clear the tumour. Cells and the drug are in g/cm³ and time in days.
     The system has the T cells `site.E`, the tumour `site.A`, and the drug `site.UAP`.
 
-    `simulate()` runs to time 150 in frames 0.5 apart by default.
-
     Args:
         E:
             The initial activated T cells.
@@ -1045,8 +1035,6 @@ class AntiPD1CheckpointSystem(BaseSystem):
         >>> AntiPD1CheckpointSystem(u_ap=0.0).prepare().system_.get_params()['infusion__dose']
         0.0
     """
-
-    _horizon = np.arange(301) * 0.5
 
     _topics = ('immunotherapy', 'ode', 'checkpoint inhibitor', 'PD-1', 'dosing')
 
@@ -1232,8 +1220,6 @@ class DelayedDCVaccineSystem(BaseSystem):
     IL-2 is in IU/L, and time in days. The system has the tumour `site.A`, the natural killer cells `site.ENK`, the
     naive and mature CD8+ cells `site.ENC` and `site.E`, the dendritic cells `site.ED`, the IL-2 `site.C`, the
     regulatory cells `site.ER`, and the naive and type 1 helper cells `site.ENH` and `site.E1H`.
-
-    `simulate()` runs to time 30 in frames 0.1 apart by default.
 
     Args:
         dose:
@@ -1431,8 +1417,6 @@ class DelayedDCVaccineSystem(BaseSystem):
         >>> DelayedDCVaccineSystem(tau2=0.5).prepare().system_.get_params()['primed_expansion__tau2']
         0.5
     """
-
-    _horizon = np.arange(301) * 0.1
 
     _topics = ('immunotherapy', 'delay', 'vaccine', 'dendritic cells', 'regulatory T cells')
 
@@ -1861,8 +1845,6 @@ class TumourImmuneSuppressionSystem(BaseSystem):
     `site.ED`, the T cells `site.EPC`, `site.E`, `site.EPH`, `site.EH`, `site.EPR`, and `site.ER`, and the cytokines
     `site.C1`, `site.C2`, and `site.C3`.
 
-    `simulate()` runs to time 200 in frames 0.5 apart by default.
-
     Args:
         alpha_a:
             The antigenicity of the tumour, in the book's range `10^-5` to `10^5`.
@@ -2047,8 +2029,6 @@ class TumourImmuneSuppressionSystem(BaseSystem):
         >>> TumourImmuneSuppressionSystem(alpha_a=1.0).prepare().system_.get_params()['antigen_uptake__alpha_a']
         1.0
     """
-
-    _horizon = np.arange(401) * 0.5
 
     _topics = ('immunotherapy', 'ode', 'immunosuppression', 'cytokines', 'antigenicity')
 

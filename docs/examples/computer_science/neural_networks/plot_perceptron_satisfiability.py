@@ -20,7 +20,7 @@ SYSTEM = 'perceptron_satisfiability'
 
 system = PerceptronSatisfiabilitySystem(random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=31, observers=[observer])
 
 # %%
 # The satisfiable share against the load

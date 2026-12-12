@@ -225,8 +225,6 @@ class HighlifeSystem(BaseSystem):
     which gives it a small self-replicating pattern. Other members of the zoo are Seeds, `B2/S`, Day and Night,
     `B3678/S34678`, and Life without death, `B3/S012345678`. The system has the cells `cells.alive`.
 
-    `simulate()` runs to time 100 in frames 1 apart by default.
-
     Args:
         shape:
             The number of rows and columns.
@@ -291,8 +289,6 @@ class HighlifeSystem(BaseSystem):
         >>> rule.born, rule.survive
         ((2,), ())
     """
-
-    _horizon = np.arange(101.0)
 
     _topics = ('lattice', 'life', 'replicator')
 
@@ -361,8 +357,6 @@ class NoisyAutomataSystem(BaseSystem):
 
     The outputs are flipped with a small probability. The system has the cells `cells.alive`.
 
-    `simulate()` runs to time 100 in frames 1 apart by default.
-
     Args:
         rule:
             The Wolfram number from 0 to 255.
@@ -422,8 +416,6 @@ class NoisyAutomataSystem(BaseSystem):
         (4, 11)
     """
 
-    _horizon = np.arange(101.0)
-
     _topics = ('lattice', 'elementary', 'noise', 'stochastic')
 
     def __init__(
@@ -479,8 +471,6 @@ class DiffusionAutomatonSystem(BaseSystem):
     It starts from a square of ones. The total content is conserved on the torus, and the square spreads into a Gaussian
     bump. The system has the contents `cells.level`.
 
-    `simulate()` runs to time 100 in frames 1 apart by default.
-
     Args:
         shape:
             The number of rows and columns of the torus.
@@ -535,8 +525,6 @@ class DiffusionAutomatonSystem(BaseSystem):
         >>> float(DiffusionAutomatonSystem(shape=(20, 20), width=4).prepare().system_.elements[0].level.sum())
         16.0
     """
-
-    _horizon = np.arange(101.0)
 
     _topics = ('lattice', 'diffusion', 'conservation')
 
@@ -597,8 +585,6 @@ class UnboundedAlphabetAutomatonSystem(BaseSystem):
     `x(n) + x(n + 1)` of Ceccherini-Silberstein and Coornaert (2023, Example 3.3.8), which this system lifts to the
     nonnegative integers. The system has the cells `cells.value`.
 
-    `simulate()` runs to time 50 in frames 1 apart by default.
-
     Args:
         n_cells:
             The number of cells of the ring.
@@ -647,8 +633,6 @@ class UnboundedAlphabetAutomatonSystem(BaseSystem):
         >>> int(UnboundedAlphabetAutomatonSystem(n_cells=9).prepare().system_.elements[0].value.sum())
         1
     """
-
-    _horizon = np.arange(51.0)
 
     _topics = ('lattice', 'integers', 'additive', 'pascal triangle')
 

@@ -11,6 +11,7 @@ fire at different rates meet at all delays, so the window's balance of potentiat
 # with the default blueprint, whose primary view is the network with its synapses.
 
 import matplotlib.pyplot as plt
+import numpy as np
 
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.biology.neuroscience import STDPNetworkSystem
@@ -18,7 +19,11 @@ from skcomplex.systems.biology.neuroscience import STDPNetworkSystem
 SYSTEM = 'stdp_network'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=2)
-trajectory = STDPNetworkSystem(A_minus=1.3, random_state=0).prepare().simulate(observers=[observer])
+trajectory = (
+    STDPNetworkSystem(A_minus=1.3, random_state=0)
+    .prepare()
+    .simulate(horizon=np.arange(301) * 0.5, observers=[observer])
+)
 
 # %%
 # Drift of the efficacies
@@ -28,7 +33,7 @@ trajectory = STDPNetworkSystem(A_minus=1.3, random_state=0).prepare().simulate(o
 
 fig, (drift, spread) = plt.subplots(1, 2, figsize=(11, 4.5))
 for a_minus in (0.6, 1.0, 1.3):
-    run = STDPNetworkSystem(A_minus=a_minus, random_state=0).prepare().simulate()
+    run = STDPNetworkSystem(A_minus=a_minus, random_state=0).prepare().simulate(horizon=np.arange(301) * 0.5)
     drift.plot(run.times, run.get_values('synapses.kappa').mean(axis=1), label=f'A_minus = {a_minus}')
 drift.set_xlabel('time')
 drift.set_ylabel('mean efficacy')

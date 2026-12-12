@@ -37,7 +37,11 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
-trajectory = BrockHommesSystem(n_traders=200, intensity=6.0, random_state=0).prepare().simulate(observers=[observer])
+trajectory = (
+    BrockHommesSystem(n_traders=200, intensity=6.0, random_state=0)
+    .prepare()
+    .simulate(horizon=100, observers=[observer])
+)
 
 # %%
 # Bifurcation with the intensity of choice
@@ -71,7 +75,7 @@ samples = {intensity: mean_field(intensity)[-300:] for intensity in intensities}
 simulated = {
     intensity: BrockHommesSystem(n_traders=200, intensity=intensity, random_state=0)
     .prepare()
-    .simulate()
+    .simulate(horizon=100)
     .get_values(
         'pricing.deviation',
     )[-50:]

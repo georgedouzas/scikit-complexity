@@ -248,8 +248,6 @@ class ThreeGeneBooleanNetworkSystem(BaseSystem):
     basins: the point attractor `011` and the cycle `001 -> 010 -> 111` of period three, which the state `100` enters.
     The system has the values `g1.x`, `g2.x`, and `g3.x`.
 
-    `simulate()` runs to time 10 in frames 1 apart by default.
-
     Args:
         x:
             The initial values of `g1`, `g2`, and `g3`.
@@ -298,8 +296,6 @@ class ThreeGeneBooleanNetworkSystem(BaseSystem):
         >>> ThreeGeneBooleanNetworkSystem().prepare().system_.interactions[2].table
         (1, 0, 1, 1)
     """
-
-    _horizon = np.arange(11.0)
 
     _topics = ('boolean network', 'gene regulation', 'discrete map', 'attractors')
 
@@ -389,8 +385,6 @@ class MammalianCellCycleSystem(BaseSystem):
     With it the network leaves that state and runs through a cycle of period 7 in which the cyclins E, A, and B rise and
     fall in turn. A knocked-out protein stays off. The system has the values `<protein>.x`.
 
-    `simulate()` runs to time 21 in frames 1 apart by default.
-
     Args:
         active:
             The proteins that are on at the start.
@@ -448,8 +442,6 @@ class MammalianCellCycleSystem(BaseSystem):
         ['CycD', 'Rb', 'p27', 'Cdh1']
     """
 
-    _horizon = np.arange(22.0)
-
     _topics = ('boolean network', 'cell cycle', 'discrete map', 'attractors', 'knock-out')
 
     def __init__(
@@ -505,8 +497,6 @@ class BooleanRepressilatorSystem(BaseSystem):
     2. A repression delayed by `delay` steps passes through that many relay nodes, `<repressor>_1` and so on, which
     copy the repressor one step later and start at its initial value. The oscillation remains, with period
     `6 (delay + 1)`. The system has the values `LacI.x`, `TetR.x`, `cI.x`, and the relays `<repressor>_<k>.x`.
-
-    `simulate()` runs to time 24 in frames 1 apart by default.
 
     Args:
         x:
@@ -564,8 +554,6 @@ class BooleanRepressilatorSystem(BaseSystem):
         >>> [node.label for node in BooleanRepressilatorSystem(delay=1).prepare().system_.elements]
         ['LacI', 'TetR', 'cI', 'LacI_1', 'TetR_1', 'cI_1']
     """
-
-    _horizon = np.arange(25.0)
 
     _topics = ('boolean network', 'repressilator', 'oscillator', 'discrete map', 'delay')
 
@@ -653,8 +641,6 @@ class NoisyBooleanNetworkSystem(BaseSystem):
     1/6 for `k = 3`. Below it the network orders, above it the mean state falls to fluctuations of order `1 / sqrt(n)`.
     The system has the states `nodes.sigma`.
 
-    `simulate()` runs to time 200 in frames 1 apart by default.
-
     Args:
         n_nodes:
             The number of nodes.
@@ -714,8 +700,6 @@ class NoisyBooleanNetworkSystem(BaseSystem):
         >>> NoisyBooleanNetworkSystem(n_nodes=10, random_state=0).prepare().system_.elements[0].n_members
         10
     """
-
-    _horizon = np.arange(201.0)
 
     _topics = ('boolean network', 'noise', 'phase transition', 'mean field', 'stochastic map')
 

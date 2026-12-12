@@ -459,8 +459,6 @@ class KauaiPopulationSystem(BaseSystem):
     place of every resident on `commute`, its topic weights and demographics on `sentiment`, and the region layers in
     its space, where every census region is the named region `census_<k>` that its residents start in.
 
-    `simulate()` runs to time 30 by default, in frames at the default spacing of its form.
-
     Args:
         populations:
             The number of residents of every census region, or `None` for the populations of the synthetic island.
@@ -540,8 +538,6 @@ class KauaiPopulationSystem(BaseSystem):
         >>> KauaiPopulationSystem(populations=(3, 2, 0), random_state=0).prepare().system_.elements[0].n_members
         5
     """
-
-    _horizon = 30
 
     _topics = ('agents', 'continuous space', 'region layers', 'census', 'sentiment')
 

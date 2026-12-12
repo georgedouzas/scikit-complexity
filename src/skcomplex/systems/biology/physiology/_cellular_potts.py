@@ -631,8 +631,6 @@ class CellularPottsSystem(BaseSystem):
     the mean of the homotypic ones raises the share of contacts between cells of one kind. The system has the states
     `tissue.cell`.
 
-    `simulate()` runs to time 2000 in frames 1 apart by default.
-
     Args:
         shape:
             The number of rows and columns of the lattice, or of points of the disordered lattice, multiples of the
@@ -715,8 +713,6 @@ class CellularPottsSystem(BaseSystem):
         >>> system.elements[0].space.graph.number_of_nodes()
         160
     """
-
-    _horizon = np.arange(2001.0)
 
     _topics = ('cellular potts', 'tissue', 'cell sorting', 'differential adhesion', 'lattice', 'monte carlo')
 

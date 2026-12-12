@@ -422,8 +422,6 @@ class FractionalReserveBankingSystem(BaseSystem):
     The system has the groups `customers` and `banks`, the institution `regulator`, and the observables `broad_money`,
     `reserves`, `loans`, and `reserve_ratio`.
 
-    `simulate()` runs to time 300 by default, in frames at the default spacing of its form.
-
     Args:
         n_customers:
             The number of customers.
@@ -493,8 +491,6 @@ class FractionalReserveBankingSystem(BaseSystem):
         >>> FractionalReserveBankingSystem(new_ratio=0.2).prepare().system_.interactions[0].new_ratio
         0.2
     """
-
-    _horizon = 300.0
 
     _topics = ('money', 'banks', 'agents', 'institution')
 

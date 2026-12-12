@@ -115,8 +115,6 @@ from skcomplex.systems.general.reactions import ReactionNetworkSystem
 
 
 class HareLynxSystem(ReactionNetworkSystem):
-    _horizon = np.arange(21.0)
-
     def __init__(
         self,
         *,
@@ -172,12 +170,12 @@ class HareLynxSystem(ReactionNetworkSystem):
         }
 
 
-HareLynxSystem().prepare().simulate().get_values('hares.x').round(1)[:6].tolist()
+HareLynxSystem().prepare().simulate(horizon=np.arange(21.0)).get_values('hares.x').round(1)[:6].tolist()
 ```
 
-The values match the system above. The class attribute `_horizon` holds the tuned frame times, which `simulate`
-reads when a call gives no horizon. The recipe also runs the same reactions as random events, which suits a
-small population.
+The values match the system above. The class keeps no horizon, so the caller passes the frame times to `simulate`,
+here one frame a year for twenty years. The recipe also runs the same reactions as random events, which suits a small
+population.
 
 ```python continuation
 jumps = HareLynxSystem(hares=30, lynx=4, mode='jump')
@@ -194,8 +192,6 @@ from skcomplex.core.systems import BaseSystem
 
 
 class PeltSystem(BaseSystem):
-    _horizon = np.arange(21.0)
-
     def __init__(
         self,
         *,
@@ -250,13 +246,13 @@ class PeltSystem(BaseSystem):
 
 
 system = PeltSystem()
-system.prepare().simulate().get_values('lynx.x').round(1)[:6].tolist()
+system.prepare().simulate(horizon=np.arange(21.0)).get_values('lynx.x').round(1)[:6].tolist()
 ```
 
 A faster birth rate of the hares raises their highest count over the twenty years from 81.2 to 85.8 thousand.
 
 ```python continuation
-faster = system.set_params(alpha=0.65).prepare().simulate().get_values('hares.x')
+faster = system.set_params(alpha=0.65).prepare().simulate(horizon=np.arange(21.0)).get_values('hares.x')
 round(float(faster.max()), 1)
 ```
 

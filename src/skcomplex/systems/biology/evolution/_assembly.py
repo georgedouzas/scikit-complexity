@@ -256,8 +256,6 @@ class AssemblyGrowthSystem(BaseSystem):
     slows down and the deeper levels fill far later. The system has the numbers `levels.N` of the group `levels`,
     ordered by assembly index from 1.
 
-    `simulate()` runs to time 10 in frames 0.1 apart by default.
-
     Args:
         levels:
             The number of assembly indices above the building blocks.
@@ -313,8 +311,6 @@ class AssemblyGrowthSystem(BaseSystem):
         5
     """
 
-    _horizon = np.arange(101) * 0.1
-
     _topics = ('assembly theory', 'selection', 'open-ended evolution', 'ode')
 
     def __init__(
@@ -369,8 +365,6 @@ class PolymerAssemblyPoolSystem(BaseSystem):
     joining builds ever longer chains, of a higher assembly index, about the base 2 logarithm of the length. The system
     has the lengths `pool.length` of the variable group `pool`.
 
-    `simulate()` runs to time 200 by default, in frames at the default spacing of its form.
-
     Args:
         mode:
             `'undirected'` or `'directed'`.
@@ -419,8 +413,6 @@ class PolymerAssemblyPoolSystem(BaseSystem):
         >>> PolymerAssemblyPoolSystem(mode='directed').prepare().system_.interactions[0].mode
         'directed'
     """
-
-    _horizon = 200
 
     _topics = ('assembly theory', 'selection', 'polymers', 'agents')
 

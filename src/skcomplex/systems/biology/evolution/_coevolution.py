@@ -159,8 +159,6 @@ class BakSneppenSystem(BaseSystem):
     species drawn afresh, the random neighbour model of the mean field, whose fitnesses gather above `1 / k`. Every step
     is one extinction, so time counts the extinctions. The system has the fitnesses `species.fitness`.
 
-    `simulate()` runs to time 400000 in frames 2000 apart by default.
-
     Args:
         n_species:
             The number of species on the ring, unused on a graph.
@@ -226,8 +224,6 @@ class BakSneppenSystem(BaseSystem):
         >>> bool(fitness.get_values('species.fitness')[-1].min() > 0.3)
         True
     """
-
-    _horizon = np.arange(201) * 2000.0
 
     _topics = ('lattice', 'network', 'self-organized criticality', 'extremal dynamics', 'stochastic')
 

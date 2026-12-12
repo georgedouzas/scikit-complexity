@@ -271,8 +271,6 @@ class GaltonWatsonSystem(BaseSystem):
     the total offspring of the generation, so a large generation costs no more than a small one. The system draws
     nothing when it is prepared, so the `random_state` of `simulate` seeds its runs.
 
-    `simulate()` runs to time 20 by default, in frames at the default spacing of its form.
-
     Args:
         n_individuals:
             The size of the first generation.
@@ -342,8 +340,6 @@ class GaltonWatsonSystem(BaseSystem):
         >>> system.simulate(horizon=3).get_values('population.count')[-1]
         40.0
     """
-
-    _horizon = 20
 
     _topics = ('branching process', 'agents', 'extinction', 'criticality')
 

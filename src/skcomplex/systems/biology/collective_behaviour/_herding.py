@@ -318,8 +318,6 @@ class ShepherdingSystem(BaseSystem):
     this alternation brings the flock to the goal in a few hundred steps. The system has the agent groups `sheep` and
     `shepherds`, the latter of one shepherd.
 
-    `simulate()` runs to time 300 by default, in frames at the default spacing of its form.
-
     Args:
         n_sheep:
             The number of sheep.
@@ -375,8 +373,6 @@ class ShepherdingSystem(BaseSystem):
         >>> [group.label for group in ShepherdingSystem(n_sheep=10, random_state=0).prepare().system_.elements]
         ['sheep', 'shepherds']
     """
-
-    _horizon = 300
 
     _topics = ('shepherding', 'herding', 'agents', 'swarm control')
 

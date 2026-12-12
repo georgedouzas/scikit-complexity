@@ -113,8 +113,6 @@ class CobwebSystem(BaseSystem):
 
     Supply lags the price. The system has the market `market`.
 
-    `simulate()` runs to time 30 in frames 1 apart by default.
-
     Args:
         price:
             The initial price.
@@ -175,8 +173,6 @@ class CobwebSystem(BaseSystem):
         >>> CobwebSystem(price=2.0).prepare().simulate(horizon=2).get_values('market.price').tolist()
         [2.0, 3.5, 2.75]
     """
-
-    _horizon = np.arange(31.0)
 
     _topics = ('market', 'discrete map')
 

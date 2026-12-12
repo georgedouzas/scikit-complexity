@@ -139,8 +139,6 @@ class EmploymentTakeoverSystem(BaseSystem):
     Half of each kind is coloured at random. The system has the colours `cells.colour`, and the takeover holds the
     employers `takeover.employer`.
 
-    `simulate()` runs to time 50 in frames 1 apart by default.
-
     Args:
         shape:
             The numbers of rows and columns of the grid, both even.
@@ -189,8 +187,6 @@ class EmploymentTakeoverSystem(BaseSystem):
         >>> EmploymentTakeoverSystem(shape=(4, 4), random_state=0).prepare().system_.elements[0].colour.size
         16
     """
-
-    _horizon = np.arange(51.0)
 
     _topics = ('lattice', 'employment', 'takeover', 'deterministic')
 

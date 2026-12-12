@@ -21,7 +21,7 @@ observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default',
 trajectory = (
     AdaptiveClimbingSystem(n_individuals=10, u=0.1, length=20, landscape_seed=0, random_state=0)
     .prepare()
-    .simulate(observers=[observer])
+    .simulate(horizon=200, observers=[observer])
 )
 
 # %%

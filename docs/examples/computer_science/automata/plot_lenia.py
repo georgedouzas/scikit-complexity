@@ -20,7 +20,7 @@ from skcomplex.systems.computer_science.automata import LeniaSystem
 SYSTEM = 'lenia'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=2)
-trajectory = LeniaSystem().set_params(random_state=0).prepare().simulate(observers=[observer])
+trajectory = LeniaSystem().set_params(random_state=0).prepare().simulate(horizon=np.arange(201), observers=[observer])
 
 # %%
 # A gliding soliton

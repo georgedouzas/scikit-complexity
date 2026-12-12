@@ -177,8 +177,6 @@ class BeamBeamMapSystem(BaseSystem):
     lies in `(-2, 2)`, and the phase space mixes invariant curves, island chains, and chaotic layers. The system has the
     states `particle.x` and `particle.y`.
 
-    `simulate()` runs to time 2000 in frames 1 apart by default.
-
     Args:
         x:
             The initial transverse position.
@@ -237,8 +235,6 @@ class BeamBeamMapSystem(BaseSystem):
         >>> BeamBeamMapSystem(nu=0.5).prepare().system_.interactions[0].nu
         0.5
     """
-
-    _horizon = np.arange(2001.0)
 
     _topics = ('discrete map', 'hamiltonian', 'area preserving', 'accelerator', 'chaos')
 
@@ -299,8 +295,6 @@ class FrictionOscillatorSystem(BaseSystem):
     viscous friction, every half swing ends `2 mu_k m g / k` closer to the origin, and the mass sticks at the first
     turning point inside the segment, after finitely many swings. The friction is discontinuous, so the mass counts as
     at rest below the speed `v_stick`. The system has the position `mass.x` and the velocity `mass.v`.
-
-    `simulate()` runs to time 40 in frames 0.01 apart by default.
 
     Args:
         x:
@@ -375,8 +369,6 @@ class FrictionOscillatorSystem(BaseSystem):
         >>> FrictionOscillatorSystem(mu_k=0.1).prepare().system_.interactions[0].mu_k
         0.1
     """
-
-    _horizon = np.arange(4001) * 0.01
 
     _topics = ('mechanics', 'ode', 'friction', 'stick-slip', 'piecewise linear')
 

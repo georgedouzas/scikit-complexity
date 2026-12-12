@@ -47,7 +47,7 @@ trajectory = system.prepare().simulate(observers=[observer], horizon=4)
 def run(elasticity, floating):
     """Return the trajectory of two stages of adjustment with equal elasticities."""
     system = ExchangeRatesSystem(floating=floating, export_elasticity=elasticity, import_elasticity=elasticity)
-    return system.prepare().simulate()
+    return system.prepare().simulate(horizon=np.arange(3))
 
 
 elasticities = -np.linspace(0.0, 1.5, 11)

@@ -361,8 +361,6 @@ class CarWashSystem(BaseSystem):
     area, two at a time if they can. The wash opens with cars already queuing. The system has the groups `workers`,
     `cars`, and `till`.
 
-    `simulate()` runs to time 600 by default, in frames at the default spacing of its form.
-
     Args:
         n_workers:
             The number of workers.
@@ -438,8 +436,6 @@ class CarWashSystem(BaseSystem):
         >>> CarWashSystem(n_workers=5).prepare().system_.elements[0].n_members
         5
     """
-
-    _horizon = 600.0
 
     _topics = ('queue', 'agents', 'labour')
 

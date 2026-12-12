@@ -367,8 +367,6 @@ class KineticWealthWelfareSystem(BaseSystem):
     The system has the distribution `wealth`, the encounters `exchange`, and with a tax the group `state` and the policy
     `welfare`. Its standard observables are the density, the mean wealth, and the Gini coefficient of `wealth`.
 
-    `simulate()` runs to time 100 in frames 1 apart by default.
-
     Args:
         n_classes:
             The number of wealth classes.
@@ -431,8 +429,6 @@ class KineticWealthWelfareSystem(BaseSystem):
         >>> [item.label for item in KineticWealthWelfareSystem(tax=0.2).prepare().system_.interactions]
         ['exchange', 'welfare']
     """
-
-    _horizon = np.arange(101.0)
 
     _topics = ('wealth', 'kinetic', 'distribution', 'welfare')
 

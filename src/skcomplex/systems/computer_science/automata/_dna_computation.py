@@ -196,8 +196,6 @@ class DNAComputationSystem(BaseSystem):
     Hamiltonian path leaves no strand. The system has the group `strands` of paths `path`, padded with -1. Its standard
     observable `solutions` is the number of strands that pass the filters for the default nodes of Adleman's graph.
 
-    `simulate()` runs to time 60 by default, in frames at the default spacing of its form.
-
     Args:
         n_strands:
             The number of strands in the tube.
@@ -260,8 +258,6 @@ class DNAComputationSystem(BaseSystem):
         >>> DNAComputationSystem(n_strands=10, random_state=0).prepare().system_.elements[0].path.shape
         (10, 7)
     """
-
-    _horizon = 60
 
     _topics = ('dna computing', 'molecular computation', 'hamiltonian path', 'agents', 'stochastic')
     _observables = (Observable('solutions', group='strands', variable='path', kind=_get_adleman_solutions),)

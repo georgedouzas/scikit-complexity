@@ -219,8 +219,6 @@ class TumourAngiogenesisSystem(BaseSystem):
     system has the agents `cells/tumour`, `cells/vessels`, and `cells/sprouts`, and the fields `tissue/tissue.oxygen`
     and `tissue/tissue.vegf`.
 
-    `simulate()` runs to time 120 in frames 1 apart by default.
-
     Args:
         shape:
             The numbers of sites of the lattice along x and y, `(width, height)`.
@@ -318,8 +316,6 @@ class TumourAngiogenesisSystem(BaseSystem):
         >>> [group.label for group in TumourAngiogenesisSystem(random_state=0).prepare().system_.systems[0].elements]
         ['tumour', 'vessels', 'sprouts']
     """
-
-    _horizon = np.arange(121.0)
 
     _topics = ('agents', 'field', 'multiscale', 'angiogenesis', 'co-simulation')
 

@@ -11,6 +11,7 @@ so the temperature cycles inside the band.
 # shows the temperatures and the power.
 
 import matplotlib.pyplot as plt
+import numpy as np
 
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.engineering.control import HeatedRoomSystem
@@ -19,7 +20,7 @@ SYSTEM = 'heated_room'
 
 system = HeatedRoomSystem()
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=5)
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(1441) * 10, observers=[observer])
 
 # %%
 # Temperature inside the band

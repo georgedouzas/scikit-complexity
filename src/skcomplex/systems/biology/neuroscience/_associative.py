@@ -232,8 +232,6 @@ class AssociativeThoughtProcessSystem(BaseSystem):
     process. The default is the network of seven sites and six cliques of Gros (2015, figure 10.12). The system has the
     activities `sites.x` and the reservoirs `sites.phi`.
 
-    `simulate()` runs to time 1500 in frames 2 apart by default.
-
     Args:
         cliques:
             The memories, each a sequence of site indices.
@@ -301,8 +299,6 @@ class AssociativeThoughtProcessSystem(BaseSystem):
         >>> AssociativeThoughtProcessSystem().prepare().system_.elements[0].n_members
         7
     """
-
-    _horizon = np.arange(751) * 2.0
 
     _topics = ('associative memory', 'transient attractors', 'winners-take-all', 'cognitive systems', 'ode')
 

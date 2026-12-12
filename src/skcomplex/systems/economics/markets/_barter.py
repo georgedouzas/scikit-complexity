@@ -134,8 +134,6 @@ class BarterSystem(BaseSystem):
     The system has the group `barterers` and the exchange `exchange`, whose reporters are the price of cigarettes in
     chocolate `exchange.price`, its `exchange.dispersion`, and `exchange.volume`.
 
-    `simulate()` runs to time 20 by default, in frames at the default spacing of its form.
-
     Args:
         n_barterers:
             The number of barterers, 2 for the Edgeworth box.
@@ -203,8 +201,6 @@ class BarterSystem(BaseSystem):
         >>> BarterSystem().prepare().system_.elements[0].n_members
         2
     """
-
-    _horizon = 20.0
 
     _topics = ('market', 'agents', 'barter', 'Edgeworth box', 'contract curve')
 

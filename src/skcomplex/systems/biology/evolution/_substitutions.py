@@ -183,8 +183,6 @@ class OriginFixationWalkSystem(BaseSystem):
     alleles `genome.s` on a one-dimensional lattice of loci, starting from the genome of all `-1`, and the fitness
     `fitness` of the genome.
 
-    `simulate()` runs to time 640 in frames 10 apart by default.
-
     Args:
         loci:
             The number of loci of the genome.
@@ -251,8 +249,6 @@ class OriginFixationWalkSystem(BaseSystem):
         >>> OriginFixationWalkSystem(loci=8, random_state=0).prepare().system_.get_params()['substitution__h'].shape
         (8,)
     """
-
-    _horizon = np.arange(65) * 10.0
 
     _topics = ('population genetics', 'fitness landscape', 'jump process', 'fixation', 'strong selection weak mutation')
 

@@ -106,7 +106,12 @@ def test_random_boolean_network_follows_a_table_set_after_the_build():
 def test_random_boolean_network_runs_a_large_network_in_seconds():
     """Test that a network of 10_000 nodes with four inputs each runs 50 steps in seconds on one state of nodes."""
     start = time.perf_counter()
-    values = RandomBooleanNetworkSystem(n_nodes=10_000, k=4, random_state=3).prepare().simulate().get_values('nodes.x')
+    values = (
+        RandomBooleanNetworkSystem(n_nodes=10_000, k=4, random_state=3)
+        .prepare()
+        .simulate(horizon=np.arange(51))
+        .get_values('nodes.x')
+    )
     assert time.perf_counter() - start < 30
     assert values.shape == (51, 10_000)
 

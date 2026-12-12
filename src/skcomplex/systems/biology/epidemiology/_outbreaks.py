@@ -97,8 +97,6 @@ class HeterogeneousMeanFieldSIRSystem(BaseSystem):
     `network`, and the shares `infected` and `recovered` of the whole population, the last one the final epidemic size
     at the end of the outbreak.
 
-    `simulate()` runs to time 100 in frames 0.5 apart by default.
-
     Args:
         exponent:
             The exponent of the degree distribution.
@@ -164,8 +162,6 @@ class HeterogeneousMeanFieldSIRSystem(BaseSystem):
         >>> HeterogeneousMeanFieldSIRSystem(k_min=2, k_max=5).prepare().system_.elements[0].n_members
         4
     """
-
-    _horizon = np.arange(201) * 0.5
 
     _topics = ('network', 'mean field', 'ode', 'epidemic threshold', 'scale-free', 'final size')
 

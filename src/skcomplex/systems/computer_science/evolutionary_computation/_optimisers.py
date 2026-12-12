@@ -506,8 +506,6 @@ class EvolutionaryOptimisersSystem(BaseSystem):
     `tracker/record.best` holds the lowest energy it has reached, from the observable `search/lowest` that the catalog
     lists, so a run passes it in `observables` (Raman 2021 §6.3.3.3, §6.3.4). The system has the group `candidates`.
 
-    `simulate()` runs to time 100 by default, in frames at the default spacing of its form.
-
     Args:
         n_candidates:
             The number of candidates.
@@ -582,8 +580,6 @@ class EvolutionaryOptimisersSystem(BaseSystem):
         >>> EvolutionaryOptimisersSystem(n_candidates=10, random_state=0).prepare().system_.interactions[0].label
         'search'
     """
-
-    _horizon = 100
 
     _topics = ('optimisation', 'evolutionary algorithm', 'annealing', 'fitness landscape')
 

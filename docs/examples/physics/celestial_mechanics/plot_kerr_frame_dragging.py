@@ -21,7 +21,7 @@ SYSTEM = 'kerr_frame_dragging'
 system = KerrFrameDraggingSystem(radius=10.0, spin=0.9)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
 solver = ScipyODESolver(method='DOP853', rtol=1e-10, atol=1e-10)
-trajectory = system.set_params(solver=solver).prepare().simulate(observers=[observer])
+trajectory = system.set_params(solver=solver).prepare().simulate(horizon=np.arange(221) * 0.15, observers=[observer])
 
 # %%
 # Angular velocity of the frames

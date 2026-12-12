@@ -346,8 +346,6 @@ class ExplorationPreferentialReturnSystem(BaseSystem):
 
     The system has the group `individuals`.
 
-    `simulate()` runs to time 500 by default, in frames at the default spacing of its form.
-
     Args:
         n_individuals:
             The number of individuals.
@@ -409,8 +407,6 @@ class ExplorationPreferentialReturnSystem(BaseSystem):
         >>> ExplorationPreferentialReturnSystem(n_individuals=3).prepare().system_.elements[0].n_members
         3
     """
-
-    _horizon = 500
 
     _topics = ('agents', 'human mobility', 'exploration', 'preferential return')
 
@@ -481,8 +477,6 @@ class ContainerMobilitySystem(BaseSystem):
 
     The system has the group `individuals`.
 
-    `simulate()` runs to time 500 by default, in frames at the default spacing of its form.
-
     Args:
         n_individuals:
             The number of individuals.
@@ -543,8 +537,6 @@ class ContainerMobilitySystem(BaseSystem):
         >>> ContainerMobilitySystem(n_individuals=3).prepare().system_.elements[0].n_members
         3
     """
-
-    _horizon = 500
 
     _topics = ('agents', 'human mobility', 'hierarchy', 'containers', 'scales')
 

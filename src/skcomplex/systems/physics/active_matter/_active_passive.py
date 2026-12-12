@@ -293,8 +293,6 @@ class ActivePassiveFlockingSystem(BaseSystem):
     the observables `velocity_x`, `velocity_y`, `mean_speed`, and `polarization` of the first population and
     `active_distance` and `passive_distance` of each.
 
-    `simulate()` runs to time 50 in frames 0.5 apart by default.
-
     Args:
         n_agents:
             The number of agents.
@@ -404,8 +402,6 @@ class ActivePassiveFlockingSystem(BaseSystem):
         >>> crowd.system_.get_params()['propulsion__v0'][88:92].tolist()
         [0.02, 0.02, 0.05, 0.05]
     """
-
-    _horizon = np.arange(101) * 0.5
 
     _topics = ('active matter', 'sde', 'flocking', 'phase separation', 'pair interaction')
 

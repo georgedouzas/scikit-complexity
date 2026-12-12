@@ -84,8 +84,6 @@ class KoopmanSlowManifoldSystem(BaseSystem):
     `phi_lam = x2 - b x1^2` with `b = lam / (lam - 2 mu)` decay exactly as `exp(mu t)` and `exp(lam t)`, so trajectories
     follow the parabolas `x2 = b x1^2 + C |x1|^(lam / mu)`. The system has the states `flow.x1` and `flow.x2`.
 
-    `simulate()` runs to time 40 in frames 0.1 apart by default.
-
     Args:
         x1:
             The initial slow coordinate.
@@ -145,8 +143,6 @@ class KoopmanSlowManifoldSystem(BaseSystem):
         >>> KoopmanSlowManifoldSystem(lam=-2.0).prepare().system_.interactions[0].lam
         -2.0
     """
-
-    _horizon = np.arange(401) * 0.1
 
     _topics = ('Koopman operator', 'slow manifold', 'eigenfunctions', 'ode')
 

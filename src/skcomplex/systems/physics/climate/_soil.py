@@ -23,8 +23,6 @@ class SoilTemperatureSystem(DynamicalSystem):
     (x_n + y_n)`. Apart from the origin, the fixed point is `x* = (r + epsilon^2 / (1 - epsilon) - 1) / r` and `y* =
     epsilon x* / (1 - epsilon)`. The system has the temperatures `soil.x` and `soil.y`.
 
-    `simulate()` runs to time 200 in frames 1 apart by default.
-
     Args:
         x:
             The initial dimensionless surface temperature.
@@ -83,8 +81,6 @@ class SoilTemperatureSystem(DynamicalSystem):
         >>> SoilTemperatureSystem(r=2.5).prepare().system_.get_params()['equations__r']
         2.5
     """
-
-    _horizon = np.arange(201.0)
 
     _topics = ('discrete map', 'coupled maps', 'chaos', 'land surface')
 

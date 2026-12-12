@@ -83,8 +83,6 @@ class KinouchiCopelliSystem(BaseSystem):
     states `neurons.phase`, one value per node. Its standard observable `activity` is the fraction of excited elements,
     the firing rate per step.
 
-    `simulate()` runs to time 1000 in frames 1 apart by default.
-
     Args:
         graph:
             The NetworkX graph, or `None` for an Erdős-Rényi graph of `n_nodes` nodes with mean degree 10.
@@ -154,8 +152,6 @@ class KinouchiCopelliSystem(BaseSystem):
         >>> system.get_params()['excitation__p']
         0.25
     """
-
-    _horizon = np.arange(1001.0)
 
     _topics = ('excitable', 'network', 'criticality', 'dynamic range', 'stochastic')
 

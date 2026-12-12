@@ -186,8 +186,6 @@ class RecordDynamicsEpidemicSystem(BaseSystem):
     a Poisson process in the logarithm of time. The system has the resistances `residents.R`, the infections of the last
     year `residents.infected`, and the strength `pathogen.eta` of the strain of the coming year.
 
-    `simulate()` runs to time 1000 in frames 1 apart by default.
-
     Args:
         n_residents:
             The number of residents.
@@ -236,8 +234,6 @@ class RecordDynamicsEpidemicSystem(BaseSystem):
         >>> RecordDynamicsEpidemicSystem(n_residents=100, random_state=0).prepare().system_.elements[0].n_members
         100
     """
-
-    _horizon = np.arange(1001.0)
 
     _topics = ('record dynamics', 'intermittency', 'immunity', 'stochastic map')
 

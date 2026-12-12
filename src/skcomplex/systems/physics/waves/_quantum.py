@@ -281,8 +281,6 @@ class SchrodingerSystem(BaseSystem):
     state into a density matrix. The system has the real part `packet.u` and the imaginary part `packet.w` of the wave
     function, or the quantum state `<label>.state` of the operator formulation.
 
-    `simulate()` runs to time 4 in frames 0.1 apart by default.
-
     Args:
         n_sites:
             The number of sites of the periodic lattice.
@@ -357,8 +355,6 @@ class SchrodingerSystem(BaseSystem):
         >>> SchrodingerSystem(n_sites=64).prepare().system_.elements[0].space.discretization
         'spectral'
     """
-
-    _horizon = np.arange(41) * 0.1
 
     _topics = ('waves', 'field', 'pde', 'quantum', 'spectral')
 

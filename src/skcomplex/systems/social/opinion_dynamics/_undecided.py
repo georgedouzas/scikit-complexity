@@ -120,8 +120,6 @@ class ThreeStateOpinionSystem(BaseSystem):
 
     The system has the group `voters`.
 
-    `simulate()` runs to time 50 by default, in frames at the default spacing of its form.
-
     Args:
         n_agents:
             The number of agents.
@@ -176,8 +174,6 @@ class ThreeStateOpinionSystem(BaseSystem):
         >>> ThreeStateOpinionSystem(n_agents=20, random_state=0).prepare().system_.elements[0].n_members
         20
     """
-
-    _horizon = 50
 
     _topics = ('opinion', 'agents', 'network', 'undecided')
 
@@ -287,8 +283,6 @@ class UndecidedFlowsSystem(BaseSystem):
     `population.joining_against`, `population.joining_support`, `population.doubting_against`, and
     `population.doubting_support`. The observable of the system is `population.critical_size`.
 
-    `simulate()` runs to time 20 in frames 0.1 apart by default.
-
     Args:
         n_agents:
             The number of agents, all undecided at the start.
@@ -349,8 +343,6 @@ class UndecidedFlowsSystem(BaseSystem):
         >>> UndecidedFlowsSystem(driven=False).prepare().system_.get_params()['flows__drive']
         0.0
     """
-
-    _horizon = np.arange(201) * 0.1
 
     _topics = ('opinion', 'undecided', 'mean field', 'stocks and flows', 'ode')
     _observables = (Observable('population.critical_size', _get_critical_size),)

@@ -241,8 +241,6 @@ class FoodSecuritySystem(BaseSystem):
     over years. The observables of the system are `rice.input_ratio`, `rice.productivity`, `rice.production`,
     `rice.requirement`, and `rice.self_sufficiency`.
 
-    `simulate()` runs to time 50 in frames 0.25 apart by default.
-
     Args:
         subsidy:
             The share of the recommended fertiliser that the subsidy pays for.
@@ -303,8 +301,6 @@ class FoodSecuritySystem(BaseSystem):
         >>> FoodSecuritySystem(subsidy=0.0).prepare().system_.get_params()['sector__subsidy']
         0.0
     """
-
-    _horizon = np.arange(201) * 0.25
 
     _topics = ('food security', 'agriculture', 'stocks and flows', 'system dynamics', 'ode')
 

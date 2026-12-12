@@ -11,6 +11,7 @@ A continuous infusion of tamoxifen and its metabolite kills cells in the growth 
 # second frame with the default blueprint, whose primary view is the time series of the phases and the drug masses.
 
 import matplotlib.pyplot as plt
+import numpy as np
 
 from skcomplex.core.engine.solvers import ScipyODESolver
 from skcomplex.core.engine.viz import RerunObserver
@@ -19,7 +20,11 @@ from skcomplex.systems.biology.oncology import TamoxifenCellCycleSystem
 SYSTEM = 'tamoxifen_cell_cycle'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=2)
-simulation = TamoxifenCellCycleSystem(solver=ScipyODESolver(method='LSODA')).prepare().simulate(observers=[observer])
+simulation = (
+    TamoxifenCellCycleSystem(solver=ScipyODESolver(method='LSODA'))
+    .prepare()
+    .simulate(horizon=np.arange(301) * 8, observers=[observer])
+)
 
 # %%
 # Treated and untreated
@@ -28,7 +33,11 @@ simulation = TamoxifenCellCycleSystem(solver=ScipyODESolver(method='LSODA')).pre
 # the tumour should shrink and the lymphocytes settle lower, at `s / (d1 + a2 (UX + delta2 UH))`.
 
 trajectory = simulation
-untreated = TamoxifenCellCycleSystem(u=0.0, solver=ScipyODESolver(method='LSODA')).prepare().simulate()
+untreated = (
+    TamoxifenCellCycleSystem(u=0.0, solver=ScipyODESolver(method='LSODA'))
+    .prepare()
+    .simulate(horizon=np.arange(301) * 8)
+)
 days = trajectory.times / 24
 
 

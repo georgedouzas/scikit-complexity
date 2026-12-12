@@ -78,8 +78,6 @@ class BouchaudMezardWealthSystem(BaseSystem):
     The system has the wealth `agents.W` and the mean wealth `mean_wealth`. The returns hold `sigma`, and the
     exchange holds `J` and the mean degree `degree`.
 
-    `simulate()` runs to time 1 in frames 0.1 apart by default.
-
     Args:
         n_agents:
             The number of agents, used when no graph is given.
@@ -141,8 +139,6 @@ class BouchaudMezardWealthSystem(BaseSystem):
         >>> BouchaudMezardWealthSystem(n_agents=10).prepare().system_.get_params()['exchange__J']
         1.0
     """
-
-    _horizon = np.arange(11) * 0.1
 
     _topics = ('wealth', 'sde', 'network', 'pareto')
 

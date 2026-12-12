@@ -21,7 +21,9 @@ SYSTEM = 'cobweb'
 A, B, C = 10.0, 2.0, 1.0
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = CobwebSystem(price=1.0, a=A, b=B, c=C, d=1.6).prepare().simulate(observers=[observer])
+trajectory = (
+    CobwebSystem(price=1.0, a=A, b=B, c=C, d=1.6).prepare().simulate(horizon=np.arange(31), observers=[observer])
+)
 
 # %%
 # Cobweb diagram and the cobweb theorem

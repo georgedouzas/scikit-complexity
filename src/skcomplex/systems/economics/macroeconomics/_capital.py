@@ -26,8 +26,6 @@ class CapitalStockSystem(DynamicalSystem):
     the capital lives longer than `1 / (investment_fraction * output_per_capital)`, declines when it lives shorter, and
     stays in dynamic equilibrium otherwise. The system has the capital stock `economy.K`.
 
-    `simulate()` runs to time 50 in frames 1 apart by default.
-
     Args:
         capital:
             The initial capital stock.
@@ -85,8 +83,6 @@ class CapitalStockSystem(DynamicalSystem):
         >>> CapitalStockSystem(lifetime=20.0).prepare().system_.get_params()['equations__lifetime']
         20.0
     """
-
-    _horizon = np.arange(51.0)
 
     _topics = ('growth', 'system dynamics', 'ode')
 

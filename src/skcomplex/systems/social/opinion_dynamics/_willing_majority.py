@@ -157,8 +157,6 @@ class WillingMajoritySystem(BaseSystem):
     the population reaches consensus. Zealots of both opinions prevent it, while a small group of zealots of one
     opinion, `zealot_opinion`, wins over everyone. The system has the group `voters`.
 
-    `simulate()` runs to time 50 by default, in frames at the default spacing of its form.
-
     Args:
         n_agents:
             The number of agents.
@@ -219,8 +217,6 @@ class WillingMajoritySystem(BaseSystem):
         >>> WillingMajoritySystem(n_agents=30, random_state=0).prepare().system_.elements[0].n_members
         30
     """
-
-    _horizon = 50
 
     _topics = ('opinion', 'agents', 'majority', 'zealots', 'consensus')
 

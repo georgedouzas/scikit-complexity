@@ -148,7 +148,10 @@ def test_stable_law_of_normal_samples_has_no_skewness():
 
 def test_named_law_boltzmann_law_on_two_domains():
     """Test that gas energies and exchanged money are exponential at the energy per molecule and money per agent."""
-    velocities = np.asarray(IdealGasSystem(random_state=0).prepare().simulate().get_values("gas.x'"), dtype=float)
+    velocities = np.asarray(
+        IdealGasSystem(random_state=0).prepare().simulate(horizon=np.arange(201) * 0.01).get_values("gas.x'"),
+        dtype=float,
+    )
     energies = 0.5 * np.sum(velocities**2, axis=-1)
     gas = _fit('exponential', energies[-1], fixed={'loc': 0})
     assert gas.p_value > 0.05

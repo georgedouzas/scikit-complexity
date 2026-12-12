@@ -323,8 +323,6 @@ class AnisotropicBrownianParticlesSystem(BaseSystem):
     `particles.x`, `particles.y`, `particles.z`, the axes `particles.ux`, `particles.uy`, `particles.uz`, and the spins
     `particles.psi`.
 
-    `simulate()` runs to time 10 in frames 0.05 apart by default.
-
     Args:
         n_particles:
             The number of particles.
@@ -395,8 +393,6 @@ class AnisotropicBrownianParticlesSystem(BaseSystem):
         >>> system.interactions[0].D_perp
         0.8
     """
-
-    _horizon = np.arange(201) * 0.05
 
     _topics = ('brownian motion', 'sde', 'rotational diffusion', 'three dimensions', 'anisotropy', 'chirality')
 
@@ -498,8 +494,6 @@ class RigidDimersSystem(BaseSystem):
     the centres `dimers.c`, the rod angles `dimers.phi`, and the orientations `dimers.theta1` and `dimers.theta2`. The
     spheres sit at `c ± (L / 2) (cos phi, sin phi)`.
 
-    `simulate()` runs to time 20 in frames 0.1 apart by default.
-
     Args:
         n_dimers:
             The number of dimers.
@@ -560,8 +554,6 @@ class RigidDimersSystem(BaseSystem):
         >>> RigidDimersSystem(n_dimers=5, L=2.0).prepare().system_.interactions[0].L
         2.0
     """
-
-    _horizon = np.arange(201) * 0.1
 
     _topics = ('brownian motion', 'sde', 'colloidal molecule', 'rotational diffusion', 'active matter')
 

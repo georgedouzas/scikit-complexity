@@ -71,8 +71,6 @@ class SaddleNodeFormSystem(BaseSystem):
 
     The system has the state `form.x`.
 
-    `simulate()` runs to time 10 in frames 0.05 apart by default.
-
     Args:
         x:
             The initial value.
@@ -125,8 +123,6 @@ class SaddleNodeFormSystem(BaseSystem):
         >>> SaddleNodeFormSystem(mu=0.5).prepare().system_.interactions[0].mu
         0.5
     """
-
-    _horizon = np.arange(201) * 0.05
 
     _topics = ('bifurcation', 'normal form', 'ode')
 
@@ -238,8 +234,6 @@ class HopfFormSystem(BaseSystem):
     `x' = μx - ωy + a x (x² + y²)` and `y' = ωx + μy + a y (x² + y²)`, supercritical for `a < 0`. The system has the
     states `form.x` and `form.y`.
 
-    `simulate()` runs to time 50 in frames 0.1 apart by default.
-
     Args:
         x:
             The initial first coordinate.
@@ -301,8 +295,6 @@ class HopfFormSystem(BaseSystem):
         >>> HopfFormSystem(mu=-0.1).prepare().system_.interactions[0].mu
         -0.1
     """
-
-    _horizon = np.arange(501) * 0.1
 
     _topics = ('bifurcation', 'normal form', 'ode', 'limit cycle')
 
@@ -419,8 +411,6 @@ class TakensBogdanovFormSystem(BaseSystem):
 
     The system has the states `form.x` and `form.y`.
 
-    `simulate()` runs to time 50 in frames 0.1 apart by default.
-
     Args:
         x:
             The initial position.
@@ -482,8 +472,6 @@ class TakensBogdanovFormSystem(BaseSystem):
         >>> TakensBogdanovFormSystem(beta1=0.0).prepare().system_.interactions[0].beta1
         0.0
     """
-
-    _horizon = np.arange(501) * 0.1
 
     _topics = ('bifurcation', 'normal form', 'ode', 'codimension two')
 
@@ -602,8 +590,6 @@ class CuspFormSystem(BaseSystem):
 
     The system has the state `form.x`.
 
-    `simulate()` runs to time 20 in frames 0.1 apart by default.
-
     Args:
         x:
             The initial value.
@@ -659,8 +645,6 @@ class CuspFormSystem(BaseSystem):
         >>> CuspFormSystem(beta1=0.2).prepare().system_.interactions[0].beta1
         0.2
     """
-
-    _horizon = np.arange(201) * 0.1
 
     _topics = ('bifurcation', 'normal form', 'ode', 'bistability', 'hysteresis')
 

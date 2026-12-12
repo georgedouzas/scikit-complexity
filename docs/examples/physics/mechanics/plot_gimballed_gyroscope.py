@@ -34,7 +34,7 @@ blueprint = rrb.Blueprint(
 )
 system = GimballedGyroscopeSystem()
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=4)
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(1001) * 0.01, observers=[observer])
 
 # %%
 # Precession and nutation
@@ -46,7 +46,12 @@ trajectory = system.prepare().simulate(observers=[observer])
 early = trajectory.times <= 0.5
 spins = np.array([25.0, 50.0, 100.0, 200.0])
 rates = [
-    GimballedGyroscopeSystem(spin=spin).prepare().simulate().get_values('gyroscope.alpha')[-1] / 10 for spin in spins
+    GimballedGyroscopeSystem(spin=spin)
+    .prepare()
+    .simulate(horizon=np.arange(1001) * 0.01)
+    .get_values('gyroscope.alpha')[-1]
+    / 10
+    for spin in spins
 ]
 grid = np.linspace(20.0, 220.0, 100)
 fig, (nutation, law) = plt.subplots(1, 2, figsize=(10, 4))

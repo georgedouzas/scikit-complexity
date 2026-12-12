@@ -355,8 +355,6 @@ class LabourMarketSystem(BaseSystem):
     wage of the hires) and `labour.volume` (the hires), and the catalog observables of the unemployment rate
     `unemployment` and of the searching workers `searching`.
 
-    `simulate()` runs to time 200 by default, in frames at the default spacing of its form.
-
     Args:
         n_workers:
             The number of workers.
@@ -429,8 +427,6 @@ class LabourMarketSystem(BaseSystem):
         >>> [group.n_members for group in LabourMarketSystem(n_workers=20, n_firms=5).prepare().system_.elements]
         [5, 20]
     """
-
-    _horizon = 200.0
 
     _topics = ('labour', 'market', 'matching', 'agents')
 

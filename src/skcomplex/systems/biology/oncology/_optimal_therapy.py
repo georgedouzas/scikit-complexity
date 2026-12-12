@@ -163,8 +163,6 @@ class OptimalChemotherapySystem(BaseSystem):
     `patient.A`, and `patient.N`, the drug `patient.U`, the infusion rate `patient.u`, and the observable
     `tumour_share`.
 
-    `simulate()` runs to time 30 in frames 0.25 apart by default.
-
     Args:
         E:
             The initial immune cells.
@@ -223,8 +221,6 @@ class OptimalChemotherapySystem(BaseSystem):
         >>> OptimalChemotherapySystem(w=1.0).prepare().system_.get_params()['cost__w']
         1.0
     """
-
-    _horizon = np.arange(121) * 0.25
 
     _topics = ('optimal control', 'chemotherapy', 'pontryagin', 'ode')
 
@@ -313,8 +309,6 @@ class OptimalImmunotherapySystem(BaseSystem):
     Run with an optimal control solver, the therapies are strongest while the tumour is large, the effector cells
     expand, and the tumour shrinks. The system has the effector cells `site.x`, the tumour `site.y`, IL-2 `site.z`, the
     therapies `site.u1` and `site.u2`, and the observable `immune_ratio`.
-
-    `simulate()` runs to time 50 in frames 0.5 apart by default.
 
     Args:
         x:
@@ -407,8 +401,6 @@ class OptimalImmunotherapySystem(BaseSystem):
         >>> OptimalImmunotherapySystem(w1=0.5).prepare().system_.get_params()['cost__w1']
         0.5
     """
-
-    _horizon = np.arange(101) * 0.5
 
     _topics = ('optimal control', 'immunotherapy', 'adoptive therapy', 'IL-2', 'pontryagin', 'ode')
 

@@ -46,7 +46,7 @@ blueprint = rrb.Blueprint(
 )
 system = RotatingSwingSystem(omega=2.0, theta=0.1)
 observer = SwingObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=2)
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(401) * 0.05, observers=[observer])
 
 # %%
 # Angular momentum and the equilibrium angle

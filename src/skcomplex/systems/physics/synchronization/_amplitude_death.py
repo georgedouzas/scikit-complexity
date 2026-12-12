@@ -108,8 +108,6 @@ class OscillatorDeathSystem(BaseSystem):
     `ω0 - 1`. The system has the states `oscillators.x` and `oscillators.y` and the observables `amplitude`, the mean
     amplitude, `X` and `Y`, the mean field, and `order`, its modulus.
 
-    `simulate()` runs to time 20 in frames 0.2 apart by default.
-
     Args:
         n_oscillators:
             The number of oscillators.
@@ -173,8 +171,6 @@ class OscillatorDeathSystem(BaseSystem):
         >>> OscillatorDeathSystem(n_oscillators=4, distribution='quartic').prepare().system_.elements[0].n_members
         4
     """
-
-    _horizon = np.arange(101) * 0.2
 
     _topics = ('synchronization', 'oscillators', 'amplitude death', 'mean field', 'ode')
 
@@ -307,8 +303,6 @@ class HeterogeneousGlobalCouplingSystem(BaseSystem):
     sigma) < k < (gamma² - beta²) sigma² / beta`. The system has the states `systems.x` and `systems.y` and the
     observables `amplitude`, the mean amplitude, and the order parameters `X`, `Y`, `V`, and `W`.
 
-    `simulate()` runs to time 40 in frames 0.2 apart by default.
-
     Args:
         n_systems:
             The number of coupled systems.
@@ -370,8 +364,6 @@ class HeterogeneousGlobalCouplingSystem(BaseSystem):
         >>> HeterogeneousGlobalCouplingSystem(n_systems=4).prepare().system_.interactions[0].tau
         array([0.4, 0.8, 1.2, 1.6])
     """
-
-    _horizon = np.arange(201) * 0.2
 
     _topics = ('synchronization', 'oscillators', 'amplitude death', 'mean field', 'heterogeneity', 'ode')
 

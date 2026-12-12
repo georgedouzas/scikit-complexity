@@ -47,8 +47,6 @@ class KirmanExchangeRateSystem(DynamicalSystem):
     The system has the deviation `market.x` and the number of fundamentalists `market.k`. The observable of the system
     is the share of fundamentalists `fundamentalists`.
 
-    `simulate()` runs to time 20000 by default, in frames at the default spacing of its form.
-
     Args:
         x:
             The initial deviation of the exchange rate from its fundamental value, also its value one step earlier.
@@ -122,8 +120,6 @@ class KirmanExchangeRateSystem(DynamicalSystem):
         >>> KirmanExchangeRateSystem(g=1.2).prepare().system_.get_params()['equations__g']
         1.2
     """
-
-    _horizon = 20000.0
 
     _topics = ('exchange rate', 'fundamentalists', 'chartists', 'herding', 'ants', 'discrete map')
     _draws = True

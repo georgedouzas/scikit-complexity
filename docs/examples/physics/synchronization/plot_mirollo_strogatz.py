@@ -19,7 +19,7 @@ SYSTEM = 'mirollo_strogatz'
 
 system = MirolloStrogatzSystem(n_oscillators=5, S=2.0, gamma=1.0, epsilon=0.1, random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(201) * 0.1, observers=[observer])
 
 # %%
 # Absorption into ever fewer groups

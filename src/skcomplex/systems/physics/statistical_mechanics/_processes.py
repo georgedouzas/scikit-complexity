@@ -581,8 +581,6 @@ class Q2rSystem(BaseSystem):
     The spins start uncorrelated with a fraction `up` of spins up, and the sites of even coordinate sum update first.
     The system has the spins `spins.spin` and phases `spins.phase`.
 
-    `simulate()` runs to time 100 in frames 1 apart by default.
-
     Args:
         shape:
             The number of sites along each axis, all even.
@@ -637,8 +635,6 @@ class Q2rSystem(BaseSystem):
         >>> trajectory.get_values('spins.spin').shape
         (2, 8)
     """
-
-    _horizon = np.arange(101.0)
 
     _topics = ('lattice', 'cellular automaton', 'reversible', 'spins')
 
@@ -701,8 +697,6 @@ class SitePercolationSystem(BaseSystem):
     Sites are occupied with probability `p`, and the fire burns the clusters connected to the top row, one layer of
     sites per step. The system has the covers `lattice.cover`.
 
-    `simulate()` runs to time 200 in frames 1 apart by default.
-
     Args:
         shape:
             The number of rows and columns.
@@ -757,8 +751,6 @@ class SitePercolationSystem(BaseSystem):
         >>> trajectory.get_values('lattice.cover').shape
         (2, 100)
     """
-
-    _horizon = np.arange(201.0)
 
     _topics = ('lattice', 'percolation', 'phase transition', 'fire')
 
@@ -816,8 +808,6 @@ class ContactProcessSystem(BaseSystem):
     `tau` as the rate at which the density of infected sites, started from a full lattice, decays as a power law of
     time, `t^(-0.451)` in two dimensions, while it bends down below that rate and levels off above it. Fit the
     exponents of the transition with that rate. The system has the infections `lattice.infected`.
-
-    `simulate()` runs to time 200 in frames 1 apart by default.
 
     Args:
         shape:
@@ -878,8 +868,6 @@ class ContactProcessSystem(BaseSystem):
         >>> ContactProcessSystem(shape=(10, 10), rate=1.0).prepare().system_.interactions[0].rate
         1.0
     """
-
-    _horizon = np.arange(201.0)
 
     _topics = ('lattice', 'stochastic', 'absorbing state', 'phase transition', 'epidemics')
 
@@ -944,8 +932,6 @@ class TASEPSystem(BaseSystem):
     rho))) / 2`. On an open line the entry and exit probabilities select the low-density, high-density, or
     maximal-current phase. The system has the occupations `lane.occupied`, and on an open line the expected entries
     `lane.entry` and exits `lane.exit` of every step.
-
-    `simulate()` runs to time 500 in frames 1 apart by default.
 
     Args:
         n_sites:
@@ -1012,8 +998,6 @@ class TASEPSystem(BaseSystem):
         >>> [interaction.label for interaction in TASEPSystem(n_sites=20).prepare().system_.interactions]
         ['hops', 'entry', 'exit']
     """
-
-    _horizon = np.arange(501.0)
 
     _topics = ('lattice', 'stochastic', 'exclusion', 'traffic', 'nonequilibrium')
 
@@ -1082,8 +1066,6 @@ class DiffusionLimitedAggregationSystem(BaseSystem):
     Walkers that touch the aggregate join it, so the tips of the aggregate catch most walkers and it grows into a
     branched fractal of dimension about 1.7. The system has the agent group `walkers`.
 
-    `simulate()` runs to time 200 in frames 1 apart by default.
-
     Args:
         n_walkers:
             The number of walkers, the seed included.
@@ -1136,8 +1118,6 @@ class DiffusionLimitedAggregationSystem(BaseSystem):
         >>> DiffusionLimitedAggregationSystem(n_walkers=10, shape=11).prepare().system_.elements[0].n_members
         10
     """
-
-    _horizon = np.arange(201.0)
 
     _topics = ('agents', 'aggregation', 'fractal', 'random walk')
 

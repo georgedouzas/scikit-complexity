@@ -160,8 +160,6 @@ class DirectedPercolationLangevinSystem(BaseSystem):
     threshold `nu_c = -a / b` activity dies out, and above it the density settles near `(a + b nu) / c`. The system has
     the activity `neurons.rho` and the energy `neurons.nu`.
 
-    `simulate()` runs to time 100 in frames 1 apart by default.
-
     Args:
         shape:
             The number of sites along every axis of the periodic lattice.
@@ -240,8 +238,6 @@ class DirectedPercolationLangevinSystem(BaseSystem):
         >>> float(system.elements[0].nu.mean())
         0.5
     """
-
-    _horizon = np.arange(101.0)
 
     _topics = ('field', 'absorbing state', 'directed percolation', 'multiplicative noise', 'spde')
 

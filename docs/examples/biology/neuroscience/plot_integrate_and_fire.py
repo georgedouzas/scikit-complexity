@@ -19,7 +19,7 @@ from skcomplex.systems.biology.neuroscience import IntegrateAndFireSystem
 SYSTEM = 'integrate_and_fire'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=4)
-trajectory = IntegrateAndFireSystem(I=2.0).prepare().simulate(observers=[observer])
+trajectory = IntegrateAndFireSystem(I=2.0).prepare().simulate(horizon=np.arange(1001) * 0.1, observers=[observer])
 
 # %%
 # The firing-rate curve

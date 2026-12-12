@@ -21,7 +21,7 @@ from skcomplex.systems.computer_science.evolutionary_computation import (
 SYSTEM = 'evolutionary_optimisers'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = EvolutionaryOptimisersSystem(random_state=0).prepare().simulate(observers=[observer])
+trajectory = EvolutionaryOptimisersSystem(random_state=0).prepare().simulate(horizon=100, observers=[observer])
 
 # %%
 # The best value against the generation

@@ -33,7 +33,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=2)
-trajectory = FoodReliefSystem().prepare().simulate(observers=[observer])
+trajectory = FoodReliefSystem().prepare().simulate(horizon=np.arange(241) * 0.5, observers=[observer])
 
 # %%
 # The gap during the shipping delay

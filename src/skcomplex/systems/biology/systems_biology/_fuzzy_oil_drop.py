@@ -507,8 +507,6 @@ class FuzzyOilDropSystem(BaseSystem):
     the extended start, the clash rule, the rotation width of 60°, and the temperature are choices of this system. The
     system has the lattice `chain` of the state `x` or `angle`.
 
-    `simulate()` runs to time 37 by default, in frames at the default spacing of its form.
-
     Args:
         entry:
             The bundled entry, `'1L2Y'`, `'1UBQ'`, or `'5PTI'`.
@@ -578,8 +576,6 @@ class FuzzyOilDropSystem(BaseSystem):
         >>> FuzzyOilDropSystem().prepare().system_.elements[0].space.shape
         (20, 3)
     """
-
-    _horizon = 37
 
     _topics = ('protein', 'hydrophobicity', 'divergence entropy', 'structures', 'monte carlo')
 

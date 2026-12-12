@@ -26,7 +26,7 @@ def run(**settings):
     return FisheryMeasurementErrorsSystem(sigma_r=1.4, **settings, random_state=0).prepare().simulate(horizon=STEPS)
 
 
-observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=10)
+observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=20)
 trajectory = (
     FisheryMeasurementErrorsSystem(sigma_r=1.4, error=0.2, random_state=0)
     .prepare()

@@ -40,7 +40,7 @@ observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default',
 trajectory = (
     NanotubeGapJunctionExchangeSystem(graph=graph, xi=1.2 * critical, random_state=0)
     .prepare()
-    .simulate(observers=[observer])
+    .simulate(horizon=np.arange(201) * 0.5, observers=[observer])
 )
 
 # %%
@@ -61,7 +61,9 @@ spectrum.set_title('Distance to instability')
 spectrum.legend()
 for share in (0.0, 0.8, 1.0, 1.2):
     run = (
-        NanotubeGapJunctionExchangeSystem(graph=graph, xi=share * critical, x=0.01, random_state=0).prepare().simulate()
+        NanotubeGapJunctionExchangeSystem(graph=graph, xi=share * critical, x=0.01, random_state=0)
+        .prepare()
+        .simulate(horizon=np.arange(201) * 0.5)
     )
     totals.semilogy(run.times, run.get_values('cells.x').sum(axis=1), label=f'xi = {share} xi_crit')
 totals.set_xlabel('time')

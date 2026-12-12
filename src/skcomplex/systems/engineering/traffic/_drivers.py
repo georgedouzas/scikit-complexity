@@ -450,8 +450,6 @@ class CharbonneauTrafficSystem(BaseSystem):
     of the others, and then every car moves by its speed. The system has the group `cars` of positions `x`, speeds `v`,
     and ranks `rank`.
 
-    `simulate()` runs to time 100 by default, in frames at the default spacing of its form.
-
     Args:
         n_cars:
             The number of cars.
@@ -509,8 +507,6 @@ class CharbonneauTrafficSystem(BaseSystem):
         >>> CharbonneauTrafficSystem(n_cars=5, random_state=0).prepare().system_.elements[0].n_members
         5
     """
-
-    _horizon = 100
 
     _topics = ('traffic', 'jams', 'agents', 'avalanches', 'stochastic')
 
@@ -586,8 +582,6 @@ class RingRoadDriversSystem(BaseSystem):
     reach the car ahead becomes 0. The system has the group `drivers` of speeds `speed` on a ring road of length
     `length`.
 
-    `simulate()` runs to time 100 by default, in frames at the default spacing of its form.
-
     Args:
         n_cars:
             The number of cars.
@@ -646,8 +640,6 @@ class RingRoadDriversSystem(BaseSystem):
         >>> RingRoadDriversSystem(n_cars=10).prepare().system_.space.extent[0]
         1000.0
     """
-
-    _horizon = 100
 
     _topics = ('traffic', 'jams', 'agents', 'stochastic')
 

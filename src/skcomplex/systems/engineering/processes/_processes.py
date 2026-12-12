@@ -161,8 +161,6 @@ class BathtubSystem(StockFlowSystem):
     flows the level falls for five minutes and then stays constant. The system has the water `tub.water` in gallons and
     the flows `tub.faucet` and `tub.drain` in gallons per minute, over minutes.
 
-    `simulate()` runs to time 10 in frames 0.5 apart by default.
-
     Args:
         water:
             The initial water in the tub, in gallons.
@@ -217,8 +215,6 @@ class BathtubSystem(StockFlowSystem):
         >>> BathtubSystem(inflow=4.0).prepare().system_.get_params()['flows__inflow']
         4.0
     """
-
-    _horizon = np.arange(21) * 0.5
 
     _topics = ('stocks and flows', 'system dynamics', 'ode')
 
@@ -317,8 +313,6 @@ class CascadeClassifierSystem(BaseSystem):
     The system has the material `stage_<i>.m` of each stage from the top, and the accumulated products `fine.m` and
     `coarse.m`.
 
-    `simulate()` runs to time 50 in frames 0.5 apart by default.
-
     Args:
         n_stages:
             The number of stages `z`.
@@ -376,8 +370,6 @@ class CascadeClassifierSystem(BaseSystem):
         >>> len(CascadeClassifierSystem(n_stages=4).prepare().system_.interactions)
         5
     """
-
-    _horizon = np.arange(101) * 0.5
 
     _topics = ('separation', 'cascade', 'stocks and flows', 'ode')
 

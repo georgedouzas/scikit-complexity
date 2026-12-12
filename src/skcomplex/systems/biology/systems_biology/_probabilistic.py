@@ -202,8 +202,6 @@ class ProbabilisticBooleanNetworkSystem(BaseSystem):
     state the network reaches different attractors in different runs. The system has the values `<node>.x` and the
     indices of the drawn functions `<node>.function`.
 
-    `simulate()` runs to time 100 in frames 1 apart by default.
-
     Args:
         network:
             A mapping from node name to its candidate tables with their probabilities, or `None` for the three-gene
@@ -260,8 +258,6 @@ class ProbabilisticBooleanNetworkSystem(BaseSystem):
         >>> ProbabilisticBooleanNetworkSystem().prepare().system_.interactions[0].probabilities
         (0.6, 0.4)
     """
-
-    _horizon = np.arange(101.0)
 
     _topics = ('boolean network', 'gene regulation', 'discrete map', 'stochastic')
 

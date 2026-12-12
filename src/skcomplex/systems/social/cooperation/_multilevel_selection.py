@@ -278,8 +278,6 @@ class NonlinearPairwiseGroupConflictSystem(BaseSystem):
 
     The system has the density `groups.x`.
 
-    `simulate()` runs to time 15 in frames 0.5 apart by default.
-
     Args:
         n_cells:
             The number of cells of the axis of the fraction of punishers.
@@ -359,8 +357,6 @@ class NonlinearPairwiseGroupConflictSystem(BaseSystem):
         >>> NonlinearPairwiseGroupConflictSystem(n_cells=40).prepare().system_.elements[0].x.size
         40
     """
-
-    _horizon = np.arange(31) * 0.5
 
     _topics = ('field', 'multilevel selection', 'punishment', 'integral operator', 'pde')
 
@@ -535,8 +531,6 @@ class TwoLevelReplicatorSystem(BaseSystem):
 
     The system has the density `groups.x`.
 
-    `simulate()` runs to time 40 in frames 1 apart by default.
-
     Args:
         n_cells:
             The number of cells of the axis of the fraction of punishers.
@@ -610,8 +604,6 @@ class TwoLevelReplicatorSystem(BaseSystem):
         >>> TwoLevelReplicatorSystem(n_cells=40).prepare().system_.elements[0].x.size
         40
     """
-
-    _horizon = np.arange(41.0)
 
     _topics = ('field', 'multilevel selection', 'punishment', 'two-level replicator', 'pde')
 
@@ -732,8 +724,6 @@ class TrimorphicMultilevelSelectionSystem(BaseSystem):
 
     The system has the density `groups.x`.
 
-    `simulate()` runs to time 30 in frames 1 apart by default.
-
     Args:
         n_cells:
             The number of cells of each axis of the simplex.
@@ -807,8 +797,6 @@ class TrimorphicMultilevelSelectionSystem(BaseSystem):
         >>> TrimorphicMultilevelSelectionSystem(n_cells=10).prepare().system_.elements[0].x.size
         100
     """
-
-    _horizon = np.arange(31.0)
 
     _topics = ('field', 'multilevel selection', 'punishment', 'simplex', 'integral operator', 'pde')
 

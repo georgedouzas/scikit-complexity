@@ -248,15 +248,16 @@ the population are its only flows, so the module defines two things.
 - The system class `PeopleSystem`, named after the file, a subclass of
   [`StockFlowSystem`](../core_components/general.md#stockflowsystem) from `skcomplex.systems.general.dynamics`. Its
   keyword arguments are the constants, with the values of the file as defaults. It returns the stocks from
-  `_get_stocks`, the constants from `_get_parameters`, and the flows from `_get_flows`. Its tuned horizon `_horizon`
-  runs the length of the run in frames of the saving interval, and its tuned observables are one per auxiliary.
-- The constants `START`, `UNTIL`, `DT`, and `SAVE_EVERY`.
+  `_get_stocks`, the constants from `_get_parameters`, and the flows from `_get_flows`. Its tuned observables are one
+  per auxiliary.
+- The constants `START`, `UNTIL`, `DT`, `SAVE_EVERY`, and `HORIZON`, the frame times of the run of the file, which
+  span its length in frames of the saving interval.
 
-The class runs like any system, with its constants as model parameters.
+The class runs like any system, with its constants as model parameters, to the horizon of the file.
 
 ```python continuation
 system = module.PeopleSystem(birth_fraction=0.04)
-trajectory = system.prepare().simulate()
+trajectory = system.prepare().simulate(horizon=module.HORIZON)
 trajectory.get_values('people.births')[0], trajectory.get_values('doubling_share')[0]
 ```
 

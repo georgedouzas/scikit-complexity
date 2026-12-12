@@ -12,6 +12,7 @@ holds the longest memory.
 # with the default blueprint, whose primary view is the time series of the three weights.
 
 import matplotlib.pyplot as plt
+import numpy as np
 
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.biology.neuroscience import AdaptrodeSystem
@@ -19,7 +20,7 @@ from skcomplex.systems.biology.neuroscience import AdaptrodeSystem
 SYSTEM = 'adaptrode'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=2)
-trajectory = AdaptrodeSystem(period=10.0, stop=150.0).prepare().simulate(observers=[observer])
+trajectory = AdaptrodeSystem(period=10.0, stop=150.0).prepare().simulate(horizon=np.arange(401), observers=[observer])
 
 # %%
 # Three memories

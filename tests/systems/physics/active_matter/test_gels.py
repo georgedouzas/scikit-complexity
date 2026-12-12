@@ -20,7 +20,7 @@ def _force_balance_residual(density, displacement, velocity, spacing):
 
 def test_active_viscoelastic_gel_concentrates_above_the_contractile_threshold():
     """Test that the cells concentrate into peaks while the velocity solves the force balance at every step."""
-    trajectory = ActiveViscoelasticGelSystem(random_state=0).prepare().simulate()
+    trajectory = ActiveViscoelasticGelSystem(random_state=0).prepare().simulate(horizon=np.arange(301) * 0.1)
     density = np.asarray(trajectory.get_values('gel.c'))
     displacement = np.asarray(trajectory.get_values('gel.u'))
     velocity = np.asarray(trajectory.get_values('v'))
@@ -34,7 +34,10 @@ def test_active_viscoelastic_gel_concentrates_above_the_contractile_threshold():
 def test_active_viscoelastic_gel_stays_uniform_below_the_contractile_threshold():
     """Test that a perturbation decays when `c Ta'(c)` is below `gamma D`."""
     density = np.asarray(
-        ActiveViscoelasticGelSystem(T0=0.2, random_state=0).prepare().simulate().get_values('gel.c'),
+        ActiveViscoelasticGelSystem(T0=0.2, random_state=0)
+        .prepare()
+        .simulate(horizon=np.arange(301) * 0.1)
+        .get_values('gel.c'),
     )
     assert np.ptp(density[-1]) < np.ptp(density[0])
 

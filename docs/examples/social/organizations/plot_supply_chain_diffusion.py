@@ -20,7 +20,7 @@ from skcomplex.systems.social.organizations import SupplyChainDiffusionSystem
 SYSTEM = 'supply_chain_diffusion'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
-trajectory = SupplyChainDiffusionSystem(random_state=0).prepare().simulate(observers=[observer])
+trajectory = SupplyChainDiffusionSystem(random_state=0).prepare().simulate(horizon=10, observers=[observer])
 
 # %%
 # Adoption over time and who resists

@@ -158,8 +158,6 @@ class HypergraphConsensusSystem(BaseSystem):
     The system has the opinions `nodes.x`, the group `triangles` on the hyperedges, the phase `consensus.phase` of every
     triangle, the mean opinion `mean_opinion`, and the mean squared opinion `spread`.
 
-    `simulate()` runs to time 10 in frames 0.1 apart by default.
-
     Args:
         n_nodes:
             The number of nodes.
@@ -219,8 +217,6 @@ class HypergraphConsensusSystem(BaseSystem):
         >>> system.elements[0].x.size
         8
     """
-
-    _horizon = np.arange(101) * 0.1
 
     _topics = ('opinion', 'consensus', 'hypergraph', 'temporal network')
     _observables = (

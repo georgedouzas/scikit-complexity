@@ -180,8 +180,6 @@ class QuenchedMeanFieldSISSystem(NetworkDynamicalSystem):
     adjacency matrix, and dies out below it. On scale-free networks the hubs keep it alive at small `lam`. The system
     has the probabilities `nodes.p` of the group `nodes` on the nodes of the network.
 
-    `simulate()` runs to time 40 in frames 0.2 apart by default.
-
     Args:
         graph:
             The network, or `None` for a Barabási-Albert network of `n` nodes with `m` edges per new node.
@@ -245,8 +243,6 @@ class QuenchedMeanFieldSISSystem(NetworkDynamicalSystem):
         >>> system.prepare().simulate(horizon=0.0).get_values('nodes.p').shape
         (1, 10)
     """
-
-    _horizon = np.arange(201) * 0.2
 
     _topics = ('network', 'quenched mean field', 'ode', 'epidemic threshold', 'spectral radius')
 
@@ -325,8 +321,6 @@ class AdaptiveSISSystem(BaseSystem):
     value on the fixed network, while the susceptible nodes cluster. The system has the states `hosts.i` of the variable
     group `hosts` on the nodes and the variable group `contacts` on the edges.
 
-    `simulate()` runs to time 30 in frames 0.25 apart by default.
-
     Args:
         n_nodes:
             The number of nodes.
@@ -392,8 +386,6 @@ class AdaptiveSISSystem(BaseSystem):
         >>> [component.label for component in AdaptiveSISSystem(n_nodes=20, random_state=1).prepare().system_.elements]
         ['hosts', 'contacts']
     """
-
-    _horizon = np.arange(121) * 0.25
 
     _topics = ('network', 'adaptive network', 'rewiring', 'jumps', 'epidemic threshold')
 
@@ -498,8 +490,6 @@ class ActivityDrivenEpidemicsSystem(BaseSystem):
     `hosts.i` of the group `hosts` on the nodes, the activities `firing.a`, one per node, and the variable group
     `contacts` on the edges of every step.
 
-    `simulate()` runs to time 150 in frames 1 apart by default.
-
     Args:
         n_nodes:
             The number of nodes.
@@ -568,8 +558,6 @@ class ActivityDrivenEpidemicsSystem(BaseSystem):
         >>> float(system.get_params()['firing__a'].min()) >= 0.01
         True
     """
-
-    _horizon = np.arange(151.0)
 
     _topics = ('temporal network', 'activity-driven', 'stochastic map', 'epidemic threshold')
 
@@ -674,8 +662,6 @@ class ContactNetworkEpidemicSystem(BaseSystem):
     The system has the states `hosts.state` of the group `hosts` on the nodes, 0 for susceptible, 1 for infected, and
     2 for removed, so the start data `prepare({'hosts.state': x0})` starts it from chosen infected nodes.
 
-    `simulate()` runs to time 30 in frames 0.25 apart by default.
-
     Args:
         graph:
             The NetworkX graph, or `None` for an Erdős-Rényi graph of 200 nodes and mean degree 6.
@@ -747,8 +733,6 @@ class ContactNetworkEpidemicSystem(BaseSystem):
         >>> trajectory.get_values('hosts.state')[-1].tolist()
         [1.0, 1.0, 1.0, 1.0, 1.0]
     """
-
-    _horizon = np.arange(121) * 0.25
 
     _topics = ('network', 'sir', 'sis', 'jumps', 'epidemic threshold')
 

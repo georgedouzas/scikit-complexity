@@ -219,8 +219,6 @@ class HodgkinHuxleySystem(BaseSystem):
     spikes before it settles. The system has the potential `neuron.v`, the gates `neuron.n`, `neuron.m`, and `neuron.h`,
     and its spikes as `spike` events.
 
-    `simulate()` runs to time 50 in frames 0.1 apart by default.
-
     Args:
         v:
             The initial membrane potential in mV.
@@ -296,8 +294,6 @@ class HodgkinHuxleySystem(BaseSystem):
         >>> round(HodgkinHuxleySystem().prepare().system_.elements[0].h, 4)
         0.5961
     """
-
-    _horizon = np.arange(501) * 0.1
 
     _topics = ('neuron', 'excitability', 'spiking', 'conductance')
 
@@ -452,8 +448,6 @@ class FitzhughNagumoSystem(BaseSystem):
     rotates into a spiral. The system then has the potential `medium.v` and the recovery `medium.w`, and a lattice of
     100 by 100 sites runs fast with `solver=RungeKuttaSolver(dt=0.05)`.
 
-    `simulate()` runs to time 100 in frames 0.2 apart by default.
-
     Args:
         shape:
             The number of rows and columns of the lattice of the medium, or `None` for one neuron.
@@ -529,8 +523,6 @@ class FitzhughNagumoSystem(BaseSystem):
         >>> FitzhughNagumoSystem(shape=(20, 20), epsilon=0.02).prepare().system_.space.shape
         (20, 20)
     """
-
-    _horizon = np.arange(501) * 0.2
 
     _topics = ('neuron', 'excitability', 'relaxation oscillations', 'field', 'excitable media', 'spirals', 'pde')
 

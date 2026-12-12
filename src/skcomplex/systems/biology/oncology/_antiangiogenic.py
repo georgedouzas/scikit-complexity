@@ -87,8 +87,6 @@ class HahnfeldtSystem(BaseSystem):
     Volumes are in mm³, time in days, and the inhibitor in mg/kg. The system has the volumes `tumour.A` and `tumour.Vb`
     and the inhibitor `tumour.U`.
 
-    `simulate()` runs to time 30 in frames 0.1 apart by default.
-
     Args:
         A:
             The initial tumour volume.
@@ -171,8 +169,6 @@ class HahnfeldtSystem(BaseSystem):
         >>> HahnfeldtSystem(dose=0.0).prepare().system_.get_params()['dosing__dose']
         0.0
     """
-
-    _horizon = np.arange(301) * 0.1
 
     _topics = ('anti-angiogenic therapy', 'ode', 'angiogenesis', 'Gompertz', 'dosing')
 
@@ -288,8 +284,6 @@ class VascularCorePeripherySystem(DynamicalSystem):
     the inhibitor in mg/kg. The system has the radius `tumour.Ar`, the cells `tumour.Ac`, `tumour.Ap`, and `tumour.An`,
     the vascular volumes `tumour.Vbc` and `tumour.Vbp`, and the inhibitor `tumour.U`.
 
-    `simulate()` runs to time 60 in frames 0.2 apart by default.
-
     Args:
         Vx:
             The vascular density of the surrounding tissue.
@@ -357,8 +351,6 @@ class VascularCorePeripherySystem(DynamicalSystem):
         >>> VascularCorePeripherySystem(dose=0.0).prepare().system_.get_params()['equations__dose']
         0.0
     """
-
-    _horizon = np.arange(301) * 0.2
 
     _topics = ('anti-angiogenic therapy', 'ode', 'angiogenesis', 'necrosis', 'dosing')
 

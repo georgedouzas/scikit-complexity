@@ -64,7 +64,7 @@ def test_tasep_open_line_stays_an_exclusion_process():
 def test_tasep_hops_and_exits_carry_the_exact_current():
     """Test that the hops on a ring and the exits of an open line give the exact parallel-update current."""
     exact = (1 - np.sqrt(0.5)) / 2
-    ring = TASEPSystem(n_sites=400, ring=True, p=0.5, random_state=0).prepare().simulate()
+    ring = TASEPSystem(n_sites=400, ring=True, p=0.5, random_state=0).prepare().simulate(horizon=np.arange(501))
     before, after = ring.get_lattice('lane.occupied')[50:-1], ring.get_lattice('lane.occupied')[51:]
     ahead, filled = np.roll(before, -1, axis=1), np.roll(after, -1, axis=1)
     hops = (before == 1) & (ahead == 0) & (filled == 1)

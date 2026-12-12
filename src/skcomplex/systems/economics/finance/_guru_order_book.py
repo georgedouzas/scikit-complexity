@@ -368,8 +368,6 @@ class GuruOrderBookSystem(BaseSystem):
     `market.volume`, `market.guru`, `market.beta`, and `market.guru_followers`. The observables of the system are the
     totals `total_cash` and `total_stocks`.
 
-    `simulate()` runs to time 300 by default, in frames at the default spacing of its form.
-
     Args:
         n_traders:
             The number of traders.
@@ -436,8 +434,6 @@ class GuruOrderBookSystem(BaseSystem):
         >>> GuruOrderBookSystem(n_traders=10).prepare().system_.elements[0].n_members
         10
     """
-
-    _horizon = 300.0
 
     _topics = ('stock market', 'agents', 'order book', 'imitation', 'network', 'gurus', 'noise traders')
 

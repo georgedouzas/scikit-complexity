@@ -230,7 +230,7 @@ def _run_replicated(
             values of its base path.
 
         horizon:
-            The end time or the frame times of the run, or `None` for the tuned horizon of the system.
+            The end time or the frame times of the run.
 
         random_state:
             The seed or the generator of the run.
@@ -244,14 +244,13 @@ def _run_replicated(
 
     Raises:
         ValidationError:
-            The system has no tuned horizon and none is given, an indexed path names no component, or the values of a
-            path do not have one row per member of its shape.
+            No horizon is given, an indexed path names no component, or the values of a path do not have one row per
+            member of its shape.
     """
     system = build_system(_check_source(source), {})
     size = len(np.asarray(next(iter(values.values()))))
-    end = type(system)._horizon if horizon is None else horizon
-    if end is None:
-        error_msg = f'{type(system).__name__} has no tuned horizon. Pass `horizon`, such as `horizon=10`.'
+    if horizon is None:
+        error_msg = f'{type(system).__name__} runs to the horizon of the call. Pass `horizon`, such as `horizon=10`.'
         raise ValidationError(error_msg)
     original = system.prepare().system_
     if not isinstance(original, System):
@@ -261,5 +260,5 @@ def _run_replicated(
     columns = _gather_indexed(problem, values, size=size)
     _check_member_shapes(problem, columns, size)
     replicated = _replicate_prepared(original, size, columns)
-    trajectory = replicated.set_params(random_state=random_state).prepare().simulate(end)
+    trajectory = replicated.set_params(random_state=random_state).prepare().simulate(horizon)
     return trajectory, original

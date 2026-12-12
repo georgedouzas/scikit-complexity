@@ -34,7 +34,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
-trajectory = FoodSecuritySystem().prepare().simulate(observers=[observer])
+trajectory = FoodSecuritySystem().prepare().simulate(horizon=np.arange(201) * 0.25, observers=[observer])
 
 # %%
 # Policies against a growing requirement
@@ -58,7 +58,9 @@ policies = {
     },
 }
 for name, changes in policies.items():
-    scenario = trajectory if not changes else FoodSecuritySystem(**changes).prepare().simulate()
+    scenario = (
+        trajectory if not changes else FoodSecuritySystem(**changes).prepare().simulate(horizon=np.arange(201) * 0.25)
+    )
     ax.plot(np.asarray(scenario.times), scenario.get_values('rice.self_sufficiency'), label=name)
 times = np.asarray(trajectory.times)
 start = trajectory.get_values('rice.self_sufficiency')[0]

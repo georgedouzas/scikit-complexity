@@ -200,8 +200,6 @@ class CubicChaoticMapSystem(BaseSystem):
     The system has the states `walkers.u` and `walkers.x` and the observables `displacement`, the mean position, and
     `square_displacement`, the mean square position.
 
-    `simulate()` runs to time 200 in frames 1 apart by default.
-
     Args:
         n_walkers:
             The number of walkers of the ensemble.
@@ -253,8 +251,6 @@ class CubicChaoticMapSystem(BaseSystem):
         >>> CubicChaoticMapSystem(n_walkers=4, lam=10.0).prepare().system_.elements[0].n_members
         4
     """
-
-    _horizon = np.arange(201.0)
 
     _topics = ('chaos', 'discrete map', 'random walk', 'diffusion')
     _observables = (
@@ -317,8 +313,6 @@ class SkewTentMapSystem(BaseSystem):
     floating point every orbit reaches 0 within about 55 steps, so `a` should differ from 1/2. The system has the states
     `points.x`.
 
-    `simulate()` runs to time 50 in frames 1 apart by default.
-
     Args:
         n_points:
             The number of points of the ensemble.
@@ -376,8 +370,6 @@ class SkewTentMapSystem(BaseSystem):
         >>> SkewTentMapSystem(n_points=10, a=0.7, random_state=0).prepare().system_.interactions[0].a
         0.7
     """
-
-    _horizon = np.arange(51.0)
 
     _topics = ('chaos', 'discrete map', 'piecewise linear', 'invariant density')
 
@@ -450,8 +442,6 @@ class DoublingMapSystem(BaseSystem):
     has the period `q - 1`, about `10^15`. The points start in a narrow interval and spread until their histogram
     matches the uniform invariant density. The system has the states `points.x`.
 
-    `simulate()` runs to time 50 in frames 1 apart by default.
-
     Args:
         n_points:
             The number of points of the ensemble.
@@ -511,8 +501,6 @@ class DoublingMapSystem(BaseSystem):
         ... ).prepare().system_.elements[0].values['x'][0] * 101)
         41.0
     """
-
-    _horizon = np.arange(51.0)
 
     _topics = ('chaos', 'discrete map', 'bernoulli shift', 'invariant density')
 

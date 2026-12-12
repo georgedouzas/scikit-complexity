@@ -53,7 +53,7 @@ def test_rossler_driven_lorenz_synchronizes_generally_above_the_critical_couplin
     """Test that the two Lorenz copies driven by the Rössler system converge for `k = 8` and not for `k = 2`."""
     errors = []
     for k in (2.0, 8.0):
-        trajectory = RosslerDrivenLorenzSystem(k=k).prepare().simulate()
+        trajectory = RosslerDrivenLorenzSystem(k=k).prepare().simulate(horizon=np.arange(10001) * 0.01)
         squares = [
             (np.ravel(trajectory.get_values(f'response.{name}')) - np.ravel(trajectory.get_values(f'auxiliary.{name}')))
             ** 2

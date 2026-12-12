@@ -392,8 +392,6 @@ class KoopmanModelPredictiveControlSystem(BaseSystem):
     The system has the variables `plant/state.x` and `plant/state.y`, the input
     `controller/input.u`, and the observable `reference`.
 
-    `simulate()` runs to time 100 in frames 1 apart by default.
-
     Args:
         plant:
             `'duffing'`, `'van_der_pol'`, or `'motor'`.
@@ -467,8 +465,6 @@ class KoopmanModelPredictiveControlSystem(BaseSystem):
         >>> [subsystem.label for subsystem in system.system_.systems], system.form_
         (['controller', 'plant'], 'co-simulation')
     """
-
-    _horizon = np.arange(101.0)
 
     _topics = ('control', 'model predictive control', 'koopman', 'co-simulation', 'surrogate')
 

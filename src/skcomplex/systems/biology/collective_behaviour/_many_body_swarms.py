@@ -317,8 +317,6 @@ class ManyBodyAlignmentSwarmSystem(BaseSystem):
     `kappa_v = kappa_4 = 0` the swarm is the classical pairwise collective. The agents move in a periodic box that holds
     about ten neighbours around each. The system has the positions `agents.x` and the velocities `agents.x'`.
 
-    `simulate()` runs to time 50 in frames 0.5 apart by default.
-
     Args:
         n_agents:
             The number of agents.
@@ -409,8 +407,6 @@ class ManyBodyAlignmentSwarmSystem(BaseSystem):
         >>> system.elements[0].n_members, [component.label for component in system.interactions]
         (12, ['propulsion', 'pairs', 'flanking', 'encirclement'])
     """
-
-    _horizon = np.arange(101) * 0.5
 
     _topics = ('swarms', 'many-body interactions', 'alignment', 'self-propulsion')
 

@@ -8,34 +8,20 @@ it has, the friendship paradox.
 
 # %%
 # A thousand nodes with power-law degrees of exponent 2.5 are paired, and the self-loops and multilinks are rewired
-# away. The graph view places the nodes with its force layout and colors them by degree.
+# away. The observer draws the nodes in a graph view at a spring layout of the network and colors them by degree.
 
 import matplotlib.pyplot as plt
 import numpy as np
-import rerun.blueprint as rrb
 
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.mathematics.networks import ConfigurationModelSystem
 
 SYSTEM = 'configuration_model'
 
-blueprint = rrb.Blueprint(
-    rrb.GraphView(
-        origin='/nodes/degree',
-        name='degree',
-        background=rrb.archetypes.GraphBackground(color=[40, 40, 40]),
-        visual_bounds=rrb.VisualBounds2D(x_range=(-400, 400), y_range=(-400, 400)),
-        force_link=rrb.archetypes.ForceLink(distance=40.0),
-        force_many_body=rrb.archetypes.ForceManyBody(strength=-60.0),
-        force_position=rrb.archetypes.ForcePosition(strength=0.05),
-    ),
-    rrb.TimePanel(state='collapsed', timeline='sim_time', play_state='following'),
-    rrb.TopPanel(state='hidden'),
-    collapse_panels=True,
-)
 system = ConfigurationModelSystem(random_state=0)
-observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint)
-trajectory = system.prepare().simulate(observers=[observer])
+visuals = {'nodes': ('sites', {'states': ['degree']})}
+observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', visuals=visuals)
+trajectory = system.prepare().simulate(horizon=np.arange(2), observers=[observer])
 
 # %%
 # The friendship paradox

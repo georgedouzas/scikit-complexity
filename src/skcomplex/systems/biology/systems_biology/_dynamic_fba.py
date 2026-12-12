@@ -40,8 +40,6 @@ class DynamicFBASystem(BaseSystem):
     evaluation of the drift. Without glucose the program is infeasible, and the policy `'zero'` stops growth, so biomass
     grows in one phase and stays.
 
-    `simulate()` runs to time 10 in frames 0.05 apart by default.
-
     Args:
         approach:
             `'static'` for the static optimisation approach or `'direct'` for the direct approach.
@@ -114,8 +112,6 @@ class DynamicFBASystem(BaseSystem):
         >>> [system.label for system in DynamicFBASystem().prepare().system_.systems]
         ['fba', 'culture']
     """
-
-    _horizon = np.arange(201) * SYNCHRONISATION
 
     _topics = ('dynamic flux balance', 'linear program', 'metabolism', 'batch culture', 'co-simulation')
 

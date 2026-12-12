@@ -89,8 +89,6 @@ class StommelSystem(BaseSystem):
     S|)` and `dS/dt = eta2 - S (eta3 + |T - S|)`. For the default parameters a strong circulation driven by temperature
     and a weak one driven by salinity are both stable. The system has the differences `ocean.T` and `ocean.S`.
 
-    `simulate()` runs to time 50 in frames 0.1 apart by default.
-
     Args:
         T:
             The initial temperature difference.
@@ -153,8 +151,6 @@ class StommelSystem(BaseSystem):
         >>> StommelSystem(eta2=1.0).prepare().system_.interactions[0].eta2
         1.0
     """
-
-    _horizon = np.arange(501) * 0.1
 
     _topics = ('ode', 'bistability', 'thermohaline circulation', 'tipping')
 

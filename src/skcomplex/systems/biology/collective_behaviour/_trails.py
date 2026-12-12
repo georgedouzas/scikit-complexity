@@ -149,8 +149,6 @@ class ActiveWalkersSystem(BaseSystem):
     emerge that bundle the ways between the corners, a compromise between short and comfortable routes. The system has
     the walkers `people/walkers`, the ground structure `land/ground.G`, and the trail potential `land/ground.V`.
 
-    `simulate()` runs to time 300 in frames 1 apart by default.
-
     Args:
         shape:
             The number of rows and columns of the green.
@@ -224,8 +222,6 @@ class ActiveWalkersSystem(BaseSystem):
         >>> [child.label for child in ActiveWalkersSystem(random_state=0).prepare().system_.systems]
         ['people', 'land']
     """
-
-    _horizon = np.arange(301.0)
 
     _topics = ('agents', 'field', 'trail formation', 'co-simulation')
 

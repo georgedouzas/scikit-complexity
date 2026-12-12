@@ -159,8 +159,6 @@ class BiasedTrapWalkSystem(BaseSystem):
     lattice `traps` of shape `(n_walkers, n_sites)` and the mean displacement `position`, and the interaction `hops`
     holds the trapping times `hops.tau`.
 
-    `simulate()` runs to time 2000 in frames 10 apart by default.
-
     Args:
         n_walkers:
             The number of walkers, each in its own landscape.
@@ -221,8 +219,6 @@ class BiasedTrapWalkSystem(BaseSystem):
         ... ).shape[1]
         40
     """
-
-    _horizon = np.arange(201) * 10.0
 
     _topics = ('lattice', 'anomalous diffusion', 'disorder', 'traps', 'subdiffusion')
 

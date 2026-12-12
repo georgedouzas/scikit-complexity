@@ -179,8 +179,6 @@ class BernoulliProcessSystem(BaseSystem):
     The trials are agents whose values `outcome` and `successes` are read with `TrajectoryResult.get_agents`, and the
     trajectory records their number `trials.count`.
 
-    `simulate()` runs to time 100 by default, in frames at the default spacing of its form.
-
     Args:
         n_sequences:
             The number of independent sequences of trials.
@@ -233,8 +231,6 @@ class BernoulliProcessSystem(BaseSystem):
         3
     """
 
-    _horizon = 100
-
     _topics = ('counting process', 'agents', 'independent trials')
 
     def __init__(
@@ -285,8 +281,6 @@ class PoissonProcessSystem(BaseSystem):
     The counters grow by one at exponentially distributed waiting times.
 
     The system has the counts `counters.count`.
-
-    `simulate()` runs to time 50 in frames 1 apart by default.
 
     Args:
         n_processes:
@@ -339,8 +333,6 @@ class PoissonProcessSystem(BaseSystem):
         >>> PoissonProcessSystem(n_processes=5).prepare().system_.elements[0].n_members
         5
     """
-
-    _horizon = np.arange(51.0)
 
     _topics = ('counting process', 'jump process', 'waiting times')
 

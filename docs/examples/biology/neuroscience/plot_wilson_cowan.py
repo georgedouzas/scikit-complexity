@@ -28,8 +28,8 @@ trajectory = WilsonCowanSystem(P=1.25).prepare().simulate(observers=[observer], 
 # without input the activity should decay to rest.
 
 oscillating = trajectory
-second = WilsonCowanSystem(E=0.4, I=0.3, P=1.25).prepare().simulate()
-resting = WilsonCowanSystem(E=0.4, I=0.3, P=0.0).prepare().simulate()
+second = WilsonCowanSystem(E=0.4, I=0.3, P=1.25).prepare().simulate(horizon=np.arange(501) * 0.2)
+resting = WilsonCowanSystem(E=0.4, I=0.3, P=0.0).prepare().simulate(horizon=np.arange(501) * 0.2)
 fig, ax = plt.subplots(figsize=(6, 5))
 ax.plot(oscillating.get_values('cortex.E'), oscillating.get_values('cortex.I'), label='P = 1.25, from (0.1, 0.05)')
 ax.plot(second.get_values('cortex.E'), second.get_values('cortex.I'), '--', label='P = 1.25, from (0.4, 0.3)')

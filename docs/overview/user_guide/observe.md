@@ -82,7 +82,7 @@ def speed(s):
     return s.oscillator.x.diff(s.t)
 
 
-regulated = LqrOscillatorSystem(observables=[Observable('speed', speed)]).prepare().simulate()
+regulated = LqrOscillatorSystem(observables=[Observable('speed', speed)]).prepare().simulate(horizon=10)
 np.allclose(regulated.get_values('speed'), regulated.get_values("oscillator.x'"))
 ```
 

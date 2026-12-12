@@ -43,7 +43,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint)
-trajectory = system.simulate(observers=[observer])
+trajectory = system.simulate(horizon=np.arange(101) * 0.5, observers=[observer])
 
 # %%
 # Snapshot and mean distances
@@ -65,7 +65,11 @@ snapshot.set_ylim(0.0, size)
 snapshot.set_aspect('equal')
 snapshot.set_title('Agents after 50 time units')
 snapshot.legend(loc='upper right')
-without = ActivePassiveFlockingSystem(alpha=0.0, backend=NumbaBackend(), random_state=0).prepare().simulate()
+without = (
+    ActivePassiveFlockingSystem(alpha=0.0, backend=NumbaBackend(), random_state=0)
+    .prepare()
+    .simulate(horizon=np.arange(101) * 0.5)
+)
 distance.plot(trajectory.times, trajectory.get_values('active_distance'), color='tab:red', label='active, flocking on')
 distance.plot(
     trajectory.times,
@@ -121,7 +125,7 @@ def crowd(n_panicked):
     return system.prepare()
 
 
-panic = crowd(30).simulate()
+panic = crowd(30).simulate(horizon=np.arange(101) * 0.5)
 positions = panic.get_values('agents.x')[-1]
 panicked = np.arange(N_AGENTS) >= N_AGENTS - 30
 fig, (snapshot, order) = plt.subplots(1, 2, figsize=(10, 4.5))
@@ -133,7 +137,7 @@ snapshot.set_aspect('equal')
 snapshot.set_title('Crowd after 50 time units, one agent in ten panicked')
 snapshot.legend(loc='upper right')
 for n_panicked, color in ((0, 'tab:blue'), (30, 'tab:orange'), (60, 'tab:red')):
-    run = panic if n_panicked == 30 else crowd(n_panicked).simulate()
+    run = panic if n_panicked == 30 else crowd(n_panicked).simulate(horizon=np.arange(101) * 0.5)
     speeds = np.linalg.norm(run.get_values("agents.x'")[-20:], axis=-1)
     calm_speed = speeds[:, : N_AGENTS - n_panicked].mean()
     label = f'{n_panicked} panicked, calm speed {calm_speed:.3f}'

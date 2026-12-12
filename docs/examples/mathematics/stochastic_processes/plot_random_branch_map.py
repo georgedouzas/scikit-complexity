@@ -27,7 +27,9 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
-trajectory = RandomBranchMapSystem(n_orbits=20, random_state=0).prepare().simulate(observers=[observer])
+trajectory = (
+    RandomBranchMapSystem(n_orbits=20, random_state=0).prepare().simulate(horizon=np.arange(201), observers=[observer])
+)
 
 # %%
 # Bifurcation diagram over the coin

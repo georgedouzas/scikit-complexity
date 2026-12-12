@@ -305,8 +305,6 @@ class EarlyStageFoldingIntermediateSystem(BaseSystem):
     a row score, their sum over the chain, since the change of the score with the cell of one residue is the change of
     its local energy. The system has the lattice `residues` of the state `cell`.
 
-    `simulate()` runs to time 300 by default, in frames at the default spacing of its form.
-
     Args:
         entry:
             The bundled entry whose sequence the system samples.
@@ -370,8 +368,6 @@ class EarlyStageFoldingIntermediateSystem(BaseSystem):
         >>> EarlyStageFoldingIntermediateSystem().prepare().system_.elements[0].space.shape
         (1, 58)
     """
-
-    _horizon = 300
 
     _topics = ('protein', 'ramachandran', 'early stage', 'heat bath', 'monte carlo')
 

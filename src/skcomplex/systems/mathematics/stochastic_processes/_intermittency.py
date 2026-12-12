@@ -113,8 +113,6 @@ class OnOffIntermittencySystem(BaseSystem):
     is of order 1. For `epsilon > 0` the power law is cut off beyond durations of order `D / epsilon^2`. The system has
     the values `variables.x`.
 
-    `simulate()` runs to time 500 in frames 0.1 apart by default.
-
     Args:
         n_realizations:
             The number of independent realizations.
@@ -174,8 +172,6 @@ class OnOffIntermittencySystem(BaseSystem):
         >>> OnOffIntermittencySystem(n_realizations=5).prepare().system_.elements[0].n_members
         5
     """
-
-    _horizon = np.arange(5001) * 0.1
 
     _topics = ('noise', 'sde', 'multiplicative noise', 'intermittency', 'bifurcation')
 

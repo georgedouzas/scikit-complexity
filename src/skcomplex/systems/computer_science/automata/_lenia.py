@@ -227,8 +227,6 @@ class LeniaSystem(BaseSystem):
     `world.B`, and `world.C` of the three channels of the sites, the last two at 0 for a world of one channel. Its
     standard observables `mass_A`, `mass_B`, and `mass_C` are the totals of the values of every channel.
 
-    `simulate()` runs to time 200 in frames 1 apart by default.
-
     Args:
         shape:
             The number of sites along every axis of the torus, two or more axes.
@@ -309,8 +307,6 @@ class LeniaSystem(BaseSystem):
         >>> LeniaSystem().prepare().system_.elements[0].A.shape
         (4096,)
     """
-
-    _horizon = np.arange(201.0)
 
     _topics = ('lattice', 'continuous automaton', 'convolution', 'soliton', 'artificial life', 'field')
     _observables = (

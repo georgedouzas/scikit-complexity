@@ -95,8 +95,6 @@ class FairFoodSystem(BaseSystem):
     `shopping`, which holds the ethical concern `ethics` and the budget `budget` of every consumer, and the share of
     fair food `fair_share`.
 
-    `simulate()` runs to time 50 by default, in frames at the default spacing of its form.
-
     Args:
         shape:
             The number of columns and rows of the grid.
@@ -166,8 +164,6 @@ class FairFoodSystem(BaseSystem):
         >>> FairFoodSystem(shape=(5, 4)).prepare().system_.elements[0].n_members
         20
     """
-
-    _horizon = 50.0
 
     _topics = ('consumer choice', 'social influence', 'agents', 'grid')
 

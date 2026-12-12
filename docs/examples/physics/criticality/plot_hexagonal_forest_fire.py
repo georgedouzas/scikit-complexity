@@ -22,7 +22,7 @@ SYSTEM = 'hexagonal_forest_fire'
 
 system = HexagonalForestFireSystem(shape=(80, 80), random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(201) * 2, observers=[observer])
 
 # %%
 # Fire activity and fronts on a graph

@@ -152,8 +152,6 @@ class FixedEnergySandpileSystem(BaseSystem):
     parameter. The grains start scattered uniformly at random over the sites. The system has the heights `pile.height`
     and the observable `activity`, the density of active sites.
 
-    `simulate()` runs to time 500 in frames 1 apart by default.
-
     Args:
         shape:
             The number of rows and columns.
@@ -208,8 +206,6 @@ class FixedEnergySandpileSystem(BaseSystem):
         >>> trajectory.get_values('pile.height').shape
         (3, 64)
     """
-
-    _horizon = np.arange(501.0)
 
     _topics = ('lattice', 'absorbing states', 'phase transition', 'conservation', 'sandpile')
 
@@ -272,8 +268,6 @@ class ZhangSandpileSystem(BaseSystem):
     durations, and areas, and the energies of the sites cluster near a few values. The energies start uniformly at
     random below the threshold. The system has the energies `pile.energy`.
 
-    `simulate()` runs to time 10000 in frames 100 apart by default.
-
     Args:
         shape:
             The number of rows and columns.
@@ -326,8 +320,6 @@ class ZhangSandpileSystem(BaseSystem):
         >>> ZhangSandpileSystem(shape=(8, 8)).prepare().system_.interactions[0].relaxation
         'reset'
     """
-
-    _horizon = np.arange(101) * 100.0
 
     _topics = ('lattice', 'avalanches', 'power law', 'continuous energy', 'sandpile')
 
@@ -477,8 +469,6 @@ class SelfOrganizedBranchingSystem(BaseSystem):
     their sum. The system has the probability `tree.p`, the active sites `tree.z`, the generation `tree.g`, and the
     dissipation `tree.sigma` of the last avalanche that ended.
 
-    `simulate()` runs to time 30000 in frames 1 apart by default.
-
     Args:
         p:
             The initial branching probability.
@@ -534,8 +524,6 @@ class SelfOrganizedBranchingSystem(BaseSystem):
         >>> trajectory.events[0].profile[0]
         1
     """
-
-    _horizon = np.arange(30001.0)
 
     _topics = ('branching process', 'avalanches', 'mean field', 'self-organized criticality', 'stochastic')
 

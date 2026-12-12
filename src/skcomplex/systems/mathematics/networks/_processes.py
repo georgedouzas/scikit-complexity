@@ -31,8 +31,6 @@ class NetworkDiffusionSystem(NetworkDynamicalSystem):
     contents `nodes.u`. The frames come every `dt = 0.1` units of time by default, so a frame index is not a time, and
     `trajectory.times` gives the time of every frame.
 
-    `simulate()` runs to time 10 in frames 0.1 apart by default.
-
     Args:
         graph:
             The undirected NetworkX graph, or `None` for Zachary's karate club.
@@ -89,8 +87,6 @@ class NetworkDiffusionSystem(NetworkDynamicalSystem):
         >>> NetworkDiffusionSystem(graph=nx.path_graph(4)).prepare().simulate(horizon=0.0).get_values('nodes.u').shape
         (1, 4)
     """
-
-    _horizon = np.arange(101) * 0.1
 
     _topics = ('network', 'diffusion', 'graph laplacian', 'ode')
 
@@ -156,8 +152,6 @@ class PagerankSystem(BaseSystem):
     The ranks start uniform, stay normalized, and converge to the PageRank of the graph. Every node needs a link. The
     system has the ranks `pages.rank`.
 
-    `simulate()` runs to time 50 in frames 1 apart by default.
-
     Args:
         graph:
             The undirected NetworkX graph without isolated nodes, or `None` for Zachary's karate club.
@@ -212,8 +206,6 @@ class PagerankSystem(BaseSystem):
         >>> PagerankSystem(graph=nx.cycle_graph(5)).prepare().system_.elements[0].rank.tolist()
         [0.2, 0.2, 0.2, 0.2, 0.2]
     """
-
-    _horizon = np.arange(51.0)
 
     _topics = ('network', 'pagerank', 'centrality', 'discrete map')
 

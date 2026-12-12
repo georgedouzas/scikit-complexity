@@ -97,8 +97,6 @@ class CropLivestockHouseholdSystem(DynamicalSystem):
     purchases of the previous year `household.purchases`, over years. The observables of the system are
     `crop_production`, `income_from_crop`, `income_from_livestock`, `sale`, and `purchase`.
 
-    `simulate()` runs to time 12 by default, in frames at the default spacing of its form.
-
     Args:
         wealth:
             The initial wealth of the household.
@@ -174,8 +172,6 @@ class CropLivestockHouseholdSystem(DynamicalSystem):
         >>> CropLivestockHouseholdSystem(price=10.0).prepare().system_.get_params()['equations__price']
         10.0
     """
-
-    _horizon = 12.0
 
     _topics = (
         'agriculture',

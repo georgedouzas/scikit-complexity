@@ -196,8 +196,6 @@ class CompetitionSystem(BaseSystem):
     alpha21)` when both are positive and `alpha12 alpha21 < 1`. Otherwise one species excludes the other. The system has
     the populations `first` and `second`.
 
-    `simulate()` runs to time 50 in frames 0.1 apart by default.
-
     Args:
         first:
             The initial size of the first population.
@@ -269,8 +267,6 @@ class CompetitionSystem(BaseSystem):
         >>> CompetitionSystem(alpha12=0.2).prepare().system_.interactions[0].alpha12
         0.2
     """
-
-    _horizon = np.arange(501) * 0.1
 
     _topics = ('competition', 'ode', 'exclusion')
 
@@ -351,8 +347,6 @@ class MutualismSystem(BaseSystem):
     With a positive handling time the benefit saturates and the populations settle above their capacities. Without it,
     strong mutualism grows without bound. The system has the populations `first` and `second`.
 
-    `simulate()` runs to time 50 in frames 0.1 apart by default.
-
     Args:
         first:
             The initial size of the first population.
@@ -427,8 +421,6 @@ class MutualismSystem(BaseSystem):
         >>> [interaction.label for interaction in MutualismSystem().prepare().system_.interactions]
         ['growth_first', 'growth_second', 'mutualism']
     """
-
-    _horizon = np.arange(501) * 0.1
 
     _topics = ('mutualism', 'ode', 'handling time')
 
@@ -507,8 +499,6 @@ class FoodWebsSystem(BaseSystem):
     The default web has frogs and mice at its base, snakes that eat frogs and mice, and hawks that eat snakes and mice.
     Its four species coexist at a stable equilibrium. The system has one population per species.
 
-    `simulate()` runs to time 100 in frames 0.5 apart by default.
-
     Args:
         populations:
             The initial size of every species by name, or `None` for the default web.
@@ -568,8 +558,6 @@ class FoodWebsSystem(BaseSystem):
         >>> [element.label for element in FoodWebsSystem().prepare().system_.elements]
         ['frogs', 'mice', 'snakes', 'hawks']
     """
-
-    _horizon = np.arange(201) * 0.5
 
     _topics = ('food web', 'predator-prey', 'ode')
 

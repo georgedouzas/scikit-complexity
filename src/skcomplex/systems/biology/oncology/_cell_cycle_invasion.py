@@ -212,8 +212,6 @@ class CellCycleInvasionSystem(BaseSystem):
     of sites and the observables `g1_cells`, `es_cells`, and `sg2m_cells`, the number of cells in every phase, the
     summaries that ABC-SMC compares.
 
-    `simulate()` runs to time 48 in frames 1 apart by default.
-
     Args:
         shape:
             The numbers of rows and of columns of sites of the rhombus, `(height, width)`.
@@ -288,8 +286,6 @@ class CellCycleInvasionSystem(BaseSystem):
         >>> CellCycleInvasionSystem(shape=(4, 8), random_state=0).prepare().system_.elements[0].n_members
         32
     """
-
-    _horizon = np.arange(49.0)
 
     _topics = ('cell cycle', 'invasion', 'lattice', 'stochastic', 'scratch assay')
 

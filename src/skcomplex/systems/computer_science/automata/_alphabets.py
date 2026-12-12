@@ -377,8 +377,6 @@ class SelfIndexedShiftSystem(BaseSystem):
     truncates the group: on a ball, a product outside it reads `-1`, a value that names no element and stays, and a
     finite group, without a radius, keeps every product. The system has the group elements `cells.value`.
 
-    `simulate()` runs to time 6 in frames 1 apart by default.
-
     Args:
         group:
             The group, a Sage or GAP group, or `None` for the free group of rank 2.
@@ -435,8 +433,6 @@ class SelfIndexedShiftSystem(BaseSystem):
         ... ).shape
         (2, 17)
     """
-
-    _horizon = np.arange(7.0)
 
     _topics = ('group', 'infinite alphabet', 'equivariant', 'free group')
 
@@ -500,8 +496,6 @@ class PowerSeriesAutomatonSystem(BaseSystem):
     `t^(i - 1)` alone. From the constant series 1 at one cell, the cells at step `s` hold `C(s, k) (-t)^k` at the `k`-th
     cell to the left, as long as `k` stays below the order. The system has the coefficients `cells.value`.
 
-    `simulate()` runs to time 12 in frames 1 apart by default.
-
     Args:
         n_cells:
             The number of cells of the periodic lattice.
@@ -560,8 +554,6 @@ class PowerSeriesAutomatonSystem(BaseSystem):
         >>> PowerSeriesAutomatonSystem(n_cells=5, order=3).prepare().system_.elements[0].value.shape
         (5, 3)
     """
-
-    _horizon = np.arange(13.0)
 
     _topics = ('lattice', 'infinite alphabet', 'power series', 'bijective')
 
@@ -627,8 +619,6 @@ class SubtractionAutomatonSystem(BaseSystem):
     (Ceccherini-Silberstein and Coornaert 2023, Example 3.3.3). The cells sit on a segment with fixed ends that read 0,
     and start at `x_M` with `M = height`, its origin a quarter of the way along. The system has the cells `cells.value`.
 
-    `simulate()` runs to time 10 in frames 1 apart by default.
-
     Args:
         n_cells:
             The number of cells.
@@ -687,8 +677,6 @@ class SubtractionAutomatonSystem(BaseSystem):
         >>> SubtractionAutomatonSystem(n_cells=12, height=3).prepare().system_.elements[0].value.tolist()
         [3.0, 3.0, 3.0, 3.0, 2.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
     """
-
-    _horizon = np.arange(11.0)
 
     _topics = ('lattice', 'infinite alphabet', 'naturals', 'non-closed image')
 
@@ -753,8 +741,6 @@ class RealQuadraticAutomatonSystem(BaseSystem):
     the cells down at every step, and cells far from the origin run off to minus infinity. The system has the cells
     `cells.value`.
 
-    `simulate()` runs to time 6 in frames 1 apart by default.
-
     Args:
         n_cells:
             The number of cells of the ring.
@@ -810,8 +796,6 @@ class RealQuadraticAutomatonSystem(BaseSystem):
         ...     n_cells=8, random_state=0).prepare().simulate(horizon=1).get_values('cells.value').shape
         (2, 8)
     """
-
-    _horizon = np.arange(7.0)
 
     _topics = ('lattice', 'infinite alphabet', 'reals', 'pre-injective')
 
@@ -872,8 +856,6 @@ class GroupDifferenceAutomatonSystem(BaseSystem):
     of the image around the ring is the identity. Cells hold group elements by their number in the Cayley table of Sage,
     the identity first. The system has the group elements `cells.value`.
 
-    `simulate()` runs to time 30 in frames 1 apart by default.
-
     Args:
         n_cells:
             The number of cells of the ring.
@@ -929,8 +911,6 @@ class GroupDifferenceAutomatonSystem(BaseSystem):
         ...     n_cells=10, random_state=0).prepare().simulate(horizon=1).get_values('cells.value').shape
         (2, 10)
     """
-
-    _horizon = np.arange(31.0)
 
     _topics = ('lattice', 'group alphabet', 'surjective', 'symmetric group')
 

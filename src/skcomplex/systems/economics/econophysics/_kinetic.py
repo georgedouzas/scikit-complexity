@@ -221,8 +221,6 @@ class KineticWealthExchangeSystem(BaseSystem):
     to the limit, as in Dragulescu and Yakovenko. The system has the group `traders`, the interaction `trades`, and the
     variance of wealth `variance`.
 
-    `simulate()` runs to time 200 by default, in frames at the default spacing of its form.
-
     Args:
         n_agents:
             The number of agents.
@@ -289,8 +287,6 @@ class KineticWealthExchangeSystem(BaseSystem):
         >>> type(KineticWealthExchangeSystem(n_agents=10, debt=2.0).prepare().system_.interactions[0]).__name__
         'DebtExchangeInteraction'
     """
-
-    _horizon = 200.0
 
     _topics = ('wealth', 'agents', 'exchange', 'kinetic')
 

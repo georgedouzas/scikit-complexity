@@ -148,8 +148,6 @@ class SaltzmanGlaciationSystem(BaseSystem):
     and obliquity. Without forcing the default parameters give a limit cycle of about 100 kyr. The system has the
     anomalies `climate.x`, `climate.y`, and `climate.z`.
 
-    `simulate()` runs to time 50 in frames 0.05 apart by default.
-
     Args:
         x:
             The initial ice volume anomaly.
@@ -223,8 +221,6 @@ class SaltzmanGlaciationSystem(BaseSystem):
         >>> SaltzmanGlaciationSystem(nu=0.5).prepare().system_.interactions[0].nu
         0.5
     """
-
-    _horizon = np.arange(1001) * 0.05
 
     _topics = ('ode', 'limit cycle', 'ice ages', 'paleoclimate')
 
@@ -414,8 +410,6 @@ class CarbonCycleSystem(BaseSystem):
     a dissolved carbon far enough below it the ocean returns only after a large excursion of `c`. The system has the
     concentrations `ocean.c` and `ocean.w`.
 
-    `simulate()` runs to time 20 in frames 0.05 apart by default.
-
     Args:
         c:
             The initial carbonate ion concentration.
@@ -474,8 +468,6 @@ class CarbonCycleSystem(BaseSystem):
         >>> CarbonCycleSystem(nu=0.1).prepare().system_.interactions[0].nu
         0.1
     """
-
-    _horizon = np.arange(401) * 0.05
 
     _topics = ('ode', 'excitability', 'carbon cycle', 'mass extinctions')
 
@@ -603,8 +595,6 @@ class VanDerPolIceAgesSystem(BaseSystem):
     limit cycle of slow ice build-up and fast terminations, and `gamma` sets how strongly the orbit paces it. The system
     has the states `climate.x` and `climate.y`.
 
-    `simulate()` runs to time 400 in frames 0.5 apart by default.
-
     Args:
         x:
             The initial ice volume.
@@ -669,8 +659,6 @@ class VanDerPolIceAgesSystem(BaseSystem):
         >>> VanDerPolIceAgesSystem(gamma=0.4).prepare().system_.interactions[0].gamma
         0.4
     """
-
-    _horizon = np.arange(801) * 0.5
 
     _topics = ('ode', 'limit cycle', 'relaxation oscillator', 'ice ages', 'paleoclimate')
 

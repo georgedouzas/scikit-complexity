@@ -110,8 +110,6 @@ class NetworkStructureAnalysisSystem(BaseSystem):
     of triangles against degree-preserving edge switches. The system has the node group `nodes` and the network measures
     `measures`.
 
-    `simulate()` runs to time 1 in frames 1 apart by default.
-
     Args:
         graph:
             The undirected NetworkX graph, or `None` for a stochastic block system of 4 blocks of 100 nodes with mean
@@ -175,8 +173,6 @@ class NetworkStructureAnalysisSystem(BaseSystem):
         >>> karate.prepare().system_.elements[0].degree.size
         34
     """
-
-    _horizon = np.arange(2.0)
 
     _topics = ('network', 'centrality', 'communities', 'motifs', 'assortativity')
     _observables = (

@@ -103,8 +103,6 @@ class RegulatoryFBASystem(BaseSystem):
     of acetate kinase, the threshold, and the chain of nodes come from no source, and the diauxie of Raman is on glucose
     and lactose, which the E. coli core system cannot take up.
 
-    `simulate()` runs to time 8 in frames 0.05 apart by default.
-
     Args:
         biomass:
             The initial biomass in gDW per L.
@@ -176,8 +174,6 @@ class RegulatoryFBASystem(BaseSystem):
         >>> [system.label for system in RegulatoryFBASystem(lag=1).prepare().system_.systems]
         ['control', 'culture']
     """
-
-    _horizon = np.arange(161) * SYNCHRONISATION
 
     _topics = ('regulatory flux balance', 'boolean network', 'linear program', 'metabolism', 'diauxie', 'co-simulation')
 

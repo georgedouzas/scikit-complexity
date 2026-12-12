@@ -21,7 +21,7 @@ SYSTEM = 'van_der_pol'
 
 system = VanDerPolSystem(x=0.1, v=0.0, mu=3.0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=4)
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(1001) * 0.05, observers=[observer])
 
 # %%
 # Attraction to the limit cycle

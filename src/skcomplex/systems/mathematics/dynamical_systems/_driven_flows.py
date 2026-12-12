@@ -83,8 +83,6 @@ class OUDrivenRosslerSystem(BaseSystem):
     the period of the flow sweeps it through the period doublings and chaotic bands of its bifurcation diagram. The
     system has the states `rossler.x`, `rossler.y`, `rossler.z`, and the control `rossler.eta`.
 
-    `simulate()` runs to time 500 in frames 0.1 apart by default.
-
     Args:
         x:
             The initial first coordinate.
@@ -159,8 +157,6 @@ class OUDrivenRosslerSystem(BaseSystem):
         >>> OUDrivenRosslerSystem(tau=10.0).prepare().system_.interactions[1].tau
         10.0
     """
-
-    _horizon = np.arange(5001) * 0.1
 
     _topics = ('Rössler', 'Ornstein-Uhlenbeck', 'sde', 'bifurcation diagram', 'chaos', 'nonstationary')
 

@@ -185,8 +185,6 @@ class FisheryMeasurementErrorsSystem(BaseSystem):
     of the system are the share of extinct stocks `extinct`, the mean stock `mean_stock`, and the mean quota
     `mean_catch`.
 
-    `simulate()` runs to time 5000 by default, in frames at the default spacing of its form.
-
     Args:
         n_fisheries:
             The number of independent fisheries.
@@ -257,8 +255,6 @@ class FisheryMeasurementErrorsSystem(BaseSystem):
         >>> FisheryMeasurementErrorsSystem(n_fisheries=10).prepare().system_.elements[0].n_members
         10
     """
-
-    _horizon = 5000.0
 
     _topics = ('fishery', 'harvesting', 'measurement error', 'sde', 'extinction', 'feedback control')
 

@@ -19,7 +19,7 @@ from skcomplex.systems.social.opinion_dynamics import UndecidedFlowsSystem
 SYSTEM = 'undecided_flows'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
-trajectory = UndecidedFlowsSystem().prepare().simulate(observers=[observer])
+trajectory = UndecidedFlowsSystem().prepare().simulate(horizon=np.arange(201) * 0.1, observers=[observer])
 
 # %%
 # The critical population

@@ -60,7 +60,7 @@ def _run_small(shape: tuple[int, int], until: float, **parameters: float) -> Tra
 @pytest.fixture(scope='module')
 def published() -> TrajectoryResult:
     """Return the default run of the system."""
-    return CometsSystem().prepare().simulate()
+    return CometsSystem().prepare().simulate(horizon=np.arange(141) * 0.1)
 
 
 def test_comets_defaults_are_the_published_values():
@@ -83,7 +83,6 @@ def test_comets_defaults_are_the_published_values():
     }
     assert {name: parameters[name].default for name in published_values} == published_values
     assert 'threshold' not in parameters
-    np.testing.assert_allclose(np.diff(CometsSystem._horizon), 0.1)
     assert CometsSystem().prepare().solver_.dt == 0.1
 
 

@@ -38,7 +38,7 @@ blueprint = rrb.Blueprint(
 )
 system = BinaryCollisionFlockingSystem(sigma=0.3, random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint)
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(201), observers=[observer])
 
 # %%
 # The order-disorder transition in noise

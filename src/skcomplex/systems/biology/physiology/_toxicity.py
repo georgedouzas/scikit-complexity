@@ -71,8 +71,6 @@ class DrugToxicitySystem(BaseSystem):
     concentration, `dT/dt = c - eta T`. With `eta = 0` the toxicity is the cumulative exposure and never falls. The
     system has the concentration `patient.c` and the toxicity `patient.T`.
 
-    `simulate()` runs to time 84 in frames 0.2 apart by default.
-
     Args:
         k:
             The elimination rate of the drug, per day.
@@ -137,8 +135,6 @@ class DrugToxicitySystem(BaseSystem):
         >>> DrugToxicitySystem(eta=0.0).prepare().system_.get_params()['toxicity_recovery__k']
         0.0
     """
-
-    _horizon = np.arange(421) * 0.2
 
     _topics = ('pharmacology', 'toxicity', 'ode', 'dosing')
 

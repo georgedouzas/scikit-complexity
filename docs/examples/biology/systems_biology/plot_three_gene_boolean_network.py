@@ -18,7 +18,7 @@ from skcomplex.systems.biology.systems_biology import ThreeGeneBooleanNetworkSys
 SYSTEM = 'three_gene_boolean_network'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = ThreeGeneBooleanNetworkSystem(x=(1, 0, 0)).prepare().simulate(observers=[observer])
+trajectory = ThreeGeneBooleanNetworkSystem(x=(1, 0, 0)).prepare().simulate(horizon=np.arange(11), observers=[observer])
 
 # %%
 # Attractors from every state

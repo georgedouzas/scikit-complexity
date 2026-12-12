@@ -438,8 +438,6 @@ class LightSeekingRobotsSystem(BaseSystem):
 
     The system has the group `robots` of positions `x`, `y` and directions `phi`.
 
-    `simulate()` runs to time 100 in frames 0.5 apart by default.
-
     Args:
         n_robots:
             The number of robots.
@@ -510,8 +508,6 @@ class LightSeekingRobotsSystem(BaseSystem):
         >>> LightSeekingRobotsSystem(n_robots=4).prepare().system_.elements[0].n_members
         4
     """
-
-    _horizon = np.arange(201) * 0.5
 
     _topics = ('robotics', 'active matter', 'delay', 'sde')
 
@@ -594,8 +590,6 @@ class SwarmtaxisSystem(BaseSystem):
     robots, which moves the centre of the swarm towards the beacon. The system has the group `robots` of headings
     `heading` and illumination `illuminated`.
 
-    `simulate()` runs to time 300 by default, in frames at the default spacing of its form.
-
     Args:
         n_robots:
             The number of robots.
@@ -663,8 +657,6 @@ class SwarmtaxisSystem(BaseSystem):
         >>> SwarmtaxisSystem(n_robots=5, random_state=0).prepare().system_.elements[0].n_members
         5
     """
-
-    _horizon = 300
 
     _topics = ('robotics', 'swarms', 'agents', 'taxis')
 

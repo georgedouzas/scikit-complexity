@@ -108,8 +108,6 @@ class RandomBranchMapSystem(BaseSystem):
 
     The system has the group `orbits` of state `x`.
 
-    `simulate()` runs to time 200 in frames 1 apart by default.
-
     Args:
         n_orbits:
             The number of independent orbits.
@@ -164,8 +162,6 @@ class RandomBranchMapSystem(BaseSystem):
         >>> RandomBranchMapSystem(n_orbits=10, p1=0.3, random_state=0).prepare().system_.elements[0].n_members
         10
     """
-
-    _horizon = np.arange(201.0)
 
     _topics = ('random map', 'iterated function system', 'interval map', 'stationary distribution')
 

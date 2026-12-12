@@ -19,7 +19,11 @@ from skcomplex.systems.biology.systems_biology import BristleLateralInhibitionSy
 SYSTEM = 'bristle_lateral_inhibition'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = BristleLateralInhibitionSystem(random_state=0).prepare().simulate(observers=[observer])
+trajectory = (
+    BristleLateralInhibitionSystem(random_state=0)
+    .prepare()
+    .simulate(horizon=np.arange(121) * 0.5, observers=[observer])
+)
 
 # %%
 # Spacing of the bristles

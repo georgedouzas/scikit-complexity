@@ -154,8 +154,6 @@ class KochCurveSystem(BaseSystem):
     `(4/3)^n` at generation `n`, and its similarity dimension is `log 4 / log 3`, about 1.262. The system has the word
     `koch`, its symbol counts `koch.F`, and its size `koch.size`.
 
-    `simulate()` runs to time 5 in frames 1 apart by default.
-
     Args:
         angle:
             The turning angle of the turtle in degrees.
@@ -206,8 +204,6 @@ class KochCurveSystem(BaseSystem):
         >>> KochCurveSystem().prepare().simulate(horizon=3).get_values('koch.F').tolist()
         [1.0, 4.0, 16.0, 64.0]
     """
-
-    _horizon = np.arange(6.0)
 
     _topics = ('fractal', 'L-system', 'rewriting system', 'turtle')
 
@@ -265,8 +261,6 @@ class CantorSetSystem(BaseSystem):
     has the similarity dimension `log 2 / log 3`, about 0.631. The system has the patch `cantor` and its number of
     intervals `cantor.size`.
 
-    `simulate()` runs to time 8 in frames 1 apart by default.
-
     Args:
         ratio:
             The length of each kept part relative to its interval, below one half.
@@ -321,8 +315,6 @@ class CantorSetSystem(BaseSystem):
         >>> CantorSetSystem().prepare().simulate(horizon=3).get_values('cantor.size').tolist()
         [1.0, 2.0, 4.0, 8.0]
     """
-
-    _horizon = np.arange(9.0)
 
     _topics = ('fractal', 'substitution', 'rewriting system')
 
@@ -388,8 +380,6 @@ class SierpinskiSubstitutionSystem(BaseSystem):
     squares of area `(8/9)^n`, and the carpet has the dimension `log 8 / log 3`, about 1.893. The system has the patch
     `sierpinski` and its number of polygons `sierpinski.size`.
 
-    `simulate()` runs to time 6 in frames 1 apart by default.
-
     Args:
         shape:
             `'triangle'` or `'carpet'`.
@@ -448,8 +438,6 @@ class SierpinskiSubstitutionSystem(BaseSystem):
         >>> SierpinskiSubstitutionSystem().prepare().simulate(horizon=2).get_values('sierpinski.size').tolist()
         [1.0, 3.0, 9.0]
     """
-
-    _horizon = np.arange(7.0)
 
     _topics = ('fractal', 'substitution', 'rewriting system')
 

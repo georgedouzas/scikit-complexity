@@ -379,8 +379,6 @@ class GibratProcessSystem(BaseSystem):
     `1.05^t` while the median size shrinks as `0.9^(t/2)`. The system has the group `firms`, the mean size
     `mean_size`, and the largest size `max_size`.
 
-    `simulate()` runs to time 100 by default, in frames at the default spacing of its form.
-
     Args:
         n_firms:
             The number of firms.
@@ -454,8 +452,6 @@ class GibratProcessSystem(BaseSystem):
         [0.6, 1.5]
     """
 
-    _horizon = 100.0
-
     _topics = ('multiplicative process', 'lognormal', 'agents')
 
     def __init__(
@@ -520,8 +516,6 @@ class MultiplicativeProcessSystem(BaseSystem):
     then raised to `c` times the mean size of the step before if it fell below it. With `c = 0` the process is Gibrat's.
     The system has the group `firms`, the mean size `mean_size`, and the largest size `max_size`.
 
-    `simulate()` runs to time 100 by default, in frames at the default spacing of its form.
-
     Args:
         n_firms:
             The number of firms.
@@ -585,8 +579,6 @@ class MultiplicativeProcessSystem(BaseSystem):
         0.5
     """
 
-    _horizon = 100.0
-
     _topics = ('multiplicative process', 'power law', 'agents')
 
     def __init__(
@@ -647,8 +639,6 @@ class KestenProcessSystem(BaseSystem):
     It is a random multiplicative factor plus a random positive term. When the factor shrinks sizes on average, the
     additive term reinjects them, and the stationary distribution has a power-law tail. The system has the group
     `firms`, the mean size `mean_size`, and the largest size `max_size`.
-
-    `simulate()` runs to time 100 by default, in frames at the default spacing of its form.
 
     Args:
         n_firms:
@@ -715,8 +705,6 @@ class KestenProcessSystem(BaseSystem):
         >>> KestenProcessSystem(n_firms=10).prepare().system_.elements[0].n_members
         10
     """
-
-    _horizon = 100.0
 
     _topics = ('multiplicative process', 'power law', 'agents')
 

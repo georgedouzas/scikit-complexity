@@ -506,8 +506,6 @@ class SpatialPrisonersDilemmaSystem(BaseSystem):
 
     The imitation is of the best neighbour or by the Fermi rule. The system has the strategies `players.strategy`.
 
-    `simulate()` runs to time 50 in frames 1 apart by default.
-
     Args:
         shape:
             The number of rows and columns of the periodic lattice.
@@ -571,8 +569,6 @@ class SpatialPrisonersDilemmaSystem(BaseSystem):
         >>> SpatialPrisonersDilemmaSystem(shape=(10, 10), random_state=0).prepare().system_.elements[0].strategy.size
         100
     """
-
-    _horizon = np.arange(51.0)
 
     _topics = ('lattice', 'games', 'cooperation', 'evolution')
 
@@ -656,8 +652,6 @@ class PublicGoodsGameSystem(BaseSystem):
     `1 / (1 + exp((P_own - P_other) / K))` of the payoffs of the same step, at the noise `K`. The system has the
     strategies `players.strategy` and the payoffs `players.payoff`.
 
-    `simulate()` runs to time 50 in frames 1 apart by default.
-
     Args:
         shape:
             The number of rows and columns of the periodic lattice.
@@ -716,8 +710,6 @@ class PublicGoodsGameSystem(BaseSystem):
         >>> PublicGoodsGameSystem(shape=(10, 10), random_state=0).prepare().system_.elements[0].strategy.size
         100
     """
-
-    _horizon = np.arange(51.0)
 
     _topics = ('lattice', 'games', 'cooperation', 'public goods')
 
@@ -801,8 +793,6 @@ class IteratedLatticeDilemmaSystem(BaseSystem):
 
     The system has the strategies `players.strategy`.
 
-    `simulate()` runs to time 100 in frames 1 apart by default.
-
     Args:
         shape:
             The number of rows and columns of the periodic lattice.
@@ -873,8 +863,6 @@ class IteratedLatticeDilemmaSystem(BaseSystem):
         >>> IteratedLatticeDilemmaSystem(shape=(10, 10), random_state=0).prepare().system_.elements[0].strategy.size
         100
     """
-
-    _horizon = np.arange(101.0)
 
     _topics = ('lattice', 'games', 'cooperation', 'iterated', 'mutation')
 

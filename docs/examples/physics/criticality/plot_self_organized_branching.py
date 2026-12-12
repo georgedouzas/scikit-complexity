@@ -19,7 +19,7 @@ from skcomplex.systems.physics.criticality import SelfOrganizedBranchingSystem
 
 SYSTEM = 'self_organized_branching'
 
-observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=50)
+observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=125)
 trajectory = SelfOrganizedBranchingSystem(random_state=0).prepare().simulate(observers=[observer], horizon=30000)
 
 # %%

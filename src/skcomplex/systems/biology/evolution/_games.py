@@ -107,8 +107,6 @@ class ReplicatorDynamicsSystem(BaseSystem):
     gives any other game, such as the prisoner's dilemma or rock, paper, scissors. The system has the shares
     `population.x` of the strategies, hawks first.
 
-    `simulate()` runs to time 30 in frames 0.1 apart by default.
-
     Args:
         x:
             The initial shares of the strategies, or `None` for equal shares.
@@ -170,8 +168,6 @@ class ReplicatorDynamicsSystem(BaseSystem):
         >>> system.elements[0].n_members
         3
     """
-
-    _horizon = np.arange(301) * 0.1
 
     _topics = ('evolutionary game', 'replicator', 'ode', 'game theory')
 
@@ -294,8 +290,6 @@ class RockPaperScissorsSystem(BaseSystem):
     Starting from random strategies, the strategies chase each other in domains and fronts, and each keeps about a third
     of the lattice. The system has the strategies `lattice.strategy`.
 
-    `simulate()` runs to time 100 in frames 1 apart by default.
-
     Args:
         shape:
             The number of rows and columns of the periodic lattice.
@@ -345,8 +339,6 @@ class RockPaperScissorsSystem(BaseSystem):
         >>> RockPaperScissorsSystem(shape=(10, 10), random_state=0).prepare().system_.elements[0].strategy.shape
         (10, 10)
     """
-
-    _horizon = np.arange(101.0)
 
     _topics = ('evolutionary game', 'lattice', 'cyclic dominance', 'spirals', 'stochastic')
 

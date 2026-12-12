@@ -120,8 +120,6 @@ class AligningActiveBrownianParticlesSystem(BaseSystem):
     theta)>|` is near 0 in the disordered state and near 1 in the ordered one. The system has the positions
     `swimmers.x`, the headings `swimmers.theta`, and the observables `mean_heading` and `polarization`.
 
-    `simulate()` runs to time 100 in frames 1 apart by default.
-
     Args:
         n_particles:
             The number of particles.
@@ -190,8 +188,6 @@ class AligningActiveBrownianParticlesSystem(BaseSystem):
         >>> AligningActiveBrownianParticlesSystem(n_particles=10, gamma=0.5).prepare().system_.interactions[0].gamma
         0.5
     """
-
-    _horizon = np.arange(101.0)
 
     _topics = ('active matter', 'sde', 'flocking', 'alignment', 'pair interaction')
 

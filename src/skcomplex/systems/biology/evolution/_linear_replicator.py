@@ -41,8 +41,6 @@ class LinearReplicatorSystem(BaseSystem):
     Jain and Krishna on a fixed network, whose surviving types form the autocatalytic sets. The system has the shares
     `population.x` of the types.
 
-    `simulate()` runs to time 100 in frames 0.1 apart by default.
-
     Args:
         matrix:
             The square matrix `W` of the flow, with nonnegative off-diagonal entries, one row per type, by default the
@@ -95,12 +93,10 @@ class LinearReplicatorSystem(BaseSystem):
     Examples:
         >>> from skcomplex.systems.biology.evolution import LinearReplicatorSystem
         >>> system = LinearReplicatorSystem(matrix=[[1.0, 0.05], [0.05, 0.9]])
-        >>> shares = system.prepare().simulate().get_values('population.x')[-1]
+        >>> shares = system.prepare().simulate(horizon=100).get_values('population.x')[-1]
         >>> [round(float(share), 3) for share in shares]
         [0.707, 0.293]
     """
-
-    _horizon = np.arange(1001) * 0.1
 
     _topics = ('quasispecies', 'replicator', 'ode', 'autocatalytic set', 'Perron eigenvalue')
 

@@ -151,8 +151,6 @@ class PolyaUrnSystem(BaseSystem):
     every urn. The system has the state `urns.balls`, the number of balls of every colour, of shape
     `(n_urns, n_colours)`.
 
-    `simulate()` runs to time 100 in frames 1 apart by default.
-
     Args:
         n_urns:
             The number of independent urns.
@@ -220,8 +218,6 @@ class PolyaUrnSystem(BaseSystem):
         >>> trajectory.get_values('urns.balls')[-1].sum(axis=1).tolist()
         [6.0, 6.0, 6.0]
     """
-
-    _horizon = np.arange(101.0)
 
     _topics = ('urn', 'reinforcement', 'jump process', 'history dependence')
 

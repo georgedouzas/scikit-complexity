@@ -259,8 +259,6 @@ class EnergyBalanceSystem(BaseSystem):
     default parameters a warm climate near 286 K and a frozen climate near 232 K are both stable. The system has the
     temperature `earth.T`.
 
-    `simulate()` runs to time 500 in frames 5 apart by default.
-
     Args:
         T:
             The initial global mean temperature in kelvin.
@@ -334,8 +332,6 @@ class EnergyBalanceSystem(BaseSystem):
         >>> float(trajectory.get_values('earth.T')[0])
         230.0
     """
-
-    _horizon = np.arange(101) * 5.0
 
     _topics = ('ode', 'bistability', 'ice-albedo feedback', 'energy balance')
 
@@ -411,8 +407,6 @@ class BudykoSellersSystem(BaseSystem):
     `x = (i + 1/2) / n_bands`, with no heat flux across the equator or the pole. Present insolation keeps both a climate
     with polar ice caps and a snowball Earth. The system has the temperatures `bands.T` from the equator to the pole.
 
-    `simulate()` runs to time 100 in frames 2 apart by default.
-
     Args:
         n_bands:
             The number of latitude bands.
@@ -483,8 +477,6 @@ class BudykoSellersSystem(BaseSystem):
         >>> trajectory.get_values('bands.T').shape
         (2, 10)
     """
-
-    _horizon = np.arange(51) * 2.0
 
     _topics = ('field', 'pde', 'energy balance', 'ice-albedo feedback', 'snowball')
 
@@ -571,8 +563,6 @@ class DaisyworldSystem(DynamicalSystem):
     `sigma T^4 = S L (1 - A)`, and is recorded as the observable `temperature`. The system has the areas `planet.white`
     and `planet.black` and the observable `temperature`.
 
-    `simulate()` runs to time 100 in frames 0.5 apart by default.
-
     Args:
         white:
             The initial area fraction of white daisies.
@@ -631,8 +621,6 @@ class DaisyworldSystem(DynamicalSystem):
         >>> DaisyworldSystem(L=1.2).prepare().system_.get_params()['equations__L']
         1.2
     """
-
-    _horizon = np.arange(201) * 0.5
 
     _topics = ('ode', 'regulation', 'Gaia', 'vegetation')
 

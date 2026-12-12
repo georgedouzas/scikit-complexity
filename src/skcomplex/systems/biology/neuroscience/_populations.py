@@ -310,8 +310,6 @@ class WilsonCowanSystem(BaseSystem):
     With the published couplings, a moderate excitatory input `P = 1.25` gives a limit cycle of population activity, and
     no input lets the activity decay to rest. The system has the activities `cortex.E` and `cortex.I`.
 
-    `simulate()` runs to time 100 in frames 0.2 apart by default.
-
     Args:
         E:
             The initial excitatory activity.
@@ -406,8 +404,6 @@ class WilsonCowanSystem(BaseSystem):
         >>> WilsonCowanSystem(P=0.0).prepare().system_.get_params()['excitatory_relaxation__P']
         0.0
     """
-
-    _horizon = np.arange(501) * 0.2
 
     _topics = ('neural mass', 'oscillations', 'excitation-inhibition')
 
@@ -560,8 +556,6 @@ class ThetaNeuronsSystem(BaseSystem):
     reduces the network exactly to one complex equation. Strong excitatory coupling switches the network from a quiet
     state to collective firing. The system has the phases `neurons.theta` as its only state.
 
-    `simulate()` runs to time 20 in frames 0.1 apart by default.
-
     Args:
         n_neurons:
             The number of neurons.
@@ -624,8 +618,6 @@ class ThetaNeuronsSystem(BaseSystem):
         >>> ThetaNeuronsSystem(n_neurons=20, random_state=0).prepare().system_.elements[0].n_members
         20
     """
-
-    _horizon = np.arange(201) * 0.1
 
     _topics = ('neuron', 'phase oscillators', 'mean field', 'network')
 
@@ -705,8 +697,6 @@ class WinnersTakeAllSystem(BaseSystem):
     winners-take-all network of Gros (2015, section 10.4), with reservoir variables and clique encoding, is a different
     model. The system has the activities `unit_<i>.x`.
 
-    `simulate()` runs to time 40 in frames 0.2 apart by default.
-
     Args:
         inputs:
             The input of every unit.
@@ -765,8 +755,6 @@ class WinnersTakeAllSystem(BaseSystem):
         >>> [interaction.label for interaction in system.interactions]
         ['growth_unit_0', 'growth_unit_1', 'inhibition']
     """
-
-    _horizon = np.arange(201) * 0.2
 
     _topics = ('neural network', 'competition', 'winner-take-all')
 
@@ -832,8 +820,6 @@ class PolyhomeostaticNeuronSystem(BaseSystem):
     given mean `mu`, rather than its mean alone. The neuron is driven by a periodic input, and the time average of its
     rate approaches `mu` as gain and threshold adapt. The system has the potential `neuron.x`, the gain `neuron.a`, and
     the threshold `neuron.b`.
-
-    `simulate()` runs to time 400 in frames 1 apart by default.
 
     Args:
         mu:
@@ -903,8 +889,6 @@ class PolyhomeostaticNeuronSystem(BaseSystem):
         >>> PolyhomeostaticNeuronSystem(mu=0.1).prepare().system_.get_params()['gain_plasticity__mu']
         0.1
     """
-
-    _horizon = np.arange(401.0)
 
     _topics = ('neuron', 'homeostasis', 'adaptation', 'information')
 

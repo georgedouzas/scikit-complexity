@@ -180,8 +180,6 @@ class CatalystPelletSystem(BaseSystem):
     reacting state of low concentration and an inhibited state of high concentration are both stable. The
     concentration is `pellet.c`.
 
-    `simulate()` runs to time 100 in frames 1 apart by default.
-
     Args:
         c:
             The initial surface concentration.
@@ -240,8 +238,6 @@ class CatalystPelletSystem(BaseSystem):
         >>> CatalystPelletSystem(k=5.0).prepare().system_.get_params()['reaction__k']
         5.0
     """
-
-    _horizon = np.arange(101.0)
 
     _topics = ('ode', 'catalysis', 'bistability', 'Langmuir-Hinshelwood')
 
@@ -336,8 +332,6 @@ class PulsedElectrochemicalReactorSystem(BaseSystem):
     and the feed restores it between pulses. The overpotential is `electrode.eta` and the concentration
     `electrode.c`.
 
-    `simulate()` runs to time 60 in frames 0.1 apart by default.
-
     Args:
         eta:
             The initial overpotential.
@@ -413,8 +407,6 @@ class PulsedElectrochemicalReactorSystem(BaseSystem):
         >>> sorted(PulsedElectrochemicalReactorSystem().get_tags().system_tags.laws)
         ['rate']
     """
-
-    _horizon = np.arange(601) * 0.1
 
     _topics = ('ode', 'electrochemistry', 'pulses', 'driven')
 

@@ -20,7 +20,7 @@ from skcomplex.systems.chemistry.kinetics import OregonatorSystem
 SYSTEM = 'oregonator'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=3)
-trajectory = OregonatorSystem().prepare().simulate(observers=[observer])
+trajectory = OregonatorSystem().prepare().simulate(horizon=np.arange(601) * 0.05, observers=[observer])
 
 # %%
 # Limit cycle and period

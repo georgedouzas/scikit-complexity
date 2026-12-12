@@ -48,13 +48,13 @@ def test_undamped_forced_oscillator_follows_the_forcing():
 
 def test_van_der_pol_reaches_limit_cycle():
     """Test that the Van der Pol oscillator settles on a cycle of amplitude near 2."""
-    x = VanDerPolSystem().prepare().simulate().get_values('oscillator.x')
+    x = VanDerPolSystem().prepare().simulate(horizon=np.arange(1001) * 0.05).get_values('oscillator.x')
     assert 1.9 < np.abs(x[-200:]).max() < 2.1
 
 
 def test_henon_heiles_conserves_energy():
     """Test that the Hénon-Heiles star keeps its energy within its invariant tolerance."""
-    trajectory = HenonHeilesSystem().prepare().simulate()
+    trajectory = HenonHeilesSystem().prepare().simulate(horizon=np.arange(4001) * 0.05)
     x, y, px, py = (trajectory.get_values(name) for name in ('star.x', 'star.y', 'star.px', 'star.py'))
     energy = (px**2 + py**2 + x**2 + y**2) / 2 + x**2 * y - y**3 / 3
     assert np.abs(energy - energy[0]).max() < 1e-6
@@ -103,7 +103,7 @@ def test_adler_equation_locks_inside_the_tongue_and_slips_outside(detuning):
 
 def test_nuclear_quadrupole_conserves_energy():
     """Test that the quadrupole Hamiltonian stays within its invariant tolerance along a chaotic orbit."""
-    trajectory = NuclearQuadrupoleSystem().prepare().simulate()
+    trajectory = NuclearQuadrupoleSystem().prepare().simulate(horizon=np.arange(4001) * 0.05)
     q1, q2, p1, p2 = (np.asarray(trajectory.get_values(f'nucleus.{name}')) for name in ('q1', 'q2', 'p1', 'p2'))
     q = q1**2 + q2**2
     energy = (q + p1**2 + p2**2) / 2 + 0.5 * q1 * (3 * q2**2 - q1**2) / math.sqrt(2) + q**2 / 8

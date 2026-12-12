@@ -191,8 +191,6 @@ class IntegrateAndFireSystem(BaseSystem):
     With `R I` above `threshold - rest` it fires periodically with period `tau ln(R I / (R I - threshold + rest))` when
     `reset = rest`. The system has the membrane potential `neuron.v` and its spikes recorded as `spike` events.
 
-    `simulate()` runs to time 100 in frames 0.1 apart by default.
-
     Args:
         v:
             The initial membrane potential in mV.
@@ -263,8 +261,6 @@ class IntegrateAndFireSystem(BaseSystem):
         13.86
     """
 
-    _horizon = np.arange(1001) * 0.1
-
     _topics = ('neuron', 'spiking', 'events')
 
     def __init__(
@@ -334,8 +330,6 @@ class IzhikevichSystem(BaseSystem):
     the neuron spikes, `v` resets to `c`, and `u` grows by `d`. The defaults give regular spiking. The system has the
     potential `neuron.v`, the recovery `neuron.u`, and its spikes as `spike` events.
 
-    `simulate()` runs to time 200 in frames 0.1 apart by default.
-
     Args:
         v:
             The initial membrane potential in mV.
@@ -402,8 +396,6 @@ class IzhikevichSystem(BaseSystem):
         >>> IzhikevichSystem(d=2.0).prepare().system_.interactions[1].kick
         2.0
     """
-
-    _horizon = np.arange(2001) * 0.1
 
     _topics = ('neuron', 'spiking', 'events', 'bursting')
 

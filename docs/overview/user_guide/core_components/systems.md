@@ -4,10 +4,10 @@ A system composes elements, interactions, nested systems, and a space into one m
 interactions set the laws that change them, and a space places the members of an element. A `System` takes these
 components as settings, `prepare(data)` compiles them into one problem and takes the history, and
 `simulate(horizon, data)` runs it, as the constructor, `fit`, and `predict` do for a scikit-learn estimator. A
-`BaseSystem` builds its system from the parameters of a model, so users can set, sweep, and calibrate them, and keeps
-the horizon that suits it in the private class attribute `_horizon`. [How the components fit](index.md)
-shows the families together, and the [systems page](../../../components/systems.md) compares the system classes and
-holds their fact sheets.
+`BaseSystem` builds its system from the parameters of a model, so users can set, sweep, and calibrate them. The call
+to `simulate` gives the horizon, as `predict` takes the rows. [How the components fit](index.md) shows the families
+together, and the [systems page](../../../components/systems.md) compares the system classes and holds their fact
+sheets.
 
 ## System
 
@@ -128,9 +128,8 @@ See its [API entry][skcomplex.core.systems.System].
 
 A `BaseSystem` is the base of a system class with model parameters. The subclass takes the parameters as arguments of
 its `__init__` and stores each under the same name, as a scikit-learn estimator does, and its `_build_system` returns
-the `System` of its components, which `prepare` keeps as `system_`. Its class attribute `_horizon` holds the frame times
-that `simulate` takes when it is given none. Here an outbreak grows logistically in a town, at the rate `beta` among
-`population` people.
+the `System` of its components, which `prepare` keeps as `system_`. Here an outbreak grows logistically in a town, at
+the rate `beta` among `population` people.
 
 ```python
 import numpy as np
@@ -142,8 +141,6 @@ from skcomplex.core.systems import BaseSystem, System
 
 
 class OutbreakSystem(BaseSystem):
-    _horizon = np.arange(4) * 10.0
-
     def __init__(
         self,
         *,
@@ -189,19 +186,18 @@ class OutbreakSystem(BaseSystem):
 
 
 outbreak = OutbreakSystem()
-outbreak.get_params(), outbreak.prepare().simulate().get_values('infected.x').round(1).tolist()
+trajectory = outbreak.prepare().simulate(horizon=np.arange(4) * 10.0)
+outbreak.get_params(), trajectory.get_values('infected.x').round(1).tolist()
 ```
 
-`simulate` takes the frames 0, 10, 20, and 30 from `_horizon`. The infected number 168.7 after ten days, 803.0
-after twenty, and 987.9 after thirty.
+`simulate` takes the frames 0, 10, 20, and 30 from the horizon of the call. The infected number 168.7 after ten days,
+803.0 after twenty, and 987.9 after thirty.
 
 In physics a cup of coffee cools toward the temperature of the room by the law of Newton. The same pattern gives it a
 cooling constant and a room temperature as parameters, and `set_params` changes one of them.
 
 ```python continuation
 class CoolingSystem(BaseSystem):
-    _horizon = np.arange(3) * 10.0
-
     def __init__(
         self,
         *,
@@ -247,8 +243,9 @@ class CoolingSystem(BaseSystem):
 
 
 cup = CoolingSystem()
-before = cup.prepare().simulate().get_values('coffee.T').round(1).tolist()
-after = cup.set_params(k=0.05).prepare().simulate().get_values('coffee.T').round(1).tolist()
+minutes = np.arange(3) * 10.0
+before = cup.prepare().simulate(horizon=minutes).get_values('coffee.T').round(1).tolist()
+after = cup.set_params(k=0.05).prepare().simulate(horizon=minutes).get_values('coffee.T').round(1).tolist()
 before, after
 ```
 
@@ -286,7 +283,7 @@ raises a `NotPreparedError` that names the parameter.
 from skcomplex.core.errors import NotPreparedError
 
 try:
-    outbreak.set_params(beta=0.5).simulate()
+    outbreak.set_params(beta=0.5).simulate(horizon=30)
 except NotPreparedError as error:
     message = str(error)
 message
@@ -305,9 +302,9 @@ and its [API entry][skcomplex.core.systems.BaseSystem].
 
 A system keeps each value of a run in one place. The constructor holds the settings, the parameters of the model,
 `random_state`, `observables`, `invariants`, `bindings`, `learning`, `solver`, and `backend`. `prepare(data)` takes the
-history, and `simulate(horizon, data)` takes the query, the frame times and the drivers over them. A ready-made system
-keeps its tuned frame times in the private class attribute `_horizon`, which `simulate` reads only when the call gives
-no horizon. An outbreak runs for a month, in frames ten days apart.
+history, and `simulate(horizon, data)` takes the query, the frame times and the drivers over them. No system keeps a
+horizon of its own, as no estimator keeps the rows that `predict` takes. An outbreak runs for a month, in frames ten
+days apart.
 
 ```python
 import numpy as np
@@ -319,8 +316,6 @@ from skcomplex.core.systems import BaseSystem, System
 
 
 class OutbreakSystem(BaseSystem):
-    _horizon = np.arange(4) * 10.0
-
     def __init__(
         self,
         *,
@@ -364,12 +359,12 @@ class OutbreakSystem(BaseSystem):
 
 
 outbreak = OutbreakSystem().prepare()
-outbreak.simulate().times.tolist()
+outbreak.simulate(horizon=np.arange(4) * 10.0).times.tolist()
 ```
 
-The run takes its frames from `_horizon`, at 0, 10, 20, and 30.
+The run takes its frames from the horizon of the call, at 0, 10, 20, and 30.
 
-A pendulum in mechanics tunes its solver as well, a fixed step of Runge and Kutta of order four. It is the default of
+A pendulum in mechanics tunes its solver, a fixed step of Runge and Kutta of order four. It is the default of
 the parameter `solver`, which `prepare` hands to the system of the components.
 
 ```python continuation
@@ -379,8 +374,6 @@ PENDULUM_SOLVER = RungeKuttaSolver(dt=0.01)
 
 
 class PendulumSystem(BaseSystem):
-    _horizon = np.arange(3) * 3.0
-
     def __init__(
         self,
         *,
@@ -423,13 +416,13 @@ class PendulumSystem(BaseSystem):
 
 
 pendulum = PendulumSystem().prepare()
-type(pendulum.solver_).__name__, pendulum.simulate().get_values('bob.theta').round(3).tolist()
+type(pendulum.solver_).__name__, pendulum.simulate(horizon=np.arange(3) * 3.0).get_values('bob.theta').round(3).tolist()
 ```
 
 The period of a pendulum of one metre is about two seconds, so the angle is -0.1 radians after three seconds, on the
 far side, and 0.1 again after six.
 
-**How the engine runs it.** A horizon given to `simulate` wins over `_horizon`. A number is an end time, with frames at
+**How the engine runs it.** The horizon of `simulate` is a number or an array. A number is an end time, with frames at
 the default spacing of the form, and an array gives the frame times.
 
 ```python continuation
@@ -445,7 +438,7 @@ the system variable of a data variable whose name differs, with its role.
 
 ```python continuation
 reported = OutbreakSystem(bindings={'cases': ('infected.x', 'start')}).prepare({'cases': 100.0})
-reported.bindings_, reported.simulate().get_values('infected.x').round(1).tolist()
+reported.bindings_, reported.simulate(horizon=np.arange(4) * 10.0).get_values('infected.x').round(1).tolist()
 ```
 
 The outbreak starts from 100 reported cases. The [simulate tutorial](../simulate.md#data-and-its-roles) shows data that
@@ -455,36 +448,30 @@ drive a run, observations that a run is nudged toward, and training data.
 `learning`, `learning_params`, `solver`, and `backend` of a `BaseSystem`, so `set_params`, `clone`, and the experiments
 see them. The horizon and the data are arguments of `prepare` and `simulate`, which the experiments pass on.
 
-**Limits and errors.** A system class may tune no horizon. Then a call without a horizon raises a `ValidationError`.
+**Limits and errors.** A system that is not static runs only to the horizon of the call, so a call without one raises
+a `ValidationError`. A static system, one that only solves objectives or constraints, runs without a horizon, to its
+one frame at the start time.
 
 ```python continuation
 from skcomplex.core.errors import ValidationError
 
-
-class OpenOutbreakSystem(OutbreakSystem):
-    _horizon = None
-
-
 try:
-    OpenOutbreakSystem().prepare().simulate()
+    outbreak.simulate()
 except ValidationError as error:
     message = str(error)
 message
 ```
 
-The message says that the system has no default horizon and asks to pass one to `simulate`, such as
-`simulate(horizon=10)`. The end time and the spacing are no settings of the constructor, so `OutbreakSystem(until=30)`
-raises a `TypeError`.
+The message says that the system `'outbreak'` runs to the horizon of the call and asks to pass one to `simulate`, an
+end time such as `simulate(horizon=10)` or the frame times such as `simulate(horizon=np.linspace(0.0, 10.0, 101))`.
+The end time and the spacing are no settings of the constructor, so `OutbreakSystem(until=30)` raises a `TypeError`.
 
-**A field realization.** A field gives `_horizon` the tuned frames of its model, such as a season of an epidemic that
-lasts sixty days, in frames of twenty days.
+**A field realization.** A field states the horizon of its model in the call, not in the class, such as a season of
+an epidemic that lasts sixty days, in frames of twenty days.
 
 ```python continuation
-class SeasonSystem(OutbreakSystem):
-    _horizon = np.arange(4) * 20.0
-
-
-SeasonSystem().prepare().simulate().times.tolist()
+season = np.arange(4) * 20.0
+OutbreakSystem().prepare().simulate(horizon=season).times.tolist()
 ```
 
 The season has frames at 0, 20, 40, and 60 days.

@@ -355,8 +355,6 @@ class ElFarolSystem(BaseSystem):
     the reinforcement `scoring` of the errors, and the choice `choice` to go when the forecast is below the capacity of
     the patrons.
 
-    `simulate()` runs to time 200 by default, in frames at the default spacing of its form.
-
     Args:
         n_agents:
             The number of patrons.
@@ -416,8 +414,6 @@ class ElFarolSystem(BaseSystem):
         >>> ElFarolSystem(n_agents=10).prepare().system_.elements[0].n_members
         10
     """
-
-    _horizon = 200.0
 
     _topics = ('el farol', 'agents', 'inductive reasoning', 'bounded rationality')
 

@@ -122,8 +122,6 @@ class StochasticResonanceSystem(BaseSystem):
     The forcing alone is too weak to move the particle between the wells, but noise of the right intensity makes the
     hops follow the forcing. The system has the position `particle.x`.
 
-    `simulate()` runs to time 500 in frames 0.5 apart by default.
-
     Args:
         x:
             The initial position.
@@ -182,8 +180,6 @@ class StochasticResonanceSystem(BaseSystem):
         >>> StochasticResonanceSystem(D=0.2).prepare().system_.interactions[0].D
         0.2
     """
-
-    _horizon = np.arange(1001) * 0.5
 
     _topics = ('noise', 'sde', 'forcing', 'resonance')
 
@@ -246,8 +242,6 @@ class BrownianNearWallSystem(BaseSystem):
     multiplicative, and the anti-Itô convention gives the equilibrium of physical particles. The laws are symmetric
     about the wall at `z = 0`, which reflects the particle at every frame. The system has the distance `particle.z`.
 
-    `simulate()` runs to time 10 in frames 0.1 apart by default.
-
     Args:
         z:
             The initial distance from the wall.
@@ -309,8 +303,6 @@ class BrownianNearWallSystem(BaseSystem):
         >>> BrownianNearWallSystem(convention='ito').prepare().system_.interactions[0].convention
         'ito'
     """
-
-    _horizon = np.arange(101) * 0.1
 
     _topics = ('brownian motion', 'sde', 'multiplicative noise', 'hydrodynamics')
 

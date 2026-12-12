@@ -8,7 +8,7 @@ shifts the window by one cell, with the cell that enters drawn from the gap sinc
 """
 
 # %%
-# The space-time image shows the window at every step, the configuration sliding to the left.
+# The space-time image shows the window at every eighth step, the configuration sliding to the left.
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -18,7 +18,7 @@ from skcomplex.systems.computer_science.automata import GapSubshiftSystem
 
 SYSTEM = 'gap_subshift'
 
-observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
+observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=8)
 trajectory = (
     GapSubshiftSystem(n_cells=120, random_state=0)
     .set_params(random_state=0)

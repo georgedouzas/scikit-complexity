@@ -65,8 +65,6 @@ class TwoCompartmentPharmacokineticsSystem(BaseSystem):
     the elimination `k10 Uc`. The rates are those of doxorubicin, per minute. The system has the central concentration
     `patient.Uc` and the peripheral one `patient.Up`.
 
-    `simulate()` runs to time 3000 in frames 10 apart by default.
-
     Args:
         c0:
             The bolus, the initial central concentration.
@@ -125,8 +123,6 @@ class TwoCompartmentPharmacokineticsSystem(BaseSystem):
         >>> TwoCompartmentPharmacokineticsSystem(c0=5.0).prepare().system_.elements[0].Uc
         5.0
     """
-
-    _horizon = np.arange(301) * 10.0
 
     _topics = ('pharmacology', 'pharmacokinetics', 'ode', 'compartments')
 

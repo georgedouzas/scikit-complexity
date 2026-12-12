@@ -146,8 +146,6 @@ class ChargedSchrodingerSystem(BaseSystem):
     changes `A_x` and accelerates the packet at the rate `2 D q E`. The system has the real part `packet.u` and the
     imaginary part `packet.w` of the wave function.
 
-    `simulate()` runs to time 8 in frames 0.1 apart by default.
-
     Args:
         n_sites:
             The number of sites of the periodic lattice.
@@ -223,8 +221,6 @@ class ChargedSchrodingerSystem(BaseSystem):
         >>> ChargedSchrodingerSystem(n_sites=64, E=0.5).prepare().system_.interactions[0].E
         0.5
     """
-
-    _horizon = np.arange(81) * 0.1
 
     _topics = ('quantum', 'gauge field', 'electromagnetism', 'wave packet', 'spectral', 'pde')
 

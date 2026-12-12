@@ -406,8 +406,6 @@ class CriminalitySystem(BaseSystem):
     `recruitment`. Its standard observables are the mean criminality, the criminal fraction, and the density of the
     security forces.
 
-    `simulate()` runs to time 60 in frames 0.5 apart by default.
-
     Args:
         classes:
             The number of criminality classes.
@@ -481,8 +479,6 @@ class CriminalitySystem(BaseSystem):
         >>> [item.label for item in CriminalitySystem().prepare().system_.interactions]
         ['contagion', 'deterrence', 'recruitment']
     """
-
-    _horizon = np.arange(121) * 0.5
 
     _topics = ('criminality', 'security', 'kinetic', 'distribution')
 

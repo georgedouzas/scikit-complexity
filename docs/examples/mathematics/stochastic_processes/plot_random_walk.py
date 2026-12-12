@@ -36,7 +36,7 @@ trajectory = (
 
 fig, (spread, distribution) = plt.subplots(1, 2, figsize=(11, 4))
 for bias in (0.5, 0.7):
-    run = RandomWalkSystem(n_walkers=2000, bias=bias, random_state=1).prepare().simulate()
+    run = RandomWalkSystem(n_walkers=2000, bias=bias, random_state=1).prepare().simulate(horizon=np.arange(101))
     positions = run.get_values('walkers.x')
     spread.plot(run.times, positions.var(axis=1), label=f'variance, bias {bias}')
     spread.plot(run.times, positions.mean(axis=1), '--', label=f'mean, bias {bias}')

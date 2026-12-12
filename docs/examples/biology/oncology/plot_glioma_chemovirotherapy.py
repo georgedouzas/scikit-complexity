@@ -18,7 +18,9 @@ from skcomplex.systems.biology.oncology import GliomaChemovirotherapySystem
 SYSTEM = 'glioma_chemovirotherapy'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=2)
-trajectory = GliomaChemovirotherapySystem(V=0.0, u1=0.0).prepare().simulate(observers=[observer])
+trajectory = (
+    GliomaChemovirotherapySystem(V=0.0, u1=0.0).prepare().simulate(horizon=np.arange(301), observers=[observer])
+)
 
 # %%
 # Therapy spares the neurons

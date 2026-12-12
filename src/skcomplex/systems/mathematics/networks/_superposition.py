@@ -76,8 +76,6 @@ class NetworkSuperpositionSystem(BaseSystem):
     Erdős-Rényi graph of the mean probability, so the probability is drawn once per subgraph, the reading of Eq. 4.34,
     like the cells of superstatistics. The system has the group `nodes` and their states `degree` and `clustering`.
 
-    `simulate()` runs to time 1 in frames 1 apart by default.
-
     Args:
         n_nodes:
             The number of nodes of every subgraph.
@@ -144,8 +142,6 @@ class NetworkSuperpositionSystem(BaseSystem):
         >>> system.elements[0].degree.size
         30
     """
-
-    _horizon = np.arange(2.0)
 
     _topics = ('network', 'superposition', 'random graph', 'superstatistics', 'degree distribution')
 

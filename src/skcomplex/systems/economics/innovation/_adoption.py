@@ -180,8 +180,6 @@ class PhoneAdoptionSystem(BaseSystem):
 
     The system has the group `households` and the share of households with a phone `share`.
 
-    `simulate()` runs to time 50 by default, in frames at the default spacing of its form.
-
     Args:
         shape:
             The number of columns and rows.
@@ -242,8 +240,6 @@ class PhoneAdoptionSystem(BaseSystem):
         >>> PhoneAdoptionSystem(shape=(10, 10)).prepare().system_.elements[0].n_members
         100
     """
-
-    _horizon = 50.0
 
     _topics = ('diffusion', 'adoption', 'network effect', 'agents')
 

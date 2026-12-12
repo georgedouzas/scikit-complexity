@@ -22,7 +22,9 @@ SYSTEM = 'kimura_diffusion'
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
 solver = SDESolver(dt=0.001)
 trajectory = (
-    KimuraDiffusionSystem(replicates=200, solver=solver, random_state=0).prepare().simulate(observers=[observer])
+    KimuraDiffusionSystem(replicates=200, solver=solver, random_state=0)
+    .prepare()
+    .simulate(horizon=np.arange(201) * 0.05, observers=[observer])
 )
 
 # %%

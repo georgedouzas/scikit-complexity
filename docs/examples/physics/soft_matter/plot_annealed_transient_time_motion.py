@@ -23,7 +23,7 @@ SYSTEM = 'annealed_transient_time_motion'
 system = AnnealedTransientTimeMotionSystem(n_walkers=500, sigma=0.5, gamma=1.0, random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
 solver = SDESolver(dt=0.5)
-trajectory = system.set_params(solver=solver).prepare().simulate(observers=[observer])
+trajectory = system.set_params(solver=solver).prepare().simulate(horizon=np.arange(201) * 2.5, observers=[observer])
 
 # %%
 # Subdiffusion from heterogeneous diffusion

@@ -191,8 +191,6 @@ class NonreciprocalVicsekSystem(BaseSystem):
     `movers`, the species `align.species` of every mover, and the mean headings `heading_a` and `heading_b` of the two
     species.
 
-    `simulate()` runs to time 300 in frames 1 apart by default.
-
     Args:
         n_movers:
             The number of movers, an even number.
@@ -254,8 +252,6 @@ class NonreciprocalVicsekSystem(BaseSystem):
         >>> NonreciprocalVicsekSystem(n_movers=20).prepare().system_.elements[0].n_members
         20
     """
-
-    _horizon = np.arange(301.0)
 
     _topics = ('active matter', 'flocking', 'nonreciprocal', 'vicsek', 'chiral phase')
 

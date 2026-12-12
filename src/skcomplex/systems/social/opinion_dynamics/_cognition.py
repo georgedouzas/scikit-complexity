@@ -186,8 +186,6 @@ class CognitiveConsistencySystem(BaseSystem):
 
     The belief network seeks consistency. The system has the group `thinkers`.
 
-    `simulate()` runs to time 30 by default, in frames at the default spacing of its form.
-
     Args:
         graph:
             The NetworkX graph, or `None` for a complete graph of 40 agents.
@@ -246,8 +244,6 @@ class CognitiveConsistencySystem(BaseSystem):
         >>> system.elements[0].n_members
         6
     """
-
-    _horizon = 30
 
     _topics = ('opinion', 'agents', 'network', 'cognition')
 

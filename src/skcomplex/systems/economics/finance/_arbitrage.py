@@ -134,8 +134,6 @@ class ArbitrageTradersSystem(BaseSystem):
     the good symmetrically, and with it, they drift at the velocity `2 D A_x(t)`. The system has the density of the good
     `market.rho`.
 
-    `simulate()` runs to time 2 in frames 0.1 apart by default.
-
     Args:
         n_sites:
             The number of sites of the line.
@@ -199,8 +197,6 @@ class ArbitrageTradersSystem(BaseSystem):
         >>> ArbitrageTradersSystem(n_sites=50).prepare().system_.get_params()['transport__E']
         0.5
     """
-
-    _horizon = np.arange(21) * 0.1
 
     _topics = ('arbitrage', 'diffusion', 'gauge field', 'pde')
 

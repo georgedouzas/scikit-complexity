@@ -201,8 +201,6 @@ class SzaboCellsSystem(BaseSystem):
     density `rho_c = 0.18 / R_0^2`. The system has the positions `cells.x`, the headings `cells.theta`, and the
     observables `mean_heading` and `polarization`.
 
-    `simulate()` runs to time 60 in frames 0.5 apart by default.
-
     Args:
         n_cells:
             The number of cells.
@@ -279,8 +277,6 @@ class SzaboCellsSystem(BaseSystem):
         >>> SzaboCellsSystem(n_cells=16, density=0.5).prepare().system_.elements[0].space.extent
         (5.656854249492381, 5.656854249492381)
     """
-
-    _horizon = np.arange(121) * 0.5
 
     _topics = ('active matter', 'sde', 'flocking', 'tissue', 'neighbours')
 

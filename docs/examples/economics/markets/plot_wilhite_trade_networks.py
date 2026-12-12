@@ -38,7 +38,7 @@ blueprint = rrb.Blueprint(
 )
 system = WilhiteTradeNetworksSystem(n_agents=200, topology='small_world', n_groups=10, shortcuts=5, random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=60, observers=[observer])
 
 # %%
 # Prices against searches

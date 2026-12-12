@@ -20,7 +20,7 @@ from skcomplex.systems.physics.waves import SchrodingerSystem
 SYSTEM = 'schrodinger'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-simulation = SchrodingerSystem().prepare().simulate(observers=[observer])
+simulation = SchrodingerSystem().prepare().simulate(horizon=np.arange(41) * 0.1, observers=[observer])
 
 # %%
 # Fields, operators, and dephasing
@@ -51,7 +51,7 @@ agreement.set_title('The two formulations agree')
 agreement.legend()
 for gamma in (0.1, 0.5, 2.0):
     dephased = SchrodingerSystem(n_sites=48, length=20.0, formulation='operators', gamma=gamma)
-    trajectory = dephased.prepare().simulate()
+    trajectory = dephased.prepare().simulate(horizon=np.arange(41) * 0.1)
     purity = operator_measures(trajectory, kind='purity').purity
     coherence.plot(trajectory.times, purity, label=f'gamma = {gamma}')
 coherence.set_xlabel('time')

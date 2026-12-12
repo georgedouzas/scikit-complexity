@@ -235,8 +235,6 @@ class PerishableGoodsDuopolySystem(BaseSystem):
     The system has the groups `customers` and `products`, and the asymmetry `m` of the probabilities of visiting the two
     shops.
 
-    `simulate()` runs to time 300 by default, in frames at the default spacing of its form.
-
     Args:
         n_customers:
             The number of customers `N`.
@@ -298,8 +296,6 @@ class PerishableGoodsDuopolySystem(BaseSystem):
         >>> PerishableGoodsDuopolySystem(n_customers=20).prepare().system_.elements[0].n_members
         20
     """
-
-    _horizon = 300.0
 
     _topics = ('agents', 'discrete choice', 'symmetry breaking', 'phase transition', 'retail')
 

@@ -19,7 +19,7 @@ from skcomplex.systems.chemistry.kinetics import CubicAutocatalysisSystem
 SYSTEM = 'cubic_autocatalysis'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=2)
-trajectory = CubicAutocatalysisSystem().prepare().simulate(observers=[observer])
+trajectory = CubicAutocatalysisSystem().prepare().simulate(horizon=np.arange(501), observers=[observer])
 
 # %%
 # Two basins of attraction

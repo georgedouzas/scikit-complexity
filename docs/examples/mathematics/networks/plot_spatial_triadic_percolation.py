@@ -13,6 +13,7 @@ that move and blink instead of settling.
 # The nodes keep their positions, so the network view shows the giant component in space.
 
 import matplotlib.pyplot as plt
+import numpy as np
 
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.mathematics.networks import SpatialTriadicPercolationSystem
@@ -21,7 +22,7 @@ SYSTEM = 'spatial_triadic_percolation'
 
 system = SpatialTriadicPercolationSystem(random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(101), observers=[observer])
 active = trajectory.get_values('nodes.active').astype(float)
 positions = system.prepare().system_.elements[0].space.prepare().positions_
 

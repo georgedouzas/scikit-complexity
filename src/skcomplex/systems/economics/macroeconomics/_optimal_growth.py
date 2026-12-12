@@ -46,8 +46,6 @@ class OptimalConsumptionSystem(DynamicalSystem):
     saves a falling share of its output. The system has the capital `economy.k`, the consumption `economy.c`, and the
     observable `saving_rate`.
 
-    `simulate()` runs to time 40 in frames 0.5 apart by default.
-
     Args:
         k:
             The initial capital per worker.
@@ -111,8 +109,6 @@ class OptimalConsumptionSystem(DynamicalSystem):
         >>> OptimalConsumptionSystem(rho=0.05).prepare().system_.get_params()['welfare__rho']
         0.05
     """
-
-    _horizon = np.arange(81) * 0.5
 
     _topics = ('optimal control', 'growth', 'capital', 'collocation', 'ode')
 

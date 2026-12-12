@@ -26,8 +26,6 @@ class MetabolicPerturbationsSystem(BaseSystem):
     deletions and adjusts the fluxes by MoMA and ROOM, `strain_design` finds OptKnock designs, and
     `production_scan` scans fluxes with an enforced product.
 
-    `simulate()` runs to time 0 by default, in frames at the default spacing of its form.
-
     Args:
         genes:
             The names of the genes to knock out.
@@ -84,8 +82,6 @@ class MetabolicPerturbationsSystem(BaseSystem):
         >>> round(float(trajectory.get_values('cell.v_Biomass_Ecoli_core')[0]), 3)
         0.863
     """
-
-    _horizon = 0.0
 
     _topics = ('flux balance', 'gene knock-out', 'linear program', 'metabolism', 'static')
 

@@ -144,8 +144,6 @@ class AlievPanfilovSystem(BaseSystem):
     fibrillation. The upper half of the tissue starts excited and its left half refractory, so the free end of the wave
     rotates. The system has the potential `tissue.u` and the recovery `tissue.v`.
 
-    `simulate()` runs to time 200 in frames 2 apart by default.
-
     Args:
         shape:
             The number of rows and columns of the lattice with zero-flux edges.
@@ -213,8 +211,6 @@ class AlievPanfilovSystem(BaseSystem):
         >>> AlievPanfilovSystem(shape=(20, 20)).prepare().system_.interactions[0].k
         8.0
     """
-
-    _horizon = np.arange(101) * 2.0
 
     _topics = ('field', 'excitable media', 'spirals', 'cardiac', 'pde')
 
@@ -306,8 +302,6 @@ class BarkleySystem(ReactionDiffusionSystem):
     chaos. The source runs a domain of 300 by 300, and the default lattice covers 192 by 192 with a spacing of 3, wide
     enough for the stable spiral. The system has the excitation `medium.u` and the recovery `medium.w`.
 
-    `simulate()` runs to time 400 in frames 4 apart by default.
-
     Args:
         shape:
             The number of rows and columns of the lattice with zero-flux edges.
@@ -375,8 +369,6 @@ class BarkleySystem(ReactionDiffusionSystem):
         >>> BarkleySystem(shape=(20, 20), gamma=3.0).prepare().system_.get_params()['equations__gamma']
         3.0
     """
-
-    _horizon = np.arange(101) * 4.0
 
     _topics = ('field', 'excitable media', 'spirals', 'spatiotemporal chaos', 'pde')
 

@@ -20,7 +20,7 @@ from skcomplex.systems.biology.neuroscience import AssociativeThoughtProcessSyst
 SYSTEM = 'associative_thought_process'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=3)
-trajectory = AssociativeThoughtProcessSystem().prepare().simulate(observers=[observer])
+trajectory = AssociativeThoughtProcessSystem().prepare().simulate(horizon=np.arange(751) * 2, observers=[observer])
 
 # %%
 # Transient attractors

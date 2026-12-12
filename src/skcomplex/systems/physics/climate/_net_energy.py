@@ -124,8 +124,6 @@ class EnergyReturnSystem(BaseSystem):
     `energy.births`, and `energy.deaths` per year, over years. The observables of the system are `energy.eroi`,
     `energy.gross_energy`, `energy.extraction_cost`, and `energy.net_per_capita`.
 
-    `simulate()` runs to time 250 in frames 1 apart by default.
-
     Args:
         reserve:
             The initial energy reserve, also its full size.
@@ -195,8 +193,6 @@ class EnergyReturnSystem(BaseSystem):
         >>> EnergyReturnSystem(initial_eroi=20.0).prepare().system_.get_params()['flows__initial_eroi']
         20.0
     """
-
-    _horizon = np.arange(251.0)
 
     _topics = ('energy', 'net energy', 'stocks and flows', 'system dynamics', 'ode')
 

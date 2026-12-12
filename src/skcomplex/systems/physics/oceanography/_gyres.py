@@ -136,8 +136,6 @@ class DoubleGyreSystem(BaseSystem):
     inertial, and the circulation is steady after a few hundred units of time. The catalog entry streams the
     streamfunction as the observable `psi`. The system has the relative potential vorticity `basin.zeta`.
 
-    `simulate()` runs to time 400 in frames 0.4 apart by default.
-
     Args:
         n_sites:
             The number of sites along each side of the basin.
@@ -206,8 +204,6 @@ class DoubleGyreSystem(BaseSystem):
         >>> DoubleGyreSystem(n_sites=16).prepare().system_.get_params()['transport__Rd']
         1.0
     """
-
-    _horizon = np.arange(1001) * 0.4
 
     _topics = ('quasi-geostrophic', 'gyre', 'western boundary current', 'field', 'inversion', 'pde')
 

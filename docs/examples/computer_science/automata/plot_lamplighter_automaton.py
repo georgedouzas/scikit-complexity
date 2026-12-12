@@ -10,6 +10,7 @@ of two elements, so a few ones spread into a growing, flickering pattern over th
 # The ball holds 964 elements on rings by word length, colored by their state.
 
 import matplotlib.pyplot as plt
+import numpy as np
 
 from skcomplex.core.analysis import automaton
 from skcomplex.core.components.elements import Element
@@ -23,7 +24,11 @@ from skcomplex.systems.computer_science.common.automata import CayleySpace, Memo
 SYSTEM = 'lamplighter_automaton'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
-trajectory = LamplighterAutomatonSystem(radius=7, density=0.1, random_state=0).prepare().simulate(observers=[observer])
+trajectory = (
+    LamplighterAutomatonSystem(radius=7, density=0.1, random_state=0)
+    .prepare()
+    .simulate(horizon=np.arange(21), observers=[observer])
+)
 
 # %%
 # Ones over time and invertibility on a quotient

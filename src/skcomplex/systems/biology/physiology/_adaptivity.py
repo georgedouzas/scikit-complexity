@@ -113,8 +113,6 @@ class AdaptiveResponseCostsSystem(BaseSystem):
     and the costs `organism.response_cost`, `organism.restore_cost`, `organism.repair_cost`, and
     `organism.prepare_cost`.
 
-    `simulate()` runs to time 200 in frames 0.1 apart by default.
-
     Args:
         strategy:
             `'stimulus-response'`, `'adaptive'`, or `'anticipatory'`.
@@ -205,8 +203,6 @@ class AdaptiveResponseCostsSystem(BaseSystem):
         >>> built.get_params()['capacity_growth__eta']
         0.0
     """
-
-    _horizon = np.arange(2001) * 0.1
 
     _topics = ('adaptation', 'anticipation', 'homeostasis', 'costs', 'stocks and flows', 'ode')
 

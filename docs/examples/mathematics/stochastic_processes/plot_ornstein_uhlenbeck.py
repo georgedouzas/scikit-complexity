@@ -20,7 +20,11 @@ from skcomplex.systems.mathematics.stochastic_processes import OrnsteinUhlenbeck
 SYSTEM = 'ornstein_uhlenbeck'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=16)
-trajectory = OrnsteinUhlenbeckSystem(n_particles=4, random_state=0).prepare().simulate(observers=[observer])
+trajectory = (
+    OrnsteinUhlenbeckSystem(n_particles=4, random_state=0)
+    .prepare()
+    .simulate(horizon=np.arange(101) * 0.5, observers=[observer])
+)
 
 # %%
 # Exact samples at a coarse step

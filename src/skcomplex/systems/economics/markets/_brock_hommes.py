@@ -244,8 +244,6 @@ class BrockHommesSystem(BaseSystem):
     whose reporters are the deviation of the price `pricing.deviation`, the share of trend chasers
     `pricing.trend_share`, and the fitnesses `pricing.fitness_fundamentalist` and `pricing.fitness_trend`.
 
-    `simulate()` runs to time 100 by default, in frames at the default spacing of its form.
-
     Args:
         n_traders:
             The number of traders.
@@ -315,8 +313,6 @@ class BrockHommesSystem(BaseSystem):
         >>> BrockHommesSystem(n_traders=100).prepare().system_.elements[0].n_members
         100
     """
-
-    _horizon = 100.0
 
     _topics = ('asset pricing', 'heuristics', 'bounded rationality', 'agents')
 

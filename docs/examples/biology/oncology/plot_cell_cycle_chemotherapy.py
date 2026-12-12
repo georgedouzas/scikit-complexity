@@ -19,7 +19,9 @@ from skcomplex.systems.biology.oncology import CellCycleChemotherapySystem
 SYSTEM = 'cell_cycle_chemotherapy'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = CellCycleChemotherapySystem(u1=0.6, u2=0.3).prepare().simulate(observers=[observer])
+trajectory = (
+    CellCycleChemotherapySystem(u1=0.6, u2=0.3).prepare().simulate(horizon=np.arange(201) * 0.5, observers=[observer])
+)
 
 # %%
 # The kill threshold

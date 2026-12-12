@@ -22,7 +22,7 @@ from skcomplex.systems.mathematics.networks import TriadicPercolationSystem
 SYSTEM = 'triadic_percolation'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
-trajectory = TriadicPercolationSystem(random_state=0).prepare().simulate(observers=[observer])
+trajectory = TriadicPercolationSystem(random_state=0).prepare().simulate(horizon=np.arange(31), observers=[observer])
 
 
 def giant_fraction(mean_degree):

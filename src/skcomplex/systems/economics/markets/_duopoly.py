@@ -169,8 +169,6 @@ class CournotDuopolySystem(BaseSystem):
     `q_i = (a - 2 c_i + c_j) / (3 b)`, which is 50 units each for the defaults. Errors in the beliefs keep the total
     output fluctuating around it. The system has the group `firms`, the total output `total`, and the price `price`.
 
-    `simulate()` runs to time 30 by default, in frames at the default spacing of its form.
-
     Args:
         outputs:
             The initial outputs of the two firms.
@@ -232,8 +230,6 @@ class CournotDuopolySystem(BaseSystem):
         >>> CournotDuopolySystem(error=0.01).prepare().system_.interactions[0].error
         0.01
     """
-
-    _horizon = 30.0
 
     _topics = ('market', 'oligopoly', 'agents')
 

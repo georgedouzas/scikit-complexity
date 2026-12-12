@@ -67,8 +67,6 @@ class EarthquakesSystem(BaseSystem):
     law. Its earthquakes are recorded as `earthquake` events with their sizes, the number of slips, their durations, and
     their areas. The system has the forces `fault.force`.
 
-    `simulate()` runs to time 5000 in frames 100 apart by default.
-
     Args:
         shape:
             The number of rows and columns.
@@ -121,8 +119,6 @@ class EarthquakesSystem(BaseSystem):
         >>> EarthquakesSystem(shape=(10, 10), alpha=0.15).prepare().system_.interactions[0].share
         0.15
     """
-
-    _horizon = np.arange(51) * 100.0
 
     _topics = ('lattice', 'earthquakes', 'power law')
 

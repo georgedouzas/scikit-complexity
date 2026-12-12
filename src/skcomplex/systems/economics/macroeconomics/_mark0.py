@@ -458,8 +458,6 @@ class Mark0System(BaseSystem):
     `economy.inflation`, `economy.output`, `economy.savings`, `economy.fragility`, `economy.bankruptcies`,
     `economy.threshold`, `economy.price`, and `economy.wage`.
 
-    `simulate()` runs to time 300 by default, in frames at the default spacing of its form.
-
     Args:
         n_firms:
             The number of firms, equal to the number of households.
@@ -551,8 +549,6 @@ class Mark0System(BaseSystem):
         >>> Mark0System(n_firms=10).prepare().system_.elements[0].n_members
         10
     """
-
-    _horizon = 300.0
 
     _topics = (
         'agents',

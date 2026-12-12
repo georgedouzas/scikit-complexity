@@ -57,8 +57,6 @@ class ImmunoOncologyQspSystem(BaseSystem):
     has the cells `cancer.x`, `effector.x`, and `treg.x`, the antibody `central.x` and `peripheral.x`, and the
     observables `diameter` and `effector_treg_ratio`.
 
-    `simulate()` runs to time 180 in frames 1 apart by default.
-
     Args:
         cancer:
             The initial cancer cells.
@@ -173,8 +171,6 @@ class ImmunoOncologyQspSystem(BaseSystem):
         >>> round(float(treated.get_values('diameter')[-1]), 2), round(float(untreated.get_values('diameter')[-1]), 2)
         (1.7, 3.85)
     """
-
-    _horizon = np.arange(181.0)
 
     _topics = ('immunotherapy', 'ode', 'checkpoint inhibitor', 'PD-1', 'dosing', 'quantitative systems pharmacology')
 

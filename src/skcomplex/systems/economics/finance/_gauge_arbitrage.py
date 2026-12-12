@@ -197,8 +197,6 @@ class GaugeArbitrageMarketSystem(BaseSystem):
     inside the divergence of the current. The book gives no values of `D` and `q` and sets `mu_0` by no number, so `D`,
     `q`, and `mu_0 = 1` are choices of this system.
 
-    `simulate()` runs to time 20 in frames 0.5 apart by default.
-
     Args:
         shape:
             The number of sites along the two axes.
@@ -256,8 +254,6 @@ class GaugeArbitrageMarketSystem(BaseSystem):
         >>> [element.label for element in GaugeArbitrageMarketSystem(shape=(4, 4)).prepare().system_.elements]
         ['sites', 'links']
     """
-
-    _horizon = np.arange(41) * 0.5
 
     _topics = ('gauge', 'arbitrage', 'exchange rates', 'lattice', 'maxwell', 'cell complex')
 

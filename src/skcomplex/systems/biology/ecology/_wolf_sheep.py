@@ -258,8 +258,6 @@ class WolfSheepSystem(BaseSystem):
 
     The system has the groups `grass`, `sheep`, and `wolves`.
 
-    `simulate()` runs to time 100 by default, in frames at the default spacing of its form.
-
     Args:
         shape:
             The numbers of sites of the lattice along x and y, `(width, height)`.
@@ -329,8 +327,6 @@ class WolfSheepSystem(BaseSystem):
         >>> [group.label for group in WolfSheepSystem(shape=(10, 10), random_state=0).prepare().system_.elements]
         ['grass', 'sheep', 'wolves']
     """
-
-    _horizon = 100
 
     _topics = ('predator-prey', 'agents', 'grid')
 

@@ -12,6 +12,8 @@ segregated than anyone's preference.
 # neighbours to be like them. The relocation holds the kind of every resident, and the drawing colours the residents by
 # it, so the blueprint shows the residents after 50 steps, sorted into large patches.
 
+import functools
+
 import matplotlib.pyplot as plt
 import numpy as np
 
@@ -20,7 +22,7 @@ from skcomplex.systems.social.segregation import SchellingSystem
 
 SYSTEM = 'schelling'
 SIDE, STEPS = 50, 50
-BLOCKS, CELLS, BLOCK_STEPS = 16, 25, 150
+BLOCKS, CELLS, BLOCK_STEPS = 16, 25, 75
 
 observer = RerunObserver(
     SYSTEM,
@@ -112,8 +114,9 @@ def densities(trajectory, frame):
     return np.bincount(blocks, minlength=BLOCKS) / CELLS
 
 
+@functools.cache
 def final_densities(beta, seed):
-    """Return the block densities after a run."""
+    """Return the block densities after a run, once per inverse temperature and seed."""
     trajectory = (
         SchellingSystem(density=0.5, rule='blocks', rule_params={'beta': beta}, random_state=seed)
         .prepare()

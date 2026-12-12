@@ -20,7 +20,7 @@ from skcomplex.systems.physics.pattern_formation import SwiftHohenbergSystem
 SYSTEM = 'swift_hohenberg'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = SwiftHohenbergSystem(random_state=0).prepare().simulate(observers=[observer])
+trajectory = SwiftHohenbergSystem(random_state=0).prepare().simulate(horizon=np.arange(41) * 5, observers=[observer])
 
 # %%
 # Selected wavelength

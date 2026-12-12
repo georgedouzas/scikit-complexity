@@ -136,8 +136,6 @@ class GlucoseDualHormoneControlSystem(BaseSystem):
     to both sides, after Konieczny et al. The time unit is about one hour, and the glucose is relative to its norm. The
     system has the glucose `organism.G`, the insulin `organism.I`, and the glucagon `organism.N`.
 
-    `simulate()` runs to time 24 in frames 0.05 apart by default.
-
     Args:
         glucagon:
             Whether the glucagon loop acts, `False` for insulin alone.
@@ -225,8 +223,6 @@ class GlucoseDualHormoneControlSystem(BaseSystem):
         >>> GlucoseDualHormoneControlSystem(glucagon=False).prepare().system_.get_params()['glucagon_release__k']
         0.0
     """
-
-    _horizon = np.arange(481) * 0.05
 
     _topics = ('homeostasis', 'hormones', 'insulin', 'glucagon', 'negative feedback', 'ode')
 
@@ -382,8 +378,6 @@ class CoagulationPositiveFeedbackSystem(BaseSystem):
     follow Konieczny et al. The system has the thrombin `blood.T`, the protein C `blood.C`, the fibrin `blood.F`, and
     the plasmin `blood.P`.
 
-    `simulate()` runs to time 120 in frames 0.1 apart by default.
-
     Args:
         injury:
             The rate of thrombin activation by the injury.
@@ -468,8 +462,6 @@ class CoagulationPositiveFeedbackSystem(BaseSystem):
         >>> CoagulationPositiveFeedbackSystem(injury=0.2).prepare().system_.get_params()['trigger__injury']
         0.2
     """
-
-    _horizon = np.arange(1201) * 0.1
 
     _topics = ('coagulation', 'positive feedback', 'threshold', 'excitable', 'fibrinolysis', 'ode')
 
@@ -616,8 +608,6 @@ class SteerableFeedbackLoopSystem(DynamicalSystem):
     regulation into sustained oscillations around the set point. The system has the product `loop.x` and the effector
     activity `loop.e`.
 
-    `simulate()` runs to time 60 in frames 0.1 apart by default.
-
     Args:
         v:
             The largest rate of synthesis.
@@ -691,8 +681,6 @@ class SteerableFeedbackLoopSystem(DynamicalSystem):
         >>> SteerableFeedbackLoopSystem(tau=3.0).prepare().system_.get_params()['equations__tau']
         3.0
     """
-
-    _horizon = np.arange(601) * 0.1
 
     _topics = ('negative feedback', 'homeostasis', 'set point', 'fever', 'delay')
 

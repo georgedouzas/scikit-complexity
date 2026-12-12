@@ -53,7 +53,7 @@ def _exit_code_of(code):
 
 def test_ensemble_of_the_trp_cage():
     """Test 38 frames, every `RD` in `[0, 1]`, equal within 1e-12 to the `RD` of the analysis of each system."""
-    trajectory = FuzzyOilDropSystem().prepare().simulate()
+    trajectory = FuzzyOilDropSystem().prepare().simulate(horizon=37)
     assert len(trajectory.times) == 38
     recorded = trajectory.get_values('RD')
     assert recorded.min() >= 0

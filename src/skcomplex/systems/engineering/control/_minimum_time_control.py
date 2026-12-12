@@ -189,8 +189,6 @@ class MinimumTimeControlSystem(BaseSystem):
     The system has the position `plant.x`, the velocity `plant.x'`, and the control `plant.u`, which the samples
     `sample` set.
 
-    `simulate()` runs to time 10 in frames 0.01 apart by default.
-
     Args:
         x:
             The initial position.
@@ -253,8 +251,6 @@ class MinimumTimeControlSystem(BaseSystem):
         >>> MinimumTimeControlSystem(plant='saddle', x=0.5, v=0.0).prepare().system_.elements[0].u
         -1.0
     """
-
-    _horizon = np.arange(1001) * 0.01
 
     _topics = ('control', 'bang-bang', 'optimal control', 'pontryagin', 'events', 'ode')
 

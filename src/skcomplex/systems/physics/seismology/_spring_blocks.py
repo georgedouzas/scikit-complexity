@@ -152,8 +152,6 @@ class BurridgeKnopoffSystem(BaseSystem):
     highest frequency `sqrt(k_p + 4 k_c)`, which runs the same span in about 3.5 s with the same statistics of slips.
     The system has the positions `fault.x` and velocities `fault.v` of the blocks.
 
-    `simulate()` runs to time 200 in frames 1 apart by default.
-
     Args:
         n_blocks:
             The number of blocks.
@@ -220,8 +218,6 @@ class BurridgeKnopoffSystem(BaseSystem):
         >>> trajectory.get_values('fault.x').shape
         (2, 5)
     """
-
-    _horizon = np.arange(201.0)
 
     _topics = ('field', 'stick-slip', 'earthquakes', 'friction')
 

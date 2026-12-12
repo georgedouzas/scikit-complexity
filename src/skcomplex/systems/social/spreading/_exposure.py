@@ -146,8 +146,6 @@ class HypergraphExposureSisSystem(BaseSystem):
 
     The system has the states `participants.infected` and the prevalence `prevalence`.
 
-    `simulate()` runs to time 200 in frames 1 apart by default.
-
     Args:
         n_nodes:
             The number of participants.
@@ -216,8 +214,6 @@ class HypergraphExposureSisSystem(BaseSystem):
         >>> len(HypergraphExposureSisSystem(n_nodes=40, random_state=0).prepare().system_.elements[0].infected)
         40
     """
-
-    _horizon = np.arange(201.0)
 
     _topics = ('contagion', 'hypergraph', 'exposure', 'bistability')
 

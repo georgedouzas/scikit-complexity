@@ -307,8 +307,6 @@ class DiscreteMasterEquationSystem(BaseSystem):
     moves to neighbouring states with Glauber probabilities, which satisfy detailed balance. The system has the
     probabilities `states.P`, and the interaction `moves` holds the potentials `moves.U`.
 
-    `simulate()` runs to time 500 in frames 10 apart by default.
-
     Args:
         n_states:
             The number of states.
@@ -368,8 +366,6 @@ class DiscreteMasterEquationSystem(BaseSystem):
         10
     """
 
-    _horizon = np.arange(51) * 10.0
-
     _topics = ('master equation', 'probability', 'detailed balance', 'lattice')
 
     def __init__(
@@ -426,8 +422,6 @@ class TwoPhaseZoneExchangeSystem(BaseSystem):
 
     The zones start empty and their numbers of particles settle on the binomial distribution of mean `Na p` and variance
     `Na p (1 - p)`. The system has the numbers `zones.N`.
-
-    `simulate()` runs to time 20 in frames 0.5 apart by default.
 
     Args:
         n_zones:
@@ -487,8 +481,6 @@ class TwoPhaseZoneExchangeSystem(BaseSystem):
         5
     """
 
-    _horizon = np.arange(41) * 0.5
-
     _topics = ('jump process', 'binomial', 'fluctuations', 'two-phase flow')
 
     def __init__(
@@ -544,8 +536,6 @@ class LandauRelaxationSystem(BaseSystem):
 
     The relaxation time `1 / (Gamma a |T - Tc|)` diverges at the critical temperature, which is critical slowing down.
     The system has the order parameter `magnet.phi`.
-
-    `simulate()` runs to time 20 in frames 0.1 apart by default.
 
     Args:
         phi:
@@ -614,8 +604,6 @@ class LandauRelaxationSystem(BaseSystem):
         >>> LandauRelaxationSystem(temperature=2.0).prepare().system_.interactions[0].temperature
         2.0
     """
-
-    _horizon = np.arange(201) * 0.1
 
     _topics = ('ode', 'mean field', 'phase transition', 'critical slowing down')
 

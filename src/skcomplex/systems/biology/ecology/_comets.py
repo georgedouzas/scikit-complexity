@@ -77,8 +77,6 @@ class CometsSystem(BaseSystem):
     largest colony height of 200 um, and the oxygen of 0.25 mmol/cm^2 of Harcombe et al. are left out, so the biomass of
     a box has no upper limit and oxygen is limited only by the network.
 
-    `simulate()` runs to time 14 in frames 0.1 apart by default.
-
     Args:
         shape:
             The number of boxes along each side, by default from Harcombe et al., Colony expansion comparisons.
@@ -162,8 +160,6 @@ class CometsSystem(BaseSystem):
         >>> [element.label for element in CometsSystem(shape=(2, 2)).prepare().system_.elements]
         ['cells', 'biomass', 'glucose']
     """
-
-    _horizon = np.arange(141) * STEP
 
     _topics = ('COMETS', 'dynamic flux balance', 'lattice', 'diffusion', 'linear program', 'metabolism')
 

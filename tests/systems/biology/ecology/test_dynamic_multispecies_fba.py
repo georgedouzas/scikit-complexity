@@ -8,7 +8,7 @@ from skcomplex.systems.biology.ecology import DynamicMultispeciesFBASystem
 
 def test_competition_raises_the_share_of_the_faster_strain():
     """Test the rising share of the faster strain, and that the glucose consumed follows the uptake of both strains."""
-    trajectory = DynamicMultispeciesFBASystem().prepare().simulate()
+    trajectory = DynamicMultispeciesFBASystem().prepare().simulate(horizon=np.arange(161) * 0.05)
     times = trajectory.times
     fast, slow = trajectory.get_values('culture/biomass_fast.x'), trajectory.get_values('culture/biomass_slow.x')
     glucose = trajectory.get_values('culture/glucose.c')

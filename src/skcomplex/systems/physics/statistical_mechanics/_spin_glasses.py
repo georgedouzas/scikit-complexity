@@ -226,8 +226,6 @@ class EdwardsAndersonSystem(systems.BaseSystem):
     couplings `sampling.J_right` and `sampling.J_down` of the bonds to the right and down, and the observable
     `magnetization`.
 
-    `simulate()` runs to time 500 in frames 5 apart by default.
-
     Args:
         shape:
             The side of the square lattice, or its two sides.
@@ -294,8 +292,6 @@ class EdwardsAndersonSystem(systems.BaseSystem):
         >>> sorted(set(EdwardsAndersonSystem(shape=8).prepare().system_.interactions[0].J_right.tolist()))
         [-1.0, 1.0]
     """
-
-    _horizon = np.arange(101) * 5.0
 
     _topics = ('spin glass', 'disorder', 'lattice', 'Monte Carlo', 'spins')
 
@@ -428,8 +424,6 @@ class MattisSpinGlassSystem(systems.BaseSystem):
     zero over the disorder. One unit of time is one sweep of Metropolis updates. The system has the spins `spins.spin`,
     the pattern `sampling.pattern`, and the observables `magnetization` and `overlap`.
 
-    `simulate()` runs to time 300 in frames 2 apart by default.
-
     Args:
         shape:
             The side of the square lattice, or its two sides.
@@ -491,8 +485,6 @@ class MattisSpinGlassSystem(systems.BaseSystem):
         >>> bool(np.array_equal(sampling.J_right.reshape(8, 8), pattern * np.roll(pattern, -1, axis=1)))
         True
     """
-
-    _horizon = np.arange(151) * 2.0
 
     _topics = ('spin glass', 'disorder', 'lattice', 'Monte Carlo', 'spins')
 

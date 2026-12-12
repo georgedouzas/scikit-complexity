@@ -14,7 +14,7 @@ KM = 0.015
 
 def test_batch_culture_grows_in_one_phase_until_the_glucose_ends():
     """Test the falling glucose, the growth rate, and the plateau of the batch culture."""
-    trajectory = DynamicFBASystem().prepare().simulate()
+    trajectory = DynamicFBASystem().prepare().simulate(horizon=np.arange(201) * 0.05)
     biomass = trajectory.get_values('culture/biomass.x')
     glucose = trajectory.get_values('culture/glucose.c')
     assert np.all(np.diff(glucose) <= 1e-12)
@@ -28,7 +28,7 @@ def test_batch_culture_grows_in_one_phase_until_the_glucose_ends():
 
 def test_batch_culture_records_a_zero_exchange_after_depletion():
     """Test that the glucose exchange is recorded at every frame and is zero after depletion."""
-    trajectory = DynamicFBASystem().prepare().simulate()
+    trajectory = DynamicFBASystem().prepare().simulate(horizon=np.arange(201) * 0.05)
     exchange = trajectory.get_values('fba/cell.v_EX_glc__D_e')
     assert exchange.size == trajectory.times.size
     assert exchange[0] == pytest.approx(-10, rel=0.01)

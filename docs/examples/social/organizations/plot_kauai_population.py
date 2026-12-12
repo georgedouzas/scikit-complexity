@@ -21,7 +21,7 @@ SYSTEM = 'kauai_population'
 
 system = KauaiPopulationSystem(random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=30, observers=[observer])
 
 # %%
 # Where the residents stand

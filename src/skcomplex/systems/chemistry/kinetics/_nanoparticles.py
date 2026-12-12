@@ -74,8 +74,6 @@ class NanoparticleCoronaSystem(BaseSystem):
     `nanoparticle.x`, the free proteins `albumin.x`, `lipoprotein.x`, and `fibrinogen.x`, and the complexes
     `albumin_corona.x`, `lipoprotein_corona.x`, and `fibrinogen_corona.x`.
 
-    `simulate()` runs to time 10800 in frames 60 apart by default.
-
     Args:
         nanoparticle:
             The initial concentration of free nanoparticles.
@@ -143,8 +141,6 @@ class NanoparticleCoronaSystem(BaseSystem):
         >>> round(NanoparticleCoronaSystem().prepare().system_.interactions[0].k, 7)
         0.0006144
     """
-
-    _horizon = np.arange(181) * 60.0
 
     _topics = ('nanomedicine', 'protein corona', 'mass action', 'ode', 'Vroman effect')
 

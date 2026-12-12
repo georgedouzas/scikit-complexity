@@ -25,8 +25,6 @@ class AdaptrodeSystem(DynamicalSystem):
     activity far longer, while the slow weight retains a long-term memory. The system has the weights `synapse.w0`,
     `synapse.w1`, and `synapse.w2`.
 
-    `simulate()` runs to time 400 in frames 1 apart by default.
-
     Args:
         alpha0:
             The learning rate of the fast weight.
@@ -97,8 +95,6 @@ class AdaptrodeSystem(DynamicalSystem):
         >>> AdaptrodeSystem(stop=50.0).prepare().system_.get_params()['equations__stop']
         50.0
     """
-
-    _horizon = np.arange(401.0)
 
     _topics = ('synapse', 'learning', 'memory', 'discrete map')
 

@@ -43,7 +43,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
-trajectory = LogisticMapSystem(r=3.7).prepare().simulate(observers=[observer])
+trajectory = LogisticMapSystem(r=3.7).prepare().simulate(horizon=np.arange(201), observers=[observer])
 rates = np.linspace(2.8, 4.0, 400)
 diagram = orbit_diagram(LogisticMapSystem(), 'logistic.r', rates, 'map.x', transient=500, keep=100)
 points = np.array(

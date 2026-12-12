@@ -14,6 +14,7 @@ near half of the population without vaccination.
 # three fractions and the vaccination rate in one time series view.
 
 import matplotlib.pyplot as plt
+import numpy as np
 
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.biology.epidemiology import SIRVaccinationSystem
@@ -21,7 +22,7 @@ from skcomplex.systems.biology.epidemiology import SIRVaccinationSystem
 SYSTEM = 'sir_vaccination'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = SIRVaccinationSystem().prepare().simulate(observers=[observer])
+trajectory = SIRVaccinationSystem().prepare().simulate(horizon=np.arange(151) * 0.2, observers=[observer])
 
 # %%
 # Vaccination flattens the epidemic
@@ -30,7 +31,7 @@ trajectory = SIRVaccinationSystem().prepare().simulate(observers=[observer])
 # the infected fraction should peak much lower, because vaccination removes susceptible people before the epidemic
 # reaches them.
 
-uncontrolled = SIRVaccinationSystem(a=0.0).prepare().simulate()
+uncontrolled = SIRVaccinationSystem(a=0.0).prepare().simulate(horizon=np.arange(151) * 0.2)
 fig, (infected, rate) = plt.subplots(1, 2, figsize=(10, 4))
 infected.plot(uncontrolled.times, uncontrolled.get_values('population.I'), label='without vaccination')
 infected.plot(trajectory.times, trajectory.get_values('population.I'), label='optimal vaccination')

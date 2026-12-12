@@ -22,7 +22,7 @@ from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.economics.markets import SugarscapeSystem
 
 SYSTEM = 'sugarscape'
-STEPS = 500
+STEPS = 300
 
 whole = rrb.TimeRangeBoundary.infinite()
 landscape = rrb.Spatial2DView(
@@ -47,7 +47,7 @@ blueprint = rrb.Blueprint(
 )
 system = SugarscapeSystem(shape=(50, 50), n_foragers=400, random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=2)
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=100, observers=[observer])
 
 # %%
 # Carrying capacity and inequality

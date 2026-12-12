@@ -213,8 +213,6 @@ class TopologicalKuramotoSystem(BaseSystem):
     the order parameter of the projection on the triangles. The rotations `node_rotation` and `link_rotation` hold
     the natural frequencies.
 
-    `simulate()` runs to time 40 in frames 0.2 apart by default.
-
     Args:
         n_nodes:
             The number of nodes of the random graph.
@@ -281,8 +279,6 @@ class TopologicalKuramotoSystem(BaseSystem):
         >>> [len(element.theta) for element in system.elements]
         [6, 13]
     """
-
-    _horizon = np.arange(201) * 0.2
 
     _topics = ('synchronization', 'oscillators', 'phase', 'simplicial complex', 'cell complex', 'explosive')
 

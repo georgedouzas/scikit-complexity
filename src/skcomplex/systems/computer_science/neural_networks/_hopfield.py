@@ -147,8 +147,6 @@ class HopfieldSystem(BaseSystem):
     few patterns are stored, about fewer than `0.14 n` for `n` neurons. The system has the group `neurons` of the state
     `spin` on a complete graph, and the update holds their Hebbian weights as `weights`, one row per neuron.
 
-    `simulate()` runs to time 10 by default, in frames at the default spacing of its form.
-
     Args:
         patterns:
             The stored patterns of -1 and 1, one row per pattern, or `None` for random patterns.
@@ -207,8 +205,6 @@ class HopfieldSystem(BaseSystem):
         >>> HopfieldSystem(n_neurons=16, n_patterns=2, random_state=0).prepare().system_.elements[0].n_members
         16
     """
-
-    _horizon = 10
 
     _topics = ('neural network', 'associative memory', 'agents', 'attractor')
 

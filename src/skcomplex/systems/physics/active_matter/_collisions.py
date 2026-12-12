@@ -232,8 +232,6 @@ class BinaryCollisionFlockingSystem(BaseSystem):
     needs `sigma < sqrt(2 ln(3/2))`, about 0.90, at any density. The system has the agent group `birds` and the
     observables `mean_cos`, `mean_sin`, and `polarization`.
 
-    `simulate()` runs to time 200 in frames 1 apart by default.
-
     Args:
         n_particles:
             The number of particles.
@@ -302,8 +300,6 @@ class BinaryCollisionFlockingSystem(BaseSystem):
         >>> BinaryCollisionFlockingSystem(n_particles=10).prepare().system_.interactions[0].sigma
         0.3
     """
-
-    _horizon = np.arange(201.0)
 
     _topics = ('active matter', 'agents', 'flocking', 'collisions', 'boltzmann equation')
 

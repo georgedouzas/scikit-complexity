@@ -254,8 +254,6 @@ class RadiotherapyCompetitionSystem(BaseSystem):
     defaults irradiate five days a week. The concentrations are normalized by the carrying capacities, `b1 = b2 = 1`,
     and time is in days. The system has the normal cells `tissue.N` and the tumour cells `tissue.A`.
 
-    `simulate()` runs to time 1400 in frames 5 apart by default.
-
     Args:
         N:
             The initial concentration of normal cells.
@@ -339,8 +337,6 @@ class RadiotherapyCompetitionSystem(BaseSystem):
         >>> RadiotherapyCompetitionSystem(a2=0.1).prepare().system_.get_params()['irradiation__a2']
         0.1
     """
-
-    _horizon = np.arange(281) * 5.0
 
     _topics = ('radiotherapy', 'ode', 'competition', 'dosing')
 
@@ -467,8 +463,6 @@ class LQRadiosensitizerSystem(BaseSystem):
     directly. The system has the compartments `tumour.A1` to `tumour.A6`, the radiosensitizer `tumour.Us`, the
     accumulated dose `tumour.u_tot`, and the fractions as `fraction` events.
 
-    `simulate()` runs to time 120 in frames 0.5 apart by default.
-
     Args:
         A1:
             The initial tumour volume, all proliferating.
@@ -557,8 +551,6 @@ class LQRadiosensitizerSystem(BaseSystem):
         >>> LQRadiosensitizerSystem(Us=0.0).prepare().system_.elements[0].Us
         0.0
     """
-
-    _horizon = np.arange(241) * 0.5
 
     _topics = ('radiotherapy', 'ode', 'linear-quadratic', 'events', 'dosing')
 

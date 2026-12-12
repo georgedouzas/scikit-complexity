@@ -180,8 +180,6 @@ class RandomTypewritingSystem(BaseSystem):
     of rank `r`, `r^(-alpha)` with `alpha = 1 - log(1 - q) / log(letters)` (Thurner et al. 2018 section 3.3.6.2). The
     system has the variable group `words`, which starts with the first word of the text.
 
-    `simulate()` runs to time 50 by default, in frames at the default spacing of its form.
-
     Args:
         letters:
             The number of letters of the typewriter.
@@ -237,8 +235,6 @@ class RandomTypewritingSystem(BaseSystem):
         >>> RandomTypewritingSystem(random_state=0).prepare().system_.elements[0].n_members
         1
     """
-
-    _horizon = 50
 
     _topics = ('agents', 'power law', 'zipf', 'language')
 

@@ -21,7 +21,7 @@ SYSTEM = 'maki_thompson'
 
 system = MakiThompsonSystem(random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(41) * 0.5, observers=[observer])
 
 # %%
 # The fifth who never hear

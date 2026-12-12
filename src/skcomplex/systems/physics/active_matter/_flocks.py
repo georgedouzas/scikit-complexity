@@ -436,8 +436,6 @@ class VicsekSystem(BaseSystem):
     system has the positions `flock.x`, the headings `flock.theta`, and the observables `polarization` and
     `nematic_order`.
 
-    `simulate()` runs to time 200 in frames 1 apart by default.
-
     Args:
         n_particles:
             The number of particles.
@@ -517,8 +515,6 @@ class VicsekSystem(BaseSystem):
         >>> VicsekSystem(n_particles=10, neighbors=4).prepare().system_.interactions[1].neighborhood.kind
         'nearest'
     """
-
-    _horizon = np.arange(201.0)
 
     _topics = ('active matter', 'flocking', 'alignment', 'discrete time', 'neighborhood')
 
@@ -639,8 +635,6 @@ class GregoireChateSystem(BaseSystem):
     locks them in place, and the order is lost. The system has the positions `flock.x`, the headings `flock.theta`, and
     the observables `polarization` and `nematic_order`.
 
-    `simulate()` runs to time 300 in frames 1 apart by default.
-
     Args:
         n_particles:
             The number of particles.
@@ -705,8 +699,6 @@ class GregoireChateSystem(BaseSystem):
         >>> GregoireChateSystem(n_particles=10, beta=2.0).prepare().system_.interactions[1].beta
         2.0
     """
-
-    _horizon = np.arange(301.0)
 
     _topics = ('active matter', 'flocking', 'cohesion', 'discrete time', 'neighborhood')
 
@@ -793,8 +785,6 @@ class GinelliNematicsSystem(BaseSystem):
     grows towards 1 while the polar order parameter stays small. The system has the positions `flock.x`, the headings
     `flock.theta`, and the observables `polarization` and `nematic_order`.
 
-    `simulate()` runs to time 300 in frames 1 apart by default.
-
     Args:
         n_particles:
             The number of particles.
@@ -853,8 +843,6 @@ class GinelliNematicsSystem(BaseSystem):
         >>> GinelliNematicsSystem(n_particles=10).prepare().system_.get_params()['alignment__eta']
         0.08
     """
-
-    _horizon = np.arange(301.0)
 
     _topics = ('active matter', 'flocking', 'nematic', 'discrete time', 'neighborhood')
 

@@ -8,8 +8,8 @@ chiral phase of nonreciprocal matter.
 
 # %%
 # Four hundred movers, half of each species, move in a periodic box of side 5 at density 16, with `J_ab = 1`,
-# `J_ba = -1`, and heading noise 0.3. The blueprint draws the movers larger than the system's visual does, so they read
-# in the gallery thumbnail.
+# `J_ba = -1`, and heading noise 0.3. The observer draws the movers as points at their positions, and the blueprint
+# draws them large enough to read in the gallery thumbnail.
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -36,7 +36,8 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 system = NonreciprocalVicsekSystem()
-observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint)
+visuals = {'movers': ('points', {'position': 'x', 'radius': 0.06})}
+observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, visuals=visuals)
 trajectory = (
     system.set_params(backend=NumbaBackend())
     .set_params(random_state=0)
@@ -55,7 +56,12 @@ trajectory = (
 def headings(coupling):
     """Return the times and the mean headings of both species for a coupling `(J_ab, J_ba)`."""
     system_system = NonreciprocalVicsekSystem(J_ab=coupling[0], J_ba=coupling[1])
-    run = system_system.set_params(backend=NumbaBackend()).set_params(random_state=0).prepare().simulate()
+    run = (
+        system_system.set_params(backend=NumbaBackend())
+        .set_params(random_state=0)
+        .prepare()
+        .simulate(horizon=np.arange(301))
+    )
     return run.times, run.get_values('heading_a'), run.get_values('heading_b')
 
 

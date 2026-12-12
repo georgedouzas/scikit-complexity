@@ -24,8 +24,6 @@ class CorrelatedGeometricBrownianMotionSystem(BaseSystem):
     `[[1, rho], [rho, 1]]` drives the two prices, so their log returns over a short time have the correlation `rho`. The
     system has the assets `first` and `second`, whose motions share the Wiener processes `market`.
 
-    `simulate()` runs to time 1 in frames 0.01 apart by default.
-
     Args:
         prices:
             The initial prices of the two assets.
@@ -84,8 +82,6 @@ class CorrelatedGeometricBrownianMotionSystem(BaseSystem):
         >>> CorrelatedGeometricBrownianMotionSystem(rho=0.5).prepare().system_.interactions[1].process[2]
         [[1.0, 0.5], [0.5, 1.0]]
     """
-
-    _horizon = np.arange(101) * 0.01
 
     _topics = ('asset', 'sde', 'correlated noise')
 

@@ -223,8 +223,6 @@ class OverlappingPortfolioFireSalesSystem(BaseSystem):
     prices `assets.price`, and the fire sales `sales`, whose reporters are the number of defaulted banks
     `sales.defaults` and the value sold in the step `sales.sold`.
 
-    `simulate()` runs to time 30 by default, in frames at the default spacing of its form.
-
     Args:
         n_banks:
             The number of banks.
@@ -296,8 +294,6 @@ class OverlappingPortfolioFireSalesSystem(BaseSystem):
         >>> [group.n_members for group in system.elements]
         [10, 5]
     """
-
-    _horizon = 30.0
 
     _topics = ('systemic risk', 'fire sales', 'overlapping portfolios', 'bipartite network', 'market impact', 'agents')
 

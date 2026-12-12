@@ -104,8 +104,6 @@ class CoolingCoffeeSystem(BaseSystem):
     coffee cools and iced coffee warms, both exponentially with the time constant `1 / k`. The system has the
     temperature `coffee.T`.
 
-    `simulate()` runs to time 60 in frames 0.5 apart by default.
-
     Args:
         T:
             The initial temperature of the coffee.
@@ -162,8 +160,6 @@ class CoolingCoffeeSystem(BaseSystem):
         >>> round(float(trajectory.get_values('coffee.T')[0]), 1)
         5.0
     """
-
-    _horizon = np.arange(121) * 0.5
 
     _topics = ('heat', 'ode', 'balancing feedback', 'stocks and flows')
 

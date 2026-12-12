@@ -172,8 +172,6 @@ class AdaptiveFlowNetworkSystem(BaseSystem):
     conductances grow with the flow each vessel must carry: the vessels near the source thicken into trunks and the
     distal ones stay thin. The system has the conductances `vessels.C` on the edges of the grid.
 
-    `simulate()` runs to time 20 in frames 0.1 apart by default.
-
     Args:
         side:
             The number of nodes along each side of the grid.
@@ -237,8 +235,6 @@ class AdaptiveFlowNetworkSystem(BaseSystem):
         >>> AdaptiveFlowNetworkSystem(side=3, random_state=0).prepare().system_.elements[0].C.size
         12
     """
-
-    _horizon = np.arange(201) * 0.1
 
     _topics = ('adaptive network', 'vasculature', 'kirchhoff', 'remodelling', 'ode')
 

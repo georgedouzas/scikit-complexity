@@ -20,7 +20,9 @@ from skcomplex.systems.biology.physiology import BarkleySystem
 SYSTEM = 'barkley'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = BarkleySystem(solver=RungeKuttaSolver(dt=0.2)).prepare().simulate(observers=[observer])
+trajectory = (
+    BarkleySystem(solver=RungeKuttaSolver(dt=0.2)).prepare().simulate(horizon=np.arange(101) * 4, observers=[observer])
+)
 
 # %%
 # Spiral and breakup

@@ -24,8 +24,6 @@ class ElementaryFluxModesSystem(BaseSystem):
     2021, Section 9.8). The toy network has two modes, through `v1` and through `v2` and `v3`, both with growth yield
     `1/12` on `A`, so the bound 1000 on `v6` limits the growth to 50 whichever route carries the flux.
 
-    `simulate()` runs to time 0 by default, in frames at the default spacing of its form.
-
     Args:
         knockouts:
             The reactions to fix at zero.
@@ -79,8 +77,6 @@ class ElementaryFluxModesSystem(BaseSystem):
         >>> analysis.modes.shape[0]
         2
     """
-
-    _horizon = 0.0
 
     _topics = ('elementary flux modes', 'extreme pathways', 'linear program', 'metabolism', 'static')
 

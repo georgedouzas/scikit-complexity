@@ -40,8 +40,6 @@ class IdealGasSystem(BaseSystem):
     walls, as Newton's first law says. The interaction `inertia` holds their mass, which the forces added to the
     system read as `s.inertia.mass`. The molecules are drawn as points colored by speed.
 
-    `simulate()` runs to time 2 in frames 0.01 apart by default.
-
     Args:
         n_molecules:
             The number of molecules.
@@ -103,8 +101,6 @@ class IdealGasSystem(BaseSystem):
         >>> gas.label, type(gas).__name__, gas.n_members
         ('gas', 'GasMoleculeElement', 1000)
     """
-
-    _horizon = np.arange(201) * 0.01
 
     _topics = ('gas', 'ode', 'boundary')
 
@@ -171,8 +167,6 @@ class LennardJonesFluidSystem(BaseSystem):
 
     The system has the particle group `fluid` in two dimensions, whose mass the interaction `inertia` holds.
 
-    `simulate()` runs to time 0.5 in frames 0.005 apart by default.
-
     Args:
         n_particles:
             The number of particles.
@@ -232,8 +226,6 @@ class LennardJonesFluidSystem(BaseSystem):
         >>> LennardJonesFluidSystem(n_particles=100).prepare().system_.elements[0].n_members
         100
     """
-
-    _horizon = np.arange(101) * 0.005
 
     _topics = ('molecular dynamics', 'pair potential', 'ode')
 

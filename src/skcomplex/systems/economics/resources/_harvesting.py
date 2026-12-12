@@ -274,8 +274,6 @@ class HarvestingSystem(BaseSystem):
     `effort * farmers < r`, and collapses otherwise. The system has the ODE subsystem `land` and the agent subsystem
     `village`.
 
-    `simulate()` runs to time 50 by default, in frames at the default spacing of its form.
-
     Args:
         n_farmers:
             The number of farmers.
@@ -333,8 +331,6 @@ class HarvestingSystem(BaseSystem):
         >>> [subsystem.label for subsystem in HarvestingSystem().prepare().system_.systems]
         ['land', 'village']
     """
-
-    _horizon = 50.0
 
     _topics = ('socio-ecological', 'agents', 'ode', 'co-simulation')
 

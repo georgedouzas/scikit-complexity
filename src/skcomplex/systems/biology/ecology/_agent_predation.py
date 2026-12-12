@@ -124,8 +124,6 @@ class AgentBasedLotkaVolterraSystem(BaseSystem):
     they meet and breed after a meal. Demographic noise makes the cycles irregular and can end them by extinction. The
     system has the groups `prey` and `predators`.
 
-    `simulate()` runs to time 200 by default, in frames at the default spacing of its form.
-
     Args:
         shape:
             The numbers of sites of the lattice along x and y, `(width, height)`.
@@ -193,8 +191,6 @@ class AgentBasedLotkaVolterraSystem(BaseSystem):
         >>> [group.n_members for group in system.elements]
         [50, 5]
     """
-
-    _horizon = 200
 
     _topics = ('predator-prey', 'agents', 'grid', 'oscillation')
 

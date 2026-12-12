@@ -433,8 +433,6 @@ class RidesharingSystem(BaseSystem):
 
     The system has the groups `riders` and `cabs`, the arrivals `arrival`, and the matching `dispatch`.
 
-    `simulate()` runs to time 200 by default, in frames at the default spacing of its form.
-
     Args:
         n_cabs:
             The number of cabs.
@@ -495,8 +493,6 @@ class RidesharingSystem(BaseSystem):
         >>> [group.n_members for group in RidesharingSystem(n_cabs=5, random_state=0).prepare().system_.elements]
         [1, 5]
     """
-
-    _horizon = 200
 
     _topics = ('ridesharing', 'agents', 'matching', 'queues', 'grid')
     _observables = (

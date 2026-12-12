@@ -20,7 +20,9 @@ from skcomplex.systems.computer_science.automata import SelfIndexedShiftSystem
 SYSTEM = 'self_indexed_shift'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
-trajectory = SelfIndexedShiftSystem(radius=4, random_state=0).prepare().simulate(observers=[observer])
+trajectory = (
+    SelfIndexedShiftSystem(radius=4, random_state=0).prepare().simulate(horizon=np.arange(7), observers=[observer])
+)
 
 # %%
 # Truncation and equivariance

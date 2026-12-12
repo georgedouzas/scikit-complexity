@@ -35,7 +35,7 @@ blueprint = rrb.Blueprint(
 )
 system = GregoireChateSystem(n_particles=200, random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=2)
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(301), observers=[observer])
 
 # %%
 # Spacing inside the flock

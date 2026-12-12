@@ -143,8 +143,6 @@ class CurieWeissSystem(BaseSystem):
     per spin. The spins are drawn in a row, which orders the drawing only. The system has the spins `spins.spin` and the
     observable `magnetization`.
 
-    `simulate()` runs to time 30 in frames 1 apart by default.
-
     Args:
         n_spins:
             The number of spins.
@@ -207,8 +205,6 @@ class CurieWeissSystem(BaseSystem):
         >>> trajectory.get_values('spins.spin').shape
         (3, 10)
     """
-
-    _horizon = np.arange(31.0)
 
     _topics = ('mean field', 'phase transition', 'spins', 'jump process')
 
@@ -293,8 +289,6 @@ class SherringtonKirkpatrickSystem(BaseSystem):
     spins `spins.spin`, the coupling matrix of unit scale in the interaction `flips`, and the observable
     `magnetization`.
 
-    `simulate()` runs to time 50 in frames 0.5 apart by default.
-
     Args:
         n_spins:
             The number of spins.
@@ -355,8 +349,6 @@ class SherringtonKirkpatrickSystem(BaseSystem):
         >>> bool((couplings == couplings.T).all()), float(couplings.trace())
         (True, 0.0)
     """
-
-    _horizon = np.arange(101) * 0.5
 
     _topics = ('spin glass', 'disorder', 'mean field', 'spins', 'jump process')
 

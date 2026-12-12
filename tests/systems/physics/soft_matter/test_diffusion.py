@@ -105,7 +105,7 @@ def test_speckle_field_traps_particles():
 def test_speckle_field_defaults_give_anomalous_diffusion():
     """Test that the default field draws the particles in over several frames and lets them escape slowly."""
     system = DiffusionInASpeckleFieldSystem(solver=SDESolver(dt=0.01), random_state=0)
-    trajectory = system.prepare().simulate()
+    trajectory = system.prepare().simulate(horizon=np.arange(121) * 0.5)
     positions = np.asarray(trajectory.get_values('beads.x'))
     times = trajectory.times[21:] - trajectory.times[20]
     squared = ((positions[21:] - positions[20]) ** 2).sum(axis=-1).mean(axis=-1)

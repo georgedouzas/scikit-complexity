@@ -114,8 +114,6 @@ class CreativePhaseTransitionSystem(BaseSystem):
     changes discontinuously with `r` and `x_0`. The system has the diversity `system.x` and the adjacent possible
     `system.d`.
 
-    `simulate()` runs to time 50 in frames 1 apart by default.
-
     Args:
         x:
             The initial share of existing entities.
@@ -168,8 +166,6 @@ class CreativePhaseTransitionSystem(BaseSystem):
         >>> CreativePhaseTransitionSystem(r=2.0).prepare().system_.get_params()['combination__r']
         2.0
     """
-
-    _horizon = np.arange(51.0)
 
     _topics = ('innovation', 'combinatorial evolution', 'phase transition', 'discrete map')
 

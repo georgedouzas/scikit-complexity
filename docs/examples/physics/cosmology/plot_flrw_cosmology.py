@@ -23,7 +23,7 @@ SYSTEM = 'flrw_cosmology'
 solver = ScipyODESolver(method='DOP853', rtol=1e-10, atol=1e-12)
 system = FLRWCosmologySystem(a=0.3, omega_matter=0.3, omega_lambda=0.7, solver=solver)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(101) * 0.02, observers=[observer])
 
 # %%
 # Matter, radiation, and vacuum

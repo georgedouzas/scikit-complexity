@@ -70,8 +70,6 @@ class DilutedHopfieldSystem(BaseSystem):
     `m(t + 1) = f(m(t))` for large `K`, which keeps a nonzero fixed point below the critical load `2 / π`. The system
     has the values `neurons.spin` and the observable `overlap`.
 
-    `simulate()` runs to time 20 in frames 1 apart by default.
-
     Args:
         n_neurons:
             The number of neurons `N`.
@@ -135,8 +133,6 @@ class DilutedHopfieldSystem(BaseSystem):
         ... ).prepare().system_.elements[0].n_members
         200
     """
-
-    _horizon = np.arange(21.0)
 
     _topics = ('neural network', 'associative memory', 'spin glass', 'discrete map')
 

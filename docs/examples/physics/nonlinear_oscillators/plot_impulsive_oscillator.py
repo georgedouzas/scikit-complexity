@@ -19,8 +19,8 @@ from skcomplex.systems.physics.nonlinear_oscillators import ImpulsiveOscillatorS
 SYSTEM = 'impulsive_oscillator'
 
 system = ImpulsiveOscillatorSystem()
-observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=4)
-trajectory = system.prepare().simulate(horizon=np.arange(2001) * 0.005, observers=[observer])
+observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
+trajectory = system.prepare().simulate(horizon=np.arange(251) * 0.04, observers=[observer])
 
 # %%
 # Temporal dipole shift

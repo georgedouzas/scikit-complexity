@@ -20,7 +20,7 @@ SYSTEM = 'standing_waves'
 
 system = StandingWavesSystem(n_sites=99, length=2.0, c=1.0, harmonic=3, amplitude=1.0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(81) * 0.05, observers=[observer])
 
 # %%
 # Nodes and frequency

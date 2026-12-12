@@ -253,8 +253,6 @@ class StockFlowConsistentEconomySystem(BaseSystem):
     and `circuit.profits` between the sectors, the flows `firms.lending` and `firms.repayments` with the environment,
     and the net money created `__boundary.money`.
 
-    `simulate()` runs to time 100 in frames 1 apart by default.
-
     Args:
         household_deposits:
             The initial deposits of the households.
@@ -340,8 +338,6 @@ class StockFlowConsistentEconomySystem(BaseSystem):
         >>> [element.label for element in StockFlowConsistentEconomySystem().prepare().system_.elements]
         ['households', 'firms', 'bank']
     """
-
-    _horizon = np.arange(101.0)
 
     _topics = ('stocks and flows', 'stock-flow consistent', 'money', 'discrete map')
 

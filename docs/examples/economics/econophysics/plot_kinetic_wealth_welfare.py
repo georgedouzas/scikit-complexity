@@ -30,7 +30,7 @@ blueprint = rrb.Blueprint(
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
 system = KineticWealthWelfareSystem()
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(101), observers=[observer])
 
 # %%
 # Stationary distributions under welfare policies

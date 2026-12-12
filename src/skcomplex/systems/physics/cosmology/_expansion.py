@@ -127,8 +127,6 @@ class FriedmannExpansionSystem(BaseSystem):
     decelerates the expansion and dark energy accelerates it once `a` exceeds `(Ω_m / (2 Ω_Λ))^(1/3)`. The system has
     the scale factor `universe.a` and its rate `universe.a'`.
 
-    `simulate()` runs to time 2 in frames 0.02 apart by default.
-
     Args:
         a:
             The initial scale factor.
@@ -193,8 +191,6 @@ class FriedmannExpansionSystem(BaseSystem):
         >>> float(system.simulate(horizon=1.0).get_values("universe.a'")[0])
         1.0
     """
-
-    _horizon = np.arange(101) * 0.02
 
     _topics = ('cosmology', 'ode', 'second order', 'gravity', 'dark energy')
 

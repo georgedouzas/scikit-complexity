@@ -168,8 +168,6 @@ class HodgepodgeSystem(BaseSystem):
     infected and ill Moore neighbours, infected cells worsen by the mean of their neighbourhood plus `g`, and ill cells
     heal. The levels are `cells.level`.
 
-    `simulate()` runs to time 200 in frames 1 apart by default.
-
     Args:
         shape:
             The number of rows and columns.
@@ -231,8 +229,6 @@ class HodgepodgeSystem(BaseSystem):
         >>> HodgepodgeSystem(shape=(10, 10)).prepare().system_.get_params()['infection__g']
         34.0
     """
-
-    _horizon = np.arange(201.0)
 
     _topics = ('lattice', 'excitable media', 'spirals')
 

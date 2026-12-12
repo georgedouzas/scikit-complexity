@@ -40,8 +40,8 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=2)
-trajectory = HopfFormSystem(x=0.1).prepare().simulate(observers=[observer])
-outside = HopfFormSystem(x=1.0).prepare().simulate()
+trajectory = HopfFormSystem(x=0.1).prepare().simulate(horizon=np.arange(501) * 0.1, observers=[observer])
+outside = HopfFormSystem(x=1.0).prepare().simulate(horizon=np.arange(501) * 0.1)
 strips = [
     np.column_stack([100 * run.get_values('form.x'), -100 * run.get_values('form.y')]) for run in (trajectory, outside)
 ]

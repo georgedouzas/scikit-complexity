@@ -368,8 +368,6 @@ class BilliardsSystem(BaseSystem):
     the speed is conserved. The system has the position `particle.x`, `particle.y` and the velocity `particle.vx`,
     `particle.vy`.
 
-    `simulate()` runs to time 20 in frames 0.05 apart by default.
-
     Args:
         table:
             `'sinai'`, `'mushroom'`, or `'three_disk'`.
@@ -455,8 +453,6 @@ class BilliardsSystem(BaseSystem):
         >>> type(BilliardsSystem(table='mushroom').prepare().system_.elements[0]).__name__
         'MushroomBilliardElement'
     """
-
-    _horizon = np.arange(401) * 0.05
 
     _topics = ('events', 'billiard', 'chaos', 'mixed phase space')
 

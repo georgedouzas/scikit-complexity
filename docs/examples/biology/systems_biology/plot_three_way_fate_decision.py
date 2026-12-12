@@ -19,7 +19,9 @@ from skcomplex.systems.biology.systems_biology import ThreeWayFateDecisionSystem
 SYSTEM = 'three_way_fate_decision'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = ThreeWayFateDecisionSystem(random_state=0).prepare().simulate(observers=[observer])
+trajectory = (
+    ThreeWayFateDecisionSystem(random_state=0).prepare().simulate(horizon=np.arange(201) * 0.2, observers=[observer])
+)
 
 # %%
 # Landscape and decisions
@@ -29,7 +31,7 @@ trajectory = ThreeWayFateDecisionSystem(random_state=0).prepare().simulate(obser
 grid = np.linspace(-1.5, 1.5, 200)
 x, y = np.meshgrid(grid, grid)
 potential = x**4 + y**4 + x**3 - 2 * x * y**2 - 0.2 * (x**2 + y**2)
-drifted = ThreeWayFateDecisionSystem(v1=0.05, random_state=0).prepare().simulate()
+drifted = ThreeWayFateDecisionSystem(v1=0.05, random_state=0).prepare().simulate(horizon=np.arange(201) * 0.2)
 fig, ax = plt.subplots(figsize=(6.5, 5.5))
 ax.contour(x, y, potential, levels=30, cmap='Greys')
 ax.plot(trajectory.get_values('cells.x'), trajectory.get_values('cells.y'), color='tab:blue', lw=0.5)

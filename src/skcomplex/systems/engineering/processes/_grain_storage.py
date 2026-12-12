@@ -34,8 +34,6 @@ class GrainStorageSystem(StockFlowSystem):
     The system has the stocks `store.stock` and `store.on_order` in tonnes, and the flows `store.procurement`,
     `store.receiving`, and `store.release` in tonnes per week, over weeks.
 
-    `simulate()` runs to time 100 in frames 0.25 apart by default.
-
     Args:
         stock:
             The initial grain stock.
@@ -99,8 +97,6 @@ class GrainStorageSystem(StockFlowSystem):
         >>> GrainStorageSystem(receiving_delay=5.0).prepare().system_.get_params()['flows__receiving_delay']
         5.0
     """
-
-    _horizon = np.arange(401) * 0.25
 
     _topics = ('agriculture', 'storage', 'stocks and flows', 'system dynamics', 'oscillation', 'ode')
 

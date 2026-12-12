@@ -585,8 +585,6 @@ class DryActiveNematicsSystem(BaseSystem):
     above the critical density `rho_c`. The current along `div(Q)` is the active current, which no free energy gives.
     The system has the fields `nematic.rho` and `nematic.Q`.
 
-    `simulate()` runs to time 100 in frames 5 apart by default.
-
     Args:
         shape:
             The number of sites along every axis of the periodic lattice.
@@ -664,8 +662,6 @@ class DryActiveNematicsSystem(BaseSystem):
         >>> DryActiveNematicsSystem(shape=(8, 8)).prepare().system_.interactions[0].beta
         0.5
     """
-
-    _horizon = np.arange(21) * 5.0
 
     _topics = ('field', 'active matter', 'nematic', 'tensor', 'liquid crystal', 'giant number fluctuations', 'pde')
 
@@ -799,8 +795,6 @@ class ActiveGelsSystem(BaseSystem):
     field `gel.Q` or `gel.p`. The tuned run is that of the nematic, and the polar gel, whose flow is slow, runs with
     RK4 at the step 0.05 and is best simulated for 200 time units with frames every time unit.
 
-    `simulate()` runs to time 0.5 in frames 0.025 apart by default.
-
     Args:
         shape:
             The number of sites along every axis of the periodic lattice, in two dimensions, or `None` for `(128, 128)`
@@ -897,8 +891,6 @@ class ActiveGelsSystem(BaseSystem):
         >>> ActiveGelsSystem(order='polar').prepare().system_.elements[0].space.shape
         (32, 32)
     """
-
-    _horizon = np.arange(21) * 0.025
 
     _topics = ('field', 'active matter', 'nematic', 'polar', 'tensor', 'gel', 'stokes flow', 'active turbulence', 'pde')
 

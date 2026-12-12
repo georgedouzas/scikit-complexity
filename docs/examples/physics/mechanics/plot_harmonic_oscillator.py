@@ -20,7 +20,7 @@ SYSTEM = 'harmonic_oscillator'
 
 system = HarmonicOscillatorSystem(x=1.0, v=0.0, k=1.0, mass=1.0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=2)
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(401) * 0.05, observers=[observer])
 
 # %%
 # Exact solution and energy

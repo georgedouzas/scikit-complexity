@@ -35,8 +35,6 @@ class CommunityFBASystem(BaseSystem):
     found on the E. coli core system: the consortium of Raman (Section 11.1.3.6) has four mutants that need amino
     acids, whose synthesis the core system does not hold.
 
-    `simulate()` runs to time 0 by default, in frames at the default spacing of its form.
-
     Args:
         knockouts:
             The reaction to close in each member, or the empty string for none.
@@ -104,8 +102,6 @@ class CommunityFBASystem(BaseSystem):
         >>> round(-float(trajectory.get_values('medium.objective_0')[0]), 3)
         0.862
     """
-
-    _horizon = 0.0
 
     _topics = ('community flux balance', 'SteadyCom', 'cross-feeding', 'linear program', 'metabolism', 'static')
 

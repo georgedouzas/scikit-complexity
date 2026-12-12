@@ -177,8 +177,6 @@ class BonabeauHierarchiesSystem(BaseSystem):
 
     A hierarchy of strengths emerges above a critical density of agents. The system has the group `contenders`.
 
-    `simulate()` runs to time 50 by default, in frames at the default spacing of its form.
-
     Args:
         shape:
             The number of columns and rows of the grid.
@@ -239,8 +237,6 @@ class BonabeauHierarchiesSystem(BaseSystem):
         ... ).prepare().system_.elements[0].n_members
         20
     """
-
-    _horizon = 50
 
     _topics = ('hierarchy', 'agents', 'grid', 'phase transition')
 

@@ -187,8 +187,6 @@ class EvolutionarySKGameSystem(BaseSystem):
     `incentive`, `spin`, `temperature`, `fitness`, and `reward`, and the observables `mean_reward`, `mean_temperature`,
     and `least_fitness`.
 
-    `simulate()` runs to time 3000 in frames 1 apart by default.
-
     Args:
         n_agents:
             The number of agents `N`.
@@ -251,8 +249,6 @@ class EvolutionarySKGameSystem(BaseSystem):
         >>> system.elements[0].n_members, bool((couplings == couplings.T).all()), float(couplings.trace())
         (16, True, 0.0)
     """
-
-    _horizon = np.arange(3001.0)
 
     _topics = (
         'self-organized criticality',

@@ -22,7 +22,7 @@ WINDOW = (-2.2, 0.8, -1.2, 1.2)
 
 system = MandelbrotSystem(shape=(240, 300), window=WINDOW)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=5)
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(101), observers=[observer])
 
 # %%
 # Escape times and the area of the set

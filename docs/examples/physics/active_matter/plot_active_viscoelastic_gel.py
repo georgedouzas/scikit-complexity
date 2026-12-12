@@ -20,7 +20,9 @@ from skcomplex.systems.physics.active_matter import ActiveViscoelasticGelSystem
 SYSTEM = 'active_viscoelastic_gel'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=2)
-trajectory = ActiveViscoelasticGelSystem(random_state=0).prepare().simulate(observers=[observer])
+trajectory = (
+    ActiveViscoelasticGelSystem(random_state=0).prepare().simulate(horizon=np.arange(301) * 0.1, observers=[observer])
+)
 
 # %%
 # Concentration and force balance

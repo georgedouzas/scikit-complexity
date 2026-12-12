@@ -56,7 +56,7 @@ def test_radial_distribution_of_a_gas_and_a_fluid():
     gas = rng.random((20, 4000, 2)) * 20
     density = _neighbors('radial-distribution', gas, box=[20.0, 20.0], bins=20).distribution
     assert np.all(np.abs(density - 1) < 0.05)
-    trajectory = LennardJonesFluidSystem(random_state=0).prepare().simulate()
+    trajectory = LennardJonesFluidSystem(random_state=0).prepare().simulate(horizon=np.arange(101) * 0.005)
     box = np.asarray(trajectory.problem.system.space.extent_, dtype=float)
     positions = np.mod(np.asarray(trajectory.get_values('fluid.x'), dtype=float)[-10:], box)
     fluid = _neighbors('radial-distribution', positions, box=box, bins=150, r_max=3.0)

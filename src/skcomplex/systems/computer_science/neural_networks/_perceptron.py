@@ -262,8 +262,6 @@ class PerceptronSatisfiabilitySystem(BaseSystem):
     average sweeps it with `sweep`. The system has the group `weights` and the reports `decide.satisfiable` and
     `decide.revealed`.
 
-    `simulate()` runs to time 31 by default, in frames at the default spacing of its form.
-
     Args:
         n_weights:
             The number of weights, which is odd.
@@ -322,8 +320,6 @@ class PerceptronSatisfiabilitySystem(BaseSystem):
         ... ).prepare().system_.interactions[0].cardinalities[0][1]
         2
     """
-
-    _horizon = 31
 
     _topics = ('perceptron', 'satisfiability', 'disorder', 'critical load')
 

@@ -105,8 +105,6 @@ class ActiveViscoelasticGelSystem(BaseSystem):
     The catalog entry streams the velocity as the observable `v`. The system has the density `gel.c` and the
     displacement `gel.u`.
 
-    `simulate()` runs to time 30 in frames 0.1 apart by default.
-
     Args:
         n_sites:
             The number of sites.
@@ -182,8 +180,6 @@ class ActiveViscoelasticGelSystem(BaseSystem):
         >>> ActiveViscoelasticGelSystem(n_sites=16).prepare().system_.get_params()['stress__eta']
         1.0
     """
-
-    _horizon = np.arange(301) * 0.1
 
     _topics = ('active gel', 'contractile', 'viscoelastic', 'field', 'inversion', 'pattern formation', 'pde')
 

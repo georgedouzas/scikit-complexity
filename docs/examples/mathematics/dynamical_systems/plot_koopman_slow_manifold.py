@@ -43,9 +43,11 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=2)
-trajectory = KoopmanSlowManifoldSystem().prepare().simulate(observers=[observer])
+trajectory = KoopmanSlowManifoldSystem().prepare().simulate(horizon=np.arange(401) * 0.1, observers=[observer])
 starts = [(-1.0, -1.0), (1.5, 0.0), (-1.5, 0.0), (0.5, 1.5), (-0.5, 1.5), (1.2, 1.5)]
-orbits = [trajectory] + [KoopmanSlowManifoldSystem(x1=x1, x2=x2).prepare().simulate() for x1, x2 in starts]
+orbits = [trajectory] + [
+    KoopmanSlowManifoldSystem(x1=x1, x2=x2).prepare().simulate(horizon=np.arange(401) * 0.1) for x1, x2 in starts
+]
 b = LAM / (LAM - 2 * MU)
 parabola = np.linspace(-1.6, 1.6, 101)
 strips = [

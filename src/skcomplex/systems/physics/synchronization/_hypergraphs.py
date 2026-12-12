@@ -93,8 +93,6 @@ class HypergraphKuramotoSystem(BaseSystem):
     the order parameter depends on the initial phases and sweeps of the coupling show hysteresis. The system has the
     phases `oscillators.theta` and the order parameter `order`.
 
-    `simulate()` runs to time 40 in frames 0.1 apart by default.
-
     Args:
         n_oscillators:
             The number of oscillators, the nodes of the hypergraph.
@@ -163,8 +161,6 @@ class HypergraphKuramotoSystem(BaseSystem):
         >>> system.elements[0].space.hyperedges.num_edges
         35
     """
-
-    _horizon = np.arange(401) * 0.1
 
     _topics = ('synchronization', 'oscillators', 'phase', 'hypergraph')
 

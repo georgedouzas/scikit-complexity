@@ -220,8 +220,6 @@ class WinfreeSystem(BaseSystem):
     locks them to one frequency, and strong coupling stops them, which is oscillator death. The system has the phases
     `oscillators.theta` and the order parameter `order`.
 
-    `simulate()` runs to time 50 in frames 0.5 apart by default.
-
     Args:
         n_oscillators:
             The number of oscillators.
@@ -278,8 +276,6 @@ class WinfreeSystem(BaseSystem):
         >>> len(WinfreeSystem(n_oscillators=5).prepare().system_.interactions)
         1
     """
-
-    _horizon = np.arange(101) * 0.5
 
     _topics = ('synchronization', 'oscillators', 'phase', 'oscillator death')
 
@@ -340,8 +336,6 @@ class MirolloStrogatzSystem(BaseSystem):
     that fired, so the groups merge until all oscillators fire together. The system has the charges `oscillators.x` of
     the group members and the firings as `fire` events.
 
-    `simulate()` runs to time 20 in frames 0.1 apart by default.
-
     Args:
         n_oscillators:
             The number of oscillators.
@@ -400,8 +394,6 @@ class MirolloStrogatzSystem(BaseSystem):
         >>> MirolloStrogatzSystem(n_oscillators=3).prepare().system_.elements[0].n_members
         3
     """
-
-    _horizon = np.arange(201) * 0.1
 
     _topics = ('synchronization', 'events', 'pulse coupling', 'integrate and fire')
 

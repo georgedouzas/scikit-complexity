@@ -109,8 +109,6 @@ class SolowSystem(BaseSystem):
 
     It approaches through saving and depreciation. The system has the economy `economy`.
 
-    `simulate()` runs to time 200 in frames 1 apart by default.
-
     Args:
         k:
             The initial capital per worker.
@@ -169,8 +167,6 @@ class SolowSystem(BaseSystem):
         0.3
     """
 
-    _horizon = np.arange(201.0)
-
     _topics = ('growth', 'ode')
 
     def __init__(
@@ -226,8 +222,6 @@ class MultiplierAcceleratorSystem(DynamicalSystem):
 
     Income oscillates around `G / (1 - c)`, with growing amplitude when `c v > 1` and complex characteristic roots. The
     system has the income `economy.Y` and its previous value `economy.Y_lag1`.
-
-    `simulate()` runs to time 40 in frames 1 apart by default.
 
     Args:
         income:
@@ -289,8 +283,6 @@ class MultiplierAcceleratorSystem(DynamicalSystem):
         >>> MultiplierAcceleratorSystem(v=0.5).prepare().system_.get_params()['equations__v']
         0.5
     """
-
-    _horizon = np.arange(41.0)
 
     _topics = ('business cycle', 'discrete map', 'second order')
 

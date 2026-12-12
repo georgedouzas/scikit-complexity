@@ -316,8 +316,6 @@ class CouzinLeadershipSystem(BaseSystem):
     about 10% already steers a group of 50. The system has the group `shoal`, the unit headings `vx` and `vy` of its
     fish, while the turn `schooling` holds whether each is `informed` and the weight `omega`.
 
-    `simulate()` runs to time 300 in frames 1 apart by default.
-
     Args:
         n_fish:
             The number of fish.
@@ -395,8 +393,6 @@ class CouzinLeadershipSystem(BaseSystem):
         >>> int(sum(system.prepare().system_.get_params()['schooling__informed']))
         4
     """
-
-    _horizon = np.arange(301.0)
 
     _topics = ('agents', 'schooling', 'leadership', 'collective decision', 'continuous space')
 

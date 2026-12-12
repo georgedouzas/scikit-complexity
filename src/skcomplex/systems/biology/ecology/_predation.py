@@ -290,8 +290,6 @@ class RosenzweigMacarthurSystem(BaseSystem):
     solver therefore controls the relative error only, with `ScipyODESolver(rtol=1e-8, atol=1e-300)`. The system has the
     populations `prey` and `predators`.
 
-    `simulate()` runs to time 150 in frames 0.5 apart by default.
-
     Args:
         prey:
             The initial prey `x`, or `None` for the coexistence point.
@@ -359,8 +357,6 @@ class RosenzweigMacarthurSystem(BaseSystem):
         >>> round(RosenzweigMacarthurSystem().prepare().system_.elements[0].x, 6)
         5.0
     """
-
-    _horizon = np.arange(301) * 0.5
 
     _topics = ('predator-prey', 'ode', 'tipping', 'rate-induced tipping', 'slow-fast')
 
@@ -446,8 +442,6 @@ class NicholsonBaileySystem(BaseSystem):
     The equilibrium is `H = k ln k / ((k - 1) a c)` and `P = ln k / a`. The system has the populations `hosts` and
     `parasitoids`.
 
-    `simulate()` runs to time 30 in frames 1 apart by default.
-
     Args:
         hosts:
             The initial number of hosts.
@@ -509,8 +503,6 @@ class NicholsonBaileySystem(BaseSystem):
         >>> NicholsonBaileySystem(k=3.0).prepare().system_.interactions[0].k
         3.0
     """
-
-    _horizon = np.arange(31.0)
 
     _topics = ('host-parasitoid', 'discrete map', 'oscillation')
 
@@ -579,8 +571,6 @@ class LotkaVolterraWithHarvestingSystem(BaseSystem):
     The populations cycle around `prey = (d + predator_harvest) / b` and `predators = (r - prey_harvest) / a`, which are
     also their averages over a cycle. Harvesting raises the average prey and lowers the average predators, and a prey
     harvest above `r` drives the predators extinct. The system has the populations `prey` and `predators`.
-
-    `simulate()` runs to time 50 in frames 0.1 apart by default.
 
     Args:
         prey:
@@ -653,8 +643,6 @@ class LotkaVolterraWithHarvestingSystem(BaseSystem):
         >>> [interaction.label for interaction in system.interactions][-2:]
         ['prey_harvest', 'predator_harvest']
     """
-
-    _horizon = np.arange(501) * 0.1
 
     _topics = ('predator-prey', 'ode', 'harvesting', 'oscillation')
 
@@ -730,8 +718,6 @@ class StochasticPredatorPreySystem(BaseSystem):
     and enriching the prey beyond that turns it into large cycles, which demographic noise drives to extinction. The
     system has the populations `prey` and `predators`.
 
-    `simulate()` runs to time 100 in frames 0.5 apart by default.
-
     Args:
         prey:
             The initial number of prey.
@@ -806,8 +792,6 @@ class StochasticPredatorPreySystem(BaseSystem):
         >>> StochasticPredatorPreySystem(K=1000.0).prepare().system_.interactions[0].K
         1000.0
     """
-
-    _horizon = np.arange(201) * 0.5
 
     _topics = ('predator-prey', 'jump process', 'gillespie', 'paradox of enrichment')
 

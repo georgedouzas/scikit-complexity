@@ -143,8 +143,6 @@ class NagelSchreckenbergSystem(BaseSystem):
     its profile, the stopped cars of every step. A jam still standing when the run ends is left out. The system has the
     velocities `road.velocity`, -1 on empty cells.
 
-    `simulate()` runs to time 200 in frames 1 apart by default.
-
     Args:
         length:
             The number of cells of the road.
@@ -209,8 +207,6 @@ class NagelSchreckenbergSystem(BaseSystem):
         >>> {event.label for event in trajectory.events}
         {'jam'}
     """
-
-    _horizon = np.arange(201.0)
 
     _topics = ('lattice', 'traffic', 'jams', 'stochastic')
 

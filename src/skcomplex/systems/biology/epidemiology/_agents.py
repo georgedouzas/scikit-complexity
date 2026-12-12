@@ -160,8 +160,6 @@ class AgentBasedSIRSystem(BaseSystem):
     immunity `alpha`, an incubation of `incubation` steps, and a lockdown that lowers the probability of moving to
     `lockdown_d` extend it. The system has the group `people`.
 
-    `simulate()` runs to time 300 by default, in frames at the default spacing of its form.
-
     Args:
         shape:
             The numbers of sites of the lattice along x and y, `(width, height)`.
@@ -246,8 +244,6 @@ class AgentBasedSIRSystem(BaseSystem):
         >>> int(system.elements[0].health.sum())
         6
     """
-
-    _horizon = 300
 
     _topics = ('compartments', 'agents', 'grid', 'lockdown', 'mortality')
 
@@ -478,8 +474,6 @@ class RandomWalkerEpidemicsSystem(BaseSystem):
     network, such as a small world of cities, walkers travel along edges and long links carry the disease far. The
     system has the group `walkers`.
 
-    `simulate()` runs to time 300 by default, in frames at the default spacing of its form.
-
     Args:
         shape:
             The numbers of sites of the lattice along x and y, `(width, height)`.
@@ -543,8 +537,6 @@ class RandomWalkerEpidemicsSystem(BaseSystem):
         >>> float(RandomWalkerEpidemicsSystem(walkers=50, random_state=0).prepare().system_.elements[0].health.sum())
         1.0
     """
-
-    _horizon = 300
 
     _topics = ('agents', 'grid', 'network', 'random walk', 'percolation')
 

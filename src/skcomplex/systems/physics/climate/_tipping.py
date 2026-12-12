@@ -126,8 +126,6 @@ class TippingCascadeNetworkSystem(BaseSystem):
     the effective control of each neighbour by `2 d / sqrt(4/27)`, which can tip neighbours that would not tip alone.
     The system has the states `elements.x`, one value per node.
 
-    `simulate()` runs to time 40 in frames 0.1 apart by default.
-
     Args:
         graph:
             The NetworkX graph of the interactions, or `None` for a path of four elements.
@@ -188,8 +186,6 @@ class TippingCascadeNetworkSystem(BaseSystem):
         >>> system.simulate(horizon=[0.1 * k for k in range(11)]).get_values('elements.x').shape
         (11, 5)
     """
-
-    _horizon = np.arange(401) * 0.1
 
     _topics = ('tipping points', 'cascades', 'network', 'bistability', 'ode')
 

@@ -116,8 +116,6 @@ class CarDealerSystem(BaseSystem):
     observables of the system are `dealer.perceived` for the perceived sales, `dealer.desired_inventory`, and
     `dealer.orders`.
 
-    `simulate()` runs to time 100 in frames 1 apart by default.
-
     Args:
         inventory:
             The initial number of cars on the lot.
@@ -187,8 +185,6 @@ class CarDealerSystem(BaseSystem):
         >>> CarDealerSystem(response_delay=6.0).prepare().system_.get_params()['cars__response_delay']
         6.0
     """
-
-    _horizon = np.arange(101.0)
 
     _topics = ('inventory', 'delay', 'oscillations', 'stocks and flows', 'system dynamics', 'ode')
 

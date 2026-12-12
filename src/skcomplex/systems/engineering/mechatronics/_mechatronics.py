@@ -211,8 +211,6 @@ class DcMotorSystem(BaseSystem):
     `k V / (R b + k^2)`. The system has the angle `rotor.phi`, the angular velocity `rotor.phi'`, and the current
     `winding.i`.
 
-    `simulate()` runs to time 10 in frames 0.01 apart by default.
-
     Args:
         V:
             The voltage of the source.
@@ -276,8 +274,6 @@ class DcMotorSystem(BaseSystem):
         >>> DcMotorSystem(k=0.3).prepare().system_.interactions[-1].k
         0.3
     """
-
-    _horizon = np.arange(1001) * 0.01
 
     _topics = ('mechatronics', 'circuit', 'acausal components', 'euler-lagrange', 'ode')
     _observables = (
@@ -399,8 +395,6 @@ class QuarterCarSystem(BaseSystem):
     the road, which steps to `height` at time `at`. Both displacements settle at the height of the step. The system has
     the displacements `car.y1` of the body and `car.y2` of the wheel.
 
-    `simulate()` runs to time 10 in frames 0.005 apart by default.
-
     Args:
         height:
             The height of the road step.
@@ -467,8 +461,6 @@ class QuarterCarSystem(BaseSystem):
         >>> QuarterCarSystem(height=0.1).prepare().system_.interactions[0].height
         0.1
     """
-
-    _horizon = np.arange(2001) * 0.005
 
     _topics = ('mechatronics', 'suspension', 'mass spring damper', 'ode', 'second order')
     _observables = (Observable('energy', _get_spring_energy),)

@@ -38,7 +38,11 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
-trajectory = DelayedSIRSSystem(first=0.01, second=0.0, recovery=6, e=0.005).prepare().simulate(observers=[observer])
+trajectory = (
+    DelayedSIRSSystem(first=0.01, second=0.0, recovery=6, e=0.005)
+    .prepare()
+    .simulate(horizon=np.arange(201), observers=[observer])
+)
 
 # %%
 # Recurrent and locked outbreaks

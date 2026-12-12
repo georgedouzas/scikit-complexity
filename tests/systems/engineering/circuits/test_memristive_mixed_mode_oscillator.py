@@ -1,5 +1,6 @@
 """Test the `_memristive_mixed_mode_oscillator` module of `skcomplex.systems.engineering.circuits`."""
 
+import numpy as np
 import pytest
 
 from skcomplex.systems.engineering.circuits import MemristiveMixedModeOscillatorSystem
@@ -7,7 +8,7 @@ from skcomplex.systems.engineering.circuits import MemristiveMixedModeOscillator
 
 def test_memristive_mixed_mode_oscillator_settles_on_two_large_and_eleven_small_oscillations():
     """Test that the defaults give Trzaska's mixed-mode oscillation `2^11` with his period 7.816."""
-    trajectory = MemristiveMixedModeOscillatorSystem().prepare().simulate()
+    trajectory = MemristiveMixedModeOscillatorSystem().prepare().simulate(horizon=np.arange(7501) * 0.02)
     settled = trajectory.times > 60
     x, times = trajectory.get_values('circuit.x')[settled], trajectory.times[settled]
     inner = (x[1:-1] > x[:-2]) & (x[1:-1] > x[2:])

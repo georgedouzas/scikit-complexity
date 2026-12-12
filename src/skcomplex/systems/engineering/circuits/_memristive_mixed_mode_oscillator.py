@@ -165,8 +165,6 @@ class MemristiveMixedModeOscillatorSystem(BaseSystem):
 
     The system has the states `circuit.x`, `circuit.y`, `circuit.z`, and `circuit.w`.
 
-    `simulate()` runs to time 150 in frames 0.02 apart by default.
-
     Args:
         x:
             The initial voltage of the memristor.
@@ -245,8 +243,6 @@ class MemristiveMixedModeOscillatorSystem(BaseSystem):
         >>> MemristiveMixedModeOscillatorSystem(a=-0.5).prepare().system_.get_params()['dynamics__a']
         -0.5
     """
-
-    _horizon = np.arange(7501) * 0.02
 
     _topics = ('circuit', 'memristor', 'mixed-mode oscillations', 'slow-fast', 'ode')
 

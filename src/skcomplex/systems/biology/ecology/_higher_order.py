@@ -91,8 +91,6 @@ class HigherOrderRandomLotkaVolterraSystem(BaseSystem):
     abundances `species.x` of the members of the group `species`, the growth `growth`, and the interactions `triplets`,
     whose tensor is the parameter `triplets.a`.
 
-    `simulate()` runs to time 1000 in frames 10 apart by default.
-
     Args:
         n_species:
             The number of species.
@@ -154,8 +152,6 @@ class HigherOrderRandomLotkaVolterraSystem(BaseSystem):
         >>> HigherOrderRandomLotkaVolterraSystem(n_species=5, random_state=0).prepare().system_.interactions[1].a.shape
         (5, 5, 5)
     """
-
-    _horizon = np.arange(101) * 10.0
 
     _topics = ('random community', 'Lotka-Volterra', 'higher-order interactions', 'coupling tensor', 'ode')
 

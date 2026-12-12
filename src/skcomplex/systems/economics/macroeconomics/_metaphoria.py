@@ -1260,8 +1260,6 @@ class MetaphoriaSystem(BaseSystem):
     `census.starvations`, and `census.old_age`, and the observables `population` and `money_gini`. The monetary economy
     adds the variable group `businesses`, the group `bank`, and the reporter `shops.gdp`.
 
-    `simulate()` runs to time 300 by default, in frames at the default spacing of its form.
-
     Args:
         n_people:
             The initial number of adults.
@@ -1341,8 +1339,6 @@ class MetaphoriaSystem(BaseSystem):
         >>> [group.label for group in system.elements]
         ['patches', 'people', 'businesses', 'bank']
     """
-
-    _horizon = 300.0
 
     _topics = ('agents', 'mortality', 'evolution', 'money', 'hunter-gatherers', 'stock-flow consistent')
 

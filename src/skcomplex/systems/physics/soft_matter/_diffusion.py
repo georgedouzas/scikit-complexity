@@ -481,8 +481,6 @@ class BrownianMotionSystem(BaseSystem):
     diffusive, `<x^2> = 2 kT t / gamma` per axis, above it. Without inertia it is diffusive at every time. The system
     has the positions `beads.x`.
 
-    `simulate()` runs to time 10 in frames 0.1 apart by default.
-
     Args:
         n_particles:
             The number of particles.
@@ -548,8 +546,6 @@ class BrownianMotionSystem(BaseSystem):
         >>> type(BrownianMotionSystem(n_particles=10, inertial=False).prepare().system_.elements[0]).__name__
         'BrownianParticleElement'
     """
-
-    _horizon = np.arange(101) * 0.1
 
     _topics = ('brownian motion', 'sde', 'diffusion', 'inertia')
 
@@ -632,8 +628,6 @@ class OpticalTrapSystem(BaseSystem):
     In a still trap every coordinate is normal with variance `kT / k` and relaxes in the time `gamma / k`. The system
     has the positions `beads.x`.
 
-    `simulate()` runs to time 20 in frames 0.1 apart by default.
-
     Args:
         n_particles:
             The number of independent particles.
@@ -705,8 +699,6 @@ class OpticalTrapSystem(BaseSystem):
         >>> OpticalTrapSystem(n_particles=10, blink_period=2.0).prepare().system_.interactions[0].blink_period
         2.0
     """
-
-    _horizon = np.arange(201) * 0.1
 
     _topics = ('brownian motion', 'sde', 'optical tweezers', 'forcing')
 
@@ -789,8 +781,6 @@ class KramersEscapeSystem(BaseSystem):
     The particles start in the left well, and they hop between the wells at the Kramers rate `sqrt(U''(-1) |U''(0)|) /
     (2 pi) exp(-1 / (4 D))`, which is `sqrt(2) / (2 pi) exp(-1 / (4 D))`. The system has the positions `particles.x`.
 
-    `simulate()` runs to time 100 in frames 1 apart by default.
-
     Args:
         n_particles:
             The number of independent particles.
@@ -845,8 +835,6 @@ class KramersEscapeSystem(BaseSystem):
         0.2
     """
 
-    _horizon = np.arange(101.0)
-
     _topics = ('noise', 'sde', 'escape', 'double well', 'rates')
 
     def __init__(
@@ -899,8 +887,6 @@ class MultiplicativeNoiseSystem(BaseSystem):
 
     Only the anti-Itô convention gives the flat stationary density of particles at thermal equilibrium without forces.
     The particles start at the middle of the box. The system has the positions `particles.x`.
-
-    `simulate()` runs to time 100 in frames 0.05 apart by default.
 
     Args:
         n_particles:
@@ -963,8 +949,6 @@ class MultiplicativeNoiseSystem(BaseSystem):
         >>> MultiplicativeNoiseSystem(n_particles=10, convention='ito').prepare().system_.interactions[0].convention
         'ito'
     """
-
-    _horizon = np.arange(2001) * 0.05
 
     _topics = ('noise', 'sde', 'multiplicative noise', 'spurious drift')
 
@@ -1033,8 +1017,6 @@ class ScaledBrownianMotionSystem(BaseSystem):
     rescaled clock `t^alpha`. The offset `t0` keeps the coefficient finite at the start. The system has the positions
     `walkers.x`.
 
-    `simulate()` runs to time 10 in frames 0.1 apart by default.
-
     Args:
         n_particles:
             The number of independent walkers.
@@ -1094,8 +1076,6 @@ class ScaledBrownianMotionSystem(BaseSystem):
         >>> ScaledBrownianMotionSystem(n_particles=10, alpha=1.5).prepare().system_.interactions[0].alpha
         1.5
     """
-
-    _horizon = np.arange(101) * 0.1
 
     _topics = ('anomalous diffusion', 'sde', 'non-ergodic')
 
@@ -1157,8 +1137,6 @@ class DiffusionInASpeckleFieldSystem(BaseSystem):
     and then, so from time 10 to 60 their mean squared displacement grows as `t^0.36`, a tenth of free diffusion. A
     strength of 100 or more traps every particle within the first frames and leaves only the rattling inside one
     hotspot, with a flat mean squared displacement. The system has the positions `beads.x`.
-
-    `simulate()` runs to time 60 in frames 0.5 apart by default.
 
     Args:
         n_particles:
@@ -1224,8 +1202,6 @@ class DiffusionInASpeckleFieldSystem(BaseSystem):
         >>> len(DiffusionInASpeckleFieldSystem(n_particles=5, n_hotspots=3).prepare().system_.interactions[0].centers)
         3
     """
-
-    _horizon = np.arange(121) * 0.5
 
     _topics = ('anomalous diffusion', 'sde', 'optical forces', 'disorder')
 

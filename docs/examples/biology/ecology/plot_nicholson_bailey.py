@@ -19,7 +19,9 @@ from skcomplex.systems.biology.ecology import NicholsonBaileySystem
 SYSTEM = 'nicholson_bailey'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = NicholsonBaileySystem(hosts=25.0, parasitoids=12.0).prepare().simulate(observers=[observer])
+trajectory = (
+    NicholsonBaileySystem(hosts=25.0, parasitoids=12.0).prepare().simulate(horizon=np.arange(31), observers=[observer])
+)
 
 # %%
 # An unstable spiral

@@ -75,8 +75,6 @@ class HeterogeneousMeanFieldSISSystem(BaseSystem):
     system has the densities `network.rho` of the degree classes from `k_min` to `k_max`, members of the group
     `network`.
 
-    `simulate()` runs to time 50 in frames 0.5 apart by default.
-
     Args:
         exponent:
             The exponent of the degree distribution.
@@ -138,8 +136,6 @@ class HeterogeneousMeanFieldSISSystem(BaseSystem):
         >>> HeterogeneousMeanFieldSISSystem(k_min=2, k_max=5).prepare().system_.elements[0].n_members
         4
     """
-
-    _horizon = np.arange(101) * 0.5
 
     _topics = ('network', 'mean field', 'ode', 'epidemic threshold', 'scale-free')
 
@@ -212,8 +208,6 @@ class MetapopulationSystem(NetworkDynamicalSystem):
     individuals stays constant. The system has the compartments `cities.S`, `cities.I`, and `cities.R`, one value per
     node.
 
-    `simulate()` runs to time 150 in frames 1 apart by default.
-
     Args:
         graph:
             The NetworkX graph, or `None` for a Barabási-Albert graph of `n_nodes` nodes drawn from `random_state`.
@@ -282,8 +276,6 @@ class MetapopulationSystem(NetworkDynamicalSystem):
         >>> MetapopulationSystem(graph=nx.path_graph(4)).prepare().simulate(horizon=0.0).get_values('cities.S').shape
         (1, 4)
     """
-
-    _horizon = np.arange(151.0)
 
     _topics = ('network', 'metapopulation', 'reaction-diffusion', 'ode', 'field')
 

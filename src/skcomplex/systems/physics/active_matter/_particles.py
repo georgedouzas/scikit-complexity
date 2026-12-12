@@ -530,8 +530,6 @@ class ActiveBrownianParticlesSystem(BaseSystem):
     effective diffusion coefficient `D_t + v^2 / (2 D_r)`. The system has the positions `swimmers.x` and orientations
     `swimmers.theta`.
 
-    `simulate()` runs to time 20 in frames 0.5 apart by default.
-
     Args:
         n_particles:
             The number of particles.
@@ -594,8 +592,6 @@ class ActiveBrownianParticlesSystem(BaseSystem):
         >>> ActiveBrownianParticlesSystem(n_particles=10).prepare().system_.elements[0].n_members
         10
     """
-
-    _horizon = np.arange(41) * 0.5
 
     _topics = ('active matter', 'sde', 'self-propulsion', 'diffusion')
 
@@ -676,8 +672,6 @@ class ChiralActiveParticlesSystem(BaseSystem):
     Their effective diffusion coefficient at long times is `D_t + v^2 D_r / (2 (D_r^2 + omega^2))`. The system has the
     positions `swimmers.x` and orientations `swimmers.theta`.
 
-    `simulate()` runs to time 20 in frames 0.5 apart by default.
-
     Args:
         n_particles:
             The number of particles.
@@ -742,8 +736,6 @@ class ChiralActiveParticlesSystem(BaseSystem):
         >>> ChiralActiveParticlesSystem(n_particles=10, omega=1.0).prepare().system_.interactions[0].omega
         1.0
     """
-
-    _horizon = np.arange(41) * 0.5
 
     _topics = ('active matter', 'sde', 'self-propulsion', 'chirality')
 
@@ -820,8 +812,6 @@ class ActiveOrnsteinUhlenbeckParticlesSystem(BaseSystem):
     The propulsion starts in its stationary distribution, normal with variance `D / tau` per component. The system has
     the positions `swimmers.x` and propulsions `swimmers.u`.
 
-    `simulate()` runs to time 20 in frames 0.5 apart by default.
-
     Args:
         n_particles:
             The number of particles.
@@ -883,8 +873,6 @@ class ActiveOrnsteinUhlenbeckParticlesSystem(BaseSystem):
         >>> ActiveOrnsteinUhlenbeckParticlesSystem(n_particles=10, tau=0.5).prepare().system_.interactions[0].tau
         0.5
     """
-
-    _horizon = np.arange(41) * 0.5
 
     _topics = ('active matter', 'sde', 'self-propulsion', 'colored noise')
 
@@ -962,8 +950,6 @@ class RunAndTumbleSystem(BaseSystem):
     The persistence `q = exp(-tumble_rate)` is the probability that an agent keeps its direction for one step. The
     system has the agent group `bacteria`.
 
-    `simulate()` runs to time 100 in frames 1 apart by default.
-
     Args:
         n_agents:
             The number of agents.
@@ -1022,8 +1008,6 @@ class RunAndTumbleSystem(BaseSystem):
         >>> RunAndTumbleSystem(n_agents=10).prepare().system_.elements[0].n_members
         10
     """
-
-    _horizon = np.arange(101.0)
 
     _topics = ('active matter', 'agents', 'bacteria', 'self-propulsion')
 
@@ -1092,8 +1076,6 @@ class DepotBrownianParticlesSystem(BaseSystem):
 
     The system has the positions `walkers.x`, velocities `walkers.v`, and depots `walkers.e`.
 
-    `simulate()` runs to time 10 in frames 0.1 apart by default.
-
     Args:
         n_particles:
             The number of particles.
@@ -1158,8 +1140,6 @@ class DepotBrownianParticlesSystem(BaseSystem):
         >>> DepotBrownianParticlesSystem(n_particles=5).prepare().system_.interactions[0].q
         10.0
     """
-
-    _horizon = np.arange(101) * 0.1
 
     _topics = ('active matter', 'sde', 'energy depot', 'self-propulsion')
 
@@ -1244,8 +1224,6 @@ class InertialActiveBrownianParticlesSystem(BaseSystem):
     orientations. The system has the positions `swimmers.x`, the velocities `swimmers.x'`, the orientations
     `swimmers.theta`, and the angular velocities `swimmers.theta'`.
 
-    `simulate()` runs to time 20 in frames 0.5 apart by default.
-
     Args:
         n_particles:
             The number of particles.
@@ -1314,8 +1292,6 @@ class InertialActiveBrownianParticlesSystem(BaseSystem):
         >>> InertialActiveBrownianParticlesSystem(n_particles=10).prepare().system_.elements[0].n_members
         10
     """
-
-    _horizon = np.arange(41) * 0.5
 
     _topics = ('active matter', 'sde', 'self-propulsion', 'inertia', 'second order')
 

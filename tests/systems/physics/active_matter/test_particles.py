@@ -70,7 +70,7 @@ def test_depot_particles_reach_the_pumped_speed():
 
 def test_inertial_particles_trail_their_orientation_by_the_published_projection():
     """Test the steady projection of the velocity on the orientation against its integral form (Löwen 2020)."""
-    trajectory = InertialActiveBrownianParticlesSystem(random_state=0).prepare().simulate()
+    trajectory = InertialActiveBrownianParticlesSystem(random_state=0).prepare().simulate(horizon=np.arange(41) * 0.5)
     velocity = np.asarray(trajectory.get_values("swimmers.x'"))
     heading = np.asarray(trajectory.get_values('swimmers.theta'))
     projection = (velocity[..., 0] * np.cos(heading) + velocity[..., 1] * np.sin(heading))[10:].mean()

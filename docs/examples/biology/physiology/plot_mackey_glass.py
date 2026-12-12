@@ -19,7 +19,7 @@ from skcomplex.systems.biology.physiology import MackeyGlassSystem
 SYSTEM = 'mackey_glass'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=4)
-trajectory = MackeyGlassSystem(tau=17.0).prepare().simulate(observers=[observer])
+trajectory = MackeyGlassSystem(tau=17.0).prepare().simulate(horizon=np.arange(1001) * 0.5, observers=[observer])
 
 # %%
 # Periodic against chaotic

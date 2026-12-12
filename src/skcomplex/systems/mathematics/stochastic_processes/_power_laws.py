@@ -127,8 +127,6 @@ class ExponentialGrowthAtRandomTimesSystem(BaseSystem):
     law `p(x) ~ x^(-lam / mu - 1)` (Thurner et al. 2018, section 3.3.6.1, after Reed and Hughes 2002). The system has
     the group `samples` of state `x` and the observations `samples.observations`.
 
-    `simulate()` runs to time 20 in frames 1 apart by default.
-
     Args:
         n_samples:
             The number of independent samples.
@@ -187,8 +185,6 @@ class ExponentialGrowthAtRandomTimesSystem(BaseSystem):
         >>> ExponentialGrowthAtRandomTimesSystem(n_samples=10).prepare().system_.elements[0].n_members
         10
     """
-
-    _horizon = np.arange(21.0)
 
     _topics = ('power law', 'renewal', 'exponential growth', 'random observation')
 

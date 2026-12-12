@@ -20,7 +20,7 @@ SYSTEM = 'traffic_density_equation'
 
 system = TrafficDensityEquationSystem(perturbation=1e-4, random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(101) * 4, observers=[observer])
 
 # %%
 # Growth rates of the density waves

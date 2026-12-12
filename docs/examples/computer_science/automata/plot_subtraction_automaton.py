@@ -19,7 +19,9 @@ from skcomplex.systems.computer_science.automata import SubtractionAutomatonSyst
 SYSTEM = 'subtraction_automaton'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
-trajectory = SubtractionAutomatonSystem(n_cells=41, height=10).prepare().simulate(observers=[observer])
+trajectory = (
+    SubtractionAutomatonSystem(n_cells=41, height=10).prepare().simulate(horizon=np.arange(11), observers=[observer])
+)
 
 # %%
 # Images of the staircases

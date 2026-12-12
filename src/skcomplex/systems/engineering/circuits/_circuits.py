@@ -374,8 +374,6 @@ class RlcCircuitSystem(BaseSystem):
     `circuit.q'`, and the voltage law `kvl` holds the inductance `kvl.L`, the resistance `kvl.R`, and the capacitance
     `kvl.C`.
 
-    `simulate()` runs to time 50 in frames 0.05 apart by default.
-
     Args:
         q:
             The initial charge of the capacitor.
@@ -442,8 +440,6 @@ class RlcCircuitSystem(BaseSystem):
         >>> RlcCircuitSystem(R=0.5).prepare().states_
         ('circuit.q', "circuit.q'")
     """
-
-    _horizon = np.arange(1001) * 0.05
 
     _topics = ('electromagnetism', 'circuit', 'ode', 'second order')
 
@@ -513,8 +509,6 @@ class ChuaSystem(BaseSystem):
     - 1|) / 2`, which gives the double scroll. The sine diode has `f(x) = -b sin(π x / (2 a))`, continued linearly
     beyond `|x| = 2 a c`, which gives several scrolls side by side. The system has the states `circuit.x`, `circuit.y`,
     and `circuit.z`.
-
-    `simulate()` runs to time 100 in frames 0.05 apart by default.
 
     Args:
         x:
@@ -591,8 +585,6 @@ class ChuaSystem(BaseSystem):
         10.82
     """
 
-    _horizon = np.arange(2001) * 0.05
-
     _topics = ('circuit', 'chaos', 'ode', 'attractor')
 
     def __init__(
@@ -661,8 +653,6 @@ class MixedModeChuaSystem(BaseSystem):
     `y' = alpha (x - R y - z)`, and `z' = c - β y`. For `ε = 0.01`, `a = 1.5`, `b = -1`, and `β = 0.005`, the circuit
     has small oscillations only for `c = 0`, large ones only for `c = 0.00105`, and mixed-mode oscillations for
     `c = 0.00053`. The system has the states `circuit.x`, `circuit.y`, and `circuit.z`.
-
-    `simulate()` runs to time 200 in frames 0.5 apart by default.
 
     Args:
         x:
@@ -740,8 +730,6 @@ class MixedModeChuaSystem(BaseSystem):
         >>> MixedModeChuaSystem(c=0.0).prepare().system_.interactions[0].c
         0.0
     """
-
-    _horizon = np.arange(401) * 0.5
 
     _topics = ('circuit', 'mixed-mode oscillations', 'canards', 'slow-fast', 'ode')
 
@@ -823,8 +811,6 @@ class MemristorOscillatorSystem(DynamicalSystem):
     memristor has the memristance `β (w^2 - 1)`, and the circuit oscillates chaotically for the default values. The
     system has the states `circuit.v`, `circuit.i`, and `circuit.w`.
 
-    `simulate()` runs to time 200 in frames 0.1 apart by default.
-
     Args:
         v:
             The initial voltage of the capacitor.
@@ -892,8 +878,6 @@ class MemristorOscillatorSystem(DynamicalSystem):
         >>> MemristorOscillatorSystem(L=2.0).prepare().system_.get_params()['equations__L']
         2.0
     """
-
-    _horizon = np.arange(2001) * 0.1
 
     _topics = ('circuit', 'memristor', 'chaos', 'ode')
 
@@ -975,8 +959,6 @@ class TunnelDiodeOscillatorSystem(DynamicalSystem):
     oscillator with `ε = alpha sqrt(L / C)`. The voltage settles on a limit cycle of amplitude near
     `2 sqrt(alpha / (3 gamma))`. The system has the voltage `circuit.V` and the inductor current `circuit.i`.
 
-    `simulate()` runs to time 50 in frames 0.05 apart by default.
-
     Args:
         V:
             The initial voltage.
@@ -1041,8 +1023,6 @@ class TunnelDiodeOscillatorSystem(DynamicalSystem):
         >>> TunnelDiodeOscillatorSystem(alpha=2.0).prepare().system_.get_params()['equations__alpha']
         2.0
     """
-
-    _horizon = np.arange(1001) * 0.05
 
     _topics = ('circuit', 'oscillation', 'limit cycle', 'ode')
 
@@ -1121,8 +1101,6 @@ class ImpulsiveCircuitsSystem(BaseSystem):
     the impulses `impulse`, and the voltage law `free` holds the inductance `free.L`, the resistance `free.R`, and the
     capacitance `free.C`.
 
-    `simulate()` runs to time 40 in frames 0.05 apart by default.
-
     Args:
         x:
             The initial value of the response, the current of the coil.
@@ -1189,8 +1167,6 @@ class ImpulsiveCircuitsSystem(BaseSystem):
         >>> ImpulsiveCircuitsSystem(T=3.0).prepare().system_.interactions[0].period
         3.0
     """
-
-    _horizon = np.arange(801) * 0.05
 
     _topics = ('circuit', 'impulses', 'events', 'hybrid')
 

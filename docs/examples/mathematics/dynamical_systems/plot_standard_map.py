@@ -48,7 +48,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=4)
-trajectory = StandardMapSystem().prepare().simulate(observers=[observer])
+trajectory = StandardMapSystem().prepare().simulate(horizon=np.arange(1001), observers=[observer])
 rng = np.random.default_rng(0)
 starts = np.column_stack([np.linspace(0.1, 2 * np.pi - 0.1, 40), np.linspace(0.05, 2 * np.pi - 0.05, 40)])
 theta, p = orbits(1.2, starts, until=400)

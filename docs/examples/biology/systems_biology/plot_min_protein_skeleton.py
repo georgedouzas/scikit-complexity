@@ -29,7 +29,7 @@ simulation = (
     MinProteinSkeletonSystem(solver=ScipyODESolver(method='BDF', jacobian='exact'), random_state=0)
     .set_params(random_state=0)
     .prepare()
-    .simulate(observers=[observer])
+    .simulate(horizon=np.arange(101) * 4, observers=[observer])
 )
 
 # %%

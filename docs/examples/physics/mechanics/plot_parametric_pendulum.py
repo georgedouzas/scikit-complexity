@@ -28,7 +28,7 @@ blueprint = rrb.Blueprint(
 )
 system = ParametricPendulumSystem(theta=0.1, omega=0.0, epsilon=0.2)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=6)
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(1501) * 0.02, observers=[observer])
 
 # %%
 # Exponential growth at resonance

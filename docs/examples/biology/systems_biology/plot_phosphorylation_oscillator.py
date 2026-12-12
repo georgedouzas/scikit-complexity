@@ -20,7 +20,7 @@ from skcomplex.systems.biology.systems_biology import PhosphorylationOscillatorS
 SYSTEM = 'phosphorylation_oscillator'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=4)
-trajectory = PhosphorylationOscillatorSystem().prepare().simulate(observers=[observer])
+trajectory = PhosphorylationOscillatorSystem().prepare().simulate(horizon=np.arange(801) * 0.05, observers=[observer])
 
 # %%
 # A negative feedback loop of switches

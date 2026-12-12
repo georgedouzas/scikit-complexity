@@ -285,8 +285,6 @@ class IsingSystem(systems.BaseSystem):
     graph. The system has the spins `spins.spin`, in node order on a graph, and records the observable `energy`, the
     total energy `-J sum s_i s_j - h sum s_i` over the neighbour pairs.
 
-    `simulate()` runs to time 200 in frames 1 apart by default.
-
     Args:
         shape:
             The side of the square lattice, or its shape, when no graph is given.
@@ -364,8 +362,6 @@ class IsingSystem(systems.BaseSystem):
         >>> IsingSystem(graph=nx.cycle_graph(10)).prepare().simulate(horizon=0).get_values('spins.spin').shape[1]
         10
     """
-
-    _horizon = np.arange(201.0)
 
     _topics = ('lattice', 'network', 'Monte Carlo', 'phase transition', 'spins')
 
@@ -544,8 +540,6 @@ class PottsSystem(systems.BaseSystem):
     The system has the states `spins.color` and records the observable `energy`, the total energy
     `-J sum delta(s_i, s_j)` over the neighbour pairs of the lattice.
 
-    `simulate()` runs to time 200 in frames 1 apart by default.
-
     Args:
         shape:
             The side of the square lattice, or its shape.
@@ -611,8 +605,6 @@ class PottsSystem(systems.BaseSystem):
         >>> PottsSystem(shape=8, q=4).prepare().system_.interactions[0].q
         4
     """
-
-    _horizon = np.arange(201.0)
 
     _topics = ('lattice', 'Monte Carlo', 'phase transition', 'spins')
 
@@ -712,8 +704,6 @@ class XYSystem(systems.BaseSystem):
     The system has the angles `spins.theta` and records the observable `energy`, the total energy
     `-J sum cos(theta_i - theta_j)` over the neighbour pairs of the lattice.
 
-    `simulate()` runs to time 200 in frames 1 apart by default.
-
     Args:
         shape:
             The side of the square lattice, or its shape.
@@ -776,8 +766,6 @@ class XYSystem(systems.BaseSystem):
         >>> XYSystem(shape=8).prepare().system_.solver.width
         1.0
     """
-
-    _horizon = np.arange(201.0)
 
     _topics = ('lattice', 'Monte Carlo', 'vortices', 'spins')
 

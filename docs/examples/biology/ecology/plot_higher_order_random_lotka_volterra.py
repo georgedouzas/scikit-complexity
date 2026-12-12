@@ -32,7 +32,7 @@ trajectory = (
     HigherOrderRandomLotkaVolterraSystem(n_species=100, random_state=0)
     .set_params(solver=solver)
     .prepare()
-    .simulate(observers=[observer])
+    .simulate(horizon=np.arange(101) * 10, observers=[observer])
 )
 
 # %%

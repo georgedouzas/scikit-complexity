@@ -29,7 +29,11 @@ def perron(matrix: np.ndarray) -> np.ndarray:
 
 quasispecies = np.array([[1.0, 0.05], [0.05, 0.9]])
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=10)
-trajectory = LinearReplicatorSystem(matrix=quasispecies, x=[0.05, 0.95]).prepare().simulate(observers=[observer])
+trajectory = (
+    LinearReplicatorSystem(matrix=quasispecies, x=[0.05, 0.95])
+    .prepare()
+    .simulate(horizon=np.arange(1001) * 0.1, observers=[observer])
+)
 
 # %%
 # The quasispecies

@@ -98,8 +98,6 @@ class UrbanScalingInteractionsSystem(BaseSystem):
     `residents.degree`, and `residents.meetings`, and the observable `total_meetings` of the catalog, which a run passes
     in `observables`.
 
-    `simulate()` runs to time 297 by default, in frames at the default spacing of its form.
-
     Args:
         population:
             The number of residents the city holds room for.
@@ -171,8 +169,6 @@ class UrbanScalingInteractionsSystem(BaseSystem):
         >>> int(trajectory.get_network(-1).sources.size)
         23
     """
-
-    _horizon = 297
 
     _topics = ('urban scaling', 'network', 'growth', 'hyperbolic', 'allometry')
 

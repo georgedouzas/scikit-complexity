@@ -35,7 +35,7 @@ alone = [
     float(
         CommunityFBASystem(knockouts=(name,), abundances=(1.0,))
         .prepare()
-        .simulate()
+        .simulate(horizon=0)
         .get_values('medium.objective_0')[0]
         * -1,
     )
@@ -43,7 +43,7 @@ alone = [
 ]
 together = [float(trajectory.get_values(f'member_{index}.{GROWTH}')[0]) for index in range(2)]
 community = -float(trajectory.get_values('medium.objective_0')[0])
-balanced = CommunityFBASystem(common_rate=True).prepare().simulate()
+balanced = CommunityFBASystem(common_rate=True).prepare().simulate(horizon=0)
 balanced_rate = -float(balanced.get_values('medium.objective_0')[0])
 steadycom = community_growth(system, medium={'EX_akg_e': 0.0, 'EX_glu__L_e': 0.0})
 tradeoff = community_growth(CommunityFBASystem(knockouts=('', '')).prepare().system_, kind='tradeoff', fraction=1.0)

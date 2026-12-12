@@ -19,7 +19,7 @@ from skcomplex.systems.economics.macroeconomics import NetworkHerdingSystem
 SYSTEM = 'network_herding'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = NetworkHerdingSystem(random_state=0).prepare().simulate(observers=[observer])
+trajectory = NetworkHerdingSystem(random_state=0).prepare().simulate(horizon=50, observers=[observer])
 
 # %%
 # Persistence and herding

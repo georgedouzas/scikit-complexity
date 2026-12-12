@@ -21,7 +21,7 @@ from skcomplex.systems.biology.oncology import OptimalChemotherapySystem, Tumour
 SYSTEM = 'optimal_chemotherapy'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = OptimalChemotherapySystem().prepare().simulate(observers=[observer])
+trajectory = OptimalChemotherapySystem().prepare().simulate(horizon=np.arange(121) * 0.25, observers=[observer])
 
 # %%
 # Treated against untreated

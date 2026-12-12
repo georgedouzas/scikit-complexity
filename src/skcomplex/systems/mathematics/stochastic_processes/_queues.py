@@ -111,8 +111,6 @@ class BirthDeathQueueSystem(BaseSystem):
     distribution `(1 - rho) rho^n`, of mean `rho / (1 - rho)` and variance `rho / (1 - rho)^2`, and for `rho > 1` it
     grows without bound. The system has the lengths `queues.n`.
 
-    `simulate()` runs to time 200 in frames 0.5 apart by default.
-
     Args:
         n_queues:
             The number of independent queues.
@@ -172,8 +170,6 @@ class BirthDeathQueueSystem(BaseSystem):
         >>> BirthDeathQueueSystem(n_queues=5).prepare().system_.elements[0].n_members
         5
     """
-
-    _horizon = np.arange(401) * 0.5
 
     _topics = ('jump process', 'birth-death process', 'queueing')
 

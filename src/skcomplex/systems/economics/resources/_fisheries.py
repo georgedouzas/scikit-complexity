@@ -155,8 +155,6 @@ class HilsaFisherySystem(BaseSystem):
     `hilsa.young_entering_ocean_catch`, and `hilsa.adult_catch`, per month, over months. The observables of the system
     are the nests `hilsa.nests`, and the weights `hilsa.adult_weight` and `hilsa.juvenile_weight` in tonnes.
 
-    `simulate()` runs to time 120 in frames 0.5 apart by default.
-
     Args:
         spawners:
             The initial number of adults about to spawn.
@@ -217,8 +215,6 @@ class HilsaFisherySystem(BaseSystem):
         >>> HilsaFisherySystem(adult_harvest=0.5).prepare().system_.get_params()['spawning__adult_harvest']
         0.5
     """
-
-    _horizon = np.arange(241) * 0.5
 
     _topics = ('fishery', 'life cycle', 'stocks and flows', 'system dynamics', 'ode')
 

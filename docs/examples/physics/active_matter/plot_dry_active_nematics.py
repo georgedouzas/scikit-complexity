@@ -21,7 +21,7 @@ SYSTEM = 'dry_active_nematics'
 
 system = DryActiveNematicsSystem(random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(21) * 5, observers=[observer])
 
 # %%
 # Order and conservation

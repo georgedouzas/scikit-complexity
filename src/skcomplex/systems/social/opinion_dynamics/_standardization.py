@@ -188,8 +188,6 @@ class StandardizedAgentsSystem(BaseSystem):
     The system has the group `agents`, the share `q` of agents with the characteristic, and the magnetization `m`, the
     mean spin.
 
-    `simulate()` runs to time 1000 by default, in frames at the default spacing of its form.
-
     Args:
         n_agents:
             The number of agents `N`.
@@ -257,8 +255,6 @@ class StandardizedAgentsSystem(BaseSystem):
         ... ).prepare().system_.elements[0].spin.tolist()
         [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
     """
-
-    _horizon = 1000
 
     _topics = ('agents', 'standardization', 'phase transition', 'large deviations', 'mean field')
     _observables = (

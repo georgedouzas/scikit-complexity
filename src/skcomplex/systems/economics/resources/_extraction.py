@@ -77,8 +77,6 @@ class OilEconomySystem(StockFlowSystem):
     falling yields cut the profit, and declines with depreciation, leaving part of the resource in the ground. The
     system has the resource `oil.resource` and the capital `oil.capital`.
 
-    `simulate()` runs to time 100 in frames 1 apart by default.
-
     Args:
         resource:
             The initial resource stock.
@@ -145,8 +143,6 @@ class OilEconomySystem(StockFlowSystem):
         >>> OilEconomySystem(resource=2000.0, price=4.0).prepare().system_.get_params()['flows__price']
         4.0
     """
-
-    _horizon = np.arange(101.0)
 
     _topics = ('nonrenewable resource', 'system dynamics', 'ode')
 
@@ -299,8 +295,6 @@ class FisheryCapitalSystem(BaseSystem):
     settle at an equilibrium. A technology that keeps the yield high at low stocks lets the fleet overshoot, and the
     stock and then the fleet collapse. The system has the resource `fishery.resource` and the capital `fishery.capital`.
 
-    `simulate()` runs to time 100 in frames 1 apart by default.
-
     Args:
         resource:
             The initial resource stock.
@@ -364,8 +358,6 @@ class FisheryCapitalSystem(BaseSystem):
         >>> FisheryCapitalSystem(lifetime=10.0).prepare().system_.get_params()['depreciation__lifetime']
         10.0
     """
-
-    _horizon = np.arange(101.0)
 
     _topics = ('renewable resource', 'system dynamics', 'ode')
 

@@ -19,7 +19,7 @@ from skcomplex.systems.biology.ecology import DroopCellQuotaSystem
 SYSTEM = 'droop_cell_quota'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = DroopCellQuotaSystem(Q=1.0, d=0.45).prepare().simulate(observers=[observer])
+trajectory = DroopCellQuotaSystem(Q=1.0, d=0.45).prepare().simulate(horizon=np.arange(201) * 0.1, observers=[observer])
 
 # %%
 # Quota equilibrium

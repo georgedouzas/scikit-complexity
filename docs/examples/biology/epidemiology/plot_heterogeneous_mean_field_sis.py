@@ -19,7 +19,9 @@ from skcomplex.systems.biology.epidemiology import HeterogeneousMeanFieldSISSyst
 SYSTEM = 'heterogeneous_mean_field_sis'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = HeterogeneousMeanFieldSISSystem(lam=0.2).prepare().simulate(observers=[observer])
+trajectory = (
+    HeterogeneousMeanFieldSISSystem(lam=0.2).prepare().simulate(horizon=np.arange(101) * 0.5, observers=[observer])
+)
 
 # %%
 # Endemic density by degree

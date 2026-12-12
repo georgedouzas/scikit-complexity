@@ -280,8 +280,6 @@ class MangroveSuccessionSystem(BaseSystem):
     weights follow Bala et al. (2017), and the growth rates of Gewa and Sundari are illustrative. The system has the
     stands `keora`, `gewa`, and `sundari`.
 
-    `simulate()` runs to time 300 in frames 1 apart by default.
-
     Args:
         keora:
             The initial stem volume of Keora, the pioneer.
@@ -355,8 +353,6 @@ class MangroveSuccessionSystem(BaseSystem):
         >>> MangroveSuccessionSystem().prepare().system_.get_params()['keora_growth__mature']
         196.11
     """
-
-    _horizon = np.arange(301.0)
 
     _topics = ('succession', 'forest', 'ode', 'system dynamics', 'competition')
 

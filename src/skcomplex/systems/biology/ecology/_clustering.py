@@ -128,8 +128,6 @@ class NeutralClusteringSystem(BaseSystem):
     diffusion equation. The system has the numbers `patches.x` of organisms on the lattice `patches`, and their mean
     `mean` and variance `variance` over the patches.
 
-    `simulate()` runs to time 50 in frames 0.5 apart by default.
-
     Args:
         shape:
             The number of patches of a ring, or the shape of a periodic lattice of patches.
@@ -189,8 +187,6 @@ class NeutralClusteringSystem(BaseSystem):
         >>> len(NeutralClusteringSystem(shape=8).prepare().system_.elements[0].x)
         8
     """
-
-    _horizon = np.arange(101) * 0.5
 
     _topics = ('neutral theory', 'clustering', 'jump process', 'lattice', 'birth-death', 'diffusion')
 

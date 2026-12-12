@@ -184,8 +184,6 @@ class CellCycleChemotherapySystem(BaseSystem):
     given, untreated by default. The system has the cells `tumour.A1` to `tumour.A3`, or `tumour.A0` to `tumour.A2` with
     a dormant phase.
 
-    `simulate()` runs to time 100 in frames 0.5 apart by default.
-
     Args:
         dormant:
             Whether the cells have a dormant phase, the system of Table 3.9, or not, the system of Table 3.8.
@@ -268,8 +266,6 @@ class CellCycleChemotherapySystem(BaseSystem):
         >>> type(CellCycleChemotherapySystem(dormant=True).prepare().system_.elements[0]).__name__
         'DormantCellCycleElement'
     """
-
-    _horizon = np.arange(201) * 0.5
 
     _topics = ('chemotherapy', 'ode', 'cell cycle', 'compartments')
 
@@ -431,8 +427,6 @@ class ErythropoiesisMercaptopurineSystem(BaseSystem):
     drug. Its healthy steady state gives 3.8 x 10^12 mature cells per kg, within the book's range. The system has the
     cells `patient.Q`, `patient.P`, `patient.L` and the mean volume `patient.MCV`.
 
-    `simulate()` runs to time 3000 in frames 10 apart by default.
-
     Args:
         U:
             The concentration of the drug, which the book ranges from 158 to 1000.
@@ -516,8 +510,6 @@ class ErythropoiesisMercaptopurineSystem(BaseSystem):
         >>> ErythropoiesisMercaptopurineSystem(U=0.0).prepare().system_.elements[0].MCV
         85.0
     """
-
-    _horizon = np.arange(301) * 10.0
 
     _topics = ('chemotherapy', 'dde', 'delay', 'haematopoiesis', 'leukaemia')
 

@@ -144,7 +144,7 @@ per site of a lattice or node of a network with `space=`. Rules may add and remo
 ## Horizon
 
 The horizon of a run is its end time, with frames at the default spacing of its form, or the array of its frame
-times, such as `np.arange(21.0)`. `simulate` takes it, and a ready-made system tunes the one it runs without it. See
+times, such as `np.arange(21.0)`. `simulate` takes it, and every system that is not static needs one. See
 [Simulate](simulate.md#run-settings).
 
 ## Identifiability
@@ -418,7 +418,8 @@ builds its components from model parameters. See [Systems](core_components/syste
 ## System class
 
 A system class is a subclass of `BaseSystem` that builds its components from model parameters and tunes its run
-settings and its horizon. The catalog holds ready-made system classes. See [System classes](system_classes.md).
+settings. The call to `simulate` gives the horizon. The catalog holds ready-made system classes. See
+[System classes](system_classes.md).
 
 ## Tag
 

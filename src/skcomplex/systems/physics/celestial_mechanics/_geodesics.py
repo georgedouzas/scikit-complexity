@@ -241,8 +241,6 @@ class SchwarzschildPrecessionSystem(BaseSystem):
     units, which accounts for the anomalous 43 arcseconds per century of Mercury. The system has the position
     `particle.x = (t, r, theta, phi)` and the four-velocity `particle.x'`.
 
-    `simulate()` runs to time 20000 in frames 10 apart by default.
-
     Args:
         semi_major_axis:
             The semi-major axis `a` of the orbit.
@@ -305,8 +303,6 @@ class SchwarzschildPrecessionSystem(BaseSystem):
         >>> round(SchwarzschildPrecessionSystem().prepare().system_.elements[0].x[1], 6)
         50.0
     """
-
-    _horizon = np.arange(2001) * 10.0
 
     _topics = ('general relativity', 'ode', 'second order', 'gravity', 'geodesics')
 
@@ -405,8 +401,6 @@ class LightBendingSystem(BaseSystem):
     the eclipse of 1919 measured for starlight that grazes the Sun. The system has the position `photon.x = (t, r,
     theta, phi)` and the tangent `photon.x'`.
 
-    `simulate()` runs to time 4000 in frames 4 apart by default.
-
     Args:
         impact_parameter:
             The impact parameter `b`, the distance of the unbent ray from the mass.
@@ -469,8 +463,6 @@ class LightBendingSystem(BaseSystem):
         >>> round(LightBendingSystem().prepare().system_.elements[0].values["x'"][0], 4)
         1.001
     """
-
-    _horizon = np.arange(1001) * 4.0
 
     _topics = ('general relativity', 'ode', 'second order', 'gravity', 'geodesics', 'light')
 
@@ -564,8 +556,6 @@ class KerrFrameDraggingSystem(BaseSystem):
     M a / (r³ + a² r + 2 M a²)` of the frames at its radius, faster as it falls. The system has the position `particle.x
     = (t, r, theta, phi)` and the four-velocity `particle.x'`.
 
-    `simulate()` runs to time 33 in frames 0.1 apart by default.
-
     Args:
         radius:
             The initial radius `r₀`.
@@ -626,8 +616,6 @@ class KerrFrameDraggingSystem(BaseSystem):
         >>> round(KerrFrameDraggingSystem().prepare().system_.elements[0].values["x'"][3], 5)
         0.00199
     """
-
-    _horizon = np.arange(331) * 0.1
 
     _topics = ('general relativity', 'ode', 'second order', 'gravity', 'geodesics', 'frame dragging')
 

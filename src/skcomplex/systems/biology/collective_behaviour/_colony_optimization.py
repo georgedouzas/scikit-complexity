@@ -311,8 +311,6 @@ class AntColonyOptimizationSystem(BaseSystem):
     Every walk is a Python loop, so large road networks are slow. The system has the pheromone `roads.tau` and the open
     segments `roads.passable` of the agent group `roads`, and the shortest path of every round `search.shortest`.
 
-    `simulate()` runs to time 100 by default, in frames at the default spacing of its form.
-
     Args:
         n_points:
             The number of points of the Delaunay network, unused with a given graph.
@@ -404,8 +402,6 @@ class AntColonyOptimizationSystem(BaseSystem):
         >>> float(trajectory.get_values('search.shortest')[-1])
         10.91
     """
-
-    _horizon = 100
 
     _topics = ('ant colony optimization', 'stigmergy', 'shortest path', 'agents')
 

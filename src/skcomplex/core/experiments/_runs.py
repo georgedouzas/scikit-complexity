@@ -71,7 +71,7 @@ class _Task:
             The seed of the replicate of the run.
 
         horizon:
-            The end time or the frame times of the run, or `None` for the tuned horizon of the system.
+            The end time or the frame times of the run.
 
         data:
             The history of the run that `prepare` takes, or `None` for none.
@@ -584,7 +584,7 @@ def _run_experiment(
             The scorers by name, or `None` for the last value of every observable or state.
 
         horizon:
-            The end time or the frame times of every run, or `None` for the tuned horizon of the system.
+            The end time or the frame times of every run.
 
         data:
             The history every run is prepared with, or `None` for none.

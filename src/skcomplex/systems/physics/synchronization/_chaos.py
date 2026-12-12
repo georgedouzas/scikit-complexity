@@ -396,8 +396,6 @@ class AggregateAveragingSynchronizationSystem(BaseSystem):
     integer, such as 1.5, keeps the chaos. The system has the values `first.x` and `second.x`, and their past values
     `first.x[-<j>]` and `second.x[-<j>]` for a delay.
 
-    `simulate()` runs to time 50 in frames 1 apart by default.
-
     Args:
         x1:
             The initial value of the first map.
@@ -462,8 +460,6 @@ class AggregateAveragingSynchronizationSystem(BaseSystem):
         >>> bool(trajectory.get_values('first.x')[-1] == trajectory.get_values('second.x')[-1])
         True
     """
-
-    _horizon = np.arange(51.0)
 
     _topics = ('synchronization', 'chaos', 'map', 'logistic map', 'bernoulli map', 'delay')
 
@@ -547,8 +543,6 @@ class RosslerDrivenLorenzSystem(BaseSystem):
     method. The system has the drive `drive.x1`, `drive.x2`, `drive.x3`, the response `response.x`, `response.y`,
     `response.z`, and with `auxiliary` the copy `auxiliary.x`, `auxiliary.y`, `auxiliary.z`.
 
-    `simulate()` runs to time 100 in frames 0.01 apart by default.
-
     Args:
         k:
             The strength of the coupling.
@@ -607,8 +601,6 @@ class RosslerDrivenLorenzSystem(BaseSystem):
         >>> [round(float(value), 1) for value in trajectory.get_values('response.x')]
         [1.0, -0.1, -8.9]
     """
-
-    _horizon = np.arange(10001) * 0.01
 
     _topics = ('chaos', 'generalized synchronization', 'drive-response', 'ode')
 

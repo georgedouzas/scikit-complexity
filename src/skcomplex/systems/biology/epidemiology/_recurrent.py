@@ -70,8 +70,6 @@ class DelayedSIRSSystem(BaseSystem):
     and the visits of a fraction `e` of the infected couple the two cities, whose outbreaks lock in or out of phase. The
     system has the centers `first` and `second`.
 
-    `simulate()` runs to time 200 in frames 1 apart by default.
-
     Args:
         first:
             The initial infected fraction of the first city.
@@ -133,8 +131,6 @@ class DelayedSIRSSystem(BaseSystem):
         >>> DelayedSIRSSystem().prepare().system_.elements[0].x
         0.01
     """
-
-    _horizon = np.arange(201.0)
 
     _topics = ('compartments', 'discrete map', 'delay', 'synchronization', 'relaxation oscillation')
 

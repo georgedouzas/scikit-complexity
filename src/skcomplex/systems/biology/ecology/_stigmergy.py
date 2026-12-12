@@ -316,8 +316,6 @@ class StigmergicPredatorPreySystem(BaseSystem):
     study cooperation within each species. The system has the groups `life/plants`, `life/prey`, and `life/predators`,
     and the marks `ground/marks`.
 
-    `simulate()` runs to time 100 in frames 1 apart by default.
-
     Args:
         shape:
             The numbers of sites of the lattice along x and y, `(width, height)`.
@@ -411,8 +409,6 @@ class StigmergicPredatorPreySystem(BaseSystem):
         >>> [child.label for child in system.systems]
         ['life', 'ground']
     """
-
-    _horizon = np.arange(101.0)
 
     _topics = ('predator-prey', 'agents', 'stigmergy', 'emotions', 'co-simulation')
 

@@ -11,6 +11,7 @@ while the predators grow on the prey and decline after them.
 # observer saves every step with the default blueprint, whose primary view is the image of the marks.
 
 import matplotlib.pyplot as plt
+import numpy as np
 
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.biology.ecology import StigmergicPredatorPreySystem
@@ -18,7 +19,9 @@ from skcomplex.systems.biology.ecology import StigmergicPredatorPreySystem
 SYSTEM = 'stigmergic_predator_prey'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = StigmergicPredatorPreySystem(random_state=0).prepare().simulate(observers=[observer])
+trajectory = (
+    StigmergicPredatorPreySystem(random_state=0).prepare().simulate(horizon=np.arange(101), observers=[observer])
+)
 
 # %%
 # Populations with and without shared emotions
@@ -26,7 +29,7 @@ trajectory = StigmergicPredatorPreySystem(random_state=0).prepare().simulate(obs
 # The three populations should peak in turn, plants, then prey, then predators. Turning the shared emotions off
 # changes how the animals move, and with it the timing of the prey boom and crash.
 
-without = StigmergicPredatorPreySystem(emotions=False, random_state=0).prepare().simulate()
+without = StigmergicPredatorPreySystem(emotions=False, random_state=0).prepare().simulate(horizon=np.arange(101))
 fig, axes = plt.subplots(1, 2, figsize=(11, 4), sharey=True)
 for ax, run, title in zip(axes, [trajectory, without], ['with emotions', 'without'], strict=True):
     for kind in ['plants', 'prey', 'predators']:

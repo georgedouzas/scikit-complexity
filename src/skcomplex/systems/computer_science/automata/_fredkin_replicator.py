@@ -34,8 +34,6 @@ class FredkinReplicatorSystem(BaseSystem):
     other times the copies multiply in more complex arrangements. By default the pattern is a circumference, as in
     Dilão's example. The system has the cells `cells.alive`.
 
-    `simulate()` runs to time 32 in frames 1 apart by default.
-
     Args:
         shape:
             The number of rows and columns of the torus.
@@ -92,8 +90,6 @@ class FredkinReplicatorSystem(BaseSystem):
         >>> int(FredkinReplicatorSystem(shape=(32, 32)).prepare().system_.elements[0].alive.sum())
         32
     """
-
-    _horizon = np.arange(33.0)
 
     _topics = ('lattice', 'replicator', 'linear', 'parity')
 

@@ -544,7 +544,7 @@ def simulate_system(
             The system.
 
         horizon:
-            The end time or the frame times, or `None` for the tuned horizon of the system.
+            The end time or the frame times.
 
         data:
             The drivers of the run over the horizon, or `None` for none.

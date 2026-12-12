@@ -187,8 +187,6 @@ class GoodingDoubleAuctionSystem(BaseSystem):
     and the cost of every seller, and whose reporters are the last traded price `auction.price`, the units traded
     `auction.volume`, and the mean quotes `auction.mean_bid` and `auction.mean_ask`.
 
-    `simulate()` runs to time 300 by default, in frames at the default spacing of its form.
-
     Args:
         n_buyers:
             The number of buyers.
@@ -259,8 +257,6 @@ class GoodingDoubleAuctionSystem(BaseSystem):
         >>> [group.n_members for group in system.elements]
         [4, 3]
     """
-
-    _horizon = 300.0
 
     _topics = ('double auction', 'agents', 'price discovery', 'equilibrium', 'adaptive quotes')
 

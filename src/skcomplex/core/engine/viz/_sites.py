@@ -35,7 +35,8 @@ class SiteVisual(BaseVisual):
 
     Args:
         states:
-            The states to log, or `None` for every state.
+            The states to log, or `None` for every state. A parameter of the group named here is logged too, such as
+            the degree of the nodes of a static network that no law changes.
 
         low:
             The value of the darkest color, or `None` for the smallest value of every frame.
@@ -153,9 +154,7 @@ class SiteVisual(BaseVisual):
                 The frame.
         """
         space = element.element.space
-        for state, name in element.states.items():
-            if self.states is not None and state not in self.states:
-                continue
+        for state, name in self._get_drawn(element).items():
             values = np.ravel(np.asarray(frame.get_value(name), dtype=float))
             path = BaseVisual._get_state_path(element.path, state)
             topology = frame.problem.topology
@@ -217,7 +216,7 @@ class SiteVisual(BaseVisual):
         if not isinstance(element, CompiledElement):
             return []
         space = element.element.space
-        states = [state for state in element.states if self.states is None or state in self.states]
+        states = list(self._get_drawn(element))
         if self._changes_topology(element, problem):
             reach = CHANGING_REACH * float(np.sqrt(element.members or 1))
             bounds = rrb.VisualBounds2D(x_range=(-reach, reach), y_range=(-reach, reach))
@@ -244,6 +243,17 @@ class SiteVisual(BaseVisual):
             rrb.GraphView(origin=BaseVisual._get_state_path(element.path, state), name=state, visual_bounds=bounds)
             for state in states
         ]
+
+    def _get_drawn(self, element: CompiledElement) -> dict[str, str]:
+        """Return the dotted name of every chosen state and named parameter.
+
+        The parameters are those that `states` names, each by its name.
+        """
+        named = [] if self.states is None else self.states
+        return {
+            **{state: name for state, name in element.states.items() if self.states is None or state in named},
+            **{parameter: name for parameter, name in element.parameters.items() if parameter in named},
+        }
 
     @staticmethod
     def _changes_topology(element: CompiledElement, problem: BaseProblem) -> bool:

@@ -13,7 +13,7 @@ def test_population_pollution_follows_the_published_run():
 
     4.33 of Bala et al.: pollution near 9e7, population doubled, food near subsistence.
     """
-    trajectory = PopulationPollutionSystem().prepare().simulate()
+    trajectory = PopulationPollutionSystem().prepare().simulate(horizon=np.arange(201) * 0.25)
     pollution, population, food = _series(trajectory, 'region.pollution', 'region.population', 'region.food_per_capita')
     assert np.all(np.diff(pollution) > 0)
     assert pollution[-1] == pytest.approx(9e7, rel=0.1)

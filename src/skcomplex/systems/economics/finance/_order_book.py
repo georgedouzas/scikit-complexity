@@ -482,8 +482,6 @@ class OrderBookSystem(BaseSystem):
     evolving network, are a different model. The system has the group `traders` and the book `book`, whose reporters are
     `book.price` and `book.volume`, and the imitation `imitation` of the strategies of more successful neighbours.
 
-    `simulate()` runs to time 200 by default, in frames at the default spacing of its form.
-
     Args:
         shape:
             The number of columns and rows of the grid, with one trader per cell.
@@ -551,8 +549,6 @@ class OrderBookSystem(BaseSystem):
         >>> OrderBookSystem(shape=(5, 5)).prepare().system_.elements[0].n_members
         25
     """
-
-    _horizon = 200.0
 
     _topics = ('stock market', 'agents', 'order book', 'imitation', 'fundamentalists', 'chartists')
 

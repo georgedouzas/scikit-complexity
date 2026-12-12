@@ -139,8 +139,6 @@ class PowerGridSystem(BaseSystem):
     line, and synchrony is lost, which is Braess's paradox. The system has the phases `node_<i>.phi` and frequency
     deviations `node_<i>.phi'`, and the swing equation `swing_<i>` of every node holds its power `swing_<i>.P`.
 
-    `simulate()` runs to time 300 in frames 1 apart by default.
-
     Args:
         n_nodes:
             The number of nodes of the ring.
@@ -205,8 +203,6 @@ class PowerGridSystem(BaseSystem):
         >>> len(PowerGridSystem(added_line=(0, 2)).prepare().system_.interactions)
         17
     """
-
-    _horizon = np.arange(301.0)
 
     _topics = ('power grid', 'synchronization', 'network', 'braess paradox', 'ode')
 

@@ -77,8 +77,6 @@ class PopulationPollutionSystem(DynamicalSystem):
     parameters, and time in years. The system has the stocks `region.population` and `region.pollution`, and the
     observables `region.food_per_capita` and `region.quality_of_life`.
 
-    `simulate()` runs to time 50 in frames 0.25 apart by default.
-
     Args:
         population:
             The initial population.
@@ -143,8 +141,6 @@ class PopulationPollutionSystem(DynamicalSystem):
         >>> system.get_params()['equations__pollution_normal']
         0.5
     """
-
-    _horizon = np.arange(201) * 0.25
 
     _topics = ('pollution', 'population', 'stocks and flows', 'system dynamics', 'lookup tables', 'ode')
 

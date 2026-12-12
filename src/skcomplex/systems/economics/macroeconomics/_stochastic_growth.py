@@ -111,8 +111,6 @@ class BrockMirmanGrowthSystem(BaseSystem):
     The system has the capital `economy.K` and the regime `economy.regime`. The observables of the system are
     `economy.productivity`, `economy.output`, and `economy.consumption`.
 
-    `simulate()` runs to time 200 by default, in frames at the default spacing of its form.
-
     Args:
         K:
             The initial capital.
@@ -180,8 +178,6 @@ class BrockMirmanGrowthSystem(BaseSystem):
         >>> BrockMirmanGrowthSystem(beta=0.9).prepare().system_.get_params()['saving__beta']
         0.9
     """
-
-    _horizon = 200.0
 
     _topics = ('optimal growth', 'representative agent', 'markov chain', 'productivity shocks', 'discrete map')
 

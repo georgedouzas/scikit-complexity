@@ -105,8 +105,6 @@ class MagneticLevitationSystem(BaseSystem):
     `m / (2 cosh b)`. The system has the velocity `ball.v`, raised by the impulses `push` and lowered by the impulses
     `pull`.
 
-    `simulate()` runs to time 20 in frames 0.01 apart by default.
-
     Args:
         v:
             The initial velocity, or `None` for the value `m / (2 cosh b)` of the periodic solution at time 0.
@@ -162,8 +160,6 @@ class MagneticLevitationSystem(BaseSystem):
         >>> round(MagneticLevitationSystem(b=1.0, m=0.2).prepare().system_.elements[0].v, 4)
         0.0648
     """
-
-    _horizon = np.arange(2001) * 0.01
 
     _topics = ('mechatronics', 'levitation', 'impulses', 'events', 'ode')
 

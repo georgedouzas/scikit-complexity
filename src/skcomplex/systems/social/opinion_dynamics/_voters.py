@@ -281,8 +281,6 @@ class MajorityRuleSystem(BaseSystem):
     neighbours and keeps its own when they tie, the majority rule of Argun et al. (2021, section 4.3). The system has
     the opinions `voters.opinion`.
 
-    `simulate()` runs to time 50 in frames 1 apart by default.
-
     Args:
         shape:
             The number of rows and columns.
@@ -335,8 +333,6 @@ class MajorityRuleSystem(BaseSystem):
         >>> MajorityRuleSystem(shape=(10, 10), random_state=0).prepare().system_.elements[0].opinion.size
         100
     """
-
-    _horizon = np.arange(51.0)
 
     _topics = ('lattice', 'opinion', 'voting')
 
@@ -592,8 +588,6 @@ class VoterSystem(BaseSystem):
     The system has the group `voters`, whose opinions are the state `voters.opinion` in node order, so
     the start data `prepare({'voters.opinion': x0})` starts them from chosen opinions in place of the drawn ones.
 
-    `simulate()` runs to time 100 by default, in frames at the default spacing of its form.
-
     Args:
         graph:
             The NetworkX graph, or `None` for an Erdős-Rényi graph of `n_voters` nodes and mean degree `mean_degree`.
@@ -690,8 +684,6 @@ class VoterSystem(BaseSystem):
         >>> int(trajectory.get_network(-1).sources.size) == int(trajectory.get_network(0).sources.size)
         True
     """
-
-    _horizon = 100
 
     _topics = ('opinion', 'agents', 'network', 'voting', 'contrarians', 'adaptive network', 'rewiring')
 
@@ -886,8 +878,6 @@ class JoinAClubSystem(BaseSystem):
     system has the groups `voters` and `ties`, the choice `choice` with the probability `deciding` that an agent
     reconsiders in a step, and the interaction `separation`.
 
-    `simulate()` runs to time 150 by default, in frames at the default spacing of its form.
-
     Args:
         n_agents:
             The number of agents.
@@ -949,8 +939,6 @@ class JoinAClubSystem(BaseSystem):
         >>> type(JoinAClubSystem(n_agents=30, random_state=0).prepare().system_.elements[0]).__name__
         'ClubMemberElement'
     """
-
-    _horizon = 150
 
     _topics = ('opinion', 'spins', 'clubs', 'adaptive network', 'heat bath')
 

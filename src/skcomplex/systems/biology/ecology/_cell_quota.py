@@ -27,8 +27,6 @@ class DroopCellQuotaSystem(DynamicalSystem):
     units of the minimum quota, the maximum growth rate, and the half saturation, with time in days. The system has the
     quota `algae.Q` and the biomass `algae.P`.
 
-    `simulate()` runs to time 20 in frames 0.1 apart by default.
-
     Args:
         Q:
             The initial cell quota.
@@ -99,8 +97,6 @@ class DroopCellQuotaSystem(DynamicalSystem):
         >>> DroopCellQuotaSystem(R=4.0).prepare().system_.get_params()['equations__R']
         4.0
     """
-
-    _horizon = np.arange(201) * 0.1
 
     _topics = ('population growth', 'ode', 'nutrient', 'cell quota', 'phytoplankton')
 

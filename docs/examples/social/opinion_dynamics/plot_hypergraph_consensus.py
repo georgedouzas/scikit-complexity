@@ -20,7 +20,7 @@ SYSTEM = 'hypergraph_consensus'
 
 system = HypergraphConsensusSystem(random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', primary='observables', interval=1)
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(101) * 0.1, observers=[observer])
 
 # %%
 # The mean opinion
@@ -31,7 +31,11 @@ trajectory = system.prepare().simulate(observers=[observer])
 
 fig, axes = plt.subplots(1, 2, figsize=(9, 4))
 for reinforcement in (0.0, -1.0):
-    run = HypergraphConsensusSystem(reinforcement=reinforcement, random_state=0).prepare().simulate()
+    run = (
+        HypergraphConsensusSystem(reinforcement=reinforcement, random_state=0)
+        .prepare()
+        .simulate(horizon=np.arange(101) * 0.1)
+    )
     opinions = np.asarray(run.get_values('nodes.x'))
     opinions = opinions.reshape(len(opinions), -1)
     label = f'reinforcement {reinforcement}'

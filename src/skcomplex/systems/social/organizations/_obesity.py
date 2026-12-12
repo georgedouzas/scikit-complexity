@@ -447,8 +447,6 @@ class ObesitySystem(BaseSystem):
     restaurant when none is within reach, so that access changes what is eaten but never skips a meal. The system has
     the groups `people` and `restaurants`, and the moves `go_home` and `go_work` hold the homes and the workplaces.
 
-    `simulate()` runs to time 70 by default, in frames at the default spacing of its form.
-
     Args:
         n_people:
             The number of people.
@@ -512,8 +510,6 @@ class ObesitySystem(BaseSystem):
         ... ).prepare().system_.elements]
         [10, 4]
     """
-
-    _horizon = 70
 
     _topics = ('health', 'agents', 'continuous space', 'obesity')
 

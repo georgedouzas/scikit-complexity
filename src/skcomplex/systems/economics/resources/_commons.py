@@ -505,8 +505,6 @@ class TragedyOfTheCommonsSystem(BaseSystem):
     The system has the groups `meadow`, `cows`, and `herders`, whose adaptive parameter `quota` the regulator
     `regulator` changes, and the grazing `grazing`.
 
-    `simulate()` runs to time 100 by default, in frames at the default spacing of its form.
-
     Args:
         n_herders:
             The number of herders.
@@ -578,8 +576,6 @@ class TragedyOfTheCommonsSystem(BaseSystem):
         >>> [group.n_members for group in system.elements]
         [25, 4, 4]
     """
-
-    _horizon = 100.0
 
     _topics = ('commons', 'agents', 'overgrazing', 'regulation', 'grid')
 

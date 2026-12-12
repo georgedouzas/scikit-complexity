@@ -11,6 +11,7 @@ partners, so the same partner and infection rates spread the epidemic faster.
 # other frame with the default blueprint, whose primary view is the time series of the compartments.
 
 import matplotlib.pyplot as plt
+import numpy as np
 
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.biology.epidemiology import WattsMayConcurrencySystem
@@ -18,7 +19,7 @@ from skcomplex.systems.biology.epidemiology import WattsMayConcurrencySystem
 SYSTEM = 'watts_may_concurrency'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=2)
-trajectory = WattsMayConcurrencySystem(tau=3.0).prepare().simulate(observers=[observer])
+trajectory = WattsMayConcurrencySystem(tau=3.0).prepare().simulate(horizon=np.arange(161) * 0.25, observers=[observer])
 
 # %%
 # Longer partnerships spread faster
@@ -28,7 +29,7 @@ trajectory = WattsMayConcurrencySystem(tau=3.0).prepare().simulate(observers=[ob
 
 fig, ax = plt.subplots(figsize=(7, 4.5))
 for tau in (0.25, 1.0, 3.0):
-    run = WattsMayConcurrencySystem(tau=tau).prepare().simulate()
+    run = WattsMayConcurrencySystem(tau=tau).prepare().simulate(horizon=np.arange(161) * 0.25)
     ax.plot(run.times, run.get_values('population.I'), label=f'tau = {tau}')
 ax.set_xlabel('time (years)')
 ax.set_ylabel('infectious fraction I')

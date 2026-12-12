@@ -19,7 +19,9 @@ SYSTEM = 'real_quadratic_automaton'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
 trajectory = (
-    RealQuadraticAutomatonSystem(n_cells=64, amplitude=0.25, random_state=0).prepare().simulate(observers=[observer])
+    RealQuadraticAutomatonSystem(n_cells=64, amplitude=0.25, random_state=0)
+    .prepare()
+    .simulate(horizon=np.arange(7), observers=[observer])
 )
 
 # %%

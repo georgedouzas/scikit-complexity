@@ -9,7 +9,7 @@ from skcomplex.systems.computer_science.neural_networks import ElmanNetworkSyste
 def test_elman_network_learns_the_temporal_xor():
     """Test that 200 epochs on the default stream predict the XOR bits and leave the random bits unpredictable."""
     system = ElmanNetworkSystem(random_state=0).prepare()
-    trajectory = system.simulate()
+    trajectory = system.simulate(horizon=np.arange(201))
     np.testing.assert_allclose(trajectory.times, np.arange(201.0))
     assert set(system.bindings_) == {'net.inputs.x', 'net.outputs.target', 'solver/xor_error', 'solver/random_error'}
     assert trajectory.get_values('solver/xor_error')[-1] < 0.05

@@ -22,7 +22,7 @@ SYSTEM = 'cell_cycle_invasion'
 PHASES = ('g1', 'es', 'sg2m')
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = CellCycleInvasionSystem(random_state=0).prepare().simulate(observers=[observer])
+trajectory = CellCycleInvasionSystem(random_state=0).prepare().simulate(horizon=np.arange(49), observers=[observer])
 
 # %%
 # Cells per phase and the closing scratch
@@ -71,7 +71,7 @@ posterior = calibrate(
     data,
     {'Rr': (0.01, 0.5)},
     method='abc_smc',
-    method_params={'summary': final_counts, 'n_samples': 60, 'max_simulations': 400},
+    method_params={'summary': final_counts, 'n_samples': 30, 'max_simulations': 90},
     random_state=0,
 )
 fig, ax = plt.subplots(figsize=(6, 4))

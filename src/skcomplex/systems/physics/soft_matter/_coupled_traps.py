@@ -178,8 +178,6 @@ class HydrodynamicallyCoupledTrapsSystem(BaseSystem):
     water at room temperature, and each step of the system lasts `step` seconds. The system has the positions
     `spheres.x`, while the traps `tweezers` hold the centre `center` of every trap.
 
-    `simulate()` runs to time 20000 in frames 1 apart by default.
-
     Args:
         separation:
             The distance between the centres of the traps.
@@ -258,8 +256,6 @@ class HydrodynamicallyCoupledTrapsSystem(BaseSystem):
         >>> HydrodynamicallyCoupledTrapsSystem(separation=4.0).prepare().system_.get_params()['tweezers__center']
         [[-2.0, 0.0], [2.0, 0.0]]
     """
-
-    _horizon = np.arange(20001.0)
 
     _topics = ('brownian motion', 'hydrodynamics', 'optical tweezers', 'blinking traps', 'correlated noise')
 

@@ -34,7 +34,7 @@ blueprint = rrb.Blueprint(
     rrb.TopPanel(state='hidden'),
     collapse_panels=True,
 )
-observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=20)
+observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=100)
 trajectory = LangfordSystem().prepare().simulate(horizon=np.arange(20001) * 0.01, observers=[observer])
 points = np.column_stack([trajectory.get_values(f'langford.{state}') for state in 'xyz'])[2000:]
 observer.recording_.log('attractor', rr.LineStrips3D([points], radii=0.004, colors=[230, 120, 60]), static=True)

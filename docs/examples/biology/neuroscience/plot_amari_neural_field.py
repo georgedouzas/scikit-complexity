@@ -20,7 +20,7 @@ from skcomplex.systems.biology.neuroscience import AmariNeuralFieldSystem
 SYSTEM = 'amari_neural_field'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=4)
-trajectory = AmariNeuralFieldSystem().prepare().simulate(observers=[observer])
+trajectory = AmariNeuralFieldSystem().prepare().simulate(horizon=np.arange(81) * 0.5, observers=[observer])
 
 # %%
 # Width of the bump

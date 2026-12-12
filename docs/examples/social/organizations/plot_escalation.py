@@ -33,7 +33,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
-trajectory = EscalationSystem().prepare().simulate(observers=[observer])
+trajectory = EscalationSystem().prepare().simulate(horizon=np.arange(201) * 0.5, observers=[observer])
 
 # %%
 # The growth rate of the race

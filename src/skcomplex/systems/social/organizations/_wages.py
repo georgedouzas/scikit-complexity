@@ -284,8 +284,6 @@ class AjanisChoiceSystem(BaseSystem):
 
     The system has the groups `employers` and `workers`, and the reporters `day.slaves` and `day.in_work`.
 
-    `simulate()` runs to time 60 by default, in frames at the default spacing of its form.
-
     Args:
         n_employers:
             The number of employers.
@@ -347,8 +345,6 @@ class AjanisChoiceSystem(BaseSystem):
         >>> AjanisChoiceSystem(n_employers=5, n_workers=10, random_state=0).prepare().system_.elements[1].n_members
         20
     """
-
-    _horizon = 60
 
     _topics = ('agents', 'labour exploitation', 'wages', 'emergence')
 

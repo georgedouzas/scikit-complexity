@@ -7,10 +7,10 @@ The first run takes three lines.
 ```python
 from skcomplex.systems.biology.epidemiology import SIRSystem
 
-SIRSystem().prepare().simulate().get_values('I.x').max().round()
+SIRSystem().prepare().simulate(horizon=160).get_values('I.x').max().round()
 ```
 
-The epidemic of `SIRSystem` peaks at 304 infected people out of 1000.
+The epidemic of `SIRSystem` peaks at 304 infected people out of 1000 within the 160 days of the horizon.
 
 ## If you know scikit-learn
 
@@ -112,10 +112,10 @@ You can start from the catalog or from the core.
 
 - **Select a ready-made system.** Import a system class from its subfield, such as `SIRSystem` from
   `skcomplex.systems.biology.epidemiology`, build it with the parameters you choose, and run it with
-  `prepare().simulate()`.
+  `prepare().simulate(horizon)`.
   `all_systems` lists the classes of the catalog by field, topic, or tag.
 - **Build a custom system.** Write elements and interactions with `skcomplex.core.components`, put them in a `System`
-  of `skcomplex.core.systems`, run it with `prepare().simulate()`, and study the results with
+  of `skcomplex.core.systems`, run it with `prepare().simulate(horizon)`, and study the results with
   `skcomplex.core.analysis`.
 
 Every ready-made system is written with the same classes as a custom one, so the page of a system under
@@ -126,7 +126,7 @@ Every ready-made system is written with the same classes as a custom one, so the
 Read the pages in order. Each line says what you can do after reading the page.
 
 1. [Select a ready-made system](select_a_ready_made_system.md). Find a system of the catalog, read what it models, and
-   run it with its tuned settings.
+   run it to a horizon.
 2. [Change it](change_it.md). Give a ready-made system your own parameters and run settings, and nest it in a larger
    system.
 3. [System classes](system_classes.md). Change what a ready-made system builds by subclassing it, and write a system

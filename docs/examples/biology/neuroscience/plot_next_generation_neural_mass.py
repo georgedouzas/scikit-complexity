@@ -8,7 +8,7 @@ hippocampus under optogenetic theta stimulation.
 
 # %%
 # The example builds `NextGenerationNeuralMassSystem` with the PING settings of Segneri et al. (2020) and run for 600 ms
-# at a theta frequency of 5 Hz. The observer saves every other millisecond with the default blueprint, whose primary
+# at a theta frequency of 5 Hz. The observer saves every 2.5 ms with the default blueprint, whose primary
 # view is the time series of the rates and potentials.
 
 import matplotlib.pyplot as plt
@@ -20,8 +20,8 @@ from skcomplex.systems.biology.neuroscience import NextGenerationNeuralMassSyste
 
 SYSTEM = 'next_generation_neural_mass'
 
-observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=2)
-trajectory = NextGenerationNeuralMassSystem().prepare().simulate(observers=[observer], horizon=np.arange(601.0))
+observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
+trajectory = NextGenerationNeuralMassSystem().prepare().simulate(observers=[observer], horizon=np.arange(241) * 2.5)
 
 # %%
 # Theta-nested gamma

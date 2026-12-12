@@ -351,8 +351,6 @@ class LatticeYangMillsSystem(BaseSystem):
     sites, the inverse temperature of the lattice, along which the Polyakov loop winds. In two dimensions the plaquettes
     are independent, and the SU(2) mean plaquette at large size is `I_2(beta) / I_1(beta)`.
 
-    `simulate()` runs to time 100 in frames 1 apart by default.
-
     Args:
         shape:
             The number of sites along every axis but the last.
@@ -432,8 +430,6 @@ class LatticeYangMillsSystem(BaseSystem):
         >>> type(LatticeYangMillsSystem(shape=2, dimension=2, colors=3).prepare().system_.elements[0]).__name__
         'ColorLinkElement'
     """
-
-    _horizon = np.arange(101.0)
 
     _topics = ('gauge', 'lattice', 'monte carlo', 'yang-mills', 'qcd', 'cell complex')
 

@@ -18,7 +18,7 @@ from skcomplex.systems.biology.evolution import PolymerAssemblyPoolSystem
 SYSTEM = 'polymer_assembly_pool'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = PolymerAssemblyPoolSystem(random_state=0).prepare().simulate(observers=[observer])
+trajectory = PolymerAssemblyPoolSystem(random_state=0).prepare().simulate(horizon=200, observers=[observer])
 
 # %%
 # Assembly index of the longest polymer

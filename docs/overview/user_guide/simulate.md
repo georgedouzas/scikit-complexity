@@ -87,17 +87,17 @@ A system splits what a run needs into three places, as an estimator of scikit-le
 The horizon of `simulate` is a number or an array. A number is the end time, with frames 1 apart for discrete maps and
 [agents](glossary.md#agent). For other forms the frames lie 0.01 apart, raised to the smallest of 0.02, 0.05, 0.1, and
 so on, in steps of 1, 2, and 5 times a power of ten, that keeps the run at most 1000 frames long. An array gives the
-frame times themselves, such as `np.arange(201) * 0.5`. Without a horizon a ready-made system runs to the horizon it
-tunes, which its docstring states.
+frame times themselves, such as `np.arange(201) * 0.5`. Every system that is not static needs a horizon, as `predict`
+needs the rows, and no system keeps one of its own.
 
 ```python continuation
-tuned = LotkaVolterraSystem()
-len(tuned.prepare().simulate().times), len(tuned.prepare().simulate(horizon=20).times)
+model = LotkaVolterraSystem().prepare()
+len(model.simulate(horizon=np.arange(501) * 0.1).times), len(model.simulate(horizon=20).times)
 ```
 
-`LotkaVolterraSystem` tunes fifty years in frames of 0.1, so a call without a horizon gives 501 frames. Twenty years
-at the default spacing take frames of 0.02, 1001 of them. A plain `System` tunes no horizon, so its `simulate` raises
-an error that asks for one.
+Fifty years in frames of 0.1 give 501 frames. Twenty years at the default spacing take frames of 0.02, 1001 of them.
+A call without a horizon raises an error that asks for one. Only a static system, one that solves objectives or
+constraints, runs without a horizon, to its one frame at the start time.
 
 `random_state` makes a [stochastic](glossary.md#stochastic) run reproducible, `observables` adds quantities computed at
 every frame, and `invariants` names those that must stay constant. `solver` and `backend` choose how the run steps and

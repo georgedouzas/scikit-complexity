@@ -450,8 +450,6 @@ class DelayedLIFNetworkSystem(BaseSystem):
     Excitation speeds the firing up and inhibition slows it down. The system has the potentials `neuron_<i>.v`, the
     traces `neuron_<i>.s`, and the spikes of neuron `i` as `spike_<i>` events.
 
-    `simulate()` runs to time 100 in frames 0.5 apart by default.
-
     Args:
         n_neurons:
             The number of neurons.
@@ -516,8 +514,6 @@ class DelayedLIFNetworkSystem(BaseSystem):
         >>> len(DelayedLIFNetworkSystem(n_neurons=5, random_state=0).prepare().system_.elements)
         5
     """
-
-    _horizon = np.arange(201) * 0.5
 
     _topics = ('neuron', 'spiking', 'network', 'delay', 'events')
 
@@ -632,8 +628,6 @@ class LegionSystem(BaseSystem):
     times longer, and then no object starts an active phase before `t = 220`. The system has the fast variables
     `oscillators.x`, the slow variables `oscillators.y`, and the inhibitor `inhibitor.z`.
 
-    `simulate()` runs to time 150 in frames 0.5 apart by default.
-
     Args:
         stimulus:
             The lattice of 1 for stimulated and 0 for unstimulated sites, by rows. The default holds two objects.
@@ -699,8 +693,6 @@ class LegionSystem(BaseSystem):
         >>> LegionSystem(random_state=0).prepare().system_.elements[0].space.shape
         (4, 4)
     """
-
-    _horizon = np.arange(301) * 0.5
 
     _topics = ('oscillators', 'synchronization', 'segmentation', 'lattice', 'field')
 

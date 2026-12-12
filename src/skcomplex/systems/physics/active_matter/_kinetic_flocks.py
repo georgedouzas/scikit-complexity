@@ -192,8 +192,6 @@ class BertinDrozGregoireSystem(BaseSystem):
     (1 - exp(-noise^2 / 2)) / (8 interaction_range speed (exp(-noise^2 / 2) - 2 / 3))`. The system has the density
     `flock.x`.
 
-    `simulate()` runs to time 0.5 in frames 0.1 apart by default.
-
     Args:
         positions:
             The number of positions along each of the two periodic position axes of unit spacing.
@@ -263,8 +261,6 @@ class BertinDrozGregoireSystem(BaseSystem):
         >>> BertinDrozGregoireSystem(positions=2, angles=8).prepare().simulate(horizon=0).get_values('flock.x').shape[1]
         32
     """
-
-    _horizon = np.arange(6) * 0.1
 
     _topics = ('field', 'kinetic', 'phase space', 'flocking', 'pde')
 

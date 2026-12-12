@@ -41,7 +41,7 @@ blueprint = rrb.Blueprint(
 )
 system = PerishableGoodsDuopolySystem(n_customers=200, stock=0.5, tau_a=1.0, temperature=0.1, random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=2)
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=300, observers=[observer])
 shops = np.array([trajectory.get_agents('customers', frame).values['shop'] for frame in range(len(trajectory.times))])
 for shop, color in zip(SHOPS, COLORS, strict=True):
     observer.recording_.log(
@@ -81,7 +81,7 @@ temperatures = np.linspace(0.3, 1.6, 6) * CRITICAL
 asymmetries = []
 for temperature in temperatures:
     system_system = PerishableGoodsDuopolySystem(n_customers=100, temperature=temperature, random_state=1)
-    run = system_system.prepare().simulate()
+    run = system_system.prepare().simulate(horizon=300)
     asymmetries.append(np.abs(run.get_values('m')[-100:]).mean())
 grid = np.linspace(0.2, 1.7, 200) * CRITICAL
 

@@ -248,8 +248,6 @@ class AxelrodSystem(BaseSystem):
     order-disorder transition at a critical `q`. The system has the group `villages` and the influence `influence`.
     `culture_observables` gives the share of the largest cultural region and the number of cultures.
 
-    `simulate()` runs to time 200 by default, in frames at the default spacing of its form.
-
     Args:
         shape:
             The number of columns and rows of the grid.
@@ -305,8 +303,6 @@ class AxelrodSystem(BaseSystem):
         >>> AxelrodSystem(shape=(5, 4), random_state=0).prepare().system_.elements[0].n_members
         20
     """
-
-    _horizon = 200
 
     _topics = ('culture', 'agents', 'grid', 'social influence', 'phase transition')
 

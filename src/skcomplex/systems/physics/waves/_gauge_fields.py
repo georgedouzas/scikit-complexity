@@ -165,8 +165,6 @@ class LatticeGaugeFieldsSystem(BaseSystem):
     lattice Maxwell equations `A_t = -E` and `E_t = codifferential(dA)` under continuous time, from static charges on
     the sites and a transverse wave. In two dimensions the U(1) mean plaquette at large size is `I_1(beta) / I_0(beta)`.
 
-    `simulate()` runs to time 5000 in frames 1 apart by default.
-
     Args:
         shape:
             The number of sites along every axis.
@@ -244,8 +242,6 @@ class LatticeGaugeFieldsSystem(BaseSystem):
         >>> [element.label for element in system.elements]
         ['links']
     """
-
-    _horizon = np.arange(5001.0)
 
     _topics = ('gauge', 'lattice', 'monte carlo', 'maxwell', 'cell complex')
 

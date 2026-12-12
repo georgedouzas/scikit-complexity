@@ -278,8 +278,6 @@ class ElFarolCoalitionsSystem(BaseSystem):
     The system has the group `patrons` and the bar `bar`, whose reporters are `bar.attendance`, the number of coalitions
     `bar.coalitions`, the mean return `bar.mean_score`, and the splits `bar.splits` and joins `bar.joins` of the night.
 
-    `simulate()` runs to time 500 by default, in frames at the default spacing of its form.
-
     Args:
         n_agents:
             The number of patrons.
@@ -343,8 +341,6 @@ class ElFarolCoalitionsSystem(BaseSystem):
         >>> ElFarolCoalitionsSystem(n_agents=10).prepare().system_.elements[0].n_members
         10
     """
-
-    _horizon = 500.0
 
     _topics = ('el farol', 'agents', 'coalitions', 'group formation', 'cooperative game theory', 'bounded rationality')
 

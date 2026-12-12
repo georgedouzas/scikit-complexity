@@ -10,19 +10,23 @@ enough the production functions form an autocatalytic set, a RAF, that tends to 
 # %%
 # From 10 goods, new goods of up to four parents appear at the rates `alpha^i C(M, i)` with `alpha = 0.01`, until the
 # economy holds 1250 goods. The production function of every good is a hyperedge of its parents and the good, and
-# the catalysis is a directed edge from the catalyst to the good whose production it catalyses.
+# the catalysis is a directed edge from the catalyst to the good whose production it catalyses. The observable `n_goods`
+# counts the goods, and its time series view shows their number.
 
 import matplotlib.pyplot as plt
 import numpy as np
 
 from skcomplex.core.analysis import autocatalytic_sets
 from skcomplex.core.engine.viz import RerunObserver
+from skcomplex.core.types import Observable
 from skcomplex.systems.economics.innovation import TapCatalysisSystem
 
 SYSTEM = 'tap_catalysis'
 
-observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
-trajectory = TapCatalysisSystem(random_state=0).prepare().simulate(observers=[observer])
+observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=4)
+count = Observable('n_goods', group='goods', kind='count')
+system = TapCatalysisSystem(random_state=0, observables=[count])
+trajectory = system.prepare().simulate(horizon=400, observers=[observer])
 
 # %%
 # Hockey stick and the probability of a RAF
@@ -36,7 +40,7 @@ goods = [len(trajectory.get_network(frame).nodes) for frame in range(len(traject
 probabilities = [0.002, 0.003, 0.0044, 0.006, 0.008]
 shares = []
 for pc in probabilities:
-    runs = [TapCatalysisSystem(pc=pc, random_state=seed).prepare().simulate() for seed in range(8)]
+    runs = [TapCatalysisSystem(pc=pc, random_state=seed).prepare().simulate(horizon=400) for seed in range(4)]
     found = [autocatalytic_sets(run, frames=[-1]).fractions[0] for run in runs]
     shares.append(found)
 fig, (growth, rafs) = plt.subplots(1, 2, figsize=(10, 4))

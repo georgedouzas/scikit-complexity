@@ -407,8 +407,6 @@ class BeerGameSystem(BaseSystem):
     observables of the system are the orders `<echelon>.orders` and the shipments `<echelon>.shipments` of every
     echelon, and the orders of the customers `customers.orders`.
 
-    `simulate()` runs to time 36 in frames 0.5 apart by default.
-
     Args:
         inventory:
             The initial inventory of every echelon, in cases.
@@ -487,8 +485,6 @@ class BeerGameSystem(BaseSystem):
         >>> [element.label for element in BeerGameSystem().prepare().system_.elements]
         ['retailer', 'wholesaler', 'distributor', 'factory']
     """
-
-    _horizon = np.arange(73) * 0.5
 
     _topics = ('supply chain', 'bullwhip effect', 'delay', 'stocks and flows', 'system dynamics', 'ode')
 

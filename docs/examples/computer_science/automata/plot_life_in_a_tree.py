@@ -20,7 +20,7 @@ SYSTEM = 'life_in_a_tree'
 
 system = LifeInATreeSystem(radius=4, density=0.3, random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(21), observers=[observer])
 
 # %%
 # Density by word length and a collision

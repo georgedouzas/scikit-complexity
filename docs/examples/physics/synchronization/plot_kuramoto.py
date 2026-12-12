@@ -31,12 +31,12 @@ trajectory = system.prepare().simulate(observers=[observer], horizon=np.arange(1
 # `sigma = 1`. The time-averaged order parameter of 400 oscillators should stay at the finite-size level `~1 / sqrt(N)`
 # below `K_c` and rise steeply above it.
 
-couplings = np.linspace(0.0, 4.0, 17)
+couplings = np.linspace(0.0, 4.0, 13)
 order = []
 for coupling in couplings:
     system_system = KuramotoSystem(n_oscillators=400, K=coupling, sigma=1.0, random_state=1)
-    run = system_system.prepare().simulate(horizon=np.arange(301) * 0.2)
-    order.append(np.mean(np.asarray(run.get_values('order'))[-100:]))
+    run = system_system.prepare().simulate(horizon=np.arange(151) * 0.2)
+    order.append(np.mean(np.asarray(run.get_values('order'))[-50:]))
 fig, ax = plt.subplots(figsize=(6, 4))
 ax.plot(couplings, order, 'o-')
 ax.axvline(2 * np.sqrt(2 * np.pi) / np.pi, linestyle='--', color='black', label='K_c = 2 / (π g(0))')
@@ -83,7 +83,7 @@ plt.show()
 # the formula does not describe, so the measured frequencies leave the branches.
 
 effective = 2.0 * 4 / 5
-delays = np.linspace(0.1, 3.0, 30)
+delays = np.linspace(0.1, 3.0, 15)
 measured = []
 for delay in delays:
     run = (

@@ -181,8 +181,6 @@ class HyperbolicChemotaxisSystem(BaseSystem):
     the chemical accumulates where the cells are. The system has the cell density `tissue.n`, the chemical `tissue.c`,
     and their fluxes.
 
-    `simulate()` runs to time 0.015 in frames 0.0005 apart by default.
-
     Args:
         sites:
             The number of sites along each side of the square.
@@ -252,8 +250,6 @@ class HyperbolicChemotaxisSystem(BaseSystem):
         >>> round(HyperbolicChemotaxisSystem(sites=20).prepare().system_.interactions[0].mu1)
         5000
     """
-
-    _horizon = np.arange(31) * 0.0005
 
     _topics = ('chemotaxis', 'hyperbolic', 'kinetic theory', 'field', 'pde')
 

@@ -140,8 +140,6 @@ class SKGameSystem(BaseSystem):
     The system has the actions `agents.sigma`, the incentives `agents.Q`, and the coupling matrix `couplings` of its
     interaction `learning`. Its standard observable `reward` is the mean reward per agent.
 
-    `simulate()` runs to time 200 in frames 1 apart by default.
-
     Args:
         n_agents:
             The number of agents `N`.
@@ -199,8 +197,6 @@ class SKGameSystem(BaseSystem):
         >>> bool((couplings == couplings.T).all())
         True
     """
-
-    _horizon = np.arange(201.0)
 
     _topics = ('spin glass', 'reinforcement learning', 'game', 'disorder', 'discrete map')
 

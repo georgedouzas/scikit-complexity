@@ -81,8 +81,6 @@ class LogisticMapSystem(BaseSystem):
     The system has the state `map.x` and the parameter `logistic.r`. An array of initial values gives an ensemble of
     maps iterated together, with one entry of `map.x` per map.
 
-    `simulate()` runs to time 200 in frames 1 apart by default.
-
     Args:
         x:
             The initial value, between 0 and 1, or a one-dimensional array of initial values, one per map.
@@ -138,8 +136,6 @@ class LogisticMapSystem(BaseSystem):
         >>> ensemble.get_values('map.x').round(3).tolist()
         [[0.2, 0.5], [0.512, 0.8]]
     """
-
-    _horizon = np.arange(201.0)
 
     _topics = ('chaos', 'discrete map', 'period doubling')
 
@@ -246,8 +242,6 @@ class HenonMapSystem(BaseSystem):
 
     The system has the states `map.x` and `map.y`.
 
-    `simulate()` runs to time 1000 in frames 1 apart by default.
-
     Args:
         x:
             The initial first coordinate.
@@ -306,8 +300,6 @@ class HenonMapSystem(BaseSystem):
         >>> HenonMapSystem(a=1.2).prepare().system_.interactions[0].a
         1.2
     """
-
-    _horizon = np.arange(1001.0)
 
     _topics = ('chaos', 'discrete map', 'strange attractor')
 
@@ -407,8 +399,6 @@ class StandardMapSystem(BaseSystem):
     modulo 2π and the momentum is kept on the real line, so its spread measures diffusion. The system has the states
     `map.theta` and `map.p`, and the kick strength `kick.K`.
 
-    `simulate()` runs to time 1000 in frames 1 apart by default.
-
     Args:
         theta:
             The initial angle.
@@ -470,8 +460,6 @@ class StandardMapSystem(BaseSystem):
         [3.883, 3.883, 3.545]
     """
 
-    _horizon = np.arange(1001.0)
-
     _topics = ('chaos', 'discrete map', 'hamiltonian', 'kam')
 
     def __init__(
@@ -524,8 +512,6 @@ class CircleMapSystem(DynamicalSystem):
     The map locks into Arnold tongues.
 
     The system has the state `map.theta`.
-
-    `simulate()` runs to time 500 in frames 1 apart by default.
 
     Args:
         theta:
@@ -583,8 +569,6 @@ class CircleMapSystem(DynamicalSystem):
         >>> CircleMapSystem(K=1.0).prepare().system_.get_params()['equations__K']
         1.0
     """
-
-    _horizon = np.arange(501.0)
 
     _topics = ('discrete map', 'mode locking', 'arnold tongues')
 
@@ -655,8 +639,6 @@ class TentMapSystem(DynamicalSystem):
 
     The system has the state `map.x`.
 
-    `simulate()` runs to time 200 in frames 1 apart by default.
-
     Args:
         x:
             The initial value, between 0 and 1.
@@ -709,8 +691,6 @@ class TentMapSystem(DynamicalSystem):
         >>> TentMapSystem(mu=1.5).prepare().system_.get_params()['equations__mu']
         1.5
     """
-
-    _horizon = np.arange(201.0)
 
     _topics = ('chaos', 'discrete map', 'piecewise linear')
 
@@ -850,8 +830,6 @@ class BakerMapSystem(BaseSystem):
     when `lambda_a = alpha` and `lambda_b = 1 - alpha`, and it has a fractal attractor when `lambda_a + lambda_b < 1`.
     The system has the states `map.x` and `map.y`.
 
-    `simulate()` runs to time 500 in frames 1 apart by default.
-
     Args:
         x:
             The initial stretched coordinate.
@@ -914,8 +892,6 @@ class BakerMapSystem(BaseSystem):
         >>> BakerMapSystem(lambda_a=0.2).prepare().system_.interactions[0].lambda_a
         0.2
     """
-
-    _horizon = np.arange(501.0)
 
     _topics = ('chaos', 'discrete map', 'mixing', 'fractal')
 
@@ -1037,8 +1013,6 @@ class TowelMapSystem(BaseSystem):
     `x' = a x (1 - x) - 0.05 (y + 0.35)(1 - 2z)`, `y' = 0.1 ((y + 0.35)(1 - 2z) - 1)(1 - 1.9 x)`, and `z' = b z (1 - z)
     + 0.2 y`. The system has the states `map.x`, `map.y`, and `map.z`.
 
-    `simulate()` runs to time 1000 in frames 1 apart by default.
-
     Args:
         x:
             The initial first coordinate.
@@ -1100,8 +1074,6 @@ class TowelMapSystem(BaseSystem):
         >>> TowelMapSystem(a=3.7).prepare().system_.interactions[0].a
         3.7
     """
-
-    _horizon = np.arange(1001.0)
 
     _topics = ('chaos', 'discrete map', 'hyperchaos')
 
@@ -1207,8 +1179,6 @@ class IntermittencyMapSystem(BaseSystem):
 
     The system has the state `map.x`.
 
-    `simulate()` runs to time 1000 in frames 1 apart by default.
-
     Args:
         x:
             The initial value, between 0 and 1.
@@ -1262,8 +1232,6 @@ class IntermittencyMapSystem(BaseSystem):
         >>> IntermittencyMapSystem(z=1.5).prepare().system_.interactions[0].z
         1.5
     """
-
-    _horizon = np.arange(1001.0)
 
     _topics = ('chaos', 'discrete map', 'intermittency')
 
@@ -1359,8 +1327,6 @@ class NewtonRaphsonMapSystem(BaseSystem):
     Every start except a set of measure zero converges to one of the three cube roots of unity, and the boundaries of
     their basins are fractal. The system has the states `map.x` and `map.y`.
 
-    `simulate()` runs to time 50 in frames 1 apart by default.
-
     Args:
         x:
             The initial real part.
@@ -1412,8 +1378,6 @@ class NewtonRaphsonMapSystem(BaseSystem):
         >>> NewtonRaphsonMapSystem(x=1.5).prepare().system_.elements[0].values['x']
         1.5
     """
-
-    _horizon = np.arange(51.0)
 
     _topics = ('discrete map', 'basins', 'fractal')
 
@@ -1508,8 +1472,6 @@ class CatMapSystem(BaseSystem):
 
     The system has the states `map.x` and `map.y`.
 
-    `simulate()` runs to time 200 in frames 1 apart by default.
-
     Args:
         x:
             The initial first coordinate, between 0 and 1.
@@ -1562,8 +1524,6 @@ class CatMapSystem(BaseSystem):
         >>> CatMapSystem(x=0.5).prepare().system_.elements[0].values['x']
         0.5
     """
-
-    _horizon = np.arange(201.0)
 
     _topics = ('chaos', 'discrete map', 'mixing', 'hamiltonian')
 
@@ -1670,8 +1630,6 @@ class LoziMapSystem(BaseSystem):
     The fold of the Hénon map becomes a corner, so the attractor is made of straight segments, and for the defaults of
     Lozi (1978) the orbit is chaotic (Dilão 2023, Exercise 3.16). The system has the states `map.x` and `map.y`.
 
-    `simulate()` runs to time 1000 in frames 1 apart by default.
-
     Args:
         x:
             The initial first coordinate.
@@ -1730,8 +1688,6 @@ class LoziMapSystem(BaseSystem):
         >>> LoziMapSystem(a=1.5).prepare().system_.interactions[0].a
         1.5
     """
-
-    _horizon = np.arange(1001.0)
 
     _topics = ('chaos', 'discrete map', 'strange attractor', 'piecewise linear')
 
@@ -1840,8 +1796,6 @@ class ConservativeHenonMapSystem(BaseSystem):
     of accelerator physics. The default `nu` gives `cos 2π nu = 0.24`, the case of Hénon (1969). The system has the
     states `map.x` and `map.y`.
 
-    `simulate()` runs to time 1000 in frames 1 apart by default.
-
     Args:
         x:
             The initial first coordinate.
@@ -1897,8 +1851,6 @@ class ConservativeHenonMapSystem(BaseSystem):
         >>> ConservativeHenonMapSystem(nu=0.25).prepare().system_.interactions[0].nu
         0.25
     """
-
-    _horizon = np.arange(1001.0)
 
     _topics = ('discrete map', 'area preserving', 'hamiltonian', 'kam', 'dynamic aperture')
 
@@ -2010,8 +1962,6 @@ class FermiUlamMapSystem(BaseSystem):
     points `θ = 0` and `θ = π` at the speeds `u = 1 / m` are its fixed points. The system has the states `map.u` and
     `map.theta`.
 
-    `simulate()` runs to time 1000 in frames 1 apart by default.
-
     Args:
         u:
             The initial speed of the ball, positive.
@@ -2069,8 +2019,6 @@ class FermiUlamMapSystem(BaseSystem):
         0.2
     """
 
-    _horizon = np.arange(1001.0)
-
     _topics = ('discrete map', 'area preserving', 'billiard', 'fermi acceleration')
 
     def __init__(
@@ -2127,8 +2075,6 @@ class CDNMapSystem(DynamicalSystem):
     diagram and the topological entropy of Dilão (2023, Fig. 3.17). Dilão's Exercises 3.4 and 3.5 write the exponent as
     `-alpha² x² / 2π`, the same family with `alpha` scaled by `√(2π)`. The system has the state `map.x`.
 
-    `simulate()` runs to time 200 in frames 1 apart by default.
-
     Args:
         x:
             The initial value.
@@ -2184,8 +2130,6 @@ class CDNMapSystem(DynamicalSystem):
         >>> CDNMapSystem(beta=-0.3).prepare().system_.get_params()['equations__beta']
         -0.3
     """
-
-    _horizon = np.arange(201.0)
 
     _topics = ('chaos', 'discrete map', 'interval map', 'period doubling', 'reverse bifurcations')
 

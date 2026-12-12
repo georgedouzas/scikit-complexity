@@ -337,8 +337,6 @@ class NetworkAttackSystem(BaseSystem):
     nodes of the largest degree in the first step. The network of every later frame is the kept subgraph. The system has
     the groups `nodes` and `links`.
 
-    `simulate()` runs to time 100 by default, in frames at the default spacing of its form.
-
     Args:
         graph:
             The undirected NetworkX graph or the symmetric adjacency matrix, or `None` for the Barabási-Albert graph of
@@ -427,8 +425,6 @@ class NetworkAttackSystem(BaseSystem):
         >>> 50 < int(trajectory.get_network(1).nodes.size) < 110
         True
     """
-
-    _horizon = 100
 
     _topics = ('network', 'robustness', 'percolation', 'attack', 'scale-free')
 
@@ -635,8 +631,6 @@ class RandomGraphEnsemblesSystem(BaseSystem):
     connected. The system has the groups `nodes` and `links`, the map `degree`, and the interaction `linking`,
     `rewiring`, or `shortcuts`.
 
-    `simulate()` runs to time 100 by default, in frames at the default spacing of its form.
-
     Args:
         n_nodes:
             The number of nodes.
@@ -719,8 +713,6 @@ class RandomGraphEnsemblesSystem(BaseSystem):
         >>> int(system.simulate(horizon=1).get_network(-1).sources.size)
         160
     """
-
-    _horizon = 100
 
     _topics = ('network', 'random graph', 'small world', 'giant component')
 
@@ -897,8 +889,6 @@ class KroneckerGraphSystem(BaseSystem):
     the product of the mean degrees, and the degree distribution is the distribution of the products. The system has the
     group `nodes` and their states `degree` and `clustering`.
 
-    `simulate()` runs to time 1 in frames 1 apart by default.
-
     Args:
         first:
             The first graph, or `None` for a Barabási-Albert graph of 30 nodes with two edges per new node.
@@ -951,11 +941,9 @@ class KroneckerGraphSystem(BaseSystem):
         >>> from skcomplex.systems.mathematics.networks import KroneckerGraphSystem
         >>> KroneckerGraphSystem(
         ...     first=nx.path_graph(3), second=nx.path_graph(2), random_state=0
-        ... ).prepare().system_.elements[0].n_members
+        ... ).prepare().system_.elements[0].degree.size
         6
     """
-
-    _horizon = np.arange(2.0)
 
     _topics = ('network', 'kronecker product', 'random graph', 'degree distribution')
 
@@ -963,13 +951,14 @@ class KroneckerGraphSystem(BaseSystem):
     def _get_static_system(label: str, graph: nx.Graph) -> System:
         """Return the system of a static network whose nodes hold their degree and clustering."""
         clustering = nx.clustering(graph)
+        space = NetworkSpace(graph)
         nodes = NetworkNodeElement(
             'nodes',
             degree=np.asarray([graph.degree(node) for node in graph], dtype=float),
             clustering=np.asarray([clustering[node] for node in graph], dtype=float),
-            n_members=graph.number_of_nodes(),
+            space=space,
         )
-        return System(label, elements=[nodes], space=NetworkSpace(graph))
+        return System(label, elements=[nodes], space=space)
 
     def __init__(
         self,
@@ -1028,8 +1017,6 @@ class ConfigurationModelSystem(BaseSystem):
     every node. Drawn sequences come from the same power law, and one stub is added to random nodes of the smaller sum
     until the sums agree. The system has the group `nodes` and their states `degree`, the total degree, and
     `clustering`.
-
-    `simulate()` runs to time 1 in frames 1 apart by default.
 
     Args:
         degrees:
@@ -1108,8 +1095,6 @@ class ConfigurationModelSystem(BaseSystem):
         >>> [degree for _, degree in directed.space.graph.in_degree]
         [1, 2, 1, 0]
     """
-
-    _horizon = np.arange(2.0)
 
     _topics = ('network', 'configuration model', 'random graph', 'degree sequence', 'friendship paradox')
 
@@ -1313,8 +1298,6 @@ class InterdependentNetworkCascadeSystem(BaseSystem):
     once in a discontinuous transition. The system has the functional nodes `nodes.active` over the graph of the first
     network and the layer `dependent` of the second.
 
-    `simulate()` runs to time 40 by default, in frames at the default spacing of its form.
-
     Args:
         n_nodes:
             The number of nodes of every network.
@@ -1371,8 +1354,6 @@ class InterdependentNetworkCascadeSystem(BaseSystem):
         >>> int(system.simulate(horizon=20).get_values('nodes.active')[-1].sum())
         0
     """
-
-    _horizon = 40
 
     _topics = ('network', 'interdependent networks', 'cascade', 'percolation', 'multilayer')
 

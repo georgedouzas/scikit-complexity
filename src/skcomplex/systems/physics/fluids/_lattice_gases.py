@@ -393,8 +393,6 @@ class FHPLatticeGasSystem(BaseSystem):
     of the lattice, so the excess density spreads as a sound wave and then diffuses. The system has the channels
     `gas.n0` to `gas.n5` and the particle numbers `gas.density`.
 
-    `simulate()` runs to time 200 in frames 1 apart by default.
-
     Args:
         shape:
             The number of rows and columns of the triangular lattice.
@@ -454,8 +452,6 @@ class FHPLatticeGasSystem(BaseSystem):
         >>> trajectory.get_values('gas.density').shape
         (3, 64)
     """
-
-    _horizon = np.arange(201.0)
 
     _topics = ('lattice', 'lattice gas', 'stochastic', 'conservation')
 
@@ -534,8 +530,6 @@ class HPPLatticeGasSystem(BaseSystem):
     particles start only in full cells, which hold all four directions, placed at random with probability `density`. The
     system has the channels `gas.n0` to `gas.n3` and the particle numbers `gas.density`.
 
-    `simulate()` runs to time 200 in frames 1 apart by default.
-
     Args:
         shape:
             The number of rows and columns.
@@ -598,8 +592,6 @@ class HPPLatticeGasSystem(BaseSystem):
         >>> trajectory.get_values('gas.density').shape
         (3, 64)
     """
-
-    _horizon = np.arange(201.0)
 
     _topics = ('lattice', 'lattice gas', 'deterministic', 'conservation', 'reversible')
 

@@ -40,8 +40,8 @@ def spikes_of(trajectory):
     return trajectory.times[steps + 1], neurons
 
 
-coupled = ThetaNeuronsSystem(n_neurons=50, kappa=1.5, random_state=0).prepare().simulate()
-uncoupled = ThetaNeuronsSystem(n_neurons=50, kappa=0.0, random_state=0).prepare().simulate()
+coupled = ThetaNeuronsSystem(n_neurons=50, kappa=1.5, random_state=0).prepare().simulate(horizon=np.arange(201) * 0.1)
+uncoupled = ThetaNeuronsSystem(n_neurons=50, kappa=0.0, random_state=0).prepare().simulate(horizon=np.arange(201) * 0.1)
 fig, axes = plt.subplots(1, 2, figsize=(11, 4), sharey=True)
 for ax, trajectory, label in zip(axes, [uncoupled, coupled], ['kappa = 0', 'kappa = 1.5'], strict=True):
     times, neurons = spikes_of(trajectory)

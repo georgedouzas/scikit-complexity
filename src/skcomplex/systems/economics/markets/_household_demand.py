@@ -217,8 +217,6 @@ class HouseholdDemandSystem(BaseSystem):
     the utilities `households.utility`, and the prices `households.price`. The observables of the system are
     `total_demand`, `total_expenditure`, and `mean_utility`.
 
-    `simulate()` runs to time 10 by default, in frames at the default spacing of its form.
-
     Args:
         n_households:
             The number of households.
@@ -288,8 +286,6 @@ class HouseholdDemandSystem(BaseSystem):
         >>> HouseholdDemandSystem(n_households=10).prepare().system_.elements[0].n_members
         10
     """
-
-    _horizon = 10.0
 
     _topics = ('demand', 'heterogeneity', 'agents', 'price elasticity', 'income distribution', 'discrete map')
 

@@ -25,7 +25,7 @@ from skcomplex.systems.physics.active_matter import SquirmerElement, SquirmerSli
 SYSTEM = 'squirmers'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-simulation = SquirmersSystem().prepare().simulate(observers=[observer])
+simulation = SquirmersSystem().prepare().simulate(horizon=np.arange(81) * 0.5, observers=[observer])
 
 # %%
 # Pushers attract side by side, pullers repel

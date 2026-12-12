@@ -190,8 +190,6 @@ class ToyFirmInvestmentSystem(BaseSystem):
     the toy system of Bargigli et al. in Caiani et al. (2016, sect. 2.1). Aggregate production fluctuates as bankrupt
     firms are replaced. The system has the group `firms` and the aggregate production `production`.
 
-    `simulate()` runs to time 100 by default, in frames at the default spacing of its form.
-
     Args:
         n_firms:
             The number of firms.
@@ -253,8 +251,6 @@ class ToyFirmInvestmentSystem(BaseSystem):
         >>> ToyFirmInvestmentSystem(n_firms=20).prepare().system_.elements[0].n_members
         20
     """
-
-    _horizon = 100.0
 
     _topics = ('business cycle', 'agents', 'firms')
 

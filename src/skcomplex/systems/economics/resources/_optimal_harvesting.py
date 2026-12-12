@@ -44,8 +44,6 @@ class OptimalHarvestingSystem(DynamicalSystem):
     there with the effort `r (1 - x* / K) / q`, and rises to its largest value at the end of the horizon, when the stock
     left has no value. The system has the stock `resource.x`, the effort `resource.effort`, and the observable `catch`.
 
-    `simulate()` runs to time 20 in frames 0.2 apart by default.
-
     Args:
         x:
             The initial stock.
@@ -112,8 +110,6 @@ class OptimalHarvestingSystem(DynamicalSystem):
         >>> OptimalHarvestingSystem(delta=0.05).prepare().system_.get_params()['profit__delta']
         0.05
     """
-
-    _horizon = np.arange(101) * 0.2
 
     _topics = ('optimal control', 'harvesting', 'bang-bang', 'singular arc', 'ode')
 

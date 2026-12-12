@@ -239,8 +239,6 @@ class KeplerianDumbbellSystem(BaseSystem):
     `dumbbell.u`, `dumbbell.theta`, `dumbbell.v`, `dumbbell.phi`, and `dumbbell.psi`, their velocities named with a
     prime, and the observables `dumbbell.energy` and `dumbbell.angular_momentum`.
 
-    `simulate()` runs to time 60 in frames 0.05 apart by default.
-
     Args:
         u:
             The initial distance of the centre of mass from the axis through the primary.
@@ -326,8 +324,6 @@ class KeplerianDumbbellSystem(BaseSystem):
         >>> KeplerianDumbbellSystem(epsilon=0.2).prepare().system_.get_params()['motion__epsilon']
         0.2
     """
-
-    _horizon = np.arange(1201) * 0.05
 
     _topics = ('mechanics', 'ode', 'second order', 'gravity', 'spin-orbit coupling', 'lagrangian')
 
@@ -473,8 +469,6 @@ class RelativisticOrbitSystem(BaseSystem):
     circular orbit close to the black hole, beyond which a planet falls in. The system has the inverse radius `planet.u`
     along the angle and its derivative `planet.u'`.
 
-    `simulate()` runs to time 60 in frames 0.02 apart by default.
-
     Args:
         u:
             The initial inverse radius.
@@ -534,8 +528,6 @@ class RelativisticOrbitSystem(BaseSystem):
         >>> float(trajectory.get_values('planet.u')[0])
         1.5
     """
-
-    _horizon = np.arange(3001) * 0.02
 
     _topics = ('mechanics', 'ode', 'second order', 'gravity', 'general relativity', 'precession')
 

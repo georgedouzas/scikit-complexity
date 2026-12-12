@@ -9,8 +9,8 @@ gathered in clumps at the hotspots of the field.
 
 # %%
 # The example builds `DiffusionInASpeckleFieldSystem` with 50 hotspots in a square of side 100 and the field strength
-# 30. The Euler-Maruyama stepper takes steps of 0.01 and the observer saves every frame of 0.25. The blueprint shows
-# the particles over the square of the hotspots, drawn larger than the system's visual does, so they read in the
+# 30. The Euler-Maruyama stepper takes steps of 0.01 and the observer saves every frame of 0.25, drawing the particles
+# as points at their positions. The blueprint shows them over the square of the hotspots, large enough to read in the
 # gallery thumbnail.
 
 import matplotlib.pyplot as plt
@@ -38,7 +38,8 @@ blueprint = rrb.Blueprint(
     rrb.TopPanel(state='hidden'),
     collapse_panels=True,
 )
-observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
+visuals = {'beads': ('points', {'position': 'x', 'radius': 0.8})}
+observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, visuals=visuals, interval=1)
 solver = SDESolver(dt=0.01)
 trajectory = system.set_params(solver=solver).prepare().simulate(horizon=np.arange(241) * 0.25, observers=[observer])
 

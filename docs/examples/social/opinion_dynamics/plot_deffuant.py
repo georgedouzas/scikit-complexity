@@ -21,7 +21,7 @@ SYSTEM = 'deffuant'
 
 system = DeffuantSystem(confidence=0.2, random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=50, observers=[observer])
 
 # %%
 # Number of clusters against the bound
@@ -33,7 +33,7 @@ trajectory = system.prepare().simulate(observers=[observer])
 
 def clusters(confidence, seed):
     """Return the number of clusters of at least five people at the end of a run."""
-    run = DeffuantSystem(confidence=confidence, random_state=seed).prepare().simulate()
+    run = DeffuantSystem(confidence=confidence, random_state=seed).prepare().simulate(horizon=50)
     opinions = np.sort(run.get_agents('people', len(run.times) - 1).values['opinion'])
     groups = np.split(opinions, np.flatnonzero(np.diff(opinions) > 0.01) + 1)
     return sum(len(group) >= 5 for group in groups)

@@ -882,8 +882,6 @@ class DoublePendulumSystem(systems.BaseSystem):
     `pendulum.theta2`, which wrap around the circle, and their angular velocities `pendulum.theta1'` and
     `pendulum.theta2'`.
 
-    `simulate()` runs to time 20 in frames 0.02 apart by default.
-
     Args:
         theta1:
             The initial angle of the upper rod from the vertical, in radians.
@@ -957,8 +955,6 @@ class DoublePendulumSystem(systems.BaseSystem):
         >>> DoublePendulumSystem(m2=2.0).prepare().system_.interactions[0].m2
         2.0
     """
-
-    _horizon = np.arange(1001) * 0.02
 
     _topics = ('mechanics', 'ode', 'second order', 'chaos', 'lagrangian')
 
@@ -1040,8 +1036,6 @@ class CoupledPendulumsSystem(systems.BaseSystem):
     and `right`, their angles `left.theta` and `right.theta`, and their angular velocities `left.theta'` and
     `right.theta'`. The swings `left_swing` and `right_swing` hold the masses and the lengths of the pendulums.
 
-    `simulate()` runs to time 40 in frames 0.05 apart by default.
-
     Args:
         theta1:
             The initial angle of the first pendulum.
@@ -1111,8 +1105,6 @@ class CoupledPendulumsSystem(systems.BaseSystem):
         >>> CoupledPendulumsSystem(k=2.0).prepare().system_.interactions[0].k
         2.0
     """
-
-    _horizon = np.arange(801) * 0.05
 
     _topics = ('mechanics', 'ode', 'second order', 'oscillation', 'normal modes')
 
@@ -1193,8 +1185,6 @@ class CartPendulumSystem(systems.BaseSystem):
     conserved, so the cart swings against the pendulum. The system has the cart position `cart.y` and the angle
     `cart.theta`, and their velocities `cart.y'` and `cart.theta'`.
 
-    `simulate()` runs to time 10 in frames 0.02 apart by default.
-
     Args:
         theta:
             The initial angle of the pendulum.
@@ -1262,8 +1252,6 @@ class CartPendulumSystem(systems.BaseSystem):
         5.0
     """
 
-    _horizon = np.arange(501) * 0.02
-
     _topics = ('mechanics', 'ode', 'second order', 'lagrangian', 'momentum')
 
     def __init__(
@@ -1328,8 +1316,6 @@ class ParametricPendulumSystem(systems.BaseSystem):
     Its amplitude grows linearly in time, as `ε Ω t / 2`, when `Ω` equals the natural frequency, the linear resonance,
     and the pendulum starts to swing even from rest. The system has the angle `swing.theta` and the angular velocity
     `swing.theta'`.
-
-    `simulate()` runs to time 30 in frames 0.02 apart by default.
 
     Args:
         theta:
@@ -1400,8 +1386,6 @@ class ParametricPendulumSystem(systems.BaseSystem):
         >>> ParametricPendulumSystem(epsilon=0.5).prepare().system_.interactions[0].epsilon
         0.5
     """
-
-    _horizon = np.arange(1501) * 0.02
 
     _topics = ('mechanics', 'ode', 'second order', 'forcing', 'parametric resonance')
 
@@ -1474,8 +1458,6 @@ class MagneticPendulumSystem(systems.BaseSystem):
     The bob follows `x'' = -ω² x - q x' - Σ gamma (x - x_i) / d_i³` with `d_i = sqrt(|x - x_i|² + d²)`. The basins of
     the magnets have fractal boundaries. The system has the bob `bob` and its position `(bob.x, bob.y)`.
 
-    `simulate()` runs to time 50 in frames 0.05 apart by default.
-
     Args:
         x:
             The initial horizontal position of the bob.
@@ -1542,8 +1524,6 @@ class MagneticPendulumSystem(systems.BaseSystem):
         >>> len(MagneticPendulumSystem(n_magnets=4).prepare().system_.interactions)
         7
     """
-
-    _horizon = np.arange(1001) * 0.05
 
     _topics = ('mechanics', 'ode', 'multistability', 'fractal basins')
 
@@ -1754,8 +1734,6 @@ class BallisticPendulumSystem(systems.BaseSystem):
     / (2 g)`. The bullet position stops at the block after the impact. The system has the bullet position `pendulum.x`
     and the angle `pendulum.theta`, and their velocities `pendulum.x'` and `pendulum.theta'`.
 
-    `simulate()` runs to time 3 in frames 0.01 apart by default.
-
     Args:
         speed:
             The speed of the bullet.
@@ -1819,8 +1797,6 @@ class BallisticPendulumSystem(systems.BaseSystem):
         >>> BallisticPendulumSystem(distance=2.0).prepare().system_.elements[0].x
         -2.0
     """
-
-    _horizon = np.arange(301) * 0.01
 
     _topics = ('mechanics', 'events', 'impacts', 'momentum', 'hybrid')
 
@@ -1891,8 +1867,6 @@ class HuygensClocksSystem(systems.BaseSystem):
     at `theta`, away from the switch of the escapement at `θ_c`, and the others at rest. The system has the angles
     `clock_<i>.theta` and the support positions `clock_<i>.x`, with their velocities `clock_<i>.theta'` and
     `clock_<i>.x'`.
-
-    `simulate()` runs to time 20 in frames 0.05 apart by default.
 
     Args:
         n_clocks:
@@ -1971,8 +1945,6 @@ class HuygensClocksSystem(systems.BaseSystem):
         >>> len(HuygensClocksSystem(n_clocks=3).prepare().system_.interactions)
         5
     """
-
-    _horizon = np.arange(401) * 0.05
 
     _topics = ('mechanics', 'ode', 'second order', 'synchronization', 'limit cycle')
 

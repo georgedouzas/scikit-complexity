@@ -20,7 +20,7 @@ from skcomplex.systems.economics.markets import HouseholdDemandSystem
 SYSTEM = 'household_demand'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-utility = HouseholdDemandSystem(random_state=0).prepare().simulate(observers=[observer])
+utility = HouseholdDemandSystem(random_state=0).prepare().simulate(horizon=10, observers=[observer])
 practical = HouseholdDemandSystem(demand='elasticity', random_state=0).prepare().simulate(horizon=1)
 
 # %%

@@ -24,8 +24,6 @@ class RiccatiPricesSystem(DynamicalSystem):
     `(lam + alpha)^2 > 4 gamma (delta - beta)` there are two equilibrium prices, and prices below the larger one
     converge to the smaller one. Otherwise the price blows up in finite time. The system has the price `market.P`.
 
-    `simulate()` runs to time 10 in frames 0.1 apart by default.
-
     Args:
         price:
             The initial price.
@@ -92,8 +90,6 @@ class RiccatiPricesSystem(DynamicalSystem):
         >>> RiccatiPricesSystem(gamma=-0.2).prepare().system_.get_params()['equations__gamma']
         -0.2
     """
-
-    _horizon = np.arange(101) * 0.1
 
     _topics = ('market', 'riccati', 'ode')
 

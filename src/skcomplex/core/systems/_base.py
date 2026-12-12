@@ -8,7 +8,7 @@ from __future__ import annotations
 from abc import abstractmethod
 from collections.abc import Callable, Mapping, Sequence
 from types import MappingProxyType, SimpleNamespace
-from typing import ClassVar, Self, cast
+from typing import Self, cast
 
 import numpy as np
 import numpy.typing as npt
@@ -21,6 +21,7 @@ from ..components.interactions import Interaction
 from ..components.laws import BaseLaw, RateLaw
 from ..engine.backends import BaseBackend, JaxBackend, NumbaBackend, NumpyBackend
 from ..engine.problems import BaseProblem, CompositeSystem, Layout, LearningProblem
+from ..engine.problems._group_element import GroupElement
 from ..engine.runtime import BaseClock, BaseObserver, TrajectoryResult
 from ..engine.runtime._utils import run_problem
 from ..engine.runtime.types import Data, Horizon
@@ -104,13 +105,12 @@ class BaseSystem(BaseComponent[None]):
     them. `prepare(data)` checks the components, turns them into a problem once, and takes the history: start values,
     drivers, observations, and training data. `simulate(horizon, data)` then solves the problem from the prepared start
     through the frame times of the horizon, with drivers over them, and returns the trajectory, so one prepared system
-    runs many times, such as `LotkaVolterraSystem().prepare().simulate(horizon=5.0)`. A ready-made system keeps its
-    tuned horizon in the private class attribute `_horizon`, which `simulate` uses when it is given none. Its `_check`
-    checks the model parameters first, with an error that names the system and the parameter, and then its
-    `_build_system` returns the `System` of its components, which `prepare` prepares as `system_`. A solver or a backend
-    is a name, such as `solver='runge_kutta'` with `solver_params={'dt': 0.01}`, or an object, as `LogisticRegression`
-    takes `solver`. It is the base of the ready-made systems of predators and prey, of reactions in a cell, and of
-    prices in a market.
+    runs many times, such as `LotkaVolterraSystem().prepare().simulate(horizon=5.0)`. The call states the horizon, as
+    `predict(X)` states `X`, and only a static system runs without one. Its `_check` checks the model parameters first,
+    with an error that names the system and the parameter, and then its `_build_system` returns the `System` of its
+    components, which `prepare` prepares as `system_`. A solver or a backend is a name, such as `solver='runge_kutta'`
+    with `solver_params={'dt': 0.01}`, or an object, as `LogisticRegression` takes `solver`. It is the base of the
+    ready-made systems of predators and prey, of reactions in a cell, and of prices in a market.
 
     Read more in the user guide, under Systems.
 
@@ -144,8 +144,6 @@ class BaseSystem(BaseComponent[None]):
         >>> isinstance(system, BaseSystem), float(system.simulate(horizon=5.0).times[-1]), system.bindings_
         (True, 5.0, {'prey.x': ('prey.x', 'start')})
     """
-
-    _horizon: ClassVar[Horizon | None] = None
 
     system_: BaseSystem
     observables_: tuple[Observable, ...]
@@ -492,8 +490,9 @@ class BaseSystem(BaseComponent[None]):
     def _get_variables(self) -> dict[str, str]:
         """Return the kind of every variable that data can bind, by dotted name.
 
-        The kinds are `state`, `parameter`, and `observable`, and for a system that trains, `training` for a parameter
-        of its nested system and `weights` for its loss and metrics.
+        The kinds are `state`, `parameter`, and `observable`, which also covers the reports of agent-based rules, and
+        for a system that trains, `training` for a parameter of its nested system and `weights` for its loss and
+        metrics.
         """
         problem = self.system_._problem
         variables = dict.fromkeys(self.parameters_, 'parameter')
@@ -507,11 +506,28 @@ class BaseSystem(BaseComponent[None]):
             f'{scope}/{observable.label}' if scope else observable.label: 'observable'
             for scope, observable in problem.observables
         }
+        variables |= dict.fromkeys(self._get_reports(problem), 'observable')
         if isinstance(problem, LearningProblem) and problem.inner is not None:
             path = getattr(self.system_.solver_, 'system', None)
             variables |= {f'{path}.{name}': 'training' for name in problem.inner.parameters.names}
             variables |= {f'solver/{label}': 'weights' for label in problem.measures}
         return variables
+
+    @staticmethod
+    def _get_reports(problem: BaseProblem) -> list[str]:
+        """Return the paths of the values an agent-based problem reports every frame.
+
+        They are the reports of its interactions and agents.
+        """
+        owners = [(item.path, type(item.interaction)) for item in getattr(problem, 'interactions', ())]
+        owners += [
+            (
+                compiled.path,
+                compiled.element.element if isinstance(compiled.element, GroupElement) else type(compiled.element),
+            )
+            for compiled in getattr(problem, 'agents', ())
+        ]
+        return [f'{path}.{name}' for path, component in owners for name in component._reports]
 
     def _get_role(self, name: str, variable: xr.DataArray) -> tuple[str, str]:
         """Return the system variable and the role a data variable binds to.
@@ -775,28 +791,26 @@ class BaseSystem(BaseComponent[None]):
         )
 
     def _get_horizon(self, horizon: Horizon | None) -> Horizon:
-        """Return the horizon of a run, the given one or the tuned one.
+        """Return the horizon of a run, the given one or the start time of a static system.
 
         Args:
             horizon:
-                The horizon of the call, or `None` for the tuned horizon `_horizon` of the class.
+                The horizon of the call, or `None`, which only a static system takes.
 
         Returns:
             horizon:
-                The given horizon, else the tuned one, else the start time of a static system.
+                The given horizon, else the start time of a static system.
 
         Raises:
             ValidationError:
-                The call gives no horizon, the class tunes none, and the system is not static.
+                The call gives no horizon and the system is not static.
         """
         if horizon is not None:
             return horizon
-        if self._horizon is not None:
-            return self._horizon
         if self.system_._problem.form == FormKind.STATIC:
             return self.start_time_
         error_msg = (
-            f'The system {self.label!r} has no default horizon. Pass one to `simulate`, an end time such as '
+            f'The system {self.label!r} runs to the horizon of the call. Pass one to `simulate`, an end time such as '
             '`simulate(horizon=10)`, or the frame times such as `simulate(horizon=np.linspace(0.0, 10.0, 101))`.'
         )
         raise ValidationError(error_msg)
@@ -963,8 +977,8 @@ class BaseSystem(BaseComponent[None]):
         Args:
             horizon:
                 The end time, with frames at the default spacing of the form, 1 apart for discrete forms, or the array
-                of frame times after the start, or `None` for the tuned horizon `_horizon` of the class. A static
-                system, which only solves its objectives and constraints, needs none.
+                of frame times after the start. A static system, which only solves its objectives and constraints,
+                needs none.
 
             data:
                 The drivers over the horizon, such as a forcing scenario, in any type `prepare` takes, or `None` for
@@ -994,8 +1008,8 @@ class BaseSystem(BaseComponent[None]):
                 The system was not prepared, or a parameter changed since it was prepared.
 
             ValidationError:
-                No horizon is given or tuned, a frame time does not fit the form, or the data start or compare a
-                variable, named in the message.
+                No horizon is given to a system that is not static, a frame time does not fit the form, or the data
+                start or compare a variable, named in the message.
 
         Examples:
             >>> from skcomplex.core.systems import System

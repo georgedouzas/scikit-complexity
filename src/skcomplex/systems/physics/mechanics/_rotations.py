@@ -447,8 +447,6 @@ class RotatingSwingSystem(BaseSystem):
     θ)`. Without torque and friction the angular momentum of the swing is conserved. The system has the angle of the
     stand `swing.phi` and of the chains `swing.theta`, and their angular velocities `swing.phi'` and `swing.theta'`.
 
-    `simulate()` runs to time 20 in frames 0.05 apart by default.
-
     Args:
         omega:
             The initial angular velocity of the stand.
@@ -525,8 +523,6 @@ class RotatingSwingSystem(BaseSystem):
         >>> float(trajectory.get_values("swing.phi'")[0])
         1.0
     """
-
-    _horizon = np.arange(401) * 0.05
 
     _topics = ('mechanics', 'ode', 'second order', 'rotation', 'lagrangian')
 
@@ -607,8 +603,6 @@ class RotatingBallsOnRodsSystem(BaseSystem):
     `θ' = H / (m r² sin² β)`, so changing `r` during a run changes the angular velocity by `1 / r²`. The system has the
     angles `right.theta` and `left.theta` of the two balls.
 
-    `simulate()` runs to time 10 in frames 0.02 apart by default.
-
     Args:
         omega:
             The initial angular velocity.
@@ -666,8 +660,6 @@ class RotatingBallsOnRodsSystem(BaseSystem):
         >>> RotatingBallsOnRodsSystem(omega=2.0).prepare().system_.get_params()['right_turn__H']
         2.0
     """
-
-    _horizon = np.arange(501) * 0.02
 
     _topics = ('mechanics', 'ode', 'rotation', 'angular momentum')
 
@@ -732,8 +724,6 @@ class GimballedGyroscopeSystem(BaseSystem):
     a torque on the axis of the inner ring, which makes the fast rotor precess about the fixed axis. The momenta
     conjugate to `alpha` and `gamma` are conserved. The system has the angles `gyroscope.alpha`, `gyroscope.beta`, and
     `gyroscope.gamma`, and their angular velocities, such as `gyroscope.gamma'`.
-
-    `simulate()` runs to time 10 in frames 0.01 apart by default.
 
     Args:
         spin:
@@ -808,8 +798,6 @@ class GimballedGyroscopeSystem(BaseSystem):
         >>> float(trajectory.get_values("gyroscope.gamma'")[0])
         10.0
     """
-
-    _horizon = np.arange(1001) * 0.01
 
     _topics = ('mechanics', 'ode', 'second order', 'rotation', 'gyroscope', 'lagrangian')
 

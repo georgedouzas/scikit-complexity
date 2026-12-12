@@ -29,7 +29,8 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 system = ProjectileSystem(speed=10.0, angle=45.0)
-observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
+visuals = {'ball': ('bodies', {'positions': ('x', 'y'), 'trail': None})}
+observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, visuals=visuals, interval=1)
 trajectory = system.prepare().simulate(observers=[observer], horizon=1.44)
 
 # %%

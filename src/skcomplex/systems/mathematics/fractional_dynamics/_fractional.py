@@ -79,8 +79,6 @@ class FractionalRelaxationSystem(BaseSystem):
     long times, since the Caputo derivative keeps the memory of the whole past. Order 1 gives exponential decay. The
     system has the state `relaxation.x`.
 
-    `simulate()` runs to time 20 in frames 0.1 apart by default.
-
     Args:
         x:
             The initial value.
@@ -136,8 +134,6 @@ class FractionalRelaxationSystem(BaseSystem):
         >>> FractionalRelaxationSystem(order=0.5).prepare().system_.interactions[0].lam
         1.0
     """
-
-    _horizon = np.arange(201) * 0.1
 
     _topics = ('fractional', 'memory', 'anomalous relaxation')
 
@@ -260,8 +256,6 @@ class FractionalOscillatorSystem(BaseSystem):
     oscillations for `1/2 < alpha < 1` without any friction. Order 1 gives the harmonic oscillator. The system has the
     states `oscillator.x` and `oscillator.v`.
 
-    `simulate()` runs to time 30 in frames 0.1 apart by default.
-
     Args:
         x:
             The initial displacement.
@@ -323,8 +317,6 @@ class FractionalOscillatorSystem(BaseSystem):
         >>> FractionalOscillatorSystem(order=0.9).prepare().system_.interactions[0].omega
         1.0
     """
-
-    _horizon = np.arange(301) * 0.1
 
     _topics = ('fractional', 'memory', 'oscillator')
 
@@ -459,8 +451,6 @@ class FractionalLorenzSystem(BaseSystem):
     fixed point of the two wings for 0.99 after a chaotic transient. The system has the states `lorenz.x`, `lorenz.y`,
     and `lorenz.z`.
 
-    `simulate()` runs to time 30 in frames 0.05 apart by default.
-
     Args:
         x:
             The initial convection intensity.
@@ -528,8 +518,6 @@ class FractionalLorenzSystem(BaseSystem):
         >>> FractionalLorenzSystem(rho=20.0).prepare().system_.interactions[0].rho
         20.0
     """
-
-    _horizon = np.arange(601) * 0.05
 
     _topics = ('fractional', 'memory', 'chaos', 'strange attractor')
 

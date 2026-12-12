@@ -146,8 +146,6 @@ class CoupledMapLatticesOnNetworksSystem(BaseSystem):
     variance of the states over the nodes falls to zero. Below it they stay incoherent. The system has the states
     `maps.x` and their variance over the nodes, `spread`.
 
-    `simulate()` runs to time 100 in frames 1 apart by default.
-
     Args:
         n_nodes:
             The number of maps, the nodes of the network.
@@ -216,8 +214,6 @@ class CoupledMapLatticesOnNetworksSystem(BaseSystem):
         >>> CoupledMapLatticesOnNetworksSystem(n_nodes=30).prepare().system_.elements[0].space.graph.number_of_nodes()
         30
     """
-
-    _horizon = np.arange(101.0)
 
     _topics = ('synchronization', 'map', 'chaos', 'network')
 

@@ -187,11 +187,11 @@ LotkaVolterraSystem.__doc__.splitlines()[0], LotkaVolterraSystem().get_params()
 ```
 
 The docstring of `LotkaVolterraSystem` describes it and lists its references, Lotka (1925) and
-Volterra (1926), and its parameters start from 40 prey and 9 predators. `prepare().simulate()` runs it with its tuned
-settings, or with parameters of your own and a horizon, an end time or the times of the frames.
+Volterra (1926), and its parameters start from 40 prey and 9 predators. `prepare().simulate(horizon=...)` runs it to a
+horizon, an end time or the times of the frames, with its own parameters or with parameters of your own.
 
 ```python continuation
-trajectory = LotkaVolterraSystem().prepare().simulate()
+trajectory = LotkaVolterraSystem().prepare().simulate(horizon=50)
 fast_prey = LotkaVolterraSystem(r=1.5).prepare().simulate(horizon=np.arange(501) * 0.1)
 round(float(fast_prey.get_values('prey.x').max()))
 ```

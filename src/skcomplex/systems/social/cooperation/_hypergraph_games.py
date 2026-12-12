@@ -254,8 +254,6 @@ class HypergraphPublicGoodsSystem(BaseSystem):
 
     The system has the strategies `players.strategy` and the payoffs `players.payoff`.
 
-    `simulate()` runs to time 100 in frames 1 apart by default.
-
     Args:
         n_nodes:
             The number of players.
@@ -320,8 +318,6 @@ class HypergraphPublicGoodsSystem(BaseSystem):
         >>> HypergraphPublicGoodsSystem(n_nodes=30, random_state=0).prepare().system_.elements[0].strategy.size
         30
     """
-
-    _horizon = np.arange(101.0)
 
     _topics = ('hypergraph', 'games', 'cooperation', 'public goods')
 
@@ -431,8 +427,6 @@ class SimplicialSocialDilemmasSystem(BaseSystem):
     counts a link once per triangle, and reads the condition as the third member sharing the strategy of the player. The
     system has the strategies `players.strategy` and the payoffs `players.payoff`.
 
-    `simulate()` runs to time 100 in frames 1 apart by default.
-
     Args:
         n_nodes:
             The number of players.
@@ -509,8 +503,6 @@ class SimplicialSocialDilemmasSystem(BaseSystem):
         >>> SimplicialSocialDilemmasSystem(n_nodes=30, random_state=0).prepare().system_.elements[0].strategy.size
         30
     """
-
-    _horizon = np.arange(101.0)
 
     _topics = ('simplicial complex', 'games', 'cooperation', 'social dilemmas')
 

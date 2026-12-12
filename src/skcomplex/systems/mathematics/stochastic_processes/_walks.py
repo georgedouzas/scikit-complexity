@@ -763,8 +763,6 @@ class RandomWalkSystem(BaseSystem):
     master equation needs an undirected graph without isolated nodes, so that `P` is stochastic, and it reads no
     `n_walkers`.
 
-    `simulate()` runs to time 100 in frames 1 apart by default.
-
     Args:
         n_walkers:
             The number of walkers.
@@ -863,8 +861,6 @@ class RandomWalkSystem(BaseSystem):
         >>> walk.prepare().simulate(horizon=1).get_values('walkers.node')[0].tolist()
         [0, 0]
     """
-
-    _horizon = np.arange(101.0)
 
     _topics = ('random walk', 'jump process', 'diffusion', 'network', 'agents', 'master equation')
 
@@ -1065,8 +1061,6 @@ class WeakeningOrnsteinUhlenbeckSystem(BaseSystem):
     Ornstein-Uhlenbeck process, and far from it the force decays as `1 / x`, so the stationary density `(1 + x²/ℓ²)^(-k
     ℓ² / 2D)` has power-law tails. The system has the positions `particles.x`.
 
-    `simulate()` runs to time 50 in frames 0.05 apart by default.
-
     Args:
         n_particles:
             The number of independent particles, all started at the origin.
@@ -1125,8 +1119,6 @@ class WeakeningOrnsteinUhlenbeckSystem(BaseSystem):
         10
     """
 
-    _horizon = np.arange(1001) * 0.05
-
     _topics = ('random walk', 'sde', 'heavy tails', 'power law')
 
     def __init__(
@@ -1181,8 +1173,6 @@ class OrnsteinUhlenbeckSystem(BaseSystem):
     with `a = e^(-k h)`, so the default solver, `ExactLinearSDESolver`, draws every frame from this law and the time
     between frames is the sampling step and nothing else. The variance settles at `D / k`, and the autocorrelation of
     a particle decays as `e^(-k |t|)`. The system has the positions `particles.x`.
-
-    `simulate()` runs to time 50 in frames 0.5 apart by default.
 
     Args:
         n_particles:
@@ -1244,8 +1234,6 @@ class OrnsteinUhlenbeckSystem(BaseSystem):
         >>> round(float(system.simulate(horizon=np.arange(11) * 5.0).get_values('particles.x')[-1].var()), 2)
         0.25
     """
-
-    _horizon = np.arange(101) * 0.5
 
     _topics = ('random walk', 'sde', 'mean reversion')
 
@@ -1309,8 +1297,6 @@ class AgeingRandomWalkSystem(BaseSystem):
     the ageing walk of Thurner et al. (2018, section 6.4.3.1), which keeps a direction for `ceil(t^beta)` steps and is
     `PersistentAgeingWalkSystem`. The system has the group `walkers`.
 
-    `simulate()` runs to time 100 by default, in frames at the default spacing of its form.
-
     Args:
         n_walkers:
             The number of independent walkers, all started at 0.
@@ -1362,8 +1348,6 @@ class AgeingRandomWalkSystem(BaseSystem):
         >>> AgeingRandomWalkSystem(n_walkers=5).prepare().system_.elements[0].n_members
         5
     """
-
-    _horizon = 100
 
     _topics = ('random walk', 'agents', 'history dependence', 'ageing')
 
@@ -1418,8 +1402,6 @@ class PersistentAgeingWalkSystem(BaseSystem):
     a simple random walk. The system has the group `walkers` with the positions `x`, the directions `d`, the steps
     `hold` left before the next decision, the steps `steps` taken, and the decisions `decisions`.
 
-    `simulate()` runs to time 100 by default, in frames at the default spacing of its form.
-
     Args:
         n_walkers:
             The number of independent walkers, all started at 0.
@@ -1473,8 +1455,6 @@ class PersistentAgeingWalkSystem(BaseSystem):
         [19.0, 19.0, 19.0]
     """
 
-    _horizon = 100
-
     _topics = ('random walk', 'agents', 'history dependence', 'ageing', 'generalised entropy')
 
     def __init__(
@@ -1527,8 +1507,6 @@ class PersistentRandomWalkSystem(BaseSystem):
     walk for `q > 1/2`, with a mean squared displacement that grows as `t (1 + rho) / (1 - rho)` at long times. The
     system has the directions `walkers.d` and the positions `walkers.x`.
 
-    `simulate()` runs to time 200 in frames 1 apart by default.
-
     Args:
         n_walkers:
             The number of independent walkers, all started at 0.
@@ -1580,8 +1558,6 @@ class PersistentRandomWalkSystem(BaseSystem):
         >>> PersistentRandomWalkSystem(n_walkers=10, random_state=0).prepare().system_.elements[0].n_members
         10
     """
-
-    _horizon = np.arange(201.0)
 
     _topics = ('random walk', 'discrete map', 'persistence', 'diffusion')
 
@@ -1641,8 +1617,6 @@ class RandomWalkWithMemorySystem(BaseSystem):
     alpha)²` at long times instead of `sigma² t / (1 - alpha²)` for uncorrelated steps of the same variance. The system
     has the positions `walkers.x` and the velocities `walkers.v`.
 
-    `simulate()` runs to time 200 in frames 1 apart by default.
-
     Args:
         n_walkers:
             The number of independent walkers.
@@ -1697,8 +1671,6 @@ class RandomWalkWithMemorySystem(BaseSystem):
         >>> RandomWalkWithMemorySystem(n_walkers=10).prepare().system_.elements[0].n_members
         10
     """
-
-    _horizon = np.arange(201.0)
 
     _topics = ('random walk', 'discrete map', 'memory', 'autoregressive')
 

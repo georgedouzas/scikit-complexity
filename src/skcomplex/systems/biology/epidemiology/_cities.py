@@ -189,8 +189,6 @@ class EpisimsCitySystem(BaseSystem):
     to compare, confines outbreaks to households. The system has the health states of the agent group `people` on the
     locations, and the colocation `contacts` holds their homes and workplaces.
 
-    `simulate()` runs to time 200 by default, in frames at the default spacing of its form.
-
     Args:
         people:
             The number of people.
@@ -258,8 +256,6 @@ class EpisimsCitySystem(BaseSystem):
         >>> EpisimsCitySystem(people=100, random_state=0).prepare().system_.elements[0].n_members
         100
     """
-
-    _horizon = 200
 
     _topics = ('agents', 'contact network', 'bipartite', 'commuting', 'episims')
 

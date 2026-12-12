@@ -30,7 +30,7 @@ blueprint = rrb.Blueprint(
 )
 system = SuteraFraedrichTippingSystem(tipping='noise', random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=4)
-simulation = system.prepare().simulate(observers=[observer])
+simulation = system.prepare().simulate(horizon=np.arange(601) * 0.5, observers=[observer])
 
 # %%
 # Three types of tipping

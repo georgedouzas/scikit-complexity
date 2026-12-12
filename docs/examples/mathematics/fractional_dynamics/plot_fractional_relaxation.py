@@ -44,8 +44,12 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
-trajectory = FractionalRelaxationSystem(order=0.6).prepare().simulate(observers=[observer])
-runs = {order: FractionalRelaxationSystem(order=order).prepare().simulate() for order in ORDERS}
+trajectory = (
+    FractionalRelaxationSystem(order=0.6).prepare().simulate(horizon=np.arange(201) * 0.1, observers=[observer])
+)
+runs = {
+    order: FractionalRelaxationSystem(order=order).prepare().simulate(horizon=np.arange(201) * 0.1) for order in ORDERS
+}
 strips = [np.column_stack([10 * run.times, -100 * run.get_values('relaxation.x')]) for run in runs.values()]
 observer.recording_.log('orders', rr.LineStrips2D(strips, radii=0.8, colors=COLORS), static=True)
 observer.recording_.flush()

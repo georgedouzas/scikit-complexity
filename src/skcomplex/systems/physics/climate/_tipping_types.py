@@ -457,8 +457,6 @@ class SuteraFraedrichTippingSystem(BaseSystem):
     unstable equilibria unchanged. The model holds for `mu > 0`. The system has the temperature `earth.T`, the control
     `earth.mu`, and the ramp progress `earth.lam`.
 
-    `simulate()` runs to time 300 in frames 0.5 apart by default.
-
     Args:
         tipping:
             The type of tipping, `'bifurcation'`, `'noise'`, or `'rate'`.
@@ -525,8 +523,6 @@ class SuteraFraedrichTippingSystem(BaseSystem):
         >>> round(SuteraFraedrichTippingSystem(tipping='rate').prepare().system_.elements[0].values['T'], 1)
         291.6
     """
-
-    _horizon = np.arange(601) * 0.5
 
     _topics = ('tipping points', 'energy balance', 'sde', 'B-tipping', 'N-tipping', 'R-tipping')
 
@@ -623,8 +619,6 @@ class RampedStochasticFoldSystem(BaseSystem):
     past `phi_c` before the state tips, by a lag that grows with the rate. The system has the state `system.x`, starting
     on the lower branch at `phi0`.
 
-    `simulate()` runs to time 500 in frames 0.5 apart by default.
-
     Args:
         rate:
             The rate at which the control rises.
@@ -689,8 +683,6 @@ class RampedStochasticFoldSystem(BaseSystem):
         >>> RampedStochasticFoldSystem(rate=0.01).prepare().system_.interactions[0].rate
         0.01
     """
-
-    _horizon = np.arange(1001) * 0.5
 
     _topics = ('tipping points', 'fold', 'ramp', 'sde', 'early warning signals', 'critical slowing down')
 
@@ -775,8 +767,6 @@ class LeadingFollowingCascadeSystem(BaseSystem):
     far from its own tipping point. The system has the leader `leader.x` and the follower `follower.y`, and also
     `follower.z` for the Hopf follower.
 
-    `simulate()` runs to time 500 in frames 0.5 apart by default.
-
     Args:
         follower:
             The normal form of the following element, `'fold'` or `'hopf'`.
@@ -854,8 +844,6 @@ class LeadingFollowingCascadeSystem(BaseSystem):
         >>> LeadingFollowingCascadeSystem(follower='hopf').prepare().system_.interactions[1].omega
         1.0
     """
-
-    _horizon = np.arange(1001) * 0.5
 
     _topics = ('tipping points', 'cascades', 'fold', 'hopf bifurcation', 'ramp', 'sde')
 

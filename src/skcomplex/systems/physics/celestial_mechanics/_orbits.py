@@ -323,8 +323,6 @@ class TwoBodyOrbitSystem(BaseSystem):
     angular momentum `x py - y px` are conserved, and a bound orbit is an ellipse with the star at a focus. The system
     has the coordinates `planet.x` and `planet.y` and the momenta `planet.px` and `planet.py`.
 
-    `simulate()` runs to time 6 in frames 0.01 apart by default.
-
     Args:
         eccentricity:
             The eccentricity of the orbit, between 0 for a circle and 1 for an escape.
@@ -383,8 +381,6 @@ class TwoBodyOrbitSystem(BaseSystem):
         >>> [element.label for element in TwoBodyOrbitSystem().prepare().system_.elements]
         ['planet']
     """
-
-    _horizon = np.arange(601) * 0.01
 
     _topics = ('mechanics', 'ode', 'gravity', 'hamiltonian')
 
@@ -458,8 +454,6 @@ class NBodySystem(BaseSystem):
     explicitly replace those of the preset. The system has the particles `body_<i>` in two dimensions, and the
     interaction `inertia_<i>` holds the mass of `body_<i>`.
 
-    `simulate()` runs to time 6.33 in frames 0.01 apart by default.
-
     Args:
         preset:
             `'figure_eight'` or `'inner_solar_system'`.
@@ -526,8 +520,6 @@ class NBodySystem(BaseSystem):
         >>> len(NBodySystem(preset='inner_solar_system').prepare().system_.interactions)
         15
     """
-
-    _horizon = np.arange(634) * 0.01
 
     _topics = ('mechanics', 'ode', 'gravity', 'chaos')
 
@@ -701,8 +693,6 @@ class RestrictedThreeBodySystem(BaseSystem):
     traces a regular precessing rosette. The system has the coordinates `body.x` and `body.y` and the momenta `body.px`
     and `body.py`.
 
-    `simulate()` runs to time 20 in frames 0.02 apart by default.
-
     Args:
         x:
             The initial first coordinate.
@@ -764,8 +754,6 @@ class RestrictedThreeBodySystem(BaseSystem):
         >>> RestrictedThreeBodySystem(mu=0.1).prepare().system_.interactions[0].mu
         0.1
     """
-
-    _horizon = np.arange(1001) * 0.02
 
     _topics = ('mechanics', 'ode', 'gravity', 'chaos', 'rotating frame', 'hamiltonian')
 
@@ -832,8 +820,6 @@ class SitnikovSystem(BaseSystem):
     integrable, and eccentric primaries make bounded orbits chaotic. The system has the height `body.z` and the vertical
     velocity `body.z'`.
 
-    `simulate()` runs to time 50 in frames 0.05 apart by default.
-
     Args:
         z:
             The initial height above the plane of the primaries.
@@ -889,8 +875,6 @@ class SitnikovSystem(BaseSystem):
         >>> SitnikovSystem(e=0.1).prepare().system_.interactions[0].e
         0.1
     """
-
-    _horizon = np.arange(1001) * 0.05
 
     _topics = ('mechanics', 'ode', 'second order', 'gravity', 'chaos')
 

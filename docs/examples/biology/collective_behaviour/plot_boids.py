@@ -65,7 +65,7 @@ plt.show()
 spatial = (
     BoidsSystem(n_dim=3, n_boids=100, size=20.0, radius=6.0, cohesion=0.0, separation=0.0, random_state=0)
     .prepare()
-    .simulate()
+    .simulate(horizon=np.arange(101))
 )
 polarization, depth = [], []
 for frame in range(len(spatial.times)):

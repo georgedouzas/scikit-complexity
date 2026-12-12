@@ -341,8 +341,6 @@ class ChemoimmunotherapySystem(BaseSystem):
     three weekly one-day doses from day 7 is a choice, since the book gives none. Cells are counted, and time is in
     days. The system has the states `tumour.A`, `tumour.N`, `tumour.E`, `tumour.C`, `tumour.I`, and `tumour.M`.
 
-    `simulate()` runs to time 60 in frames 0.2 apart by default.
-
     Args:
         A:
             The initial number of tumour cells.
@@ -506,8 +504,6 @@ class ChemoimmunotherapySystem(BaseSystem):
         >>> ChemoimmunotherapySystem(u_til=0.0).prepare().system_.get_params()['til_infusion__dose']
         0.0
     """
-
-    _horizon = np.arange(301) * 0.2
 
     _topics = ('chemotherapy', 'immunotherapy', 'combination therapy', 'ode', 'dosing')
 
@@ -841,8 +837,6 @@ class ClonalChemoimmunotherapySystem(BaseSystem):
     0.01 to 1. Cells are counted, and time is in days. The system has the clones `tumour.A1` and `tumour.A2` and the
     immune cells `tumour.E`.
 
-    `simulate()` runs to time 300 in frames 1 apart by default.
-
     Args:
         A1:
             The initial number of cells of the sensitive clone.
@@ -944,8 +938,6 @@ class ClonalChemoimmunotherapySystem(BaseSystem):
         >>> built.get_params()['first_vaccine_kill__u_vaccine']
         0.0
     """
-
-    _horizon = np.arange(301.0)
 
     _topics = ('chemotherapy', 'immunotherapy', 'combination therapy', 'heterogeneity', 'resistance', 'ode')
 
@@ -1126,8 +1118,6 @@ class ChemovirotherapySystem(BaseSystem):
     infusion rate is a choice, since the book gives none. One unit of cells is a million cells, and one unit of time is
     two days. The system has the cells `tumour.AU` and `tumour.AV`, the virus `tumour.V`, and the drug `tumour.U`.
 
-    `simulate()` runs to time 32 in frames 0.1 apart by default.
-
     Args:
         AU:
             The initial number of uninfected cells.
@@ -1216,8 +1206,6 @@ class ChemovirotherapySystem(BaseSystem):
         >>> ChemovirotherapySystem(infusion='exponential').prepare().system_.get_params()['infusion__u1']
         10.0
     """
-
-    _horizon = np.arange(321) * 0.1
 
     _topics = ('chemotherapy', 'virotherapy', 'combination therapy', 'oncolytic virus', 'ode')
 
@@ -1389,8 +1377,6 @@ class GliomaChemovirotherapySystem(BaseSystem):
     time is in days. The system has the glia `brain.G`, the neurons `brain.N`, the glioma `brain.AU` and `brain.AV`, the
     virus `brain.V`, and the drug `brain.U`.
 
-    `simulate()` runs to time 300 in frames 1 apart by default.
-
     Args:
         AU:
             The initial number of glioma cells.
@@ -1498,8 +1484,6 @@ class GliomaChemovirotherapySystem(BaseSystem):
         >>> GliomaChemovirotherapySystem(u1=0.0).prepare().system_.get_params()['infusion__dose']
         0.0
     """
-
-    _horizon = np.arange(301.0)
 
     _topics = ('chemotherapy', 'virotherapy', 'combination therapy', 'glioma', 'neurons', 'ode')
 
@@ -1709,8 +1693,6 @@ class HER2TargetedTherapySystem(DynamicalSystem):
     and times are a choice. Time is in days. The system has the cells `tumour.A`, the bound antibody `tumour.Ab`, and
     the internalized paclitaxel `tumour.Pin`.
 
-    `simulate()` runs to time 10 in frames 0.02 apart by default.
-
     Args:
         A:
             The initial number of cells, in millions.
@@ -1778,8 +1760,6 @@ class HER2TargetedTherapySystem(DynamicalSystem):
         >>> HER2TargetedTherapySystem(sigma=1.5).prepare().system_.get_params()['equations__sigma']
         1.5
     """
-
-    _horizon = np.arange(501) * 0.02
 
     _topics = ('chemotherapy', 'targeted therapy', 'combination therapy', 'HER2', 'antibody', 'ode')
 
@@ -1910,8 +1890,6 @@ class AngiogenesisImmunotherapySystem(BaseSystem):
     for a high one, and the observable `toxicity` is the mean of both. Volumes are in mm³, drug amounts in mg per kg,
     and time is in days. The system has the tumour `tumour.A`, the capacity `tumour.Vb`, the effector cells `tumour.E`,
     the drug amounts `tumour.c_an` and `tumour.c_im`, and the observable `toxicity`.
-
-    `simulate()` runs to time 150 in frames 0.25 apart by default.
 
     Args:
         A:
@@ -2062,8 +2040,6 @@ class AngiogenesisImmunotherapySystem(BaseSystem):
         >>> AngiogenesisImmunotherapySystem(dose_an=0.0).prepare().system_.get_params()['dosing_an__dose']
         0.0
     """
-
-    _horizon = np.arange(601) * 0.25
 
     _topics = (
         'antiangiogenic therapy',

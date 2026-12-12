@@ -19,7 +19,9 @@ from skcomplex.systems.biology.oncology import ErythropoiesisMercaptopurineSyste
 SYSTEM = 'erythropoiesis_mercaptopurine'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=2)
-trajectory = ErythropoiesisMercaptopurineSystem(U=500.0).prepare().simulate(observers=[observer])
+trajectory = (
+    ErythropoiesisMercaptopurineSystem(U=500.0).prepare().simulate(horizon=np.arange(301) * 10, observers=[observer])
+)
 
 # %%
 # Volume and cell counts at steady state

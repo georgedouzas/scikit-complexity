@@ -17,7 +17,7 @@ def _distance_to_origin(trajectory):
 
 def test_minimum_time_control_brings_a_free_particle_to_the_origin_in_the_minimum_time():
     """Test that a free particle from `(3, 2)` reaches the origin near the time `v + 2 sqrt(x + v^2 / 2)` and stays."""
-    trajectory = MinimumTimeControlSystem(interval=0.01).prepare().simulate()
+    trajectory = MinimumTimeControlSystem(interval=0.01).prepare().simulate(horizon=np.arange(1001) * 0.01)
     times, distance = _distance_to_origin(trajectory)
     arrival = times[np.argmax(distance < 0.1)]
     assert arrival == pytest.approx(2 + 2 * np.sqrt(5), abs=0.2)
@@ -27,7 +27,11 @@ def test_minimum_time_control_brings_a_free_particle_to_the_origin_in_the_minimu
 @pytest.mark.parametrize(('plant', 'x', 'v'), [('harmonic_oscillator', -2.5, 1.5), ('saddle', 0.5, -0.2)])
 def test_minimum_time_control_brings_other_plants_to_the_origin(plant, x, v):
     """Test that the harmonic oscillator and a controllable state of the saddle reach the origin and stay near it."""
-    trajectory = MinimumTimeControlSystem(plant=plant, x=x, v=v, interval=0.01).prepare().simulate()
+    trajectory = (
+        MinimumTimeControlSystem(plant=plant, x=x, v=v, interval=0.01)
+        .prepare()
+        .simulate(horizon=np.arange(1001) * 0.01)
+    )
     times, distance = _distance_to_origin(trajectory)
     assert distance[times > 6].max() < 0.1
 

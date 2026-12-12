@@ -448,8 +448,6 @@ class EvacuationSystem(BaseSystem):
     interactions `walking`, `crowding`, and `guidance`. Its standard observables are the evacuated fraction and the mean
     walking speed.
 
-    `simulate()` runs to time 40 in frames 0.5 apart by default.
-
     Args:
         branching:
             The number of rooms behind every door of the building.
@@ -514,8 +512,6 @@ class EvacuationSystem(BaseSystem):
         >>> EvacuationSystem().prepare().system_.elements[0].x.size
         24
     """
-
-    _horizon = np.arange(81) * 0.5
 
     _topics = ('crowds', 'evacuation', 'kinetic', 'network', 'distribution')
 

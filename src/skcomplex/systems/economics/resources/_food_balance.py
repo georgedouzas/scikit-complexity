@@ -104,8 +104,6 @@ class RiceFoodBalanceSystem(BaseSystem):
     `region.area_increase_rate`, `region.land_lost`, `region.birth_rate`, and `region.death_rate` per year. The
     observables of the system are `region.food_available`, `region.food_required`, and `region.food_security`.
 
-    `simulate()` runs to time 100 in frames 0.25 apart by default.
-
     Args:
         area_cultivated:
             The initial area under rice, in hectares.
@@ -178,8 +176,6 @@ class RiceFoodBalanceSystem(BaseSystem):
         >>> RiceFoodBalanceSystem(planning_time=10.0).prepare().system_.get_params()['land__planning_time']
         10.0
     """
-
-    _horizon = np.arange(401) * 0.25
 
     _topics = ('food security', 'agriculture', 'land use', 'stocks and flows', 'system dynamics', 'ode')
 

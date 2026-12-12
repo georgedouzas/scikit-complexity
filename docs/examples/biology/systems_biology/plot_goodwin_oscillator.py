@@ -19,7 +19,7 @@ from skcomplex.systems.biology.systems_biology import GoodwinOscillatorSystem
 SYSTEM = 'goodwin_oscillator'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=3)
-trajectory = GoodwinOscillatorSystem(n=12.0).prepare().simulate(observers=[observer])
+trajectory = GoodwinOscillatorSystem(n=12.0).prepare().simulate(horizon=np.arange(601) * 0.1, observers=[observer])
 
 # %%
 # The threshold of the Hill coefficient

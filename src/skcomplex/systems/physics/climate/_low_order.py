@@ -191,8 +191,6 @@ class Lorenz84System(BaseSystem):
     = x y - b x z - y + G`, and `dz/dt = b x y + x z - z`. The system has the states `atmosphere.x`, `atmosphere.y`, and
     `atmosphere.z`.
 
-    `simulate()` runs to time 100 in frames 0.05 apart by default.
-
     Args:
         x:
             The initial strength of the westerly jet.
@@ -261,8 +259,6 @@ class Lorenz84System(BaseSystem):
         1.25
     """
 
-    _horizon = np.arange(2001) * 0.05
-
     _topics = ('chaos', 'ode', 'atmosphere', 'general circulation')
 
     def __init__(
@@ -327,8 +323,6 @@ class Lorenz96System(BaseSystem):
     The sites start at the steady state `F`, and the first one is displaced by `perturbation`. For `F = 8` the steady
     state is unstable and the ring is chaotic. The system has the values `ring.x` of all sites.
 
-    `simulate()` runs to time 20 in frames 0.05 apart by default.
-
     Args:
         n_sites:
             The number of sites, at least 4, the dimension of the state `x`.
@@ -384,8 +378,6 @@ class Lorenz96System(BaseSystem):
         >>> Lorenz96System(n_sites=6).prepare().system_.space.n_dim
         6
     """
-
-    _horizon = np.arange(401) * 0.05
 
     _topics = ('chaos', 'ode', 'atmosphere', 'spatiotemporal chaos', 'data assimilation')
 
@@ -504,8 +496,6 @@ class GeodynamoSystem(BaseSystem):
     V Q`, and `dV/dt = Gamma - V + Q D`. The equations are symmetric under `(Q, D) -> (-Q, -D)`, so the chaotic flow
     visits both polarities of the dipole. The system has the states `dynamo.Q`, `dynamo.D`, and `dynamo.V`.
 
-    `simulate()` runs to time 500 in frames 0.5 apart by default.
-
     Args:
         Q:
             The initial quadrupolar field.
@@ -570,8 +560,6 @@ class GeodynamoSystem(BaseSystem):
         >>> GeodynamoSystem(mu=0.12).prepare().system_.interactions[0].mu
         0.12
     """
-
-    _horizon = np.arange(1001) * 0.5
 
     _topics = ('chaos', 'ode', 'geomagnetism', 'reversals')
 

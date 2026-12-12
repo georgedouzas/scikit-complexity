@@ -195,8 +195,6 @@ class CardiovascularSystem(BaseSystem):
     pressure swings between about 80 and 120 mmHg. The system has the volumes `ventricle.V`, `arteries.V`, and
     `veins.V`.
 
-    `simulate()` runs to time 8 in frames 0.02 apart by default.
-
     Args:
         heart_rate:
             The number of beats per minute.
@@ -261,8 +259,6 @@ class CardiovascularSystem(BaseSystem):
         >>> sum(chamber.V for chamber in CardiovascularSystem().prepare().system_.elements)
         1500.0
     """
-
-    _horizon = np.arange(401) * 0.02
 
     _topics = ('cardiovascular', 'circulation', 'lumped system', 'hybrid')
 

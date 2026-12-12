@@ -152,8 +152,6 @@ class CyclicCellularAutomatonSystem(BaseSystem):
     Every cell of a lattice holds one of `n_levels` levels, which follow each other in a cycle, and moves to the
     following level when at least `threshold` of its von Neumann neighbours hold it. The levels are `cells.level`.
 
-    `simulate()` runs to time 200 in frames 1 apart by default.
-
     Args:
         shape:
             The number of rows and columns.
@@ -211,8 +209,6 @@ class CyclicCellularAutomatonSystem(BaseSystem):
         >>> system.get_params()['advance__n_levels']
         8
     """
-
-    _horizon = np.arange(201.0)
 
     _topics = ('lattice', 'excitable media', 'spirals', 'cellular automaton')
 

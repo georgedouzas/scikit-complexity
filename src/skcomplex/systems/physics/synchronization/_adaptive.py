@@ -156,8 +156,6 @@ class AdaptiveKuramotoSystem(BaseSystem):
     `-sin(theta_i - theta_j + beta)`. The phases and the weights start uniformly at random in `[0, 2 pi)` and `[-1, 1]`.
     The system has the phases `nodes.theta` and the weights `links.kappa`, one per directed link.
 
-    `simulate()` runs to time 2000 in frames 1 apart by default.
-
     Args:
         n_oscillators:
             The number of oscillators.
@@ -220,8 +218,6 @@ class AdaptiveKuramotoSystem(BaseSystem):
         >>> AdaptiveKuramotoSystem(n_oscillators=5).prepare().system_.elements[1].space.graph.number_of_edges()
         20
     """
-
-    _horizon = np.arange(2001.0)
 
     _topics = ('synchronization', 'adaptive network', 'frequency clusters', 'phase', 'ode')
 

@@ -451,8 +451,6 @@ class ShopsSystem(BaseSystem):
     The system has the groups `shoppers` and `shops` and the market `shopping`, whose reporters are the
     `shopping.value`, `shopping.volume`, and `shopping.unmatched` of the purchases.
 
-    `simulate()` runs to time 100 by default, in frames at the default spacing of its form.
-
     Args:
         n_shops:
             The initial number of shops.
@@ -525,8 +523,6 @@ class ShopsSystem(BaseSystem):
         >>> [group.n_members for group in ShopsSystem(n_shops=4, shape=(5, 5)).prepare().system_.elements]
         [25, 4]
     """
-
-    _horizon = 100.0
 
     _topics = ('market', 'agents', 'retail', 'digital market', 'grid')
 

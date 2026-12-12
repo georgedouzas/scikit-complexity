@@ -14,6 +14,7 @@ peak, and the glucagon that answers the dip.
 # `G`, the insulin `I`, and the glucagon `N`.
 
 import matplotlib.pyplot as plt
+import numpy as np
 
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.biology.physiology import GlucoseDualHormoneControlSystem
@@ -21,7 +22,7 @@ from skcomplex.systems.biology.physiology import GlucoseDualHormoneControlSystem
 SYSTEM = 'glucose_dual_hormone_control'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=2)
-trajectory = GlucoseDualHormoneControlSystem().prepare().simulate(observers=[observer])
+trajectory = GlucoseDualHormoneControlSystem().prepare().simulate(horizon=np.arange(481) * 0.05, observers=[observer])
 
 # %%
 # Attenuation by two antagonistic loops
@@ -30,7 +31,7 @@ trajectory = GlucoseDualHormoneControlSystem().prepare().simulate(observers=[obs
 # should be corrected almost as well, while the dip of the exercise should be deeper and last longer. With both loops
 # the excursions to both sides should stay small, the attenuation of Konieczny et al.
 
-single = GlucoseDualHormoneControlSystem(glucagon=False).prepare().simulate()
+single = GlucoseDualHormoneControlSystem(glucagon=False).prepare().simulate(horizon=np.arange(481) * 0.05)
 times = trajectory.times
 fig, (glucose, hormones) = plt.subplots(1, 2, figsize=(10, 4))
 glucose.plot(times, trajectory.get_values('organism.G'), label='insulin and glucagon')

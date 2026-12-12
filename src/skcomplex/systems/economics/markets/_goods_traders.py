@@ -106,8 +106,6 @@ class GoodsTradersSystem(BaseSystem):
     different model. The system has the group `traders`, their random walk `wander`, and the exchange `exchange`, whose
     reporters are `exchange.price`, `exchange.dispersion`, and `exchange.volume`.
 
-    `simulate()` runs to time 50 by default, in frames at the default spacing of its form.
-
     Args:
         n_traders:
             The number of traders.
@@ -178,8 +176,6 @@ class GoodsTradersSystem(BaseSystem):
         >>> GoodsTradersSystem(n_traders=20, n_goods=2).prepare().system_.elements[0].n_members
         20
     """
-
-    _horizon = 50.0
 
     _topics = ('market', 'agents', 'barter', 'price convergence', 'grid')
 

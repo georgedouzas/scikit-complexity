@@ -175,8 +175,6 @@ class CccModelSystem(BaseSystem):
     The system has the group `entities` and the update `update`, whose reporters are the number of existing entities
     `update.diversity` and the entities that changed state in the step `update.changes`.
 
-    `simulate()` runs to time 1000 by default, in frames at the default spacing of its form.
-
     Args:
         n_entities:
             The number of entities.
@@ -237,8 +235,6 @@ class CccModelSystem(BaseSystem):
         >>> CccModelSystem(n_entities=10).prepare().system_.elements[0].n_members
         10
     """
-
-    _horizon = 1000.0
 
     _topics = ('innovation', 'combinatorial evolution', 'punctuated equilibria', 'self-organized criticality', 'agents')
 

@@ -71,7 +71,7 @@ def test_fractional_brownian_motion_has_its_hurst_index():
 
 def test_levy_flight_spreads_as_n_to_one_over_mu():
     """Test that the median distance of 2000 walkers with mu = 1.2 grows as n^(1 / mu)."""
-    trajectory = LevyFlightSystem(n_walkers=2000, mu=1.2, random_state=0).prepare().simulate()
+    trajectory = LevyFlightSystem(n_walkers=2000, mu=1.2, random_state=0).prepare().simulate(horizon=np.arange(201))
     distance = np.median(np.linalg.norm(trajectory.get_values('walkers.x')[10:], axis=-1), axis=1)
     slope = np.polyfit(np.log(trajectory.times[10:]), np.log(distance), 1)[0]
     assert slope == pytest.approx(1 / 1.2, abs=0.05)

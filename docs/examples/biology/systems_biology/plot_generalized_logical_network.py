@@ -22,7 +22,12 @@ from skcomplex.systems.biology.systems_biology import GeneralizedLogicalNetworkS
 SYSTEM = 'generalized_logical_network'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = GeneralizedLogicalNetworkSystem().set_params(random_state=0).prepare().simulate(observers=[observer])
+trajectory = (
+    GeneralizedLogicalNetworkSystem()
+    .set_params(random_state=0)
+    .prepare()
+    .simulate(horizon=np.arange(201) * 0.25, observers=[observer])
+)
 
 # %%
 # The asynchronous state graph

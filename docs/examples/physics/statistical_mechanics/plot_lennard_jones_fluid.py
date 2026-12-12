@@ -37,8 +37,8 @@ fig, ax = plt.subplots(figsize=(7, 4))
 for density in (0.2, 0.8):
     side = np.sqrt(400 / density)
     fluid = LennardJonesFluidSystem(density=density, temperature=1.0, random_state=1).prepare()
-    run = fluid.simulate(horizon=np.arange(401) * 0.05)
-    positions = np.mod(run.get_values('fluid.x')[100:], side)
+    run = fluid.simulate(horizon=np.arange(151) * 0.05)
+    positions = np.mod(run.get_values('fluid.x')[50:], side)
     settings = {'box': [side, side], 'bins': 120, 'r_max': 5.0}
     pairs = neighbors(positions, kind='radial-distribution', kind_params=settings)
     distances, g = pairs.radii, pairs.distribution

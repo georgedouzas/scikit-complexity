@@ -33,7 +33,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=5)
-trajectory = IrrigationSystem().prepare().simulate(observers=[observer])
+trajectory = IrrigationSystem().prepare().simulate(horizon=np.arange(731), observers=[observer])
 
 # %%
 # Groundwater as a buffer

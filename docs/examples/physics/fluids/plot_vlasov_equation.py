@@ -59,7 +59,7 @@ def wave_amplitude(trajectory, positions, velocities):
 growth_rate = brentq(dispersion, 0.01, 1.0)
 times = np.asarray(simulation.times)
 amplitude = wave_amplitude(simulation, 64, 128)
-landau = VlasovEquationSystem().set_params(solver=solver).prepare().simulate()
+landau = VlasovEquationSystem().set_params(solver=solver).prepare().simulate(horizon=np.arange(121) * 0.25)
 landau_times = np.asarray(landau.times)
 landau_amplitude = wave_amplitude(landau, 32, 64)
 

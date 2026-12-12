@@ -44,8 +44,6 @@ class DynamicMultispeciesFBASystem(BaseSystem):
     strains and their uptakes of 10 and 8 are an illustration of the framework, whose example in the source is the
     competition between Rhodoferax and Geobacter (Zhuang et al. 2011).
 
-    `simulate()` runs to time 8 in frames 0.05 apart by default.
-
     Args:
         fast_vmax:
             The largest glucose uptake of the fast strain, in mmol per gDW per h.
@@ -111,8 +109,6 @@ class DynamicMultispeciesFBASystem(BaseSystem):
         >>> [element.label for element in DynamicMultispeciesFBASystem().prepare().system_.systems[1].elements]
         ['biomass_fast', 'biomass_slow', 'glucose']
     """
-
-    _horizon = np.arange(161) * SYNCHRONISATION
 
     _topics = ('dynamic flux balance', 'competition', 'linear program', 'metabolism', 'co-simulation')
 

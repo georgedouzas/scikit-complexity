@@ -351,8 +351,6 @@ class SpringChainSystem(BaseSystem):
     independent, with frequencies `2 sqrt(k / m) sin(n pi / (2 (N + 1)))`. The system has the masses `mass_<i>` and
     their positions `mass_<i>.x` in two dimensions, and the interaction `inertia_<i>` holds the mass of `mass_<i>`.
 
-    `simulate()` runs to time 20 in frames 0.05 apart by default.
-
     Args:
         n_masses:
             The number of masses between the anchors.
@@ -422,8 +420,6 @@ class SpringChainSystem(BaseSystem):
         >>> len(SpringChainSystem(n_masses=4).prepare().system_.interactions)
         9
     """
-
-    _horizon = np.arange(401) * 0.05
 
     _topics = ('waves', 'ode', 'springs', 'normal modes', 'mechanics')
 
@@ -542,8 +538,6 @@ class StandingWavesSystem(BaseSystem):
     in place with the period `2 length / (harmonic c)`, up to the discretization.
     The system has the displacement `string.u` and the velocity `string.u'`.
 
-    `simulate()` runs to time 4 in frames 0.05 apart by default.
-
     Args:
         n_sites:
             The number of sites inside the string.
@@ -605,8 +599,6 @@ class StandingWavesSystem(BaseSystem):
         >>> trajectory.get_lattice('string.u').shape
         (3, 9)
     """
-
-    _horizon = np.arange(81) * 0.05
 
     _topics = ('waves', 'field', 'pde', 'normal modes')
 

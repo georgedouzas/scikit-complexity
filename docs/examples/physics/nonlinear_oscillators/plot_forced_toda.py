@@ -21,8 +21,8 @@ from skcomplex.systems.physics.nonlinear_oscillators import ForcedTodaSystem
 SYSTEM = 'forced_toda'
 
 system = ForcedTodaSystem()
-observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=16)
-trajectory = system.prepare().simulate(observers=[observer])
+observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
+trajectory = system.prepare().simulate(horizon=np.arange(300.0), observers=[observer])
 
 # %%
 # Orbit diagram

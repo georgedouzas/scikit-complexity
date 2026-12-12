@@ -35,7 +35,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=20)
-trajectory = ThomasSystem().prepare().simulate(observers=[observer])
+trajectory = ThomasSystem().prepare().simulate(horizon=np.arange(5001) * 0.1, observers=[observer])
 points = np.column_stack([trajectory.get_values(f'thomas.{state}') for state in 'xyz'])[200:]
 observer.recording_.log('attractor', rr.LineStrips3D([points], radii=0.01, colors=[120, 200, 120]), static=True)
 observer.recording_.flush()

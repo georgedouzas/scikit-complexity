@@ -183,8 +183,6 @@ class BitStringEvolutionSystem(BaseSystem):
     proportion to their fitness, with one bit flipped with a small probability, so the mean fitness climbs. The system
     has the group `genomes` of states `genome` and `fitness`.
 
-    `simulate()` runs to time 100 by default, in frames at the default spacing of its form.
-
     Args:
         n_agents:
             The size of the population, which stays constant.
@@ -242,8 +240,6 @@ class BitStringEvolutionSystem(BaseSystem):
         >>> BitStringEvolutionSystem(n_agents=10, n_bits=4, random_state=0).prepare().system_.interactions[0].target
         'genomes'
     """
-
-    _horizon = 100
 
     _topics = ('evolution', 'agents', 'fitness landscape', 'genetic algorithm')
 

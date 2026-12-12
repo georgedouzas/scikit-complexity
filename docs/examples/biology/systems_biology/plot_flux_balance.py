@@ -31,7 +31,7 @@ trajectory = system.prepare().simulate(observers=[observer], horizon=0.0)
 # over the range from 0 to 600, the two routes from `A` to `B`. The parsimonious solution should sit inside every range.
 
 ranges = flux_variability(system).ranges
-parsimonious = FluxBalanceSystem(parsimonious=True).prepare().simulate()
+parsimonious = FluxBalanceSystem(parsimonious=True).prepare().simulate(horizon=0)
 fluxes = [float(parsimonious.get_values(f'cell.v_{name}')[0]) for name in ranges.index]
 fig, ax = plt.subplots(figsize=(9, 4))
 positions = np.arange(len(ranges))

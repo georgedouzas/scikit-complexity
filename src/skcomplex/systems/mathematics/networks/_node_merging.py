@@ -73,8 +73,6 @@ class NodeMergingSystem(BaseSystem):
     distribution with hubs far above the degrees of a random graph. The system has the groups `nodes` and `links`, the
     merging `merging`, and the arrival `arrival`.
 
-    `simulate()` runs to time 10000 by default, in frames at the default spacing of its form.
-
     Args:
         n_nodes:
             The number of nodes.
@@ -129,8 +127,6 @@ class NodeMergingSystem(BaseSystem):
         >>> len(network.nodes), len(network.sources)
         (50, 49)
     """
-
-    _horizon = 10000
 
     _topics = ('network', 'merging', 'edge contraction', 'scale-free', 'non-growing network')
 

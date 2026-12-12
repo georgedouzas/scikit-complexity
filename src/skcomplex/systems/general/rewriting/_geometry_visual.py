@@ -109,7 +109,8 @@ class GeometryVisual(BaseVisual):
     ) -> list[rrb.View]:
         """Return the view of the geometry and a time series view of the counts.
 
-        The view of the geometry has the bounds of the element.
+        The view of the geometry has the bounds of the element. A word without a geometry, which declares no `angle`,
+        draws nothing, so it has only the time series view.
 
         Args:
             element:
@@ -121,7 +122,8 @@ class GeometryVisual(BaseVisual):
         Returns:
             views:
                 A 3D view for a word geometry in three dimensions, or a 2D view
-                otherwise, followed by the time series view, or none for a group of agents.
+                otherwise, followed by the time series view, the time series view alone for a word without a geometry,
+                or none for a group of agents.
 
         Examples:
             >>> from skcomplex.core.systems import System
@@ -141,6 +143,8 @@ class GeometryVisual(BaseVisual):
         path = element.path
         series = rrb.TimeSeriesView(origin=f'{path}/counts', name=f'{path} counts')
         component = element.element
+        if hasattr(component, 'axiom') and component.angle is None:
+            return [series]
         if getattr(component, 'angle', None) is not None and getattr(component, 'dimension', None) == SPACE_DIMENSION:
             return [rrb.Spatial3DView(origin=path, name=path), series]
         bounds = self._get_bounds_of(element)

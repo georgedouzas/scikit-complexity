@@ -134,8 +134,6 @@ class MotterLaiOverloadSystem(BaseSystem):
     same for all of them, and a node that has failed reads `nan`, so the size at a frame is the largest value of its
     row of `trajectory.get_values('nodes.giant')`.
 
-    `simulate()` runs to time 20 by default, in frames at the default spacing of its form.
-
     Args:
         graph:
             The NetworkX graph, or `None` for a Barabási-Albert graph of 300 nodes with two edges per new node.
@@ -196,8 +194,6 @@ class MotterLaiOverloadSystem(BaseSystem):
         >>> int(trajectory.get_network(-1).nodes.size) < 300
         True
     """
-
-    _horizon = 20
 
     _topics = ('network', 'robustness', 'cascade', 'betweenness', 'overload')
 

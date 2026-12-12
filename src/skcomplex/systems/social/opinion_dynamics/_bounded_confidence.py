@@ -251,8 +251,6 @@ class DeffuantSystem(BaseSystem):
 
     Its opinions settle into about `1 / (2 * confidence)` clusters. The system has the group `people`.
 
-    `simulate()` runs to time 50 by default, in frames at the default spacing of its form.
-
     Args:
         n_agents:
             The number of agents.
@@ -315,8 +313,6 @@ class DeffuantSystem(BaseSystem):
         20
     """
 
-    _horizon = 50
-
     _topics = ('opinion', 'agents', 'bounded confidence', 'clusters')
 
     def __init__(
@@ -378,8 +374,6 @@ class HegselmannKrauseSystem(BaseSystem):
     complete graph the opinions settle into about `1 / (2 ε)` clusters. The system has the group `people` on the nodes
     of the network.
 
-    `simulate()` runs to time 30 by default, in frames at the default spacing of its form.
-
     Args:
         n_agents:
             The number of agents, the nodes of the complete graph when no graph is given.
@@ -438,8 +432,6 @@ class HegselmannKrauseSystem(BaseSystem):
         >>> len(np.unique(np.round(trajectory.get_values('people.opinion')[-1], 6))) <= 3
         True
     """
-
-    _horizon = 30
 
     _topics = ('opinion', 'bounded confidence', 'clusters', 'network', 'synchronous')
 

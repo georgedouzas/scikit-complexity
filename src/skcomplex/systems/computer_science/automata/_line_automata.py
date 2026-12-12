@@ -141,8 +141,6 @@ class NilpotentAutomatonSystem(BaseSystem):
     needs all of them. The exercise prints the memory set `{-1, ..., n - 2}`, whose class is `n - 1`, while its solution
     relies on `{-1, ..., n - 1}`, which this system takes. The system has the cells `cells.alive`.
 
-    `simulate()` runs to time 6 in frames 1 apart by default.
-
     Args:
         n:
             The nilpotency class, at least 2.
@@ -207,8 +205,6 @@ class NilpotentAutomatonSystem(BaseSystem):
         >>> trajectory.get_values('cells.alive').sum(axis=1).tolist()
         [12, 0, 0, 0]
     """
-
-    _horizon = np.arange(7.0)
 
     _topics = ('lattice', 'cellular automaton', 'nilpotent')
 
@@ -277,8 +273,6 @@ class InvolutiveAutomatonSystem(BaseSystem):
     moves undo each other, so two steps return every configuration to itself, and the automaton is invertible with
     `τ^-1 = τ`. The system has the cells `cells.alive`.
 
-    `simulate()` runs to time 10 in frames 1 apart by default.
-
     Args:
         n:
             The length of the runs of ones, at least 3.
@@ -342,8 +336,6 @@ class InvolutiveAutomatonSystem(BaseSystem):
         >>> bool((values[2] == values[0]).all())
         True
     """
-
-    _horizon = np.arange(11.0)
 
     _topics = ('lattice', 'cellular automaton', 'invertible', 'involution')
 

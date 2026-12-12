@@ -644,8 +644,6 @@ class MoranProcessSystem(BaseSystem):
     has fixed the mutant when it reaches `N` and lost it when it reaches 0. The method `get_fixation_probability`
     returns the exact probability that the initial mutants fix.
 
-    `simulate()` runs to time 100 by default, in frames at the default spacing of its form.
-
     Args:
         n_individuals:
             The number of individuals.
@@ -721,8 +719,6 @@ class MoranProcessSystem(BaseSystem):
         >>> round(dilemma.get_fixation_probability(), 5)
         0.04315
     """
-
-    _horizon = 100
 
     _topics = ('population genetics', 'agents', 'fixation', 'genetic drift', 'mutation', 'evolutionary games')
     _observables = (Observable('mutants', group='population', variable='trait', kind=_count_mutants),)
@@ -891,8 +887,6 @@ class TangledNatureSystem(BaseSystem):
     equilibrium. The trait of an organism holds the bits of its genome. A generation is `N / p_kill` visits to organisms
     drawn with replacement, where `N` is the population at its start. The system has the group `organisms`.
 
-    `simulate()` runs to time 50 by default, in frames at the default spacing of its form.
-
     Args:
         organisms:
             The initial number of organisms.
@@ -960,8 +954,6 @@ class TangledNatureSystem(BaseSystem):
         >>> TangledNatureSystem(organisms=20, random_state=0).prepare().system_.elements[0].n_members
         20
     """
-
-    _horizon = 50
 
     _topics = ('coevolution', 'agents', 'punctuated equilibrium', 'ecosystems')
 
@@ -1038,8 +1030,6 @@ class AdaptiveClimbingSystem(BaseSystem):
     mutates in the same generation, which is likely only in small populations with a large `u`, it escapes to a lower
     genome and starts a new walk, the wandering regime. The system has the group `population`.
 
-    `simulate()` runs to time 200 by default, in frames at the default spacing of its form.
-
     Args:
         n_individuals:
             The number of individuals.
@@ -1097,8 +1087,6 @@ class AdaptiveClimbingSystem(BaseSystem):
         >>> AdaptiveClimbingSystem(n_individuals=5).prepare().system_.elements[0].n_members
         5
     """
-
-    _horizon = 200
 
     _topics = ('fitness landscape', 'agents', 'random energy system', 'stochastic escape')
 
@@ -1172,8 +1160,6 @@ class NKLandscapeSystem(BaseSystem):
     `get_local_maxima` the sorted genomes whose fitness exceeds that of every genome one bit away, about `2^n / (n + 1)`
     of them at `k = n - 1`. The last two hold the full landscape and take at most 20 bits.
 
-    `simulate()` runs to time 50 by default, in frames at the default spacing of its form.
-
     Args:
         climbers:
             The number of agents.
@@ -1235,8 +1221,6 @@ class NKLandscapeSystem(BaseSystem):
         >>> len(NKLandscapeSystem(n_bits=6, k=0).get_local_maxima())
         1
     """
-
-    _horizon = 50
 
     _topics = ('fitness landscape', 'agents', 'NK system', 'hill climbing', 'ruggedness')
 

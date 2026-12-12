@@ -19,8 +19,8 @@ from skcomplex.systems.engineering.mechatronics import VibratingTableSystem
 
 SYSTEM = 'vibrating_table'
 
-observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=10)
-trajectory = VibratingTableSystem().prepare().simulate(observers=[observer])
+observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
+trajectory = VibratingTableSystem().prepare().simulate(horizon=np.arange(251) * 0.16, observers=[observer])
 
 # %%
 # Nonlinear and linearized models
@@ -30,7 +30,7 @@ trajectory = VibratingTableSystem().prepare().simulate(observers=[observer])
 
 fig, (left, right) = plt.subplots(1, 2, figsize=(10, 4))
 for linear in (False, True):
-    trajectory = VibratingTableSystem(linear=linear).prepare().simulate()
+    trajectory = VibratingTableSystem(linear=linear).prepare().simulate(horizon=np.arange(4001) * 0.01)
     times = trajectory.times
     x, current = np.ravel(trajectory.get_values('shaker.x')), np.ravel(trajectory.get_values('shaker.i2'))
     label = 'linearized' if linear else 'nonlinear'

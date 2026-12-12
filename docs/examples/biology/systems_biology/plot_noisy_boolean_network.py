@@ -23,7 +23,7 @@ trajectory = (
     NoisyBooleanNetworkSystem(n_nodes=200, random_state=0)
     .set_params(random_state=0)
     .prepare()
-    .simulate(observers=[observer])
+    .simulate(horizon=np.arange(201), observers=[observer])
 )
 
 # %%

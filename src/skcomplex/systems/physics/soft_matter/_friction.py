@@ -178,8 +178,6 @@ class ShakenSpringBlockSystem(BaseSystem):
     The ends of the chain are free, and the blocks start at rest. The system has the positions `chain.x` and velocities
     `chain.v` of the blocks.
 
-    `simulate()` runs to time 200 in frames 10 apart by default.
-
     Args:
         n_blocks:
             The number of blocks.
@@ -254,8 +252,6 @@ class ShakenSpringBlockSystem(BaseSystem):
         >>> ShakenSpringBlockSystem(n_blocks=5).prepare().simulate(horizon=[0.0, 10.0]).get_values('chain.x').shape
         (2, 5)
     """
-
-    _horizon = np.arange(21) * 10.0
 
     _topics = ('field', 'sde', 'friction', 'granular matter', 'blocked states')
 

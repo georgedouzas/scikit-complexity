@@ -20,7 +20,9 @@ from skcomplex.systems.biology.oncology import StemCellDifferentiationSystem
 SYSTEM = 'stem_cell_differentiation'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = StemCellDifferentiationSystem(random_state=0).prepare().simulate(observers=[observer])
+trajectory = (
+    StemCellDifferentiationSystem(random_state=0).prepare().simulate(horizon=np.arange(201) * 10, observers=[observer])
+)
 
 # %%
 # Mutation feeds the malignant lineage

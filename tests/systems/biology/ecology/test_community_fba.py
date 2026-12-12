@@ -10,7 +10,7 @@ GROWTH = 'v_Biomass_Ecoli_core'
 
 def _growth(**arguments):
     """Return the community growth and the growth of the members of a run."""
-    trajectory = CommunityFBASystem(**arguments).prepare().simulate()
+    trajectory = CommunityFBASystem(**arguments).prepare().simulate(horizon=0)
     members = [
         float(trajectory.get_values(f'member_{position}.{GROWTH}')[0])
         for position in range(len(arguments.get('knockouts', (0, 0))))

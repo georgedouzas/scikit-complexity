@@ -20,7 +20,7 @@ SYSTEM = 'daisyworld'
 
 system = DaisyworldSystem()
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(201) * 0.5, observers=[observer])
 
 # %%
 # Temperature regulation across luminosities

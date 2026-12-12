@@ -29,7 +29,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=5)
-trajectory = IkedaSystem().prepare().simulate(observers=[observer])
+trajectory = IkedaSystem().prepare().simulate(horizon=np.arange(1001) * 0.1, observers=[observer])
 
 # %%
 # Bifurcation diagram

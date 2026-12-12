@@ -132,8 +132,6 @@ class SuccessToTheSuccessfulSystem(BaseSystem):
     `contest.allocation_b`, `contest.depreciation_a`, and `contest.depreciation_b`. The observables of the system are
     `contest.success` and `contest.allocation`.
 
-    `simulate()` runs to time 100 in frames 0.5 apart by default.
-
     Args:
         a:
             The initial resources of the first competitor.
@@ -191,8 +189,6 @@ class SuccessToTheSuccessfulSystem(BaseSystem):
         >>> SuccessToTheSuccessfulSystem(a=60.0).prepare().system_.elements[0].a
         60.0
     """
-
-    _horizon = np.arange(201) * 0.5
 
     _topics = ('system traps', 'competitive exclusion', 'stocks and flows', 'system dynamics', 'ode')
     _observables = (
@@ -324,8 +320,6 @@ class ShiftingTheBurdenSystem(BaseSystem):
     The system has the capability `burden.capability` and the intervention `burden.intervention` in years, the flows
     `burden.fixing`, `burden.building`, and `burden.erosion`. The observable of the system is `burden.symptom`.
 
-    `simulate()` runs to time 60 in frames 0.5 apart by default.
-
     Args:
         capability:
             The initial capability of the system to deliver the desired state on its own.
@@ -392,8 +386,6 @@ class ShiftingTheBurdenSystem(BaseSystem):
         >>> ShiftingTheBurdenSystem(fix_rate=0.0).prepare().system_.get_params()['flows__fix_rate']
         0.0
     """
-
-    _horizon = np.arange(121) * 0.5
 
     _topics = ('system traps', 'addiction', 'stocks and flows', 'system dynamics', 'ode')
     _observables = (Observable('burden.symptom', _observe_symptom),)
@@ -534,8 +526,6 @@ class EscalationSystem(BaseSystem):
     The system has the stocks `race.a` and `race.b` in years, and the flows `race.build_a` and `race.build_b`. The
     observables of the system are `race.desired_a` and `race.desired_b`.
 
-    `simulate()` runs to time 100 in frames 0.5 apart by default.
-
     Args:
         a:
             The initial stock of the first party.
@@ -596,8 +586,6 @@ class EscalationSystem(BaseSystem):
         >>> EscalationSystem(margin=0.2).prepare().system_.get_params()['build__margin']
         0.2
     """
-
-    _horizon = np.arange(201) * 0.5
 
     _topics = ('system traps', 'arms race', 'stocks and flows', 'system dynamics', 'ode')
     _observables = (
@@ -721,8 +709,6 @@ class PolicyResistanceSystem(BaseSystem):
     `standoff.effort_c`, and the flows `standoff.push`, `standoff.intensify_a`, `standoff.intensify_b`, and
     `standoff.intensify_c`. The observable of the system is `standoff.compromise`.
 
-    `simulate()` runs to time 100 in frames 0.5 apart by default.
-
     Args:
         stock:
             The initial stock.
@@ -780,8 +766,6 @@ class PolicyResistanceSystem(BaseSystem):
         >>> PolicyResistanceSystem(strengths=(0.1, 0.0, 0.1)).prepare().system_.get_params()['actions__strength_b']
         0.0
     """
-
-    _horizon = np.arange(201) * 0.5
 
     _topics = ('system traps', 'policy resistance', 'stocks and flows', 'system dynamics', 'ode')
     _observables = (Observable('standoff.compromise', _get_compromise),)
@@ -933,8 +917,6 @@ class DriftToLowPerformanceSystem(BaseSystem):
     desired state `performance.desired`, and the flows `performance.correction`, `performance.perception`, and
     `performance.goal_erosion`. The observable of the system is `performance.discrepancy`.
 
-    `simulate()` runs to time 100 in frames 0.5 apart by default.
-
     Args:
         performance:
             The initial performance, also the initial perceived and desired states.
@@ -998,8 +980,6 @@ class DriftToLowPerformanceSystem(BaseSystem):
         >>> DriftToLowPerformanceSystem(absolute=True).prepare().system_.get_params()['flows__erosion']
         0.0
     """
-
-    _horizon = np.arange(201) * 0.5
 
     _topics = ('system traps', 'eroding goals', 'stocks and flows', 'system dynamics', 'ode')
     _observables = (Observable('discrepancy', _get_discrepancy, element='performance'),)

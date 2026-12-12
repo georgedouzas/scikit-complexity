@@ -8,8 +8,8 @@ branching process over hyperedges.
 """
 
 # %%
-# The example draws 333 hyperedges of three of 1000 nodes, a mean hyperedge degree near 1. The observer uses the
-# default blueprint, whose primary view is the projection.
+# The example draws 333 hyperedges of three of 1000 nodes, a mean hyperedge degree near 1. The observer draws the
+# projection in a graph view, with the nodes colored by their degree in it.
 
 import matplotlib.pyplot as plt
 import networkx as nx
@@ -21,8 +21,9 @@ from skcomplex.systems.mathematics.networks import RandomUniformHypergraphSystem
 
 SYSTEM = 'random_uniform_hypergraph'
 
-observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
-RandomUniformHypergraphSystem(random_state=0).prepare().simulate(observers=[observer])
+visuals = {'nodes': ('sites', {'states': ['degree']})}
+observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', visuals=visuals)
+RandomUniformHypergraphSystem(random_state=0).prepare().simulate(horizon=np.arange(2), observers=[observer])
 
 # %%
 # Clustering of the projection

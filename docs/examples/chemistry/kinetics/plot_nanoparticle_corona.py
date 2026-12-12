@@ -37,7 +37,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
-trajectory = NanoparticleCoronaSystem().prepare().simulate(observers=[observer])
+trajectory = NanoparticleCoronaSystem().prepare().simulate(horizon=np.arange(181) * 60, observers=[observer])
 
 # %%
 # Composition of the corona and its equilibrium

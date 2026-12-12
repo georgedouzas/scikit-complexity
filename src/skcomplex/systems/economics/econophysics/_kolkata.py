@@ -271,8 +271,6 @@ class KolkataRestaurantSystem(BaseSystem):
     avoidance, and the interaction `restaurants`, which reports the fraction of restaurants that serve a meal
     `restaurants.utilization`.
 
-    `simulate()` runs to time 100 by default, in frames at the default spacing of its form.
-
     Args:
         n_agents:
             The number of diners.
@@ -334,8 +332,6 @@ class KolkataRestaurantSystem(BaseSystem):
         >>> type(system.interactions[0]).__name__
         'CrowdAvoidanceInteraction'
     """
-
-    _horizon = 100.0
 
     _topics = ('kolkata paise restaurant', 'agents', 'resource allocation', 'minority game')
 

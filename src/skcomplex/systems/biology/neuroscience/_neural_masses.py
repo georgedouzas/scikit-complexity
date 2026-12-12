@@ -286,8 +286,6 @@ class NextGenerationNeuralMassSystem(BaseSystem):
     system has the rates `excitatory.r` and `inhibitory.r`, in spikes per millisecond, and the potentials `excitatory.v`
     and `inhibitory.v`, or the inhibitory population alone in `'ing'`.
 
-    `simulate()` runs to time 1000 in frames 0.5 apart by default.
-
     Args:
         setup:
             `'ping'` for excitatory and inhibitory populations or `'ing'` for one inhibitory population.
@@ -368,8 +366,6 @@ class NextGenerationNeuralMassSystem(BaseSystem):
         >>> [element.label for element in NextGenerationNeuralMassSystem(setup='ing').prepare().system_.elements]
         ['inhibitory']
     """
-
-    _horizon = np.arange(2001) * 0.5
 
     _topics = ('neural mass', 'next generation', 'gamma oscillations', 'theta-gamma', 'ode')
 

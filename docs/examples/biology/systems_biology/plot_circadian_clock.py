@@ -20,7 +20,7 @@ from skcomplex.systems.biology.systems_biology import CircadianClockSystem
 SYSTEM = 'circadian_clock'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=2)
-trajectory = CircadianClockSystem().prepare().simulate(observers=[observer])
+trajectory = CircadianClockSystem().prepare().simulate(horizon=np.arange(481) * 0.5, observers=[observer])
 
 # %%
 # Period of the clock

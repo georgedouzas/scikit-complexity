@@ -147,8 +147,6 @@ class ImmuneCompetitionSystem(BaseSystem):
     `immune`, the host `host`, and the interactions `growth` and `competition`. Its standard observables are the tumour
     density, the mean tumour progression, and the mean immune activation.
 
-    `simulate()` runs to time 40 in frames 0.5 apart by default.
-
     Args:
         classes:
             The number of activity classes of both distributions.
@@ -220,8 +218,6 @@ class ImmuneCompetitionSystem(BaseSystem):
         >>> [item.label for item in ImmuneCompetitionSystem().prepare().system_.elements]
         ['tumour', 'immune', 'host']
     """
-
-    _horizon = np.arange(81) * 0.5
 
     _topics = ('tumour', 'immune', 'kinetic', 'distribution')
 

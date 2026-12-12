@@ -197,8 +197,6 @@ class ProduceMarketSystem(BaseSystem):
     wants between one and eight of them. The system has the groups `stalls` and `shoppers`, the mean number of items
     left on the lists `items_left`, and the mean money spent `spent`.
 
-    `simulate()` runs to time 10 by default, in frames at the default spacing of its form.
-
     Args:
         n_shoppers:
             The number of shoppers.
@@ -253,8 +251,6 @@ class ProduceMarketSystem(BaseSystem):
         >>> [group.n_members for group in ProduceMarketSystem(n_shoppers=10, n_stalls=3).prepare().system_.elements]
         [3, 10]
     """
-
-    _horizon = 10.0
 
     _topics = ('market', 'agents', 'heterogeneity')
 

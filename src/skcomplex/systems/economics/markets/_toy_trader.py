@@ -359,8 +359,6 @@ class ToyTraderSystem(BaseSystem):
     `market.average_price`, the toys traded `market.trades`, and the Gini coefficients of money `market.money_gini` and
     of assets `market.asset_gini`.
 
-    `simulate()` runs to time 300 by default, in frames at the default spacing of its form.
-
     Args:
         n_traders:
             The number of traders.
@@ -427,8 +425,6 @@ class ToyTraderSystem(BaseSystem):
         >>> ToyTraderSystem(n_traders=10).prepare().system_.elements[0].n_members
         10
     """
-
-    _horizon = 300.0
 
     _topics = ('money', 'prices', 'agents', 'inequality', 'evolution', 'imitation', 'market sight')
 

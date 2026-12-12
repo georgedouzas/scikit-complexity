@@ -11,6 +11,7 @@ the start, the share of hawks settles at `V / C`, the mixed equilibrium of the g
 # of the shares of hawks and doves.
 
 import matplotlib.pyplot as plt
+import numpy as np
 
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.biology.evolution import ReplicatorDynamicsSystem
@@ -18,7 +19,11 @@ from skcomplex.systems.biology.evolution import ReplicatorDynamicsSystem
 SYSTEM = 'replicator_dynamics'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=2)
-trajectory = ReplicatorDynamicsSystem(x=[0.05, 0.95], V=2.0, C=3.0).prepare().simulate(observers=[observer])
+trajectory = (
+    ReplicatorDynamicsSystem(x=[0.05, 0.95], V=2.0, C=3.0)
+    .prepare()
+    .simulate(horizon=np.arange(301) * 0.1, observers=[observer])
+)
 
 # %%
 # The mixed equilibrium
@@ -28,7 +33,7 @@ trajectory = ReplicatorDynamicsSystem(x=[0.05, 0.95], V=2.0, C=3.0).prepare().si
 
 fig, ax = plt.subplots(figsize=(7, 4))
 for start in [0.05, 0.3, 0.6, 0.95]:
-    trajectory = ReplicatorDynamicsSystem(x=[start, 1 - start]).prepare().simulate()
+    trajectory = ReplicatorDynamicsSystem(x=[start, 1 - start]).prepare().simulate(horizon=np.arange(301) * 0.1)
     ax.plot(trajectory.times, trajectory.get_values('population.x')[:, 0], label=f'{start:.0%} hawks at the start')
 ax.axhline(2 / 3, color='black', linestyle='--', label='V / C')
 ax.set_xlabel('time')

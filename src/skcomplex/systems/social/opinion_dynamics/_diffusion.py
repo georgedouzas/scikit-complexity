@@ -312,8 +312,6 @@ class InfluentialsSystem(BaseSystem):
     its level of caring. The interaction `learning` holds the influence of every agent. The system has the group
     `people`.
 
-    `simulate()` runs to time 20 by default, in frames at the default spacing of its form.
-
     Args:
         shape:
             The number of columns and rows of the grid.
@@ -373,8 +371,6 @@ class InfluentialsSystem(BaseSystem):
         ... ).prepare().system_.elements[0].n_members
         20
     """
-
-    _horizon = 20
 
     _topics = ('opinion', 'agents', 'grid', 'influentials')
 
@@ -455,8 +451,6 @@ class ThresholdAdoptionSystem(BaseSystem):
 
     It is started by the 2.5% of agents with the lowest thresholds. The system has the group `people`.
 
-    `simulate()` runs to time 25 by default, in frames at the default spacing of its form.
-
     Args:
         n_agents:
             The number of agents, placed at random on a square torus.
@@ -522,8 +516,6 @@ class ThresholdAdoptionSystem(BaseSystem):
         >>> ThresholdAdoptionSystem(n_agents=40, size=60.0, random_state=0).prepare().system_.elements[0].n_members
         40
     """
-
-    _horizon = 25
 
     _topics = ('opinion', 'agents', 'innovation', 'threshold')
 

@@ -54,8 +54,6 @@ class SIRVaccinationSystem(DynamicalSystem):
     without control. The system has the fractions `population.S`, `population.I`, and `population.R`, the vaccination
     rate `population.u`, and the observables `vaccinated` and `cost`, the running cost.
 
-    `simulate()` runs to time 30 in frames 0.2 apart by default.
-
     Args:
         S:
             The initial susceptible fraction.
@@ -119,8 +117,6 @@ class SIRVaccinationSystem(DynamicalSystem):
         >>> SIRVaccinationSystem(beta=0.3).prepare().system_.get_params()['equations__beta']
         0.3
     """
-
-    _horizon = np.arange(151) * 0.2
 
     _topics = ('optimal control', 'vaccination', 'sir', 'pontryagin', 'ode')
 

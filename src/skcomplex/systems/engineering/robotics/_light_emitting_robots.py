@@ -233,8 +233,6 @@ class LightEmittingRobotsSystem(BaseSystem):
     The system has the group `robots` of directions `phi`, measured lights `light`, and speeds `speed`, at positions in
     the arena.
 
-    `simulate()` runs to time 400 by default, in frames at the default spacing of its form.
-
     Args:
         n_robots:
             The number of robots.
@@ -308,8 +306,6 @@ class LightEmittingRobotsSystem(BaseSystem):
         >>> LightEmittingRobotsSystem(n_robots=5, random_state=0).prepare().system_.elements[0].n_members
         5
     """
-
-    _horizon = 400
 
     _topics = ('robotics', 'active matter', 'delay', 'agents', 'swarms')
 

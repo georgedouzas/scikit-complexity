@@ -158,8 +158,6 @@ class ForestSizeStructureSystem(BaseSystem):
     The kernel is the exponential of Eq. 35 along the axis across the strip, normalized in one dimension. The system has
     the density `forest.x` over position and height.
 
-    `simulate()` runs to time 200 in frames 5 apart by default.
-
     Args:
         positions:
             The number of positions across the strip.
@@ -236,8 +234,6 @@ class ForestSizeStructureSystem(BaseSystem):
         >>> system.simulate(horizon=0).get_values('forest.x').shape[1]
         96
     """
-
-    _horizon = np.arange(41) * 5.0
 
     _topics = ('field', 'size structure', 'forest', 'integral operator', 'dispersal', 'pde')
 

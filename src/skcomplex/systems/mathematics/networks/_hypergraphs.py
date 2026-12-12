@@ -211,8 +211,6 @@ class HypergraphRandomWalkSystem(BaseSystem):
     distribution `p_i = D_i / sum_l D_l`, with `D_i = sum_e (|e| - 1)^2 e_i` the weight of the hyperedges of `i`. The
     system has the probabilities `nodes.p` and the weights `nodes.D`.
 
-    `simulate()` runs to time 20 in frames 0.1 apart by default.
-
     Args:
         hypergraph:
             The XGI hypergraph, or `None` for a random hypergraph of 30 nodes with hyperedges of sizes 2 to 5.
@@ -269,8 +267,6 @@ class HypergraphRandomWalkSystem(BaseSystem):
         >>> system.elements[0].D.tolist()
         [4.0, 4.0, 5.0, 1.0]
     """
-
-    _horizon = np.arange(201) * 0.1
 
     _topics = ('hypergraph', 'random walk', 'master equation', 'ode')
 
@@ -334,8 +330,6 @@ class GrowingSimplicialComplexSystem(BaseSystem):
     preferential attachment, and every triangle ages by one per step. The system has the groups `nodes`, `links`, and
     `triangles`, and the arrival `growth`.
 
-    `simulate()` runs to time 300 by default, in frames at the default spacing of its form.
-
     Args:
         label:
             The label of the system, which names it when it is nested in another one.
@@ -383,8 +377,6 @@ class GrowingSimplicialComplexSystem(BaseSystem):
         >>> trajectory.get_network(-1).hyperedges.shape
         (11, 3)
     """
-
-    _horizon = 300
 
     _topics = ('simplicial complex', 'hypergraph', 'growth', 'network geometry', 'scale-free')
 
@@ -530,8 +522,6 @@ class RandomUniformHypergraphSystem(BaseSystem):
     take a hypergraph, such as `HypergraphRandomWalkSystem`, accept. The system has the group `nodes` and their states
     `degree` and `clustering` in the projection and `hyperdegree`.
 
-    `simulate()` runs to time 1 in frames 1 apart by default.
-
     Args:
         n_nodes:
             The number of nodes.
@@ -591,8 +581,6 @@ class RandomUniformHypergraphSystem(BaseSystem):
         >>> float(system.system_.elements[0].hyperdegree.sum())
         12.0
     """
-
-    _horizon = np.arange(2.0)
 
     _topics = ('network', 'hypergraph', 'random graph', 'clustering', 'percolation')
 
@@ -677,11 +665,12 @@ class RandomUniformHypergraphSystem(BaseSystem):
         projection.add_nodes_from(range(self.n_nodes))
         projection.add_edges_from(xgi.to_graph(hypergraph).edges)
         clustering = nx.clustering(projection)
+        space = NetworkSpace(projection, hyperedges=hypergraph)
         nodes = HypergraphNodeElement(
             'nodes',
             hyperdegree=np.bincount(hyperedges.ravel(), minlength=self.n_nodes).astype(float),
             degree=np.asarray([projection.degree(node) for node in projection], dtype=float),
             clustering=np.asarray([clustering[node] for node in projection], dtype=float),
-            n_members=self.n_nodes,
+            space=space,
         )
-        return System(self.label, elements=[nodes], space=NetworkSpace(projection, hyperedges=hypergraph))
+        return System(self.label, elements=[nodes], space=space)

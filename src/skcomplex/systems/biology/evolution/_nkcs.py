@@ -214,8 +214,6 @@ class NKCSSystem(BaseSystem):
     The system has the genomes `species.genome`, fitnesses `species.fitness`, and accepted mutations `species.moves` of
     the group `species`.
 
-    `simulate()` runs to time 200 by default, in frames at the default spacing of its form.
-
     Args:
         n_species:
             The number of species.
@@ -280,8 +278,6 @@ class NKCSSystem(BaseSystem):
         >>> NKCSSystem(n_species=5, random_state=0).prepare().system_.elements[0].n_members
         5
     """
-
-    _horizon = 200
 
     _topics = ('coevolution', 'fitness landscape', 'avalanches', 'criticality', 'agents')
 

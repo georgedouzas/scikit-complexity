@@ -393,8 +393,6 @@ class ExponentialLinearGrowthSystem(BaseSystem):
     The defaults are the fit to breast cancer volumes in mm³ and days, which switches near day 15. The system has the
     volume `tumour.x`.
 
-    `simulate()` runs to time 40 in frames 0.2 apart by default.
-
     Args:
         n:
             The initial volume.
@@ -451,8 +449,6 @@ class ExponentialLinearGrowthSystem(BaseSystem):
         0.31
     """
 
-    _horizon = np.arange(201) * 0.2
-
     _topics = ('tumour growth', 'ode', 'piecewise')
 
     def __init__(
@@ -506,8 +502,6 @@ class PowerLawGrowthSystem(BaseSystem):
 
     For `p < 1` the volume follows `(n0^(1-p) + (1-p) r t)^(1/(1-p))`, a growth slower than exponential. The defaults
     are the fit to breast cancer volumes in mm³ and days. The system has the volume `tumour.x`.
-
-    `simulate()` runs to time 40 in frames 0.2 apart by default.
 
     Args:
         n:
@@ -565,8 +559,6 @@ class PowerLawGrowthSystem(BaseSystem):
         0.6666666666666666
     """
 
-    _horizon = np.arange(201) * 0.2
-
     _topics = ('tumour growth', 'ode', 'power law')
 
     def __init__(
@@ -623,8 +615,6 @@ class VonBertalanffySystem(BaseSystem):
 
     The volume tends to `(r / d)^(1/(1-p))`. The defaults are the fit to breast cancer volumes in mm³ and days. The
     system has the volume `tumour.x`.
-
-    `simulate()` runs to time 80 in frames 0.4 apart by default.
 
     Args:
         n:
@@ -685,8 +675,6 @@ class VonBertalanffySystem(BaseSystem):
         >>> VonBertalanffySystem().prepare().system_.interactions[1].d
         0.808
     """
-
-    _horizon = np.arange(201) * 0.4
 
     _topics = ('tumour growth', 'ode', 'allometry')
 
@@ -750,8 +738,6 @@ class GeneralizedLogisticSystem(BaseSystem):
     The volume follows `n0 K / (n0^p + (K^p - n0^p) exp(-r p t))^(1/p)`. The defaults are the logistic fit to breast
     cancer volumes in mm³ and days. The system has the volume `tumour.x`.
 
-    `simulate()` runs to time 40 in frames 0.2 apart by default.
-
     Args:
         n:
             The initial volume.
@@ -812,8 +798,6 @@ class GeneralizedLogisticSystem(BaseSystem):
         0.5
     """
 
-    _horizon = np.arange(201) * 0.2
-
     _topics = ('tumour growth', 'ode', 'logistic', 'Richards')
 
     def __init__(
@@ -869,8 +853,6 @@ class GompertzSystem(BaseSystem):
 
     The volume follows `K exp(log(n0 / K) exp(-r t))` and tends to `K`. The rate is the fitted decay of the
     proliferation of breast cancer, per day, and the capacity is in mm³. The system has the volume `tumour.x`.
-
-    `simulate()` runs to time 100 in frames 0.5 apart by default.
 
     Args:
         n:
@@ -929,8 +911,6 @@ class GompertzSystem(BaseSystem):
         1000.0
     """
 
-    _horizon = np.arange(201) * 0.5
-
     _topics = ('tumour growth', 'ode', 'sigmoid')
 
     def __init__(
@@ -988,8 +968,6 @@ class DynamicCarryingCapacitySystem(BaseSystem):
     The tumour follows `dn/dt = r n log(K / n)` and the capacity `dK/dt = d n^(2/3)`, so the tumour first fills its
     initial capacity and then grows as fast as its vasculature, roughly as `t^3`. The defaults are the fit to breast
     cancer volumes in mm³ and days. The system has the volume `tumour.x` and the capacity `vessels.K`.
-
-    `simulate()` runs to time 20 in frames 0.05 apart by default.
 
     Args:
         n:
@@ -1051,8 +1029,6 @@ class DynamicCarryingCapacitySystem(BaseSystem):
         12.7
     """
 
-    _horizon = np.arange(401) * 0.05
-
     _topics = ('tumour growth', 'ode', 'angiogenesis', 'sigmoid')
 
     def __init__(
@@ -1111,8 +1087,6 @@ class SkipperLogKillSystem(BaseSystem):
     The tumour follows `dn/dt = r n - a n U(t)`, where the exposure `U` is `dose` for `width` days every `period` days.
     Every dose lowers `log n` by `a dose width`, whatever the size, and the tumour regrows between doses. The growth
     rate is the exponential fit to breast cancer, per day. The system has the cells `tumour.x`.
-
-    `simulate()` runs to time 42 in frames 0.1 apart by default.
 
     Args:
         n:
@@ -1178,8 +1152,6 @@ class SkipperLogKillSystem(BaseSystem):
         >>> SkipperLogKillSystem(period=21.0).prepare().system_.interactions[1].period
         21.0
     """
-
-    _horizon = np.arange(421) * 0.1
 
     _topics = ('chemotherapy', 'ode', 'log kill', 'dosing')
 
@@ -1252,8 +1224,6 @@ class NortonSimonSystem(BaseSystem):
     dose that shrinks it is followed by fast regrowth, and the schedule settles on a cycle below the capacity. The
     system has the volume `tumour.x`.
 
-    `simulate()` runs to time 150 in frames 0.5 apart by default.
-
     Args:
         n:
             The initial volume.
@@ -1324,8 +1294,6 @@ class NortonSimonSystem(BaseSystem):
         >>> NortonSimonSystem().prepare().system_.interactions[1].start
         42.0
     """
-
-    _horizon = np.arange(301) * 0.5
 
     _topics = ('chemotherapy', 'ode', 'log kill', 'Gompertz', 'dosing')
 

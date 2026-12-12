@@ -323,8 +323,6 @@ class SIRSystem(BaseSystem):
     NetworkX `graph` of the cities, or `None` for a Barabási-Albert graph of `n_nodes` nodes drawn from the random
     state, and `residents`, `tau`, `days`, and `m`.
 
-    `simulate()` runs to time 160 in frames 1 apart by default.
-
     Args:
         susceptible:
             The initial number of susceptible individuals of the compartments.
@@ -399,8 +397,6 @@ class SIRSystem(BaseSystem):
         >>> SIRSystem(mode='agents', mode_params=settings, random_state=0).prepare().system_.elements[0].n_members
         15
     """
-
-    _horizon = np.arange(161.0)
 
     _topics = ('compartments', 'ode', 'jump', 'agents', 'network', 'transport')
 
@@ -570,8 +566,6 @@ class SISSystem(ReactionNetworkSystem):
     Above the threshold `beta N > gamma`, the infected settle at `I = N - gamma / beta`, and below it they die out. The
     system has the compartments `S` and `I`.
 
-    `simulate()` runs to time 100 in frames 1 apart by default.
-
     Args:
         susceptible:
             The initial number of susceptible individuals.
@@ -635,8 +629,6 @@ class SISSystem(ReactionNetworkSystem):
         >>> [element.label for element in SISSystem().prepare().system_.elements]
         ['S', 'I']
     """
-
-    _horizon = np.arange(101.0)
 
     _topics = ('compartments', 'ode', 'jump', 'endemic')
 
@@ -712,8 +704,6 @@ class SIRSSystem(ReactionNetworkSystem):
     The equilibrium has `S = gamma / beta` susceptible and `I = xi (N - S) / (gamma + xi)` infected. The system has the
     compartments `S`, `I`, and `R`.
 
-    `simulate()` runs to time 300 in frames 1 apart by default.
-
     Args:
         susceptible:
             The initial number of susceptible individuals.
@@ -782,8 +772,6 @@ class SIRSSystem(ReactionNetworkSystem):
         >>> SIRSSystem(xi=0.1).prepare().system_.interactions[-1].xi
         0.1
     """
-
-    _horizon = np.arange(301.0)
 
     _topics = ('compartments', 'ode', 'jump', 'endemic', 'waning immunity')
 
@@ -867,8 +855,6 @@ class ZombieOutbreakSystem(ReactionNetworkSystem):
     the doomsday state without humans, whatever the initial numbers, whenever `beta > alpha`. The system has the
     compartments `S`, `Z`, and `R`.
 
-    `simulate()` runs to time 10 in frames 0.05 apart by default.
-
     Args:
         susceptible:
             The initial number of humans.
@@ -943,8 +929,6 @@ class ZombieOutbreakSystem(ReactionNetworkSystem):
         >>> [element.label for element in ZombieOutbreakSystem().prepare().system_.elements]
         ['S', 'Z', 'R']
     """
-
-    _horizon = np.arange(201) * 0.05
 
     _topics = ('compartments', 'ode', 'jump', 'outbreak', 'zombies')
 

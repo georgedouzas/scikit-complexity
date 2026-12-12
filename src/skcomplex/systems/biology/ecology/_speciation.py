@@ -123,8 +123,6 @@ class NeutralBiodiversitySystem(BaseSystem):
     = theta / k prod_j (N - j + 1) / (N - j + theta)` for `j` from 1 to `k`. The system has the group `community` and
     the number `richness` of species.
 
-    `simulate()` runs to time 500 by default, in frames at the default spacing of its form.
-
     Args:
         individuals:
             The number of individuals `N`.
@@ -181,8 +179,6 @@ class NeutralBiodiversitySystem(BaseSystem):
         >>> NeutralBiodiversitySystem(individuals=20, random_state=0).prepare().system_.elements[0].n_members
         20
     """
-
-    _horizon = 500
 
     _topics = ('neutral theory', 'biodiversity', 'speciation', 'agents', 'species abundance')
 

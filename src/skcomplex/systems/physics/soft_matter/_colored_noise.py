@@ -127,8 +127,6 @@ class ColoredNoiseLangevinSystem(BaseSystem):
     the noise starts in its stationary state. Solver steps must be short against `tau`. The system has the velocities
     `particles.v` and the noise `particles.xi`.
 
-    `simulate()` runs to time 50 in frames 0.1 apart by default.
-
     Args:
         n_particles:
             The number of independent particles.
@@ -187,8 +185,6 @@ class ColoredNoiseLangevinSystem(BaseSystem):
         >>> ColoredNoiseLangevinSystem(n_particles=10, tau=0.5).prepare().system_.interactions[0].tau
         0.5
     """
-
-    _horizon = np.arange(501) * 0.1
 
     _topics = ('noise', 'sde', 'colored noise', 'langevin equation')
 

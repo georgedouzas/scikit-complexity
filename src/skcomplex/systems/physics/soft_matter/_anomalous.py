@@ -472,8 +472,6 @@ class ContinuousTimeRandomWalkSystem(BaseSystem):
     squared displacement grows as `t^alpha`, slower than Brownian motion. The walkers renew on their own clocks. The
     system has the positions `walkers.x` and the jump count `jumps.renewals`.
 
-    `simulate()` runs to time 1000 in frames 5 apart by default.
-
     Args:
         n_walkers:
             The number of independent walkers.
@@ -537,8 +535,6 @@ class ContinuousTimeRandomWalkSystem(BaseSystem):
         >>> ContinuousTimeRandomWalkSystem(n_walkers=10, alpha=0.7).prepare().system_.interactions[0].alpha
         0.7
     """
-
-    _horizon = np.arange(201) * 5.0
 
     _topics = ('anomalous diffusion', 'renewal process', 'subdiffusion', 'random walk')
 
@@ -606,8 +602,6 @@ class LevyWalkSystem(BaseSystem):
     squared displacement grows as `t^(3 - sigma)`, faster than Brownian motion and slower than ballistic motion. The
     system has the positions `walkers.x`, the velocities `walkers.v`, and the turn count `turns.renewals`.
 
-    `simulate()` runs to time 500 in frames 2.5 apart by default.
-
     Args:
         n_walkers:
             The number of independent walkers.
@@ -670,8 +664,6 @@ class LevyWalkSystem(BaseSystem):
         >>> LevyWalkSystem(n_walkers=10, sigma=1.2).prepare().system_.interactions[0].sigma
         1.2
     """
-
-    _horizon = np.arange(201) * 2.5
 
     _topics = ('anomalous diffusion', 'renewal process', 'superdiffusion', 'random walk')
 
@@ -749,8 +741,6 @@ class AnnealedTransientTimeMotionSystem(BaseSystem):
     squared displacement grows as `t^(sigma / gamma)`. The system has the positions `walkers.x`, the coefficients
     `walkers.D`, and the change count `changes.renewals`.
 
-    `simulate()` runs to time 500 in frames 2.5 apart by default.
-
     Args:
         n_walkers:
             The number of independent walkers.
@@ -809,8 +799,6 @@ class AnnealedTransientTimeMotionSystem(BaseSystem):
         >>> AnnealedTransientTimeMotionSystem(n_walkers=10, gamma=2.0).prepare().system_.interactions[0].gamma
         2.0
     """
-
-    _horizon = np.arange(201) * 2.5
 
     _topics = ('anomalous diffusion', 'renewal process', 'heterogeneity', 'sde')
 
@@ -878,8 +866,6 @@ class FractionalBrownianMotionSystem(BaseSystem):
     subdiffusive, and correlate for `H > 1/2`, which makes them superdiffusive. The system has the positions
     `walkers.x`.
 
-    `simulate()` runs to time 10 in frames 0.05 apart by default.
-
     Args:
         n_walkers:
             The number of independent walkers.
@@ -938,8 +924,6 @@ class FractionalBrownianMotionSystem(BaseSystem):
         >>> FractionalBrownianMotionSystem(n_walkers=10, H=0.7).prepare().system_.interactions[0].H
         0.7
     """
-
-    _horizon = np.arange(201) * 0.05
 
     _topics = ('anomalous diffusion', 'fractional noise', 'long memory', 'sde')
 
@@ -1000,8 +984,6 @@ class LevyFlightSystem(BaseSystem):
     distance travelled after `n` steps grows as `n^(1 / mu)`, faster than the `n^(1/2)` of a random walk. The system has
     the positions `walkers.x`.
 
-    `simulate()` runs to time 200 in frames 1 apart by default.
-
     Args:
         n_walkers:
             The number of independent walkers.
@@ -1060,8 +1042,6 @@ class LevyFlightSystem(BaseSystem):
         >>> LevyFlightSystem(n_walkers=10, mu=1.5).prepare().system_.interactions[0].mu
         1.5
     """
-
-    _horizon = np.arange(201.0)
 
     _draws = True
 

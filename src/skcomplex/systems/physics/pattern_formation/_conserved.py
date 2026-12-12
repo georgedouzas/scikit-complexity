@@ -138,8 +138,6 @@ class NonreciprocalCahnHilliardSystem(BaseSystem):
     state reaches the propagating modes, and the demixed domains travel instead of coarsening. The system has the
     demixing field `mixture.phi` and the diffusing field `mixture.psi`.
 
-    `simulate()` runs to time 400 in frames 2 apart by default.
-
     Args:
         shape:
             The number of sites along every axis of the periodic lattice.
@@ -205,8 +203,6 @@ class NonreciprocalCahnHilliardSystem(BaseSystem):
         >>> NonreciprocalCahnHilliardSystem(shape=(16,), alpha=0.5).prepare().system_.interactions[0].alpha
         0.5
     """
-
-    _horizon = np.arange(201) * 2.0
 
     _topics = ('field', 'conserved', 'nonreciprocal', 'traveling waves', 'phase separation', 'pde')
 

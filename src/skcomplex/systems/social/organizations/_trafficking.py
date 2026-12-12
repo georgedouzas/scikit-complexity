@@ -302,8 +302,6 @@ class TraffickingSystem(BaseSystem):
     Victims moved between brothels leave traces in bills and train trips. The system has the groups `premises` and
     `women`, and the interaction `bills`, which holds the midpoint `efficiency` of the bills of every premises.
 
-    `simulate()` runs to time 90 by default, in frames at the default spacing of its form.
-
     Args:
         shape:
             The number of columns and rows of the grid.
@@ -370,8 +368,6 @@ class TraffickingSystem(BaseSystem):
         >>> [group.n_members for group in system.elements]
         [7, 7]
     """
-
-    _horizon = 90
 
     _topics = ('trafficking', 'agents', 'grid', 'crime')
 

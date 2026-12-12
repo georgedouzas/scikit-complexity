@@ -282,8 +282,6 @@ class GameTransitionsSystem(BaseSystem):
 
     The system has the group `players` on the nodes of the graph, and the reporter `evolution.game_one`.
 
-    `simulate()` runs to time 100 by default, in frames at the default spacing of its form.
-
     Args:
         n_players:
             The number of players.
@@ -362,8 +360,6 @@ class GameTransitionsSystem(BaseSystem):
         >>> GameTransitionsSystem(n_players=20, random_state=0).prepare().system_.elements[0].n_members
         20
     """
-
-    _horizon = 100
 
     _topics = ('network', 'games', 'cooperation', 'game transitions', 'evolution')
 

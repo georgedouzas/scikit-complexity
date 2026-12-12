@@ -10,7 +10,7 @@ THRESHOLD = 0.1
 
 def test_glucose_represses_acetate_uptake():
     """Test that acetate is untouched while glucose lasts, and that biomass grows in two phases with a lag."""
-    trajectory = RegulatoryFBASystem().prepare().simulate()
+    trajectory = RegulatoryFBASystem().prepare().simulate(horizon=np.arange(161) * 0.05)
     times = trajectory.times
     glucose = trajectory.get_values('culture/glucose.c')
     biomass = trajectory.get_values('culture/biomass.x')

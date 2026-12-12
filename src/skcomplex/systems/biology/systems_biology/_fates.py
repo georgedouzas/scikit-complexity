@@ -239,8 +239,6 @@ class ThreeWayFateDecisionSystem(BaseSystem):
     the system across the fold curves of its parameter space, where a fate disappears and its cells switch to another.
     The system has the states `cells.x` and `cells.y`.
 
-    `simulate()` runs to time 40 in frames 0.2 apart by default.
-
     Args:
         cells:
             The number of cells.
@@ -307,8 +305,6 @@ class ThreeWayFateDecisionSystem(BaseSystem):
         >>> ThreeWayFateDecisionSystem(cells=5, random_state=0).prepare().system_.elements[0].n_members
         5
     """
-
-    _horizon = np.arange(201) * 0.2
 
     _topics = ('cell fate', 'morse-smale', 'elliptic umbilic', 'landscape', 'ode')
 
@@ -394,8 +390,6 @@ class BristleLateralInhibitionSystem(BaseSystem):
     a saddle on the diagonal: the leading cells turn neural and silence their neighbours, so the neural cells end
     several cell diameters apart. The system has the neural states `cells.a`.
 
-    `simulate()` runs to time 60 in frames 0.5 apart by default.
-
     Args:
         cells:
             The number of cells on the ring.
@@ -457,8 +451,6 @@ class BristleLateralInhibitionSystem(BaseSystem):
         >>> BristleLateralInhibitionSystem(cells=10, random_state=0).prepare().system_.elements[0].n_members
         10
     """
-
-    _horizon = np.arange(121) * 0.5
 
     _topics = ('lateral inhibition', 'pattern formation', 'bristles', 'notch-delta', 'ode')
 

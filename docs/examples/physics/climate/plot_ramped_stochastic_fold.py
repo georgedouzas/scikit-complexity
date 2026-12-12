@@ -31,7 +31,7 @@ blueprint = rrb.Blueprint(
 )
 system = RampedStochasticFoldSystem(random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=4)
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(1001) * 0.5, observers=[observer])
 
 # %%
 # Critical slowing down and the lag of tipping
@@ -41,7 +41,7 @@ trajectory = system.prepare().simulate(observers=[observer])
 # than the relaxation should carry the control past the fold before the state tips, by a lag that grows with the rate.
 
 times = trajectory.times
-quiet = RampedStochasticFoldSystem(sigma=0.0).prepare().simulate().get_values('system.x')
+quiet = RampedStochasticFoldSystem(sigma=0.0).prepare().simulate(horizon=np.arange(1001) * 0.5).get_values('system.x')
 residual = trajectory.get_values('system.x') - quiet
 windows = [(start, start + 40.0) for start in np.arange(0.0, 320.0, 20.0)]
 variances = [residual[(times >= start) & (times < end)].var() for start, end in windows]

@@ -305,8 +305,6 @@ class QuantumHeisenbergSystem(BaseSystem):
     distance `d` is `J_d(J t)²` in the XX chain, a light cone in the space-time image of `S^z`. The total magnetisation
     is conserved. The system has the observables `sz` of every site, `magnetization`, and the energy.
 
-    `simulate()` runs to time 8 in frames 0.05 apart by default.
-
     Args:
         n_sites:
             The number of spins.
@@ -380,8 +378,6 @@ class QuantumHeisenbergSystem(BaseSystem):
         >>> len(QuantumHeisenbergSystem(n_sites=6).prepare().system_.elements[0].psi)
         6
     """
-
-    _horizon = np.arange(161) * 0.05
 
     _topics = ('quantum', 'spins', 'lattice', 'magnetism', 'open system')
 

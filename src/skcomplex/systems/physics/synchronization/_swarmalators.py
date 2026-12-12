@@ -155,8 +155,6 @@ class SwarmalatorsSystem(BaseSystem):
     phase approaches 1. With `K > 0` the phases synchronize into a uniform disk, and with `K < 0` and small `J` they
     stay asynchronous. The system has the positions `units.x` and the phases `units.theta`.
 
-    `simulate()` runs to time 100 in frames 1 apart by default.
-
     Args:
         n_units:
             The number of swarmalators `N`.
@@ -218,8 +216,6 @@ class SwarmalatorsSystem(BaseSystem):
         >>> SwarmalatorsSystem(n_units=10, K=-0.1).prepare().system_.interactions[0].K
         -0.1
     """
-
-    _horizon = np.arange(101.0)
 
     _topics = ('swarmalators', 'synchronization', 'swarming', 'pair interaction', 'ode')
 

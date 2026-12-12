@@ -26,7 +26,8 @@ predation rates `a=0.4` and `b=0.1`, the predator death rate `d=0.4`, the capaci
 settings `solver` and `backend`. You pass new values by name to the class, as for any scikit-learn estimator.
 
 ```python continuation
-LotkaVolterraSystem(r=1.5, predators=5.0).prepare().simulate().get_values('prey.x').max().round()
+trajectory = LotkaVolterraSystem(r=1.5, predators=5.0).prepare().simulate(horizon=np.arange(501) * 0.1)
+trajectory.get_values('prey.x').max().round()
 ```
 
 With a faster growth and fewer predators at the start, the prey peak at 41. `set_params` changes the parameters of an
@@ -47,11 +48,13 @@ jumps of whole individuals. Its tags then change from rates to jumps, and `prepa
 instead of one of differential equations.
 
 ```python
+import numpy as np
+
 from skcomplex.systems.biology.epidemiology import SIRSystem
 
 epidemic = SIRSystem(mode='jump', random_state=0)
 tags = epidemic.prepare().get_tags().system_tags
-tags.laws, tags.randomness, epidemic.prepare().simulate().get_values('I.x').max()
+tags.laws, tags.randomness, epidemic.prepare().simulate(horizon=np.arange(161.0)).get_values('I.x').max()
 ```
 
 The laws are of the kind `'jump'`, the system is `'stochastic'`, and the run with the seed 0 peaks at 252 infected
@@ -59,22 +62,21 @@ people, against 304 for the deterministic model.
 
 ### Run settings of a ready-made system
 
-This section overrides the tuned horizon and start values for one run. A ready-made system tunes the horizon that
-`simulate` runs when a call gives none, and states it in its docstring. The horizon of a call overrides it, and the
-data of `prepare` override the start values. The seed, the solver, and the backend are settings of the system itself,
-as the next section shows.
+This section sets the horizon and the start values of one run. A system keeps no horizon: every call to `simulate`
+gives one, an end time or the frame times, as `predict` takes the rows. The data of `prepare` override the start
+values. The seed, the solver, and the backend are settings of the system itself, as the next section shows.
 
 ```python
 import numpy as np
 
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 
-times = LotkaVolterraSystem().prepare().simulate().times
+times = LotkaVolterraSystem().prepare().simulate(horizon=50).times
 float(times[-1]), float(times[1] - times[0])
 ```
 
-The tuned run ends at time 50 with a frame every 0.1. The call below ends it at 20, records a frame every 0.5, and
-starts from 20 prey.
+The end time 50 gives a run that ends at time 50 with a frame every 0.05, the default spacing for at most 1000 steps.
+The call below ends it at 20, records a frame every 0.5, and starts from 20 prey.
 
 ```python continuation
 trajectory = LotkaVolterraSystem().prepare({'prey.x': 20.0}).simulate(horizon=np.arange(41) * 0.5)
@@ -82,7 +84,7 @@ trajectory.times[-1], trajectory.get_values('prey.x')[0]
 ```
 
 The run ends at 20.0 and starts from 20.0 prey. Start data replace only the values they name, and the system keeps
-the other start values it tunes.
+its other start values.
 
 ### Simulating the system your own way
 

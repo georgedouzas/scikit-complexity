@@ -311,8 +311,6 @@ class KuramotoSystem(BaseSystem):
     The rotation holds the natural frequencies, `rotation.omega`, or `rotation_<i>.omega` with a delay. It records
     the order parameter `order`.
 
-    `simulate()` runs to time 50 in frames 0.5 apart by default.
-
     Args:
         n_oscillators:
             The number of oscillators.
@@ -414,8 +412,6 @@ class KuramotoSystem(BaseSystem):
         >>> system.prepare().system_.interactions[0].omega.round(3).tolist()
         [-1.207, -0.207, 0.207, 1.207]
     """
-
-    _horizon = np.arange(101) * 0.5
 
     _topics = ('synchronization', 'oscillators', 'phase', 'mean field', 'network', 'delay')
 
@@ -694,8 +690,6 @@ class KuramotoSakaguchiChimeraSystem(BaseSystem):
     for `A = 0.2`. Which population ends up coherent depends on the initial phases. The system has the phases
     `first.theta` and `second.theta` and the order parameters `first_order` and `second_order`.
 
-    `simulate()` runs to time 100 in frames 1 apart by default.
-
     Args:
         n_oscillators:
             The number of oscillators of every population.
@@ -754,8 +748,6 @@ class KuramotoSakaguchiChimeraSystem(BaseSystem):
         >>> len(KuramotoSakaguchiChimeraSystem(n_oscillators=4).prepare().system_.interactions)
         4
     """
-
-    _horizon = np.arange(101.0)
 
     _topics = ('synchronization', 'oscillators', 'phase', 'chimera')
 
@@ -839,8 +831,6 @@ class NonlocalRingChimeraSystem(BaseSystem):
     chimera state, which is a long transient on small rings. The system has the phases `ring.theta` and the places of
     the oscillators `ring.x`.
 
-    `simulate()` runs to time 100 in frames 1 apart by default.
-
     Args:
         n_oscillators:
             The number of oscillators on the ring.
@@ -900,8 +890,6 @@ class NonlocalRingChimeraSystem(BaseSystem):
         >>> system.interactions[1].neighborhood.kind_params['radius']
         3.5
     """
-
-    _horizon = np.arange(101.0)
 
     _topics = ('synchronization', 'oscillators', 'phase', 'chimera', 'nonlocal coupling')
 
@@ -976,8 +964,6 @@ class OttAntonsenSystem(BaseSystem):
     above the critical coupling `K_c = 2 Delta`, and at 0 below it. The system has the real part `field.x` and the
     imaginary part `field.y` of the order parameter.
 
-    `simulate()` runs to time 30 in frames 0.1 apart by default.
-
     Args:
         r:
             The initial modulus of the order parameter.
@@ -1036,8 +1022,6 @@ class OttAntonsenSystem(BaseSystem):
         >>> OttAntonsenSystem(K=3.0).prepare().system_.interactions[0].kappa
         1.5
     """
-
-    _horizon = np.arange(301) * 0.1
 
     _topics = ('synchronization', 'ode', 'mean field', 'dimension reduction')
 

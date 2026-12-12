@@ -79,8 +79,6 @@ class GrayScottSystem(ReactionDiffusionSystem):
     diffuse. The substrate is `cells.u` and the activator `cells.v`. The interaction `flow` holds the feed rate `F`,
     since the feed and the washouts of both species run at it, and the decay holds the kill rate `k`.
 
-    `simulate()` runs to time 2000 in frames 20 apart by default.
-
     Args:
         shape:
             The number of rows and columns of the periodic lattice.
@@ -142,8 +140,6 @@ class GrayScottSystem(ReactionDiffusionSystem):
         >>> GrayScottSystem(shape=(32, 32), F=0.04).prepare().system_.get_params()['flow__F']
         0.04
     """
-
-    _horizon = np.arange(101) * 20.0
 
     _topics = ('field', 'reaction-diffusion', 'self-replication', 'pde')
 
@@ -253,8 +249,6 @@ class BrusselatorSystem(BaseSystem):
     `reactor.v`. On a periodic lattice both intermediates diffuse, so small noise around the steady state grows into a
     Turing pattern when `v` diffuses fast enough, and the concentrations are `cells.u` and `cells.v`.
 
-    `simulate()` runs to time 100 in frames 1 apart by default.
-
     Args:
         shape:
             The number of rows and columns of the periodic lattice, or `None` for one well-mixed reactor.
@@ -326,8 +320,6 @@ class BrusselatorSystem(BaseSystem):
         >>> BrusselatorSystem(shape=None, u=1.0, v=1.0).prepare().system_.elements[0].label
         'reactor'
     """
-
-    _horizon = np.arange(101.0)
 
     _topics = ('ode', 'field', 'reaction-diffusion', 'Turing', 'oscillation', 'limit cycle', 'autocatalysis', 'pde')
 
@@ -437,8 +429,6 @@ class SchnakenbergSystem(ReactionDiffusionSystem):
     The steady state `u = a + b`, `v = b / (a + b)^2` is stable without diffusion and unstable to perturbations of a
     band of wavelengths with it. The concentrations are `cells.u` and `cells.v`.
 
-    `simulate()` runs to time 200 in frames 5 apart by default.
-
     Args:
         shape:
             The number of sites along every dimension of the periodic lattice.
@@ -504,8 +494,6 @@ class SchnakenbergSystem(ReactionDiffusionSystem):
         >>> SchnakenbergSystem(shape=(8, 8)).prepare().system_.get_params()['equations__Dv']
         40.0
     """
-
-    _horizon = np.arange(41) * 5.0
 
     _topics = ('field', 'reaction-diffusion', 'Turing', 'pde')
 

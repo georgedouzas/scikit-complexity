@@ -20,8 +20,6 @@ class GeometricBrownianMotionSystem(BaseSystem):
 
     The system has the asset `asset`.
 
-    `simulate()` runs to time 1 in frames 0.01 apart by default.
-
     Args:
         price:
             The initial price.
@@ -76,8 +74,6 @@ class GeometricBrownianMotionSystem(BaseSystem):
         >>> GeometricBrownianMotionSystem(sigma=0.3).prepare().system_.interactions[0].sigma
         0.3
     """
-
-    _horizon = np.arange(101) * 0.01
 
     _topics = ('asset', 'sde')
 

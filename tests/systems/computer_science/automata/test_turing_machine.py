@@ -9,7 +9,7 @@ from skcomplex.systems.computer_science.automata import TuringMachineSystem
 
 def test_turing_machine_busy_beaver_halts_after_13_steps_with_six_ones():
     """Test that the three-state busy beaver writes six ones and halts after 13 steps, then the tape stays fixed."""
-    trajectory = TuringMachineSystem().set_params(random_state=0).prepare().simulate()
+    trajectory = TuringMachineSystem().set_params(random_state=0).prepare().simulate(horizon=np.arange(21))
     symbols, heads = trajectory.get_lattice('tape.symbol'), trajectory.get_lattice('tape.head')
     assert np.all((heads >= 0).sum(axis=1) == 1)
     halted = heads.max(axis=1) == 3

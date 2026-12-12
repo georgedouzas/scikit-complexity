@@ -35,8 +35,6 @@ class BassDiffusionSystem(StockFlowSystem):
     The system has the potential adopters `market.P`, the adopters `market.A`, and the adoption flow `market.adoption`
     in people per year, over years.
 
-    `simulate()` runs to time 20 in frames 0.25 apart by default.
-
     Args:
         market:
             The market potential `N`, the number of people who eventually adopt.
@@ -94,8 +92,6 @@ class BassDiffusionSystem(StockFlowSystem):
         >>> BassDiffusionSystem(market=500.0, adopters=10.0).prepare().system_.elements[0].values['P']
         490.0
     """
-
-    _horizon = np.arange(81) * 0.25
 
     _topics = ('diffusion', 'marketing', 'stocks and flows', 'system dynamics', 'ode')
 

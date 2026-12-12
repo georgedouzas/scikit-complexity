@@ -399,8 +399,6 @@ class ProjectileSystem(systems.BaseSystem):
     The system has the particle `ball` at the position `(ball.x, ball.y)`, with the height `ball.y`, whose mass the
     interaction `inertia` holds.
 
-    `simulate()` runs to time 2 in frames 0.01 apart by default.
-
     Args:
         speed:
             The launch speed.
@@ -459,8 +457,6 @@ class ProjectileSystem(systems.BaseSystem):
         >>> float(trajectory.get_values("ball.x'")[0]), float(trajectory.get_values("ball.y'")[0])
         (0.0, 5.0)
     """
-
-    _horizon = np.arange(201) * 0.01
 
     _topics = ('mechanics', 'ode')
 
@@ -526,8 +522,6 @@ class HarmonicOscillatorSystem(systems.BaseSystem):
     The system has the particle `mass` in one dimension, with the displacement `mass.x` and the velocity `mass.x'`,
     and the interaction `inertia` holds its mass.
 
-    `simulate()` runs to time 20 in frames 0.05 apart by default.
-
     Args:
         x:
             The initial displacement.
@@ -589,8 +583,6 @@ class HarmonicOscillatorSystem(systems.BaseSystem):
         4.0
     """
 
-    _horizon = np.arange(401) * 0.05
-
     _topics = ('mechanics', 'ode', 'oscillation')
 
     def __init__(
@@ -649,8 +641,6 @@ class PendulumSystem(systems.BaseSystem):
 
     The system has the pendulum `bob`, with the angle `bob.theta` and the angular velocity `bob.theta'`, and the
     interaction `swing` holds the mass of the bob and the length of the rod.
-
-    `simulate()` runs to time 10 in frames 0.01 apart by default.
 
     Args:
         theta:
@@ -715,8 +705,6 @@ class PendulumSystem(systems.BaseSystem):
         0.1
     """
 
-    _horizon = np.arange(1001) * 0.01
-
     _topics = ('mechanics', 'ode', 'second order', 'oscillation')
 
     def __init__(
@@ -772,8 +760,6 @@ class DrivenDampedOscillatorSystem(systems.BaseSystem):
 
     The system has the mass `mass` in one dimension, with the displacement `mass.x` and the velocity `mass.x'`, and
     the interaction `inertia` holds its mass.
-
-    `simulate()` runs to time 50 in frames 0.05 apart by default.
 
     Args:
         x:
@@ -841,8 +827,6 @@ class DrivenDampedOscillatorSystem(systems.BaseSystem):
         >>> DrivenDampedOscillatorSystem(F=0.5).prepare().system_.interactions[3].F
         0.5
     """
-
-    _horizon = np.arange(1001) * 0.05
 
     _topics = ('mechanics', 'ode', 'second order', 'oscillation', 'forcing')
 
@@ -912,8 +896,6 @@ class BouncingBallSystem(systems.BaseSystem):
     `sqrt(2 h / g) (1 + e) / (1 - e)` for a ball dropped from rest, so runs should end before it. The system has the
     height `ball.h` and its velocity `ball.h'`.
 
-    `simulate()` runs to time 3 in frames 0.01 apart by default.
-
     Args:
         h:
             The initial height.
@@ -974,8 +956,6 @@ class BouncingBallSystem(systems.BaseSystem):
         0.451524
     """
 
-    _horizon = np.arange(301) * 0.01
-
     _topics = ('mechanics', 'events', 'impacts')
 
     def __init__(
@@ -1035,8 +1015,6 @@ class NewtonsCradleSystem(systems.BaseSystem):
     The balls swing with small amplitude about rest positions that leave a small gap between neighbours, so collisions
     are separate events. The first ball starts with a speed towards the others, and equal masses exchange velocities at
     every collision. The system has the horizontal positions `ball_<i>.x` and velocities `ball_<i>.x'`.
-
-    `simulate()` runs to time 5 in frames 0.01 apart by default.
 
     Args:
         n_balls:
@@ -1101,8 +1079,6 @@ class NewtonsCradleSystem(systems.BaseSystem):
         >>> len(NewtonsCradleSystem(n_balls=3).prepare().system_.interactions)
         5
     """
-
-    _horizon = np.arange(501) * 0.01
 
     _topics = ('mechanics', 'events', 'impacts', 'momentum')
 
@@ -1182,8 +1158,6 @@ class CircularBilliardSystem(systems.BaseSystem):
     The angle of incidence is the same at every bounce, so the circular billiard is integrable. The system has the
     position `particle.x`, `particle.y` and the velocity `particle.vx`, `particle.vy`.
 
-    `simulate()` runs to time 20 in frames 0.05 apart by default.
-
     Args:
         x:
             The initial horizontal position.
@@ -1245,8 +1219,6 @@ class CircularBilliardSystem(systems.BaseSystem):
         >>> CircularBilliardSystem(radius=2.0).prepare().system_.interactions[1].radius
         2.0
     """
-
-    _horizon = np.arange(401) * 0.05
 
     _topics = ('mechanics', 'events', 'billiard', 'integrable')
 

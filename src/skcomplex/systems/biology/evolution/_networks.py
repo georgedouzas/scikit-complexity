@@ -433,8 +433,6 @@ class SoleManrubiaSystem(BaseSystem):
     fields `species.h` and ages `species.age` of the variable group `species` and the couplings `couplings.w` of the
     variable group `couplings` on the edges.
 
-    `simulate()` runs to time 300 in frames 1 apart by default.
-
     Args:
         n_species:
             The number of species.
@@ -491,8 +489,6 @@ class SoleManrubiaSystem(BaseSystem):
         >>> [component.label for component in system.prepare().system_.elements]
         ['species', 'couplings']
     """
-
-    _horizon = np.arange(301.0)
 
     _topics = ('adaptive network', 'extinction', 'avalanches', 'coevolution', 'stochastic map')
 
@@ -582,8 +578,6 @@ class JainKrishnaSystem(BaseSystem):
     keeps its links, and the populations approach the Perron eigenvector of the matrix, the attractor of the linear
     replicator flow of `LinearReplicatorSystem` on the same matrix.
 
-    `simulate()` runs to time 1500 in frames 5 apart by default.
-
     Args:
         n_species:
             The number of species, which equals the size of a given matrix.
@@ -654,8 +648,6 @@ class JainKrishnaSystem(BaseSystem):
         >>> fixed.prepare().system_.elements[0].x.tolist()
         [0.3333333333333333, 0.3333333333333333, 0.3333333333333333]
     """
-
-    _horizon = np.arange(301) * 5.0
 
     _topics = ('adaptive network', 'autocatalytic set', 'Perron eigenvalue', 'origin of life', 'stochastic map')
 
@@ -767,8 +759,6 @@ class CompetitiveJainKrishnaSystem(BaseSystem):
     the emergence of cooperation, and diversity grows until a keystone species is lost. The system has the populations
     `x` and the rows `links` of the interaction matrix of the group `species`.
 
-    `simulate()` runs to time 400 by default, in frames at the default spacing of its form.
-
     Args:
         n_species:
             The number of species.
@@ -824,8 +814,6 @@ class CompetitiveJainKrishnaSystem(BaseSystem):
         >>> CompetitiveJainKrishnaSystem(n_species=10, random_state=1).prepare().system_.elements[0].n_members
         10
     """
-
-    _horizon = 400
 
     _topics = ('autocatalytic set', 'competition', 'cooperation', 'punctuated equilibrium', 'agents')
 

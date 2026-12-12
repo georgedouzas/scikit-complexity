@@ -299,8 +299,6 @@ class TwoLayerSepsisSystem(BaseSystem):
     system has the phases `cells.phi`, the parenchymal cells first and the immune cells after, and the couplings
     `parenchymal_links.kappa` and `immune_links.kappa`.
 
-    `simulate()` runs to time 200 in frames 1 apart by default.
-
     Args:
         n_cells:
             The number of cells of each layer.
@@ -383,8 +381,6 @@ class TwoLayerSepsisSystem(BaseSystem):
         >>> TwoLayerSepsisSystem(n_cells=5, random_state=0).prepare().system_.elements[0].phi.size
         10
     """
-
-    _horizon = np.arange(201.0)
 
     _topics = ('sepsis', 'adaptive network', 'multiplex', 'phase oscillators', 'ode')
 

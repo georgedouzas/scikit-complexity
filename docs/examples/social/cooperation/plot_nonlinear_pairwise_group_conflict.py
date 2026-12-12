@@ -26,7 +26,11 @@ CELLS = 100
 
 system = NonlinearPairwiseGroupConflictSystem(n_cells=CELLS, group_strength=2.0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', primary='groups/x', interval=1)
-trajectory = system.set_params(solver=RungeKuttaSolver(dt=0.01)).prepare().simulate(observers=[observer])
+trajectory = (
+    system.set_params(solver=RungeKuttaSolver(dt=0.01))
+    .prepare()
+    .simulate(horizon=np.arange(31) * 0.5, observers=[observer])
+)
 
 # %%
 # Strength of between-group conflict

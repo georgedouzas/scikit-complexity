@@ -446,8 +446,6 @@ class STDPNetworkSystem(BaseSystem):
     potentiation strengthens them, while the spread of the efficacies grows. The system has the phases `neurons.theta`,
     the traces `neurons.a` and `neurons.b`, and the efficacies `synapses.kappa` on the edges.
 
-    `simulate()` runs to time 150 in frames 0.5 apart by default.
-
     Args:
         n_neurons:
             The number of neurons.
@@ -521,8 +519,6 @@ class STDPNetworkSystem(BaseSystem):
         >>> STDPNetworkSystem(n_neurons=10, random_state=0).prepare().system_.elements[0].theta.shape
         (10,)
     """
-
-    _horizon = np.arange(301) * 0.5
 
     _topics = ('plasticity', 'stdp', 'adaptive network', 'theta neurons', 'ode')
 
@@ -613,8 +609,6 @@ class AdaptiveDelayNetworkSystem(BaseSystem):
     the adaptation of the delays restores a partial synchrony. The system has the phases `unit_<i>.theta` of the units
     and the delays `axon_<i>_<j>.tau` of the axons from unit `i` to unit `j`.
 
-    `simulate()` runs to time 300 in frames 0.5 apart by default.
-
     Args:
         n_units:
             The number of units.
@@ -682,8 +676,6 @@ class AdaptiveDelayNetworkSystem(BaseSystem):
         >>> len(AdaptiveDelayNetworkSystem(n_units=4, random_state=0).prepare().system_.interactions)
         16
     """
-
-    _horizon = np.arange(601) * 0.5
 
     _topics = ('adaptive delays', 'myelination', 'phase oscillators', 'adaptive network', 'dde')
 

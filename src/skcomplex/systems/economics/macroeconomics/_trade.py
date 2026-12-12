@@ -110,8 +110,6 @@ class ExchangeRatesSystem(BaseSystem):
     The system has the economy `home`, the balance of trade at home prices `balance`, the real exchange rate
     `real_rate`, and the output `output`.
 
-    `simulate()` runs to time 2 in frames 1 apart by default.
-
     Args:
         exports:
             The initial export volume.
@@ -187,8 +185,6 @@ class ExchangeRatesSystem(BaseSystem):
         >>> round(ExchangeRatesSystem().prepare().system_.elements[0].E, 3)
         0.885
     """
-
-    _horizon = np.arange(3.0)
 
     _topics = ('international trade', 'exchange rate', 'discrete map')
 

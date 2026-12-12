@@ -128,8 +128,6 @@ class AbsorbingBirthDeathSystem(BaseSystem):
     `1 / (nu - kappa)`. A small `epsilon` makes the empty state leave, as in exercise 3.3 of Bertin. The system has the
     number of particles `particles.n`.
 
-    `simulate()` runs to time 100 in frames 0.1 apart by default.
-
     Args:
         kappa:
             The branching rate.
@@ -194,8 +192,6 @@ class AbsorbingBirthDeathSystem(BaseSystem):
         >>> AbsorbingBirthDeathSystem(volume=50.0).prepare().system_.elements[0].n
         50.0
     """
-
-    _horizon = np.arange(1001) * 0.1
 
     _topics = ('absorbing state', 'phase transition', 'birth-death process', 'metastability', 'jump process')
 

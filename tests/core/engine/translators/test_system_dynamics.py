@@ -2,6 +2,7 @@
 
 import importlib
 import shutil
+import sys
 
 import numpy as np
 import pandas as pd
@@ -56,15 +57,16 @@ def _create(module, **params):
 def _run(system, solver=None, observables=(), invariants=None, **run):
     """Return the trajectory of a system, prepared and simulated with a solver, observables and invariants if given.
 
-    The observables are recorded beside those of the system, and both settings go to its composite, which takes them and
-    runs over the horizon of the system unless the run gives one.
+    The observables are recorded beside those of the system, and both settings go to its composite, which takes them.
+    The run goes over the `HORIZON` of the translated module unless it gives one.
     """
+    run = {'horizon': sys.modules[type(system).__module__].HORIZON, **run}
     system = system if solver is None else system.set_params(solver=solver)
     if not observables and invariants is None:
         return system.prepare().simulate(**run)
     composite = system.prepare().system_
     composite.set_params(observables=[*composite.observables, *observables], invariants=invariants)
-    return composite.prepare().simulate(**{'horizon': system._horizon, **run})
+    return composite.prepare().simulate(**run)
 
 
 def _frames(module, step):
@@ -189,7 +191,7 @@ def test_run_module_has_one_shape(translate):
     assert system.get_params()['contact_rate'] == 2.0
     assert module.SirSystem().get_params()['contact_rate'] != 2.0
     assert all(isinstance(observable, Observable) for observable in system.observables)
-    np.testing.assert_allclose(system._horizon, _frames(module, module.SAVE_EVERY))
+    np.testing.assert_allclose(module.HORIZON, _frames(module, module.SAVE_EVERY))
     assert (module.START, module.UNTIL, module.DT, module.SAVE_EVERY) == (0.0, 40.0, 0.125, 0.125)
 
 

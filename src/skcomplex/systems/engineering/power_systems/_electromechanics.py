@@ -193,8 +193,6 @@ class RegenerativeBrakingSystem(DynamicalSystem):
     - alpha sign(v) - β v`, so the kinetic energy of the car ends up in the capacitor and in the losses. The system has
     the speed `car.v`, the current `car.I`, and the capacitor voltage `car.Vs`.
 
-    `simulate()` runs to time 60 in frames 0.5 apart by default.
-
     Args:
         v:
             The initial speed of the car.
@@ -264,8 +262,6 @@ class RegenerativeBrakingSystem(DynamicalSystem):
         >>> RegenerativeBrakingSystem(C=100.0).prepare().system_.get_params()['equations__C']
         100.0
     """
-
-    _horizon = np.arange(121) * 0.5
 
     _topics = ('energy', 'electromechanics', 'vehicles', 'ode')
 
@@ -365,8 +361,6 @@ class FaradayDiskSystem(DynamicalSystem):
 
     The system has the current `charger.I`, the polarization voltage `charger.U`, and the angular speed `charger.omega`.
 
-    `simulate()` runs to time 50 in frames 0.1 apart by default.
-
     Args:
         I:
             The initial charging current.
@@ -442,8 +436,6 @@ class FaradayDiskSystem(DynamicalSystem):
         >>> FaradayDiskSystem(M=6.0).prepare().system_.get_params()['equations__M']
         6.0
     """
-
-    _horizon = np.arange(501) * 0.1
 
     _topics = ('energy', 'electromechanics', 'batteries', 'ode')
 
@@ -562,8 +554,6 @@ class WheelRailContactSystem(BaseSystem):
     system has the deflections `rail.z` of the rail and `rail.zs` of the sleeper, and their
     velocities `rail.z'` and `rail.zs'`.
 
-    `simulate()` runs to time 60 in frames 0.05 apart by default.
-
     Args:
         F:
             The force of a wheel.
@@ -630,8 +620,6 @@ class WheelRailContactSystem(BaseSystem):
         >>> WheelRailContactSystem(k2=500.0).prepare().system_.interactions[1].k2
         500.0
     """
-
-    _horizon = np.arange(1201) * 0.05
 
     _topics = ('energy', 'vibration', 'railways', 'pulses', 'ode')
 

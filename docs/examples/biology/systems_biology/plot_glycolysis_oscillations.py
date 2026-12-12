@@ -10,6 +10,7 @@ and fall with a period of minutes, driven by the feedback of ATP and AMP on phos
 # every third frame with the default blueprint, whose primary view is the time series of the metabolites.
 
 import matplotlib.pyplot as plt
+import numpy as np
 
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.biology.systems_biology import GlycolysisOscillationsSystem
@@ -17,7 +18,7 @@ from skcomplex.systems.biology.systems_biology import GlycolysisOscillationsSyst
 SYSTEM = 'glycolysis_oscillations'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=3)
-trajectory = GlycolysisOscillationsSystem().prepare().simulate(observers=[observer])
+trajectory = GlycolysisOscillationsSystem().prepare().simulate(horizon=np.arange(601) * 0.5, observers=[observer])
 
 # %%
 # Effect of the dehydrogenase
@@ -27,7 +28,7 @@ trajectory = GlycolysisOscillationsSystem().prepare().simulate(observers=[observ
 
 fig, (nadh, pool) = plt.subplots(1, 2, figsize=(11, 4.5))
 for v4 in (5.0, 10.0, 15.0):
-    run = GlycolysisOscillationsSystem(V4=v4).prepare().simulate()
+    run = GlycolysisOscillationsSystem(V4=v4).prepare().simulate(horizon=np.arange(601) * 0.5)
     nadh.plot(run.times, run.get_values('extract.NADH'), label=f'V4 = {v4}')
     pool.plot(run.times, run.get_values('extract.NAD') + run.get_values('extract.NADH'), label=f'V4 = {v4}')
 nadh.set_xlabel('time (min)')

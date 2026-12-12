@@ -317,8 +317,6 @@ class ForestDiebackSystem(BaseSystem):
     34.7 degrees, the bistable range of a hysteresis loop, and the forest dies beyond it. The system has the vegetation
     cover `forest.v`.
 
-    `simulate()` runs to time 200 in frames 0.5 apart by default.
-
     Args:
         v:
             The initial vegetation cover, between 0 and 1.
@@ -387,8 +385,6 @@ class ForestDiebackSystem(BaseSystem):
         >>> ForestDiebackSystem(Tv=33.0).prepare().system_.interactions[0].Tv
         33.0
     """
-
-    _horizon = np.arange(401) * 0.5
 
     _topics = ('tipping points', 'vegetation', 'bistability', 'hysteresis', 'ode')
 
@@ -469,8 +465,6 @@ class SocialForestDiebackSystem(BaseSystem):
     long swings for some temperatures. The system has the vegetation cover `forest.v` and the share of mitigators
     `people.x`.
 
-    `simulate()` runs to time 200 in frames 0.5 apart by default.
-
     Args:
         v:
             The initial vegetation cover, and its value before the start.
@@ -547,8 +541,6 @@ class SocialForestDiebackSystem(BaseSystem):
         >>> SocialForestDiebackSystem(Tc=2.5).prepare().system_.interactions[1].Tc
         2.5
     """
-
-    _horizon = np.arange(401) * 0.5
 
     _topics = ('tipping points', 'vegetation', 'social dynamics', 'replicator', 'delay', 'dde')
 

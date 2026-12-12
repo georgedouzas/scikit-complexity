@@ -207,8 +207,6 @@ class FairFoodProgramSystem(BaseSystem):
     `market.committed_shops` and level 2 `market.member_shops`, the member farms `market.member_farms`, the unfulfilled
     needs `market.unfulfilled`, and the unsold tomatoes `market.unsold`.
 
-    `simulate()` runs to time 5000 by default, in frames at the default spacing of its form.
-
     Args:
         n_shops:
             The number of buyers.
@@ -266,8 +264,6 @@ class FairFoodProgramSystem(BaseSystem):
         >>> [group.n_members for group in FairFoodProgramSystem(n_shops=5, n_farms=3).prepare().system_.elements]
         [5, 3]
     """
-
-    _horizon = 5000.0
 
     _topics = ('fair trade', 'supply chain', 'agents', 'tipping point', 'labour standards', 'modern slavery')
 

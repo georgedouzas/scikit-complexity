@@ -42,10 +42,15 @@ def test_kerner_konhauser_forms_a_cluster():
 def test_gkt_traffic_forms_stop_and_go_waves_at_unstable_densities():
     """Test that a perturbation decays in light traffic and grows into clusters with upstream-moving fronts."""
     light = np.asarray(
-        GktTrafficSystem(density=15.0, amplitude=10.0).prepare().simulate().get_values('road.rho'),
+        GktTrafficSystem(density=15.0, amplitude=10.0)
+        .prepare()
+        .simulate(horizon=np.arange(61) * 0.016666666667)
+        .get_values('road.rho'),
     )
     assert np.ptp(light[-1]) < 0.5 * np.ptp(light[0])
-    density = np.asarray(GktTrafficSystem().prepare().simulate().get_values('road.rho'))
+    density = np.asarray(
+        GktTrafficSystem().prepare().simulate(horizon=np.arange(61) * 0.016666666667).get_values('road.rho'),
+    )
     assert np.ptp(density[-1]) > 20.0
     assert density.sum(axis=1)[-1] == pytest.approx(density.sum(axis=1)[0])
     spacing, lag = 10.0 / 200, 10

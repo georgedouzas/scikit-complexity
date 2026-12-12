@@ -33,7 +33,7 @@ trajectory = system.prepare().simulate(observers=[observer], horizon=200)
 
 def prevalence(share):
     """Return the share of infected participants after every step of a run."""
-    run = HypergraphExposureSisSystem(share=share, random_state=0).prepare().simulate()
+    run = HypergraphExposureSisSystem(share=share, random_state=0).prepare().simulate(horizon=np.arange(201))
     infected = run.get_values('participants.infected')
     return infected.reshape(len(infected), -1).mean(axis=1)
 

@@ -140,8 +140,6 @@ class LighthillWhithamRichardsSystem(BaseSystem):
     runs into a queue at density `downstream` in the second half of the road, and the shock between them moves at
     `vmax (1 - (upstream + downstream) / rho_max)`. The system has the density `road.rho`.
 
-    `simulate()` runs to time 1 in frames 0.05 apart by default.
-
     Args:
         n_cells:
             The number of cells.
@@ -204,8 +202,6 @@ class LighthillWhithamRichardsSystem(BaseSystem):
         >>> float(LighthillWhithamRichardsSystem(n_cells=10).prepare().system_.elements[0].rho[-1])
         0.8
     """
-
-    _horizon = np.arange(21) * 0.05
 
     _topics = ('traffic', 'field', 'conservation law', 'finite volume', 'shocks', 'pde')
 
@@ -288,8 +284,6 @@ class PayneSystem(BaseSystem):
     speed equation `v_t + v v_x = (V - v) / τ + V'(rho) rho_x / (2 τ rho)` in conservation form. The flow starts in
     equilibrium with a bump of density. The system has the density `road.rho` and the flow `road.q`.
 
-    `simulate()` runs to time 1 in frames 0.05 apart by default.
-
     Args:
         n_cells:
             The number of cells.
@@ -354,8 +348,6 @@ class PayneSystem(BaseSystem):
         >>> PayneSystem(n_cells=10).prepare().system_.get_params()['flow__tau']
         0.5
     """
-
-    _horizon = np.arange(21) * 0.05
 
     _topics = ('traffic', 'field', 'conservation law', 'finite volume', 'pde')
 
@@ -469,8 +461,6 @@ class KernerKonhauserSystem(BaseSystem):
     of density, which grows into a cluster at intermediate densities. The system has the density `road.rho` and the flow
     `road.q`.
 
-    `simulate()` runs to time 100 in frames 0.2 apart by default.
-
     Args:
         n_cells:
             The number of cells.
@@ -544,8 +534,6 @@ class KernerKonhauserSystem(BaseSystem):
         >>> KernerKonhauserSystem(n_cells=10).prepare().system_.get_params()['viscosity__mu']
         0.2
     """
-
-    _horizon = np.arange(501) * 0.2
 
     _topics = ('traffic', 'field', 'conservation law', 'finite volume', 'jams', 'pde')
 
@@ -671,8 +659,6 @@ class GktTrafficSystem(BaseSystem):
 
     The system has the density `road.rho` and the flow `road.Q`.
 
-    `simulate()` runs to time 1 in frames 0.0166667 apart by default.
-
     Args:
         n_cells:
             The number of cells.
@@ -758,8 +744,6 @@ class GktTrafficSystem(BaseSystem):
         >>> GktTrafficSystem(n_cells=10).prepare().system_.get_params()['flow__gamma']
         1.2
     """
-
-    _horizon = np.arange(61) * 0.016666666666666666
 
     _topics = ('traffic', 'field', 'conservation law', 'finite volume', 'non-local', 'stop-and-go', 'pde')
 

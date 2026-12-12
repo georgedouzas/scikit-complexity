@@ -205,8 +205,6 @@ class ComplexGinzburgLandauSystem(BaseSystem):
     mode. With `1 + b c < 0` the uniform oscillation is unstable and spiral defects turn into turbulence. The system has
     the real part `medium.u` and the imaginary part `medium.v`.
 
-    `simulate()` runs to time 50 in frames 1 apart by default.
-
     Args:
         shape:
             The number of sites along both axes of the periodic lattice.
@@ -264,8 +262,6 @@ class ComplexGinzburgLandauSystem(BaseSystem):
         >>> ComplexGinzburgLandauSystem(shape=(8, 8)).prepare().system_.interactions[0].c
         -1.5
     """
-
-    _horizon = np.arange(51.0)
 
     _topics = ('field', 'chaos', 'spirals', 'spectral', 'pde')
 
@@ -335,8 +331,6 @@ class SwiftHohenbergSystem(BaseSystem):
     Above onset, `r > 0`, small noise grows into rolls whose wavenumber is near 1, the fastest growing one. The system
     has the field `cells.u`.
 
-    `simulate()` runs to time 200 in frames 5 apart by default.
-
     Args:
         shape:
             The number of sites along every axis of the periodic lattice.
@@ -392,8 +386,6 @@ class SwiftHohenbergSystem(BaseSystem):
         >>> SwiftHohenbergSystem(shape=(8, 8), r=0.1).prepare().system_.interactions[0].r
         0.1
     """
-
-    _horizon = np.arange(41) * 5.0
 
     _topics = ('field', 'rolls', 'convection', 'spectral', 'pde')
 

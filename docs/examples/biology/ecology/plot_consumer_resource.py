@@ -19,7 +19,7 @@ from skcomplex.systems.biology.ecology import ConsumerResourceSystem
 SYSTEM = 'consumer_resource'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = ConsumerResourceSystem().prepare().simulate(observers=[observer])
+trajectory = ConsumerResourceSystem().prepare().simulate(horizon=np.arange(201) * 0.5, observers=[observer])
 
 # %%
 # Isoclines in resource space

@@ -346,8 +346,6 @@ class NkTechnologySystem(BaseSystem):
     the total cost, which falls like Wright's law, more slowly for designs whose components depend on more others. The
     system has the group `components` and the total cost `total_cost`.
 
-    `simulate()` runs to time 200 by default, in frames at the default spacing of its form.
-
     Args:
         n_components:
             The number of components.
@@ -400,8 +398,6 @@ class NkTechnologySystem(BaseSystem):
         >>> NkTechnologySystem(n_components=5, d=1).prepare().system_.interactions[0].dependencies[0]
         (1.0, 0.0, 0.0, 0.0, 0.0)
     """
-
-    _horizon = 200.0
 
     _topics = ('innovation', 'technology', 'learning curve', 'agents')
 
@@ -477,8 +473,6 @@ class ArthurPolakSystem(BaseSystem):
     become the building blocks of complex ones. The system has the pool `technologies`, whose size is the reporter
     `technologies.count`.
 
-    `simulate()` runs to time 200 by default, in frames at the default spacing of its form.
-
     Args:
         max_components:
             The largest number of technologies in a circuit.
@@ -531,8 +525,6 @@ class ArthurPolakSystem(BaseSystem):
         >>> ArthurPolakSystem().prepare().system_.elements[0].n_members
         3
     """
-
-    _horizon = 200.0
 
     _topics = ('innovation', 'technology', 'combinatorial evolution', 'agents')
 

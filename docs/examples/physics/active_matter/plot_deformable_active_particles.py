@@ -8,7 +8,8 @@ circles, a bifurcation of their motion.
 
 # %%
 # Twenty particles with the slow shape relaxation `kappa = 0.5` circle at constant speed. The default blueprint shows
-# their positions, velocities, and deformations.
+# their positions, drawn larger than the system's visual does so they read in the gallery thumbnail, velocities, and
+# deformations.
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -18,7 +19,8 @@ from skcomplex.systems.physics.active_matter import DeformableActiveParticlesSys
 
 SYSTEM = 'deformable_active_particles'
 
-observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=4)
+visuals = {'cells': ('points', {'position': 'x', 'radius': 0.8})}
+observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', visuals=visuals, interval=4)
 simulation = (
     DeformableActiveParticlesSystem(random_state=0)
     .prepare()

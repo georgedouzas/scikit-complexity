@@ -41,7 +41,7 @@ blueprint = rrb.Blueprint(
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint)
 system = NextGenerationReservoirSystem()
-forecast = system.prepare().simulate(observers=[observer])
+forecast = system.prepare().simulate(horizon=np.arange(201), observers=[observer])
 for name, color in zip(VARIABLES, ((31, 119, 180), (255, 127, 14), (44, 160, 44)), strict=True):
     observer.recording_.log(f'reservoir/{name}', rr.SeriesLines(colors=[color], names=name), static=True)
     observer.recording_.send_columns(

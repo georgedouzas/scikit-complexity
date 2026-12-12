@@ -22,7 +22,7 @@ observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default',
 trajectory = (
     NKLandscapeSystem(climbers=50, n_bits=10, k=2, landscape_seed=0, random_state=0)
     .prepare()
-    .simulate(observers=[observer])
+    .simulate(horizon=50, observers=[observer])
 )
 
 # %%

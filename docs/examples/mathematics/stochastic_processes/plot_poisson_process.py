@@ -32,7 +32,7 @@ trajectory = (
 # the variance over the mean, should be 1 at every time, within the few percent of sampling
 # error of 2000 counters, the signature of independent events.
 
-counts = PoissonProcessSystem(n_processes=2000, random_state=1).prepare().simulate()
+counts = PoissonProcessSystem(n_processes=2000, random_state=1).prepare().simulate(horizon=np.arange(51))
 values = counts.get_values('counters.count')
 fig, (distribution_axes, fano) = plt.subplots(1, 2, figsize=(11, 4))
 grid = np.arange(25, 80)

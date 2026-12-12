@@ -7,35 +7,21 @@ degrees and a mean degree that is the product of theirs.
 """
 
 # %%
-# The product of a Barabási-Albert graph of 30 nodes and one of 20 nodes has 600 nodes. The graph view places them
-# with its force layout and colors them by degree.
+# The product of a Barabási-Albert graph of 30 nodes and one of 20 nodes has 600 nodes. The observer draws them in a
+# graph view at a spring layout of the product and colors them by degree.
 
 import matplotlib.pyplot as plt
 import networkx as nx
 import numpy as np
-import rerun.blueprint as rrb
 
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.mathematics.networks import KroneckerGraphSystem
 
 SYSTEM = 'kronecker_graph'
 
-blueprint = rrb.Blueprint(
-    rrb.GraphView(
-        origin='/nodes/degree',
-        name='degree',
-        background=rrb.archetypes.GraphBackground(color=[40, 40, 40]),
-        visual_bounds=rrb.VisualBounds2D(x_range=(-330, 330), y_range=(-330, 330)),
-        force_link=rrb.archetypes.ForceLink(distance=40.0),
-        force_many_body=rrb.archetypes.ForceManyBody(strength=-60.0),
-        force_position=rrb.archetypes.ForcePosition(strength=0.05),
-    ),
-    rrb.TimePanel(state='collapsed', timeline='sim_time', play_state='following'),
-    rrb.TopPanel(state='hidden'),
-    collapse_panels=True,
-)
-observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint)
-trajectory = KroneckerGraphSystem(random_state=0).prepare().simulate(observers=[observer])
+visuals = {'nodes': ('sites', {'states': ['degree']})}
+observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', visuals=visuals)
+trajectory = KroneckerGraphSystem(random_state=0).prepare().simulate(horizon=np.arange(2), observers=[observer])
 
 # %%
 # Degrees multiply

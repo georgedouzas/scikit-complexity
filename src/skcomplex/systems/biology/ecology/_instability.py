@@ -195,8 +195,6 @@ class IntrinsicInstabilitySystem(BaseSystem):
     0)` along its unstable direction, with eigenvalue `beta`, and the resident declines although no parameter has
     changed. The system has the populations `populations.x` and `populations.y`.
 
-    `simulate()` runs to time 2000 in frames 10 apart by default.
-
     Args:
         x:
             The initial resident population.
@@ -263,8 +261,6 @@ class IntrinsicInstabilitySystem(BaseSystem):
         >>> IntrinsicInstabilitySystem().prepare().system_.interactions[1].beta
         0.01
     """
-
-    _horizon = np.arange(201) * 10.0
 
     _draws = True
 

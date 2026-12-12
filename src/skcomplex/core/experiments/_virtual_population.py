@@ -157,8 +157,7 @@ def virtual_population(
             `'random'` or `'latin_hypercube'`.
 
         horizon:
-            The end time or the frame times of every run, routed to `simulate`, or `None` for the tuned horizon of the
-            system.
+            The end time or the frame times of every run, routed to `simulate`.
 
         data:
             The history routed to `prepare` of every run, such as start values or drivers, or `None` for none.

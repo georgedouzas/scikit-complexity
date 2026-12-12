@@ -169,8 +169,6 @@ class WattsCascadesSystem(BaseSystem):
     where the sequential update grows faster by a random number of nodes per step, such as 1, 5, 9 and 14. The system
     has the group `nodes` and the states `nodes.active`.
 
-    `simulate()` runs to time 30 by default, in frames at the default spacing of its form.
-
     Args:
         graph:
             The NetworkX graph, or `None` for a random graph of 200 nodes with mean degree 4.
@@ -230,8 +228,6 @@ class WattsCascadesSystem(BaseSystem):
         >>> WattsCascadesSystem(graph=nx.cycle_graph(10), random_state=0).prepare().system_.elements[0].n_members
         10
     """
-
-    _horizon = 30
 
     _topics = ('cascades', 'agents', 'network', 'threshold')
 

@@ -136,8 +136,6 @@ class PheromoneForagingSystem(BaseSystem):
     exchange the field and the deposits at every step. The nest is near the left edge and the food near the right. The
     system has the ants `colony/ants` and the pheromone `ground/pheromone.level`.
 
-    `simulate()` runs to time 600 in frames 1 apart by default.
-
     Args:
         shape:
             The numbers of sites of the lattice along x and y, `(width, height)`.
@@ -208,8 +206,6 @@ class PheromoneForagingSystem(BaseSystem):
         >>> [child.label for child in PheromoneForagingSystem().prepare().system_.systems]
         ['colony', 'ground']
     """
-
-    _horizon = np.arange(601.0)
 
     _topics = ('field', 'agents', 'stigmergy', 'co-simulation')
 

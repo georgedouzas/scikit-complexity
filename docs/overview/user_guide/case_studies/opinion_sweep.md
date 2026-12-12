@@ -42,13 +42,13 @@ since the pairs meet at random. A run therefore needs a seed, and a study needs 
 
 ## One run and its clusters
 
-`simulate` runs the prepared model for its tuned number of steps, 50 rounds of encounters. The agents of a group are read at a
-frame with `get_agents`, which returns their states.
+`simulate` runs the prepared model to the horizon of the call, here 50 rounds of encounters. The agents of a group are
+read at a frame with `get_agents`, which returns their states.
 
 ```python continuation
 import numpy as np
 
-trajectory = opinions_model.prepare().simulate()
+trajectory = opinions_model.prepare().simulate(horizon=50)
 final = trajectory.get_agents('people', len(trajectory.times) - 1).values['opinion']
 initial = trajectory.get_agents('people', 0).values['opinion']
 round(float(initial.std()), 3), round(float(final.std()), 3)
@@ -92,7 +92,12 @@ def large_clusters(trajectory):
 
 bounds = np.array([0.1, 0.15, 0.2, 0.25, 0.3, 0.4, 0.5])
 swept = sweep(
-    DeffuantSystem(n_agents=100, random_state=0), {'confidence': bounds}, replicates=4, scoring={'clusters': large_clusters}, random_state=0
+    DeffuantSystem(n_agents=100, random_state=0),
+    {'confidence': bounds},
+    horizon=50,
+    replicates=4,
+    scoring={'clusters': large_clusters},
+    random_state=0,
 )
 counts = swept['score_clusters'].reshape(len(bounds), 4)
 counts.mean(axis=1).tolist(), np.floor(1 / (2 * bounds)).tolist()

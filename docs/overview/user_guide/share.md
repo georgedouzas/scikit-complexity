@@ -13,8 +13,8 @@ It takes its model parameters as arguments, stores each under its own name, and 
 prepares as `system_`. Its field path, a field and a subfield of the catalog such as `'biology/ecology'`, is the package
 of its module, which `get_field()` returns. Its docstring ends with a References section, which lists the works the
 model comes from, each an author and a year. The private class variable `_topics` holds the words that `all_systems`
-filters by, such as `'predator-prey'`, and the private class variable `_horizon` holds the tuned frame times, which
-`simulate` reads when a call gives no horizon and which the docstring states.
+filters by, such as `'predator-prey'`. The class keeps no horizon: the caller passes one to `simulate`, as the call of
+`predict` passes the rows.
 
 The tutorial [Build a custom system](build_a_custom_system/index.md) wrote the model as `PeltSystem` from core
 components. The class below builds it from the same core components. A class of the catalog would build it from the
@@ -38,8 +38,6 @@ class HareLynxSystem(BaseSystem):
     The defaults are the posterior means that Carpenter (2018) fitted to the pelt records of the Hudson's Bay Company,
     and the initial populations are the records of 1900, in thousands of pelts. The system has the populations `hares`
     and `lynx`.
-
-    `simulate()` runs to year 20 in frames 1 apart by default.
 
     Args:
         hares:
@@ -95,8 +93,6 @@ class HareLynxSystem(BaseSystem):
         >>> HareLynxSystem().prepare().system_.elements[0].label
         'hares'
     """
-
-    _horizon = np.arange(21.0)
 
     _topics = ('predator-prey', 'ode', 'oscillation', 'data')
 
@@ -199,7 +195,8 @@ import numpy as np
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 
 reference = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80)
-difference = HareLynxSystem().prepare().simulate().states - reference.prepare().simulate(np.arange(21.0)).states
+years = np.arange(21.0)
+difference = HareLynxSystem().prepare().simulate(years).states - reference.prepare().simulate(years).states
 bool(np.abs(difference).max() < 1e-9), system.form_
 ```
 
@@ -289,6 +286,7 @@ by a peak of the lynx a year later.
 # The system starts from the records of 1900 and runs for twenty years with the rates of Carpenter (2018).
 
 import matplotlib.pyplot as plt
+import numpy as np
 
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.biology.ecology import HareLynxSystem
@@ -296,7 +294,7 @@ from skcomplex.systems.biology.ecology import HareLynxSystem
 SYSTEM = 'hare_lynx'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
-trajectory = HareLynxSystem().prepare().simulate(observers=[observer])
+trajectory = HareLynxSystem().prepare().simulate(horizon=np.arange(21.0), observers=[observer])
 
 # %%
 # The phase plane

@@ -118,8 +118,6 @@ class KimuraDiffusionSystem(BaseSystem):
     an allele that starts at the frequency `x` fixes with the probability `(1 - exp(-N s x)) / (1 - exp(-N s))`, or `x`
     for a neutral allele. The system has the frequencies `alleles.x` of the replicates.
 
-    `simulate()` runs to time 10 in frames 0.05 apart by default.
-
     Args:
         x:
             The initial frequency of the allele.
@@ -175,8 +173,6 @@ class KimuraDiffusionSystem(BaseSystem):
         >>> KimuraDiffusionSystem(replicates=10).prepare().system_.elements[0].n_members
         10
     """
-
-    _horizon = np.arange(201) * 0.05
 
     _topics = ('population genetics', 'genetic drift', 'fixation', 'sde', 'diffusion')
 

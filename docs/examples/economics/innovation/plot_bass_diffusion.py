@@ -32,7 +32,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
-trajectory = BassDiffusionSystem().prepare().simulate(observers=[observer])
+trajectory = BassDiffusionSystem().prepare().simulate(horizon=np.arange(81) * 0.25, observers=[observer])
 
 # %%
 # The closed-form Bass curve

@@ -233,8 +233,6 @@ class LangevinTrafficSystem(BaseSystem):
 
     The system has the group `cars` of positions `cars.x` and speeds `cars.x'`, car `i + 1` ahead of car `i`.
 
-    `simulate()` runs to time 200 in frames 1 apart by default.
-
     Args:
         n_cars:
             The number of cars.
@@ -298,8 +296,6 @@ class LangevinTrafficSystem(BaseSystem):
         >>> float(LangevinTrafficSystem(n_cars=10, length=20.0).prepare().system_.elements[0].values["x'"][0])
         0.5
     """
-
-    _horizon = np.arange(201.0)
 
     _topics = ('traffic', 'sde', 'langevin', 'car following')
 
@@ -381,8 +377,6 @@ class TrafficDensityEquationSystem(BaseSystem):
 
     The system has the density `road.rho` and the flux `road.w`.
 
-    `simulate()` runs to time 400 in frames 4 apart by default.
-
     Args:
         n_cells:
             The number of cells.
@@ -452,8 +446,6 @@ class TrafficDensityEquationSystem(BaseSystem):
         >>> TrafficDensityEquationSystem(n_cells=10, random_state=0).prepare().system_.interactions[0].D1
         0.2
     """
-
-    _horizon = np.arange(101) * 4.0
 
     _topics = ('traffic', 'field', 'jams', 'instability', 'pde')
 

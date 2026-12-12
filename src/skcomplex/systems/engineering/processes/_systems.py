@@ -717,8 +717,6 @@ class RiceMillingSystem(BaseSystem):
     tonnes per month, over months.
     The observables of the system are `mill.procurement`, `mill.indicated_milling`, and `mill.milling`.
 
-    `simulate()` runs to time 120 in frames 0.25 apart by default.
-
     Args:
         harvest:
             The mean paddy procurement in tonnes per month.
@@ -782,8 +780,6 @@ class RiceMillingSystem(BaseSystem):
         >>> RiceMillingSystem(capacity=1500.0).prepare().system_.elements[0].capacity
         1500.0
     """
-
-    _horizon = np.arange(481) * 0.25
 
     _topics = ('agriculture', 'milling', 'stocks and flows', 'system dynamics', 'ode')
 
@@ -872,8 +868,6 @@ class SolidWasteSystem(BaseSystem):
     `city.landfilling`, `city.dumping`, `city.recycled_sales`, and `city.compost_sales` per year, over years. The
     observables of the system are `city.generation`, `city.collection`, and `city.acceptance`.
 
-    `simulate()` runs to time 40 in frames 0.1 apart by default.
-
     Args:
         population:
             The initial population.
@@ -937,8 +931,6 @@ class SolidWasteSystem(BaseSystem):
         >>> SolidWasteSystem(landfill_capacity=1e6).prepare().system_.get_params()['flows__landfill_capacity']
         1000000.0
     """
-
-    _horizon = np.arange(401) * 0.1
 
     _topics = ('waste management', 'urban', 'stocks and flows', 'system dynamics', 'ode')
 
@@ -1021,8 +1013,6 @@ class FoodReliefSystem(BaseSystem):
     `relief.shipping`, `relief.arrivals`, and `relief.distribution` in tonnes per day, over days. The observables of the
     system are `relief.need` and `relief.shipments`.
 
-    `simulate()` runs to time 120 in frames 0.5 apart by default.
-
     Args:
         affected:
             The number of people in need after the disaster.
@@ -1086,8 +1076,6 @@ class FoodReliefSystem(BaseSystem):
         >>> FoodReliefSystem(shipping_delay=7.0).prepare().system_.get_params()['flows__shipping_delay']
         7.0
     """
-
-    _horizon = np.arange(241) * 0.5
 
     _topics = ('humanitarian logistics', 'supply chain', 'stocks and flows', 'system dynamics', 'ode')
 
@@ -1168,8 +1156,6 @@ class IrrigationSystem(BaseSystem):
     `scheme.groundwater_pumping`, `scheme.crop_water`, `scheme.deep_percolation`, and `scheme.baseflow` per day,
     over days. The observables of the system are `scheme.demand`, `scheme.release`, and `scheme.pumping`.
 
-    `simulate()` runs to time 730 in frames 1 apart by default.
-
     Args:
         river_inflow:
             The mean river inflow to the reservoir, per day.
@@ -1233,8 +1219,6 @@ class IrrigationSystem(BaseSystem):
         >>> IrrigationSystem(pump_capacity=0.0).prepare().system_.get_params()['flows__pump_capacity']
         0.0
     """
-
-    _horizon = np.arange(731.0)
 
     _topics = ('water resources', 'agriculture', 'stocks and flows', 'system dynamics', 'ode')
 

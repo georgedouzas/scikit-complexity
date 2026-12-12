@@ -20,7 +20,7 @@ SYSTEM = 'brock_mirman_growth'
 ALPHA, BETA = 1 / 3, 0.95
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = BrockMirmanGrowthSystem().prepare().simulate(observers=[observer])
+trajectory = BrockMirmanGrowthSystem().prepare().simulate(horizon=200, observers=[observer])
 long_run = BrockMirmanGrowthSystem().prepare().simulate(horizon=5000)
 
 # %%

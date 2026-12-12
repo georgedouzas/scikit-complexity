@@ -158,8 +158,6 @@ class ExponentialGrowthSystem(BaseSystem):
 
     The system has the population `population`.
 
-    `simulate()` runs to time 20 in frames 0.1 apart by default.
-
     Args:
         n:
             The initial size.
@@ -212,8 +210,6 @@ class ExponentialGrowthSystem(BaseSystem):
         0.2
     """
 
-    _horizon = np.arange(201) * 0.1
-
     _topics = ('population', 'ode')
 
     def __init__(
@@ -265,8 +261,6 @@ class LogisticGrowthSystem(BaseSystem):
     """A population that grows logistically towards its carrying capacity.
 
     The system has the population `population`.
-
-    `simulate()` runs to time 20 in frames 0.1 apart by default.
 
     Args:
         n:
@@ -322,8 +316,6 @@ class LogisticGrowthSystem(BaseSystem):
         >>> LogisticGrowthSystem(K=500.0).prepare().system_.interactions[0].K
         500.0
     """
-
-    _horizon = np.arange(201) * 0.1
 
     _topics = ('population', 'ode')
 
@@ -381,8 +373,6 @@ class VaryingCapacityLogisticSystem(BaseSystem):
 
     Whatever its initial size, the population tends to a unique periodic solution, which lags behind the capacity and
     varies less than it. The system has the population `population`.
-
-    `simulate()` runs to time 20 in frames 0.05 apart by default.
 
     Args:
         n:
@@ -445,8 +435,6 @@ class VaryingCapacityLogisticSystem(BaseSystem):
         >>> VaryingCapacityLogisticSystem(amplitude=0.2).prepare().system_.interactions[0].amplitude
         0.2
     """
-
-    _horizon = np.arange(401) * 0.05
 
     _topics = ('population', 'ode', 'forcing', 'periodic')
 
@@ -514,8 +502,6 @@ class HutchinsonSystem(BaseSystem):
 
     The history before the start is the initial size. The system has the population `population`.
 
-    `simulate()` runs to time 100 in frames 0.1 apart by default.
-
     Args:
         n:
             The initial size, also its history.
@@ -575,8 +561,6 @@ class HutchinsonSystem(BaseSystem):
         1.0
     """
 
-    _horizon = np.arange(1001) * 0.1
-
     _topics = ('population', 'delay', 'oscillation')
 
     def __init__(
@@ -629,8 +613,6 @@ class LotkaVolterraSystem(BaseSystem):
     """Prey and predators whose populations oscillate through predation.
 
     The system has the populations `prey` and `predators`.
-
-    `simulate()` runs to time 50 in frames 0.1 apart by default.
 
     Args:
         prey:
@@ -699,8 +681,6 @@ class LotkaVolterraSystem(BaseSystem):
         >>> [element.label for element in LotkaVolterraSystem().prepare().system_.elements]
         ['prey', 'predators']
     """
-
-    _horizon = np.arange(501) * 0.1
 
     _topics = ('predator-prey', 'ode', 'oscillation')
 
@@ -776,8 +756,6 @@ class FibonacciRabbitsSystem(DynamicalSystem):
     The previous population counts the pairs old enough to breed, so the recurrence is an age structure of two classes.
     The system has the population `rabbits.pairs` and last month's `rabbits.pairs_lag1`.
 
-    `simulate()` runs to time 20 in frames 1 apart by default.
-
     Args:
         pairs:
             The number of pairs this month.
@@ -829,8 +807,6 @@ class FibonacciRabbitsSystem(DynamicalSystem):
         >>> FibonacciRabbitsSystem().prepare().system_.elements[0].values['pairs']
         1.0
     """
-
-    _horizon = np.arange(21.0)
 
     _topics = ('population', 'discrete map', 'second order', 'age structure')
 
@@ -896,8 +872,6 @@ class RickerSystem(BaseSystem):
     two-cycle, and further period doublings lead to chaos near `r = 14.8`. The size stays positive for every `r`. The
     system has the population `population.x`.
 
-    `simulate()` runs to time 100 in frames 1 apart by default.
-
     Args:
         n:
             The initial size, in units of the density at which the offspring peak.
@@ -950,8 +924,6 @@ class RickerSystem(BaseSystem):
         >>> RickerSystem(r=12.0).prepare().system_.interactions[0].r
         12.0
     """
-
-    _horizon = np.arange(101.0)
 
     _topics = ('population', 'discrete map', 'period doubling', 'chaos')
 
@@ -1012,8 +984,6 @@ class PenaeidShrimpSystem(DynamicalSystem):
     total biomass declines slowly while the gonads and the length grow. The weight gain the source describes needs a
     lower `respiration` coefficient, such as 0.02. The system has the states `shrimp.gut`, `shrimp.biomass`,
     `shrimp.gonads`, and `shrimp.length`.
-
-    `simulate()` runs to time 60 in frames 0.5 apart by default.
 
     Args:
         gut:
@@ -1079,8 +1049,6 @@ class PenaeidShrimpSystem(DynamicalSystem):
         >>> PenaeidShrimpSystem().prepare().system_.get_params()['equations__K']
         0.013
     """
-
-    _horizon = np.arange(121) * 0.5
 
     _topics = ('individual growth', 'bioenergetics', 'aquaculture', 'stocks and flows', 'ode')
 

@@ -397,8 +397,6 @@ class RobbyGASystem(BaseSystem):
     that switch it every 3000 iterations. The system has the group `strategies` of states `actions` and `score`, and
     `age` in the evolution by circumstance.
 
-    `simulate()` runs to time 20 by default, in frames at the default spacing of its form.
-
     Args:
         n_strategies:
             The size of the population.
@@ -475,8 +473,6 @@ class RobbyGASystem(BaseSystem):
         >>> RobbyGASystem(n_strategies=5, random_state=0).prepare().system_.elements[0].actions.shape
         (5, 243)
     """
-
-    _horizon = 20
 
     _topics = ('genetic algorithm', 'agents', 'evolution', 'robot')
 

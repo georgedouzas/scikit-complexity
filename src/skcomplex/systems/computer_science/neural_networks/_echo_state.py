@@ -140,8 +140,6 @@ class EchoStateNetworkSystem(BaseSystem):
     readout trained on these activities, as `skcomplex.core.analysis.reservoir` does, turns the reservoir into a
     forecaster. The system has the group `units` of activities `r`, one per unit.
 
-    `simulate()` runs to time 200 in frames 1 apart by default.
-
     Args:
         n_units:
             The number of units.
@@ -209,8 +207,6 @@ class EchoStateNetworkSystem(BaseSystem):
         >>> EchoStateNetworkSystem(n_units=50, random_state=0).prepare().system_.elements[0].n_members
         50
     """
-
-    _horizon = np.arange(201.0)
 
     _topics = ('neural network', 'reservoir computing', 'echo state', 'discrete map')
 

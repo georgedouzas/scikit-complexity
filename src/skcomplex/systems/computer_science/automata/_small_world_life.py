@@ -83,8 +83,6 @@ class SmallWorldLifeSystem(BaseSystem):
     `cells.alive`, one per node in row-major order of the torus. Its standard observable `density` is the fraction of
     live cells.
 
-    `simulate()` runs to time 100 in frames 1 apart by default.
-
     Args:
         shape:
             The number of rows and columns of the torus.
@@ -147,8 +145,6 @@ class SmallWorldLifeSystem(BaseSystem):
         >>> sorted({degree for _, degree in graph.degree()})
         [8]
     """
-
-    _horizon = np.arange(101.0)
 
     _topics = ('network', 'life', 'small world', 'emergence')
     _observables = (Observable('density', group='cells', variable='alive', kind=_get_alive_fraction),)

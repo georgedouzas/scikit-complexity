@@ -20,7 +20,7 @@ from skcomplex.systems.chemistry.pattern_formation import BrusselatorSystem
 SYSTEM = 'brusselator'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', primary='cells/u')
-trajectory = BrusselatorSystem(random_state=0).prepare().simulate(observers=[observer])
+trajectory = BrusselatorSystem(random_state=0).prepare().simulate(horizon=np.arange(101), observers=[observer])
 
 # %%
 # Pattern wavelength against the linear instability

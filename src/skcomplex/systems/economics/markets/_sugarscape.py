@@ -270,8 +270,6 @@ class SugarscapeSystem(BaseSystem):
     sugar, and lifespan drawn anew from the ranges of the system, so the population stays constant and the wealth
     reaches a stationary distribution.
 
-    `simulate()` runs to time 100 by default, in frames at the default spacing of its form.
-
     Args:
         shape:
             The number of columns and rows.
@@ -352,8 +350,6 @@ class SugarscapeSystem(BaseSystem):
         >>> {int(size) for size in mortal.prepare().simulate(horizon=20).get_values('population')}
         {20}
     """
-
-    _horizon = 100.0
 
     _topics = ('sugarscape', 'wealth', 'agents', 'grid')
 

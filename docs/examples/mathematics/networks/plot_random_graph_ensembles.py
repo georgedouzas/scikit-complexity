@@ -36,7 +36,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint)
-trajectory = RandomGraphEnsemblesSystem(random_state=0).prepare().simulate(observers=[observer])
+trajectory = RandomGraphEnsemblesSystem(random_state=0).prepare().simulate(horizon=100, observers=[observer])
 
 # %%
 # Giant component and small worlds

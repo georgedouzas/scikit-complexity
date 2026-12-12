@@ -22,7 +22,7 @@ from skcomplex.systems.engineering.traffic import IntelligentDriverSystem
 SYSTEM = 'intelligent_driver'
 
 speeds = rrb.TimeSeriesView(
-    origin='/cars/v',
+    origin="/cars/x\\'",
     name='speeds',
     axis_x=rrb.TimeAxis(
         view_range=rrb.TimeRange(start=rrb.TimeRangeBoundary.infinite(), end=rrb.TimeRangeBoundary.infinite()),

@@ -369,8 +369,6 @@ class MotilityInducedPhaseSeparationSystem(BaseSystem):
     rotational diffusion, a large Péclet number `v / D_r`, accumulate where they are slow and form dense clusters in a
     dilute gas. The system has the positions `swimmers.x` and orientations `swimmers.theta`.
 
-    `simulate()` runs to time 20 in frames 0.1 apart by default.
-
     Args:
         n_particles:
             The number of disks.
@@ -433,8 +431,6 @@ class MotilityInducedPhaseSeparationSystem(BaseSystem):
         >>> MotilityInducedPhaseSeparationSystem(n_particles=16).prepare().system_.interactions[2].k
         50.0
     """
-
-    _horizon = np.arange(201) * 0.1
 
     _topics = ('active matter', 'sde', 'phase separation', 'pair interaction')
 
@@ -541,8 +537,6 @@ class LivingCrystalsSystem(BaseSystem):
     and a stiff soft repulsion stands in for the hard-sphere correction at contact. The system has the positions
     `swimmers.x` and orientations `swimmers.theta`.
 
-    `simulate()` runs to time 20 in frames 0.1 apart by default.
-
     Args:
         n_particles:
             The number of colloids.
@@ -610,8 +604,6 @@ class LivingCrystalsSystem(BaseSystem):
         >>> LivingCrystalsSystem(n_particles=16).prepare().system_.interactions[3].v0
         20.0
     """
-
-    _horizon = np.arange(201) * 0.1
 
     _topics = ('active matter', 'sde', 'clusters', 'phoresis', 'pair interaction')
 
@@ -702,8 +694,6 @@ class CuckerSmaleFlockingSystem(BaseSystem):
     The mean velocity is conserved, and for `beta <= 1/2` the velocities converge to it from any start. The system has
     the positions `birds.x` and velocities `birds.x'`.
 
-    `simulate()` runs to time 20 in frames 0.5 apart by default.
-
     Args:
         n_agents:
             The number of agents.
@@ -762,8 +752,6 @@ class CuckerSmaleFlockingSystem(BaseSystem):
         >>> CuckerSmaleFlockingSystem(n_agents=5).prepare().system_.interactions[0].n_agents
         5
     """
-
-    _horizon = np.arange(41) * 0.5
 
     _topics = ('flocking', 'ode', 'alignment', 'pair interaction')
 
@@ -839,8 +827,6 @@ class TonerTuSystem(BaseSystem):
     Above the critical density the velocity grows and aligns until the whole fluid moves together with the speed `sqrt(a
     (rho0 - rho_c) / beta)`. The system has the fields `flock.rho`, `flock.vx`, and `flock.vy`.
 
-    `simulate()` runs to time 20 in frames 0.5 apart by default.
-
     Args:
         shape:
             The number of sites along each axis.
@@ -914,8 +900,6 @@ class TonerTuSystem(BaseSystem):
         >>> TonerTuSystem(shape=(8, 8)).prepare().simulate(horizon=[0.0, 0.5, 1.0]).get_values('flock.rho').shape
         (3, 64)
     """
-
-    _horizon = np.arange(41) * 0.5
 
     _topics = ('field', 'flocking', 'hydrodynamics', 'pde')
 

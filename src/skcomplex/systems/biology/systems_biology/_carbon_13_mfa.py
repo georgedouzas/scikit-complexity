@@ -1058,8 +1058,6 @@ class Carbon13MFASystem(BaseSystem):
     distributions of its products carry the fluxes (Raman 2021, Section 9.7). `tca_labelling_analysis` gives the
     labelling of the TCA example of Antoniewicz et al. (2007) with data simulated from its known fluxes.
 
-    `simulate()` runs to time 0 by default, in frames at the default spacing of its form.
-
     Args:
         network:
             The flux balance of the metabolic network, or `None` for the TCA example.
@@ -1110,8 +1108,6 @@ class Carbon13MFASystem(BaseSystem):
         >>> Carbon13MFASystem().prepare().system_.elements[0].label
         'tca'
     """
-
-    _horizon = 0.0
 
     _topics = ('carbon-13 flux analysis', 'isotope labelling', 'elementary metabolite units', 'metabolism', 'static')
 

@@ -34,8 +34,8 @@ blueprint = rrb.Blueprint(
     rrb.TopPanel(state='hidden'),
     collapse_panels=True,
 )
-observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=20)
-trajectory = HyperchaoticRosslerSystem().prepare().simulate(observers=[observer])
+observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=25)
+trajectory = HyperchaoticRosslerSystem().prepare().simulate(horizon=np.arange(6001) * 0.05, observers=[observer])
 points = np.column_stack([trajectory.get_values(f'rossler.{state}') for state in 'xyw'])[400:]
 observer.recording_.log('attractor', rr.LineStrips3D([points], radii=0.05, colors=[200, 90, 200]), static=True)
 observer.recording_.flush()

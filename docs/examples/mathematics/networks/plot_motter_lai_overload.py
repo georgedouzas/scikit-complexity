@@ -22,13 +22,13 @@ from skcomplex.systems.mathematics.networks import MotterLaiOverloadSystem
 SYSTEM = 'motter_lai_overload'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
-trajectory = MotterLaiOverloadSystem(tolerance=0.2, random_state=0).prepare().simulate(observers=[observer])
+trajectory = MotterLaiOverloadSystem(tolerance=0.2, random_state=0).prepare().simulate(horizon=20, observers=[observer])
 
 
 def giant_share(tolerance, attack, seed):
     """Return the share of the nodes in the largest component once the cascade stops."""
     system = MotterLaiOverloadSystem(tolerance=tolerance, attack=attack, random_state=seed)
-    graph = system.prepare().simulate().get_network(-1).get_graph()
+    graph = system.prepare().simulate(horizon=20).get_network(-1).get_graph()
     return max(len(component) for component in nx.connected_components(graph)) / 300
 
 

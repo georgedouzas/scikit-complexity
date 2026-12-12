@@ -428,8 +428,6 @@ class SznajdSystem(BaseSystem):
 
     The system has the group `people` and the persuasion `persuasion`.
 
-    `simulate()` runs to time 100 by default, in frames at the default spacing of its form.
-
     Args:
         graph:
             The NetworkX graph, or `None` for a ring of 50 agents.
@@ -484,8 +482,6 @@ class SznajdSystem(BaseSystem):
         >>> SznajdSystem(graph=nx.cycle_graph(8), random_state=0).prepare().system_.elements[0].n_members
         8
     """
-
-    _horizon = 100
 
     _topics = ('opinion', 'agents', 'network', 'consensus')
 
@@ -553,8 +549,6 @@ class GalamMajoritySystem(BaseSystem):
     itself, so the number of agents with opinion 1 is binomial around the mean-field recursion. The system has the
     group `citizens`.
 
-    `simulate()` runs to time 20 by default, in frames at the default spacing of its form.
-
     Args:
         n_agents:
             The number of agents.
@@ -614,8 +608,6 @@ class GalamMajoritySystem(BaseSystem):
         >>> GalamMajoritySystem(n_agents=30, random_state=0).prepare().system_.elements[0].n_members
         30
     """
-
-    _horizon = 20
 
     _topics = ('opinion', 'agents', 'majority', 'consensus')
 
@@ -694,8 +686,6 @@ class SocialImpactSystem(BaseSystem):
 
     The persuasiveness and the supportiveness are random. The system has the group `people`.
 
-    `simulate()` runs to time 20 by default, in frames at the default spacing of its form.
-
     Args:
         shape:
             The number of columns and rows of the grid.
@@ -754,8 +744,6 @@ class SocialImpactSystem(BaseSystem):
         >>> SocialImpactSystem(shape=(4, 5), random_state=0).prepare().system_.elements[0].n_members
         20
     """
-
-    _horizon = 20
 
     _topics = ('opinion', 'agents', 'grid', 'clusters')
 

@@ -176,8 +176,6 @@ class ChaosGameSystem(BaseSystem):
     dimension `log 3 / log 2`, and the Barnsley fern is the attractor of four maps. The system has the positions
     `points.p`.
 
-    `simulate()` runs to time 30 in frames 1 apart by default.
-
     Args:
         preset:
             `'sierpinski'` or `'barnsley'`, used when `maps` is `None`.
@@ -241,8 +239,6 @@ class ChaosGameSystem(BaseSystem):
         >>> len(ChaosGameSystem(preset='barnsley', n_points=10, random_state=0).prepare().system_.interactions[0].maps)
         4
     """
-
-    _horizon = np.arange(31.0)
 
     _topics = ('fractal', 'iterated function system', 'chaos game', 'discrete map')
 

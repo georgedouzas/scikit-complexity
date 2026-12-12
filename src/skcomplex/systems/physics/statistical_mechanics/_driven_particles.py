@@ -350,8 +350,6 @@ class ZeroRangeProcessSystem(BaseSystem):
     `n^-b`. Above the critical density a fluid at density `1 / (b - 2)` coexists with one site that holds the excess
     particles. The system has the occupations `sites.n`.
 
-    `simulate()` runs to time 2000 in frames 10 apart by default.
-
     Args:
         n_sites:
             The number of sites.
@@ -414,8 +412,6 @@ class ZeroRangeProcessSystem(BaseSystem):
         >>> float(system.elements[0].values['n'].sum()), len(system.interactions)
         (20.0, 1)
     """
-
-    _horizon = np.arange(201) * 10.0
 
     _topics = ('zero-range process', 'condensation', 'nonequilibrium', 'jump process')
 
@@ -492,8 +488,6 @@ class DissipativeZeroRangeSystem(BaseSystem):
     (exp(-beta_ext epsilon0) - z_1)`. The system has the quanta `nodes.n` of the nodes in breadth-first order, from the
     root to the leaves.
 
-    `simulate()` runs to time 200 in frames 1 apart by default.
-
     Args:
         n_levels:
             The number of levels `M`.
@@ -562,8 +556,6 @@ class DissipativeZeroRangeSystem(BaseSystem):
         >>> system.elements[0].n_members, len(system.interactions)
         (13, 14)
     """
-
-    _horizon = np.arange(201.0)
 
     _topics = ('zero-range process', 'energy cascade', 'nonequilibrium', 'tree', 'jump process')
 
@@ -677,8 +669,6 @@ class ASEPSystem(BaseSystem):
     < 1/2, gamma > alpha`, `gamma (1 - gamma)` in the high-density phase `gamma < 1/2, gamma < alpha`, and `1/4` in the
     maximal-current phase `alpha, gamma > 1/2`. The system has the occupations `lane.n`.
 
-    `simulate()` runs to time 500 in frames 2 apart by default.
-
     Args:
         n_sites:
             The number of sites.
@@ -743,8 +733,6 @@ class ASEPSystem(BaseSystem):
         >>> len(ASEPSystem(n_sites=10).prepare().system_.interactions)
         3
     """
-
-    _horizon = np.arange(251) * 2.0
 
     _topics = ('exclusion', 'nonequilibrium', 'phase transition', 'traffic', 'jump process')
     backend = NumbaBackend()

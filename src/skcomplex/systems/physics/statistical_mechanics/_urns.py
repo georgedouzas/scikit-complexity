@@ -76,8 +76,6 @@ class EhrenfestUrnSystem(BaseSystem):
     binomial distribution of `N` balls with probability one half. The system has the count `urn.n` of balls in the first
     box.
 
-    `simulate()` runs to time 200 in frames 1 apart by default.
-
     Args:
         n_balls:
             The number of balls `N`.
@@ -132,8 +130,6 @@ class EhrenfestUrnSystem(BaseSystem):
         >>> int(trajectory.get_values('urn.n')[0])
         10
     """
-
-    _horizon = np.arange(201.0)
 
     _topics = ('markov chain', 'irreversibility', 'entropy', 'discrete map')
 

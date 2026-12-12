@@ -42,7 +42,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
-trajectory = CatMapSystem().prepare().simulate(observers=[observer])
+trajectory = CatMapSystem().prepare().simulate(horizon=np.arange(201), observers=[observer])
 grid = np.linspace(0.4, 0.6, 40)
 starts = np.array([(x, y) for x in grid for y in grid])
 runs = [CatMapSystem(x=x, y=y).prepare().simulate(horizon=6) for x, y in starts]

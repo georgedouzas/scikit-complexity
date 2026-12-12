@@ -294,8 +294,6 @@ class InteractingUrnsNetworkSystem(BaseSystem):
     multiplicity, which the node reads with `agents_here` and its neighbours with `neighbors(group='balls')`. The system
     has the urns `urns` and their novelties `urns.novelties`, and the balls `balls`.
 
-    `simulate()` runs to time 100 by default, in frames at the default spacing of its form.
-
     Args:
         graph:
             The NetworkX graph of the explorers, or `None` for Zachary's karate club.
@@ -355,8 +353,6 @@ class InteractingUrnsNetworkSystem(BaseSystem):
         >>> [element.n_members for element in system.elements]
         [3, 6]
     """
-
-    _horizon = 100.0
 
     _topics = ('innovation', 'adjacent possible', 'urn', 'network', 'agents', 'heaps law')
 

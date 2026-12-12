@@ -256,8 +256,6 @@ class KuramotoSivashinskySystem(BaseSystem):
     last kept mode is five decades below the peak near `q = 0.6`. More modes on the same length move the cut up in
     proportion. The system has the field `line.u`.
 
-    `simulate()` runs to time 150 in frames 1 apart by default.
-
     Args:
         n_modes:
             The number of sites, and of Fourier modes.
@@ -310,8 +308,6 @@ class KuramotoSivashinskySystem(BaseSystem):
         >>> KuramotoSivashinskySystem(n_modes=32).prepare().system_.elements[0].space.discretization
         'spectral'
     """
-
-    _horizon = np.arange(151.0)
 
     _topics = ('field', 'chaos', 'spectral', 'stiff', 'pde')
 
@@ -513,8 +509,6 @@ class DecayingTurbulenceSystem(BaseSystem):
     Energy flows to large scales and enstrophy to small scales, where viscosity removes it, so vortices merge while the
     enstrophy decays faster than the energy. The system has the vorticity `flow.omega`.
 
-    `simulate()` runs to time 20 in frames 1 apart by default.
-
     Args:
         shape:
             The number of sites along both axes.
@@ -569,8 +563,6 @@ class DecayingTurbulenceSystem(BaseSystem):
         >>> DecayingTurbulenceSystem(shape=(16, 16)).prepare().simulate(horizon=0).get_values('flow.omega').shape[1]
         256
     """
-
-    _horizon = np.arange(21.0)
 
     _topics = ('field', 'turbulence', 'spectral', 'pde')
 
@@ -649,8 +641,6 @@ class RayleighBenardSystem(BaseSystem):
     convection needs a smaller step, such as `SplitSolver(method='etdrk4', dt=0.0025)` at `Ra = 5000`. The system has
     the vorticity `flow.omega` and the temperature departure `flow.theta`.
 
-    `simulate()` runs to time 10 in frames 0.5 apart by default.
-
     Args:
         Ra:
             The Rayleigh number.
@@ -709,8 +699,6 @@ class RayleighBenardSystem(BaseSystem):
         >>> [interaction.label for interaction in RayleighBenardSystem(Ra=500.0).prepare().system_.interactions]
         ['advection', 'viscosity', 'buoyancy', 'convection', 'conduction']
     """
-
-    _horizon = np.arange(21) * 0.5
 
     _topics = ('field', 'convection', 'instability', 'spectral', 'pde')
 
@@ -776,8 +764,6 @@ class BurgersSystem(BaseSystem):
     conserved and the shock forms no new extrema. The shock forms at time `1 / amplitude`. The system has the velocity
     `line.u`.
 
-    `simulate()` runs to time 2 in frames 0.1 apart by default.
-
     Args:
         n_cells:
             The number of cells.
@@ -833,8 +819,6 @@ class BurgersSystem(BaseSystem):
         >>> BurgersSystem(n_cells=16).prepare().simulate(horizon=0).get_values('line.u').shape[1]
         16
     """
-
-    _horizon = np.arange(21) * 0.1
 
     _topics = ('field', 'shocks', 'conservation law', 'finite volume', 'pde')
 
@@ -899,8 +883,6 @@ class ShallowWaterSystem(BaseSystem):
     A shock runs downstream and a rarefaction upstream, with the depth and the discharge conserved by finite volumes and
     open edges. The system has the depth `channel.h` and the discharge `channel.q`.
 
-    `simulate()` runs to time 0.5 in frames 0.05 apart by default.
-
     Args:
         n_cells:
             The number of cells.
@@ -962,8 +944,6 @@ class ShallowWaterSystem(BaseSystem):
         >>> float(ShallowWaterSystem(n_cells=10).prepare().system_.elements[0].h[0])
         2.0
     """
-
-    _horizon = np.arange(11) * 0.05
 
     _topics = ('field', 'waves', 'shocks', 'conservation law', 'finite volume', 'pde')
 

@@ -109,8 +109,6 @@ class HasselmannSystem(BaseSystem):
     weather noise, with the stationary variance `sigma^2 / (2 lam)`. The system runs with `SDESolver(dt=0.01)`
     and has the anomaly `ocean.T`.
 
-    `simulate()` runs to time 100 in frames 0.1 apart by default.
-
     Args:
         T:
             The initial temperature anomaly.
@@ -166,8 +164,6 @@ class HasselmannSystem(BaseSystem):
         >>> HasselmannSystem(lam=0.1).prepare().system_.interactions[0].lam
         0.1
     """
-
-    _horizon = np.arange(1001) * 0.1
 
     _topics = ('sde', 'Ornstein-Uhlenbeck', 'red noise', 'stochastic climate')
 
@@ -270,8 +266,6 @@ class ENSOSystem(BaseSystem):
     states lose stability to an oscillation between El Niño and La Niña. The history before the start is the initial
     anomaly. The system has the anomaly `pacific.T`.
 
-    `simulate()` runs to time 200 in frames 0.5 apart by default.
-
     Args:
         T:
             The initial temperature anomaly, also its history.
@@ -328,8 +322,6 @@ class ENSOSystem(BaseSystem):
         >>> ENSOSystem(delta=4.0).prepare().system_.interactions[0].delta
         4.0
     """
-
-    _horizon = np.arange(401) * 0.5
 
     _topics = ('delay', 'oscillation', 'El Niño', 'ENSO')
 

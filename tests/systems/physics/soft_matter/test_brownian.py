@@ -16,6 +16,8 @@ def test_stochastic_resonance_hops_between_wells():
 
 def test_brownian_particle_stays_off_the_wall():
     """Test that the particle near the reflecting wall keeps a positive distance and finite values."""
-    values = BrownianNearWallSystem(random_state=0).prepare().simulate().get_values('particle.z')
+    values = (
+        BrownianNearWallSystem(random_state=0).prepare().simulate(horizon=np.arange(101) * 0.1).get_values('particle.z')
+    )
     assert np.all(np.isfinite(values))
     assert values.min() >= 0.0

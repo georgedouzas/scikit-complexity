@@ -129,8 +129,6 @@ class AllenCahnSystem(BaseSystem):
     conserved, and a domain shrinks away instead of exchanging material with its neighbours. The system has the field
     `mixture.phi`.
 
-    `simulate()` runs to time 100 in frames 1 apart by default.
-
     Args:
         shape:
             The number of sites along every axis of the periodic lattice.
@@ -190,8 +188,6 @@ class AllenCahnSystem(BaseSystem):
         >>> AllenCahnSystem(shape=(8, 8), kappa=2.0).prepare().system_.interactions[0].kappa
         2.0
     """
-
-    _horizon = np.arange(101.0)
 
     _topics = ('field', 'phase ordering', 'coarsening', 'system a', 'spectral', 'pde')
 
@@ -303,8 +299,6 @@ class CahnHilliardSystem(BaseSystem):
     of `phi` as well. The field then uses finite differences, and an SDE solver such as `SDESolver` integrates
     it, with a step below `spacing^4 / (32 kappa)`. The system has the field `mixture.phi`.
 
-    `simulate()` runs to time 1000 in frames 10 apart by default.
-
     Args:
         shape:
             The number of sites along every axis of the periodic lattice.
@@ -371,8 +365,6 @@ class CahnHilliardSystem(BaseSystem):
         >>> [interaction.label for interaction in system.interactions]
         ['energy', 'noise']
     """
-
-    _horizon = np.arange(101) * 10.0
 
     _topics = ('field', 'phase separation', 'coarsening', 'conserved', 'system b', 'spectral', 'pde', 'conserved noise')
 

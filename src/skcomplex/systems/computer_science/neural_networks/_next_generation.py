@@ -84,8 +84,6 @@ class NextGenerationReservoirSystem(BaseSystem):
     more accurate integrator, and such a series needs `standardize=True`. The system has the variables `reservoir.x` and
     their lags `reservoir.x_lag1` for the Lorenz flow.
 
-    `simulate()` runs to time 200 in frames 1 apart by default.
-
     Args:
         series:
             The training series, one row per sample and one column per variable, or `None` for `samples` samples of the
@@ -159,8 +157,6 @@ class NextGenerationReservoirSystem(BaseSystem):
         >>> NextGenerationReservoirSystem(series=values, variables=['v']).prepare().states_
         ('reservoir.v', 'reservoir.v[-1]')
     """
-
-    _horizon = np.arange(201.0)
 
     _topics = ('neural network', 'reservoir computing', 'next generation', 'lags', 'discrete map')
 

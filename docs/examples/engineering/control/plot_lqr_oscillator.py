@@ -24,7 +24,7 @@ SYSTEM = 'lqr_oscillator'
 
 system = LqrOscillatorSystem()
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=2)
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(201) * 0.05, observers=[observer])
 
 # %%
 # The decay rate of the closed loop

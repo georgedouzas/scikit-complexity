@@ -70,8 +70,6 @@ class AmariNeuralFieldSystem(BaseSystem):
     exp(-a / sigma)` the integral of `w` from 0 to `a`, and stable when `w(a) < 0`. A localized excitation then relaxes
     to the wide root, `a = 2.54` for the defaults. The system has the potential `field.u`.
 
-    `simulate()` runs to time 40 in frames 0.5 apart by default.
-
     Args:
         n_sites:
             The number of sites of the line.
@@ -139,8 +137,6 @@ class AmariNeuralFieldSystem(BaseSystem):
         >>> AmariNeuralFieldSystem(n_sites=100).prepare().system_.get_params()['rate__h']
         -0.2
     """
-
-    _horizon = np.arange(81) * 0.5
 
     _topics = ('neural field', 'field', 'convolution', 'bump', 'working memory', 'pde')
 

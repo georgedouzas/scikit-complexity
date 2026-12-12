@@ -615,8 +615,6 @@ class FLRWCosmologySystem(BaseSystem):
     density parameters today, at `a = 1`, and the curvature `k = -Ω_k H0²` of the remainder `Ω_k = 1 - Ω_m - Ω_r - Ω_Λ`.
     Units have `G = c = 1`. The system has the scale factor `universe.a` and its rate `universe.a'`.
 
-    `simulate()` runs to time 2 in frames 0.02 apart by default.
-
     Args:
         a:
             The initial scale factor.
@@ -686,8 +684,6 @@ class FLRWCosmologySystem(BaseSystem):
         >>> float(system.simulate(horizon=0.1).get_values("universe.a'")[0])
         1.0
     """
-
-    _horizon = np.arange(101) * 0.02
 
     _topics = ('cosmology', 'general relativity', 'ode', 'second order', 'gravity', 'dark energy')
 
@@ -816,8 +812,6 @@ class OppenheimerSnyderCollapseSystem(BaseSystem):
     reaches zero size at the proper time `π / (2 √k)`. The system has the areal radius `ball.R` of every shell and its
     rate `ball.R'`.
 
-    `simulate()` runs to time 34.5 in frames 0.1 apart by default.
-
     Args:
         n_shells:
             The number of shells, which split the comoving radius `R₀` evenly, the outermost at the surface.
@@ -880,8 +874,6 @@ class OppenheimerSnyderCollapseSystem(BaseSystem):
         >>> round(float(OppenheimerSnyderCollapseSystem(n_shells=4).prepare().system_.interactions[0].energy[-1]), 3)
         -0.1
     """
-
-    _horizon = np.arange(346) * 0.1
 
     _topics = ('cosmology', 'general relativity', 'pde', 'second order', 'gravity', 'black holes')
 

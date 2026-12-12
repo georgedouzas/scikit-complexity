@@ -20,7 +20,7 @@ SYSTEM = 'beam_beam_map'
 
 system = BeamBeamMapSystem()
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=20)
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(2001), observers=[observer])
 
 # %%
 # Phase portrait

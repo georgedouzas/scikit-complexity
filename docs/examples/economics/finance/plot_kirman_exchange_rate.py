@@ -19,8 +19,8 @@ from skcomplex.systems.economics.finance import KirmanExchangeRateSystem
 
 SYSTEM = 'kirman_exchange_rate'
 
-observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=20)
-trajectory = KirmanExchangeRateSystem().prepare().simulate(observers=[observer])
+observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=100)
+trajectory = KirmanExchangeRateSystem().prepare().simulate(horizon=20000, observers=[observer])
 
 # %%
 # Regimes and volatility

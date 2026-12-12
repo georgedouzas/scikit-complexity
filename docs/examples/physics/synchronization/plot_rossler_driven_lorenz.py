@@ -19,8 +19,8 @@ from skcomplex.systems.physics.synchronization import RosslerDrivenLorenzSystem
 SYSTEM = 'rossler_driven_lorenz'
 
 system = RosslerDrivenLorenzSystem()
-observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=4)
-simulation = system.prepare().simulate(horizon=np.arange(2001) * 0.05, observers=[observer])
+observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
+simulation = system.prepare().simulate(horizon=np.arange(251) * 0.4, observers=[observer])
 
 # %%
 # Auxiliary system method

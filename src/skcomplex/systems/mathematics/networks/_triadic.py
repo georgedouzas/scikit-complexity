@@ -202,8 +202,6 @@ class TriadicPercolationSystem(BaseSystem):
     two. Below it the giant component vanishes. The system has the activities `nodes.active` and `links.active` and the
     signs `links.sign`.
 
-    `simulate()` runs to time 30 in frames 1 apart by default.
-
     Args:
         n_nodes:
             The number of nodes.
@@ -264,8 +262,6 @@ class TriadicPercolationSystem(BaseSystem):
         >>> bool(giant[1] < 0.5 < giant[2])
         True
     """
-
-    _horizon = np.arange(31.0)
 
     _topics = ('network', 'hypergraph', 'percolation', 'triadic interactions', 'period doubling')
 

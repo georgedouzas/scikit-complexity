@@ -22,7 +22,7 @@ from skcomplex.systems.engineering.robotics import LightEmittingRobotsSystem
 SYSTEM = 'light_emitting_robots'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=4)
-trajectory = LightEmittingRobotsSystem(random_state=0).prepare().simulate(observers=[observer])
+trajectory = LightEmittingRobotsSystem(random_state=0).prepare().simulate(horizon=400, observers=[observer])
 
 # %%
 # Delay against prediction

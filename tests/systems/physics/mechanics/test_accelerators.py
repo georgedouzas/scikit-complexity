@@ -40,7 +40,7 @@ def test_friction_oscillator_loses_a_fixed_amplitude_every_swing_and_sticks():
 
     Each half swing ends `2 mu_k m g / k` closer, and the mass sticks at the first turn inside the band.
     """
-    trajectory = FrictionOscillatorSystem().prepare().simulate()
+    trajectory = FrictionOscillatorSystem().prepare().simulate(horizon=np.arange(4001) * 0.01)
     x, v = np.ravel(trajectory.get_values('mass.x')), np.ravel(trajectory.get_values('mass.v'))
     turns = x[np.flatnonzero(np.sign(v[1:]) != np.sign(v[:-1]))]
     expected = [(-1) ** n * (1.03 - 0.1 * n) for n in range(10)]

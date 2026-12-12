@@ -139,8 +139,6 @@ class SequentiallyLinearEcosystemSystem(BaseSystem):
     `species.age` of the variable group `species` and the strengths `influences.w` of the variable group `influences` on
     the edges.
 
-    `simulate()` runs to time 300 in frames 1 apart by default.
-
     Args:
         n_species:
             The number of species.
@@ -200,8 +198,6 @@ class SequentiallyLinearEcosystemSystem(BaseSystem):
         >>> [component.label for component in system.prepare().system_.elements]
         ['species', 'influences']
     """
-
-    _horizon = np.arange(301.0)
 
     _topics = ('adaptive network', 'extinction', 'diversity', 'linear dynamics', 'stochastic map')
 

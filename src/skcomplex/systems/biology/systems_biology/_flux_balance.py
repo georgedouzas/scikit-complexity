@@ -32,8 +32,6 @@ class FluxBalanceSystem(BaseSystem):
     bound 1000 on `v6`. The E. coli core system needs the extra `metabolism`, and grows at 0.8739 h^-1 on glucose with
     oxygen and at 0.2117 h^-1 without.
 
-    `simulate()` runs to time 0 by default, in frames at the default spacing of its form.
-
     Args:
         network:
             `'toy'` for Raman's toy network or `'ecoli'` for the E. coli core system.
@@ -97,8 +95,6 @@ class FluxBalanceSystem(BaseSystem):
         >>> round(float(trajectory.get_values('cell.v_vbio')[0]), 6)
         50.0
     """
-
-    _horizon = 0.0
 
     _topics = ('flux balance', 'linear program', 'metabolism', 'static')
 

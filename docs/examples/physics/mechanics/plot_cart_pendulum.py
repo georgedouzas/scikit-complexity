@@ -20,7 +20,7 @@ SYSTEM = 'cart_pendulum'
 
 system = CartPendulumSystem(theta=0.5, y=0.0, m1=1.0, m2=1.0, l=1.0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=2)
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(501) * 0.02, observers=[observer])
 
 # %%
 # Fixed centre of mass and a faster swing

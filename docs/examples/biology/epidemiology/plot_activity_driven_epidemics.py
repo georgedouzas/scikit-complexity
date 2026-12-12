@@ -20,7 +20,9 @@ from skcomplex.systems.biology.epidemiology import ActivityDrivenEpidemicsSystem
 SYSTEM = 'activity_driven_epidemics'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=2)
-trajectory = ActivityDrivenEpidemicsSystem(random_state=1).prepare().simulate(observers=[observer])
+trajectory = (
+    ActivityDrivenEpidemicsSystem(random_state=1).prepare().simulate(horizon=np.arange(151), observers=[observer])
+)
 
 # %%
 # Prevalence across the threshold

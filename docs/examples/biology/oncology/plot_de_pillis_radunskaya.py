@@ -12,6 +12,7 @@ recover close to their carrying capacity.
 # cells and the drug.
 
 import matplotlib.pyplot as plt
+import numpy as np
 
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.biology.oncology import DePillisRadunskayaSystem
@@ -19,7 +20,7 @@ from skcomplex.systems.biology.oncology import DePillisRadunskayaSystem
 SYSTEM = 'de_pillis_radunskaya'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=2)
-trajectory = DePillisRadunskayaSystem(u=1.0).prepare().simulate(observers=[observer])
+trajectory = DePillisRadunskayaSystem(u=1.0).prepare().simulate(horizon=np.arange(301) * 0.5, observers=[observer])
 
 # %%
 # Untreated and treated tumours
@@ -28,7 +29,7 @@ trajectory = DePillisRadunskayaSystem(u=1.0).prepare().simulate(observers=[obser
 # normal cells. With the infusion, the tumour should fall below 1% of its initial size and the normal cells should stay
 # above 0.7 of their capacity.
 
-untreated = DePillisRadunskayaSystem().prepare().simulate()
+untreated = DePillisRadunskayaSystem().prepare().simulate(horizon=np.arange(301) * 0.5)
 treated = trajectory
 fig, (tumour, normal) = plt.subplots(1, 2, figsize=(10, 4))
 tumour.semilogy(untreated.times, untreated.get_values('patient.A'), label='untreated')

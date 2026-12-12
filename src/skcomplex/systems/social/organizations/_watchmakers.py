@@ -170,8 +170,6 @@ class WatchmakersSystem(BaseSystem):
 
     The system has the group `watchmakers`, Hora first and Tempus second.
 
-    `simulate()` runs to time 5000 by default, in frames at the default spacing of its form.
-
     Args:
         parts:
             The number of parts of a watch, a power of `subassembly`.
@@ -227,8 +225,6 @@ class WatchmakersSystem(BaseSystem):
         >>> WatchmakersSystem().prepare().system_.elements[0].n_members
         2
     """
-
-    _horizon = 5000
 
     _topics = ('hierarchy', 'agents', 'stable intermediate forms', 'interruptions')
 

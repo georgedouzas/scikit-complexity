@@ -246,8 +246,6 @@ class EnzymeAdaptationCircuitSystem(BaseSystem):
     A to C to B, B deactivating A, with a parameter set that adapts: the buffer B works in saturation, so its steady
     state fixes the output. The system has the active fractions `A.X`, `B.X`, and `C.X`.
 
-    `simulate()` runs to time 800 in frames 1 apart by default.
-
     Args:
         links:
             The signs of the regulations, one row per regulated node and one column per regulating node.
@@ -322,8 +320,6 @@ class EnzymeAdaptationCircuitSystem(BaseSystem):
         >>> [interaction.label for interaction in EnzymeAdaptationCircuitSystem().prepare().system_.interactions][:3]
         ['input', 'B_A', 'C_B']
     """
-
-    _horizon = np.arange(801.0)
 
     _topics = ('adaptation', 'network motifs', 'negative feedback', 'incoherent feedforward', 'ode')
 

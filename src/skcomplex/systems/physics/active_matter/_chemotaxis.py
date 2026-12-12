@@ -133,8 +133,6 @@ class KellerSegelSystem(BaseSystem):
     threshold ends before the density blows up. The system has the cell density `colony.rho` and the chemical
     `colony.c`.
 
-    `simulate()` runs to time 10.5 in frames 0.25 apart by default.
-
     Args:
         shape:
             The number of sites along both axes of the periodic lattice.
@@ -203,8 +201,6 @@ class KellerSegelSystem(BaseSystem):
         >>> KellerSegelSystem(shape=(8, 8), chi=0.5).prepare().system_.interactions[0].chi
         0.5
     """
-
-    _horizon = np.arange(43) * 0.25
 
     _topics = ('field', 'chemotaxis', 'aggregation', 'collapse', 'pde')
 

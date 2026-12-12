@@ -20,7 +20,11 @@ from skcomplex.systems.biology.ecology import LotkaVolterraWithHarvestingSystem
 SYSTEM = 'lotka_volterra_with_harvesting'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=2)
-trajectory = LotkaVolterraWithHarvestingSystem(prey=16.0, predators=8.0).prepare().simulate(observers=[observer])
+trajectory = (
+    LotkaVolterraWithHarvestingSystem(prey=16.0, predators=8.0)
+    .prepare()
+    .simulate(horizon=np.arange(501) * 0.1, observers=[observer])
+)
 
 # %%
 # Volterra's principle

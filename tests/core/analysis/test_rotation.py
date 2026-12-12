@@ -45,7 +45,7 @@ def test_rotation_number_kuramoto_group():
 
 def test_rotation_number_without_phase_states():
     """Test that a trajectory with no phase state and no variables raises an error naming its states."""
-    trajectory = LogisticGrowthSystem().prepare().simulate()
+    trajectory = LogisticGrowthSystem().prepare().simulate(horizon=np.arange(201) * 0.1)
     with pytest.raises(AnalysisError, match=r'no phase state.*population'):
         rotation_number(trajectory)
 

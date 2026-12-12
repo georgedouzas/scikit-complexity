@@ -270,8 +270,6 @@ class BinaryAntDecisionSystem(BaseSystem):
     the symmetry breaking of the double bridge experiment. The deterministic mode stays symmetric. The system has the
     marks `left.x` and `right.x`.
 
-    `simulate()` runs to time 200 in frames 1 apart by default.
-
     Args:
         flux:
             The rate at which ants arrive at the fork.
@@ -334,8 +332,6 @@ class BinaryAntDecisionSystem(BaseSystem):
         >>> [branch.label for branch in BinaryAntDecisionSystem().prepare().system_.elements]
         ['left', 'right']
     """
-
-    _horizon = np.arange(201.0)
 
     _topics = ('stigmergy', 'collective decision', 'symmetry breaking', 'jump process')
 
@@ -427,8 +423,6 @@ class RatsSystem(BaseSystem):
     number of rats per comfort zone `rho a = 0.567`, not at a ratio of rates. This system keeps only the contagion and
     the calming of that model.
 
-    `simulate()` runs to time 20 in frames 0.1 apart by default.
-
     Args:
         n_rats:
             The number of rats.
@@ -493,8 +487,6 @@ class RatsSystem(BaseSystem):
         >>> [group.x for group in RatsSystem().prepare().system_.elements]
         [95.0, 5.0]
     """
-
-    _horizon = np.arange(201) * 0.1
 
     _topics = ('contagion', 'phase transition', 'jump process')
 

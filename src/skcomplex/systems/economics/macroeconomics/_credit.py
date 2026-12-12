@@ -441,8 +441,6 @@ class CreditNetworksSystem(BaseSystem):
     observables `herfindahl`, `largest_share`, `bank_equity`, `firm_worth`, `returns`, `injected`, `defaults`, and
     `bad_debt`.
 
-    `simulate()` runs to time 100 by default, in frames at the default spacing of its form.
-
     Args:
         n_firms:
             The number of firms.
@@ -522,8 +520,6 @@ class CreditNetworksSystem(BaseSystem):
         >>> [element.label for element in CreditNetworksSystem().prepare().system_.elements]
         ['firms', 'banks']
     """
-
-    _horizon = 100.0
 
     _topics = ('credit', 'banks', 'agents', 'market', 'network')
 

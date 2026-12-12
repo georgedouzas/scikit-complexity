@@ -204,8 +204,6 @@ class CoupledColpittsSystem(BaseSystem):
     The system has the states `oscillator_0.x`, `oscillator_0.y`, `oscillator_0.z`, and the same states of
     `oscillator_1`.
 
-    `simulate()` runs to time 500 in frames 0.05 apart by default.
-
     Args:
         k:
             The coupling strength.
@@ -274,8 +272,6 @@ class CoupledColpittsSystem(BaseSystem):
         >>> params['dynamics_0__omega'], params['dynamics_1__omega']
         (1.02, 0.98)
     """
-
-    _horizon = np.arange(10001) * 0.05
 
     _topics = ('circuit', 'synchronization', 'chaos', 'ode')
 

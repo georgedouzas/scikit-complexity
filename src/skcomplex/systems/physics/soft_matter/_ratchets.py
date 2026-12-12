@@ -183,8 +183,6 @@ class TiltedPeriodicPotentialSystem(BaseSystem):
     exp((V(x) - V(x - y)) / kT) kT / gamma`, which is `f / gamma` without the potential and exponentially small in the
     barrier for a weak force. The particles start at the origin. The system has the positions `particles.x`.
 
-    `simulate()` runs to time 50 in frames 0.25 apart by default.
-
     Args:
         n_particles:
             The number of independent particles.
@@ -250,8 +248,6 @@ class TiltedPeriodicPotentialSystem(BaseSystem):
         >>> TiltedPeriodicPotentialSystem(n_particles=10, f=2.0).prepare().system_.interactions[0].f
         2.0
     """
-
-    _horizon = np.arange(201) * 0.25
 
     _topics = ('brownian motion', 'sde', 'nonequilibrium steady state', 'current')
 
@@ -325,8 +321,6 @@ class FlashingRatchetSystem(BaseSystem):
     The switching times are drawn once, as a Poisson process over `duration` shared by every particle. The particles
     start at the minimum at the origin. The system has the positions `particles.x`.
 
-    `simulate()` runs to time 100 in frames 0.5 apart by default.
-
     Args:
         n_particles:
             The number of independent particles.
@@ -399,8 +393,6 @@ class FlashingRatchetSystem(BaseSystem):
         >>> len(system.interactions[0].switches) > 0
         True
     """
-
-    _horizon = np.arange(201) * 0.5
 
     _topics = ('brownian motion', 'sde', 'ratchet', 'nonequilibrium steady state', 'current')
 

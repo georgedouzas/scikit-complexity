@@ -19,7 +19,7 @@ from skcomplex.systems.social.opinion_dynamics import ThreeStateOpinionSystem
 SYSTEM = 'three_state_opinion'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
-trajectory = ThreeStateOpinionSystem(random_state=0).prepare().simulate(observers=[observer])
+trajectory = ThreeStateOpinionSystem(random_state=0).prepare().simulate(horizon=50, observers=[observer])
 
 # %%
 # Order with the sensitivity

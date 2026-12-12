@@ -18,7 +18,7 @@ from skcomplex.systems.biology.ecology import RickerSystem
 SYSTEM = 'ricker'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = RickerSystem(r=14.0).prepare().simulate(observers=[observer])
+trajectory = RickerSystem(r=14.0).prepare().simulate(horizon=np.arange(101), observers=[observer])
 
 # %%
 # Period doubling

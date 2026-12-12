@@ -85,8 +85,6 @@ class CircadianClockSystem(BaseSystem):
     0.8` to 29.3 hours at `v_d = 1.6`. The system has the concentrations `clock.M`, `clock.P0`, `clock.P1`, `clock.P2`,
     and `clock.PN`.
 
-    `simulate()` runs to time 240 in frames 0.5 apart by default.
-
     Args:
         v_s:
             The maximal transcription rate in µM/h.
@@ -178,8 +176,6 @@ class CircadianClockSystem(BaseSystem):
         >>> CircadianClockSystem(v_d=1.2).prepare().system_.get_params()['per_degradation__vmax']
         1.2
     """
-
-    _horizon = np.arange(481) * 0.5
 
     _topics = ('circadian rhythm', 'oscillations', 'gene regulation')
 

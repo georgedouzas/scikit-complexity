@@ -20,7 +20,7 @@ SYSTEM = 'keplerian_dumbbell'
 
 system = KeplerianDumbbellSystem()
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=8)
-simulation = system.prepare().simulate(observers=[observer])
+simulation = system.prepare().simulate(horizon=np.arange(1201) * 0.05, observers=[observer])
 
 # %%
 # Exchange of angular momentum

@@ -19,7 +19,7 @@ from skcomplex.systems.biology.oncology import ExponentialLinearGrowthSystem
 SYSTEM = 'exponential_linear_growth'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = ExponentialLinearGrowthSystem(n=2.0).prepare().simulate(observers=[observer])
+trajectory = ExponentialLinearGrowthSystem(n=2.0).prepare().simulate(horizon=np.arange(201) * 0.2, observers=[observer])
 
 # %%
 # Growth rate

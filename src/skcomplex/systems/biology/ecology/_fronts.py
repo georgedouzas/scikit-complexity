@@ -23,8 +23,6 @@ class FisherKPPSystem(ReactionDiffusionSystem):
 
     The system has the density `line.u`.
 
-    `simulate()` runs to time 40 in frames 1 apart by default.
-
     Args:
         length:
             The number of sites of the line.
@@ -86,8 +84,6 @@ class FisherKPPSystem(ReactionDiffusionSystem):
         >>> int(FisherKPPSystem(length=100, front=0.1).prepare().system_.elements[0].values['u'].sum())
         10
     """
-
-    _horizon = np.arange(41.0)
 
     _topics = ('field', 'fronts', 'reaction-diffusion', 'pde')
 

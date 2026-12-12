@@ -127,8 +127,6 @@ class NamingGameSystem(BaseSystem):
 
     The system has the group `namers`.
 
-    `simulate()` runs to time 50 by default, in frames at the default spacing of its form.
-
     Args:
         n_agents:
             The number of agents.
@@ -178,8 +176,6 @@ class NamingGameSystem(BaseSystem):
         >>> NamingGameSystem(n_agents=10).prepare().system_.elements[0].n_members
         10
     """
-
-    _horizon = 50
 
     _topics = ('opinion', 'agents', 'language', 'consensus')
 

@@ -325,8 +325,6 @@ class GapSubshiftSystem(BaseSystem):
     than the window counts as the window. Gaps are taken below ten times `n_cells`. The system has the cells
     `cells.alive`.
 
-    `simulate()` runs to time 100 in frames 1 apart by default.
-
     Args:
         n_cells:
             The number of cells of the window.
@@ -384,8 +382,6 @@ class GapSubshiftSystem(BaseSystem):
         >>> all(run % 2 == 0 for run in runs)
         True
     """
-
-    _horizon = np.arange(101.0)
 
     _topics = ('subshift', 'S-gap', 'even shift', 'renewal', 'sofic')
 
@@ -493,8 +489,6 @@ class ContextFreeSubshiftSystem(BaseSystem):
     rings uniformly. It starts from blocks `0 1^h 2^h`, with `h` drawn from a geometric law. The system has the symbols
     `cells.symbol`.
 
-    `simulate()` runs to time 50 in frames 1 apart by default.
-
     Args:
         n_cells:
             The number of cells of the ring.
@@ -550,8 +544,6 @@ class ContextFreeSubshiftSystem(BaseSystem):
         >>> ContextFreeSubshiftSystem(n_cells=12, random_state=0).prepare().system_.elements[0].symbol.tolist()
         [0.0, 1.0, 1.0, 2.0, 2.0, 0.0, 1.0, 2.0, 0.0, 1.0, 2.0, 0.0]
     """
-
-    _horizon = np.arange(51.0)
 
     _topics = ('subshift', 'context-free', 'Monte Carlo', 'not sofic')
 
@@ -621,8 +613,6 @@ class MorseSubshiftSystem(BaseSystem):
     factors of the generations, which number at most a multiple of their length. The system has the word `morse` and its
     length `morse.size`.
 
-    `simulate()` runs to time 10 in frames 1 apart by default.
-
     Args:
         axiom:
             The word at generation 0, `0` for the Thue-Morse sequence and `1` for its mirror.
@@ -671,8 +661,6 @@ class MorseSubshiftSystem(BaseSystem):
         >>> MorseSubshiftSystem().prepare().simulate(horizon=3).get_values('morse.size').tolist()
         [1.0, 2.0, 4.0, 8.0]
     """
-
-    _horizon = np.arange(11.0)
 
     _topics = ('subshift', 'Thue-Morse', 'substitution', 'minimal', 'rewriting system')
 
@@ -734,8 +722,6 @@ class AddingMachineSystem(BaseSystem):
     it visits all `q^n_digits` vertices in turn. The lowest digit reads `q - 1` beyond the segment, the carry of `+1`.
     The system has the digits `cells.digit`.
 
-    `simulate()` runs to time 64 in frames 1 apart by default.
-
     Args:
         n_digits:
             The number of digits kept, the depth of the tree.
@@ -794,8 +780,6 @@ class AddingMachineSystem(BaseSystem):
         >>> AddingMachineSystem(n_digits=3).prepare().simulate(horizon=5).get_values('cells.digit')[-1].tolist()
         [1.0, 0.0, 1.0]
     """
-
-    _horizon = np.arange(65.0)
 
     _topics = ('odometer', 'q-adic integers', 'self-similar group', 'tree automorphism')
 

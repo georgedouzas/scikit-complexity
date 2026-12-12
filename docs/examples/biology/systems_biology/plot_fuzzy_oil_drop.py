@@ -26,7 +26,7 @@ from skcomplex.systems.biology.systems_biology import (
 SYSTEM = 'fuzzy_oil_drop'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = FuzzyOilDropSystem().set_params(random_state=0).prepare().simulate(observers=[observer])
+trajectory = FuzzyOilDropSystem().set_params(random_state=0).prepare().simulate(horizon=37, observers=[observer])
 
 # %%
 # Distributions of one system

@@ -39,8 +39,6 @@ class TapCatalysisSystem(BaseSystem):
 
     The system has the goods `goods`, the catalysis `catalysis`, and the production functions `functions`.
 
-    `simulate()` runs to time 400 by default, in frames at the default spacing of its form.
-
     Args:
         m0:
             The number of initial goods, the food set.
@@ -101,8 +99,6 @@ class TapCatalysisSystem(BaseSystem):
         >>> [element.label for element in TapCatalysisSystem(goods=50).prepare().system_.elements]
         ['goods', 'catalysis', 'functions']
     """
-
-    _horizon = 400.0
 
     _topics = ('innovation', 'adjacent possible', 'autocatalytic sets', 'hypergraph', 'jump process')
 

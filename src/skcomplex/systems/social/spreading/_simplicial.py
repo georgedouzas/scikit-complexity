@@ -189,8 +189,6 @@ class SimplicialContagionSystem(BaseSystem):
 
     The system has the states `nodes.infected` and the prevalence `prevalence`.
 
-    `simulate()` runs to time 20 in frames 0.5 apart by default.
-
     Args:
         n_nodes:
             The number of nodes.
@@ -261,8 +259,6 @@ class SimplicialContagionSystem(BaseSystem):
         >>> len(system.elements[0].infected)
         30
     """
-
-    _horizon = np.arange(41) * 0.5
 
     _topics = ('contagion', 'network', 'hypergraph', 'simplicial complex', 'bistability')
     random_state: int | np.random.Generator | None

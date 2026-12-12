@@ -266,8 +266,6 @@ class DuffingSystem(DynamicalSystem):
 
     The system has the displacement `duffing.x` of order 2 and its velocity `duffing.x'`.
 
-    `simulate()` runs to time 200 in frames 0.05 apart by default.
-
     Args:
         x:
             The initial displacement.
@@ -335,8 +333,6 @@ class DuffingSystem(DynamicalSystem):
         >>> DuffingSystem(gamma=0.3).prepare().system_.get_params()['equations__gamma']
         0.3
     """
-
-    _horizon = np.arange(4001) * 0.05
 
     _topics = ('chaos', 'ode', 'second order', 'forcing')
 
@@ -424,8 +420,6 @@ class VanDerPolSystem(BaseSystem):
     `D^alpha y = μ (1 - x²) y - x + A cos(ω t)`, with Caputo derivatives, whose memory shrinks the cycle toward the rest
     point as the order falls. It has the states `oscillator.x` and `oscillator.y`, and runs well to 40 at a step of 0.1.
 
-    `simulate()` runs to time 50 in frames 0.05 apart by default.
-
     Args:
         x:
             The initial displacement.
@@ -497,8 +491,6 @@ class VanDerPolSystem(BaseSystem):
         >>> VanDerPolSystem(order=0.9).prepare().system_.interactions[0].order
         0.9
     """
-
-    _horizon = np.arange(1001) * 0.05
 
     _topics = (
         'limit cycle',
@@ -599,8 +591,6 @@ class HenonHeilesSystem(BaseSystem):
     The star moves under the Hamiltonian `H = (px² + py²) / 2 + (x² + y²) / 2 + x² y - y³ / 3`, which is conserved. The
     system has the coordinates `star.x` and `star.y` and their momenta `star.px` and `star.py`.
 
-    `simulate()` runs to time 200 in frames 0.05 apart by default.
-
     Args:
         x:
             The initial first coordinate.
@@ -659,8 +649,6 @@ class HenonHeilesSystem(BaseSystem):
         >>> HenonHeilesSystem(px=0.3).prepare().system_.elements[0].px
         0.3
     """
-
-    _horizon = np.arange(4001) * 0.05
 
     _topics = ('chaos', 'ode', 'hamiltonian')
 
@@ -793,8 +781,6 @@ class StuartLandauSystem(BaseSystem):
     on the circle of radius `sqrt(μ)`, turning at the frequency `ω - β μ`. The system has the real part `oscillator.x`
     and the imaginary part `oscillator.y` of the amplitude.
 
-    `simulate()` runs to time 30 in frames 0.05 apart by default.
-
     Args:
         x:
             The initial real part of the amplitude.
@@ -856,8 +842,6 @@ class StuartLandauSystem(BaseSystem):
         >>> StuartLandauSystem(mu=0.5).prepare().system_.interactions[0].mu
         0.5
     """
-
-    _horizon = np.arange(601) * 0.05
 
     _topics = ('limit cycle', 'ode', 'hopf bifurcation', 'oscillation')
 
@@ -1075,8 +1059,6 @@ class AdlerEquationSystem(BaseSystem):
     The phase difference locks at a fixed point when `|Δω| < ε`, inside the Arnold tongue. Outside it, the phase slips
     by `2π` every `2π / sqrt(Δω² - ε²)`. The system has the phase difference `difference.phi`.
 
-    `simulate()` runs to time 50 in frames 0.1 apart by default.
-
     Args:
         phi:
             The initial phase difference.
@@ -1132,8 +1114,6 @@ class AdlerEquationSystem(BaseSystem):
         >>> AdlerEquationSystem(detuning=2.0).prepare().system_.interactions[0].detuning
         2.0
     """
-
-    _horizon = np.arange(501) * 0.1
 
     _topics = ('synchronization', 'ode', 'phase', 'oscillation')
 
@@ -1256,8 +1236,6 @@ class NuclearQuadrupoleSystem(BaseSystem):
     largely chaotic in between. The system has the coordinates `nucleus.q1` and `nucleus.q2`, their momenta `nucleus.p1`
     and `nucleus.p2`, and the observable `nucleus.energy`.
 
-    `simulate()` runs to time 200 in frames 0.05 apart by default.
-
     Args:
         q1:
             The initial first coordinate.
@@ -1319,8 +1297,6 @@ class NuclearQuadrupoleSystem(BaseSystem):
         >>> NuclearQuadrupoleSystem(B=0.3).prepare().system_.get_params()['motion__B']
         0.3
     """
-
-    _horizon = np.arange(4001) * 0.05
 
     _topics = ('chaos', 'ode', 'hamiltonian', 'nuclear physics')
 
@@ -1440,8 +1416,6 @@ class ForcedTodaSystem(BaseSystem):
     doubling cascades to chaos as the driving period `2π / ω` changes. The system has the displacement `toda.x` and its
     velocity `toda.x'`.
 
-    `simulate()` runs to time 300 in frames 0.05 apart by default.
-
     Args:
         x:
             The initial displacement.
@@ -1504,8 +1478,6 @@ class ForcedTodaSystem(BaseSystem):
         >>> ForcedTodaSystem(a=1.2).prepare().system_.interactions[0].a
         1.2
     """
-
-    _horizon = np.arange(6001) * 0.05
 
     _topics = ('chaos', 'ode', 'second order', 'forcing', 'resonance')
 
@@ -1640,8 +1612,6 @@ class ImpulsiveOscillatorSystem(BaseSystem):
     oscillator `x'' + omega0² x` under the same impulses. The system has the displacement `oscillator.x` and its
     velocity `oscillator.x'`, kicked by the impulses `pull` and `push`.
 
-    `simulate()` runs to time 10 in frames 0.01 apart by default.
-
     Args:
         x:
             The initial displacement.
@@ -1713,8 +1683,6 @@ class ImpulsiveOscillatorSystem(BaseSystem):
         >>> ImpulsiveOscillatorSystem(a=0.5, gamma=0.5).prepare().system_.interactions[1].start
         0.25
     """
-
-    _horizon = np.arange(1001) * 0.01
 
     _topics = ('ode', 'second order', 'impulses', 'events', 'forcing')
 

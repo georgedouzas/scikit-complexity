@@ -156,8 +156,6 @@ class MarkovSourceSystem(BaseSystem):
     P_ij` bits per symbol, where `π` is the stationary distribution of the chain, and the block entropies of the
     sequence approach it from above. The system has the symbols `source.symbol`.
 
-    `simulate()` runs to time 300 in frames 1 apart by default.
-
     Args:
         transition:
             The transition matrix `P`, one row and one column per symbol, with rows that sum to 1.
@@ -209,8 +207,6 @@ class MarkovSourceSystem(BaseSystem):
         >>> MarkovSourceSystem(random_state=0).prepare().simulate(horizon=5).get_values('source.symbol').tolist()
         [0.0, 1.0, 0.0, 0.0, 0.0, 0.0]
     """
-
-    _horizon = np.arange(301.0)
 
     _topics = ('markov chain', 'information theory', 'entropy rate', 'discrete map')
 
@@ -266,8 +262,6 @@ class HiddenMarkovSourceSystem(BaseSystem):
     chain, and the symbols alone are not a Markov chain of any finite order in general. The system has the hidden states
     `source.hidden` and the symbols `source.symbol`.
 
-    `simulate()` runs to time 300 in frames 1 apart by default.
-
     Args:
         transition:
             The transition matrix `P` of the hidden chain.
@@ -319,8 +313,6 @@ class HiddenMarkovSourceSystem(BaseSystem):
         >>> HiddenMarkovSourceSystem().prepare().states_
         ('source.hidden', 'source.symbol')
     """
-
-    _horizon = np.arange(301.0)
 
     _topics = ('hidden markov system', 'information theory', 'markov chain', 'discrete map')
 

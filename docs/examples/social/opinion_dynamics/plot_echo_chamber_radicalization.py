@@ -20,7 +20,7 @@ from skcomplex.systems.social.opinion_dynamics import EchoChamberRadicalizationS
 SYSTEM = 'echo_chamber_radicalization'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
-trajectory = EchoChamberRadicalizationSystem(random_state=0).prepare().simulate(observers=[observer])
+trajectory = EchoChamberRadicalizationSystem(random_state=0).prepare().simulate(horizon=100, observers=[observer])
 
 # %%
 # Consensus, radicalization, and polarization

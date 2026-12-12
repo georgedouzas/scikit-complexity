@@ -32,8 +32,8 @@ BOUNDS = {
 FITTED = {'growth': (0.005, 0.1), 'kill': (1e-11, 5e-10)}
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = ImmunoOncologyQspSystem().prepare().simulate(observers=[observer])
-untreated = ImmunoOncologyQspSystem(dose=0.0).prepare().simulate()
+trajectory = ImmunoOncologyQspSystem().prepare().simulate(horizon=np.arange(181), observers=[observer])
+untreated = ImmunoOncologyQspSystem(dose=0.0).prepare().simulate(horizon=np.arange(181))
 
 # %%
 # Treatment and the antibody

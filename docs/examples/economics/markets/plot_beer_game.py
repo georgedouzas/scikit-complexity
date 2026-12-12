@@ -33,7 +33,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
-trajectory = BeerGameSystem().prepare().simulate(observers=[observer])
+trajectory = BeerGameSystem().prepare().simulate(horizon=np.arange(73) * 0.5, observers=[observer])
 
 # %%
 # The bullwhip effect

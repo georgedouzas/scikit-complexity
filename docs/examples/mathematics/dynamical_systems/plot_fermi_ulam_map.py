@@ -40,7 +40,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=5)
-trajectory = FermiUlamMapSystem().prepare().simulate(observers=[observer])
+trajectory = FermiUlamMapSystem().prepare().simulate(horizon=np.arange(1001), observers=[observer])
 orbits = []
 for u in np.linspace(0.1, 1.5, 12):
     for theta in np.linspace(0.0, 2 * np.pi, 4, endpoint=False):

@@ -83,7 +83,7 @@ def test_bgk_sod_shock_tube_near_the_fluid_limit() -> None:
 def test_vlasov_default_system_damps_at_the_landau_rate() -> None:
     """Measure a damping rate of the electric energy within 5 percent of 0.1533 with the default set-up."""
     positions, velocities = 32, 64
-    trajectory = VlasovEquationSystem().prepare().simulate()
+    trajectory = VlasovEquationSystem().prepare().simulate(horizon=np.arange(121) * 0.25)
     amplitude = amplitude_of(np.asarray(trajectory.get_values('gas.x')), positions, velocities)
     times = np.asarray(trajectory.times)
     peaks = [
@@ -107,7 +107,7 @@ def test_vlasov_two_stream_grows_and_unknown_setup_raises() -> None:
 
 def test_boltzmann_conserves_density() -> None:
     """Keep the total of a Boltzmann gas within 1e-10 relative error under streaming and collisions."""
-    trajectory = BoltzmannEquationSystem().prepare().simulate()
+    trajectory = BoltzmannEquationSystem().prepare().simulate(horizon=np.arange(6) * 0.1)
     values = np.asarray(trajectory.get_values('gas.x'))
     assert abs(values[-1].sum() / values[0].sum() - 1.0) < 1e-10
     assert not np.array_equal(values[-1], values[0])

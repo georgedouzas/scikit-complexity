@@ -71,13 +71,11 @@ GROUP = """                {name}(
 SYSTEM_CLASS = '''class {name}(BaseSystem):
     """Run the stock-and-flow system translated from the file `{stem}`.
 
-    `simulate()` runs to the end time of the file in frames `SAVE_EVERY` apart by default.
+    `simulate(horizon=HORIZON)` runs to the end time of the file in frames `SAVE_EVERY` apart.
 
     Args:
 {arguments}
     """
-
-    _horizon = {horizon}
 
     def __init__(
         self,
@@ -112,13 +110,11 @@ SYSTEM_CLASS = '''class {name}(BaseSystem):
 STOCK_FLOW_CLASS = '''class {name}(StockFlowSystem):
     """Run the stock-and-flow system translated from the file `{stem}`.
 
-    `simulate()` runs to the end time of the file in frames `SAVE_EVERY` apart by default.
+    `simulate(horizon=HORIZON)` runs to the end time of the file in frames `SAVE_EVERY` apart.
 
     Args:
 {arguments}
     """
-
-    _horizon = {horizon}
 
     def __init__(
         self,
@@ -500,7 +496,7 @@ class _ModuleWriter:
         return f'{INDENT * 4}{name}(\n{INDENT * 5}{self.label!r},\n{arguments}\n{INDENT * 4}),'
 
     def _write_horizon(self) -> str:
-        """Return the source of the tuned horizon, frames `SAVE_EVERY` apart.
+        """Return the source of the frame times of the file, `SAVE_EVERY` apart.
 
         A saving interval that is not positive gives the end time alone, since the translator rejects it afterwards.
         """
@@ -568,7 +564,6 @@ class _ModuleWriter:
         declarations += self._write_settings_declarations()
         documented += self._write_settings_documentation()
         return SYSTEM_CLASS.format(
-            horizon=self._write_horizon(),
             name=self._get_system_name(),
             stem=self.stem,
             arguments='\n\n'.join(documented),
@@ -600,7 +595,6 @@ class _ModuleWriter:
             for name, (leaving, entering) in flows.items()
         ]
         return STOCK_FLOW_CLASS.format(
-            horizon=self._write_horizon(),
             name=self._get_system_name(),
             stem=self.stem,
             arguments='\n\n'.join(documented),
@@ -677,7 +671,7 @@ class _ModuleWriter:
             ]
         constants = (
             f'START = {settings.start!r}\nUNTIL = {settings.until!r}\n'
-            f'DT = {settings.dt!r}\nSAVE_EVERY = {settings.save_every!r}'
+            f'DT = {settings.dt!r}\nSAVE_EVERY = {settings.save_every!r}\nHORIZON = {self._write_horizon()}'
         )
         header = f'"""Define the stock-and-flow system translated from the file `{self.stem}`."""'
         return f'{header}\n\n{self._write_imports()}\n\n{constants}\n\n\n' + '\n\n\n'.join(blocks) + '\n'

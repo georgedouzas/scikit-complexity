@@ -20,7 +20,7 @@ SYSTEM = 'friction_oscillator'
 
 system = FrictionOscillatorSystem()
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=20)
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(4001) * 0.01, observers=[observer])
 
 # %%
 # Dry and viscous friction
@@ -31,7 +31,7 @@ trajectory = system.prepare().simulate(observers=[observer])
 
 fig, ax = plt.subplots(figsize=(6, 5))
 for label, settings in [('dry', {}), ('viscous', {'mu_s': 0.0, 'mu_k': 0.0, 'c': 0.05})]:
-    run = FrictionOscillatorSystem(**settings).prepare().simulate()
+    run = FrictionOscillatorSystem(**settings).prepare().simulate(horizon=np.arange(4001) * 0.01)
     ax.plot(np.ravel(run.get_values('mass.x')), np.ravel(run.get_values('mass.v')), label=label)
 ax.axvspan(-0.06, 0.06, color='grey', alpha=0.3, label='equilibria')
 ax.set_xlabel('x')

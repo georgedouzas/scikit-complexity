@@ -94,8 +94,8 @@ Data and the horizon raise a `ValidationError` with a message that names the fix
 - Start values in the data of `simulate`, such as `{'prey.x': 10.0}`. The data of `simulate` only drive the run, so
   start values go to `prepare`.
 - A binding whose role is not one of `'drive'`, `'start'`, and `'compare'`.
-- A run without a horizon, `simulate()`, of a system that has no default horizon. A plain `System` has none, so it
-  takes an end time such as `simulate(horizon=10)` or the frame times as an array.
+- A run without a horizon, `simulate()`, of a system that is not static. Every such system runs to the horizon of the
+  call, an end time such as `simulate(horizon=10)` or the frame times as an array.
 - A frame time between two steps of a stepwise form, such as `horizon=[0.5, 1.0]` for a map. A map, an agent model,
   and a learning system step in whole times.
 - A system that learns, with `learning='nudging'` or another way, from data with no history over time. The fix gives
@@ -305,11 +305,11 @@ try:
     NilpotentAutomatonSystem(n=1).prepare()
 except ParameterError as error:
     message = str(error)
-message, NilpotentAutomatonSystem(n=2).prepare().simulate().get_values('cells.alive')[-1].sum()
+message, NilpotentAutomatonSystem(n=2).prepare().simulate(horizon=6).get_values('cells.alive')[-1].sum()
 ```
 
 The message reads "The nilpotency class of the automaton is at least 2, but it is 1." With `n=2` the ring is empty
-after the default run. A `ParameterError` is a `ValidationError`, so a handler of the parent catches it too. Drive
+after six steps. A `ParameterError` is a `ValidationError`, so a handler of the parent catches it too. Drive
 data name the parameters of the built components by their path, and a wrong name raises the `ValidationError` above.
 `get_params` of a system lists its model parameters, and `names` of a trajectory lists the paths of the built
 components.

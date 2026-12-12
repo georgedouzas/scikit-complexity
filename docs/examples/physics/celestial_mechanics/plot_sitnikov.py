@@ -21,7 +21,7 @@ SYSTEM = 'sitnikov'
 
 system = SitnikovSystem(z=0.9, vz=0.0, e=0.2)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=4)
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(1001) * 0.05, observers=[observer])
 
 # %%
 # Stroboscopic section

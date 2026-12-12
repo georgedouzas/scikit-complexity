@@ -177,8 +177,6 @@ class GeneralizedLogicalNetworkSystem(BaseSystem):
     threshold and a Boolean `y` that represses `x`, whose state graph is a cycle, a sustained oscillation. A positive
     circuit, two mutual repressors, has two stable states instead. The system has the levels `<variable>.level`.
 
-    `simulate()` runs to time 50 in frames 0.25 apart by default.
-
     Args:
         regulations:
             For every variable, its regulators, their thresholds, and the logical parameters of its focal level, or
@@ -232,8 +230,6 @@ class GeneralizedLogicalNetworkSystem(BaseSystem):
         >>> [element.label for element in GeneralizedLogicalNetworkSystem().prepare().system_.elements]
         ['x', 'y']
     """
-
-    _horizon = np.arange(201) * 0.25
 
     _topics = ('logical network', 'multi-valued', 'asynchronous', 'thomas', 'jumps')
 
@@ -302,8 +298,6 @@ class PetriNetSystem(BaseSystem):
     gene that switches on, is transcribed and translated, and is switched off by its own protein, with the invariant
     `gene_on + gene_off = 1`. The system has the tokens `<place>.x` of every place.
 
-    `simulate()` runs to time 100 in frames 0.5 apart by default.
-
     Args:
         places:
             The initial tokens of every place, or `None` for the gene expression net.
@@ -361,8 +355,6 @@ class PetriNetSystem(BaseSystem):
         >>> [element.label for element in PetriNetSystem().prepare().system_.elements]
         ['gene_off', 'gene_on', 'mRNA', 'protein']
     """
-
-    _horizon = np.arange(201) * 0.5
 
     _topics = ('petri net', 'stochastic simulation', 'gene expression', 'invariants', 'jumps')
 

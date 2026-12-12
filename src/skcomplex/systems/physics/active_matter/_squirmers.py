@@ -177,8 +177,6 @@ class SquirmersSystem(BaseSystem):
     `beta = B2 / B1` sets the stresslet: pushers (`beta < 0`) draw their neighbours in from the sides and pullers (`beta
     > 0`) push them away. The system has the positions `squirmers.x` and orientations `squirmers.p`.
 
-    `simulate()` runs to time 40 in frames 0.5 apart by default.
-
     Args:
         n_squirmers:
             The number of squirmers.
@@ -245,8 +243,6 @@ class SquirmersSystem(BaseSystem):
         >>> SquirmersSystem(n_squirmers=8, beta=2.0).prepare().system_.interactions[0].B2
         3.0
     """
-
-    _horizon = np.arange(81) * 0.5
 
     _topics = ('active matter', 'microswimmers', 'squirmers', 'hydrodynamics', 'stokes flow', 'pushers', 'pullers')
 

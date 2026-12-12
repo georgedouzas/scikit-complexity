@@ -75,8 +75,6 @@ class DavidsenEbelBornholdtSystem(BaseSystem):
     in proportion to its degree, closure attaches preferentially, so hubs emerge as the turnover falls. The system has
     the groups `nodes` and `links`, the closure `closure`, and the turnover `turnover`.
 
-    `simulate()` runs to time 10000 by default, in frames at the default spacing of its form.
-
     Args:
         n_nodes:
             The number of nodes.
@@ -133,8 +131,6 @@ class DavidsenEbelBornholdtSystem(BaseSystem):
         >>> len(trajectory.get_network(-1).nodes)
         50
     """
-
-    _horizon = 10000
 
     _topics = ('network', 'triadic closure', 'clustering', 'node turnover', 'non-growing network')
 

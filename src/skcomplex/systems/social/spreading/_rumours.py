@@ -120,8 +120,6 @@ class MakiThompsonSystem(BaseSystem):
 
     It leaves about 20% of people ignorant. The system has the counts `ignorants.n`, `spreaders.n`, and `stiflers.n`.
 
-    `simulate()` runs to time 20 in frames 0.5 apart by default.
-
     Args:
         n_people:
             The size of the population.
@@ -177,8 +175,6 @@ class MakiThompsonSystem(BaseSystem):
         >>> [element.n for element in MakiThompsonSystem(n_people=100).prepare().system_.elements]
         [99, 1, 0]
     """
-
-    _horizon = np.arange(41) * 0.5
 
     _topics = ('rumours', 'jump process', 'stochastic')
 

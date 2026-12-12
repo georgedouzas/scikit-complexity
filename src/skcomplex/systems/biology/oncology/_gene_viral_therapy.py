@@ -229,8 +229,6 @@ class TCRGeneTherapySystem(BaseSystem):
     are counts and time is in days. The tumour and the effector cells oscillate in damped cycles and settle on a dormant
     tumour far below its carrying capacity. The system has the effector cells `site.E` and the tumour cells `site.A`.
 
-    `simulate()` runs to time 1500 in frames 5 apart by default.
-
     Args:
         E:
             The initial number of effector cells.
@@ -310,8 +308,6 @@ class TCRGeneTherapySystem(BaseSystem):
         >>> TCRGeneTherapySystem().prepare().system_.get_params()['kill__km']
         100000.0
     """
-
-    _horizon = np.arange(301) * 5.0
 
     _topics = ('gene therapy', 'immunotherapy', 'ode', 'predator-prey')
 
@@ -431,8 +427,6 @@ class SirnaTGFBetaSystem(BaseSystem):
     production of TGF-beta is `rho4 A^2 / (mu^2 + (1 + psi G^gamma3) A^2)`. The book gives no values for `psi`,
     `gamma3`, or `u`, so `psi = gamma3 = 1` and `G` is in units where the infusion `u` is the dose. The system has the
     effector cells `site.E`, the tumour cells `site.A`, IL-2 `site.C1`, TGF-beta `site.C2`, and the siRNA `site.G`.
-
-    `simulate()` runs to time 200 in frames 0.5 apart by default.
 
     Args:
         E:
@@ -558,8 +552,6 @@ class SirnaTGFBetaSystem(BaseSystem):
         >>> SirnaTGFBetaSystem(u=1e6).prepare().system_.get_params()['sirna_dosing__dose']
         1000000.0
     """
-
-    _horizon = np.arange(401) * 0.5
 
     _topics = ('gene therapy', 'immunotherapy', 'cytokines', 'ode')
 
@@ -758,8 +750,6 @@ class OncolyticVirusSystem(BaseSystem):
     coexistence point `AV = (1 - d / alpha) / (1 + alpha - r)`, `AU = d / alpha - r AV`, so the virus reduces the tumour
     without eradicating it. The system has the uninfected cells `tumour.AU` and the infected cells `tumour.AV`.
 
-    `simulate()` runs to time 60 in frames 0.2 apart by default.
-
     Args:
         AU:
             The initial uninfected cells.
@@ -821,8 +811,6 @@ class OncolyticVirusSystem(BaseSystem):
         >>> OncolyticVirusSystem(alpha=1.5).prepare().system_.get_params()['infection__alpha']
         1.5
     """
-
-    _horizon = np.arange(301) * 0.2
 
     _topics = ('virotherapy', 'ode', 'infection', 'competition')
 
@@ -915,8 +903,6 @@ class OncolyticVirusDendriticSystem(BaseSystem):
     rate clears the tumour within days, while the dendritic cells, by raising the number of T cells in `Atot`, dilute
     the infection and let the tumour regrow. The system has the tumour volumes `site.AU` and `site.AV`, the virions
     `site.V`, the activated and naive T cells `site.E` and `site.EN`, and the dendritic cells `site.D`.
-
-    `simulate()` runs to time 30 in frames 0.1 apart by default.
 
     Args:
         AU:
@@ -1015,8 +1001,6 @@ class OncolyticVirusDendriticSystem(BaseSystem):
         >>> OncolyticVirusDendriticSystem(ud=0.0).prepare().system_.get_params()['dendritic_injection__dose']
         0.0
     """
-
-    _horizon = np.arange(301) * 0.1
 
     _topics = ('virotherapy', 'immunotherapy', 'dendritic cells', 'ode')
 

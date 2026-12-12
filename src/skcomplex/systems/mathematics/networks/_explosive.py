@@ -76,8 +76,6 @@ class ExplosivePercolationSystem(BaseSystem):
     suppresses large components until the giant component jumps in a narrow window near `t = 0.888`. The system has the
     size of the component of every node `nodes.cluster_size`.
 
-    `simulate()` runs to time 1000 by default, in frames at the default spacing of its form.
-
     Args:
         n_nodes:
             The number of nodes.
@@ -131,8 +129,6 @@ class ExplosivePercolationSystem(BaseSystem):
         >>> len(trajectory.get_network(-1).sources)
         50
     """
-
-    _horizon = 1000
 
     _topics = ('network', 'percolation', 'explosive percolation', 'Achlioptas process', 'giant component')
 

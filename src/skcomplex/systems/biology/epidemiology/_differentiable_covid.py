@@ -276,8 +276,6 @@ class DifferentiableCovidAbmSystem(BaseSystem):
     three transmissions through its JAX run. Time runs in days. The system has the group `people`, the element `cases`
     with the infections of children and adults of the day before, and the observable `daily_infections`.
 
-    `simulate()` runs to time 30 by default, in frames at the default spacing of its form.
-
     Args:
         n_households:
             The number of households.
@@ -355,8 +353,6 @@ class DifferentiableCovidAbmSystem(BaseSystem):
         >>> DifferentiableCovidAbmSystem(n_households=10, random_state=0).get_tags().system_tags.differentiable
         True
     """
-
-    _horizon = 30
 
     _topics = ('agents', 'covid-19', 'differentiable', 'calibration', 'households')
 

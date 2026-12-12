@@ -136,8 +136,6 @@ class GaugeNetworkAgentsSystem(BaseSystem):
     keep a residual energy `sum (1 - cos(theta_j - theta_i - A_ij))` and a twist around the loop. The system has the
     phases `agents.theta`, the group `links` on the edges, and the connection `coupling.A` of every edge.
 
-    `simulate()` runs to time 100 in frames 0.5 apart by default.
-
     Args:
         n_agents:
             The number of agents on a ring, when no graph is given.
@@ -208,8 +206,6 @@ class GaugeNetworkAgentsSystem(BaseSystem):
         ... ).prepare().system_.elements]
         ['agents', 'links']
     """
-
-    _horizon = np.arange(201) * 0.5
 
     _topics = ('gauge', 'opinions', 'frustration', 'network', 'cell complex')
 

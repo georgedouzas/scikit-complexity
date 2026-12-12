@@ -11,6 +11,7 @@ tissue and the serum rises with them.
 # every frame with the default blueprint, whose primary view is the time series of the cells and the PSA.
 
 import matplotlib.pyplot as plt
+import numpy as np
 
 from skcomplex.core.engine.solvers import ScipyODESolver
 from skcomplex.core.engine.viz import RerunObserver
@@ -20,7 +21,9 @@ SYSTEM = 'prostate_androgen_receptor'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
 simulation = (
-    ProstateAndrogenReceptorSystem(solver=ScipyODESolver(method='LSODA')).prepare().simulate(observers=[observer])
+    ProstateAndrogenReceptorSystem(solver=ScipyODESolver(method='LSODA'))
+    .prepare()
+    .simulate(horizon=np.append(np.arange(157) * 168, 26280), observers=[observer])
 )
 
 # %%
@@ -30,7 +33,11 @@ simulation = (
 # their growth rate, so the cancer should shrink and the serum PSA fall instead of rising.
 
 trajectory = simulation
-ablated = ProstateAndrogenReceptorSystem(UT=5.0, UD=5.0, solver=ScipyODESolver(method='LSODA')).prepare().simulate()
+ablated = (
+    ProstateAndrogenReceptorSystem(UT=5.0, UD=5.0, solver=ScipyODESolver(method='LSODA'))
+    .prepare()
+    .simulate(horizon=np.append(np.arange(157) * 168, 26280))
+)
 ablation = ablated
 years = trajectory.times / 8760
 fig, (cells, psa) = plt.subplots(1, 2, figsize=(10, 4))

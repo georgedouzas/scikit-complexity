@@ -31,7 +31,7 @@ trajectory = (
     ChaosGameSystem(preset='sierpinski', n_points=20000, random_state=0)
     .set_params(random_state=0)
     .prepare()
-    .simulate(observers=[observer])
+    .simulate(horizon=np.arange(31), observers=[observer])
 )
 # Rerun's 2D views point y downward, so the last cloud is logged again with y flipped to stand the triangle upright.
 last = trajectory.get_values('points.p')[-1]

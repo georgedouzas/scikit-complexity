@@ -373,8 +373,6 @@ class KineticCrowdSystem(BaseSystem):
     The system has the group `walkers`, the exit `decisions.side` of every walker, and the reporters
     `decisions.band_index` and `decisions.mean_speed`.
 
-    `simulate()` runs to time 300 by default, in frames at the default spacing of its form.
-
     Args:
         n_walkers:
             The number of walkers, half walking to each end.
@@ -457,8 +455,6 @@ class KineticCrowdSystem(BaseSystem):
         >>> KineticCrowdSystem(n_walkers=10, random_state=0).prepare().system_.elements[0].n_members
         10
     """
-
-    _horizon = 300
 
     _topics = ('pedestrians', 'kinetic theory', 'agents', 'lanes', 'panic', 'monte carlo')
 

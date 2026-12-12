@@ -294,8 +294,6 @@ class LorenzSystem(BaseSystem):
 
     The system has the states `lorenz.x`, `lorenz.y`, and `lorenz.z`.
 
-    `simulate()` runs to time 50 in frames 0.01 apart by default.
-
     Args:
         x:
             The initial convection intensity.
@@ -360,8 +358,6 @@ class LorenzSystem(BaseSystem):
         >>> LorenzSystem(rho=20.0).prepare().system_.get_params()['flow__rho']
         20.0
     """
-
-    _horizon = np.arange(5001) * 0.01
 
     _topics = ('chaos', 'ode', 'strange attractor')
 
@@ -483,8 +479,6 @@ class RosslerSystem(BaseSystem):
     is negative. The copies have the states `rossler_<i>.x`, `rossler_<i>.y`, and `rossler_<i>.z`, start at `x` and `y`
     drawn uniformly in `[-1, 1]` from `random_state` and at `z`, and run well to 100 at a step of 0.1.
 
-    `simulate()` runs to time 200 in frames 0.05 apart by default.
-
     Args:
         x:
             The initial first coordinate of one flow.
@@ -565,8 +559,6 @@ class RosslerSystem(BaseSystem):
         >>> bool(abs(first[-1] - second[-1]) < 1e-4)
         True
     """
-
-    _horizon = np.arange(4001) * 0.05
 
     _topics = ('chaos', 'ode', 'strange attractor', 'synchronization', 'master stability function', 'networks')
 
@@ -722,8 +714,6 @@ class SprottJerkSystem(BaseSystem):
 
     The system has the state `jerk.x` of order 3 and its derivatives `jerk.x'` and `jerk.x''`.
 
-    `simulate()` runs to time 200 in frames 0.1 apart by default.
-
     Args:
         x:
             The initial position.
@@ -782,8 +772,6 @@ class SprottJerkSystem(BaseSystem):
         >>> SprottJerkSystem(A=0.5).prepare().system_.interactions[0].A
         0.5
     """
-
-    _horizon = np.arange(2001) * 0.1
 
     _topics = ('chaos', 'ode', 'third order')
 
@@ -892,8 +880,6 @@ class FiniteTimeBlowUpSystem(BaseSystem):
 
     The system has the state `growth.x`.
 
-    `simulate()` runs to time 0.9 in frames 0.01 apart by default.
-
     Args:
         x:
             The initial value, positive.
@@ -948,8 +934,6 @@ class FiniteTimeBlowUpSystem(BaseSystem):
         >>> FiniteTimeBlowUpSystem(p=3.0).prepare().system_.interactions[0].p
         3.0
     """
-
-    _horizon = np.arange(91) * 0.01
 
     _topics = ('ode', 'singularity', 'hyperbolic growth')
 
@@ -1071,8 +1055,6 @@ class HyperchaoticRosslerSystem(BaseSystem):
     directions at once, with the exponents near 0.11 and 0.02 for the parameters of Dilão (2023, Exercise 4.18). The
     system has the states `rossler.x`, `rossler.y`, `rossler.z`, and `rossler.w`.
 
-    `simulate()` runs to time 300 in frames 0.05 apart by default.
-
     Args:
         x:
             The initial first coordinate.
@@ -1143,8 +1125,6 @@ class HyperchaoticRosslerSystem(BaseSystem):
         >>> HyperchaoticRosslerSystem(c=0.1).prepare().system_.interactions[0].c
         0.1
     """
-
-    _horizon = np.arange(6001) * 0.05
 
     _topics = ('chaos', 'ode', 'hyperchaos', 'strange attractor')
 
@@ -1221,8 +1201,6 @@ class NoseHooverSystem(BaseSystem):
     (Datseris and Parlitz 2022, Exercise 2.11). Since `z' = 1 - y²`, every bounded orbit has `<y²> = 1`. The system has
     the states `oscillator.x`, `oscillator.y`, and `oscillator.z`.
 
-    `simulate()` runs to time 200 in frames 0.05 apart by default.
-
     Args:
         x:
             The initial position.
@@ -1278,8 +1256,6 @@ class NoseHooverSystem(BaseSystem):
         >>> NoseHooverSystem(y=1.0).prepare().system_.elements[0].values['y']
         1.0
     """
-
-    _horizon = np.arange(4001) * 0.05
 
     _topics = ('chaos', 'ode', 'conservative', 'thermostat', 'kam')
 
@@ -1339,8 +1315,6 @@ class SprottMixedFlowSystem(BaseSystem):
 
     The system has the states `flow.x`, `flow.y`, and `flow.z`.
 
-    `simulate()` runs to time 200 in frames 0.05 apart by default.
-
     Args:
         x:
             The initial first coordinate.
@@ -1396,8 +1370,6 @@ class SprottMixedFlowSystem(BaseSystem):
         >>> SprottMixedFlowSystem(x=1.0).prepare().system_.elements[0].values['x']
         1.0
     """
-
-    _horizon = np.arange(4001) * 0.05
 
     _topics = ('chaos', 'ode', 'conservative', 'strange attractor', 'torus')
 
@@ -1455,8 +1427,6 @@ class LangfordSystem(BaseSystem):
     3.22). Without `f` the flow is symmetric under rotations about the `z` axis.
 
     The system has the states `langford.x`, `langford.y`, and `langford.z`.
-
-    `simulate()` runs to time 200 in frames 0.05 apart by default.
 
     Args:
         x:
@@ -1531,8 +1501,6 @@ class LangfordSystem(BaseSystem):
         >>> LangfordSystem(f=0.0).prepare().system_.interactions[0].f
         0.0
     """
-
-    _horizon = np.arange(4001) * 0.05
 
     _topics = ('chaos', 'ode', 'torus', 'strange attractor')
 
@@ -1661,8 +1629,6 @@ class ThomasSystem(BaseSystem):
     give way to limit cycles and then to chaos, and at `a = 0` the orbits wander through a lattice of cells, Thomas's
     labyrinth chaos (Dilão 2023, Exercise 3.23). The system has the states `thomas.x`, `thomas.y`, and `thomas.z`.
 
-    `simulate()` runs to time 500 in frames 0.1 apart by default.
-
     Args:
         x:
             The initial first coordinate.
@@ -1721,8 +1687,6 @@ class ThomasSystem(BaseSystem):
         >>> ThomasSystem(a=0.2).prepare().system_.interactions[0].a
         0.2
     """
-
-    _horizon = np.arange(5001) * 0.1
 
     _topics = ('chaos', 'ode', 'cyclic symmetry', 'strange attractor')
 
@@ -1830,8 +1794,6 @@ class IkedaSystem(BaseSystem):
     lose stability to an oscillation in a Hopf bifurcation at `a tau = π / 2`. The history before the start is the
     initial value. The system has the state `ikeda.x`.
 
-    `simulate()` runs to time 100 in frames 0.1 apart by default.
-
     Args:
         x:
             The initial value, also its history.
@@ -1887,8 +1849,6 @@ class IkedaSystem(BaseSystem):
         >>> IkedaSystem(tau=1.0).prepare().system_.interactions[0].tau
         1.0
     """
-
-    _horizon = np.arange(1001) * 0.1
 
     _topics = ('delay', 'dde', 'hopf bifurcation', 'oscillation')
 

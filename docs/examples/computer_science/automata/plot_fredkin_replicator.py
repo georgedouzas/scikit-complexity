@@ -19,7 +19,9 @@ from skcomplex.systems.computer_science.automata import FredkinReplicatorSystem
 SYSTEM = 'fredkin_replicator'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = FredkinReplicatorSystem().set_params(random_state=0).prepare().simulate(observers=[observer])
+trajectory = (
+    FredkinReplicatorSystem().set_params(random_state=0).prepare().simulate(horizon=np.arange(33), observers=[observer])
+)
 
 # %%
 # Copies at the powers of two

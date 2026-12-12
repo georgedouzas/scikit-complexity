@@ -115,8 +115,6 @@ class WaveBreakingSystem(BaseSystem):
     time `1 / max(-C'(k0(x)) k0'(x))` of the first crossing of characteristics. Finite volumes conserve the total number
     of waves. The system has the wave number `train.k`.
 
-    `simulate()` runs to time 20 in frames 0.5 apart by default.
-
     Args:
         n_cells:
             The number of cells.
@@ -175,8 +173,6 @@ class WaveBreakingSystem(BaseSystem):
         >>> WaveBreakingSystem(n_cells=16).prepare().simulate(horizon=0).get_values('train.k').shape[1]
         16
     """
-
-    _horizon = np.arange(41) * 0.5
 
     _topics = ('field', 'waves', 'breaking', 'conservation law', 'finite volume', 'pde')
 
@@ -246,8 +242,6 @@ class DiscreteVelocityBoltzmannSystem(BaseSystem):
     site towards equal densities, and the total mass stays constant. The system has the densities `gas.f_plus` and
     `gas.f_minus`.
 
-    `simulate()` runs to time 5 in frames 0.1 apart by default.
-
     Args:
         n_cells:
             The number of cells.
@@ -307,8 +301,6 @@ class DiscreteVelocityBoltzmannSystem(BaseSystem):
         >>> DiscreteVelocityBoltzmannSystem(n_cells=16).prepare().simulate(horizon=0).get_values('gas.f_plus').shape[1]
         16
     """
-
-    _horizon = np.arange(51) * 0.1
 
     _topics = ('field', 'kinetic theory', 'discrete velocities', 'finite volume', 'pde')
 

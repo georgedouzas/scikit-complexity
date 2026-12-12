@@ -19,7 +19,7 @@ SYSTEM = 'forest_dieback'
 
 system = ForestDiebackSystem()
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=4)
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(401) * 0.5, observers=[observer])
 
 # %%
 # Hysteresis of the cover

@@ -22,7 +22,7 @@ SYSTEM = 'trap'
 
 system = TrapSystem(n_walkers=500, temperature=0.5, random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(201) * 50, observers=[observer])
 
 # %%
 # Aging below the glass temperature

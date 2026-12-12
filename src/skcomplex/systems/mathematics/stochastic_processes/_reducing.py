@@ -295,8 +295,6 @@ class SampleSpaceReducingSystem(BaseSystem):
     et al. (2018) pose the process, and Zipf's law holds at every state. The system has the group `balls` of state
     `level`.
 
-    `simulate()` runs to time 100 by default, in frames at the default spacing of its form.
-
     Args:
         n_balls:
             The number of independent balls, all started at the top state.
@@ -357,8 +355,6 @@ class SampleSpaceReducingSystem(BaseSystem):
         >>> SampleSpaceReducingSystem(restart='random').prepare().system_.interactions[0].restart
         'random'
     """
-
-    _horizon = 100
 
     _topics = ('sample space reduction', 'agents', 'zipf', 'power law')
 
@@ -423,8 +419,6 @@ class FragmentationSystem(BaseSystem):
     The total size is conserved, and every fragment ends at size 1. The system has the group `fragments` of state
     `length`.
 
-    `simulate()` runs to time 30 by default, in frames at the default spacing of its form.
-
     Args:
         size:
             The size of the initial object.
@@ -476,8 +470,6 @@ class FragmentationSystem(BaseSystem):
         >>> FragmentationSystem(size=50).prepare().system_.elements[0].n_members
         1
     """
-
-    _horizon = 30
 
     _topics = ('fragmentation', 'agents', 'sample space reduction')
 
@@ -536,8 +528,6 @@ class CascadingSampleSpaceReducingSystem(BaseSystem):
     balls sum to the state of their parent, the exponent is 2 whatever `mu`, the case of `FragmentationSystem`. The
     system has the group `balls` of state `level`.
 
-    `simulate()` runs to time 100 by default, in frames at the default spacing of its form.
-
     Args:
         n_cascades:
             The number of independent cascades, run together.
@@ -593,8 +583,6 @@ class CascadingSampleSpaceReducingSystem(BaseSystem):
         >>> CascadingSampleSpaceReducingSystem(n_cascades=4).prepare().system_.elements[0].n_members
         4
     """
-
-    _horizon = 100
 
     _topics = ('sample space reduction', 'agents', 'cascade', 'power law')
 

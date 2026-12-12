@@ -104,8 +104,6 @@ class SubcriticalHopfFormSystem(BaseSystem):
     `alpha = 0` and falls back to the focus at `alpha = -1 / (4 gamma)`, a hysteresis loop. The system has the states
     `form.x` and `form.y`, and the parameters of the interaction `subcritical_hopf_form`.
 
-    `simulate()` runs to time 50 in frames 0.1 apart by default.
-
     Args:
         x:
             The initial real part of `z`.
@@ -172,8 +170,6 @@ class SubcriticalHopfFormSystem(BaseSystem):
         >>> SubcriticalHopfFormSystem(alpha=0.1).prepare().system_.interactions[0].alpha
         0.1
     """
-
-    _horizon = np.arange(501) * 0.1
 
     _topics = ('bifurcation', 'normal form', 'ode', 'limit cycle', 'bistability', 'hysteresis')
 

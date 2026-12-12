@@ -20,7 +20,7 @@ from skcomplex.systems.social.organizations import AjanisChoiceSystem
 SYSTEM = 'ajanis_choice'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
-trajectory = AjanisChoiceSystem(random_state=0).prepare().simulate(observers=[observer])
+trajectory = AjanisChoiceSystem(random_state=0).prepare().simulate(horizon=60, observers=[observer])
 
 # %%
 # Slaves appear only when labour is plentiful
@@ -29,7 +29,7 @@ trajectory = AjanisChoiceSystem(random_state=0).prepare().simulate(observers=[ob
 # paid below it, slave-days in Chesney's words. With 600 workers, fewer than the jobs, wages should rise to the top of
 # the range and no worker should be underpaid.
 
-scarce = AjanisChoiceSystem(n_workers=300, random_state=0).prepare().simulate()
+scarce = AjanisChoiceSystem(n_workers=300, random_state=0).prepare().simulate(horizon=60)
 fig, (wages, slaves) = plt.subplots(1, 2, figsize=(10, 4))
 for name, run in (('1000 workers', trajectory), ('600 workers', scarce)):
     mean = [np.mean(run.get_agents('employers', frame).values['wage']) for frame in range(len(run.times))]

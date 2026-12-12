@@ -20,7 +20,7 @@ from skcomplex.systems.engineering.traffic import LangevinTrafficSystem
 SYSTEM = 'langevin_traffic'
 
 speeds = rrb.TimeSeriesView(
-    origin='/cars/v',
+    origin="/cars/x\\'",
     name='speeds',
     axis_x=rrb.TimeAxis(
         view_range=rrb.TimeRange(start=rrb.TimeRangeBoundary.infinite(), end=rrb.TimeRangeBoundary.infinite()),
@@ -36,7 +36,7 @@ blueprint = rrb.Blueprint(
 )
 system = LangevinTrafficSystem(random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint)
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(201), observers=[observer])
 
 # %%
 # The fundamental diagram and the speed fluctuations

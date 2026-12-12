@@ -36,7 +36,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=20)
-trajectory = SprottMixedFlowSystem().prepare().simulate(observers=[observer])
+trajectory = SprottMixedFlowSystem().prepare().simulate(horizon=np.arange(4001) * 0.05, observers=[observer])
 runs = {}
 for name, (x, color) in STARTS.items():
     runs[name] = SprottMixedFlowSystem(x=x).prepare().simulate(horizon=np.arange(20001) * 0.05)

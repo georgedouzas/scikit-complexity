@@ -20,7 +20,7 @@ SYSTEM = 'soil_temperature'
 
 system = SoilTemperatureSystem()
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(201), observers=[observer])
 
 # %%
 # Route to chaos

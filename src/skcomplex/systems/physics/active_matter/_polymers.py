@@ -153,8 +153,6 @@ class ActivePolymerSystem(BaseSystem):
     random orientations. The system has the coordinates `chain.x` and `chain.y` and the orientations `chain.theta` of
     the beads.
 
-    `simulate()` runs to time 50 in frames 0.5 apart by default.
-
     Args:
         n_beads:
             The number of beads.
@@ -217,8 +215,6 @@ class ActivePolymerSystem(BaseSystem):
         >>> ActivePolymerSystem(n_beads=5).prepare().simulate(horizon=1.0).get_values('chain.x').shape[-1]
         5
     """
-
-    _horizon = np.arange(101) * 0.5
 
     _topics = ('active matter', 'sde', 'polymer', 'self-propulsion', 'rouse chain')
 

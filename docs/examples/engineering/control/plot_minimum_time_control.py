@@ -20,7 +20,7 @@ from skcomplex.systems.engineering.control import MinimumTimeControlSystem
 SYSTEM = 'minimum_time_control'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=5)
-trajectory = MinimumTimeControlSystem().prepare().simulate(observers=[observer])
+trajectory = MinimumTimeControlSystem().prepare().simulate(horizon=np.arange(1001) * 0.01, observers=[observer])
 
 # %%
 # Three plants
@@ -46,7 +46,11 @@ curves = {
 }
 fig, axes = plt.subplots(1, 3, figsize=(12, 4))
 for ax, (plant, (x, v)) in zip(axes, starts.items(), strict=True):
-    trajectory = MinimumTimeControlSystem(plant=plant, x=x, v=v, interval=0.01).prepare().simulate()
+    trajectory = (
+        MinimumTimeControlSystem(plant=plant, x=x, v=v, interval=0.01)
+        .prepare()
+        .simulate(horizon=np.arange(1001) * 0.01)
+    )
     ax.plot(np.ravel(trajectory.get_values('plant.x')), np.ravel(trajectory.get_values("plant.x'")))
     ax.plot(grid[plant], curves[plant](grid[plant]), linestyle=':', color='black')
     ax.set_title(plant.replace('_', ' '))

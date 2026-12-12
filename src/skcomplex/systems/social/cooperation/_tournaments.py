@@ -211,8 +211,6 @@ class PrisonersDilemmaTournamentSystem(BaseSystem):
     The strategies start from random genomes. The system has the group `agents`, the tournament `tournament`, and the
     death-birth replacement `selection`.
 
-    `simulate()` runs to time 50 by default, in frames at the default spacing of its form.
-
     Args:
         n_agents:
             The number of agents.
@@ -271,8 +269,6 @@ class PrisonersDilemmaTournamentSystem(BaseSystem):
         >>> PrisonersDilemmaTournamentSystem(n_agents=10, random_state=0).prepare().system_.elements[0].n_members
         10
     """
-
-    _horizon = 50
 
     _topics = ('agents', 'games', 'cooperation', 'evolution')
 

@@ -200,8 +200,6 @@ class ElementaryAutomatonSystem(BaseSystem):
 
     By default it starts from a single live cell. The system has the cells `cells.alive`.
 
-    `simulate()` runs to time 100 in frames 1 apart by default.
-
     Args:
         rule:
             The Wolfram number from 0 to 255.
@@ -259,8 +257,6 @@ class ElementaryAutomatonSystem(BaseSystem):
         [0, 1, 0, 0, 0, 1, 0]
     """
 
-    _horizon = np.arange(101.0)
-
     _topics = ('lattice', 'elementary', 'chaos')
 
     def __init__(
@@ -314,8 +310,6 @@ class GameOfLifeSystem(BaseSystem):
     """Conway's Game of Life, or another life-like rule, on a torus.
 
     The system has the cells `cells.alive`.
-
-    `simulate()` runs to time 100 in frames 1 apart by default.
 
     Args:
         shape:
@@ -379,8 +373,6 @@ class GameOfLifeSystem(BaseSystem):
         ...     shape=(20, 30), random_state=0).prepare().simulate(horizon=1).get_lattice('cells.alive').shape
         (2, 20, 30)
     """
-
-    _horizon = np.arange(101.0)
 
     _topics = ('lattice', 'life', 'emergence')
 
@@ -446,8 +438,6 @@ class LangtonsAntSystem(BaseSystem):
     hold arrays of the colours. On the unbounded plane, which `shape=None` gives, the ant never wraps and the frames
     hold frozensets of the row and column of every black cell, so memory grows with the black cells and not with a
     lattice. A step changes the cell of the ant alone, so long runs stay fast.
-
-    `simulate()` runs to time 11000 in frames 100 apart by default.
 
     Args:
         shape:
@@ -519,8 +509,6 @@ class LangtonsAntSystem(BaseSystem):
         >>> sorted(plane.get_values('ant.colors')[-1, 0])
         [(0, 0), (0, 1)]
     """
-
-    _horizon = np.arange(111) * 100.0
 
     _topics = ('lattice', 'ant', 'emergence')
 

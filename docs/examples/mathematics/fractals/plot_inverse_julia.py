@@ -31,7 +31,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=30)
-trajectory = InverseJuliaSystem(random_state=0).prepare().simulate(observers=[observer])
+trajectory = InverseJuliaSystem(random_state=0).prepare().simulate(horizon=np.arange(31), observers=[observer])
 z = trajectory.get_values('points.z')[-1]
 observer.recording_.log(
     'julia',

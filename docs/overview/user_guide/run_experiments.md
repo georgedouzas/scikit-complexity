@@ -229,7 +229,8 @@ one repeats every row in the same way.
 Every experiment takes `verbose`, as the experiments of scikit-learn do. It sets the level of the logger `skcomplex`
 for the call and restores it afterwards: 0, the default, keeps warnings only, 1 logs progress, such as the runs done
 out of the total, and 2 logs details too. When the logger has no handler, the call adds one that writes to standard
-error, so `ensemble(system, replicates=50, verbose=1)` prints `1 of 50 calls done.` and so on as the runs finish.
+error, so `ensemble(system, horizon=20, replicates=50, verbose=1)` prints `1 of 50 calls done.` and so on as the runs
+finish.
 
 ## Scenarios
 

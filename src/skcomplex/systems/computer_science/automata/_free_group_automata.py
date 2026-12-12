@@ -183,8 +183,6 @@ class MullerAutomatonSystem(BaseSystem):
     theorem forbids on amenable groups. For a prime modulus it is the linear automaton over `K^2` of Section 8.10. Cells
     on the boundary of the ball read 0 outside it. The system has the coordinates `cells.first` and `cells.second`.
 
-    `simulate()` runs to time 10 in frames 1 apart by default.
-
     Args:
         radius:
             The radius of the ball of F2.
@@ -245,8 +243,6 @@ class MullerAutomatonSystem(BaseSystem):
         ... ).shape
         (2, 17)
     """
-
-    _horizon = np.arange(11.0)
 
     _topics = ('group', 'cellular automaton', 'free group', 'Garden of Eden')
 
@@ -320,8 +316,6 @@ class SurjectiveLinearAutomatonSystem(BaseSystem):
     Cells on the boundary of the ball read 0 outside it. The system has the coordinates `cells.first` and
     `cells.second`.
 
-    `simulate()` runs to time 10 in frames 1 apart by default.
-
     Args:
         radius:
             The radius of the ball of F2.
@@ -381,8 +375,6 @@ class SurjectiveLinearAutomatonSystem(BaseSystem):
         ...     radius=2, random_state=0).prepare().simulate(horizon=1).get_values('cells.first').shape
         (2, 17)
     """
-
-    _horizon = np.arange(11.0)
 
     _topics = ('group', 'cellular automaton', 'free group', 'linear', 'Garden of Eden')
 
@@ -454,8 +446,6 @@ class LifeInATreeSystem(BaseSystem):
     automaton is surjective but not pre-injective, unlike Life on the plane, which is neither. Cells on the boundary of
     the ball read 0 outside it. The system has the cells `cells.alive`.
 
-    `simulate()` runs to time 20 in frames 1 apart by default.
-
     Args:
         radius:
             The radius of the ball of F4.
@@ -510,8 +500,6 @@ class LifeInATreeSystem(BaseSystem):
         >>> LifeInATreeSystem(radius=2, random_state=0).prepare().simulate(horizon=1).get_values('cells.alive').shape
         (2, 65)
     """
-
-    _horizon = np.arange(21.0)
 
     _topics = ('group', 'cellular automaton', 'life', 'free group', 'Garden of Eden')
 

@@ -19,7 +19,9 @@ from skcomplex.systems.biology.physiology import TwoCompartmentPharmacokineticsS
 SYSTEM = 'two_compartment_pharmacokinetics'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=2)
-trajectory = TwoCompartmentPharmacokineticsSystem(c0=1.0).prepare().simulate(observers=[observer])
+trajectory = (
+    TwoCompartmentPharmacokineticsSystem(c0=1.0).prepare().simulate(horizon=np.arange(301) * 10, observers=[observer])
+)
 
 # %%
 # Bi-exponential decay

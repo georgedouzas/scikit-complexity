@@ -427,8 +427,6 @@ class PhosphorylationOscillatorSystem(BaseSystem):
     on a fixed point. The amounts are fractions of the totals. The system has the amounts `loop.A`, `loop.B`, and
     `loop.C`.
 
-    `simulate()` runs to time 40 in frames 0.05 apart by default.
-
     Args:
         A:
             The initial amount of unphosphorylated A.
@@ -514,8 +512,6 @@ class PhosphorylationOscillatorSystem(BaseSystem):
         >>> PhosphorylationOscillatorSystem(K=0.1).prepare().system_.get_params()['a_restoration__km']
         0.1
     """
-
-    _horizon = np.arange(801) * 0.05
 
     _topics = ('oscillator', 'phosphorylation', 'Michaelis-Menten', 'negative feedback', 'ode')
 
@@ -654,8 +650,6 @@ class BiochemicalSystemsTheorySystem(BaseSystem):
     linear system `(g - h) log x = log(beta / alpha)`, here `x = (2, 2, 2)`. The system has the concentrations `X1.x`,
     `X2.x`, and so on.
 
-    `simulate()` runs to time 20 in frames 0.05 apart by default.
-
     Args:
         x:
             The initial concentrations of the species.
@@ -734,8 +728,6 @@ class BiochemicalSystemsTheorySystem(BaseSystem):
         >>> BiochemicalSystemsTheorySystem(form='gma').prepare().system_.interactions[0].gamma
         (2.0, 1.0, 1.0, 1.0)
     """
-
-    _horizon = np.arange(401) * 0.05
 
     _topics = ('biochemical systems theory', 'power law', 'S-system', 'generalized mass action', 'ode')
 
@@ -838,8 +830,6 @@ class GoodwinOscillatorSystem(BaseSystem):
     three stages oscillate for Hill coefficients above about 8 and settle for lower ones. The concentrations and the
     time are dimensionless. The system has the concentrations `x1.x` to `x<n_stages>.x`.
 
-    `simulate()` runs to time 60 in frames 0.1 apart by default.
-
     Args:
         n_stages:
             The number of stages, at least 2.
@@ -912,8 +902,6 @@ class GoodwinOscillatorSystem(BaseSystem):
         >>> [stage.label for stage in GoodwinOscillatorSystem(n_stages=4).prepare().system_.elements]
         ['x1', 'x2', 'x3', 'x4']
     """
-
-    _horizon = np.arange(601) * 0.1
 
     _topics = ('oscillator', 'negative feedback', 'Hill function', 'gene regulation', 'ode')
 
@@ -1021,8 +1009,6 @@ class GlycolysisOscillationsSystem(BaseSystem):
     metabolites. Raman (2021, exercise 5.7) varies `V4`, `K4GAP`, `K4NAD`, `k8f`, and `k8b` by half to study their
     effect on `NAD` and `NADH`. The system has the concentrations `extract.<metabolite>`, such as `extract.NADH`, in mM.
 
-    `simulate()` runs to time 300 in frames 0.5 apart by default.
-
     Args:
         flow:
             The flow rate of the reactor, per minute.
@@ -1075,8 +1061,6 @@ class GlycolysisOscillationsSystem(BaseSystem):
         >>> GlycolysisOscillationsSystem(flow=0.02).prepare().system_.get_params()['glycolysis__flow']
         0.02
     """
-
-    _horizon = np.arange(601) * 0.5
 
     _topics = ('glycolysis', 'metabolic oscillations', 'nadh', 'biomodels', 'ode')
 

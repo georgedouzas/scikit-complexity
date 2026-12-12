@@ -290,8 +290,6 @@ class ElmanNetworkSystem(BaseSystem):
     and `member` for `net.inputs.x`, `net.outputs.target`, and the weights `solver/xor_error` and `solver/random_error`
     replace it.
 
-    `simulate()` runs to time 200 in frames 1 apart by default.
-
     Args:
         n_hidden:
             The number of hidden units.
@@ -357,8 +355,6 @@ class ElmanNetworkSystem(BaseSystem):
         >>> [item.label for item in ElmanNetworkSystem(random_state=0).prepare().system_.systems]
         ['net']
     """
-
-    _horizon = np.arange(201.0)
 
     _stream: Array
 

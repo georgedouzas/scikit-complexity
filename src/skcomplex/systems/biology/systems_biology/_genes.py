@@ -63,8 +63,6 @@ class RepressilatorSystem(BaseSystem):
     equations or, with `mode='jump'`, as a jump process of single transcriptions, translations, and decays. The
     system has the counts `gene_<i>.m` and `gene_<i>.p`.
 
-    `simulate()` runs to time 200 in frames 0.5 apart by default.
-
     Args:
         proteins:
             The initial protein counts of the three genes, with no mRNA.
@@ -139,8 +137,6 @@ class RepressilatorSystem(BaseSystem):
         >>> [interaction.modifiers for interaction in RepressilatorSystem().prepare().system_.interactions[:3]]
         [{('gene_2', 'p'): 1}, {('gene_0', 'p'): 1}, {('gene_1', 'p'): 1}]
     """
-
-    _horizon = np.arange(401) * 0.5
 
     _topics = ('gene regulation', 'oscillations', 'synthetic biology', 'jump process')
 
@@ -288,8 +284,6 @@ class ToggleSwitchSystem(BaseSystem):
     initial protein counts decide which. The stochastic mode lets noise flip the switch. The system has the counts
     `gene_0.m`, `gene_0.p`, `gene_1.m`, and `gene_1.p`.
 
-    `simulate()` runs to time 100 in frames 0.5 apart by default.
-
     Args:
         proteins:
             The initial protein counts of the two genes, with no mRNA.
@@ -365,8 +359,6 @@ class ToggleSwitchSystem(BaseSystem):
         [0.0, 50.0]
     """
 
-    _horizon = np.arange(201) * 0.5
-
     _topics = ('gene regulation', 'bistability', 'synthetic biology', 'jump process')
 
     def __init__(
@@ -437,8 +429,6 @@ class NegativeAutoregulationSystem(BaseSystem):
     Every mRNA molecule yields on average `b / delta` proteins before it decays, so with fast mRNA decay the protein
     arrives in geometric bursts and its count fluctuates far more than a Poisson count. Negative feedback lowers the
     mean and the noise. A very large `K` removes the feedback. The system has the counts `gene.m` and `gene.p`.
-
-    `simulate()` runs to time 200 in frames 1 apart by default.
 
     Args:
         p:
@@ -512,8 +502,6 @@ class NegativeAutoregulationSystem(BaseSystem):
         >>> NegativeAutoregulationSystem().prepare().system_.interactions[0].modifiers
         {('gene', 'p'): 1}
     """
-
-    _horizon = np.arange(201.0)
 
     _topics = ('gene regulation', 'noise', 'bursts', 'jump process')
 

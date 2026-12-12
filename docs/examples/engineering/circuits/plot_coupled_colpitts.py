@@ -18,8 +18,8 @@ from skcomplex.systems.engineering.circuits import CoupledColpittsSystem
 
 SYSTEM = 'coupled_colpitts'
 
-observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=10)
-trajectory = CoupledColpittsSystem().prepare().simulate(observers=[observer])
+observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
+trajectory = CoupledColpittsSystem().prepare().simulate(horizon=np.arange(251) * 0.2, observers=[observer])
 
 # %%
 # Phase difference

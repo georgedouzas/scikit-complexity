@@ -187,8 +187,6 @@ class EigenQuasispeciesSystem(BaseSystem):
     are neglected, so the chain holds only forward mutations, and the last class collects the far mutants. The system
     has the shares `master.x` and `k1.x` to `k<classes>.x`.
 
-    `simulate()` runs to time 100 in frames 1 apart by default.
-
     Args:
         classes:
             The number of classes of mutants after the master sequence.
@@ -244,8 +242,6 @@ class EigenQuasispeciesSystem(BaseSystem):
         >>> [element.label for element in EigenQuasispeciesSystem(classes=2).prepare().system_.elements]
         ['master', 'k1', 'k2']
     """
-
-    _horizon = np.arange(101.0)
 
     _topics = ('quasispecies', 'error threshold', 'discrete map', 'mutation', 'selection')
 
@@ -356,8 +352,6 @@ class HypercyclesSystem(BaseSystem):
     of the fastest replicators survive while the others die out. The system has the concentrations `soup.x` of the
     molecules, members of the group `soup`.
 
-    `simulate()` runs to time 50 in frames 0.5 apart by default.
-
     Args:
         molecules:
             The number of molecules.
@@ -420,8 +414,6 @@ class HypercyclesSystem(BaseSystem):
         >>> HypercyclesSystem(molecules=3).prepare().system_.interactions[0].topology
         ((0.0, 0.0, 1.0), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0))
     """
-
-    _horizon = np.arange(101) * 0.5
 
     _topics = ('hypercycle', 'autocatalysis', 'prebiotic', 'ode')
 

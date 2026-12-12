@@ -77,8 +77,6 @@ class DuplicationDeletionSystem(BaseSystem):
 
     The system has the groups `nodes` and `links`, the deletion `death`, and the duplication `birth`.
 
-    `simulate()` runs to time 4000 by default, in frames at the default spacing of its form.
-
     Args:
         n_nodes:
             The number of nodes.
@@ -144,8 +142,6 @@ class DuplicationDeletionSystem(BaseSystem):
         >>> len(trajectory.get_network(-1).nodes)
         30
     """
-
-    _horizon = 4000
 
     _topics = ('network', 'duplication', 'deletion', 'evolution', 'protein interaction network', 'connectance')
 

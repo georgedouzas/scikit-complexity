@@ -40,7 +40,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
-trajectory = CDNMapSystem().prepare().simulate(observers=[observer])
+trajectory = CDNMapSystem().prepare().simulate(horizon=np.arange(201), observers=[observer])
 shifts = np.linspace(-1.0, 0.0, 400)
 diagram = orbit_diagram(CDNMapSystem(), 'beta', shifts, 'map.x', transient=500, keep=100)
 points = np.array(

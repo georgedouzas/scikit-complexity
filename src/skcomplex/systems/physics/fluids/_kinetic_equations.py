@@ -154,8 +154,6 @@ class BoltzmannEquationSystem(BaseSystem):
     Free streaming moves a density wave along the periodic position axis, and binary collisions redistribute the density
     over the velocities at every position, by the fast spectral method. The system has the density `gas.x`.
 
-    `simulate()` runs to time 0.5 in frames 0.1 apart by default.
-
     Args:
         positions:
             The number of positions.
@@ -215,8 +213,6 @@ class BoltzmannEquationSystem(BaseSystem):
         ... ]
         256
     """
-
-    _horizon = np.arange(6) * 0.1
 
     _topics = ('field', 'kinetic', 'phase space', 'collisions', 'pde')
 
@@ -325,8 +321,6 @@ class EnskogSystem(BaseSystem):
     partners sit at one position, so the shift of one diameter of the full Enskog collision is left out. The system has
     the density `gas.x`.
 
-    `simulate()` runs to time 0.5 in frames 0.1 apart by default.
-
     Args:
         positions:
             The number of positions.
@@ -387,8 +381,6 @@ class EnskogSystem(BaseSystem):
         >>> EnskogSystem(positions=4, velocities=8).prepare().simulate(horizon=0).get_values('gas.x').shape[1]
         256
     """
-
-    _horizon = np.arange(6) * 0.1
 
     _topics = ('field', 'kinetic', 'phase space', 'collisions', 'pde')
 
@@ -472,8 +464,6 @@ class BGKEquationSystem(BaseSystem):
     the Knudsen number falls the density moment tends to the Euler solution with the adiabatic index 3 of one velocity
     dimension. The system has the density `gas.x`.
 
-    `simulate()` runs to time 0.2 in frames 0.05 apart by default.
-
     Args:
         positions:
             The number of positions.
@@ -532,8 +522,6 @@ class BGKEquationSystem(BaseSystem):
         >>> BGKEquationSystem(positions=8, velocities=16).prepare().simulate(horizon=0).get_values('gas.x').shape[1]
         128
     """
-
-    _horizon = np.arange(5) * 0.05
 
     _topics = ('field', 'kinetic', 'phase space', 'shocks', 'pde')
 
@@ -626,8 +614,6 @@ class VlasovEquationSystem(BaseSystem):
     set-up `'two-stream'` starts from two beams of temperature 0.25 at the velocities -1.5 and 1.5, which are unstable
     at the wave number 0.5. The system has the density `gas.x`.
 
-    `simulate()` runs to time 30 in frames 0.25 apart by default.
-
     Args:
         positions:
             The number of positions.
@@ -692,8 +678,6 @@ class VlasovEquationSystem(BaseSystem):
         >>> VlasovEquationSystem(positions=8, velocities=16).prepare().simulate(horizon=0).get_values('gas.x').shape[1]
         128
     """
-
-    _horizon = np.arange(121) * 0.25
 
     _topics = ('field', 'kinetic', 'phase space', 'plasma', 'pde')
 

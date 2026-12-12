@@ -113,8 +113,6 @@ class MackeyGlassSystem(BaseSystem):
     It is periodic for `tau = 6` and chaotic for `tau = 17`. The history before the start is the initial value. The
     system has the concentration `cells.x`.
 
-    `simulate()` runs to time 500 in frames 0.5 apart by default.
-
     Args:
         x:
             The initial concentration, also its history.
@@ -176,8 +174,6 @@ class MackeyGlassSystem(BaseSystem):
         >>> MackeyGlassSystem(tau=6.0).prepare().system_.interactions[0].tau
         6.0
     """
-
-    _horizon = np.arange(1001) * 0.5
 
     _topics = ('chaos', 'delay', 'physiology')
 

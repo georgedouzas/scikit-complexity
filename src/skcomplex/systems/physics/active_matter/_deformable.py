@@ -169,8 +169,6 @@ class DeformableActiveParticlesSystem(BaseSystem):
     particles do not interact, and they start at random positions, small random velocities, and no deformation. The
     system has the positions `cells.x`, the velocities `cells.v`, and the deformations `cells.S`.
 
-    `simulate()` runs to time 100 in frames 0.25 apart by default.
-
     Args:
         n_particles:
             The number of particles.
@@ -236,8 +234,6 @@ class DeformableActiveParticlesSystem(BaseSystem):
         >>> DeformableActiveParticlesSystem(n_particles=5).prepare().system_.elements[0].n_members
         5
     """
-
-    _horizon = np.arange(401) * 0.25
 
     _topics = ('active matter', 'deformable particles', 'tensor', 'circular motion', 'bifurcation')
 

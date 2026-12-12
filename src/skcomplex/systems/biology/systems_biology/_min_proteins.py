@@ -39,8 +39,6 @@ class MinProteinSkeletonSystem(ReactionDiffusionSystem):
     registers the implicit `BDF` method with the exact Jacobian. The system has the membrane fields `cell.md` and
     `cell.mde` and the cytosolic fields `cell.cdt`, `cell.cdd`, and `cell.ce`.
 
-    `simulate()` runs to time 400 in frames 4 apart by default.
-
     Args:
         n_sites:
             The number of sites of the periodic line.
@@ -101,8 +99,6 @@ class MinProteinSkeletonSystem(ReactionDiffusionSystem):
         >>> round(float(values['ce'].mean() + values['mde'].mean()), 6)
         120.0
     """
-
-    _horizon = np.arange(101) * 4.0
 
     _topics = ('field', 'min proteins', 'mass conserving', 'reaction-diffusion', 'traveling waves', 'pde')
 

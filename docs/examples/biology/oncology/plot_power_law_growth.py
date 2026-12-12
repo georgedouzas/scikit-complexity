@@ -19,7 +19,7 @@ from skcomplex.systems.biology.oncology import PowerLawGrowthSystem
 SYSTEM = 'power_law_growth'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = PowerLawGrowthSystem(n=10.0).prepare().simulate(observers=[observer])
+trajectory = PowerLawGrowthSystem(n=10.0).prepare().simulate(horizon=np.arange(201) * 0.2, observers=[observer])
 
 # %%
 # Growth rate against volume

@@ -184,8 +184,6 @@ class WattsMayConcurrencySystem(BaseSystem):
     degree of the momentary network, and the infection rate grows with `tau` at fixed `c` and `beta`. The system has the
     fractions `population.S`, `population.E`, `population.I`, `population.R`, and the infection memory `population.J`.
 
-    `simulate()` runs to time 40 in frames 0.25 apart by default.
-
     Args:
         infected:
             The initial fraction of infectious people.
@@ -250,8 +248,6 @@ class WattsMayConcurrencySystem(BaseSystem):
         >>> WattsMayConcurrencySystem(tau=3.0).prepare().system_.interactions[0].tau
         3.0
     """
-
-    _horizon = np.arange(161) * 0.25
 
     _topics = ('concurrency', 'partnerships', 'seir', 'delay', 'hiv')
 
@@ -327,8 +323,6 @@ class PairFormationSISSystem(BaseSystem):
     partnership that brought it ends, so the epidemic grows faster and reaches more people. The system has the states
     `people.i` of the variable group `people` on the nodes and the variable group `partnerships` on the edges.
 
-    `simulate()` runs to time 40 in frames 0.5 apart by default.
-
     Args:
         n_people:
             The number of people, even when `k` is odd.
@@ -399,8 +393,6 @@ class PairFormationSISSystem(BaseSystem):
         >>> PairFormationSISSystem(n_people=20, k=4, random_state=1).prepare().system_.interactions[0].beta
         0.375
     """
-
-    _horizon = np.arange(81) * 0.5
 
     _topics = ('concurrency', 'partnerships', 'temporal network', 'sis', 'jumps')
 
