@@ -5,6 +5,8 @@ import numpy as np
 from skcomplex.core.engine.solvers import SDESolver
 from skcomplex.systems.physics.soft_matter import ShakenSpringBlockSystem
 
+from ....conftest import _horizon
+
 
 def _elongation_statistics(positions):
     """Return the energy per spring and the correlation length of the elongations of blocked chains."""
@@ -29,7 +31,7 @@ def test_shaken_spring_block_blocked_configurations():
             solver=SDESolver(dt=0.01),
             random_state=0,
         )
-        trajectory = system.prepare().simulate(until=12 * period, dt=period)
+        trajectory = system.prepare().simulate(horizon=np.arange(0.0, 12 * period + period / 2, period))
         positions, velocities = trajectory.get_values('chain.x')[1:], trajectory.get_values('chain.v')[1:]
         assert np.all(np.abs(velocities) <= 0.02)
         assert np.all(np.abs(np.diff(positions, n=2, axis=1)) < 1.0)
@@ -43,7 +45,7 @@ def test_shaken_spring_block_independent_anchored_blocks():
     """Test that independent blocks held by springs stop inside the blocked interval |x| < mu_s / anchor."""
     system = ShakenSpringBlockSystem(n_blocks=100, k=0.0, anchor=2.0, amplitude=2.0, relax_time=20.0, random_state=0)
     system.set_params(solver=SDESolver(dt=0.01))
-    trajectory = system.prepare().simulate(until=110, dt=22.0)
+    trajectory = system.prepare().simulate(horizon=_horizon(110, 22))
     positions = trajectory.get_values('chain.x')[1:]
     assert np.all(np.abs(positions) < 0.5)
     assert np.abs(positions).max() > 0.3

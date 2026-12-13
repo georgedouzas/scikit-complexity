@@ -102,7 +102,7 @@ class MonteCarloKernel(BaseKernel):
 
     Examples:
         >>> from skcomplex.systems.physics.statistical_mechanics import IsingSystem
-        >>> kernel = IsingSystem(until=0).prepare().simulate().problem.lattice[0]
+        >>> kernel = IsingSystem().prepare().simulate(horizon=0).problem.lattice[0]
         >>> kernel.sampler.kind, kernel.move.kind
         ('metropolis', 'flip')
     """
@@ -176,10 +176,7 @@ class MonteCarloKernel(BaseKernel):
         return values + rng.uniform(-self.move.width, self.move.width, size=values.size)
 
     def _get_intensity_of(self, keywords: Mapping[str, object]) -> Array:
-        """Return the intensity at some sites after checking it is positive.
-
-        It is infinite where it divides by zero.
-        """
+        """Return the intensity at some sites after checking it is positive."""
         arguments = [np.asarray(value, dtype=float) for value in keywords.values()]
         with np.errstate(divide='ignore'):
             value = ExpressionPrinter._get_values_of(self.intensity(self.time_, *arguments))[0]
@@ -191,10 +188,7 @@ class MonteCarloKernel(BaseKernel):
 
     @staticmethod
     def _get_scaled(change: Array, intensity: Array) -> Array:
-        """Return a change of the objective times the intensity.
-
-        It is 0 for no change at an infinite intensity.
-        """
+        """Return a change of the objective times the intensity."""
         return np.where(change == 0.0, 0.0, change * np.where(change == 0.0, 1.0, intensity))
 
     def _grow(self, x: Array, p: Array, values: Array, sites: Indices, rng: np.random.Generator) -> Indices:
@@ -219,10 +213,7 @@ class MonteCarloKernel(BaseKernel):
         return np.unique(rows[added])
 
     def _flip_cluster(self, x: Array, p: Array, rng: np.random.Generator) -> int:
-        """Flip the values of a cluster and return its size.
-
-        The cluster is grown by Wolff bonds from a random site.
-        """
+        """Flip the values of a cluster and return its size."""
         start, size = self.target.start, self.target.size
         values = x[start : start + size].copy()
         inside = np.zeros(size, dtype=bool)

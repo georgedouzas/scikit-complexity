@@ -24,7 +24,7 @@ SYSTEM = 'ising'
 
 system = IsingSystem(shape=256, temperature=2.0, random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(until=100, observers=[observer])
+trajectory = system.prepare().simulate(observers=[observer], horizon=100)
 
 # %%
 # Spontaneous magnetization against Onsager's solution
@@ -38,7 +38,7 @@ temperatures = np.linspace(1.5, 3.5, 17)
 measured = []
 for temperature in temperatures:
     system_t = IsingSystem(shape=48, temperature=temperature, initial='up', random_state=1)
-    run = system_t.prepare().simulate(until=1500)
+    run = system_t.prepare().simulate(horizon=1500)
     measured.append(np.abs(run.get_values('spins.spin')[300:].mean(axis=1)).mean())
 grid = np.linspace(1.5, 2 / np.log(1 + np.sqrt(2)), 300)
 fig, ax = plt.subplots(figsize=(7, 4))
@@ -65,7 +65,7 @@ plt.show()
 redundancies = []
 for temperature in temperatures:
     system_t = IsingSystem(shape=48, temperature=temperature, initial='up', random_state=1)
-    run = system_t.prepare().simulate(until=600)
+    run = system_t.prepare().simulate(horizon=600)
     frames = np.asarray(run.get_values('spins.spin')[300::10]).reshape(-1, 48, 48)
     blocks = frames.reshape(-1, 24, 2, 24, 2).transpose(0, 1, 3, 2, 4).reshape(-1, 4)
     redundancies.append(information((blocks > 0).astype(int), kind='o-information').information)
@@ -92,7 +92,9 @@ graph = nx.random_regular_graph(4, 1000, seed=0)
 graph_temperatures = [1.0, 2.0, 2.6, 2.9, 3.2, 4.5, 6.0]
 graph_measured = []
 for temperature in graph_temperatures:
-    run = IsingSystem(graph=graph, temperature=temperature, initial='up', random_state=0).prepare().simulate(until=300)
+    run = (
+        IsingSystem(graph=graph, temperature=temperature, initial='up', random_state=0).prepare().simulate(horizon=300)
+    )
     graph_measured.append(np.abs(run.get_values('spins.spin')[100:].mean(axis=1)).mean())
 fig, ax = plt.subplots(figsize=(7, 4))
 ax.plot(graph_temperatures, graph_measured, 'o-', label='simulation')

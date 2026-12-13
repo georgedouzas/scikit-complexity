@@ -17,8 +17,8 @@ from ...components.laws.utils import maximum, minimum, where
 from ...components.spaces import NetworkSpace
 from ...errors import RoleError, ValidationError
 from ...types import Indices
+from .._enums import ReadKind
 from .._utils import vector
-from ..enums import ReadKind
 from ..problems._kernel_scope import KernelScope
 from ._base import BasePass
 from ._compilation import ACTIVE, MEMBERS, _Block, _Node, _Reduction
@@ -54,10 +54,7 @@ class HyperedgeTables:
 
     @staticmethod
     def _get_space(node: _Node, nodes: _Block, second: _Block | None) -> NetworkSpace:
-        """Return the network of the nodes.
-
-        It first checks the sizes of the groups the roles bind.
-        """
+        """Return the network of the nodes."""
         space = nodes.node.space
         if not isinstance(space, NetworkSpace) or not space.hyperedges_:
             error_msg = (
@@ -86,29 +83,7 @@ class HyperedgeTables:
         edges: _Block,
         ends: tuple[Indices, Indices],
     ) -> Indices:
-        """Return the edge of a layer that joins the first two members of every hyperedge.
-
-        Args:
-            node:
-                The node of the interaction.
-
-            space:
-                The prepared network space.
-
-            edges:
-                The block of the edges of the layer.
-
-            ends:
-                The node indices of the first and the second member of every hyperedge.
-
-        Returns:
-            indices:
-                The index of the edge that joins the first two members of every hyperedge.
-
-        Raises:
-            RoleError:
-                The first two members of a hyperedge are joined by no edge of the layer.
-        """
+        """Return the edge of a layer that joins the first two members of every hyperedge."""
         layer = edges.node.get_layer()
         sources, targets = space.edges_[layer]
         directed = space.graphs_[layer].is_directed()
@@ -131,25 +106,7 @@ class HyperedgeTables:
 
     @staticmethod
     def _get_tables(members: np.ndarray, ids: Indices, mode: str) -> tuple[Indices, list[Indices], Indices, np.ndarray]:
-        """Return the rows of the focal member, the other members, and the hyperedge.
-
-        It also returns the members of the hyperedges.
-
-        Args:
-            members:
-                The node index of every member of every hyperedge of one size, one row per hyperedge.
-
-            ids:
-                The index of every hyperedge among the hyperedges of the network.
-
-            mode:
-                `'member'` for one row per member of every hyperedge, `'hyperedge'` for one row per hyperedge.
-
-        Returns:
-            tables:
-                The focal member, the other members in hyperedge order, and the hyperedge of every row, and the members
-                of the hyperedge of every row.
-        """
+        """Return the rows of the focal member, the other members, and the hyperedge."""
         size = members.shape[1]
         slots = range(size) if mode == MEMBER_LAWS else range(1)
         focal = np.concatenate([members[:, slot] for slot in slots])
@@ -164,22 +121,7 @@ class HyperedgeTables:
 
     @staticmethod
     def _get_incidences(space: NetworkSpace, size: int) -> tuple[Indices, list[Indices]]:
-        """Return the hyperedges of one size around every node.
-
-        They are rows grouped by node, with their other members.
-
-        Args:
-            space:
-                The prepared network space.
-
-            size:
-                The number of members of the hyperedges.
-
-        Returns:
-            rows:
-                The start of the rows of every node, with the number of rows last, and per position the other member
-                of the hyperedge of every row, in hyperedge order.
-        """
+        """Return the hyperedges of one size around every node."""
         ids = np.asarray([number for number, item in enumerate(space.hyperedges_) if len(item) == size], dtype=np.intp)
         members = np.asarray([space.hyperedges_[number] for number in ids], dtype=np.intp).reshape(-1, size)
         focal, others, _, _ = HyperedgeTables._get_tables(members, ids, MEMBER_LAWS)
@@ -190,25 +132,7 @@ class HyperedgeTables:
 
     @staticmethod
     def _get_sizes(node: _Node, space: NetworkSpace) -> list[int]:
-        """Return the sizes of the hyperedges an interaction runs on.
-
-        It is its own size, or every size of the network.
-
-        Args:
-            node:
-                The node of the interaction.
-
-            space:
-                The prepared network space.
-
-        Returns:
-            sizes:
-                The sizes of the hyperedges in increasing order.
-
-        Raises:
-            RoleError:
-                The network has no hyperedge of the size of the interaction.
-        """
+        """Return the sizes of the hyperedges an interaction runs on."""
         sizes = sorted({len(hyperedge) for hyperedge in space.hyperedges_})
         size = node.component._get_hyperedge_size() if isinstance(node.component, BaseInteraction) else None
         if size is None:
@@ -223,29 +147,7 @@ class HyperedgeTables:
 
     @staticmethod
     def _get_tables_of(node: _Node, nodes: _Block, second: _Block | None) -> list[tuple[str, Tables]]:
-        """Return the gather tables of every hyperedge size an interaction runs on.
-
-        Tables are given for both kinds of laws.
-
-        Args:
-            node:
-                The hyperedge interaction.
-
-            nodes:
-                The block of the group on the nodes.
-
-            second:
-                The block of the group on hyperedges or edges that the second role binds, or `None`.
-
-        Returns:
-            tables:
-                Per size, the kind of laws, `'member'` then `'hyperedge'`, with the focal member, the other members,
-                the hyperedge, and the edge, or `None`, of every row.
-
-        Raises:
-            RoleError:
-                The groups do not fit the network or its hyperedges.
-        """
+        """Return the gather tables of every hyperedge size an interaction runs on."""
         space = HyperedgeTables._get_space(node, nodes, second)
         part = second.node.get_placement() if second is not None else None
         if second is not None and part == 'hyperedges' and second.rows != len(space.hyperedges_):
@@ -276,35 +178,7 @@ class HyperedgeTables:
         second: _Block | None,
         growing: _Block,
     ) -> list[tuple[str, Tables]]:
-        """Return the gather tables of the rows of a variable group on hyperedges.
-
-        Tables are given for both kinds of laws. The tables of the focal and the other members hold the positions of the
-        members in the parameter entry of the members of every row, and the table of the hyperedge holds its row.
-
-        Args:
-            node:
-                The hyperedge interaction.
-
-            nodes:
-                The block of the variable group on the nodes.
-
-            second:
-                The block of the group that the second role binds, which is the variable group on hyperedges, or
-                `None`.
-
-            growing:
-                The block of the variable group on the hyperedges of the network.
-
-        Returns:
-            tables:
-                The kind of laws, `'member'` then `'hyperedge'`, with the focal member, the other members, the
-                hyperedge, and no edge, of every row.
-
-        Raises:
-            RoleError:
-                The nodes are not a variable group, the second role binds another group, the group has a rank, or
-                the interaction runs on another size than the hyperedges of the group.
-        """
+        """Return the gather tables of the rows of a variable group on hyperedges."""
         size = growing.entries[MEMBERS].columns
         if growing.node.get_rank() is not None:
             error_msg = (
@@ -340,31 +214,13 @@ class HyperedgeTables:
         return found
 
     @staticmethod
-    def _get_activity(scope: KernelScope) -> Expression | None:
-        """Return the symbol of the hyperedge activity of every row, or `None`.
-
-        The hyperedges are those of a growing hypergraph.
-        """
-        return next(
-            (
-                item
-                for item, reference in scope.references.items()
-                if reference.source is ReadKind.NEIGHBOR and reference.entry.name.endswith(f'.{ACTIVE}')
-            ),
-            None,
-        )
-
-    @staticmethod
     def _get_scaled(
         scope: KernelScope,
         law: BaseLaw,
         value: object,
         activity: Expression,
     ) -> Expression | FreeModuleElement:
-        """Return a scalar or a vector value multiplied by an activity.
-
-        A value that is not symbolic is refused.
-        """
+        """Return a scalar or a vector value multiplied by an activity."""
         if not isinstance(value, Expression | FreeModuleElement | Number):
             error_msg = (
                 f'{scope.owner} returns {law._get_name()} with the value {value!r} for the members of hyperedges '
@@ -378,29 +234,15 @@ class HyperedgeTables:
 
     @staticmethod
     def _get_masked(scope: KernelScope, law: BaseLaw) -> BaseLaw:
-        """Return a law of a scope on a growing hypergraph that vanishes on free rows.
-
-        The free rows are those of the group on hyperedges. A rate, a noise, or a jump is multiplied by the activity of
-        the hyperedge. An update of the hyperedge member writes only its own row, which a new hyperedge starts afresh,
-        so it stays as it is.
-
-        Args:
-            scope:
-                The scope of the hyperedge interaction for one kind of laws.
-
-            law:
-                The law, with its reductions over the members written out.
-
-        Returns:
-            law:
-                The masked law, or the law itself on a hypergraph whose hyperedges do not change.
-
-        Raises:
-            ValidationError:
-                A law of the focal member other than a rate, a noise, or a jump runs on a growing hypergraph, or its
-                value is not symbolic.
-        """
-        activity = HyperedgeTables._get_activity(scope)
+        """Return a law of a scope on a growing hypergraph that vanishes on free rows."""
+        activity = next(
+            (
+                item
+                for item, reference in scope.references.items()
+                if reference.source is ReadKind.NEIGHBOR and reference.entry.name.endswith(f'.{ACTIVE}')
+            ),
+            None,
+        )
         if activity is None:
             return law
         if isinstance(law, RateLaw | NoiseLaw):
@@ -421,25 +263,7 @@ class HyperedgeTables:
 
     @staticmethod
     def _get_neighborhoods(node: _Node, nodes: _Block) -> list[list[int]]:
-        """Return every member of a group on the sites of a space and its neighbours.
-
-        Every member is followed by the members around it.
-
-        Args:
-            node:
-                The node of the grouping.
-
-            nodes:
-                The block of the group.
-
-        Returns:
-            neighborhoods:
-                Every member followed by the members around it, one list per member.
-
-        Raises:
-            RoleError:
-                The space of the group has no neighbourhoods, or the group has not one member per site.
-        """
+        """Return every member of a group on the sites of a space and its neighbours."""
         space = nodes.node.space
         size = getattr(space, 'size_', None)
         if space is None or size is None or nodes.rows != size:
@@ -452,33 +276,7 @@ class HyperedgeTables:
 
     @staticmethod
     def _get_groups_of(node: _Node, nodes: _Block, kind: str, size: int) -> list[np.ndarray]:
-        """Return the members of the groups of an interaction along groups.
-
-        There is one array per size, with one row per group. Pairs and partitions hold positions in an order drawn at
-        every step: consecutive positions form a group, the positions left over form the last group of a partition, and
-        an odd position forms no pair. Neighbourhoods hold the members of the groups of the space.
-
-        Args:
-            node:
-                The interaction.
-
-            nodes:
-                The block of the group it binds.
-
-            kind:
-                `'pairs'`, `'partition'`, or `'neighborhood'`.
-
-            size:
-                The number of members of a group of a partition.
-
-        Returns:
-            groups:
-                The members or positions of every group, by size.
-
-        Raises:
-            RoleError:
-                The bound element is not a group, or its space has no neighbourhoods for groups of neighbourhoods.
-        """
+        """Return the members of the groups of an interaction along groups."""
         if nodes.node.members is None:
             error_msg = f'{node.path} runs along groups of {nodes.node.path}, a single element. Bind a group.'
             raise RoleError(error_msg)
@@ -495,10 +293,7 @@ class HyperedgeTables:
 
     @staticmethod
     def _get_components(value: object) -> list[Expression]:
-        """Return the symbols of a namespace entry.
-
-        They are the components of a vector, or the one symbol.
-        """
+        """Return the symbols of a namespace entry."""
         if isinstance(value, FreeModuleElement):
             return [SR(item) for item in value]
         if isinstance(value, tuple):
@@ -522,24 +317,7 @@ class HyperedgeTables:
         scope: KernelScope,
         kind: ReadKind,
     ) -> tuple[dict[Expression, list[Expression]], dict[Expression, int]]:
-        """Return the slots of a hyperedge around a member, by member symbol.
-
-        The namespace of a scope holds the slots. A namespace of a member of a group on a network with hyperedges, the
-        namespace of a scope or one of its entries, holds `members`, every member of a hyperedge around the member, and
-        `others`, the other members.
-
-        Args:
-            scope:
-                The scope.
-
-            kind:
-                How the symbols of the slots are read.
-
-        Returns:
-            slots:
-                The symbols of the other members, in hyperedge order, that every symbol of the members stands for, and
-                the position among the other members of every symbol of the other members.
-        """
+        """Return the slots of a hyperedge around a member, by member symbol."""
         candidates = [
             scope.namespace,
             *(item for item in vars(scope.namespace).values() if isinstance(item, SimpleNamespace)),
@@ -562,25 +340,7 @@ class HyperedgeTables:
 
     @staticmethod
     def _get_expanded(reduction: _Reduction, slots: dict[Expression, list[Expression]]) -> Expression:
-        """Return a reduction over the members of a hyperedge written out over slots.
-
-        It is written as a sum, a mean, or an extremum of slots.
-
-        Args:
-            reduction:
-                The reduction over the members of a hyperedge.
-
-            slots:
-                The symbols of the slots of a hyperedge for every symbol the reduction reads.
-
-        Returns:
-            expression:
-                The reduction written out over the slots.
-
-        Raises:
-            ValidationError:
-                The reduction has weights or a kind that a hyperedge does not reduce.
-        """
+        """Return a reduction over the members of a hyperedge written out over slots."""
         if reduction.weights is not None or reduction.kind not in HYPEREDGE_REDUCTIONS:
             error_msg = (
                 f'The reduction {reduction.call} over the members of a hyperedge has weights or the kind '
@@ -607,21 +367,7 @@ class HyperedgeTables:
 
     @staticmethod
     def _get_expansions(scope: KernelScope, expressions: list[Expression]) -> dict[Expression, Expression]:
-        """Return every hyperedge member reduction in expressions with its expansion.
-
-        The expansion is over the slots.
-
-        Args:
-            scope:
-                The scope of the hyperedge interaction.
-
-            expressions:
-                The expressions of a law.
-
-        Returns:
-            expansions:
-                The expansion of every reduction call over the members.
-        """
+        """Return every hyperedge member reduction in expressions with its expansion."""
         return HyperedgeTables._get_expansions_over(HyperedgeTables._get_slots(scope), expressions)
 
     @staticmethod
@@ -629,21 +375,7 @@ class HyperedgeTables:
         slots: dict[Expression, list[Expression]],
         expressions: list[Expression],
     ) -> dict[Expression, Expression]:
-        """Return every hyperedge member reduction with its expansion over given slots.
-
-        The reductions are those in expressions.
-
-        Args:
-            slots:
-                The symbols of the focal and the other members that every symbol of the members stands for.
-
-            expressions:
-                The expressions.
-
-        Returns:
-            expansions:
-                The expansion of every reduction call over the members.
-        """
+        """Return every hyperedge member reduction with its expansion over given slots."""
         expansions: dict[Expression, Expression] = {}
         for expression in expressions:
             for reduction in _Reduction._get_all_in(expression):

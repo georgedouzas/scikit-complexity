@@ -21,8 +21,8 @@ SYSTEM = 'multiplier_accelerator'
 G, UNTIL = 20.0, 40
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-system = MultiplierAcceleratorSystem(income=110.0, previous=100.0, c=0.8, v=0.9, G=G, until=UNTIL)
-trajectory = system.prepare().simulate(observers=[observer])
+system = MultiplierAcceleratorSystem(income=110.0, previous=100.0, c=0.8, v=0.9, G=G)
+trajectory = system.prepare().simulate(observers=[observer], horizon=UNTIL)
 
 # %%
 # Samuelson's regions
@@ -36,7 +36,7 @@ cases = {(0.6, 0.05): 'monotone, damped', (0.8, 0.9): 'oscillating, damped', (0.
 cases[(0.9, 4.0)] = 'monotone, explosive'
 fig, (paths, regions) = plt.subplots(1, 2, figsize=(10, 4))
 for index, ((c, v), name) in enumerate(cases.items()):
-    trajectory = MultiplierAcceleratorSystem(income=110.0, previous=100.0, c=c, v=v, G=G, until=25).prepare().simulate()
+    trajectory = MultiplierAcceleratorSystem(income=110.0, previous=100.0, c=c, v=v, G=G).prepare().simulate(horizon=25)
     deviation = trajectory.get_values('economy.Y') - G / (1 - c)
     root = np.roots([1, -c * (1 + v), c * v])[0]
     label = f'{name}, period {2 * np.pi / abs(np.angle(root)):.1f}' if np.iscomplex(root) else name

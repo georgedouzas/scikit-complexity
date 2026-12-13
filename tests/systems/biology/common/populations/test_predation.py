@@ -8,6 +8,8 @@ from skcomplex.systems.biology.common.populations import (
     PredationInteraction,
 )
 
+from .....conftest import _horizon
+
 
 def test_lotka_volterra_oscillates():
     """Test that predators and prey cycle without dying out."""
@@ -19,7 +21,7 @@ def test_lotka_volterra_oscillates():
             MortalityInteraction('death', target='foxes', d=0.4),
         ],
     )
-    trajectory = system.prepare().simulate(dt=0.1, until=50)
+    trajectory = system.prepare().simulate(horizon=_horizon(50, 0.1))
     rabbits = trajectory.get_values('rabbits.x')
     assert rabbits.min() > 0
     assert rabbits.max() > 2 * rabbits.min()

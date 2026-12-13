@@ -20,7 +20,7 @@ SYSTEM = 'wheel_rail_contact'
 
 system = WheelRailContactSystem()
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=5)
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(1201) * 0.05, observers=[observer])
 
 # %%
 # A linear track
@@ -32,7 +32,7 @@ trajectory = system.prepare().simulate(observers=[observer])
 loads = np.linspace(250.0, 2000.0, 8)
 peaks = [
     np.abs(
-        WheelRailContactSystem(F=load).prepare().simulate(until=10).get_values('rail.z'),
+        WheelRailContactSystem(F=load).prepare().simulate(horizon=np.arange(201) * 0.05).get_values('rail.z'),
     ).max()
     for load in loads
 ]

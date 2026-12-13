@@ -78,7 +78,7 @@ def test_morse_subshift_builds_the_thue_morse_prefixes():
 
     T(2^n - 1)`, the parity of the ones of every binary expansion.
     """
-    trajectory = MorseSubshiftSystem().prepare().simulate(until=8)
+    trajectory = MorseSubshiftSystem().prepare().simulate(horizon=8)
     assert trajectory.get_values('morse.size').tolist() == [2.0**n for n in range(9)]
     word = ''.join(str(code) for code in trajectory.get_structure('morse', 8).codes)
     assert word == ''.join(str(bin(k).count('1') % 2) for k in range(256))

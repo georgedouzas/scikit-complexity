@@ -10,6 +10,7 @@ while the eddies are weak, the eddies then grow on it and weaken it, and the cyc
 # runs for 100 time units. The default blueprint shows the jet and the two eddy phases in one time series view.
 
 import matplotlib.pyplot as plt
+import numpy as np
 
 from skcomplex.core.analysis import lyapunov
 from skcomplex.core.engine.viz import RerunObserver
@@ -19,7 +20,7 @@ SYSTEM = 'lorenz84'
 
 system = Lorenz84System()
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=8)
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(2001) * 0.05, observers=[observer])
 
 # %%
 # A chaotic attractor

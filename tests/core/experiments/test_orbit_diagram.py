@@ -12,7 +12,7 @@ from skcomplex.systems.mathematics.dynamical_systems import HenonMapInteraction,
 
 def _orbit_diagram(rates, **settings):
     """Return the orbit diagram of `map.x` of the logistic map over growth rates."""
-    return orbit_diagram(LogisticMapSystem(), 'logistic.r', rates, 'map.x', dt=1, **settings)
+    return orbit_diagram(LogisticMapSystem(), 'logistic.r', rates, 'map.x', **settings)
 
 
 @pytest.mark.slow
@@ -25,7 +25,7 @@ def test_period_doubling_of_logistic_map():
     assert np.all(periods[(rates > 2.8) & (rates < 2.98)] == 1)
     assert np.all(periods[(rates > 3.02) & (rates < 3.43)] == 2)
     assert np.all(periods[(rates > 3.47) & (rates < 3.53)] == 4)
-    assert periods[rates > 3.9].min() > 32
+    assert np.all(periods[rates > 3.9] == 0)
 
 
 def test_vectorised_orbit_diagram_matches_the_serial_sweep():

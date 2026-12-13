@@ -19,7 +19,7 @@ SYSTEM = 'forest_dieback'
 
 system = ForestDiebackSystem()
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=4)
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(401) * 0.5, observers=[observer])
 
 # %%
 # Hysteresis of the cover
@@ -33,7 +33,7 @@ fig, ax = plt.subplots(figsize=(6, 4))
 for start, marker in [(0.9, 'o'), (0.1, 'x')]:
     final = [
         np.ravel(
-            ForestDiebackSystem(v=start, Tv=t).prepare().simulate(until=300, dt=1.0).get_values('forest.v'),
+            ForestDiebackSystem(v=start, Tv=t).prepare().simulate(horizon=np.arange(301.0)).get_values('forest.v'),
         )[-1]
         for t in temperatures
     ]

@@ -10,18 +10,16 @@ from concurrent.futures import Executor
 from dataclasses import dataclass
 
 import numpy as np
-import numpy.typing as npt
 import pandas as pd
 
 from .._tags import ExperimentTags, Tags, carry_tags
+from ..engine.runtime.types import Data
 from ..errors import ValidationError
 from ..systems import BaseSystem
 from ._calibration import CalibrationResult, calibrate
 from ._runs import _check_source
 from ._utils import _check_experiment, build_system, get_seeds, map_calls, set_verbosity
 from .types import Bounds, SystemSource
-
-type Data = Mapping[str, tuple[npt.ArrayLike, npt.ArrayLike]]
 
 
 @dataclass(frozen=True)
@@ -68,7 +66,6 @@ def calibrate_individuals(
     method_params: Mapping[str, object] | None = None,
     loss: str = 'squares',
     replicates: int = 1,
-    dt: float | None = None,
     random_state: int | np.random.Generator | None = None,
     executor: str | Executor = 'serial',
     verbose: int = 0,
@@ -88,7 +85,8 @@ def calibrate_individuals(
             The system, whose clones take the parameters through `set_params`, or a factory of systems.
 
         data:
-            A mapping from individual to its data, a mapping from state or observable path to `(times, values)`.
+            A mapping from individual to its data, any input `as_dataset` takes, such as a mapping from state or
+            observable path to `(times, values)`.
 
         bounds:
             A mapping from model parameter to its `(low, high)` bounds or its SciPy prior, shared by all individuals.
@@ -107,9 +105,6 @@ def calibrate_individuals(
 
         replicates:
             The number of runs averaged per evaluation.
-
-        dt:
-            The time between frames, or `None` for the tuned one.
 
         random_state:
             The seed or the generator of the seeds of the individuals.
@@ -139,7 +134,7 @@ def calibrate_individuals(
     Examples:
         >>> from skcomplex.core.experiments import calibrate_individuals
         >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
-        >>> runs = {k: LogisticGrowthSystem(r=r, until=20).prepare().simulate() for k, r in [('a', 0.4), ('b', 0.7)]}
+        >>> runs = {k: LogisticGrowthSystem(r=r).prepare().simulate(20) for k, r in [('a', 0.4), ('b', 0.7)]}
         >>> data = {k: {'population.x': (run.times, run.get_values('population.x'))} for k, run in runs.items()}
         >>> calibrate_individuals(LogisticGrowthSystem(), data, {'r': (0.1, 2.0)}).estimates['r'].round(2).to_dict()
         {'a': 0.4, 'b': 0.7}
@@ -180,7 +175,6 @@ def calibrate_individuals(
                 method_params=method_params,
                 loss=loss,
                 replicates=replicates,
-                dt=dt,
                 random_state=seed,
                 verbose=verbose,
             )

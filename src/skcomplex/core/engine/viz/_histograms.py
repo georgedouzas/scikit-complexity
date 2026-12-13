@@ -96,10 +96,7 @@ class HistogramVisual(AgentsVisual):
         self.histogram_first = histogram_first
 
     def _prepare(self, context: BaseProblem | None) -> None:
-        """Keep the agents or group, forget the old histogram ranges, and set the views.
-
-        The old ranges are those of earlier runs.
-        """
+        """Keep the agents or group, forget the old histogram ranges, and set the views."""
         self.spans_: dict[str, tuple[float, float]] = {}
         super()._prepare(context)
 
@@ -110,25 +107,7 @@ class HistogramVisual(AgentsVisual):
         trait: str,
         numbers: npt.NDArray[np.float64],
     ) -> None:
-        """Log the histogram, the mean, and the standard deviation of one trait.
-
-        They are those of the numbers of the trait. The histogram of a trait bins by the range of its own values,
-        widened to every value logged so far. Only the `color_by` trait starts from `color_range`, so a trait whose
-        values fall outside it, such as a negative integer trait, keeps every value in its bins.
-
-        Args:
-            recording:
-                The Rerun recording.
-
-            path:
-                The entity path of the trait.
-
-            trait:
-                The name of the trait.
-
-            numbers:
-                One number per agent or member.
-        """
+        """Log the histogram, the mean, and the standard deviation of one trait."""
         if path not in self.spans_:
             for index, statistic in enumerate(STATISTICS):
                 style = rr.SeriesLines(colors=SERIES_COLORS[index], names=statistic)
@@ -175,26 +154,7 @@ class HistogramVisual(AgentsVisual):
         space: BaseSpace | None,
         frame: Frame,
     ) -> None:
-        """Log the histogram and the statistics of every trait of agents at one frame.
-
-        The agents are those of a group.
-
-        Args:
-            recording:
-                The Rerun recording.
-
-            path:
-                The path of the agent group.
-
-            snapshot:
-                The agents alive at the frame.
-
-            space:
-                The space the agents live in, `None` for this visual.
-
-            frame:
-                The frame.
-        """
+        """Log the histogram and the statistics of every trait of agents at one frame."""
         if not len(snapshot.ids):
             return
         for trait, values in snapshot.values.items():
@@ -207,22 +167,7 @@ class HistogramVisual(AgentsVisual):
         element: CompiledElement | _CompiledAgents,
         problem: BaseProblem,
     ) -> list[rrb.View]:
-        """Return the views of the traits.
-
-        They show the statistics of one trait over time, its histogram, and the statistics of every trait.
-
-        Args:
-            element:
-                The compiled agents or group, with their path and the names of their states.
-
-            problem:
-                The compiled problem.
-
-        Returns:
-            views:
-                A time series view of the shown series of `color_by`, or of the first state, and a bar chart view of
-                its histogram, in the chosen order, and a time series view of the statistics of every trait.
-        """
+        """Return the views of the traits."""
         states = list(element.states)
         if not states:
             return []
@@ -240,10 +185,7 @@ class HistogramVisual(AgentsVisual):
 
     @staticmethod
     def _get_numbers_of(values: object) -> npt.NDArray[np.float64] | None:
-        """Return one number per agent.
-
-        It is the value, the total of a row of numbers, or the size of a collection.
-        """
+        """Return one number per agent."""
         array = np.asarray(values)
         if array.dtype.kind in NUMERIC_KINDS:
             numbers = array.astype(float)
@@ -259,10 +201,7 @@ class HistogramVisual(AgentsVisual):
         span: tuple[float, float],
         bins: int,
     ) -> tuple[npt.NDArray[np.int64], npt.NDArray[np.float64], float]:
-        """Return the counts, bar centres, and bar width of a histogram.
-
-        There is one bar per value for few integers.
-        """
+        """Return the counts, bar centres, and bar width of a histogram."""
         low, high = span
         if np.all(numbers == np.round(numbers)) and high - low < MAX_LEVELS:
             levels = np.arange(np.floor(low), np.floor(high) + 1)

@@ -7,15 +7,16 @@ import pytest
 
 from skcomplex.systems.physics.active_matter import ActivePolymerSystem
 
-DURATION = 600.0
+FRAMES = np.arange(1201) * 0.5
 
 
 def _chain(v0):
     """Return the coordinates of the beads of a run of an active polymer, with frames every half time unit."""
-    trajectory = ActivePolymerSystem(v0=v0, random_state=0).prepare().simulate(until=DURATION)
+    trajectory = ActivePolymerSystem(v0=v0, random_state=0).prepare().simulate(horizon=FRAMES)
     return np.asarray(trajectory.get_values('chain.x')), np.asarray(trajectory.get_values('chain.y'))
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize('v0', [0.0, 1.0])
 def test_active_polymer_centre_of_mass_moves_as_an_active_particle_of_n_times_less_noise(v0):
     """Test the mean squared displacement of the centre of mass over 5 time units against its active Brownian form."""
@@ -27,6 +28,7 @@ def test_active_polymer_centre_of_mass_moves_as_an_active_particle_of_n_times_le
     assert measured == pytest.approx(expected, rel=0.3)
 
 
+@pytest.mark.slow
 def test_active_polymer_swells_above_the_rouse_size():
     """Test that a passive chain has the Rouse size `2 D_t (N - 1) / k` and that self-propulsion swells it."""
     sizes = []

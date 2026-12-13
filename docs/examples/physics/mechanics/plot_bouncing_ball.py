@@ -20,7 +20,7 @@ SYSTEM = 'bouncing_ball'
 
 system = BouncingBallSystem(h=1.0, v=0.0, e=0.8)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=2)
-trajectory = system.prepare().simulate(until=3.8, observers=[observer])
+trajectory = system.prepare().simulate(observers=[observer], horizon=3.8)
 
 # %%
 # Impact times

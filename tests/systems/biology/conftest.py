@@ -2,12 +2,14 @@
 
 from collections.abc import Callable, Mapping, Sequence
 
+import numpy as np
+
 from skcomplex.core.engine.runtime import TrajectoryResult
 from skcomplex.core.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.core.systems import BaseSystem
 from skcomplex.core.types import Observable
 
-from ..conftest import _configured
+from ..conftest import _configured, _drive, _horizon
 
 TOLERANCE = 0.1
 PRECISE = ScipyODESolver(rtol=1e-10, atol=1e-12)
@@ -29,7 +31,9 @@ def _simulate(
     if solver is not None:
         system.set_params(solver=solver)
     configured = _configured(system, observables=observables, invariants=invariants, random_state=random_state)
-    return configured.prepare().simulate(until, dt=dt, schedule=schedule)
+    horizon = _horizon(until, dt)
+    data = None if schedule is None else _drive(schedule, np.asarray(horizon, dtype=float))
+    return configured.prepare().simulate(horizon, data=data)
 
 
 def _run(system: BaseSystem, until: float, dt: float) -> TrajectoryResult:

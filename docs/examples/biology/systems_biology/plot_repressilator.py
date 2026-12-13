@@ -20,7 +20,7 @@ from skcomplex.systems.biology.systems_biology import RepressilatorSystem
 SYSTEM = 'repressilator'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=3)
-trajectory = RepressilatorSystem(until=300).prepare().simulate(observers=[observer])
+trajectory = RepressilatorSystem().prepare().simulate(observers=[observer], horizon=300)
 
 # %%
 # Deterministic and noisy oscillations
@@ -29,7 +29,7 @@ trajectory = RepressilatorSystem(until=300).prepare().simulate(observers=[observ
 # process of single molecules should still oscillate, with irregular amplitudes and periods.
 
 deterministic = trajectory
-noisy = RepressilatorSystem(mode='jump', until=300).set_params(random_state=0).prepare().simulate()
+noisy = RepressilatorSystem(mode='jump').set_params(random_state=0).prepare().simulate(horizon=300)
 fig, axes = plt.subplots(2, 1, figsize=(9, 6), sharex=True)
 for ax, trajectory, title in zip(axes, [deterministic, noisy], ['Differential equations', 'Jump process'], strict=True):
     for gene in range(3):

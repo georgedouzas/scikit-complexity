@@ -19,7 +19,7 @@ from skcomplex.systems.biology.oncology import NortonSimonSystem
 SYSTEM = 'norton_simon'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=2)
-trajectory = NortonSimonSystem().prepare().simulate(observers=[observer])
+trajectory = NortonSimonSystem().prepare().simulate(horizon=np.arange(301) * 0.5, observers=[observer])
 
 # %%
 # Regrowth after a dose

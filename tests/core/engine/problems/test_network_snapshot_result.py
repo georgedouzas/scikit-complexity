@@ -20,7 +20,7 @@ def test_network_snapshot_builds_the_graph_of_its_edges():
 
 def test_trajectory_returns_a_network_snapshot_result():
     """Test that the network of a run of a growing network is a result with the edges added so far."""
-    trajectory = ExplosivePercolationSystem(n_nodes=20, random_state=0).prepare().simulate(until=5)
+    trajectory = ExplosivePercolationSystem(n_nodes=20, random_state=0).prepare().simulate(horizon=5)
     snapshot = trajectory.get_network(-1)
     assert isinstance(snapshot, NetworkSnapshotResult)
     assert len(snapshot.sources) == len(snapshot.targets) == 5

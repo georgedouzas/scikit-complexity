@@ -13,8 +13,9 @@ from ..conftest import _run
 
 
 def test_bouchaud_mezard_exchange_conserves_and_equalizes_wealth():
-    """Test that exchange without returns conserves the total and relaxes wealth to the mean at rate `J N / (N -
-    1)`.
+    """Test that exchange without returns conserves and equalizes the wealth.
+
+    The total is conserved and the wealth relaxes to the mean at rate `J N / (N - 1)`.
     """
     wealth = np.linspace(0.5, 1.5, 20)
     trajectory = _run(
@@ -61,5 +62,5 @@ def test_bouchaud_mezard_holds_its_rates_on_the_returns_and_the_exchange():
     params = built.get_params()
     assert (params['returns__sigma'], params['exchange__J'], params['exchange__degree']) == (0.0, 2.0, 4)
     assert 'agents__J' not in params
-    still = built.set_params(exchange__J=0.0).prepare().simulate(until=1.0, dt=1.0).get_values('agents.W')
+    still = built.set_params(exchange__J=0.0).prepare().simulate(horizon=np.arange(2.0)).get_values('agents.W')
     assert np.allclose(still[-1], still[0])

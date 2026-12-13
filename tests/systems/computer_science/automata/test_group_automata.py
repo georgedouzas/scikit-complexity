@@ -24,7 +24,9 @@ from .conftest import GRIGORCHUK_BALLS
 def _run(system, until):
     """Return the prepared system of the components and its trajectory."""
     prepared = system.prepare()
-    return prepared.system_, _configured(prepared, random_state=0).prepare().simulate(until=until, dt=1)
+    return prepared.system_, _configured(prepared, random_state=0).prepare().simulate(
+        horizon=np.arange(0.0, until + 1 / 2, 1),
+    )
 
 
 def _majority_holds(space, memory, before, after):

@@ -37,7 +37,11 @@ blueprint = rrb.Blueprint(
 )
 system = SatelliteTransferSystem()
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=2)
-trajectory = system.set_params(solver=RungeKuttaSolver(dt=0.005)).prepare().simulate(observers=[observer])
+trajectory = (
+    system.set_params(solver=RungeKuttaSolver(dt=0.005))
+    .prepare()
+    .simulate(horizon=np.arange(401) * 0.05, observers=[observer])
+)
 
 # %%
 # From one Kepler orbit to another

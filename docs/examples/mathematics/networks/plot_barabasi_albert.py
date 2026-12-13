@@ -36,7 +36,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint)
-trajectory = BarabasiAlbertSystem(random_state=0).prepare().simulate(dt=2.0, observers=[observer])
+trajectory = BarabasiAlbertSystem(random_state=0).prepare().simulate(horizon=np.arange(151) * 2.0, observers=[observer])
 
 # %%
 # Degree distribution
@@ -44,7 +44,7 @@ trajectory = BarabasiAlbertSystem(random_state=0).prepare().simulate(dt=2.0, obs
 # The complementary cumulative distribution of the degrees should fall as `k^-2`, the integral of `P(k) ~ k^-3`, in a
 # larger network grown with the same law, with the mean-field prediction `P(K >= k) = m^2 / k^2` for `m = 2` edges.
 
-grown = BarabasiAlbertSystem(random_state=0).prepare().simulate(until=5000, dt=1000.0)
+grown = BarabasiAlbertSystem(random_state=0).prepare().simulate(horizon=np.arange(6) * 1000.0)
 snapshot = grown.get_network(-1)
 degrees = np.bincount(np.concatenate([snapshot.sources, snapshot.targets]))
 ccdf = distribution(degrees, kind='ccdf')

@@ -21,7 +21,7 @@ SYSTEM = 'two_mass_spring_damper'
 
 system = TwoMassSpringDamperSystem(x1=1.2, x2=2.0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=2)
-trajectory = system.prepare().simulate(until=50, dt=0.1, observers=[observer])
+trajectory = system.prepare().simulate(observers=[observer], horizon=np.arange(501) * 0.1)
 
 # %%
 # Normal-mode spectrum
@@ -29,7 +29,7 @@ trajectory = system.prepare().simulate(until=50, dt=0.1, observers=[observer])
 # The power spectrum of a long run of the first mass should show two sharp peaks, at the angular frequencies 1 and
 # `sqrt(3)` of the normal modes, dashed, and nothing else since the system is linear and undamped.
 
-run = TwoMassSpringDamperSystem(x1=1.2, x2=2.0).prepare().simulate(until=2000, dt=0.1)
+run = TwoMassSpringDamperSystem(x1=1.2, x2=2.0).prepare().simulate(horizon=np.arange(20001) * 0.1)
 power = spectrum(np.ravel(run.get_values('first.x')) - 1.0, kind_params={'dt': 0.1})
 frequencies, density = power.frequencies, power.power[0]
 fig, ax = plt.subplots(figsize=(6, 4))

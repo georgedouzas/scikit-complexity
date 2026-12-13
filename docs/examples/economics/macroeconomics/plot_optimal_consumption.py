@@ -21,7 +21,7 @@ SYSTEM = 'optimal_consumption'
 
 system = OptimalConsumptionSystem()
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(81) * 0.5, observers=[observer])
 
 # %%
 # The Euler equation

@@ -62,12 +62,7 @@ class ExtendProblemPass(BasePass):
         self.form = form
 
     def _check(self) -> None:
-        """Raise an error for an unknown form.
-
-        Raises:
-            ValidationError:
-                The form is not one of the choices.
-        """
+        """Raise an error for an unknown form."""
         super()._check()
         if self.form not in FORMS:
             error_msg = f'The form of ExtendProblemPass is {self.form!r}. Choose one of {", ".join(map(repr, FORMS))}.'
@@ -96,12 +91,7 @@ class ExtendProblemPass(BasePass):
         observable: Observable,
         holder: str,
     ) -> LawKernel | None:
-        """Return the kernel of an observable of a field.
-
-        It is `None` when its expression applies no field operator. The expression reads the values of the field and the
-        namespace of the system `holder` beside them, such as the parameter `s.flow.eta` of an interaction, so a value
-        of the field hides a component of the same name.
-        """
+        """Return the kernel of an observable of a field."""
         declarations = Compilation._get_required(compilation.layout, 'layout')
         system, shared = Observer(declarations, {})._get_scalars(holder, scope.owner)
         namespace = SimpleNamespace(**{**vars(system), **vars(scope.namespace)})
@@ -125,10 +115,7 @@ class ExtendProblemPass(BasePass):
 
     @staticmethod
     def _get_observed(compilation: Compilation) -> dict[str, LawKernel]:
-        """Return the kernel of every field observable that applies field operators.
-
-        The kernels are given by path.
-        """
+        """Return the kernel of every field observable that applies field operators."""
         scopes = {
             scope.owner: scope
             for scope, block in Compilation._get_required(compilation.scopes, 'scopes')
@@ -147,10 +134,7 @@ class ExtendProblemPass(BasePass):
 
     @staticmethod
     def _get_hurst_function(kernel: LawKernel, hurst: object) -> Callable[[Array], Array]:
-        """Return the function of the parameter vector that gives the Hurst index.
-
-        It gives the index of every row of a noise kernel.
-        """
+        """Return the function of the parameter vector that gives the Hurst index."""
         rows = kernel.rows
         if SR(hurst).is_numeric():
             value = float(SR(hurst))
@@ -161,10 +145,7 @@ class ExtendProblemPass(BasePass):
 
     @staticmethod
     def _get_fractional_rows(lowered: LoweredKernels) -> tuple[_FractionalRows, ...]:
-        """Return the noise rows that noise laws with a Hurst index drive.
-
-        They are in the order of the noise rows.
-        """
+        """Return the noise rows that noise laws with a Hurst index drive."""
         rows, position = [], 0
         for kernel in lowered.kernels[NoiseLaw]:
             for item in kernel.outputs:
@@ -187,10 +168,7 @@ class ExtendProblemPass(BasePass):
 
     @staticmethod
     def _get_state_orders(states: list[_FractionalState], layout: Layout) -> Array:
-        """Return the order of every state component.
-
-        It is 1 for the states outside the fractional ones.
-        """
+        """Return the order of every state component."""
         orders = np.ones(layout.size)
         for item in states:
             orders[layout.get_entry(item.name).indices] = item.order

@@ -32,7 +32,9 @@ from ._growth import (
 )
 from ._hypergraphs import (
     GrowingSimplicialComplexSystem,
+    HypergraphNodeElement,
     HypergraphRandomWalkSystem,
+    RandomUniformHypergraphSystem,
     SimplexAgeingInteraction,
     SimplexElement,
     SizeBiasedMoveInteraction,
@@ -83,6 +85,7 @@ __all__: list[str] = [
     'GraphletArrivalSystem',
     'GrowingSimplicialComplexSystem',
     'HolmeKimSystem',
+    'HypergraphNodeElement',
     'HypergraphRandomWalkSystem',
     'InterdependenceInteraction',
     'InterdependentNetworkCascadeSystem',
@@ -103,6 +106,7 @@ __all__: list[str] = [
     'PercolationInteraction',
     'PopularitySimilarityNetworkSystem',
     'RandomGraphEnsemblesSystem',
+    'RandomUniformHypergraphSystem',
     'RegulatedLinkElement',
     'SignedLinkElement',
     'SignedRegulationInteraction',

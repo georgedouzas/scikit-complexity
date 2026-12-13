@@ -12,6 +12,7 @@ while the total enzyme `E + C` and the total substrate `S + C + P` stay exactly 
 # blueprint shows the four amounts in one time series view.
 
 import matplotlib.pyplot as plt
+import numpy as np
 
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.chemistry.kinetics import ChemicalLangevinNetworkSystem, MichaelisMentenSystem
@@ -19,7 +20,9 @@ from skcomplex.systems.chemistry.kinetics import ChemicalLangevinNetworkSystem, 
 SYSTEM = 'chemical_langevin_network'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
-trajectory = ChemicalLangevinNetworkSystem(random_state=0).prepare().simulate(observers=[observer])
+trajectory = (
+    ChemicalLangevinNetworkSystem(random_state=0).prepare().simulate(horizon=np.arange(101) * 0.5, observers=[observer])
+)
 
 # %%
 # Fluctuations around the rate equations and exact conservation
@@ -28,7 +31,7 @@ trajectory = ChemicalLangevinNetworkSystem(random_state=0).prepare().simulate(ob
 # mean zero. One increment drives every species of a reaction, so the totals `E + C` and `S + C + P` should stay at 100
 # and 300 to rounding error at every frame.
 
-deterministic = MichaelisMentenSystem().prepare().simulate()
+deterministic = MichaelisMentenSystem().prepare().simulate(horizon=np.arange(101) * 0.5)
 enzyme = trajectory.get_values('E.x') + trajectory.get_values('C.x')
 substrate = trajectory.get_values('S.x') + trajectory.get_values('C.x') + trajectory.get_values('P.x')
 fig, (amounts, totals) = plt.subplots(1, 2, figsize=(10, 4))

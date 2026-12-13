@@ -36,14 +36,18 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint)
-trajectory = GrowingSimplicialComplexSystem(random_state=0).prepare().simulate(dt=2.0, observers=[observer])
+trajectory = (
+    GrowingSimplicialComplexSystem(random_state=0)
+    .prepare()
+    .simulate(horizon=np.arange(151) * 2.0, observers=[observer])
+)
 
 # %%
 # Degree tail
 # -----------
 # The degrees should follow `P(k) ~ k^-3`, so the share of nodes of degree at least `k` should fall as `k^-2`.
 
-run = GrowingSimplicialComplexSystem(random_state=0).prepare().simulate(until=3000, dt=3000.0)
+run = GrowingSimplicialComplexSystem(random_state=0).prepare().simulate(horizon=np.arange(2) * 3000.0)
 snapshot = run.get_network(-1)
 degrees = np.bincount(np.concatenate([snapshot.sources, snapshot.targets]))
 ccdf = distribution(degrees, kind='ccdf')

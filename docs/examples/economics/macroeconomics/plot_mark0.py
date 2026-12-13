@@ -18,8 +18,8 @@ from skcomplex.systems.economics.macroeconomics import Mark0System
 SYSTEM = 'mark0'
 SHOCK = {'shock_length': 9, 'dc': 0.5}
 
-observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-Mark0System(**SHOCK).prepare().simulate(observers=[observer])
+observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=2)
+Mark0System(**SHOCK).prepare().simulate(horizon=300, observers=[observer])
 
 # %%
 # Recovery shapes under the policies
@@ -36,7 +36,7 @@ scenarios = {
 }
 fig, (unemployment, bankruptcies) = plt.subplots(1, 2, figsize=(10, 4))
 for name, settings in scenarios.items():
-    trajectory = Mark0System(**settings).prepare().simulate()
+    trajectory = Mark0System(**settings).prepare().simulate(horizon=300)
     unemployment.plot(trajectory.times, trajectory.get_values('economy.unemployment'), label=name)
     bankruptcies.plot(trajectory.times, trajectory.get_values('economy.bankruptcies'), label=name)
 for axis, label in ((unemployment, 'unemployment rate'), (bankruptcies, 'bankruptcies per month')):

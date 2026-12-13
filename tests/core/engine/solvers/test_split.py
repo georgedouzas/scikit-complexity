@@ -30,6 +30,8 @@ from skcomplex.systems.physics.fluids import (
 from skcomplex.systems.physics.heat import HeatLShapeSystem, harmonic
 from skcomplex.systems.physics.pattern_formation import SwiftHohenbergSystem
 
+from ....conftest import _horizon
+
 
 def test_split_solver_linear_part_matches_linear_rates():
     """Test that the linear part of the rates equals the rates of a small perturbation of the coupled convection."""
@@ -59,10 +61,7 @@ def test_l_shaped_steady_state_converges_at_second_order():
             (HeatLShapeSystem(refine=refine).prepare().system_)
             .set_params(solver=SplitSolver(dt=10.0))
             .prepare()
-            .simulate(
-                until=500,
-                dt=100,
-            )
+            .simulate(horizon=_horizon(500, 100))
         )
         nodes = skfem.MeshTri.init_lshaped().refined(refine).p.T
         away = np.hypot(nodes[:, 0], nodes[:, 1]) > 0.25
@@ -108,7 +107,7 @@ def _diffused(discretization):
     exact = np.exp(-9 * 0.1) * np.sin(3 * positions) + 0.5 * np.exp(-25 * 0.1) * np.cos(5 * positions)
     space = LatticeSpace(n, spacing=spacing, discretization=discretization)
     system = _heat_rod(space, SplitSolver(method='crank-nicolson', dt=1e-4), u=initial).prepare()
-    values = system.simulate(until=0.1, dt=0.1).states[-1]
+    values = system.simulate(horizon=_horizon(0.1, 0.1)).states[-1]
     return np.abs(values - exact).max()
 
 
@@ -135,7 +134,7 @@ def test_kuramoto_sivashinsky_is_fourth_order():
 
     def run(step, until, dt):
         system = KuramotoSivashinskySystem(solver=SplitSolver(method='etdrk4', dt=step)).prepare()
-        return system.simulate(until=until, dt=dt).states[-1]
+        return system.simulate(horizon=np.arange(0.0, until + dt / 2, dt)).states[-1]
 
     reference = run(1 / 256, 1.0, 1.0)
     errors = [np.abs(run(step, 1.0, 1.0) - reference).max() for step in (0.25, 0.125)]
@@ -151,13 +150,16 @@ def test_kuramoto_sivashinsky_is_fourth_order():
     [SplitSolver(dt=1e-3), SplitSolver(method='imex2', dt=1e-3), SplitSolver(method='crank-nicolson', dt=1e-3)],
 )
 def test_implicit_explicit_steppers_agree(stepper):
-    """Test that the implicit-explicit steppers converge to the ETDRK4 solution of the Kuramoto-Sivashinsky
-    equation.
+    """Test that the implicit-explicit steppers converge to the ETDRK4 solution.
+
+    The solution is that of the Kuramoto-Sivashinsky equation.
     """
     reference = (
-        KuramotoSivashinskySystem(solver=SplitSolver(method='etdrk4', dt=1 / 64)).prepare().simulate(until=1, dt=1.0)
+        KuramotoSivashinskySystem(solver=SplitSolver(method='etdrk4', dt=1 / 64))
+        .prepare()
+        .simulate(horizon=np.arange(2.0))
     )
-    values = KuramotoSivashinskySystem(solver=stepper).prepare().simulate(until=1, dt=1.0)
+    values = KuramotoSivashinskySystem(solver=stepper).prepare().simulate(horizon=np.arange(2.0))
     reference, values = reference.states[-1], values.states[-1]
     tolerance = 1e-2 if stepper.method == 'imex-euler' else 1e-5
     assert np.abs(values - reference).max() < tolerance
@@ -166,14 +168,14 @@ def test_implicit_explicit_steppers_agree(stepper):
 def test_steppers_need_linear_terms():
     """Test that split steppers reject problems without linear terms of fields, and ETDRK4 finite differences."""
     with pytest.raises(SolverError, match='no linear terms'):
-        LogisticGrowthSystem().prepare().system_.set_params(solver=SplitSolver()).prepare().simulate(until=1)
+        LogisticGrowthSystem().prepare().system_.set_params(solver=SplitSolver()).prepare().simulate(horizon=1)
     with pytest.raises(SolverError, match='spectral'):
-        _heat_rod(LatticeSpace(8), SplitSolver(method='etdrk4')).prepare().simulate(until=1, dt=1)
+        _heat_rod(LatticeSpace(8), SplitSolver(method='etdrk4')).prepare().simulate(horizon=np.arange(2.0))
 
 
 def test_burgers_shock_is_conservative():
     """Test that the Burgers shock keeps its total within 1e-12 and forms no new extrema."""
-    trajectory = BurgersSystem().prepare().simulate(until=2.0, dt=0.25)
+    trajectory = BurgersSystem().prepare().simulate(horizon=_horizon(2, 0.25))
     values = trajectory.get_values('line.u')
     totals = values.sum(axis=1)
     assert np.abs(totals - totals[0]).max() < 1e-12 * totals[0]
@@ -186,7 +188,7 @@ def test_burgers_shock_is_conservative():
 @pytest.mark.slow
 def test_dam_break_conserves_water():
     """Test that the dam break conserves its water and keeps the depth between the two initial depths."""
-    values = ShallowWaterSystem().prepare().simulate(until=0.5, dt=0.05).get_values('channel.h')
+    values = ShallowWaterSystem().prepare().simulate(horizon=_horizon(0.5, 0.05)).get_values('channel.h')
     assert values[-1].sum() == pytest.approx(values[0].sum(), rel=1e-12)
     assert 1.0 - 1e-9 <= values[-1].min() <= values[-1].max() <= 2.0 + 1e-9
 
@@ -201,20 +203,22 @@ def test_mesh_fields_stream_as_meshes(tmp_path):
         def log(self, path, archetype):
             self.logged.append((path, type(archetype).__name__))
 
-    trajectory = HeatLShapeSystem(refine=1).prepare().simulate(until=0.1, dt=0.1)
+    trajectory = HeatLShapeSystem(refine=1).prepare().simulate(horizon=_horizon(0.1, 0.1))
     problem, recording = trajectory.problem, Meshes()
     visual = RerunObserver().prepare(problem).visuals_[0].set_params(recording=recording).prepare(problem)
     visual.apply(Frame(0, 0.0, trajectory.states[-1], trajectory.parameters[-1], problem))
     assert recording.logged == [('plate/u', 'Mesh3D')]
     observer = RerunObserver('mesh', save_path=tmp_path / 'mesh.rrd')
-    HeatLShapeSystem(refine=1).prepare().simulate(until=0.2, dt=0.1, observers=[observer])
+    HeatLShapeSystem(refine=1).prepare().simulate(observers=[observer], horizon=_horizon(0.2, 0.1))
     assert observer.logged_frames_ == 3
 
 
 @pytest.mark.slow
 def test_decaying_turbulence_loses_energy():
     """Test that decaying turbulence loses energy monotonically and enstrophy faster than energy."""
-    vorticity = DecayingTurbulenceSystem().prepare().simulate(until=20, dt=1.0).get_lattice('flow.omega')
+    vorticity = (
+        DecayingTurbulenceSystem(random_state=0).prepare().simulate(horizon=np.arange(21.0)).get_lattice('flow.omega')
+    )
     energy = _energies(vorticity)
     enstrophy = 0.5 * (vorticity**2).sum(axis=(1, 2))
     assert np.all(np.diff(energy) < 0)
@@ -222,6 +226,7 @@ def test_decaying_turbulence_loses_energy():
     assert enstrophy[-1] / enstrophy[0] < energy[-1] / energy[0]
 
 
+@pytest.mark.slow
 def test_convection_onset():
     """Test that perturbations decay at Rayleigh number 500 and grow into steady rolls at 1000."""
     amplitudes = {}
@@ -230,10 +235,7 @@ def test_convection_onset():
             (RayleighBenardSystem(Ra=rayleigh, shape=(16, 16)).prepare().system_)
             .set_params(solver=SplitSolver(method='etdrk4', dt=0.01))
             .prepare()
-            .simulate(
-                until=10,
-                dt=1.0,
-            )
+            .simulate(horizon=np.arange(11.0))
         )
         amplitudes[rayleigh] = np.abs(trajectory.get_values('flow.theta')).max(axis=1)
     assert amplitudes[500.0][-1] < 1e-6
@@ -251,10 +253,10 @@ def test_symmetry_needs_periodic_lattice():
 def test_swift_hohenberg_rolls():
     """Test that Swift-Hohenberg above onset forms rolls with a wavelength within 5% of 2 pi."""
     trajectory = (
-        (SwiftHohenbergSystem().prepare().system_)
+        (SwiftHohenbergSystem(random_state=0).prepare().system_)
         .set_params(solver=SplitSolver(method='etdrk4', dt=0.5))
         .prepare()
-        .simulate(until=200, dt=10.0)
+        .simulate(horizon=_horizon(200, 10))
     )
     values = trajectory.get_lattice('cells.u')[-1]
     n, length = values.shape[0], 16 * math.pi

@@ -5,6 +5,44 @@
 
 from sklearn.exceptions import NotFittedError
 
+__all__: list[str] = [
+    'AlgebraicStateError',
+    'AnalysisError',
+    'BackendError',
+    'BackendWarning',
+    'CapacityError',
+    'ConservationError',
+    'ContextError',
+    'EnumerationLimitError',
+    'ExperimentError',
+    'HorizonError',
+    'IncompatibleLawsError',
+    'InfeasibleError',
+    'LabelError',
+    'MissingExtraError',
+    'NotPreparedError',
+    'ParameterError',
+    'ParameterShapeError',
+    'PhaseSpaceTooLargeError',
+    'PipelineError',
+    'RegistryError',
+    'RewritingError',
+    'RoleElementError',
+    'RoleError',
+    'SimulationError',
+    'SkcomplexError',
+    'SolverError',
+    'SpaceError',
+    'SpaceTooLargeError',
+    'TagError',
+    'TensorShapeError',
+    'TensorSymmetryError',
+    'UnobservedStatesWarning',
+    'UnregisteredLawError',
+    'ValidationError',
+    'ValidationWarning',
+]
+
 
 class SkcomplexError(Exception):
     """An error at the root of every error that the library raises.
@@ -40,7 +78,7 @@ class NotPreparedError(SkcomplexError, NotFittedError):
 
     Examples:
         >>> from skcomplex.systems.biology.ecology import LotkaVolterraSystem
-        >>> LotkaVolterraSystem(until=1.0).simulate()
+        >>> LotkaVolterraSystem().simulate(horizon=1.0)
         Traceback (most recent call last):
             ...
         skcomplex.core.errors.NotPreparedError: The system 'system' must be prepared before it simulates...

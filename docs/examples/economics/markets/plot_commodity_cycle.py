@@ -30,7 +30,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
-trajectory = CommodityCycleSystem().prepare().simulate(observers=[observer])
+trajectory = CommodityCycleSystem().prepare().simulate(horizon=np.arange(241) * 0.25, observers=[observer])
 
 # %%
 # The price leads the capacity

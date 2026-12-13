@@ -29,7 +29,7 @@ class CellElement(Element):
 def _run(interaction, until=1.0, dt=0.1, **values):
     """Return the times and the substrate of one cell under one reaction."""
     system = System(elements=[CellElement('cell', **values)], interactions=[interaction])
-    trajectory = system.prepare().simulate(dt=dt, until=until)
+    trajectory = system.prepare().simulate(horizon=np.arange(0.0, until + dt / 2, dt))
     return np.asarray(trajectory.times), np.asarray(trajectory.get_values('cell.S'))
 
 

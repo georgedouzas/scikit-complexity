@@ -41,14 +41,15 @@ class DampingInteraction(Interaction):
             The label of the interaction that holds the masses of the target, such as an `InertiaInteraction`.
 
     Examples:
+        >>> import numpy as np
         >>> from skcomplex.systems.general.elements import PointElement
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.physics.common.particles import DampingInteraction, InertiaInteraction
         >>> ball = PointElement('ball', values={"x'": 1.0})
         >>> air = DampingInteraction('air', target='ball', gamma=0.5)
         >>> inertia = InertiaInteraction('inertia', target='ball')
-        >>> system = System(elements=[ball], interactions=[inertia, air], until=2.0, dt=1.0)
-        >>> round(float(system.prepare().simulate().get_values("ball.x'")[-1]), 3)
+        >>> system = System(elements=[ball], interactions=[inertia, air])
+        >>> round(float(system.prepare().simulate(horizon=np.arange(3.0)).get_values("ball.x'")[-1]), 3)
         0.368
     """
 

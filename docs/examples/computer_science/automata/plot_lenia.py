@@ -20,7 +20,7 @@ from skcomplex.systems.computer_science.automata import LeniaSystem
 SYSTEM = 'lenia'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=2)
-trajectory = LeniaSystem().set_params(random_state=0).prepare().simulate(observers=[observer])
+trajectory = LeniaSystem().set_params(random_state=0).prepare().simulate(horizon=np.arange(201), observers=[observer])
 
 # %%
 # A gliding soliton
@@ -53,7 +53,7 @@ kernels = [
     (0, 1, 1.0, 1.0, (0.5, 1.0), 0.15, 0.03),
 ]
 expanded = (
-    LeniaSystem(initial=initial, channels=2, kernels=kernels).set_params(random_state=0).prepare().simulate(until=50)
+    LeniaSystem(initial=initial, channels=2, kernels=kernels).set_params(random_state=0).prepare().simulate(horizon=50)
 )
 fig, axes = plt.subplots(1, 2, figsize=(7, 3.5))
 for ax, channel in zip(axes, 'AB', strict=True):

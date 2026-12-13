@@ -14,7 +14,7 @@ from typing import Any
 
 import mkdocs_gen_files
 from gallery_tools import Example, build_from_environment, library_systems, system_references
-from inventory_checks import InventoryError, inventory_problems
+from inventory_checks import InventoryError, inventory_problems, prepared_system
 
 from skcomplex.core import SystemTags
 from skcomplex.core.analysis import symbolic
@@ -30,7 +30,6 @@ EQUATION_LAWS = {'rate', 'noise', 'update'}
 DEFAULT_WIDTH = 60
 GENERAL = 'overview/user_guide/core_components/general.md'
 TAG_FIELDS = ('time', 'space', 'laws', 'randomness', 'domains', 'structure')
-BUILT: dict[str, BaseSystem] = {}
 
 
 def _listing(field: str | None = None) -> list[tuple[str, type[BaseSystem]]]:
@@ -45,28 +44,12 @@ def _listing(field: str | None = None) -> list[tuple[str, type[BaseSystem]]]:
     ]
 
 
-def _built(system: type[BaseSystem]) -> BaseSystem:
-    """Return the system a class builds with its default parameters.
-
-    It is built once for its tags and its page.
-    """
-    key = f'{system.__module__}.{system.__qualname__}'
-    if key not in BUILT:
-        BUILT[key] = system()
-    return BUILT[key]
-
-
 def _tags(system: type[BaseSystem]) -> SystemTags:
     """Return the capability tags of a system class.
 
-    They are those of the system it builds with its default parameters, prepared when its declarations leave its laws
-    unknown.
+    They are those of the system it builds with its default parameters, prepared, so its laws are known.
     """
-    built = _built(system)
-    held = built.get_tags().system_tags or SystemTags()
-    if held.laws is None or held.randomness is None:
-        held = built.prepare().get_tags().system_tags or held
-    return held
+    return prepared_system(system).get_tags().system_tags or SystemTags()
 
 
 def _import_line(system: type[BaseSystem]) -> str:
@@ -258,7 +241,7 @@ def _class_source(kind: type) -> str:
 
 
 def _equations(system: BaseSystem) -> str | None:
-    """Return the equations of a system as the symbolic layer shows them.
+    """Return the equations of a prepared system as the symbolic layer shows them.
 
     It returns `None` for forms without equations.
     """
@@ -266,7 +249,7 @@ def _equations(system: BaseSystem) -> str | None:
     if tags.space != {'none'} or not tags.laws or not tags.laws <= EQUATION_LAWS:
         return None
     try:
-        equations = symbolic(system.prepare().system_).equations
+        equations = symbolic(system.system_).equations
     except AnalysisError:
         return None
     return '\n'.join(f'{target}: {equation}' for target, equation in equations.items())
@@ -303,7 +286,7 @@ def system_page(name: str, title: str, examples: dict[str, Example]) -> str:
     It holds its screenshot, description, import, parameters, tags, class, and equations.
     """
     system_class = library_systems()[name]
-    built = _built(system_class)
+    built = prepared_system(system_class)
     lines = [
         f'# {title}',
         '',
@@ -328,7 +311,7 @@ def system_page(name: str, title: str, examples: dict[str, Example]) -> str:
         inspect.getsource(system_class).rstrip(),
         '```',
     ]
-    kinds = _component_types(built.prepare().system_)
+    kinds = _component_types(built.system_)
     sources = [source for source in (_class_source(kind) for kind in kinds) if source]
     components = 'The system uses these element and interaction classes, each with its nearest class of the core.'
     lines += ['', '## Components', '', components, *_component_lines(kinds, system_class.get_field().count('/') + 2)]

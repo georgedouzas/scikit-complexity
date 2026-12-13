@@ -20,7 +20,9 @@ from skcomplex.systems.biology.epidemiology import ActivityDrivenEpidemicsSystem
 SYSTEM = 'activity_driven_epidemics'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=2)
-trajectory = ActivityDrivenEpidemicsSystem(random_state=1).prepare().simulate(observers=[observer])
+trajectory = (
+    ActivityDrivenEpidemicsSystem(random_state=1).prepare().simulate(horizon=np.arange(151), observers=[observer])
+)
 
 # %%
 # Prevalence across the threshold
@@ -33,7 +35,7 @@ activity = ActivityDrivenEpidemicsSystem(random_state=1).prepare().system_.get_p
 probabilities = np.linspace(0.05, 0.9, 8)
 prevalence = []
 for lam in probabilities:
-    run = ActivityDrivenEpidemicsSystem(lam=lam, random_state=1).prepare().simulate(dt=10.0)
+    run = ActivityDrivenEpidemicsSystem(lam=lam, random_state=1).prepare().simulate(horizon=np.arange(16) * 10.0)
     prevalence.append(np.nanmean(run.get_values('hosts.i')[-5:]))
 fig, ax = plt.subplots(figsize=(7, 4))
 ax.plot(probabilities / 0.1, prevalence, 'o-')

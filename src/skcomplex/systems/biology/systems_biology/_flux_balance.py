@@ -48,17 +48,21 @@ class FluxBalanceSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -87,7 +91,7 @@ class FluxBalanceSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import FluxBalanceSystem
-        >>> trajectory = FluxBalanceSystem(until=0.0).prepare().simulate()
+        >>> trajectory = FluxBalanceSystem().prepare().simulate(horizon=0.0)
         >>> round(float(trajectory.get_values('cell.v_vbio')[0]), 6)
         50.0
     """
@@ -102,10 +106,11 @@ class FluxBalanceSystem(BaseSystem):
         parsimonious: bool = False,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 0.0,
-        dt: float | None = None,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -114,10 +119,11 @@ class FluxBalanceSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

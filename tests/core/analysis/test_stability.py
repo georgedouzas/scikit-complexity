@@ -2,26 +2,37 @@
 
 from types import SimpleNamespace
 
+import networkx as nx
 import numpy as np
 import pytest
-from sage.all__sagemath_symbolics import SR
+from sage.all__sagemath_symbolics import SR, sin
 
 from skcomplex.core.analysis import stability
+from skcomplex.core.analysis._stability import _Dynamics, _read_system
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.laws.utils import divergence, laplacian, reduction
-from skcomplex.core.components.spaces import LatticeSpace
+from skcomplex.core.components.laws.utils import divergence, laplacian, neighbors, reduction
+from skcomplex.core.components.spaces import LatticeSpace, NetworkSpace
 from skcomplex.core.errors import AnalysisError
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
-from skcomplex.systems.biology.ecology import LotkaVolterraSystem
+from skcomplex.systems.biology.ecology import GeneralizedLotkaVolterraSystem, LogisticGrowthSystem, LotkaVolterraSystem
 from skcomplex.systems.biology.epidemiology import SIRSystem
 from skcomplex.systems.chemistry.common.kinetics import CubicAutocatalysisInteraction
 from skcomplex.systems.general.dynamics import DynamicalSystem
-from skcomplex.systems.mathematics.dynamical_systems import LogisticMapSystem, LorenzSystem
+from skcomplex.systems.mathematics.dynamical_systems import CuspFormSystem, LogisticMapSystem, LorenzSystem
+from skcomplex.systems.physics.climate import (
+    TippingCascadeInteraction,
+    TippingCascadeNetworkSystem,
+    TippingElementElement,
+)
 from skcomplex.systems.physics.fluids import KuramotoSivashinskySystem
 from skcomplex.systems.physics.mechanics import HarmonicOscillatorSystem
+from skcomplex.systems.physics.nonlinear_oscillators import AdlerEquationSystem
+from skcomplex.systems.physics.synchronization import LogisticCouplingInteraction, LogisticNodeElement
+
+CASCADE_POINT = [1.199, -0.633, -0.967, -0.997]
 
 
 def _stability(source, **settings):
@@ -313,3 +324,203 @@ def test_stability_of_a_normal_form_written_as_a_dynamical_system():
         0.5,
     ]
     assert result.classifications == ['stable node', 'unstable node', 'stable node']
+
+
+def test_stability_differentiates_the_lotka_volterra_interaction():
+    """Test that one species of generalized Lotka-Volterra has the Jacobian `b + 2 a x` and a stable node at 2."""
+    system = GeneralizedLotkaVolterraSystem(x=[0.5], b=[1.0], a=[[-0.5]])
+    analysis = stability(system, kind_params={'parameters': {'growth.b': [1.0]}})
+    points = sorted(float(point['species.x[0]']) for point in analysis.fixed_points)
+    assert points == pytest.approx([0.0, 2.0])
+    at_two = stability(system, kind_params={'points': [{'species.x[0]': 2.0}]})
+    assert complex(at_two.eigenvalues[0][0]).real == pytest.approx(-1.0)
+    assert at_two.classifications == ['stable node']
+
+
+@pytest.mark.parametrize(
+    ('a', 'point', 'expected'),
+    [
+        ([[-1.0, 0.0], [0.0, -1.0]], (1.0, 2.0), [-2.0, -1.0]),
+        ([[-1.0, -0.5], [-0.5, -1.0]], (0.0, 2.0), [-2.0, 0.0]),
+    ],
+)
+def test_stability_keeps_per_member_interaction_parameters(a, point, expected):
+    """Test that every species reads its own growth rate, as `diag(b + A x) + diag(x) A` of NumPy gives."""
+    b, x = np.array([1.0, 2.0]), np.array(point)
+    system = GeneralizedLotkaVolterraSystem(x=[0.5, 0.5], b=b.tolist(), a=a)
+    analysis = stability(system, kind_params={'points': [{'species.x[0]': x[0], 'species.x[1]': x[1]}]})
+    jacobian = np.diag(b + np.asarray(a) @ x) + np.diag(x) @ np.asarray(a)
+    eigenvalues = sorted(complex(value).real for value in analysis.eigenvalues[0])
+    assert eigenvalues == pytest.approx(sorted(np.linalg.eigvals(jacobian).real))
+    assert eigenvalues == pytest.approx(expected)
+
+
+def test_stability_finds_the_fixed_points_of_per_member_growth_rates():
+    """Test that two independent species with growth rates 1 and 2 have the fixed points of both rates."""
+    system = GeneralizedLotkaVolterraSystem(x=[0.5, 0.5], b=[1.0, 2.0], a=[[-1.0, 0.0], [0.0, -1.0]])
+    analysis = stability(system, kind_params={'parameters': {'growth.b': [1.0, 2.0]}})
+    names = ('species.x[0]', 'species.x[1]')
+    points = {tuple(round(float(point[name]), 9) for name in names) for point in analysis.fixed_points}
+    assert points == {(0.0, 0.0), (0.0, 2.0), (1.0, 0.0), (1.0, 2.0)}
+
+
+def test_stability_reads_the_control_of_every_node():
+    """Test that every node of a tipping cascade reads its own control `c`, not the control of the first node."""
+    system = TippingCascadeNetworkSystem(graph=None, c=[1.2, 0.0, 0.0, 0.0], d=0.17)
+    dynamics = _Dynamics._get_dynamics_of(_read_system(system))
+    controls = {str(item): value for item, value in dynamics.parameters.items() if str(item).startswith('c_')}
+    assert controls == {'c_coupling__0': 1.2, 'c_coupling__1': 0.0, 'c_coupling__2': 0.0, 'c_coupling__3': 0.0}
+    assert all(f'c_coupling__{node}' in str(rate) for node, rate in enumerate(dynamics.rates))
+
+
+def _cascade_jacobian(x, d=0.17):
+    """Return the Jacobian `diag(1 - 3 x_i^2) + d A` of the tipping cascade on the path of four elements."""
+    return np.diag(1 - 3 * np.asarray(x) ** 2) + d * nx.to_numpy_array(nx.path_graph(4))
+
+
+def test_stability_includes_neighbour_sums():
+    """Test that the Jacobian of a tipping cascade holds the coupling `d A` of the neighbour sum."""
+    system = TippingCascadeNetworkSystem(graph=None, c=[1.2, 0.0, 0.0, 0.0], d=0.17)
+    point = {f'elements.x[{node}]': value for node, value in enumerate(CASCADE_POINT)}
+    result = stability(system, kind_params={'points': [point]})
+    substitution = {SR.var(f'x_elements__{node}'): value for node, value in enumerate(CASCADE_POINT)}
+    substitution[SR.var('d_coupling')] = 0.17
+    jacobian = np.array([[float(entry) for entry in row] for row in result.jacobian.subs(substitution).rows()])
+    np.testing.assert_allclose(jacobian, _cascade_jacobian(CASCADE_POINT))
+    expected = np.sort(np.linalg.eigvalsh(_cascade_jacobian(CASCADE_POINT)))
+    np.testing.assert_allclose(np.sort(result.eigenvalues[0].real), expected, atol=1e-9)
+    assert expected[-1] == pytest.approx(-0.175, abs=1e-3)
+    assert result.classifications == ['stable node']
+
+
+def test_stability_finds_fixed_points_of_a_network():
+    """Test that the fixed points of a tipping cascade are found without points, each with zero rates."""
+    system = TippingCascadeNetworkSystem(graph=None, c=[1.2, 0.0, 0.0, 0.0], d=0.17)
+    result = stability(system)
+    assert result.fixed_points
+    controls = np.array([1.2, 0.0, 0.0, 0.0]) * np.sqrt(4 / 27)
+    adjacency = nx.to_numpy_array(nx.path_graph(4))
+    for point in result.fixed_points:
+        x = np.array([float(point[f'elements.x[{node}]']) for node in range(4)])
+        rates = -(x**3) + x + controls + 0.17 * adjacency @ (x + 1)
+        np.testing.assert_allclose(rates, 0.0, atol=1e-8)
+
+
+def test_stability_writes_out_a_neighbour_mean():
+    """Test that coupled logistic maps with a neighbour mean get the Jacobian of their closed form."""
+    graph = nx.path_graph(3)
+    x = np.array([0.2, 0.5, 0.7])
+    maps = LogisticNodeElement('maps', x=list(x), space=NetworkSpace(graph))
+    coupling = LogisticCouplingInteraction('coupling', target='maps', r=3.5, epsilon=0.3)
+    result = stability(System(elements=[maps], interactions=[coupling]), kind_params={'points': [{'maps.x': list(x)}]})
+    adjacency = nx.to_numpy_array(graph)
+    slopes = 3.5 * (1 - 2 * x)
+    expected = 0.7 * np.diag(slopes) + 0.3 * adjacency / adjacency.sum(axis=1, keepdims=True) * slopes[None, :]
+    np.testing.assert_allclose(
+        np.sort(result.eigenvalues[0].real),
+        np.sort(np.linalg.eigvals(expected).real),
+        atol=1e-9,
+    )
+
+
+class _MaximumPushInteraction(TippingCascadeInteraction):
+    """A push of every element by the largest state of its neighbours."""
+
+    def _prepare(self, context):
+        super()._prepare(context)
+        x = context.target.x
+        self.laws_ = [RateLaw(x.diff(context.t), -x + neighbors(context.target.other.x, kind='max'))]
+
+
+def test_stability_rejects_a_neighbour_maximum():
+    """Test that a neighbour maximum, which has no explicit sum, raises an error naming it."""
+    elements = TippingElementElement('elements', x=[0.0, 0.1, 0.2], space=NetworkSpace(nx.path_graph(3)))
+    system = System(elements=[elements], interactions=[_MaximumPushInteraction('push', target='elements')])
+    with pytest.raises(AnalysisError, match="kind 'max'"):
+        stability(system)
+
+
+def test_stability_reads_a_group_state_by_name():
+    """Test that a point may give a group state by its name, with one value per member."""
+    system = TippingCascadeNetworkSystem(graph=None, c=[1.2, 0.0, 0.0, 0.0], d=0.17)
+    by_name = stability(system, kind_params={'points': [{'elements.x': CASCADE_POINT}]})
+    point = {f'elements.x[{node}]': value for node, value in enumerate(CASCADE_POINT)}
+    by_component = stability(system, kind_params={'points': [point]})
+    assert by_name.fixed_points == [point]
+    np.testing.assert_allclose(by_name.eigenvalues[0], by_component.eigenvalues[0])
+
+
+def test_stability_rejects_a_wrong_number_of_member_values():
+    """Test that a group state given with too few values raises an error naming it and its components."""
+    system = TippingCascadeNetworkSystem(graph=None, c=[1.2, 0.0, 0.0, 0.0], d=0.17)
+    with pytest.raises(AnalysisError, match=r'3 values of elements\.x, which has 4 components'):
+        stability(system, kind_params={'points': [{'elements.x': [1.0, 0.0, -1.0]}]})
+
+
+@pytest.mark.parametrize(
+    ('beta1', 'beta2', 'expected'),
+    [(0.5, 1.0, pytest.approx(1.191487883)), (0.0, -1.0, pytest.approx(0.0, abs=1e-12))],
+)
+def test_stability_drops_complex_roots(beta1, beta2, expected):
+    """Test that the cusp keeps its one real fixed point and drops the two complex roots of its cubic."""
+    result = stability(CuspFormSystem(beta1=beta1, beta2=beta2))
+    values = {SR.var('beta1_cusp_form'): beta1, SR.var('beta2_cusp_form'): beta2}
+    assert [complex(SR(point['form.x']).subs(values)).real for point in result.fixed_points] == [expected]
+    assert result.classifications == ['stable node']
+
+
+def test_stability_keeps_real_roots_written_with_complex_numbers():
+    """Test that the three real roots of the cusp in its bistable region are kept, though Cardano writes them with I."""
+    result = stability(CuspFormSystem(beta1=0.1, beta2=1.0))
+    assert len(result.fixed_points) == 3
+    assert result.classifications == ['stable node', 'unstable node', 'stable node']
+
+
+def test_stability_returns_no_fixed_points_when_every_root_is_complex():
+    """Test that `x' = a + x^2` with `a > 0`, whose roots are `±i sqrt(a)`, has no fixed points."""
+    system = DynamicalSystem(states={'x': 0.0}, equations={'x': lambda s: s.a + s.target.x**2}, parameters={'a': 1.0})
+    result = stability(system)
+    assert result.fixed_points == []
+    assert result.classifications == []
+
+
+@pytest.mark.parametrize(
+    ('parameters', 'expected'),
+    [
+        (None, ['-arcsin(detuning_locking/epsilon_locking)', 'pi + arcsin(detuning_locking/epsilon_locking)']),
+        ({'locking.detuning': 0.5}, ['-1/6*pi', '7/6*pi']),
+    ],
+)
+def test_stability_finds_both_branches_of_a_periodic_equation(parameters, expected):
+    """Test that the Adler equation has the unstable branch `-arcsin(Δω/ε)` and the stable branch `π + arcsin(Δω/ε)`."""
+    result = stability(
+        AdlerEquationSystem(phi=0.0, detuning=0.5, epsilon=1.0),
+        kind_params={'parameters': parameters},
+    )
+    assert [str(point['difference.phi']) for point in result.fixed_points] == expected
+    assert result.classifications == ['unstable node', 'stable node']
+
+
+def test_stability_has_no_fixed_points_outside_the_locking_range():
+    """Test that the Adler equation with a detuning above the coupling has no fixed points."""
+    result = stability(AdlerEquationSystem(phi=0.0, detuning=2.0, epsilon=1.0))
+    assert result.fixed_points == []
+
+
+def test_stability_reads_periodic_states():
+    """Test that the Adler phase is periodic, while the logistic population keeps its two fixed points 0 and K."""
+    adler = stability(AdlerEquationSystem(phi=0.0, detuning=0.5, epsilon=1.0))
+    values = {SR.var('detuning_locking'): 0.5, SR.var('epsilon_locking'): 1.0}
+    phases = [float(SR(point['difference.phi']).subs(values)) for point in adler.fixed_points]
+    assert phases == pytest.approx([-np.pi / 6, 7 * np.pi / 6])
+    logistic = stability(LogisticGrowthSystem())
+    assert [str(point['population.x']) for point in logistic.fixed_points] == ['0', 'K_growth']
+
+
+def test_stability_finds_every_fixed_point_in_one_period():
+    """Test that `x' = sin(2 x)` has four fixed points in one period, alternately stable and unstable."""
+    system = DynamicalSystem(states={'x': 0.1}, equations={'x': lambda s: sin(2 * s.target.x)})
+    result = stability(system)
+    values = [float(SR(point['state.x'])) for point in result.fixed_points]
+    assert values == pytest.approx([-np.pi / 2, 0.0, np.pi / 2, np.pi], abs=1e-6)
+    assert result.classifications == ['stable node', 'unstable node', 'stable node', 'unstable node']

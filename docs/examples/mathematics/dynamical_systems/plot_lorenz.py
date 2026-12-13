@@ -41,7 +41,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=20)
-trajectory = LorenzSystem().prepare().simulate(observers=[observer])
+trajectory = LorenzSystem().prepare().simulate(horizon=np.arange(5001) * 0.01, observers=[observer])
 points = np.column_stack([trajectory.get_values(f'lorenz.{state}') for state in 'xyz'])
 observer.recording_.log('attractor', rr.LineStrips3D([points], radii=0.15, colors=[255, 170, 40]), static=True)
 observer.recording_.flush()

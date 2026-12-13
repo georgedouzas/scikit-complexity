@@ -19,7 +19,7 @@ from skcomplex.systems.biology.oncology import DynamicCarryingCapacitySystem
 SYSTEM = 'dynamic_carrying_capacity'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = DynamicCarryingCapacitySystem().prepare().simulate(dt=0.1, observers=[observer])
+trajectory = DynamicCarryingCapacitySystem().prepare().simulate(horizon=np.arange(201) * 0.1, observers=[observer])
 
 # %%
 # Tumour and capacity

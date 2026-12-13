@@ -40,12 +40,7 @@ class SetApartPass(BasePass):
         self.laws = laws
 
     def _check(self) -> None:
-        """Raise an error for unknown laws.
-
-        Raises:
-            ValidationError:
-                The laws are not one of the choices.
-        """
+        """Raise an error for unknown laws."""
         super()._check()
         if self.laws not in LAWS:
             error_msg = f'The laws of SetApartPass are {self.laws!r}. Choose one of {", ".join(map(repr, LAWS))}.'

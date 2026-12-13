@@ -29,7 +29,7 @@ system = TiltedPeriodicPotentialSystem(
     random_state=0,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(until=50, dt=0.25, observers=[observer])
+trajectory = system.prepare().simulate(observers=[observer], horizon=np.arange(201) * 0.25)
 
 # %%
 # Mean velocity against the force
@@ -62,7 +62,7 @@ for f in forces:
         solver=SDESolver(dt=0.005),
         random_state=1,
     ).prepare()
-    run = tilted.simulate(until=30, dt=1.0)
+    run = tilted.simulate(horizon=np.arange(31.0))
     positions = run.get_values('particles.x')[..., 0]
     velocities.append((positions[-1] - positions[5]).mean() / 25)
 

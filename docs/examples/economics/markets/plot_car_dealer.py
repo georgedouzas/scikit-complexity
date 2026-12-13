@@ -27,7 +27,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
-trajectory = CarDealerSystem().prepare().simulate(observers=[observer])
+trajectory = CarDealerSystem().prepare().simulate(horizon=np.arange(101), observers=[observer])
 
 # %%
 # The flows and the delays
@@ -50,7 +50,7 @@ for label, settings in {
     'perception 2, response 3': {'perception_delay': 2.0},
     'perception 5, response 6': {'response_delay': 6.0},
 }.items():
-    scenario = CarDealerSystem(**settings).prepare().simulate()
+    scenario = CarDealerSystem(**settings).prepare().simulate(horizon=np.arange(101))
     delays.plot(times, scenario.get_values('dealer.inventory'), label=label)
 delays.set_xlabel('days')
 delays.set_ylabel('cars')

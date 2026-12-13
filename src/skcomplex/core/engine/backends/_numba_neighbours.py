@@ -18,10 +18,7 @@ ACTIVE_THRESHOLD = 0.5
 
 @njit(cache=True)
 def _shape(side: float, low: Array, high: Array, box: PeriodicBox) -> CellShape:
-    """Return the cell counts, sides, and origin of a grid of cells over a box.
-
-    The cells have at least a side.
-    """
+    """Return the cell counts, sides, and origin of a grid of cells over a box."""
     periods, periodic = box
     n_dim = low.size
     counts = np.ones(n_dim, dtype=np.int64)
@@ -37,10 +34,7 @@ def _shape(side: float, low: Array, high: Array, box: PeriodicBox) -> CellShape:
 
 @njit(cache=True)
 def _inside(positions: Array, member: int, other: int, limit: float, context: CellSearch) -> tuple[bool, float]:
-    """Return whether a member is a neighbour of another, and its distance.
-
-    A neighbour lies within a squared distance and a cone.
-    """
+    """Return whether a member is a neighbour of another, and its distance."""
     _, aim, box = context
     directions, cosine, cone = aim
     periods, periodic = box
@@ -59,10 +53,7 @@ def _inside(positions: Array, member: int, other: int, limit: float, context: Ce
 
 @njit(cache=True)
 def _cells_around(positions: Array, member: int, reach: float, context: CellSearch) -> tuple[IntArray, IntArray]:
-    """Return the lowest and highest coordinates of the cells near a member.
-
-    The cells are those within a reach of the member. Each cell counts once.
-    """
+    """Return the lowest and highest coordinates of the cells near a member."""
     grid, _, box = context
     shape = grid[0]
     counts, sides, _ = shape
@@ -84,10 +75,7 @@ def _cells_around(positions: Array, member: int, reach: float, context: CellSear
 
 @njit(cache=True)
 def _next_cell(current: IntArray, low: IntArray, high: IntArray) -> bool:
-    """Advance the coordinates of a cell to the next cell of a block.
-
-    It returns whether the block is done.
-    """
+    """Advance the coordinates of a cell to the next cell of a block."""
     for dimension in range(current.size):
         current[dimension] += 1
         if current[dimension] <= high[dimension]:
@@ -98,10 +86,7 @@ def _next_cell(current: IntArray, low: IntArray, high: IntArray) -> bool:
 
 @njit(cache=True)
 def _scan(positions: Array, member: int, reach: float, context: CellSearch, found: FoundNeighbors) -> int:
-    """Return the number of other members within a reach and a cone of a member.
-
-    It stores the members and their distances.
-    """
+    """Return the number of other members within a reach and a cone of a member."""
     grid = context[0]
     counts, strides, starts, order = grid[0][0], grid[1], grid[2], grid[3]
     indices, distances, store = found
@@ -129,11 +114,7 @@ def _scan(positions: Array, member: int, reach: float, context: CellSearch, foun
 
 @njit(cache=True)
 def _within(positions: Array, radius: float, aim: Cone, box: PeriodicBox, center: bool) -> tuple[IntArray, IntArray]:
-    """Return the members within a radius and inside a cone of every member.
-
-    They are CSR rows sorted by member. The search is serial: a kernel loaded from the Numba cache crashes when it calls
-    a parallel function through a cached one, and generated kernels call the searches that way.
-    """
+    """Return the members within a radius and inside a cone of every member."""
     n_members = positions.shape[0]
     context = (_build_grid(positions, radius, box), aim, box)
     counts = np.zeros(n_members, dtype=np.int64)
@@ -169,10 +150,7 @@ def _side(positions: Array, k: int, box: PeriodicBox) -> float:
 
 @njit(cache=True)
 def _nearest_of(positions: Array, member: int, k: int, side: float, context: CellSearch) -> IntArray:
-    """Return the `k` nearest other members of a member.
-
-    The reach of the search doubles until it holds them.
-    """
+    """Return the `k` nearest other members of a member."""
     reach = side
     nothing = (np.empty(0, dtype=np.int64), np.empty(0), False)
     size = _scan(positions, member, reach, context, nothing)
@@ -192,10 +170,7 @@ def _edge_counts(
     n_nodes: int,
     flags: tuple[bool, bool],
 ) -> IntArray:
-    """Return the start of the neighbours of every node along the active edge rows.
-
-    Their number comes last.
-    """
+    """Return the start of the neighbours of every node along the active edge rows."""
     sources, targets, actives = ends
     directed, center = flags
     counts = np.zeros(n_nodes + 1, dtype=np.int64)
@@ -220,27 +195,7 @@ def _sorted_rows(indptr: IntArray, indices: IntArray, edges: IntArray) -> None:
 
 @njit(cache=True)
 def _cell_coordinate(value: float, dimension: int, shape: CellShape, box: PeriodicBox) -> int:
-    """Return the cell coordinate of a position component inside a grid.
-
-    The grid has a shape of counts, sides, and origin.
-
-    Args:
-        value:
-            The position component.
-
-        dimension:
-            The dimension of the component.
-
-        shape:
-            The cell counts, sides, and origin of the grid.
-
-        box:
-            The sides of the periodic box and whether the space is periodic.
-
-    Returns:
-        coordinate:
-            The cell coordinate, clamped to the grid in an open space.
-    """
+    """Return the cell coordinate of a position component inside a grid."""
     counts, sides, origin = shape
     periods, periodic = box
     if periodic:
@@ -251,26 +206,7 @@ def _cell_coordinate(value: float, dimension: int, shape: CellShape, box: Period
 
 @njit(cache=True)
 def _build_grid(positions: Array, side: float, box: PeriodicBox) -> CellGrid:
-    """Return a grid of cells of at least a side, with the members binned.
-
-    The grid is coarsened to a few cells per member. The grid holds at most eight cells per member, and at least 64, so
-    members far apart do not allocate a cell for every side between them.
-
-    Args:
-        positions:
-            One row of position components per member.
-
-        side:
-            The smallest side of a cell.
-
-        box:
-            The sides of the periodic box and whether the space is periodic.
-
-    Returns:
-        grid:
-            The shape of cell counts, sides, and origin, the strides, the start of every cell in the order, and the
-            members in cell order.
-    """
+    """Return a grid of cells of at least a side, with the members binned."""
     n_members, n_dim = positions.shape
     low, high = np.zeros(n_dim), np.zeros(n_dim)
     if not box[1] and n_members > 0:
@@ -313,30 +249,7 @@ def _radius_neighbours(
     periodic: bool,
     center: bool,
 ) -> tuple[IntArray, IntArray]:
-    """Return the members within a radius of every member.
-
-    They are CSR rows sorted by member.
-
-    Args:
-        positions:
-            One row of position components per member.
-
-        radius:
-            The largest distance of a neighbour.
-
-        periods:
-            The sides of the periodic box, read when it is periodic.
-
-        periodic:
-            Whether distances are minimum images in the box.
-
-        center:
-            Whether every member is its own neighbour.
-
-    Returns:
-        rows:
-            The start of the neighbours of every member, and the neighbours.
-    """
+    """Return the members within a radius of every member."""
     return _within(positions, radius, (np.zeros((1, 1)), 1.0, False), (periods, periodic), center)
 
 
@@ -348,30 +261,7 @@ def _cone_neighbours(
     box: PeriodicBox,
     center: bool,
 ) -> tuple[IntArray, IntArray]:
-    """Return the members within a radius and inside the cone of every member.
-
-    The cone is around the direction of the member. The members are CSR rows.
-
-    Args:
-        positions:
-            One row of position components per member.
-
-        directions:
-            One row of direction components per member.
-
-        cone:
-            The largest distance of a neighbour and the cosine of the half-angle of the cone.
-
-        box:
-            The sides of the periodic box and whether distances are minimum images in it.
-
-        center:
-            Whether every member is its own neighbour.
-
-    Returns:
-        rows:
-            The start of the neighbours of every member, and the neighbours.
-    """
+    """Return the members within a radius and inside the cone of every member."""
     radius, cosine = cone
     return _within(positions, radius, (directions, cosine, True), box, center)
 
@@ -384,32 +274,7 @@ def _nearest_neighbours(
     periodic: bool,
     center: bool,
 ) -> tuple[IntArray, IntArray]:
-    """Return the `k` nearest other members of every member.
-
-    They are CSR rows sorted by member. The search starts in the cells of a grid sized for about `k` members per cell
-    and doubles its reach until it holds `k` members, every member outside the cells it searched being farther than its
-    reach. The search is serial, as in `_radius_neighbours`.
-
-    Args:
-        positions:
-            One row of position components per member.
-
-        k:
-            The number of neighbours.
-
-        periods:
-            The sides of the periodic box, read when it is periodic.
-
-        periodic:
-            Whether distances are minimum images in the box.
-
-        center:
-            Whether every member is its own neighbour, besides its `k` nearest others.
-
-    Returns:
-        rows:
-            The start of the neighbours of every member, and the neighbours.
-    """
+    """Return the `k` nearest other members of every member."""
     n_members = positions.shape[0]
     k = max(0, min(k, n_members - 1))
     box = (periods, periodic)
@@ -436,11 +301,7 @@ def _edge_neighbours(
     n_nodes: int,
     flags: tuple[bool, bool],
 ) -> tuple[IntArray, IntArray, IntArray]:
-    """Return the neighbours of every node along the active edge rows of a layer.
-
-    Every neighbour comes with its edge row. The edge rows hold their source, target, and activity in the parameter
-    vector from the starts `ends`.
-    """
+    """Return the neighbours of every node along the active edge rows of a layer."""
     sources, targets, actives = ends
     directed, center = flags
     indptr = _edge_counts(p, ends, n_edges, n_nodes, flags)

@@ -20,7 +20,7 @@ SYSTEM = 'beam_beam_map'
 
 system = BeamBeamMapSystem()
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=20)
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(2001), observers=[observer])
 
 # %%
 # Phase portrait
@@ -30,7 +30,7 @@ trajectory = system.prepare().simulate(observers=[observer])
 
 fig, ax = plt.subplots(figsize=(6, 6))
 for x in np.linspace(0.2, 4.0, 16):
-    run = BeamBeamMapSystem(x=x, y=0.0).prepare().simulate(until=1500)
+    run = BeamBeamMapSystem(x=x, y=0.0).prepare().simulate(horizon=1500)
     ax.plot(np.ravel(run.get_values('particle.x')), np.ravel(run.get_values('particle.y')), ',')
 ax.set_xlabel('x')
 ax.set_ylabel('y')

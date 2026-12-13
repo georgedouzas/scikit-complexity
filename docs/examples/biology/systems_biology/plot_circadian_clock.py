@@ -20,7 +20,7 @@ from skcomplex.systems.biology.systems_biology import CircadianClockSystem
 SYSTEM = 'circadian_clock'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=2)
-trajectory = CircadianClockSystem().prepare().simulate(observers=[observer])
+trajectory = CircadianClockSystem().prepare().simulate(horizon=np.arange(481) * 0.5, observers=[observer])
 
 # %%
 # Period of the clock
@@ -39,7 +39,7 @@ series.legend()
 rates = np.linspace(0.8, 1.6, 9)
 lengths = []
 for rate in rates:
-    run = CircadianClockSystem(v_d=rate, until=480).prepare().simulate()
+    run = CircadianClockSystem(v_d=rate).prepare().simulate(horizon=480)
     peaks, _ = find_peaks(run.get_values('clock.M'))
     lengths.append(np.diff(run.times[peaks][-4:]).mean())
 periods.plot(rates, lengths, 'o-')

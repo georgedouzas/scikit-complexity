@@ -33,7 +33,7 @@ trajectory = (
     ExponentialGrowthAtRandomTimesSystem(n_samples=2000, random_state=0)
     .prepare()
     .simulate(
-        dt=0.05,
+        horizon=np.arange(201) * 0.1,
         observers=[observer],
     )
 )
@@ -54,7 +54,11 @@ observer.recording_.flush()
 
 fig, ax = plt.subplots(figsize=(6.5, 4.5))
 for mu, lam in ((1.0, 0.8), (1.0, 1.5), (1.0, 3.0)):
-    run = ExponentialGrowthAtRandomTimesSystem(n_samples=4000, mu=mu, lam=lam, random_state=0).prepare().simulate()
+    run = (
+        ExponentialGrowthAtRandomTimesSystem(n_samples=4000, mu=mu, lam=lam, random_state=0)
+        .prepare()
+        .simulate(horizon=np.arange(21))
+    )
     values = np.sort(run.get_values('samples.x')[-1])
     survival = 1 - np.arange(values.size) / values.size
     (line,) = ax.loglog(values, survival, label=f'lam / mu = {lam / mu:g}')

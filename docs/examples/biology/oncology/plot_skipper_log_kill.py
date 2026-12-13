@@ -19,7 +19,7 @@ from skcomplex.systems.biology.oncology import SkipperLogKillSystem
 SYSTEM = 'skipper_log_kill'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=2)
-trajectory = SkipperLogKillSystem().prepare().simulate(observers=[observer])
+trajectory = SkipperLogKillSystem().prepare().simulate(horizon=np.arange(421) * 0.1, observers=[observer])
 
 # %%
 # Logarithmic steps

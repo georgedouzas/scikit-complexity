@@ -20,7 +20,9 @@ SYSTEM = 'theta_neurons'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
 trajectory = (
-    ThetaNeuronsSystem(n_neurons=4, kappa=1.5, random_state=0, until=10).prepare().simulate(observers=[observer])
+    ThetaNeuronsSystem(n_neurons=4, kappa=1.5, random_state=0)
+    .prepare()
+    .simulate(observers=[observer], horizon=np.arange(101) * 0.1)
 )
 
 # %%
@@ -38,8 +40,8 @@ def spikes_of(trajectory):
     return trajectory.times[steps + 1], neurons
 
 
-coupled = ThetaNeuronsSystem(n_neurons=50, kappa=1.5, random_state=0).prepare().simulate()
-uncoupled = ThetaNeuronsSystem(n_neurons=50, kappa=0.0, random_state=0).prepare().simulate()
+coupled = ThetaNeuronsSystem(n_neurons=50, kappa=1.5, random_state=0).prepare().simulate(horizon=np.arange(201) * 0.1)
+uncoupled = ThetaNeuronsSystem(n_neurons=50, kappa=0.0, random_state=0).prepare().simulate(horizon=np.arange(201) * 0.1)
 fig, axes = plt.subplots(1, 2, figsize=(11, 4), sharey=True)
 for ax, trajectory, label in zip(axes, [uncoupled, coupled], ['kappa = 0', 'kappa = 1.5'], strict=True):
     times, neurons = spikes_of(trajectory)

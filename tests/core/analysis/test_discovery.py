@@ -9,6 +9,9 @@ from skcomplex.systems.biology.ecology import LogisticGrowthSystem
 from skcomplex.systems.mathematics.stochastic_processes import OnOffIntermittencySystem, PoissonProcessSystem
 from skcomplex.systems.physics.active_matter import VicsekSystem
 from skcomplex.systems.physics.statistical_mechanics import IsingSystem, QuantumHeisenbergSystem
+from skcomplex.systems.physics.synchronization import KuramotoSystem
+
+from ...conftest import _horizon
 
 
 def _discover(source: object) -> ApplicableAnalysesResult:
@@ -37,7 +40,7 @@ def test_discovery_of_a_lattice_system():
 
 def test_discovery_of_a_system_with_several_kinds():
     """Test that an agent system on a lattice that records reporters lists agent, field, and series analyses."""
-    discovery = _discover(PheromoneForagingSystem(random_state=0).prepare().simulate(until=2))
+    discovery = _discover(PheromoneForagingSystem(random_state=0).prepare().simulate(horizon=2))
     assert discovery.kinds == ['agents', 'field', 'series']
     assert ('spectrum', 'structure-factor') in _names(discovery.analyses['field'])
     assert ('spectrum', 'power') in _names(discovery.analyses['series'])
@@ -45,7 +48,7 @@ def test_discovery_of_a_system_with_several_kinds():
 
 def test_discovery_of_an_agent_system():
     """Test that a Vicsek trajectory lists the alignment, nearest-neighbour, and displacement analyses under agents."""
-    discovery = _discover(VicsekSystem(random_state=0).prepare().simulate(until=3))
+    discovery = _discover(VicsekSystem(random_state=0).prepare().simulate(horizon=3))
     agents = discovery.analyses['agents']
     assert {('alignment', 'mean-vector'), ('neighbors', 'distances'), ('displacement', None)} <= _names(agents)
 
@@ -85,7 +88,7 @@ def test_discovery_of_a_jump_path():
 
 def test_discovery_leaves_out_analyses_whose_tags_the_system_lacks():
     """Test that the Lyapunov exponents are listed for a deterministic system and left out for a stochastic one."""
-    deterministic = applicable_analyses(LogisticGrowthSystem().prepare().simulate(until=5.0))
+    deterministic = applicable_analyses(LogisticGrowthSystem().prepare().simulate(horizon=5.0))
     stochastic = applicable_analyses(OnOffIntermittencySystem(random_state=0).prepare().simulate(5.0))
     assert ('lyapunov', 'largest') in _names(deterministic.analyses['series'])
     assert ('lyapunov', 'largest') not in _names(stochastic.analyses['series'])
@@ -94,7 +97,7 @@ def test_discovery_leaves_out_analyses_whose_tags_the_system_lacks():
 
 def test_discovery_lists_only_core_analyses():
     """Test that a quantum spin chain lists only public analyses of the core."""
-    discovery = applicable_analyses(QuantumHeisenbergSystem(n_sites=4).prepare().simulate(until=1.0, dt=0.1))
+    discovery = applicable_analyses(QuantumHeisenbergSystem(n_sites=4).prepare().simulate(horizon=_horizon(1, 0.1)))
     functions = [item.func for analyses in discovery.analyses.values() for item in analyses]
     assert functions
     assert all(
@@ -107,3 +110,9 @@ def test_discovery_of_an_array_of_series_lists_the_correlation_network():
     """Test that the series of a plain array offer the correlation network."""
     analyses = _discover(np.random.default_rng(0).standard_normal((100, 4))).analyses['series']
     assert ('correlation_network', 'significance') in _names(analyses)
+
+
+def test_discovery_of_kuramoto_phases_lists_the_rotation_number():
+    """Test that a Kuramoto trajectory offers the rotation number of its phases."""
+    trajectory = KuramotoSystem(n_oscillators=5, random_state=0).prepare().simulate(horizon=5.0)
+    assert ('rotation_number', 'phase') in _names(_discover(trajectory).analyses['series'])

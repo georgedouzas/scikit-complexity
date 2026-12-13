@@ -24,7 +24,7 @@ def test_logistic_coupling_mixes_the_map_with_the_mean_map_of_the_neighbours():
     maps = LogisticNodeElement('maps', x=x, space=NetworkSpace(graph))
     coupling = LogisticCouplingInteraction('coupling', target='maps', r=3.7, epsilon=0.3)
     system = System(elements=[maps], interactions=[coupling])
-    values = system.prepare().simulate(until=1).get_values('maps.x')[-1]
+    values = system.prepare().simulate(horizon=1).get_values('maps.x')[-1]
     f = 3.7 * x * (1 - x)
     neighbours = np.array([f[1], (f[0] + f[2]) / 2, f[1], 0.0])
     np.testing.assert_allclose(values, 0.7 * f + 0.3 * neighbours, atol=1e-12)
@@ -39,7 +39,7 @@ def test_coupled_maps_reject_an_unknown_graph():
 @pytest.mark.parametrize(('epsilon', 'synchronized'), [(0.2, False), (0.9, True)])
 def test_coupled_maps_on_networks_synchronize_at_strong_coupling(epsilon, synchronized):
     """Test that chaotic logistic maps on a network fall onto one orbit at strong coupling and stay apart at weak."""
-    system = CoupledMapLatticesOnNetworksSystem(n_nodes=100, epsilon=epsilon)
+    system = CoupledMapLatticesOnNetworksSystem(n_nodes=100, epsilon=epsilon, random_state=0)
     spread = np.asarray(
         _run_observed(system, 200.0, 1.0).get_values('spread'),
     )

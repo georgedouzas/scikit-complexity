@@ -13,8 +13,11 @@ from ..base import BaseConfig
 from ..components.laws.utils import where
 from ..engine._utils import components_of, domain_of, symbol
 from ..engine.problems import Entry, Problem
+from ..engine.problems._neighborhood_kernel import NeighborhoodKernel
 from ..engine.problems._reduction_kernel import ReductionKernel
-from ..errors import ValidationError
+from ..errors import AnalysisError, ValidationError
+
+NEIGHBOUR_KINDS = ('sum', 'mean', 'count', 'normalized-mean')
 
 
 class _Expansion(BaseConfig[Problem, tuple[set[str], int]]):
@@ -93,6 +96,14 @@ class _Expansion(BaseConfig[Problem, tuple[set[str], int]]):
                 for reduction in self.problem_.reductions
             },
         )
+        owners = {name.rpartition('.')[0] for name in entry_names}
+        mapping.update(
+            {
+                kernel.symbol: self._get_neighbour_value(kernel, member)
+                for kernel in self.problem_.neighbourhoods
+                if kernel.group in owners
+            },
+        )
         self.expansion_ = mapping
 
     def _get_member_symbol(self, entry: Entry, column: int, member: int) -> Expression:
@@ -149,6 +160,109 @@ class _Expansion(BaseConfig[Problem, tuple[set[str], int]]):
         row = self._get_weights_row(reduction, reader) if reduction.weights is not None else None
         self.shared_[key] = self._reduce(reduction, terms, selected, row)
         return self.shared_[key]
+
+    def _get_neighbour_value(self, kernel: NeighborhoodKernel, reader: int) -> Expression:
+        """Return a reduction over the neighbours of one member in the member symbols.
+
+        The neighbours are those of a fixed graph, such as the two neighbours of an inner node of a path, whose terms
+        are summed, averaged, counted, or averaged by weight.
+        """
+        key = (kernel.symbol, reader)
+        if key in self.shared_:
+            return self.shared_[key]
+        self._check_neighbourhood(kernel)
+        search = kernel.search
+        indptr, indices = np.asarray(search.indptr), np.asarray(search.indices)
+        total, weights = SR(0), SR(0)
+        start, end = int(indptr[reader]), int(indptr[reader + 1])
+        for pair in range(start, end):
+            mapping = {item: self._read_pair(kernel, item, reader, int(indices[pair]), pair) for item in kernel.reads}
+            argument, weight = SR(kernel.argument).subs(mapping), SR(kernel.weight).subs(mapping)
+            if kernel.coefficients is not None:
+                weight *= SR(float(np.asarray(kernel.coefficients)[pair]))
+            total += self._get_chosen(weight, argument != 0, 0) if kernel.kind == 'count' else weight * argument
+            weights += weight
+        count = end - start
+        if kernel.kind == 'mean':
+            total = total / count if count else SR(0)
+        elif kernel.kind == 'normalized-mean':
+            total = total / weights if count else SR(0)
+        self.shared_[key] = total
+        return total
+
+    @staticmethod
+    def _check_neighbourhood(kernel: NeighborhoodKernel) -> None:
+        """Raise an error for a reduction over neighbours that has no explicit form.
+
+        It has none for the maximum, minimum, argmax, component, and shortest path kinds, for hyperedges, and for
+        neighbours that a search finds again as the state changes.
+        """
+        reason = None
+        if kernel.kind not in NEIGHBOUR_KINDS:
+            reason = f'its kind {kernel.kind!r} has no explicit sum'
+        elif kernel.hyperedge is not None:
+            reason = 'it runs over hyperedges'
+        elif kernel.search.method != 'static':
+            reason = f'its neighbours follow the state, with the search {kernel.search.method!r}'
+        if reason is not None:
+            error_msg = (
+                f'The reduction {kernel.symbol} over the neighbours in {kernel.group} cannot be written out, since '
+                f'{reason}. Symbolic analysis writes out the kinds {", ".join(map(repr, NEIGHBOUR_KINDS))} on a fixed '
+                'graph. Analyse the trajectories instead.'
+            )
+            raise AnalysisError(error_msg)
+
+    def _read_pair(
+        self,
+        kernel: NeighborhoodKernel,
+        item: Expression,
+        reader: int,
+        other: int,
+        pair: int,
+    ) -> Expression:
+        """Return what one symbol of a reduction over neighbours stands for at one pair.
+
+        The pair is a reader and one of its neighbours.
+        """
+        read = kernel.reads[item]
+        side = read.side
+        if side == 'shared':
+            return item
+        if side == 'edge' and kernel.search.edges is not None:
+            member = int(np.asarray(kernel.search.edges)[pair])
+            return self._get_read_member(read.read.entry, read.read.column, read.read.is_state, read.read.index, member)
+        plain = not read.image and read.table is None and read.position is None and read.sites is None
+        if side in {'reader', 'other'} and plain:
+            member = reader if side == 'reader' else other
+            return self._get_read_member(read.read.entry, read.read.column, read.read.is_state, read.read.index, member)
+        error_msg = (
+            f'The reduction {kernel.symbol} over the neighbours in {kernel.group} reads {item} by its {side} in a way '
+            'that symbolic analysis does not write out, such as a periodic image or a value per pair. Analyse the '
+            'trajectories instead.'
+        )
+        raise AnalysisError(error_msg)
+
+    def _get_read_member(
+        self,
+        entry: Entry | None,
+        column: int,
+        is_state: bool,
+        index: object,
+        member: int,
+    ) -> Expression:
+        """Return the symbol, or the written-out reduction, that one member gives a read.
+
+        The read is of one component of an entry, or of the values at flat indices for an element set.
+        """
+        if entry is not None:
+            nested = next((kernel for kernel in self.problem_.neighbourhoods if kernel.entry == entry), None)
+            if nested is not None:
+                return self._get_neighbour_value(nested, member)
+            reduction = next((other for other in self.problem_.reductions if other.entry == entry), None)
+            if reduction is not None:
+                return self._get_value(reduction, member if reduction.weights is not None else None)
+            return self._get_member_symbol(entry, column, member)
+        return self.by_index_[(is_state, int(np.asarray(index)[member]))]
 
     def _get_weights_row(self, reduction: ReductionKernel, reader: int | None) -> npt.NDArray[np.float64]:
         """Return the weights of the members of a reduction for one reader.

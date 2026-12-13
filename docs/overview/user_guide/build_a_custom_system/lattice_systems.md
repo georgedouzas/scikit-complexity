@@ -70,8 +70,8 @@ class LifeInteraction(Interaction):
 glider = np.zeros((20, 20))
 glider[1, 2] = glider[2, 3] = glider[3, 1] = glider[3, 2] = glider[3, 3] = 1
 cells = Element('cells', values={'alive': glider.ravel()}, space=LatticeSpace((20, 20)))
-system = System(elements=[cells], interactions=[LifeInteraction('life')], until=4, dt=1).prepare()
-trajectory = system.simulate()
+system = System(elements=[cells], interactions=[LifeInteraction('life')]).prepare()
+trajectory = system.simulate(horizon=np.arange(5.0))
 np.array_equal(trajectory.get_lattice('cells.alive')[-1], np.roll(glider, (1, 1), axis=(0, 1)))
 ```
 
@@ -108,8 +108,8 @@ They are `{'cells.alive[i]': "life(neighbors(cells.alive, kind='each'))"}`.
   `'random-site'`, `'checkerboard'`, or `'colored'` update cells one at a time, or one class of sites at a time.
 - Several rules of one state run one after the other in every step, such as the acceleration and the movement of the
   cars of `NagelSchreckenbergSystem`.
-- One unit of time is one application of every rule, so `dt` is an integer. `trajectory.get_lattice(name)` returns the
-  states in the shape of the lattice.
+- One unit of time is one application of every rule, so the frame times of the horizon are whole numbers.
+  `trajectory.get_lattice(name)` returns the states in the shape of the lattice.
 - A rule of the whole system, `UpdateLaw(s, rule)` with `def rule(system): ...`, runs once per step and changes a
   whole lattice at once, such as dropping a grain on a random site.
 
@@ -121,10 +121,12 @@ falls on a random site, and a site with four grains or more topples and gives on
 catalog class `SandpileSystem` records the size of every avalanche.
 
 ```python
+import numpy as np
+
 from skcomplex.systems.physics.criticality import SandpileSystem
 
-sandpile = SandpileSystem(shape=(20, 20), random_state=0, until=2000, dt=100)
-trajectory = sandpile.prepare().simulate()
+sandpile = SandpileSystem(shape=(20, 20), random_state=0)
+trajectory = sandpile.prepare().simulate(horizon=np.arange(21) * 100.0)
 max(event.size for event in trajectory.events)
 ```
 
@@ -142,10 +144,12 @@ kind='excursions')` returns the profiles as the shapes, which `crackling_noise` 
 one quiet round for the grain that starts it. A grain that starts no avalanche leaves no record, so it adds no round.
 
 ```python
+import numpy as np
+
 from skcomplex.core.analysis import events, spectrum
 from skcomplex.systems.physics.criticality import SandpileSystem
 
-trajectory = SandpileSystem(shape=(20, 20), random_state=0, until=2000, dt=100).prepare().simulate()
+trajectory = SandpileSystem(shape=(20, 20), random_state=0).prepare().simulate(horizon=np.arange(21) * 100.0)
 activity = events(trajectory.events, kind='activity')
 power = spectrum(activity.activity, kind_params={'segment_length': 256})
 len(activity.activity) == sum(event.duration + 1 for event in trajectory.events)
@@ -170,8 +174,8 @@ from skcomplex.systems.physics.criticality import ForestFireSystem
 
 cover = np.ones(100)
 cover[0] = 2
-forest = ForestFireSystem(shape=(10, 10), boundary='fixed', growth=0.0, lightning=0.0, until=30, dt=1).prepare()
-(fire,) = forest.simulate(initial_state={'forest.cover': cover}).events
+forest = ForestFireSystem(shape=(10, 10), boundary='fixed', growth=0.0, lightning=0.0).prepare()
+(fire,) = forest.prepare({'forest.cover': cover}).simulate(horizon=np.arange(31.0)).events
 fire.size, fire.duration, fire.profile[:4]
 ```
 
@@ -211,8 +215,8 @@ def ising(s):
 spins = Element('spins', values={'spin': np.ones(1024), 'J': 1.0, 'temperature': 1.5}, space=LatticeSpace((32, 32)))
 magnet = Interaction('ising', roles={'target': 'spins'}, laws=ising)
 solver = MetropolisSolver(moves={'spins.spin': 'flip'}, neighborhood=nearest)
-system = System(elements=[spins], interactions=[magnet], solver=solver, random_state=0, until=200, dt=50).prepare()
-abs(system.simulate().get_values('spins.spin')[-1].mean()) > 0.9
+system = System(elements=[spins], interactions=[magnet], solver=solver, random_state=0).prepare()
+abs(system.simulate(horizon=np.arange(5) * 50.0).get_values('spins.spin')[-1].mean()) > 0.9
 ```
 
 After 200 units of time the mean spin stays above 0.9 in absolute value, so the magnet stays ordered.
@@ -226,11 +230,10 @@ The solver lowers the objective to a sweep of the lattice with three parts.
 - The `rule` accepts them, `'metropolis'`, `'glauber'`, or `'heat-bath'`.
 
 The change of the objective is derived symbolically, and sweeps update the two sublattices in turn. The temperature is
-a value of the system, so the `schedule` of `simulate` can change it during a run.
+a value of the system, so drive data of `simulate` can change it during a run.
 
 ```python continuation
-heating = {'spins.temperature': lambda t: 1.5 if t < 100 else 5.0}
-hot = system.simulate(schedule=heating)
+hot = system.simulate(np.arange(5) * 50.0, data={'spins.temperature': ([100.0], [5.0])})
 round(float(abs(hot.get_values('spins.spin')[-1].mean())), 2)
 ```
 
@@ -270,8 +273,8 @@ class SpreadInteraction(Interaction):
 fire = np.zeros((40, 40))
 fire[20, 20] = 1
 forest = Element('forest', values={'fire': fire.ravel()}, space=LatticeSpace((40, 40), geometry='triangular'))
-system = System(elements=[forest], interactions=[SpreadInteraction('spread')], until=3, dt=1).prepare()
-burning = system.simulate().get_lattice('forest.fire')
+system = System(elements=[forest], interactions=[SpreadInteraction('spread')]).prepare()
+burning = system.simulate(horizon=np.arange(4.0)).get_lattice('forest.fire')
 [int(item.sum()) for item in burning]
 ```
 
@@ -294,6 +297,7 @@ initial values are arrays in node order. The [`Neighborhood`](../core_components
 `MetropolisSolver` flips the spins in colored sweeps.
 
 ```python
+import numpy as np
 import networkx as nx
 
 from skcomplex.core.components.elements import Element
@@ -316,7 +320,7 @@ solver = MetropolisSolver(moves={'spins.spin': 'flip'}, neighborhood=Neighborhoo
 magnet = System(
     elements=[spins], interactions=[Interaction('energy', roles={'target': 'spins'}, laws=energy)], random_state=0
 )
-values = magnet.set_params(solver=solver, until=200, dt=50).prepare().simulate().get_values('spins.spin')
+values = magnet.set_params(solver=solver).prepare().simulate(horizon=np.arange(5) * 50.0).get_values('spins.spin')
 abs(values[-1].mean()) > 0.9
 ```
 
@@ -368,9 +372,8 @@ from skcomplex.core.systems import System
 from skcomplex.systems.computer_science.automata import SelfIndexedShiftSystem
 
 shift = SelfIndexedShiftSystem(
-    group=SymmetricGroup(3), radius=None, initial=[1, 2, 3, 4, 5, 0], random_state=0, until=1
-)
-shift.prepare().simulate().get_values('cells.value')[-1].tolist()
+    group=SymmetricGroup(3), radius=None, initial=[1, 2, 3, 4, 5, 0], random_state=0)
+shift.prepare().simulate(horizon=1).get_values('cells.value')[-1].tolist()
 ```
 
 The map sends the values `[1, 2, 3, 4, 5, 0]` to `[2.0, 1.0, 0.0, 3.0, 3.0, 0.0]`.
@@ -408,9 +411,8 @@ start = np.zeros((6, 4))
 start[3, 0] = 1
 cells = Series('cells', value=start, space=LatticeSpace(6))
 series = System(
-    elements=[cells], interactions=[Interaction('difference', roles={'target': 'cells'}, laws=shift_laws)], until=3
-)
-final = series.prepare().simulate().get_values('cells.value')[-1]
+    elements=[cells], interactions=[Interaction('difference', roles={'target': 'cells'}, laws=shift_laws)])
+final = series.prepare().simulate(horizon=3).get_values('cells.value')[-1]
 RING.get_series_of(final[2])
 ```
 
@@ -466,10 +468,8 @@ system = System(
     elements=[ring],
     interactions=[Interaction('evolution', roles={'target': 'ring'}, laws=extinction)],
     random_state=0,
-    until=1,
-    dt=1,
 )
-trajectory = system.prepare().simulate()
+trajectory = system.prepare().simulate(horizon=np.arange(2.0))
 changed = np.flatnonzero(trajectory.states[1] != trajectory.states[0])
 changed.tolist(), int(np.argmin(fitness))
 ```
@@ -484,7 +484,7 @@ neighbours.
 - On a network, `Neighborhood('adjacency')` gives the neighbours of every node, and an isolated node renews only when it
   holds the extremum itself.
 - Ties of the extremum renew every tied member with its neighbours. Uniform draws make them vanishingly rare.
-- One extinction per step makes time count the extinctions, and `dt` sets how many of them a recorded frame skips.
+- One extinction per step makes time count the extinctions, and the frame times of the horizon set how many of them lie between two recorded frames.
   `BakSneppenSystem` of `skcomplex.systems.biology.evolution` runs the ready-made model on a ring or a graph.
 
 ## Viewing lattices and ready-made lattice systems

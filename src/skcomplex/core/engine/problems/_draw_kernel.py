@@ -84,7 +84,7 @@ class DrawKernel(BaseKernel):
 
     Examples:
         >>> from skcomplex.systems.physics.active_matter import VicsekSystem
-        >>> kernel = VicsekSystem(until=0).prepare().simulate().problem.draws
+        >>> kernel = VicsekSystem().prepare().simulate(horizon=0).problem.draws
         >>> type(kernel).__name__, kernel.sampled
         ('DrawKernel', ())
     """
@@ -181,10 +181,7 @@ class DrawKernel(BaseKernel):
 
     @staticmethod
     def _get_slot_values(draw: _Draw, arguments: Sequence[npt.ArrayLike], values: Array) -> Array:
-        """Return the uniform or normal values the lowered law turns into values of a draw.
-
-        A draw from `scipy.stats` keeps its values.
-        """
+        """Return the uniform or normal values the lowered law turns into values of a draw."""
         size = values.size
         columns = [np.broadcast_to(np.asarray(item, dtype=float), (size,)) for item in arguments]
         with np.errstate(divide='ignore', invalid='ignore'):
@@ -203,28 +200,8 @@ class DrawKernel(BaseKernel):
 
     @staticmethod
     def _sample_draw(draw: _Draw, arguments: Sequence[npt.ArrayLike], size: int, rng: np.random.Generator) -> Array:
-        """Return values of a draw for a number of members.
-
-        The arguments of the draw hold one value or one per member.
-
-        Args:
-            draw:
-                The draw.
-
-            arguments:
-                The values of the draw's arguments, numbers or arrays with one value per member.
-
-            size:
-                The number of values.
-
-            rng:
-                The random number generator.
-
-        Returns:
-            values:
-                One value per member.
-        """
-        values = [np.broadcast_to(np.asarray(item, dtype=float), (size,)) for item in arguments]
+        """Return values of a draw for a number of members."""
+        values = [np.full(size, np.asarray(item, dtype=float)) for item in arguments]
         if draw.distribution == 'uniform':
             return values[0] + values[1] * rng.random(size)
         if draw.distribution == 'norm':

@@ -19,14 +19,14 @@ from skcomplex.systems.mathematics.networks import ExplosivePercolationSystem
 
 SYSTEM = 'explosive_percolation'
 
-observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
-trajectory = ExplosivePercolationSystem(random_state=0).prepare().simulate(observers=[observer])
+observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=4)
+trajectory = ExplosivePercolationSystem(random_state=0).prepare().simulate(horizon=1000, observers=[observer])
 
 
 def largest(candidates, n_nodes=2000):
     """Return the share of nodes in the largest component after every edge, by edges per node."""
     system = ExplosivePercolationSystem(n_nodes=n_nodes, candidates=candidates, random_state=0)
-    run = system.prepare().simulate(until=int(1.2 * n_nodes))
+    run = system.prepare().simulate(horizon=int(1.2 * n_nodes))
     return np.arange(int(1.2 * n_nodes) + 1) / n_nodes, run.get_values('nodes.cluster_size').max(axis=1) / n_nodes
 
 

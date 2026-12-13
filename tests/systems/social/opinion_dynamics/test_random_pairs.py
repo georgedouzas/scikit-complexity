@@ -32,7 +32,7 @@ def test_random_pairs_draw_one_pair_per_agent():
         interactions=[CountingPairsInteraction('meetings', target='people')],
         random_state=0,
     )
-    trajectory = system.prepare().simulate(until=3)
+    trajectory = system.prepare().simulate(horizon=3)
     assert trajectory.get_agents('people', 3).values['opinion'].sum() == 3 * 2 * 10
 
 
@@ -53,7 +53,7 @@ def test_neighborhoods_group_every_agent_with_its_neighbours():
         space=NetworkSpace(nx.path_graph(4)),
         random_state=0,
     )
-    trajectory = system.prepare().simulate(until=1)
+    trajectory = system.prepare().simulate(horizon=1)
     assert sorted(trajectory.get_agents('people', 1).values['opinion'].tolist()) == [1.0, 1.0, 2.0, 2.0]
 
 
@@ -66,4 +66,4 @@ def test_meetings_need_an_action():
         random_state=0,
     ).prepare()
     with pytest.raises(ValidationError, match='has no action'):
-        system.simulate(until=1)
+        system.simulate(horizon=1)

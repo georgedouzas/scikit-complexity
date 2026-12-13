@@ -1,13 +1,13 @@
 # Control
 
-This page steers a system with a control input. It drives the input by a schedule, computes the optimal control for an
+This page steers a system with a control input. It drives the input by data, computes the optimal control for an
 objective, or closes the loop with a feedback controller. A control input is a value of an element that no law
-changes but that a schedule, a solver, or a controller sets during a run. Its bounds are its allowed values, written in
+changes but that drive data, a solver, or a controller set during a run. Its bounds are its allowed values, written in
 `Annotated`, such as `power: Annotated[float, RealSet.closed(0, 1)]`.
 
 ## Control inputs
 
-This section declares a control input and drives it by a schedule. A heater warms a room at the rate `power - T`, and
+This section declares a control input and drives it by data. A heater warms a room at the rate `power - T`, and
 its power is a control input between 0 and 1. The interaction `warming` sets a
 [`RateLaw`](../core_components/laws.md#ratelaw) that reads the power like any parameter. `prepare` raises a
 `ValidationError` for an initial value outside the bounds.
@@ -15,6 +15,7 @@ its power is a control input between 0 and 1. The interaction `warming` sets a
 ```python
 from typing import Annotated
 
+import numpy as np
 from sage.all__sagemath_symbolics import RealSet
 
 from skcomplex.core.components.elements import Element
@@ -44,18 +45,17 @@ message
 ```
 
 The message reads "heater.power = 2.0 is not in its domain [0, 1]", and the fix is an initial value inside the
-bounds. A schedule supplies the value of a control input at every time. Here it switches
-the heater on at time 1.
+bounds. Drive data of `simulate` supply the value of a control input as the run goes, the value of the last data time
+at or before every frame. Here they switch the heater on at time 1.
 
 ```python continuation
-room = System(elements=[Heater('heater')], interactions=[warming], until=3, dt=0.5).prepare()
-schedule = {'heater.power': lambda t: 1.0 if t >= 1.0 else 0.0}
-heated = room.simulate(schedule=schedule)
+room = System(elements=[Heater('heater')], interactions=[warming]).prepare()
+heated = room.simulate(np.arange(7) * 0.5, data={'heater.power': ([1.0], [1.0])})
 heated.get_values('heater.power').tolist()
 ```
 
 The recorded power is 0.0 at the times 0 and 0.5 and 1.0 from time 1 on. Laws read a control input like a parameter,
-and trajectories record it like a state. A schedule, an optimal control solver, or a feedback controller supplies its
+and trajectories record it like a state. Drive data, an optimal control solver, or a feedback controller supply its
 value. Without one it keeps its initial value.
 
 ## Objectives and optimal control
@@ -67,6 +67,8 @@ pull the state to zero without spending too much effort. `OptimalControlSolver(m
 principle of Pontryagin.
 
 ```python
+import numpy as np
+
 from typing import Annotated
 
 from sage.all__sagemath_symbolics import RealSet
@@ -95,10 +97,8 @@ plant = System(
     elements=[PlantElement('plant')],
     interactions=[regulator],
     solver=OptimalControlSolver(method='pontryagin'),
-    until=1.0,
-    dt=0.1,
 )
-optimal = plant.prepare().simulate()
+optimal = plant.prepare().simulate(horizon=np.arange(11) * 0.1)
 solution = OptimalControlSolver(method='pontryagin').prepare(optimal.problem).solution_
 round(float(optimal.get_values('plant.u')[0]), 3), round(float(solution.cost), 4)
 ```
@@ -109,7 +109,7 @@ default, solves the same problem by direct transcription.
 
 ```python continuation
 transcribed = (
-    plant.set_params(solver=OptimalControlSolver(method_params={'nodes': 21}), until=1.0, dt=0.1).prepare().simulate()
+    plant.set_params(solver=OptimalControlSolver(method_params={'nodes': 21})).prepare().simulate(np.arange(11) * 0.1)
 )
 round(float(transcribed.get_values('plant.u')[0]), 3)
 ```
@@ -117,7 +117,7 @@ round(float(transcribed.get_values('plant.u')[0]), 3)
 Collocation on 21 nodes gives the initial control -0.761, within 0.001 of the sweep. The objective law has two parts.
 
 - Its value is the running cost, integrated over the run.
-- `terminal` is the terminal cost at the horizon, the time `until` of the run, such as the value of the capital an
+- `terminal` is the terminal cost at the end time of the run, such as the value of the capital an
   economy leaves, `ObjectiveLaw(-utility, controls=[s.target.c], terminal=-value)`.
 
 The run minimises the integral of the running cost plus the terminal cost. A cost to maximise, such as a profit, is
@@ -134,7 +134,8 @@ Two solvers optimise the objective over the controls of the system.
   bang-bang controls, singular arcs, and saddle paths on which the sweep diverges.
 
 Both solve the problem over the whole run when it starts. A solver prepared on the `problem` of a trajectory, with the
-same `until`, holds in its `solution_` the solution on its grid, its cost, and, for `OptimalControlSolver(method='pontryagin')`, the costates.
+same end time, holds in its `solution_` the solution on its grid, its cost, and, for
+`OptimalControlSolver(method='pontryagin')`, the costates.
 
 Every solver declares what it supports. The optimal control solvers declare continuous time, no space, rate,
 constraint, and objective laws, real and angle states, and elements. `OptimalControlSolver(method='pontryagin')` also applies boundary laws
@@ -160,8 +161,7 @@ try:
         elements=[PlantElement('plant')],
         interactions=[drift],
         solver=OptimalControlSolver(method='pontryagin'),
-        until=1.0,
-    ).prepare().simulate()
+    ).prepare().simulate(horizon=1.0)
 except SolverError as error:
     message = str(error)
 message

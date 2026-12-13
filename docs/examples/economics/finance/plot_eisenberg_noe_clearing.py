@@ -20,7 +20,7 @@ from skcomplex.systems.economics.finance import EisenbergNoeClearingSystem
 SYSTEM = 'eisenberg_noe_clearing'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = EisenbergNoeClearingSystem(random_state=0).prepare().simulate(observers=[observer])
+trajectory = EisenbergNoeClearingSystem(random_state=0).prepare().simulate(horizon=30, observers=[observer])
 
 # %%
 # The fixed point as a linear programme

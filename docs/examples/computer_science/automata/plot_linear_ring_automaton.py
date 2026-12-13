@@ -25,7 +25,7 @@ SYSTEM = 'linear_ring_automaton'
 
 system = LinearRingAutomatonSystem(n_cells=101, modulus=3)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(41), observers=[observer])
 
 # %%
 # Nonzero cells and invertibility

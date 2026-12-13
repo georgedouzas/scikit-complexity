@@ -52,7 +52,9 @@ def test_jump_moving_a_quantity_between_two_stocks_conserves_their_total():
         roles={'target': 'stocks'},
         laws=lambda s: [JumpLaw(0.1 * s.target.a, {s.target.a: -1, s.target.b: 1}, label='move')],
     )
-    trajectory = System(elements=[stocks], interactions=[move], random_state=0).prepare().simulate(until=10, dt=1)
+    trajectory = (
+        System(elements=[stocks], interactions=[move], random_state=0).prepare().simulate(horizon=np.arange(11.0))
+    )
     assert np.all(trajectory.get_values('stocks.a') + trajectory.get_values('stocks.b') == 50.0)
     assert trajectory.get_values('stocks.b')[-1] > 0
 

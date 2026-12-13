@@ -39,7 +39,7 @@ blueprint = rrb.Blueprint(
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
 system = LabourMarketSystem(n_workers=200, n_firms=40, separation=SEPARATION, random_state=0)
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=200, observers=[observer])
 
 # %%
 # Transfer balance

@@ -26,7 +26,9 @@ INOCULUM_PER_LEVEL = 3.0
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=INTERVAL)
 trajectory = (
-    CometsSystem(shape=SHAPE, solver=SplitSolver(dt=STEP), until=14.0, dt=STEP).prepare().simulate(observers=[observer])
+    CometsSystem(shape=SHAPE, solver=SplitSolver(dt=STEP))
+    .prepare()
+    .simulate(observers=[observer], horizon=np.arange(0.0, 14.0 + STEP / 2, STEP))
 )
 
 # %%

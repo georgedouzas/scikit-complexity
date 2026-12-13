@@ -404,17 +404,21 @@ class GibratProcessSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -443,8 +447,8 @@ class GibratProcessSystem(BaseSystem):
         >>> from skcomplex.systems.economics.finance import GibratProcessSystem
         >>> GibratProcessSystem(n_firms=10).prepare().system_.elements[0].n_members
         10
-        >>> gamble = GibratProcessSystem(n_firms=3, x=1.0, factors=(1.5, 0.6), random_state=0, until=1).prepare()
-        >>> sorted(set(gamble.simulate().get_values('firms.x')[-1].tolist()))
+        >>> gamble = GibratProcessSystem(n_firms=3, x=1.0, factors=(1.5, 0.6), random_state=0).prepare()
+        >>> sorted(set(gamble.simulate(horizon=1).get_values('firms.x')[-1].tolist()))
         [0.6, 1.5]
     """
 
@@ -461,10 +465,11 @@ class GibratProcessSystem(BaseSystem):
         weights: Sequence[float] | None = None,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 100.0,
-        dt: float | None = None,
         observables: Sequence[Observable] = OBSERVABLES,
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -473,10 +478,11 @@ class GibratProcessSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -532,17 +538,21 @@ class MultiplicativeProcessSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -581,10 +591,11 @@ class MultiplicativeProcessSystem(BaseSystem):
         c: float = 0.9,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 100.0,
-        dt: float | None = None,
         observables: Sequence[Observable] = OBSERVABLES,
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -593,10 +604,11 @@ class MultiplicativeProcessSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -653,17 +665,21 @@ class KestenProcessSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -703,10 +719,11 @@ class KestenProcessSystem(BaseSystem):
         b_high: float = 1.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 100.0,
-        dt: float | None = None,
         observables: Sequence[Observable] = OBSERVABLES,
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -715,10 +732,11 @@ class KestenProcessSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

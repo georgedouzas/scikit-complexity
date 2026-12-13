@@ -20,7 +20,7 @@ SYSTEM = 'hasselmann'
 
 system = HasselmannSystem(random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=4)
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(1001) * 0.1, observers=[observer])
 
 # %%
 # The Ornstein-Uhlenbeck statistics
@@ -29,7 +29,7 @@ trajectory = system.prepare().simulate(observers=[observer])
 # its values should follow a normal distribution of variance `sigma^2 / (2 lam)`.
 
 lam, sigma = 0.5, 0.3
-run = HasselmannSystem(random_state=1).prepare().simulate(until=2000)
+run = HasselmannSystem(random_state=1).prepare().simulate(horizon=np.arange(20001) * 0.1)
 anomaly = run.get_values('ocean.T')[100:]
 lags = np.arange(80) * 0.1
 histogram = distribution(anomaly, kind='histogram', kind_params={'bins': 40})

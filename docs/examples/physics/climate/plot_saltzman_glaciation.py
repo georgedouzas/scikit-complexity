@@ -20,7 +20,7 @@ SYSTEM = 'saltzman_glaciation'
 
 system = SaltzmanGlaciationSystem()
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=4)
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(1001) * 0.05, observers=[observer])
 
 # %%
 # The 100 kyr cycle
@@ -28,7 +28,7 @@ trajectory = system.prepare().simulate(observers=[observer])
 # On the limit cycle ice volume and carbon dioxide should trace one closed loop, and the power spectrum of a long run of
 # ice volume should peak at a period near 100 kyr.
 
-run = SaltzmanGlaciationSystem().prepare().simulate(until=400)
+run = SaltzmanGlaciationSystem().prepare().simulate(horizon=np.arange(8001) * 0.05)
 settled = run.times > 20
 ice, carbon = run.get_values('climate.x')[settled], run.get_values('climate.y')[settled]
 power = spectrum(ice, kind_params={'dt': 0.05})

@@ -13,6 +13,8 @@ from skcomplex.systems.physics.soft_matter import (
     LevyWalkSystem,
 )
 
+from ....conftest import _horizon
+
 
 def _exponent(trajectory, name, start):
     """Return the scaling exponent of the ensemble mean squared displacement after a time."""
@@ -25,7 +27,7 @@ def _exponent(trajectory, name, start):
 def test_continuous_time_random_walk_subdiffuses():
     """Test that 10000 walkers with waiting-time exponent 0.5 run to time 10000 spread as t^0.5."""
     system = ContinuousTimeRandomWalkSystem(n_walkers=10000, alpha=0.5, n_dim=1, random_state=0).prepare()
-    trajectory = system.simulate(until=10000, dt=100)
+    trajectory = system.simulate(horizon=_horizon(10000, 100))
     assert _exponent(trajectory, 'walkers.x', 100) == pytest.approx(0.5, abs=0.1)
 
 
@@ -38,18 +40,20 @@ def test_levy_walk_superdiffuses():
         solver=RungeKuttaSolver(dt=1.0),
         random_state=0,
     ).prepare()
-    trajectory = system.simulate(until=2000, dt=20)
+    trajectory = system.simulate(horizon=_horizon(2000, 20))
     assert _exponent(trajectory, 'walkers.x', 100) == pytest.approx(1.5, abs=0.1)
 
 
+@pytest.mark.slow
 def test_annealed_transient_time_motion_subdiffuses():
     """Test that 10000 walkers with sigma 0.5 and gamma 1 spread as t^(sigma / gamma) at long times."""
     system = AnnealedTransientTimeMotionSystem(n_walkers=10000, sigma=0.5, gamma=1.0, n_dim=1, random_state=0)
     system.set_params(solver=SDESolver(dt=1.0))
-    trajectory = system.prepare().simulate(until=2000, dt=20)
+    trajectory = system.prepare().simulate(horizon=_horizon(2000, 20))
     assert _exponent(trajectory, 'walkers.x', 100) == pytest.approx(0.5, abs=0.1)
 
 
+@pytest.mark.slow
 def test_fractional_brownian_motion_has_its_hurst_index():
     """Test that 1000 walkers with H = 0.3 spread as t^0.6, with increments of Hurst exponent 0.3."""
     system = FractionalBrownianMotionSystem(
@@ -59,7 +63,7 @@ def test_fractional_brownian_motion_has_its_hurst_index():
         solver=FractionalEulerMaruyamaSolver(dt=0.01),
         random_state=0,
     )
-    simulation = system.prepare().simulate(until=10, dt=0.01)
+    simulation = system.prepare().simulate(horizon=_horizon(10, 0.01))
     trajectory = simulation
     assert _exponent(trajectory, 'walkers.x', 0.05) == pytest.approx(0.6, abs=0.05)
     steps = np.diff(trajectory.get_values('walkers.x')[:, :100, 0], axis=0)
@@ -69,7 +73,7 @@ def test_fractional_brownian_motion_has_its_hurst_index():
 
 def test_levy_flight_spreads_as_n_to_one_over_mu():
     """Test that the median distance of 2000 walkers with mu = 1.2 grows as n^(1 / mu)."""
-    trajectory = LevyFlightSystem(n_walkers=2000, mu=1.2, random_state=0).prepare().simulate()
+    trajectory = LevyFlightSystem(n_walkers=2000, mu=1.2, random_state=0).prepare().simulate(horizon=np.arange(201))
     distance = np.median(np.linalg.norm(trajectory.get_values('walkers.x')[10:], axis=-1), axis=1)
     slope = np.polyfit(np.log(trajectory.times[10:]), np.log(distance), 1)[0]
     assert slope == pytest.approx(1 / 1.2, abs=0.05)

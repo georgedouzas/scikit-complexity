@@ -224,17 +224,21 @@ class ComplexGinzburgLandauSystem(BaseSystem):
         random_state:
             The seed or generator of the small random initial amplitude.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for exponential steps of 0.1, the name of a solver, or a solver.
@@ -275,10 +279,11 @@ class ComplexGinzburgLandauSystem(BaseSystem):
         c: float = -1.5,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 50.0,
-        dt: float | None = 1.0,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = COMPLEX_GINZBURG_LANDAU_SOLVER,
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -287,10 +292,11 @@ class ComplexGinzburgLandauSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -341,17 +347,21 @@ class SwiftHohenbergSystem(BaseSystem):
         random_state:
             The seed or generator of the noise.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for exponential steps of 0.5, the name of a solver, or a solver.
@@ -387,10 +397,11 @@ class SwiftHohenbergSystem(BaseSystem):
         r: float = 0.3,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 200.0,
-        dt: float | None = 5.0,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = SWIFT_HOHENBERG_SOLVER,
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -399,10 +410,11 @@ class SwiftHohenbergSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

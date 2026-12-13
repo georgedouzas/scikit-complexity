@@ -29,8 +29,9 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 system = ProjectileSystem(speed=10.0, angle=45.0)
-observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
-trajectory = system.prepare().simulate(until=1.44, observers=[observer])
+visuals = {'ball': ('bodies', {'positions': ('x', 'y'), 'trail': None})}
+observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, visuals=visuals, interval=1)
+trajectory = system.prepare().simulate(observers=[observer], horizon=1.44)
 
 # %%
 # Parabola and drag
@@ -44,7 +45,7 @@ fig, ax = plt.subplots(figsize=(6, 4))
 grid = np.linspace(0, speed**2 / g, 200)
 ax.plot(grid, grid - g * grid**2 / speed**2, color='black', linewidth=3, alpha=0.3, label='parabola')
 for drag in [0.0, 0.3, 1.0]:
-    run = ProjectileSystem(speed=speed, angle=45.0, drag=drag).prepare().simulate(until=1.5, dt=0.005)
+    run = ProjectileSystem(speed=speed, angle=45.0, drag=drag).prepare().simulate(horizon=np.arange(301) * 0.005)
     x, y = np.ravel(run.get_values('ball.x')), np.ravel(run.get_values('ball.y'))
     above = y >= 0
     ax.plot(x[above], y[above], label=f'drag = {drag}')

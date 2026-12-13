@@ -29,6 +29,6 @@ def test_payments_hold_the_shares_of_payment():
     params = system.get_params()
     assert (params['payments__spending'], params['payments__repayment']) == (0.1, 0.05)
     system.set_params(payments__spending=0.0, payments__repayment=0.0)
-    observables = FractionalReserveBankingSystem().prepare().observables_
+    observables = FractionalReserveBankingSystem(random_state=0).prepare().observables_
     trajectory = _run_observed(system, 5, observables=observables)
     assert (np.diff(trajectory.get_values('broad_money')) >= -1e-9).all()

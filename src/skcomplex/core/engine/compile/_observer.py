@@ -14,8 +14,8 @@ from ...components.interactions import BaseInteraction
 from ...components.laws.utils import reduction
 from ...errors import ValidationError
 from ...types import Observable
+from .._enums import ReadKind
 from .._utils import binding_of, vector
-from ..enums import ReadKind
 from ..problems import BaseProblem, Problem
 from ..problems._reference import Reference
 from ._compilation import _Block, _Declarations, _Node
@@ -67,12 +67,7 @@ class Observer(BaseConfig[None, tuple[_Node, object]]):
         self.live = live
 
     def _prepare(self, context: None) -> None:
-        """Start with no observable evaluated.
-
-        Args:
-            context:
-                Nothing: the observer serves its declarations.
-        """
+        """Start with no observable evaluated."""
         self.values_ = {}
 
     def _apply(self, inputs: tuple[_Node, object] | None) -> None:
@@ -106,10 +101,7 @@ class Observer(BaseConfig[None, tuple[_Node, object]]):
         scope: str,
         observable: Observable,
     ) -> tuple[object, dict[Expression, Reference]]:
-        """Return an expression of the symbols of a system's elements.
-
-        Earlier observables are read by label.
-        """
+        """Return an expression of the symbols of a system's elements."""
         namespace, references = self._get_scalars(scope)
         for other, (other_scope, earlier) in self.live.items():
             if other == path:
@@ -121,12 +113,7 @@ class Observer(BaseConfig[None, tuple[_Node, object]]):
         return self._get_value_of(observable.expression, namespace, self.declarations.time), references
 
     def _get_scalars(self, scope: str, group: str | None = None) -> tuple[SimpleNamespace, dict[Expression, Reference]]:
-        """Return the namespace of the single elements and interactions of a system.
-
-        The references of its symbols come with it. The namespace nests them by their dotted names and holds the time
-        `t`. For the members of a group it also holds the parameters per member of the interactions whose role binds the
-        group, read per member, so `s.growth.r` of one member is its own rate.
-        """
+        """Return the namespace of the single elements and interactions of a system."""
         prefix = f'{scope}/' if scope else ''
         items: dict[str, object] = {}
         references: dict[Expression, Reference] = {}
@@ -150,10 +137,7 @@ class Observer(BaseConfig[None, tuple[_Node, object]]):
 
     @staticmethod
     def _get_member_parameters(block: _Block, group: str) -> tuple[str, ...]:
-        """Return the parameters per member of an interaction whose role binds a group.
-
-        They are the parameters shaped by one role, such as `r` of `PerMember('target')`, whose role binds the group.
-        """
+        """Return the parameters per member of an interaction whose role binds a group."""
         component = block.node.component
         if not isinstance(component, BaseInteraction):
             return ()
@@ -182,7 +166,7 @@ class Observer(BaseConfig[None, tuple[_Node, object]]):
             self.values_[path] = self._get_system_value(path, scope, observable)
             return self.values_[path]
         block = self.declarations.blocks[ObservableEvaluator._join(scope, observable.group)]
-        source = self._get_source_of(block)
+        source = ReadKind.MEMBER if block.node.members is not None else ReadKind.SINGLE
         system, references = self._get_scalars(scope, block.node.path)
         references.update({item: replace(reference, source=source) for item, reference in block.references.items()})
         value = self._get_reduced_value(path, observable, block, system)
@@ -191,10 +175,7 @@ class Observer(BaseConfig[None, tuple[_Node, object]]):
 
     @staticmethod
     def _get_value_of(expression: object, namespace: SimpleNamespace, time: Expression) -> object:
-        """Return the value of an expression, reading its symbols as functions of time.
-
-        A derivative such as `x.diff(t)` is the derivative of the state `x`, as in a law.
-        """
+        """Return the value of an expression, reading its symbols as functions of time."""
         if not callable(expression):
             return expression
         functions: dict[str, Expression] = {}
@@ -202,19 +183,8 @@ class Observer(BaseConfig[None, tuple[_Node, object]]):
         return BaseInteraction._get_translated(value, time, functions, False)
 
     @staticmethod
-    def _get_source_of(block: _Block) -> ReadKind:
-        """Return how laws read the variables of a block from outside it.
-
-        A group is read per member.
-        """
-        return ReadKind.MEMBER if block.node.members is not None else ReadKind.SINGLE
-
-    @staticmethod
     def _get_namespace_of(block: _Block) -> SimpleNamespace:
-        """Return the namespace of the variables of a block.
-
-        Per-entry parameters and tensor states are tuples.
-        """
+        """Return the namespace of the variables of a block."""
         symbols: dict[str, object] = {}
         for name, value in block.symbols.items():
             entry = block.entries.get(name)
@@ -226,12 +196,7 @@ class Observer(BaseConfig[None, tuple[_Node, object]]):
 
     @staticmethod
     def _get_reduced_value(path: str, observable: Observable, block: _Block, system: SimpleNamespace) -> object:
-        """Return an observable that reduces a group over its member symbols.
-
-        The expression of one member reads its states as functions of the time `system.t`, so it may read their
-        derivatives, such as the mean of `x.diff(t)` over the agents. It reads the namespace `system` of the single
-        elements and interactions beside the values of the member, which hide a component of the same name.
-        """
+        """Return an observable that reduces a group over its member symbols."""
         time = system.t
         namespace = Observer._get_namespace_of(block)
         if observable.kind == 'count':

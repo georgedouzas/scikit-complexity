@@ -20,7 +20,7 @@ SYSTEM = 'employment_takeover'
 
 system = EmploymentTakeoverSystem(random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', primary='cells/colour')
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(51), observers=[observer])
 
 # %%
 # A frozen state
@@ -29,7 +29,7 @@ trajectory = system.prepare().simulate(observers=[observer])
 # colour should drop quickly and then reach zero, and the shares of coloured employers and workers should freeze.
 
 colours = trajectory.get_lattice('cells.colour')
-employers = trajectory.get_lattice('cells.employer')[0] > 0
+employers = np.reshape(trajectory.get_values('takeover.employer')[0], colours.shape[1:]) > 0
 changes = np.sum(colours[1:] != colours[:-1], axis=(1, 2))
 fig, (activity, shares) = plt.subplots(1, 2, figsize=(10, 4))
 activity.plot(trajectory.times[1:], changes, 'o-', markersize=3)

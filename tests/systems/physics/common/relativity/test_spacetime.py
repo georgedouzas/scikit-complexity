@@ -117,7 +117,7 @@ def _run(space: SpacetimeSpace, x: list[float], tangent: list[float], until: flo
     point = Element('point', values={'x': x, "x'": tangent})
     geodesic = GeodesicInteraction('geodesic', target='point', space=space)
     system = System(elements=[point], interactions=[geodesic], space=space, solver=ACCURATE).prepare()
-    trajectory = system.simulate(until=until, dt=until / 50)
+    trajectory = system.simulate(horizon=np.arange(0.0, until + until / 50 / 2, until / 50))
     return np.hstack([trajectory.get_values('point.x'), trajectory.get_values("point.x'")])
 
 

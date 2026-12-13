@@ -19,7 +19,7 @@ from skcomplex.systems.biology.physiology import DrugToxicitySystem
 SYSTEM = 'drug_toxicity'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=2)
-trajectory = DrugToxicitySystem().prepare().simulate(observers=[observer])
+trajectory = DrugToxicitySystem().prepare().simulate(horizon=np.arange(421) * 0.2, observers=[observer])
 
 # %%
 # Toxicity and exposure
@@ -28,7 +28,7 @@ trajectory = DrugToxicitySystem().prepare().simulate(observers=[observer])
 # With clearance at the rate `eta`, the toxicity should decay as `exp(-eta t)` after the last dose.
 
 times = trajectory.times
-cumulative = DrugToxicitySystem(eta=0.0).prepare().simulate()
+cumulative = DrugToxicitySystem(eta=0.0).prepare().simulate(horizon=np.arange(421) * 0.2)
 exposure = np.concatenate(
     (
         [0.0],

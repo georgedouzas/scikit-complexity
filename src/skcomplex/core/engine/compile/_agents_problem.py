@@ -10,7 +10,6 @@ from sage.all__sagemath_symbolics import CC
 from ...components.spaces import BaseSpace
 from ...enums import VariableKind
 from ...errors import BackendError, LabelError, ValidationError
-from ...types import Visual
 from .._utils import declarations_of
 from ..problems._base_problem import _CompiledAgents
 from ..problems._kernel_scope import KernelScope
@@ -92,10 +91,7 @@ class AgentsProblemPass(BasePass):
 
     @staticmethod
     def _check_agent_names(node: _Node) -> None:
-        """Raise an error for an agent state or parameter named like an attribute.
-
-        The attribute is one of the agent view or of Mesa.
-        """
+        """Raise an error for an agent state or parameter named like an attribute."""
         declared = [
             *declarations_of(node.component_type, VariableKind.STATE),
             *declarations_of(node.component_type, VariableKind.PARAMETER),
@@ -109,20 +105,8 @@ class AgentsProblemPass(BasePass):
             raise LabelError(error_msg)
 
     @staticmethod
-    def _get_agent_visual(node: _Node) -> Visual:
-        """Return the visual of agents and the points of the agents without one.
-
-        The visual is their own or that of their element type.
-        """
-        visual = ProblemPass._get_visual_of(node)
-        return ('agents', {}) if visual == ('scalars', {}) else visual
-
-    @staticmethod
     def _get_agent_space(blocks: list[_Block]) -> BaseSpace | None:
-        """Return the one space every agent group lives in.
-
-        Groups that live in different spaces raise an error.
-        """
+        """Return the one space every agent group lives in."""
         spaces = {id(block.node.space): block.node.space for block in blocks if block.node.is_agent}
         if len(spaces) > 1:
             error_msg = 'Agent groups of one system must live in the same space.'
@@ -134,10 +118,7 @@ class AgentsProblemPass(BasePass):
         blocks: list[_Block],
         rules: list[tuple[KernelScope, tuple[_RuleLaw, ...]]],
     ) -> tuple[_CompiledAgents, ...]:
-        """Return the agent elements and groups with their states, values, and rules.
-
-        The values are the initial values and the parameters.
-        """
+        """Return the agent elements and groups with their states, values, and rules."""
         by_owner = {scope.owner: items for scope, items in rules}
         agents = []
         for block in blocks:
@@ -154,6 +135,7 @@ class AgentsProblemPass(BasePass):
                 )
                 raise BackendError(error_msg)
             states = tuple(declared)
+            visual = ProblemPass._get_visual_of(node)
             agents.append(
                 _CompiledAgents(
                     path=node.path,
@@ -163,7 +145,7 @@ class AgentsProblemPass(BasePass):
                     values={name: LayoutPass._get_value_of(node, name) for name in states},
                     parameters={name: entry.name for name, entry in block.entries.items()},
                     rules=by_owner.get(node.path, ()),
-                    visual=AgentsProblemPass._get_agent_visual(node),
+                    visual=('agents', {}) if visual == ('scalars', {}) else visual,
                     objects=tuple(
                         name for name, item in declared.items() if item.domain is None or item.domain is object
                     ),

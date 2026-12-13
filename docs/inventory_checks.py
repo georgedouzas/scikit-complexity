@@ -27,6 +27,7 @@ STATUSES = re.compile(r'implemented|(pending|blocked) [a-z0-9-]+')
 PRIORITIES = ('core', 'example')
 TAGGED = {'time': TimeTag, 'space': SpaceTag, 'laws': LawTag, 'domains': DomainTag}
 CLASS_WORDS = re.compile(r'(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])')
+PREPARED: dict[str, BaseSystem] = {}
 
 type Entry = tuple[str, str, dict[str, Any]]
 
@@ -174,6 +175,26 @@ def _priority_problems(entries: list[Entry], primitives: dict[str, Any]) -> list
     return problems
 
 
+def prepared_system(system_class: type[BaseSystem]) -> BaseSystem:
+    """Return the system a class builds with its default parameters, prepared once per build.
+
+    Preparing compiles a system, and for some trains it, so the inventory and the system pages share one prepared
+    system of each class.
+
+    Args:
+        system_class:
+            The class of a system.
+
+    Returns:
+        system:
+            The prepared system.
+    """
+    key = f'{system_class.__module__}.{system_class.__qualname__}'
+    if key not in PREPARED:
+        PREPARED[key] = system_class().prepare()
+    return PREPARED[key]
+
+
 def _tag_problems(name: str, entry: dict[str, Any], system_class: type[BaseSystem] | None) -> list[str]:
     """Return the problems of the categories an entry writes.
 
@@ -199,10 +220,7 @@ def _tag_problems(name: str, entry: dict[str, Any], system_class: type[BaseSyste
     if system_class is None:
         return problems
     try:
-        system = system_class()
-        tags = system.get_tags().system_tags
-        if tags is not None and tags.laws is None:
-            tags = system.prepare().get_tags().system_tags
+        tags = prepared_system(system_class).get_tags().system_tags
     except SkcomplexError as error:
         return [*problems, f'{name} has a system class whose tags cannot be derived: {error}']
     if tags is None or tags.laws is None:

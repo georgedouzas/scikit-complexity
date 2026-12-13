@@ -9,7 +9,7 @@ from skcomplex.core.engine.viz import ImageVisual
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 from skcomplex.systems.chemistry.pattern_formation import GrayScottSystem
-from skcomplex.systems.computer_science.automata import ElementaryAutomatonSystem
+from skcomplex.systems.computer_science.automata import ElementaryAutomatonSystem, PowerSeriesAutomatonSystem
 from skcomplex.systems.physics.fluids import BoltzmannEquationSystem, VlasovEquationSystem
 from skcomplex.systems.physics.statistical_mechanics import XYSpinElement
 from skcomplex.systems.physics.statistical_mechanics._spins import XYSamplingInteraction
@@ -50,6 +50,17 @@ def test_image_visual_bounds_space_time_rows():
     for frame in frames:
         visual.apply(frame)
     assert _format(logs.of('cells/space_time/alive')[-1]) == (21, 3)
+
+
+def test_image_visual_draws_a_vector_state_of_a_row_as_sites_by_components():
+    """Test that a row of sites with eight components per site draws one image eight pixels high."""
+    problem, frame = _first_frame(PowerSeriesAutomatonSystem(n_cells=31, order=8))
+    logs = Logs()
+    visual = ImageVisual(path=problem.elements[0].path, recording=logs).prepare(problem)
+    visual.apply(frame)
+    assert [str(view.origin) for view in visual.views_] == ['cells/value']
+    image = logs.of('cells/value')[0].format.as_arrow_array()[0].as_py()
+    assert (image['width'], image['height']) == (31, 8)
 
 
 def test_image_visual_logs_one_row_as_rgb_image():

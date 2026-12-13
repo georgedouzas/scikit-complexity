@@ -20,9 +20,9 @@ from skcomplex.systems.economics.finance import GibratProcessSystem
 SYSTEM = 'gibrat_process'
 N_FIRMS, SIZE, MU, SIGMA, STEPS = 1000, 100.0, 1.02, 0.05, 150
 
-system = GibratProcessSystem(n_firms=N_FIRMS, x=SIZE, mu=MU, sigma=SIGMA, random_state=0, until=STEPS)
+system = GibratProcessSystem(n_firms=N_FIRMS, x=SIZE, mu=MU, sigma=SIGMA, random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(observers=[observer], horizon=STEPS)
 
 # %%
 # Lognormal sizes

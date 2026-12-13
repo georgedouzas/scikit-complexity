@@ -21,9 +21,9 @@ from skcomplex.systems.physics.celestial_mechanics import SchwarzschildPrecessio
 SYSTEM = 'schwarzschild_precession'
 
 system = SchwarzschildPrecessionSystem(semi_major_axis=100.0, eccentricity=0.5)
-observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=4)
+observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=8)
 solver = ScipyODESolver(method='DOP853', rtol=1e-10, atol=1e-10)
-trajectory = system.set_params(solver=solver).prepare().simulate(observers=[observer])
+trajectory = system.set_params(solver=solver).prepare().simulate(horizon=np.arange(2001) * 10, observers=[observer])
 
 # %%
 # Advance of the periapsis

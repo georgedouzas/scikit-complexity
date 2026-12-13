@@ -19,7 +19,9 @@ def test_kinouchi_copelli_activity_dies_out_below_and_persists_above_the_critica
     """Test that without stimulus the activity dies out below a branching ratio of 1 and sustains itself above."""
     graph = nx.gnp_random_graph(2000, 10 / 1999, seed=0)
     for sigma, persists in ((0.8, False), (1.5, True)):
-        trajectory = KinouchiCopelliSystem(graph=graph, sigma=sigma, random_state=0).prepare().simulate(dt=1, until=300)
+        trajectory = (
+            KinouchiCopelliSystem(graph=graph, sigma=sigma, random_state=0).prepare().simulate(horizon=np.arange(301.0))
+        )
         assert (trajectory.get_values('neurons.phase')[-50:] == 1).any() == persists
 
 
@@ -34,7 +36,7 @@ def test_kinouchi_copelli_dynamic_range_peaks_at_the_critical_point():
         response = []
         for rate in rates:
             system = KinouchiCopelliSystem(graph=graph, sigma=sigma, stimulus=rate, random_state=0).prepare().system_
-            trajectory = system.set_params(random_state=0).prepare().simulate(dt=1, until=1000)
+            trajectory = system.set_params(random_state=0).prepare().simulate(horizon=np.arange(1001.0))
             response.append((trajectory.get_values('neurons.phase')[200:] == 1).mean())
         ranges.append(_dynamic_range(rates, np.array(response)))
     assert sigmas[int(np.argmax(ranges))] == 1.0

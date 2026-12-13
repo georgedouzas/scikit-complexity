@@ -13,7 +13,7 @@ import numpy.typing as npt
 
 from ...errors import ValidationError
 from ...types import Array, Indices, IntTuple
-from ..enums import ReadKind
+from .._enums import ReadKind
 from ._entry import Entry
 from ._field_operator_kernel import FieldOperatorKernel
 

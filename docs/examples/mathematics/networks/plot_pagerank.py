@@ -34,7 +34,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
-trajectory = PagerankSystem(graph=graph).prepare().simulate(until=40, observers=[observer])
+trajectory = PagerankSystem(graph=graph).prepare().simulate(observers=[observer], horizon=40)
 ranks = trajectory.get_values('pages.rank')
 layout = nx.spring_layout(graph, seed=1)
 positions = np.array([layout[node] for node in graph.nodes]) * 300

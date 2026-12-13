@@ -43,7 +43,7 @@ def _core_system(**values):
 
 def _objective(system):
     """Return the greatest growth of the only program of a static system."""
-    trajectory = system.prepare().simulate(until=0.0)
+    trajectory = system.prepare().simulate(horizon=0.0)
     return -float(trajectory.get_values('cell.objective_0')[0])
 
 
@@ -94,6 +94,7 @@ def test_load_network_downloads_a_bigg_system():
     assert len(load_network('iNJ661', 'cell').reactions) == 1025
 
 
+@pytest.mark.slow
 def test_default_install_stays_importable():
     """Test that the systems import and list without the extra, and that the toy network runs."""
     code = HIDE_EXTRA + (
@@ -101,7 +102,7 @@ def test_default_install_stays_importable():
         'from skcomplex.systems.biology.systems_biology import DynamicFBASystem, FluxBalanceSystem\n'
         "names = {name for field in ('biology/systems_biology', 'biology/ecology') for name, _ in all_systems(field)}\n"
         "assert {'DynamicFBASystem', 'CometsSystem', 'CommunityFBASystem'} <= names\n"
-        "trajectory = FluxBalanceSystem().prepare().simulate(until=0.0)\n"
+        "trajectory = FluxBalanceSystem().prepare().simulate(horizon=0.0)\n"
         "assert abs(float(trajectory.get_values('cell.v_vbio')[0]) - 50) < 1e-9\n"
         "assert not {'cobra', 'straindesign', 'micom'} & set(sys.modules)\n"
         'from skcomplex.core.errors import MissingExtraError\n'
@@ -118,6 +119,7 @@ def test_default_install_stays_importable():
     assert process.exitcode == 0
 
 
+@pytest.mark.slow
 def test_network_loads_after_gap_has_run():
     """Test that reading a network in a process that has already run GAP does not crash it."""
     code = (

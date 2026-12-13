@@ -22,7 +22,11 @@ SYSTEM = 'pendulum_swing_up'
 
 system = PendulumSwingUpSystem()
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=4)
-trajectory = system.set_params(solver=RungeKuttaSolver(dt=0.01)).prepare().simulate(observers=[observer])
+trajectory = (
+    system.set_params(solver=RungeKuttaSolver(dt=0.01))
+    .prepare()
+    .simulate(horizon=np.arange(1001) * 0.1, observers=[observer])
+)
 
 # %%
 # Energy pumping

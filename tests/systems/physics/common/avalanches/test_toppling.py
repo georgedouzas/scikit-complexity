@@ -51,9 +51,10 @@ def _run(space, heights, threshold, until, seed=0, **arguments):
         interactions=[TopplingInteraction('cascade', target='sites', state='height', threshold=threshold, **arguments)],
         random_state=seed,
     )
-    return system.prepare().simulate(until=until, dt=until)
+    return system.prepare().simulate(horizon=np.arange(0.0, until + until / 2, until))
 
 
+@pytest.mark.slow
 def test_sandpile_avalanches_follow_a_power_law_over_two_decades():
     """Test that the avalanche sizes of a 50 by 50 sandpile lie on a power law from 1 to 300 firings."""
     heights = np.random.default_rng(0).integers(0, 4, size=(SIDE, SIDE)).astype(float)
@@ -190,6 +191,6 @@ def test_get_laws_reads_a_renamed_target():
         PileInteraction('cascade', pile='sites', state='height', threshold=4, share=1),
     ):
         system = System(elements=elements, interactions=[cascade], random_state=0)
-        finals.append(system.prepare().simulate(until=1, dt=1).states[-1])
+        finals.append(system.prepare().simulate(horizon=np.arange(2.0)).states[-1])
     np.testing.assert_array_equal(finals[1], finals[0])
     assert finals[0].max() < 4.0

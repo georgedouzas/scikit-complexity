@@ -20,7 +20,7 @@ SYSTEM = 'life_in_a_tree'
 
 system = LifeInATreeSystem(radius=4, density=0.3, random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(21), observers=[observer])
 
 # %%
 # Density by word length and a collision
@@ -35,7 +35,7 @@ alive = trajectory.get_values('cells.alive')
 lone = np.zeros(space.size_)
 lone[0] = 1.0
 images = [
-    LifeInATreeSystem(radius=4, initial=cells, random_state=0).prepare().simulate(until=1).get_values('cells.alive')
+    LifeInATreeSystem(radius=4, initial=cells, random_state=0).prepare().simulate(horizon=1).get_values('cells.alive')
     for cells in (lone, np.zeros(space.size_))
 ]
 fig, ax = plt.subplots(figsize=(7, 4))

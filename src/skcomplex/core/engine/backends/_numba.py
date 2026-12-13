@@ -21,7 +21,7 @@ from ...components.laws import BaseLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
 from ...enums import FormKind
 from ...errors import BackendWarning, ValidationError
 from ...types import Array, VectorFunction
-from ..enums import ReadKind
+from .._enums import ReadKind
 from ..problems import Entry
 from ..problems._draw_kernel import DrawKernel
 from ..problems._expression_printer import ExpressionPrinter
@@ -34,7 +34,7 @@ from ..problems._reference import Reference, _NeighborRead
 from ..problems._source_loader import SourceLoader
 from ..problems._steps import step_count
 from . import _numba_components, _numba_neighbours, _numba_stencils
-from ._base import BaseBackend, _LoweredFunctions
+from ._base import LAW_FORMS, NOISE_KINDS, BaseBackend, _LoweredFunctions
 from ._numba_loops import LOOPS, NO_BOUNDARY
 from ._numba_printer import NumbaPrinter
 
@@ -48,6 +48,22 @@ FORM_KINDS: dict[FormKind, list[type]] = {
 }
 EVENT_FORMS = (FormKind.JUMP, FormKind.DISCRETE)
 RATE_FORMS = (FormKind.ODE, FormKind.FRACTIONAL, FormKind.SDE, FormKind.STATIC)
+HELPERS_FINGERPRINT = hashlib.sha256(
+    b''.join(
+        [
+            numba.__version__.encode(),
+            *(
+                inspect.getsource(module).encode()
+                for module in (
+                    _numba_components,
+                    _numba_neighbours,
+                    _numba_stencils,
+                    sys.modules[step_count.__module__],
+                )
+            ),
+        ],
+    ),
+).hexdigest()
 HEADER = """import math
 
 import numpy as np
@@ -94,8 +110,8 @@ class NumbaBackend(BaseBackend):
         >>> from skcomplex.core.components.elements import Element
         >>> from skcomplex.core.engine.backends import NumbaBackend
         >>> from skcomplex.core.systems import System
-        >>> system = System(elements=[Element('herd', values={'x': 2.0})], backend=NumbaBackend(), until=0)
-        >>> system.prepare().simulate().problem.backend
+        >>> system = System(elements=[Element('herd', values={'x': 2.0})], backend=NumbaBackend())
+        >>> system.prepare().simulate(horizon=0).problem.backend
         'numba'
     """
 
@@ -105,28 +121,8 @@ class NumbaBackend(BaseBackend):
             'backend',
             backend_tags=BackendTags(
                 time=frozenset({'continuous', 'discrete', 'static'}),
-                law_forms=frozenset(
-                    {
-                        'agent',
-                        'array',
-                        'flux',
-                        'linear program',
-                        'objective',
-                        'relaxation',
-                        'bilinear',
-                        'boundary',
-                        'constraint',
-                        'event',
-                        'jump',
-                        'lattice',
-                        'map',
-                        'noise',
-                        'rate',
-                        'renewal',
-                        'sampling',
-                    },
-                ),
-                noise=frozenset({'conserved', 'correlated', 'diagonal', 'fractional', 'shared'}),
+                law_forms=LAW_FORMS,
+                noise=NOISE_KINDS,
                 orders=frozenset({'fractional', 'integer'}),
                 neighbor_sets=True,
                 compiled=True,
@@ -143,12 +139,7 @@ class NumbaBackend(BaseBackend):
         self.parallel = parallel
 
     def _check(self) -> None:
-        """Raise an error for a cache directory or a parallel flag of the wrong type.
-
-        Raises:
-            ValidationError:
-                The cache directory is neither a path nor `None`, or `parallel` is no boolean.
-        """
+        """Raise an error for a cache directory or a parallel flag of the wrong type."""
         super()._check()
         if self.cache_dir is not None and not isinstance(self.cache_dir, str | Path):
             error_msg = f'The cache_dir of NumbaBackend is {self.cache_dir!r}. Give a path or None.'
@@ -259,11 +250,7 @@ class NumbaBackend(BaseBackend):
         layout: tuple[np.ndarray, list[tuple[int, np.ndarray]]],
         reductions: _ReductionSchedule,
     ) -> _LoweredFunctions:
-        """Return the lowering that binds the compiled functions to the layout.
-
-        It has NumPy fallbacks. The layout comes with the orders drawn at every step and the start of their data in it,
-        which a bound function copies into the layout before every call.
-        """
+        """Return the lowering that binds the compiled functions to the layout."""
         data, orders = layout
 
         def bind(name: str) -> Callable[[float, Array, Array], Array]:
@@ -380,10 +367,7 @@ class NumbaBackend(BaseBackend):
 
     @staticmethod
     def _search_entries(search: NeighborSearch) -> dict[str, Entry]:
-        """Return the entries a neighbourhood search reads.
-
-        They are a changing layer's edges, or positions and directions.
-        """
+        """Return the entries a neighbourhood search reads."""
         if search.method == 'edge_rows':
             assert search.source is not None
             assert search.target is not None
@@ -440,10 +424,7 @@ class NumbaBackend(BaseBackend):
 
     @staticmethod
     def _is_compilable(kernel: LawKernel) -> bool:
-        """Check whether every output of a kernel can be compiled.
-
-        An output that can be compiled has no Python callable.
-        """
+        """Check whether every output of a kernel can be compiled."""
         lattice = all(
             (
                 reference.source is not ReadKind.NEIGHBOR
@@ -465,10 +446,7 @@ class NumbaBackend(BaseBackend):
 
     @staticmethod
     def _get_reductions_compile(reductions: _ReductionSchedule) -> bool:
-        """Check whether every reduction compiles with Numba.
-
-        Every reduction must print in Numba's dialect, and no reduction may run shortest paths in NetworkX.
-        """
+        """Check whether every reduction compiles with Numba."""
         if any(reduction.function is not None for reduction in reductions.reductions):
             return False
         if any(neighbourhood.kind.startswith('path-') for neighbourhood in reductions.neighbourhoods):
@@ -485,10 +463,7 @@ class NumbaBackend(BaseBackend):
 
     @staticmethod
     def _get_noise_arrays(lowering: _LoweredFunctions) -> tuple[object, ...]:
-        """Return the arrays of the noise of a lowering.
-
-        They are the rows, columns, process count, and flattened covariance blocks.
-        """
+        """Return the arrays of the noise of a lowering."""
         blocks = lowering.noise_blocks
         sizes = np.asarray([block.size for block in blocks], dtype=np.int64)
         offsets = np.concatenate([np.zeros(1, dtype=np.int64), np.cumsum(sizes**2)])[:-1].astype(np.int64)
@@ -505,10 +480,7 @@ class NumbaBackend(BaseBackend):
 
     @staticmethod
     def _get_channel_arrays(lowering: _LoweredFunctions) -> tuple[np.ndarray, np.ndarray]:
-        """Return the state targets and increments of every jump channel.
-
-        They are padded with -1 targets.
-        """
+        """Return the state targets and increments of every jump channel."""
         n_channels = sum(channels.size for channels in lowering.jumps)
         width = max((len(channels.increments) for channels in lowering.jumps), default=0)
         targets = np.full((n_channels, width), -1, dtype=np.int64)
@@ -522,10 +494,7 @@ class NumbaBackend(BaseBackend):
 
     @staticmethod
     def _get_unprinted_reduction(reductions: _ReductionSchedule) -> str | None:
-        """Return the first reduction that does not print in the scalar dialect.
-
-        It returns `None` when every one prints.
-        """
+        """Return the first reduction that does not print in the scalar dialect."""
         for reduction in reductions.reductions:
             if reduction.function is not None:
                 return f'the function reduction {reduction.argument}'
@@ -550,27 +519,7 @@ class NumbaBackend(BaseBackend):
         compiled: Mapping[type[BaseLaw], bool],
         reductions: _ReductionSchedule,
     ) -> dict[str, str]:
-        """Warn once about the kinds run in Python, and return the runners.
-
-        It warns about the kinds whose kernels run in Python and returns every kind's runner.
-
-        Args:
-            name:
-                The name of the compiling backend.
-
-            used:
-                The kernels of every law kind the backend lowers.
-
-            compiled:
-                Whether the backend compiles the kernels of every law kind.
-
-            reductions:
-                The reductions the kernels read.
-
-        Returns:
-            backends:
-                The backend name for every law kind with kernels, `'python'` for those that run in Python.
-        """
+        """Warn once about the kinds run in Python, and return the runners."""
         kinds = [kind for kind, items in used.items() if items]
         fallen = sorted({kind._get_name() for kind in kinds if not compiled[kind]})
         if fallen:
@@ -585,43 +534,8 @@ class NumbaBackend(BaseBackend):
         return {kind.__name__: name if compiled[kind] else 'python' for kind in kinds}
 
     @staticmethod
-    def _get_helpers_fingerprint() -> str:
-        """Return a digest of the compiled helpers and of the Numba version.
-
-        The helpers are those that generated kernels import. Numba caches a kernel with the compiled helpers it calls,
-        but checks only the kernel's own source, so a kernel cached against other helpers, such as those of another
-        version of the library, would run stale code. The digest keys the cached kernels on the helpers too, and on the
-        module of the step count that the stepper loops call.
-        """
-        modules = (_numba_components, _numba_neighbours, _numba_stencils, sys.modules[step_count.__module__])
-        sources = [inspect.getsource(module).encode() for module in modules]
-        return hashlib.sha256(b''.join([numba.__version__.encode(), *sources])).hexdigest()
-
-    @staticmethod
     def _load(text: str, functions: Mapping[str, object], cache_dir: str | Path | None) -> ModuleType:
-        """Return the module of generated kernel source.
-
-        It is imported from a file in the cache directory. Source without injected functions is cached by Numba. Source
-        with injected functions, which Numba cannot cache, is compiled uncached. The file starts with the fingerprint of
-        the compiled helpers, so kernels compiled against other helpers are cached apart.
-
-        Args:
-            text:
-                The generated source.
-
-            functions:
-                The functions the source reads by name, injected into its module.
-
-            cache_dir:
-                The directory of the generated files, or `None` for `~/.cache/skcomplex/kernels`.
-
-        Returns:
-            module:
-                The module of the source.
-        """
+        """Return the module of generated kernel source."""
         cached = text.replace('cache=CACHE', f'cache={not functions}')
         source = f'# Compiled helpers: {HELPERS_FINGERPRINT}\n{cached}'
         return SourceLoader('skcomplex_kernels', functions).prepare(cache_dir).apply(source).module_
-
-
-HELPERS_FINGERPRINT = NumbaBackend._get_helpers_fingerprint()

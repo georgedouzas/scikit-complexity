@@ -26,7 +26,7 @@ SYSTEM = 'multiplicative_noise'
 system = MultiplicativeNoiseSystem(n_particles=8, L=10.0, convention='ito', random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=10)
 solver = SDESolver(dt=0.01)
-trajectory = system.set_params(solver=solver).prepare().simulate(until=299, dt=0.1, observers=[observer])
+trajectory = system.set_params(solver=solver).prepare().simulate(observers=[observer], horizon=np.arange(2991) * 0.1)
 
 # %%
 # Stationary densities of the three conventions
@@ -40,7 +40,7 @@ sigma = 1.0 + 1.8 * (grid / 10 - 0.5)
 fig, ax = plt.subplots(figsize=(7, 4))
 for noise, power, color in (('ito', 2, 'tab:blue'), ('stratonovich', 1, 'tab:orange'), ('anti-ito', 0, 'tab:green')):
     system_n = MultiplicativeNoiseSystem(n_particles=800, L=10.0, convention=noise, solver=solver, random_state=1)
-    run = system_n.prepare().simulate(until=300, dt=0.1)
+    run = system_n.prepare().simulate(horizon=np.arange(3001) * 0.1)
     histogram = distribution(
         run.get_values('particles.x')[1500::20].ravel(),
         kind='histogram',

@@ -80,7 +80,7 @@ def _system(terms, *elements):
 
 def test_flows_are_recorded_under_the_element_of_their_stocks():
     """Test that the trajectory holds every labelled flow by its label, under the element of its stocks."""
-    trajectory = _system(_births_and_deaths).simulate(until=2.0, dt=1.0)
+    trajectory = _system(_births_and_deaths).simulate(horizon=np.arange(3.0))
     n = trajectory.get_values('population.n')
     np.testing.assert_allclose(trajectory.get_values('population.births'), RATES['births'] * n)
     np.testing.assert_allclose(trajectory.get_values('population.deaths'), RATES['deaths'] * n)
@@ -90,7 +90,7 @@ def test_flows_are_recorded_under_the_element_of_their_stocks():
 def test_flow_matrix_and_loops_read_the_signs_of_the_flows():
     """Test that a flow with only a sink comes from the environment and one with both moves between stocks."""
     system = _system(_births_and_deaths)
-    trajectory = system.simulate(until=1.0, dt=1.0)
+    trajectory = system.simulate(horizon=np.arange(2.0))
     matrix = loops(trajectory, kind='flow-matrix')
     assert matrix.flows == ('population.births', 'population.deaths')
     assert matrix.holders == ('environment', 'population.n', 'population.m')
@@ -109,7 +109,7 @@ def test_flow_matrix_and_loops_read_the_signs_of_the_flows():
 
 def test_a_flow_out_of_the_system_has_only_its_source():
     """Test that a flow that maps one stock to -1 is an outflow, recorded as a positive amount."""
-    trajectory = _system(lambda s: [RateLaw({s.n: -1}, 0.5 * s.n, label='deaths')]).simulate(until=1.0, dt=1.0)
+    trajectory = _system(lambda s: [RateLaw({s.n: -1}, 0.5 * s.n, label='deaths')]).simulate(horizon=np.arange(2.0))
     np.testing.assert_allclose(trajectory.get_values('population.deaths'), 0.5 * trajectory.get_values('population.n'))
     matrix = loops(trajectory, kind='flow-matrix')
     assert matrix.holders == ('population.n', 'environment')
@@ -134,7 +134,7 @@ def test_a_flow_between_elements_is_reported_under_its_interaction():
 
     tanks = [PeopleElement('upper'), PeopleElement('lower', n=0.0)]
     system = System(elements=tanks, interactions=[TwoTanksInteraction('pipe', upper='upper', lower='lower')])
-    trajectory = system.prepare().simulate(until=1.0, dt=1.0)
+    trajectory = system.prepare().simulate(horizon=np.arange(2.0))
     np.testing.assert_allclose(trajectory.get_values('pipe.drain'), trajectory.get_values('upper.n') / 2)
 
 
@@ -179,5 +179,5 @@ def test_an_inflow_that_sage_writes_with_a_minus_sign_enters_its_stock():
     graph = loops(system).graph
     assert graph.edges['population.growth', 'population.n']['sign'] == 1
     assert ('population.growth', 'environment') not in graph.edges
-    trajectory = system.simulate(until=1.0, dt=1.0)
+    trajectory = system.simulate(horizon=np.arange(2.0))
     np.testing.assert_allclose(trajectory.get_values('population.n'), [1.0, np.exp(0.5)], rtol=1e-4)

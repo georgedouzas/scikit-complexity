@@ -53,8 +53,7 @@ class LeakyIntegrationInteraction(RelaxationInteraction):
         >>> from skcomplex.systems.biology.neuroscience import LeakyIntegrationInteraction
         >>> relaxation = LeakyIntegrationInteraction('relaxation', target='stock', goal=10.0, time=0.5)
         >>> system = System(
-        ...     elements=[Element('stock', values={'x': 0.0})], interactions=[relaxation], until=5.0, dt=0.01
-        ... ).prepare()
-        >>> round(float(system.simulate().get_values('stock.x')[-1]), 3)
+        ...     elements=[Element('stock', values={'x': 0.0})], interactions=[relaxation]).prepare()
+        >>> round(float(system.simulate(horizon=5.0).get_values('stock.x')[-1]), 3)
         10.0
     """

@@ -18,7 +18,9 @@ from skcomplex.systems.biology.ecology import LogisticGrowthSystem
 SYSTEM = 'logistic_growth'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = LogisticGrowthSystem(n=2.0, r=0.5, K=100.0).prepare().simulate(observers=[observer])
+trajectory = (
+    LogisticGrowthSystem(n=2.0, r=0.5, K=100.0).prepare().simulate(horizon=np.arange(201) * 0.1, observers=[observer])
+)
 
 # %%
 # Closed-form solution and growth rate

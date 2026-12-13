@@ -12,6 +12,8 @@ from skcomplex.core.components.spaces import LatticeSpace, Neighborhood, Network
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 
+from ....conftest import _horizon
+
 
 @pytest.mark.parametrize(
     ('settings', 'message'),
@@ -159,8 +161,9 @@ def test_lattice_space_checks_how_a_field_on_it_becomes_numbers(space, message):
 
 
 def test_lattice_space_with_the_edge_of_each_state_joins_its_members_periodically():
-    """Test that a lattice whose boundary names the edge of a state joins the neighbours of its members
-    periodically.
+    """Test that a lattice with the edge of a state as boundary is periodic.
+
+    The boundary names the edge of each state, and the lattice joins the neighbours of its members periodically.
     """
     space = LatticeSpace(5, boundary={'u': ('fixed', 1.0)}, discretization='spectral').prepare()
     box = Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))})
@@ -185,7 +188,7 @@ def _heated(space):
 )
 def test_field_on_a_lattice_takes_the_edges_of_the_lattice(space, edge):
     """Test that a field without edges of its own takes those of its lattice, such as fixed edges of a fill value."""
-    final = _heated(space).simulate(until=50.0, dt=25.0).get_values('f.u')[-1]
+    final = _heated(space).simulate(horizon=_horizon(50, 25)).get_values('f.u')[-1]
     np.testing.assert_allclose(final, edge, atol=1e-5)
 
 

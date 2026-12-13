@@ -26,7 +26,7 @@ def test_scenarios_override_model_parameters():
     """Test that a scenario that lowers the infection rate lowers the peak of the infected, from the same seeds."""
     scenarios = {'baseline': {}, 'distancing': {'overrides': {'beta': 0.0001}}}
     scoring = {'I': series_of('I.x')}
-    result = compare_scenarios(SIRSystem(), scenarios, replicates=2, until=100, scoring=scoring, random_state=0)
+    result = compare_scenarios(SIRSystem(), scenarios, replicates=2, scoring=scoring, random_state=0, horizon=100)
     assert result['scenario'].tolist() == ['baseline', 'baseline', 'distancing', 'distancing']
     baseline, _, distancing, _ = result['score_I']
     assert distancing.max() < baseline.max()
@@ -40,6 +40,7 @@ def test_scenarios_override_model_parameters():
         (['baseline'], 'compare_scenarios takes `scenarios`, a nonempty dict'),
         ({'baseline': 1.0}, "compare_scenarios has the scenario 'baseline' in `scenarios`"),
         ({'quota': {'changes': []}}, "compare_scenarios has the unknown key 'changes' in the scenario 'quota'"),
+        ({'quota': {'schedule': []}}, "compare_scenarios has the unknown key 'schedule' in the scenario 'quota'"),
     ],
 )
 def test_scenarios_must_be_a_dict_of_settings(scenarios, match):
@@ -53,11 +54,11 @@ def _harvesting() -> System:
     return HarvestingSystem().prepare().system_
 
 
-def test_scenario_changes_a_parameter_at_its_scheduled_time():
+def test_scenario_drive_data_change_a_parameter_at_their_time():
     """Test that halving the effort at time 50 changes the stock only after time 50, with the same seeds."""
-    scenarios = {'baseline': {}, 'quota': {'schedule': [(50.0, 'harvest.effort', 0.025)]}}
+    scenarios = {'baseline': {}, 'quota': {'data': {'harvest.effort': ([50.0], [0.025])}}}
     scoring = {'stock': series_of('land/stock.n'), 'times': times}
-    result = compare_scenarios(_harvesting, scenarios, until=80, scoring=scoring, random_state=0)
+    result = compare_scenarios(_harvesting, scenarios, scoring=scoring, random_state=0, horizon=80)
     baseline, quota = result['score_stock']
     frames = result['score_times'][0]
     assert np.array_equal(baseline[frames <= 50], quota[frames <= 50])
@@ -67,10 +68,10 @@ def test_scenario_changes_a_parameter_at_its_scheduled_time():
 
 def test_scenario_keeps_the_initial_value_before_its_first_change():
     """Test that a parameter keeps its initial value before its first change and the last due change after it."""
-    schedule = [(50.0, 'harvest.effort', 0.025), (20.0, 'harvest.effort', 0.04)]
-    scenarios = {'baseline': {}, 'late': {'schedule': schedule}}
+    data = {'harvest.effort': ([20.0, 50.0], [0.04, 0.025])}
+    scenarios = {'baseline': {}, 'late': {'data': data}}
     scoring = {'stock': series_of('land/stock.n'), 'times': times}
-    result = compare_scenarios(_harvesting, scenarios, until=80, scoring=scoring, random_state=0)
+    result = compare_scenarios(_harvesting, scenarios, scoring=scoring, random_state=0, horizon=80)
     baseline, late = result['score_stock']
     frames = result['score_times'][0]
     assert np.array_equal(baseline[frames <= 20], late[frames <= 20])
@@ -86,14 +87,14 @@ def _henon():
     )
 
 
-def test_scenarios_of_a_system_set_nested_parameters_and_schedules():
+def test_scenarios_of_a_system_set_nested_parameters_and_drive_data():
     """Test that a nested parameter set before the run and a dotted parameter set from the start give the same run."""
     scenarios = {
         'baseline': {},
         'weaker': {'overrides': {'henon__a': 1.2}},
-        'switched': {'schedule': [(0.0, 'henon.a', 1.2)]},
+        'switched': {'data': {'henon.a': ([0.0], [1.2])}},
     }
-    result = compare_scenarios(_henon(), scenarios, until=10, scoring={'x': series_of('map.x')})
+    result = compare_scenarios(_henon(), scenarios, scoring={'x': series_of('map.x')}, horizon=10)
     baseline, weaker, switched = result['score_x']
     np.testing.assert_allclose(weaker, switched, atol=1e-12)
     assert not np.allclose(baseline, weaker)

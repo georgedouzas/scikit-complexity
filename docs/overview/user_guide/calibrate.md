@@ -35,9 +35,11 @@ bounds = {'r': (0.3, 0.9), 'a': (0.01, 0.05), 'b': (0.01, 0.05), 'd': (0.5, 1.2)
 len(times), sorted(data)
 ```
 
-The data map the path of a [state](glossary.md#state), `prey.x` or `predators.x`, to its observed times and values, here 21 years counted
-from 1900. The bounds map each [model parameter](glossary.md#model-parameter) of the [system](glossary.md#system) to a pair `(low, high)`. The rates are `r`, the growth
-rate of the hares, `a`, the rate at which hunting removes hares, `b`, the rate at which it feeds the lynx, and `d`, the
+The data map the path of a [state](glossary.md#state), `prey.x` or `predators.x`, to its observed times and values,
+here 21 years counted from 1900. They take any type of [data](glossary.md#data) that `prepare` takes, such as a pandas
+DataFrame indexed by year or the `to_dataset()` of a trajectory. The bounds map each
+[model parameter](glossary.md#model-parameter) of the [system](glossary.md#system) to a pair `(low, high)`. The rates
+are `r`, the growth rate of the hares, `a`, the rate at which hunting removes hares, `b`, the rate at which it feeds the lynx, and `d`, the
 death rate of the lynx. Every run starts from the records of 1900, so the fits below estimate the four rates and keep
 the initial populations fixed.
 
@@ -83,7 +85,9 @@ The fit gives `r = 0.548`, `a = 0.028`, `b = 0.027`, and `d = 0.843` per year. T
 of Carpenter, `0.55`, `0.028`, `0.024`, and `0.80`, who also fitted the initial populations. The Gaussian likelihood
 reaches the same rates as least squares on these data.
 
-Every evaluation runs the system with `simulate` to the last data time and reads its states at the data times. The
+Every evaluation prepares the candidate system with the data and simulates it at the data times. The states observed
+over time compare, so they score the run, and a parameter given over time, such as a forcing, drives it. The parameter
+`bindings` of the system maps a data variable whose name differs to its system variable, as for `prepare`. The
 result is a [CalibrationResult][skcomplex.core.experiments.CalibrationResult]. It holds the fitted system, the
 scores of the fit, and the covariance of the estimates, taken from the Jacobian of the residuals. `scores` holds every
 metric of the argument `scoring` by name, functions of the observed and the simulated values such as those of
@@ -293,6 +297,8 @@ once per row, and keeps the rows whose scores lie in plausible ranges. `scoring`
 a state path, whose last value counts, or a function of a [trajectory](glossary.md#trajectory).
 
 ```python
+import numpy as np
+
 from skcomplex.core.experiments import virtual_population
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 
@@ -311,7 +317,7 @@ population = virtual_population(
     {'hare_peak': hare_peak, 'lynx_peak': lynx_peak},
     {'hare_peak': (60.0, 95.0), 'lynx_peak': (40.0, 70.0)},
     n=60,
-    until=20.0,
+    horizon=np.arange(201) * 0.1,
     random_state=0,
 )
 round(population.acceptance, 2), population.plausible.columns.tolist()

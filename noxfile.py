@@ -42,12 +42,10 @@ CHANGELOG_ARGS: list[str] = [
     '--convention',
     'conventional',
     '--template',
-    'keepachangelog',
+    'path:.github/changelog.md.jinja',
     '--trailers',
     '--sections',
     'feat,fix,docs,style,refactor,tests,chore',
-    '--bump',
-    'auto',
     '.',
 ]
 
@@ -141,6 +139,7 @@ def gallery(session: nox.Session) -> None:
         'PYTHONPATH': 'docs',
         'SKCOMPLEX_GALLERY': '' if arguments.sample else 'all',
         'SKCOMPLEX_GALLERY_BACKEND': arguments.backend,
+        'SKCOMPLEX_GALLERY_JOBS': str(arguments.jobs),
     }
     run = ['pdm', 'run', 'python', '-m', 'gallery_tools', 'run', '--backend', arguments.backend]
     session.run(*run, '--jobs', str(arguments.jobs), *selection, env=env, external=True)
@@ -168,13 +167,13 @@ def formatting(session: nox.Session, file: str) -> None:
 @nox.session(python=PYTHON_VERSIONS)
 @nox.parametrize('file', FILES)
 def checks(session: nox.Session, file: str) -> None:
-    """Check code quality, dependencies, type annotations, or the conventions.
+    """Check code quality, dependencies, type annotations, the conventions, or the specs.
 
     Arguments:
         session: The nox session.
         file: The file to be checked.
     """
-    arg = check_cli(session, ['all', 'quality', 'dependencies', 'types', 'security', 'docs', 'conventions'])
+    arg = check_cli(session, ['all', 'quality', 'dependencies', 'types', 'security', 'docs', 'conventions', 'specs'])
     session.run('pdm', 'install', '-dG', 'checks', '--no-default', external=True)
     if arg in ['quality', 'all']:
         session.run('ruff', 'check', file)
@@ -220,6 +219,8 @@ def checks(session: nox.Session, file: str) -> None:
         env = {'PDM_IGNORE_ACTIVE_VENV': '1'}
         session.run('pdm', 'install', '--prod', *EXTRAS, env=env, external=True)
         session.run('pdm', 'run', 'python', CONVENTIONS, env=env, external=True)
+    if arg in ['specs', 'all'] and file == 'src' and session.python == PYTHON_VERSIONS[0]:
+        session.run('openspec', 'validate', '--specs', '--strict', external=True)
 
 
 @nox.session(python=PYTHON_VERSIONS)
@@ -255,15 +256,30 @@ def tests(session: nox.Session) -> None:
     session.run('coverage', 'xml')
 
 
-@nox.session(python=PYTHON_VERSIONS[-1])
-def changelog(session: nox.Session) -> None:
-    """Build the changelog.
+def install_changelog(session: nox.Session) -> None:
+    """Install the changelog tools without touching a tracked file.
+
+    PDM's uv installer swaps `pyproject.toml` for a generated file while it runs, and leaves that file behind when
+    another PDM command in the same checkout overlaps it, so the tools install with PDM's own installer.
 
     Arguments:
         session: The nox session.
     """
-    session.run('pdm', 'install', '-dG', 'changelog', '--no-default', external=True)
-    session.run('git-changelog', *CHANGELOG_ARGS, '--output', 'CHANGELOG.md')
+    env = {'PDM_USE_UV': 'false'}
+    session.run('pdm', 'install', '-dG', 'changelog', '--no-default', '--frozen-lockfile', env=env, external=True)
+
+
+@nox.session(python=PYTHON_VERSIONS[-1])
+def changelog(session: nox.Session) -> None:
+    """Preview the changelog, with the unreleased commits under "Unreleased", or write it with `-- --write`.
+
+    Arguments:
+        session: The nox session.
+    """
+    arg = check_cli(session, ['preview', '--write'], default='preview')
+    install_changelog(session)
+    output = ['--output', 'CHANGELOG.md'] if arg == '--write' else []
+    session.run('git-changelog', *CHANGELOG_ARGS, *output)
 
 
 @nox.session(python=PYTHON_VERSIONS[-1])
@@ -273,9 +289,10 @@ def release(session: nox.Session) -> None:
     Arguments:
         session: The nox session.
     """
-    session.run('pdm', 'install', '-dG', 'changelog', '--no-default', external=True)
-    session.run('git-changelog', *CHANGELOG_ARGS, '--output', 'CHANGELOG.md')
-    version = str(session.run('git-changelog', *CHANGELOG_ARGS, '--bumped-version', silent=True)).strip()
+    install_changelog(session)
+    session.run('git-changelog', *CHANGELOG_ARGS, '--bump', 'auto', '--output', 'CHANGELOG.md')
+    version = str(session.run('git-changelog', *CHANGELOG_ARGS, '--bump', 'auto', '--bumped-version', silent=True))
+    version = version.strip()
 
     # Create release branch and commit changelog
     session.run('git', 'checkout', '-b', f'release_{version}', external=True)

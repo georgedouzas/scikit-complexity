@@ -12,6 +12,7 @@ tumour of more than 20 million cells.
 # blueprint, whose primary view is the time series of the clones and the immune cells.
 
 import matplotlib.pyplot as plt
+import numpy as np
 
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.biology.oncology import ClonalChemoimmunotherapySystem
@@ -19,7 +20,9 @@ from skcomplex.systems.biology.oncology import ClonalChemoimmunotherapySystem
 SYSTEM = 'clonal_chemoimmunotherapy'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=2)
-trajectory = ClonalChemoimmunotherapySystem(u_vaccine=0.0).prepare().simulate(observers=[observer])
+trajectory = (
+    ClonalChemoimmunotherapySystem(u_vaccine=0.0).prepare().simulate(horizon=np.arange(301), observers=[observer])
+)
 
 # %%
 # Selection of the resistant clone
@@ -28,7 +31,7 @@ trajectory = ClonalChemoimmunotherapySystem(u_vaccine=0.0).prepare().simulate(ob
 # relapses resistant and grows by two orders of magnitude. With the vaccine, both clones should fall below one cell.
 
 alone = trajectory
-combined = ClonalChemoimmunotherapySystem().prepare().simulate()
+combined = ClonalChemoimmunotherapySystem().prepare().simulate(horizon=np.arange(301))
 fig, (chemo, both) = plt.subplots(1, 2, figsize=(10, 4), sharey=True)
 for axes, trajectory, title in (
     (chemo, alone, 'Chemotherapy alone selects the resistant clone'),

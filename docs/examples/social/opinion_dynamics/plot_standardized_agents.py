@@ -33,8 +33,9 @@ def temperature_at(time):
 
 system = StandardizedAgentsSystem(n_agents=100, K=K, J=J, H=H, T=LOW, random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=12)
-schedule = {'standardization.intensity': lambda time: 1 / temperature_at(time)}
-trajectory = system.prepare().simulate(until=END, observers=[observer], schedule=schedule)
+frames = np.arange(END + 1)
+intensity = (frames, np.array([1 / temperature_at(time) for time in frames]))
+trajectory = system.prepare().simulate(horizon=END, data={'standardization.intensity': intensity}, observers=[observer])
 
 # %%
 # Order parameters against the temperature

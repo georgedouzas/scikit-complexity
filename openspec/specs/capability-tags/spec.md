@@ -1,25 +1,10 @@
 # capability-tags Specification
 
 ## Purpose
-TBD - created by archiving change align-api-with-scikit-learn. Update Purpose after archive.
+Lets components, roles, and functions declare what they can do as capability tags, so a system derives its tags from
+its components and a function checks them before it runs, apart from the topics that file a system in the catalog.
 
 ## Requirements
-
-### Requirement: Components declare capability tags
-Every element, interaction, and law SHALL return its capability tags from a plain method `get_tags()`, as a frozen
-`Tags` value with these fields: `time` (continuous, discrete, static), `domains` (real, integer, boolean, categorical,
-complex, vector, matrix group, power series), `space` (none, continuous, lattice, network, hypergraph, cell complex,
-phase space, curved spacetime), `laws` (rate, noise, jump, update, equation, sampling, topology), `randomness`
-(deterministic, stochastic), `structure` (fixed, variable membership, changing topology), and flags such as
-`differentiable`. Tags SHALL depend only on the parameters of the component, so they are known before `prepare`.
-
-#### Scenario: Tags of an element
-- **WHEN** `get_tags()` is called on an element with a boolean state on a lattice
-- **THEN** its tags hold the domain `boolean` and the space `lattice`, before the element is prepared
-
-#### Scenario: Tags that follow a parameter
-- **WHEN** an interaction whose `kind` parameter selects a jump law is given `kind='stochastic'`
-- **THEN** its tags hold the law kind `jump` and the randomness `stochastic`
 
 ### Requirement: Roles accept tags
 An interaction SHALL declare, per role, the tags of the elements it accepts, and `prepare` SHALL reject an element
@@ -35,8 +20,12 @@ the tags of the system or of the trajectory before doing any work. `simulate` SH
 tags, and SHALL reject a solver or a backend that does not support them, naming the tag.
 
 #### Scenario: A solver that does not fit
-- **WHEN** `simulate` is called with an ODE solver on a system whose tags hold the law kind `jump`
-- **THEN** it raises an error naming the solver and the law kind `jump` before compiling
+- **WHEN** a system whose laws all have the law form `rate` is prepared with `GillespieSolver`
+- **THEN** preparing raises a `TagError` naming the solver and the law form `rate`
+
+#### Scenario: A jump law under an ODE solver
+- **WHEN** a system with a jump law is prepared with an ODE solver such as `RungeKuttaSolver(method='euler')`
+- **THEN** the jump runs as the rate laws of its mean, and no error is raised
 
 #### Scenario: An analysis that needs a deterministic system
 - **WHEN** a Lyapunov analysis is given a trajectory of a system whose randomness is `stochastic`
@@ -63,3 +52,22 @@ names the components and the tag.
 #### Scenario: Components that disagree
 - **WHEN** a system holds an element on a lattice and an element on a network with no space that joins them
 - **THEN** `get_tags()` raises an error that names both elements and the tag `space`
+
+### Requirement: Components return capability tags
+Every element, interaction, and law SHALL return its capability tags from a plain method `get_tags()`, as a frozen
+`Tags` value with the fields `time`, `domains`, `space`, `laws`, `randomness`, and `structure`, and flags such as
+`differentiable`. Tags SHALL depend only on the parameters of the component, so they are known before `prepare`.
+
+#### Scenario: Tags that follow a parameter
+- **WHEN** an interaction whose `kind` parameter selects a jump law is given `kind='stochastic'`
+- **THEN** its tags hold the law kind `jump` and the randomness `stochastic`
+
+### Requirement: Tag fields take named values
+The fields of `Tags` SHALL take these values: `time` (continuous, discrete, static), `domains` (real, integer, boolean,
+categorical, complex, vector, matrix group, power series), `space` (none, continuous, lattice, network, hypergraph, cell
+complex, phase space, curved spacetime), `laws` (rate, noise, jump, update, equation, sampling, topology), `randomness`
+(deterministic, stochastic), and `structure` (fixed, variable membership, changing topology).
+
+#### Scenario: Tags of an element
+- **WHEN** `get_tags()` is called on an element with a boolean state on a lattice
+- **THEN** its tags hold the domain `boolean` and the space `lattice`, before the element is prepared

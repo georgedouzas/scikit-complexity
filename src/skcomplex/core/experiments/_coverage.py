@@ -6,16 +6,17 @@
 import functools
 from collections.abc import Mapping, Sequence
 from concurrent.futures import Executor, ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 import numpy.typing as npt
+from sklearn.base import clone
 
 from .._tags import ExperimentTags, Tags, carry_tags
 from ..enums import CalibrationMethodKind
 from ..errors import ValidationError
 from ..types import Array, check_random_state
-from ._calibration import LOSSES, CalibrationResult, _check_priors, _series_of, calibrate
+from ._calibration import LOSSES, CalibrationResult, _check_priors, _get_scalar_states, calibrate
 from ._runs import _check_count, _check_source
 from ._utils import (
     _check_experiment,
@@ -56,7 +57,7 @@ class CoverageResult:
             The true value of every data set, by parameter.
 
         results:
-            The calibration of every data set.
+            The calibration of every data set, each with its fitted system unprepared.
 
     See Also:
         posterior_coverage: Returns this result.
@@ -96,35 +97,35 @@ def _calibrate_truth(
     method: str,
     method_params: Mapping[str, object] | None,
     loss: str,
-    dt: float | None,
     verbose: int,
 ) -> CalibrationResult:
     """Return the calibration of data simulated at one true parameter vector.
 
     The draw is the true parameter vector and the seed of its data, its noise, and its calibration, whose seeds it
-    spawns.
+    spawns. The result holds its fitted system unprepared, since a prepared system holds generated code that does not
+    cross to the process that collects the results.
     """
     truth, seed = draw
     run_seed, noise_seed, calibration_seed = get_seeds(seed, 3)
     system = build_system(source, truth, run_seed)
-    trajectory = simulate_system(system, float(times.max()), dt=dt, random_state=run_seed)
-    names = list(paths) if paths is not None else list(_series_of(trajectory))
+    trajectory = simulate_system(system, times, random_state=run_seed)
+    names = list(paths) if paths is not None else list(_get_scalar_states(trajectory))
     rng = np.random.default_rng(noise_seed)
     data = {}
     for path in names:
         values = np.interp(times, trajectory.times, np.asarray(trajectory.get_values(path), dtype=float))
         data[path] = (times, values + noise * rng.standard_normal(times.size))
-    return calibrate(
+    result = calibrate(
         source,
         data,
         bounds,
         method=method,
         method_params=method_params,
         loss=loss,
-        dt=dt,
         random_state=calibration_seed,
         verbose=verbose,
     )
+    return replace(result, system=clone(result.system))
 
 
 @carry_tags(Tags('experiment', experiment_tags=ExperimentTags()))
@@ -140,7 +141,6 @@ def posterior_coverage(
     n: int = 40,
     levels: Sequence[float] = (0.5, 0.9),
     noise: float = 0.0,
-    dt: float | None = None,
     random_state: int | np.random.Generator | None = None,
     executor: str | Executor = 'serial',
     verbose: int = 0,
@@ -185,9 +185,6 @@ def posterior_coverage(
 
         noise:
             The standard deviation of the Gaussian noise added to the simulated data.
-
-        dt:
-            The time between frames, or `None` for the tuned one.
 
         random_state:
             The seed or the generator of the true values, and of the seeds of the runs, the noise, and the calibrations.
@@ -262,7 +259,6 @@ def posterior_coverage(
             method=method,
             method_params=method_params,
             loss=loss,
-            dt=dt,
             verbose=verbose,
         )
         results = tuple(map_calls(task, list(zip(truths, seeds, strict=True)), executor))

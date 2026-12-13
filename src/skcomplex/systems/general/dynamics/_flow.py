@@ -53,6 +53,7 @@ class FlowInteraction(Interaction):
             `s.<name>`.
 
     Examples:
+        >>> import numpy as np
         >>> from skcomplex.core.components.elements import Element
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.general.dynamics import FlowInteraction
@@ -62,8 +63,8 @@ class FlowInteraction(Interaction):
         ...     flows={'drain': ('water', None, lambda s: s.k * s.target.water)},
         ...     params={'k': 0.5},
         ... )
-        >>> system = System(elements=[Element('tub', values={'water': 10.0})], interactions=[drain], until=2.0, dt=2.0)
-        >>> trajectory = system.prepare().simulate()
+        >>> system = System(elements=[Element('tub', values={'water': 10.0})], interactions=[drain])
+        >>> trajectory = system.prepare().simulate(horizon=np.arange(2) * 2.0)
         >>> [round(float(value), 4) for value in trajectory.get_values('tub.drain')]
         [5.0, 1.8394]
     """

@@ -78,13 +78,13 @@ VISUALS: dict[str, type[BaseVisual]] = {
 class RerunObserver(BaseObserver):
     """An observer that logs the frames of a run to the Rerun viewer.
 
-    It draws every element of a system with the visual its class names, in the Rerun viewer or in a `.rrd` file, such
-    as `system.simulate(observers=[RerunObserver(save_path='run.rrd')])`. `prepare(problem)` builds the
-    visuals and lays out their views, `apply(frame)` draws one frame, and `apply(final=True)` writes out what is left.
-    Each frame also draws the parameters and the renewals of renewal laws, on timelines of the simulated time and the
-    step. The default layout puts the pictures of space first, side by side, and the lines over time below them. A
-    subclass draws more with `_log_extra`. It replays a predator and prey cycle, the spread of an epidemic on a network,
-    and the patterns of a chemical reaction.
+    It draws every element of a system with the visual its class names, in the Rerun viewer or in a `.rrd` file, such as
+    `system.simulate(observers=[RerunObserver(save_path='run.rrd')])`. `prepare(problem)` builds the visuals and lays
+    out their views, `apply(frame)` draws one frame, and `apply(final=True)` writes out what is left. Each frame also
+    draws the renewals of renewal laws, and the parameters whose values changed since they were last drawn, on timelines
+    of the simulated time and the step. The default layout puts the pictures of space first, side by side, and the lines
+    over time below them. A subclass draws more with `_log_extra`. It replays a predator and prey cycle, the spread of
+    an epidemic on a network, and the patterns of a chemical reaction.
 
     Read more in the user guide, under Observe.
 
@@ -144,7 +144,7 @@ class RerunObserver(BaseObserver):
         >>> from skcomplex.core.engine.viz import RerunObserver
         >>> from skcomplex.systems.biology.ecology import LotkaVolterraSystem
         >>> observer = RerunObserver(interval=10)
-        >>> _ = LotkaVolterraSystem(until=1.0, dt=0.1).prepare().simulate(observers=[observer])
+        >>> _ = LotkaVolterraSystem().prepare().simulate(observers=[observer], horizon=[0.1 * k for k in range(11)])
         >>> observer.logged_frames_
         2
     """
@@ -173,15 +173,7 @@ class RerunObserver(BaseObserver):
         self.visuals = visuals
 
     def _check_settings(self) -> None:
-        """Raise an error for an unknown blueprint or an unused setting.
-
-        A known blueprint is `None`, `'default'`, or a Rerun blueprint.
-
-        Raises:
-            ValidationError:
-                The blueprint is a string other than `'default'`, the primary view or the parameters view is given
-                without the default blueprint, or the interval is not a positive integer.
-        """
+        """Raise an error for an unknown blueprint or an unused setting."""
         if not (self.blueprint is None or self.blueprint == 'default' or isinstance(self.blueprint, rrb.Blueprint)):
             error_msg = f'blueprint = {self.blueprint!r} is not supported. Use None, \'default\', or a Rerun blueprint.'
             raise ValidationError(error_msg)
@@ -204,19 +196,7 @@ class RerunObserver(BaseObserver):
             raise ValidationError(error_msg)
 
     def _prepare(self, context: BaseProblem | None) -> None:
-        """Create the recording, build the visuals, and send the recording to its sinks.
-
-        It first raises an error for an unknown blueprint or an unused setting. There is one visual for every element
-        and agent group.
-
-        Args:
-            context:
-                The compiled problem the run advances.
-
-        Raises:
-            ValidationError:
-                A setting is invalid, no problem is passed, or no view has the name or the origin of `primary`.
-        """
+        """Create the recording, build the visuals, and send the recording to its sinks."""
         self._check_settings()
         if context is None:
             error_msg = 'A Rerun observer prepares on a compiled problem. Pass the problem to `prepare`.'
@@ -238,7 +218,7 @@ class RerunObserver(BaseObserver):
         self.views_ = [view for row in rows for view in row]
         self.blueprint_ = self._get_default_blueprint(rows, spatial) if self.blueprint == 'default' else self.blueprint
         if self.save_path is not None:
-            self.recording_.save(self.save_path, default_blueprint=self.blueprint_)
+            self._write_recording(Path(self.save_path))
             if self.blueprint_ is not None:
                 self.blueprint_.save(self.application_id, Path(self.save_path).with_suffix('.rbl'))
         if self.spawn and self._display_is_missing():
@@ -258,13 +238,11 @@ class RerunObserver(BaseObserver):
             for group in agents:
                 self.recording_.log(group.path, rr.GraphEdges(edges, graph_type='undirected'), static=True)
         self.logged_frames_ = 0
+        self._logged_parameters: dict[str, np.ndarray] = {}
 
     @staticmethod
     def _display_is_missing() -> bool:
-        """Return whether this is a Linux machine without a display.
-
-        There the viewer exits and Rerun waits for it.
-        """
+        """Return whether this is a Linux machine without a display."""
         names = ('DISPLAY', 'WAYLAND_DISPLAY', 'WAYLAND_SOCKET')
         return sys.platform == 'linux' and not any(os.environ.get(name) for name in names)
 
@@ -273,12 +251,7 @@ class RerunObserver(BaseObserver):
         element: CompiledElement | _CompiledAgents,
         problem: BaseProblem,
     ) -> BaseVisual:
-        """Return the visual that the `visual` of an element names.
-
-        It is built with the options the `visual` gives. An option the visual lists in `_numeric_options`, given as an
-        expression of the parameters of the element or of the interactions that bind it, such as `'R_0 / 2'`, takes its
-        value at the start of the run.
-        """
+        """Return the visual that the `visual` of an element names."""
         kind, given = (self.visuals or {}).get(element.path, element.visual)
         visual: type[BaseVisual] = VISUALS[kind] if isinstance(kind, str) else kind
         options = {
@@ -293,10 +266,7 @@ class RerunObserver(BaseObserver):
         element: CompiledElement | _CompiledAgents,
         problem: BaseProblem,
     ) -> object:
-        """Return an option, with an expression of parameters replaced by its value.
-
-        The parameters are those of the element and of the interactions that bind it.
-        """
+        """Return an option, with an expression of parameters replaced by its value."""
         names = BaseVisual._get_parameter_names(element, problem)
         if not isinstance(value, str) or not names:
             return value
@@ -314,10 +284,7 @@ class RerunObserver(BaseObserver):
         return float(expression.subs(values))
 
     def _get_agents_visual_of(self, agents: _CompiledAgents, problem: BaseProblem) -> AgentsVisual:
-        """Return the visual of an agent group.
-
-        It is its declared agents visual, or the histogram visual without a space.
-        """
+        """Return the visual of an agent group."""
         visual = self._get_visual_of(agents, problem)
         if not isinstance(visual, AgentsVisual):
             visual = AgentsVisual(path=agents.path, recording=self.recording_)
@@ -331,10 +298,7 @@ class RerunObserver(BaseObserver):
         return visual
 
     def _get_scalar_views(self, problem: BaseProblem) -> list[rrb.View]:
-        """Return the time series views of the scalar elements.
-
-        There is one per element type with at most six series each.
-        """
+        """Return the time series views of the scalar elements."""
         groups: dict[str, list[tuple[CompiledElement, rrb.View]]] = {}
         for visual in self.visuals_:
             if isinstance(visual, ScalarsVisual) and isinstance(visual.element_, CompiledElement):
@@ -349,10 +313,7 @@ class RerunObserver(BaseObserver):
         return views
 
     def _get_element_views(self) -> tuple[list[rrb.View], list[rrb.View]]:
-        """Return the spatial and time series views of the elements of other visuals.
-
-        Points share one spatial view per dimension, since the elements of a system share its space.
-        """
+        """Return the spatial and time series views of the elements of other visuals."""
         spatial: list[rrb.View] = []
         series: list[rrb.View] = []
         points: dict[type, list[rrb.View]] = {}
@@ -369,10 +330,7 @@ class RerunObserver(BaseObserver):
         return [*spatial, *(self._get_merged(views, 'points') for views in points.values())], series
 
     def _get_agent_views(self, problem: BaseProblem) -> list[rrb.View]:
-        """Return the views of the agents.
-
-        They are merged into one per view class when the groups share a space.
-        """
+        """Return the views of the agents."""
         agents = [visual for visual in self.visuals_ if isinstance(visual.element_, _CompiledAgents)]
         views = [view for visual in agents for view in visual.views_]
         if problem.agent_space is None:
@@ -383,10 +341,7 @@ class RerunObserver(BaseObserver):
         return [self._get_merged(group, 'agents') for group in by_class.values()]
 
     def _get_summary_views(self, problem: BaseProblem) -> list[rrb.View]:
-        """Return the time series views of the observables and the agent reporters.
-
-        Optionally, the parameters get views too.
-        """
+        """Return the time series views of the observables and the agent reporters."""
         views: list[rrb.View] = []
         paths = [f'{scope}/{item.label}' if scope else item.label for scope, item in problem.observables]
         problems = (problem, *problem.partition_problems)
@@ -402,10 +357,7 @@ class RerunObserver(BaseObserver):
         return views
 
     def _get_matrix_visuals(self, problem: BaseProblem) -> list[BaseVisual]:
-        """Return the heat maps of the trained matrices of a system that trains.
-
-        Other problems get none.
-        """
+        """Return the heat maps of the trained matrices of a system that trains."""
         if not isinstance(problem, LearningProblem):
             return []
         matrices = [entry.name for entry in problem.states.entries if len(entry.shape) == MATRIX_RANK]
@@ -416,32 +368,19 @@ class RerunObserver(BaseObserver):
             for name in matrices
         ]
 
-    def _get_learning_views(self, problem: LearningProblem) -> list[rrb.View]:
-        """Return the time series view of the loss and the metrics over epochs.
-
-        The heat maps of the matrices follow it.
-        """
-        loss = rrb.TimeSeriesView(origin=f'/reporters/{SOLVER_PATH}', name='loss')
-        return [loss, *(view for visual in self.visuals_ for view in visual.views_)]
-
     def _get_ordered_views(self, problem: BaseProblem) -> tuple[list[rrb.View], list[rrb.View]]:
-        """Return the spatial views and the time series views of a problem.
-
-        Each comes in order of importance. A system that trains has no spatial view of its own, and its loss leads the
-        heat maps of its matrices.
-        """
+        """Return the spatial views and the time series views of a problem."""
         if isinstance(problem, LearningProblem):
-            return [], [self._get_whole_run(view) for view in self._get_learning_views(problem)]
+            loss = rrb.TimeSeriesView(origin=f'/reporters/{SOLVER_PATH}', name='loss')
+            learning = [loss, *(view for visual in self.visuals_ for view in visual.views_)]
+            return [], [self._get_whole_run(view) for view in learning]
         spatial, series = self._get_element_views()
         spatial = [*spatial, *self._get_agent_views(problem)]
         series = [*self._get_scalar_views(problem), *series, *self._get_summary_views(problem)]
         return [self._get_whole_run(view) for view in spatial], [self._get_whole_run(view) for view in series]
 
     def _get_default_blueprint(self, rows: list[list[rrb.View]], spatial: list[rrb.View]) -> rrb.Blueprint:
-        """Return the blueprint of rows of views.
-
-        A row of spatial views is taller than a row of time series views.
-        """
+        """Return the blueprint of rows of views."""
         containers = [self._get_row(views) for views in rows if views]
         if len(containers) > 1:
             shares = [SPATIAL_ROW_SHARE, SERIES_ROW_SHARE] if rows[0] is spatial else [SERIES_ROW_SHARE] * 2
@@ -473,32 +412,44 @@ class RerunObserver(BaseObserver):
             values = np.atleast_1d(np.abs(observed) if np.iscomplexobj(observed) else observed)
             self.recording_.log(self._get_entity_path(name, owners), rr.Scalars(values))
         for name in frame.problem.parameters.names:
-            parameter = frame.get_value(name)
-            if np.ndim(parameter) <= MATRIX_RANK:
+            parameter = np.asarray(frame.get_value(name))
+            last = self._logged_parameters.get(name)
+            if parameter.ndim <= MATRIX_RANK and (last is None or not np.array_equal(last, parameter)):
                 BaseVisual._log_scalars(self.recording_, f'parameters/{name}', parameter)
+                self._logged_parameters[name] = parameter.copy()
         for record in frame.events:
             if isinstance(record, _RenewalRecord):
                 self.recording_.log(f'renewals/{record.label}', rr.TextLog(self._get_renewal_text(record)))
         self.logged_frames_ += 1
 
     def _get_batcher_config(self) -> rr.ChunkBatcherConfig:
-        """Return the batching of the recording.
-
-        It batches by size alone when no viewer waits for the frames. Rerun flushes its batches every 200 ms by default,
-        which writes a chunk per entity at each flush, so on a slower machine a recording of many entities splits into
-        more chunks and its file grows several times. A recording that only goes to a file flushes when its batch is
-        large enough, so its size does not depend on the machine.
-        """
+        """Return the batching of the recording."""
         config = rr.ChunkBatcherConfig.DEFAULT()
         if not (self.spawn or self.connect):
             config.flush_tick = FILE_FLUSH_TICK_SECONDS
         return config
 
-    def _release(self) -> None:
-        """Flush the recording, and warn after a while about an unreachable viewer.
+    def _write_recording(self, path: Path) -> None:
+        """Stream the recording to a file, with the blueprint as its default."""
+        if self.blueprint_ is None:
+            self.recording_.save(path)
+            return
+        stream = rr.RecordingStream._from_native(
+            bindings.new_blueprint(
+                application_id=self.application_id,
+                make_default=False,
+                make_thread_default=False,
+                default_enabled=True,
+            ),
+        )
+        stream.set_time('blueprint', sequence=0)
+        self.blueprint_.to_blueprint()._log_to_stream(stream)
+        memory = stream.memory_recording()
+        bindings.save(path=str(path), default_blueprint=memory.storage, recording=self.recording_.to_native())
+        stream.disconnect()
 
-        It does not wait forever for a viewer that cannot be reached.
-        """
+    def _release(self) -> None:
+        """Flush the recording, and warn after a while about an unreachable viewer."""
         if not (self.spawn or self.connect):
             self.recording_.flush()
             return
@@ -509,57 +460,30 @@ class RerunObserver(BaseObserver):
             warnings.warn(warning_msg, UserWarning, stacklevel=2)
 
     def _log_extra(self, path: str, archetype: rr.AsComponents, *, static: bool = False) -> None:
-        """Log an archetype of a subclass's own under `extra/<path>`.
-
-        It stays apart from the paths of the system's entities. Characters that Rerun would escape, such as spaces,
-        become underscores, so a name such as `chain angle` needs no escaping and the entity never merges into the view
-        of an element.
-
-        Args:
-            path:
-                The path below `extra`.
-
-            archetype:
-                The Rerun archetype to log.
-
-            static:
-                Whether the archetype holds for the whole recording.
-        """
+        """Log an archetype of a subclass's own under `extra/<path>`."""
         self.recording_.log(f'{EXTRA}/{self._get_sanitised(path)}', archetype, static=static)
 
     @staticmethod
     def _get_sanitised(path: str) -> str:
-        """Return an entity path with every character Rerun would escape replaced.
-
-        Such a character, like a space, is replaced by an underscore.
-        """
+        """Return an entity path with every character Rerun would escape replaced."""
         return UNSAFE.sub('_', path)
 
     @staticmethod
     def _get_entity_path(name: str, owners: set[str]) -> str:
-        """Return the entity path of an observable.
-
-        It is under its element when it is an element's dotted output.
-        """
+        """Return the entity path of an observable."""
         owner, _, leaf = name.rpartition('.')
         return RerunObserver._get_sanitised(f'{owner}/{leaf}' if owner in owners else name)
 
     @staticmethod
     def _get_renewal_text(record: _RenewalRecord) -> str:
-        """Return the text log entry of the renewals of one pass.
-
-        It names the members that renewed.
-        """
+        """Return the text log entry of the renewals of one pass."""
         shown = ', '.join(str(member) for member in record.members[:RENEWAL_MEMBERS].tolist())
         more = f' and {record.members.size - RENEWAL_MEMBERS} more' if record.members.size > RENEWAL_MEMBERS else ''
         return f'{record.members.size} renewals up to t = {record.time:.6g} of members {shown}{more}'
 
     @staticmethod
     def _get_viewer_executable() -> str | None:
-        """Return the Rerun viewer installed next to the running interpreter.
-
-        It returns `None` to search `PATH`.
-        """
+        """Return the Rerun viewer installed next to the running interpreter."""
         for name in ('rerun', 'rerun.exe'):
             candidate = Path(sys.executable).parent / name
             if candidate.is_file():
@@ -576,10 +500,7 @@ class RerunObserver(BaseObserver):
 
     @staticmethod
     def _get_merged(views: list[rrb.View], name: str) -> rrb.View:
-        """Return one view that shows the contents of every view.
-
-        It is of the class of the first view.
-        """
+        """Return one view that shows the contents of every view."""
         if len(views) == 1:
             return views[0]
         contents = [expression for view in views for expression in RerunObserver._get_contents(view)]
@@ -588,10 +509,7 @@ class RerunObserver(BaseObserver):
 
     @staticmethod
     def _get_series_view(views: list[rrb.View], name: str) -> rrb.TimeSeriesView:
-        """Return a time series view of several time series views over the whole run.
-
-        Its lines are wide enough to read.
-        """
+        """Return a time series view of several time series views over the whole run."""
         contents = [expression for view in views for expression in RerunObserver._get_contents(view)]
         return rrb.TimeSeriesView(
             origin='/',
@@ -603,10 +521,7 @@ class RerunObserver(BaseObserver):
 
     @staticmethod
     def _get_whole_run(view: rrb.View) -> rrb.View:
-        """Return a time series view with the whole-run time axis and readable lines.
-
-        Any other view is returned unchanged.
-        """
+        """Return a time series view with the whole-run time axis and readable lines."""
         if not isinstance(view, rrb.TimeSeriesView) or 'TimeAxis' in view.properties:
             return view
         legend = view.properties.get('PlotLegend')
@@ -621,10 +536,7 @@ class RerunObserver(BaseObserver):
 
     @staticmethod
     def _get_type_name(element: CompiledElement) -> str:
-        """Return the name of the element type of an element or of the members of a group.
-
-        An element declared from a plain element is named after the class of that element, such as `PopulationElement`.
-        """
+        """Return the name of the element type of an element or of the members of a group."""
         component = element.element
         member = component._get_member() if isinstance(component, GroupElement) else component
         origin = member.origin if isinstance(member, DeclaredElement) else None
@@ -635,10 +547,7 @@ class RerunObserver(BaseObserver):
         elements: list[tuple[CompiledElement, rrb.View]],
         problem: BaseProblem,
     ) -> Iterator[list[tuple[CompiledElement, rrb.View]]]:
-        """Yield consecutive runs of elements whose series fit in one view.
-
-        Lag states are left out.
-        """
+        """Yield consecutive runs of elements whose series fit in one view."""
         chunk: list[tuple[CompiledElement, rrb.View]] = []
         count = 0
         for element, view in elements:
@@ -654,10 +563,7 @@ class RerunObserver(BaseObserver):
 
     @staticmethod
     def _copy_with_primary(spatial: list[rrb.View], series: list[rrb.View], primary: str) -> list[list[rrb.View]]:
-        """Return the rows of views with the view of a name or an origin first.
-
-        It comes first in the first row.
-        """
+        """Return the rows of views with the view of a name or an origin first."""
         for row, other in ((spatial, series), (series, spatial)):
             found = [view for view in row if primary.strip('/') in {str(view.name), str(view.origin).strip('/')}]
             if found:

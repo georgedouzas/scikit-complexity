@@ -385,7 +385,7 @@ class Problem(BaseProblem):
     Examples:
         >>> from skcomplex.core.engine.problems import Problem
         >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
-        >>> problem = LogisticGrowthSystem(until=0).prepare().simulate().problem
+        >>> problem = LogisticGrowthSystem().prepare().simulate(horizon=0).problem
         >>> isinstance(problem, Problem), problem.initial_state.tolist()
         (True, [10.0])
     """

@@ -9,6 +9,7 @@ from sklearn.base import clone
 
 from skcomplex.core import Tags
 from skcomplex.core.engine.problems import Problem
+from skcomplex.core.engine.runtime import TrajectoryResult
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.core.errors import RegistryError, ValidationError
 from skcomplex.core.systems import BaseSystem, System
@@ -21,15 +22,35 @@ from skcomplex.systems.biology.common.populations import (
     PredationInteraction,
 )
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
-from skcomplex.systems.biology.epidemiology import SIRSystem
 from skcomplex.systems.economics.finance import OrderBookSystem
 from skcomplex.systems.mathematics.stochastic_processes import PoissonProcessSystem
 from skcomplex.systems.physics.active_matter import ActiveGelsSystem
 from skcomplex.systems.physics.statistical_mechanics import IdealGasSystem
 from skcomplex.systems.social.opinion_dynamics import AxelrodSystem
 
+from ..conftest import _horizon, _system_params
+
 CONFORMANCE_FRAMES = 10
-SLOW = {'ActiveGelsSystem', 'CocoaSystem', 'HigherOrderRandomLotkaVolterraSystem'}
+CONFORMANCE_SPACING = 0.05
+SLOW = {
+    'ActiveGelsSystem',
+    'CocoaSystem',
+    'CometsSystem',
+    'CommunityFBASystem',
+    'DynamicMultispeciesFBASystem',
+    'GrigorchukAutomatonSystem',
+    'HigherOrderRandomLotkaVolterraSystem',
+    'HyperbolicChemotaxisSystem',
+    'InterdependentNetworkCascadeSystem',
+    'KerrFrameDraggingSystem',
+    'KochCurveSystem',
+    'KoopmanModelPredictiveControlSystem',
+    'LifeInATreeSystem',
+    'NetworkSuperpositionSystem',
+    'SmallWorldLifeSystem',
+    'SpatialTriadicPercolationSystem',
+    'WilhiteTradeNetworksSystem',
+}
 FIELDS = [
     'biology',
     'chemistry',
@@ -41,6 +62,22 @@ FIELDS = [
     'social',
 ]
 PROBED_COLUMNS = 40
+
+
+def _short_run(system: BaseSystem, path: Path) -> tuple[TrajectoryResult, RerunObserver]:
+    """Return a run of a few frames of a system and its recording, in whole steps where its form takes only those."""
+    prepared = system.prepare()
+    for spacing in (CONFORMANCE_SPACING, 1.0):
+        observer = RerunObserver(type(system).__name__, save_path=path)
+        try:
+            trajectory = prepared.simulate(np.arange(CONFORMANCE_FRAMES + 1) * spacing, observers=[observer])
+        except ValidationError as error:
+            if 'not a whole step' not in str(error):
+                raise
+            continue
+        return trajectory, observer
+    error_msg = f'{type(system).__name__} runs neither {CONFORMANCE_SPACING} apart nor in whole steps.'
+    raise AssertionError(error_msg)
 
 
 def _undeclared_laws(compiled: object) -> list[str]:
@@ -56,19 +93,19 @@ def _undeclared_laws(compiled: object) -> list[str]:
 
 def test_tuned_solver_depends_on_the_model_parameters():
     """Test that a system class whose tuned solver depends on its model parameters gives it for these."""
-    assert ActiveGelsSystem(shape=(4, 4)).prepare().solver_.dt == 5e-4
-    polar = ActiveGelsSystem(shape=(4, 4), order='polar').prepare()
+    assert ActiveGelsSystem(shape=(4, 4), random_state=0).prepare().solver_.dt == 5e-4
+    polar = ActiveGelsSystem(shape=(4, 4), order='polar', random_state=0).prepare()
     assert polar.solver_.dt == 0.05
-    assert polar.simulate(until=2.0).times[-1] == 2.0
+    assert polar.simulate(horizon=2.0).times[-1] == 2.0
 
 
 def test_simulate_reads_the_run_settings_of_an_instance():
     """Test that the observables and invariants of an instance are those `simulate` records and checks."""
     system = AxelrodSystem(shape=(4, 4), random_state=0).prepare()
-    trajectory = system.simulate(until=1)
+    trajectory = system.simulate(horizon=1)
     assert system.observables_
     assert all(len(trajectory.get_values(spec.label)) == len(trajectory.times) for spec in system.observables_)
-    assert OrderBookSystem().invariants == {'total_money': 1e-6, 'total_shares': 1e-6}
+    assert OrderBookSystem(random_state=0).invariants == {'total_money': 1e-6, 'total_shares': 1e-6}
 
 
 def test_importing_the_systems_imports_no_system_module():
@@ -182,31 +219,16 @@ def test_system_class_matches_components():
             MortalityInteraction('death', target='predators', d=0.4),
         ],
     )
-    first = LotkaVolterraSystem(a=0.2).prepare().system_.prepare().simulate(until=5, dt=0.1).states
-    second = built.prepare().simulate(until=5, dt=0.1).states
+    first = LotkaVolterraSystem(a=0.2).prepare().system_.prepare().simulate(horizon=_horizon(5, 0.1)).states
+    second = built.prepare().simulate(horizon=_horizon(5, 0.1)).states
     assert np.array_equal(first, second)
 
 
-def test_simulate_uses_the_tuned_settings():
-    """Test that simulating a system uses its tuned time between frames."""
-    trajectory = SIRSystem().prepare().simulate(until=20.0)
-    assert trajectory.times[-1] == 20.0
-    assert trajectory.times[1] - trajectory.times[0] == SIRSystem().dt
-
-
-@pytest.mark.parametrize(
-    'system',
-    [pytest.param(system, marks=pytest.mark.slow) if name in SLOW else system for name, system in all_systems()],
-    ids=lambda system: system.__name__,
-)
+@pytest.mark.parametrize('system', _system_params(SLOW))
 def test_system_conforms(system: type[BaseSystem], tmp_path: Path):
     """Test that a ready-made system is built, validated, compiled, simulated, logged, and cloned generically."""
     built = system()
-    observer = RerunObserver(system.__name__, save_path=tmp_path / 'run.rrd')
-    dt = built.dt or 1.0
-    until = CONFORMANCE_FRAMES * dt if built.until is None else min(built.until, CONFORMANCE_FRAMES * dt)
-    built.set_params(random_state=0)
-    trajectory = built.prepare().simulate(until, observers=[observer])
+    trajectory, observer = _short_run(built.set_params(random_state=0), tmp_path / 'run.rrd')
     assert _undeclared_laws(built.system_._composite) == []
     problem = trajectory.problem
     assert observer.logged_frames_ == len(trajectory.times)
@@ -221,16 +243,17 @@ def test_system_conforms(system: type[BaseSystem], tmp_path: Path):
     assert copy.prepare().simulate(0).problem.states.names == problem.states.names
 
 
-@pytest.mark.parametrize('system', [system for _, system in all_systems()], ids=lambda system: system.__name__)
+@pytest.mark.parametrize('system', _system_params(SLOW, sample=False))
 def test_system_gives_its_tags_before_prepare(system: type[BaseSystem]):
     """Test that every ready-made system gives its tags without being prepared."""
     assert isinstance(system().get_tags(), Tags)
 
 
-@pytest.mark.parametrize('system', [system for _, system in all_systems()], ids=lambda system: system.__name__)
+@pytest.mark.parametrize('system', _system_params(SLOW))
 def test_jacobian_pattern_holds_finite_differences(system: type[BaseSystem]):
-    """Test that the Jacobian pattern of every system with an ODE form holds its finite differences at random
-    states.
+    """Test that the Jacobian pattern of every ODE system holds finite differences.
+
+    The finite differences are taken at random states.
     """
     built = system()
     problem = built.prepare().system_._problem
@@ -246,20 +269,23 @@ def test_jacobian_pattern_holds_finite_differences(system: type[BaseSystem]):
 @pytest.mark.slow
 def test_seeded_runs_of_a_stochastic_system_repeat():
     """Test that seeded runs repeat, for random initial conditions and for stochastic dynamics."""
-    gas = IdealGasSystem(random_state=0).prepare().simulate().get_values("gas.x'")
-    np.testing.assert_array_equal(gas, IdealGasSystem(random_state=0).prepare().simulate().get_values("gas.x'"))
+    gas = IdealGasSystem(random_state=0).prepare().simulate(horizon=np.arange(201) * 0.01).get_values("gas.x'")
+    np.testing.assert_array_equal(
+        gas,
+        IdealGasSystem(random_state=0).prepare().simulate(horizon=np.arange(201) * 0.01).get_values("gas.x'"),
+    )
     assert not np.array_equal(
         gas,
-        IdealGasSystem(random_state=0).prepare().simulate().get_values("gas.x'"),
+        IdealGasSystem(random_state=None).prepare().simulate(horizon=np.arange(201) * 0.01).get_values("gas.x'"),
     )
-    counts = PoissonProcessSystem(random_state=0).prepare().simulate().get_values('counters.count')
+    counts = PoissonProcessSystem(random_state=0).prepare().simulate(30.0).get_values('counters.count')
     np.testing.assert_array_equal(
         counts,
-        PoissonProcessSystem(random_state=0).prepare().simulate().get_values('counters.count'),
+        PoissonProcessSystem(random_state=0).prepare().simulate(30.0).get_values('counters.count'),
     )
     assert not np.array_equal(
         counts,
-        PoissonProcessSystem(random_state=None).prepare().simulate().get_values('counters.count'),
+        PoissonProcessSystem(random_state=None).prepare().simulate(30.0).get_values('counters.count'),
     )
 
 

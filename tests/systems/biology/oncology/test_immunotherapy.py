@@ -16,7 +16,7 @@ STIFF = ScipyODESolver(method='LSODA', rtol=1e-8, atol=1e-10)
 
 def _run(system, until, dt):
     """Return the trajectory of a system integrated with a stiff method."""
-    return system.set_params(solver=STIFF).prepare().simulate(dt=dt, until=until)
+    return system.set_params(solver=STIFF).prepare().simulate(horizon=np.arange(0.0, until + dt / 2, dt))
 
 
 def _count_peaks(values):
@@ -66,8 +66,9 @@ def test_delayed_dc_vaccine_helper_response_lags_by_two_divisions():
 
 
 def test_tumour_immune_suppression_escapes_only_when_weakly_antigenic():
-    """Test that a weakly antigenic tumour escapes to a large size and a strongly antigenic one is held below a
-    cell.
+    """Test that a tumour escapes only when it is weakly antigenic.
+
+    A weakly antigenic tumour escapes to a large size and a strongly antigenic one is held below a cell.
     """
     weak = _run(TumourImmuneSuppressionSystem(alpha_a=1e-5), until=200.0, dt=1.0)
     strong = _run(TumourImmuneSuppressionSystem(alpha_a=100.0), until=200.0, dt=1.0)

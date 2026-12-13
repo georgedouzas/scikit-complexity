@@ -22,7 +22,7 @@ SYSTEM = 'majority_rule'
 STEPS = 20
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = MajorityRuleSystem(density=0.5, random_state=0).prepare().simulate(until=STEPS, observers=[observer])
+trajectory = MajorityRuleSystem(density=0.5, random_state=0).prepare().simulate(observers=[observer], horizon=STEPS)
 
 # %%
 # Coarsening, freezing, and amplification
@@ -37,7 +37,7 @@ densities = np.linspace(0.3, 0.7, 17)
 finals = [
     MajorityRuleSystem(density=density, random_state=0)
     .prepare()
-    .simulate(until=STEPS)
+    .simulate(horizon=STEPS)
     .get_values('voters.opinion')[-1]
     .mean()
     for density in densities

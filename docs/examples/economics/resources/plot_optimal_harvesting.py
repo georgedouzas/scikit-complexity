@@ -13,6 +13,7 @@ the stock left over has no value.
 # problem on 101 nodes over 20 years. The default blueprint shows the stock and the effort in one time series view.
 
 import matplotlib.pyplot as plt
+import numpy as np
 from scipy.optimize import brentq
 
 from skcomplex.core.engine.viz import RerunObserver
@@ -22,7 +23,7 @@ SYSTEM = 'optimal_harvesting'
 
 system = OptimalHarvestingSystem()
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(101) * 0.2, observers=[observer])
 
 # %%
 # The singular level

@@ -5,7 +5,7 @@
 
 import warnings
 from collections import defaultdict
-from collections.abc import Callable, Mapping
+from collections.abc import Callable
 from dataclasses import replace
 
 import numpy as np
@@ -16,10 +16,9 @@ from ...components.spaces import Neighborhood
 from ...enums import FormKind
 from ...errors import BackendWarning, ValidationError
 from ...types import Array, Indices, VectorFunction
+from .._enums import ReadKind
 from .._utils import symbols_of
 from ..backends import BaseBackend, NumpyBackend
-from ..backends._base import _LoweredFunctions
-from ..enums import ReadKind
 from ..problems import Entry, Layout, Problem, RunState
 from ..problems._composite_system import CompositeSystem
 from ..problems._draw_kernel import DrawKernel
@@ -82,10 +81,7 @@ class FunctionsPass(BasePass):
         declarations: _Declarations,
         form: FormKind,
     ) -> tuple[dict[str, Expression], dict[str, Expression]]:
-        """Return the symbolic equations and their symbols.
-
-        They hold no callables, group sums, or combined updates.
-        """
+        """Return the symbolic equations and their symbols."""
         contributions: dict[tuple[str, int], list[Expression]] = defaultdict(list)
         excluded: set[tuple[str, int]] = set()
         for kernel in kernels:
@@ -137,11 +133,7 @@ class FunctionsPass(BasePass):
 
     @staticmethod
     def _get_chosen_backend(compilation: Compilation, form: FormKind, members: int) -> BaseBackend:
-        """Return the backend that lowers a form.
-
-        It is NumPy for a stepwise form, with a warning when it is not the one asked. Without a backend asked, it is
-        NumPy for reductions over Delaunay neighbourhoods, which triangulate with SciPy, whatever the size.
-        """
+        """Return the backend that lowers a form."""
         if compilation.backend is None and FunctionsPass._triangulates(compilation.reductions):
             return NumpyBackend()
         requested = BaseCompiler._resolve_backend(compilation.backend, members)
@@ -170,27 +162,8 @@ class FunctionsPass(BasePass):
         )
 
     @staticmethod
-    def _get_backends_of(
-        form: FormKind,
-        kernels: Mapping[type, list[LawKernel]],
-        name: str,
-        lowering: _LoweredFunctions,
-    ) -> dict[str, str]:
-        """Return the backend that runs the form and every law kind with kernels.
-
-        The record of the backend itself is included.
-        """
-        backends = {form.name: name}
-        backends.update({kind.__name__: name for kind, items in kernels.items() if items})
-        backends.update(lowering.backends)
-        return backends
-
-    @staticmethod
     def _lower(compilation: Compilation) -> _ProblemFunctions:
-        """Return the numeric functions and equations of a form.
-
-        The update of a stochastic map takes a generator.
-        """
+        """Return the numeric functions and equations of a form."""
         form = Compilation._get_required(compilation.form, 'form')
         lowered = Compilation._get_required(compilation.kernels, 'kernels')
         declarations = Compilation._get_required(compilation.layout, 'layout')
@@ -240,6 +213,7 @@ class FunctionsPass(BasePass):
             else FunctionsPass._get_phased_equations([items for _, items in phases], declarations, form)
         )
         states = Layout(tuple(declarations.states))
+        name = backend._get_name()
         return _ProblemFunctions(
             equations=equations,
             equation_symbols=symbols,
@@ -260,8 +234,12 @@ class FunctionsPass(BasePass):
             boundary=FunctionsPass._get_wrapping_angles(lowering.boundary, states),
             algebraic=FunctionsPass._get_algebraic_function(lowered, reductions),
             draws=draws,
-            backend=backend._get_name(),
-            backends=FunctionsPass._get_backends_of(form, kernels, backend._get_name(), lowering),
+            backend=name,
+            backends={
+                form.name: name,
+                **{kind.__name__: name for kind, items in kernels.items() if items},
+                **lowering.backends,
+            },
             accelerated=accelerated,
         )
 
@@ -270,10 +248,7 @@ class FunctionsPass(BasePass):
         lowered: LoweredKernels,
         reductions: _ReductionSchedule,
     ) -> VectorFunction | None:
-        """Return the function that sets the algebraic states of a state vector.
-
-        It is `None` for a system without them.
-        """
+        """Return the function that sets the algebraic states of a state vector."""
         kernels = lowered.kernels.get(_AlgebraicLaw)
         if not kernels:
             return None
@@ -286,18 +261,7 @@ class FunctionsPass(BasePass):
 
     @staticmethod
     def _is_stepwise(form: FormKind) -> bool:
-        """Check whether the solvers of a form evaluate its kernels step by step.
-
-        They evaluate them on the NumPy backend.
-
-        Args:
-            form:
-                The form.
-
-        Returns:
-            stepwise:
-                Whether the form is stepwise.
-        """
+        """Check whether the solvers of a form evaluate its kernels step by step."""
         return form in STEPWISE_FORMS.values()
 
     @staticmethod
@@ -337,10 +301,7 @@ class FunctionsPass(BasePass):
         lowered: LoweredKernels,
         time: Expression,
     ) -> list[tuple[Indices, Callable[[float, Array, Array], Array]]]:
-        """Return the update laws whose members update one after the other.
-
-        Each comes with the indices every member sets, one row per member, and the function of their order.
-        """
+        """Return the update laws whose members update one after the other."""
         found: dict[int, tuple[KernelScope, UpdateLaw, list[Indices]]] = {}
         for kernel in lowered.kernels.get(UpdateLaw, []):
             for item in kernel.outputs:
@@ -367,21 +328,7 @@ class FunctionsPass(BasePass):
         update: Callable[..., Array],
         sweeps: list[tuple[Indices, Callable[[float, Array, Array], Array]]],
     ) -> Callable[..., Array]:
-        """Return an update whose ordered laws set their members one after the other.
-
-        Each member reads those before it. Every other law updates at once from the state at the start of the step.
-
-        Args:
-            update:
-                The update `F(t, x, q)` of every update law at once.
-
-            sweeps:
-                The ordered update laws, with the indices every member sets and the function of their order.
-
-        Returns:
-            update:
-                The update `F(t, x, q)`.
-        """
+        """Return an update whose ordered laws set their members one after the other."""
         written = np.concatenate([indices.ravel() for indices, _ in sweeps])
 
         def ordered(t: float, x: Array, q: Array) -> Array:
@@ -401,29 +348,7 @@ class FunctionsPass(BasePass):
         compilation: Compilation,
         lowered: LoweredKernels,
     ) -> list[tuple[_Phase, list[LawKernel]]] | None:
-        """Return the phases of a step in order with the update kernels of each.
-
-        It is `None` for the default phase alone. The phases are those of the solvers of the system and its nested
-        systems, with the default phase first unless a solver places it, and a phase without update laws is left out.
-        Without phases of a solver, the phases run in the order their update laws first appear, so the order of the
-        interactions of a system orders them.
-
-        Args:
-            compilation:
-                The compilation of the system.
-
-            lowered:
-                The lowered kernels of the system.
-
-        Returns:
-            phases:
-                The phases in order with the update kernels of each, or `None` for the default phase alone.
-
-        Raises:
-            ValidationError:
-                An update law runs in a phase no solver declares, or a phase of update laws repeats or has an
-                activation other than the default.
-        """
+        """Return the phases of a step in order with the update kernels of each."""
         declared = FunctionsPass._get_declared_phases(compilation.system, compilation.solver)
         kernels: dict[str, list[LawKernel]] = defaultdict(list)
         for kernel in lowered.kernels.get(UpdateLaw, []):
@@ -461,11 +386,7 @@ class FunctionsPass(BasePass):
 
     @staticmethod
     def _get_declared_phases(system: CompositeSystem, solver: object = None) -> list[_Phase]:
-        """Return the phases of the solvers of a system and its subsystems.
-
-        The phases of a solver, such as `MesaSolver(phases={'count': {}, 'copy': {}})`, come first, the solver of the
-        compilation for the root and the solver of each nested system for its own. The first of every name is kept.
-        """
+        """Return the phases of the solvers of a system and its subsystems."""
         owner = solver or system.solver
         phases = _Phase._get_phases_of(type(owner).__name__, getattr(owner, 'phases', None))
         for nested in system.systems:
@@ -482,10 +403,7 @@ class FunctionsPass(BasePass):
         kernels: list[LawKernel],
         time: Expression,
     ) -> Callable[..., Array]:
-        """Return the update of the kernels of one phase.
-
-        Its ordered laws set their members one after the other.
-        """
+        """Return the update of the kernels of one phase."""
         phase = replace(complete, kernels=defaultdict(list, {UpdateLaw: kernels}))
         update = backend.prepare().apply(phase).functions_.update
         if update is None:
@@ -496,19 +414,7 @@ class FunctionsPass(BasePass):
 
     @staticmethod
     def _get_phased_update(phases: list[tuple[_Phase, Callable[..., Array]]]) -> Callable[..., Array]:
-        """Return an update that runs the phases due in a step in order.
-
-        Each phase reads the states the one before set. A phase runs in the steps `k`, counted from one, for which `k -
-        offset` is a multiple of its period.
-
-        Args:
-            phases:
-                The phases in order, with the update `F(t, x, q)` of each.
-
-        Returns:
-            update:
-                The update `F(t, x, q)`.
-        """
+        """Return an update that runs the phases due in a step in order."""
 
         def phased(t: float, x: Array, q: Array) -> Array:
             state, step = x.copy(), round(t) + 1
@@ -525,11 +431,7 @@ class FunctionsPass(BasePass):
         declarations: _Declarations,
         form: FormKind,
     ) -> tuple[dict[str, Expression], dict[str, Expression]]:
-        """Return the symbolic map of the phases that run in every step.
-
-        The map of every phase is composed with those before. A state whose value after a phase has no symbolic
-        equation, or reads such a state, is left out.
-        """
+        """Return the symbolic map of the phases that run in every step."""
         known, symbols = FunctionsPass._get_equations_of([], declarations, form)
         names = {component: name for name, component in symbols.items()}
         for kernels in phases:
@@ -545,21 +447,7 @@ class FunctionsPass(BasePass):
 
     @staticmethod
     def _get_stochastic_update(update: Callable[..., Array], draws: DrawKernel) -> Callable[..., Array]:
-        """Return the update of a stochastic map.
-
-        It draws its values from a generator before every step.
-
-        Args:
-            update:
-                The update `F(t, x, q)` of the extended parameter vector.
-
-            draws:
-                The draws of the map.
-
-        Returns:
-            update:
-                The update `F(t, x, p, rng, recorder=None)`, whose draws go through the recorder when one is given.
-        """
+        """Return the update of a stochastic map."""
 
         def stochastic(
             t: float,

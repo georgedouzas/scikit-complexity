@@ -22,7 +22,7 @@ observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default',
 trajectory = (
     DelayedLIFNetworkSystem(n_neurons=10, J=0.5, D=1.5, mu=25.0, random_state=0)
     .prepare()
-    .simulate(observers=[observer])
+    .simulate(horizon=np.arange(201) * 0.5, observers=[observer])
 )
 
 # %%
@@ -46,7 +46,7 @@ def spikes_of(trajectory):
 
 
 coupled = spikes_of(trajectory)
-alone = spikes_of(DelayedLIFNetworkSystem(J=0.0, random_state=0).prepare().simulate())
+alone = spikes_of(DelayedLIFNetworkSystem(J=0.0, random_state=0).prepare().simulate(horizon=np.arange(201) * 0.5))
 fig, (raster, rates) = plt.subplots(1, 2, figsize=(11, 4))
 raster.plot(*coupled, '|', color='black', markersize=10)
 raster.set_xlabel('time (ms)')

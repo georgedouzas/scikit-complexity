@@ -48,7 +48,7 @@ class UnitarySolver(OperatorSolver):
         ...         self.laws_ = [GeneratorLaw(local_operator(s.target.psi, SR.symbol('x')) / 2)]
         >>> z = [Observable('z', element='q', variable='z')]
         >>> system = System(elements=[QubitElement('q')], interactions=[Flip('flip')], solver=UnitarySolver())
-        >>> trajectory = system.set_params(observables=z, until=np.pi, dt=np.pi).prepare().simulate()
+        >>> trajectory = system.set_params(observables=z).prepare().simulate(horizon=[np.pi])
         >>> float(round(trajectory.get_values('q.z')[-1], 6))
         -1.0
     """

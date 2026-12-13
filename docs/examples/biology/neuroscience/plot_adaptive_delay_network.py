@@ -7,8 +7,8 @@ synchrony back.
 """
 
 # %%
-# The example builds `AdaptiveDelayNetworkSystem` with five units, and the observer saves every other frame with the
-# default blueprint, whose primary view is the time series of the phases and delays.
+# The example builds `AdaptiveDelayNetworkSystem` with five units. The observer saves a frame every 1.25 time units
+# with the default blueprint, whose primary view is the time series of the phases and delays.
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -18,8 +18,10 @@ from skcomplex.systems.biology.neuroscience import AdaptiveDelayNetworkSystem
 
 SYSTEM = 'adaptive_delay_network'
 
-observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=2)
-trajectory = AdaptiveDelayNetworkSystem(random_state=0).prepare().simulate(observers=[observer])
+observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
+trajectory = (
+    AdaptiveDelayNetworkSystem(random_state=0).prepare().simulate(horizon=np.arange(241) * 1.25, observers=[observer])
+)
 
 # %%
 # Synchrony with fixed and adaptive delays
@@ -33,7 +35,7 @@ def order(trajectory):
     return np.abs(np.exp(1j * phases).mean(axis=1))
 
 
-fixed = AdaptiveDelayNetworkSystem(epsilon=0.0, random_state=0).prepare().simulate()
+fixed = AdaptiveDelayNetworkSystem(epsilon=0.0, random_state=0).prepare().simulate(horizon=np.arange(241) * 1.25)
 fig, (coherence, delays) = plt.subplots(1, 2, figsize=(11, 4.5))
 coherence.plot(fixed.times, order(fixed), label='fixed delays')
 coherence.plot(trajectory.times, order(trajectory), label='adaptive delays')

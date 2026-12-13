@@ -136,8 +136,8 @@ class ConfidenceCouplingInteraction(Interaction):
         >>> network = NetworkSpace(nx.complete_graph(3))
         >>> people = ConfidentElement('people', opinion=[0.1, 0.2, 0.9], space=network)
         >>> coupling = ConfidenceCouplingInteraction('compromise', target='people', confidence=0.2)
-        >>> system = System(elements=[people], interactions=[coupling], until=1)
-        >>> opinions = system.prepare().simulate().get_values('people.opinion')
+        >>> system = System(elements=[people], interactions=[coupling])
+        >>> opinions = system.prepare().simulate(horizon=1).get_values('people.opinion')
         >>> np.round(opinions[-1], 6).tolist()
         [0.15, 0.15, 0.9]
     """
@@ -271,17 +271,21 @@ class DeffuantSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables compiled with the problem, or none for the tuned ones.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -320,10 +324,11 @@ class DeffuantSystem(BaseSystem):
         steepness: float | None = None,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 50,
-        dt: float | None = None,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -332,10 +337,11 @@ class DeffuantSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -384,17 +390,21 @@ class HegselmannKrauseSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -418,8 +428,7 @@ class HegselmannKrauseSystem(BaseSystem):
         >>> import numpy as np
         >>> from skcomplex.systems.social.opinion_dynamics import HegselmannKrauseSystem
         >>> trajectory = HegselmannKrauseSystem(
-        ...     n_agents=50, confidence=0.3, random_state=0, until=20
-        ... ).prepare().simulate()
+        ...     n_agents=50, confidence=0.3, random_state=0).prepare().simulate(horizon=20)
         >>> len(np.unique(np.round(trajectory.get_values('people.opinion')[-1], 6))) <= 3
         True
     """
@@ -434,10 +443,11 @@ class HegselmannKrauseSystem(BaseSystem):
         graph: nx.Graph | None = None,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 30,
-        dt: float | None = None,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -446,10 +456,11 @@ class HegselmannKrauseSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

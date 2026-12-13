@@ -461,7 +461,7 @@ def test_census_of_plain_elements_holds_an_observable_a_role_binds():
     ledger = System('ledger', elements=[Element('tally', values={'k': 0.0})])
     largest = Observable('herds/largest', group='herd', kind=np.max, variable='x')
     system = System(systems=[ledger, herds], interactions=[copy], observables=[largest]).prepare()
-    assert system.simulate(until=1, dt=1).get_values('ledger/tally.k')[-1] == pytest.approx(3.0)
+    assert system.simulate(horizon=np.arange(2.0)).get_values('ledger/tally.k')[-1] == pytest.approx(3.0)
 
 
 def _nonlocal_field(label, law, space):
@@ -1666,8 +1666,9 @@ def test_lattice_with_a_bad_boundary_is_reported():
 
 
 def test_invalid_space_among_other_errors_is_reported():
-    """Test that an invalid lattice and an unbound role are both reported, and compiling raises the validation
-    error.
+    """Test that an invalid lattice and an unbound role are both reported.
+
+    Compiling raises the validation error.
     """
     system = System(
         elements=[StockElement('rabbits')],
@@ -1832,8 +1833,9 @@ def test_role_element_reports_a_missing_state_a_role_declares():
 
 
 def test_role_element_reports_a_missing_state_no_role_declares():
-    """Test that an undeclared read of a missing state gets the same issue, and no `AttributeError` reaches the
-    user.
+    """Test that an undeclared read of a missing state gets the same issue.
+
+    No `AttributeError` reaches the user.
     """
     system = System(elements=[TankElement('tank')], interactions=[_reading()])
     issues = _role_issues(system)
@@ -1960,7 +1962,7 @@ def test_nested_rewriting_system_runs_as_a_partition_of_its_own(laws, expected):
     """Test that a system of words nested beside a continuous or a discrete element keeps its own time and solver."""
     rule = Interaction('change', roles={'target': 'probe'}, laws=laws)
     system = System(elements=[Element('probe', values={'y': 1.0})], interactions=[rule], systems=[_pond()])
-    trajectory = system.prepare().simulate(until=4, dt=1)
+    trajectory = system.prepare().simulate(horizon=np.arange(5.0))
     assert trajectory.get_values('pond/algae.size').tolist() == [1.0, 2.0, 3.0, 5.0, 8.0]
     np.testing.assert_allclose(trajectory.get_values('probe.y'), expected, rtol=1e-5)
 

@@ -93,10 +93,7 @@ class LowerComplexPass(BasePass):
 
     @staticmethod
     def _get_checked(part: Expression, expression: Expression, owner: str) -> Expression:
-        """Return a real or imaginary part with every modulus written out.
-
-        It first checks that no complex value is left.
-        """
+        """Return a real or imaginary part with every modulus written out."""
         part = LowerComplexPass._get_modulus_form(part)
         left = sorted(LowerComplexPass._get_names_in(part) & LEFTOVER)
         if not part.has(I) and not left:
@@ -111,10 +108,7 @@ class LowerComplexPass(BasePass):
 
     @staticmethod
     def _get_stand_in(part: Expression, stand_ins: dict[Expression, Expression]) -> Expression:
-        """Return a real symbol that stands for a real part.
-
-        The symbol stands for the real part while Sage splits the function applied to it.
-        """
+        """Return a real symbol that stands for a real part."""
         if part.operator() is None:
             return part
         item = SR.symbol(f'{STAND_IN}{len(stand_ins)}')
@@ -124,10 +118,7 @@ class LowerComplexPass(BasePass):
 
     @staticmethod
     def _get_real(parts: Parts, expression: Expression, owner: str) -> Expression:
-        """Return the real part of a value whose imaginary part must be zero.
-
-        The part is returned as an operand that only takes real values.
-        """
+        """Return the real part of a value whose imaginary part must be zero."""
         real, imaginary = parts
         if LowerComplexPass._is_zero(imaginary):
             return real
@@ -154,10 +145,7 @@ class LowerComplexPass(BasePass):
 
     @staticmethod
     def _split_part(name: str, operand: Expression, owner: str) -> Parts:
-        """Return the parts of a modulus, argument, part, or conjugate of a value.
-
-        The parts are those of the modulus, argument, real part, imaginary part, or conjugate.
-        """
+        """Return the parts of a modulus, argument, part, or conjugate of a value."""
         real, imaginary = LowerComplexPass._split_complex(operand, owner)
         if name == 'abs':
             return (abs(real) if LowerComplexPass._is_zero(imaginary) else sqrt(real**2 + imaginary**2)), SR(0)
@@ -171,10 +159,7 @@ class LowerComplexPass(BasePass):
 
     @staticmethod
     def _split_where(function: Callable[..., Expression], operands: list[Expression], owner: str) -> Parts:
-        """Return the real and imaginary parts of a choice between two values.
-
-        The condition of the choice takes real values.
-        """
+        """Return the real and imaginary parts of a choice between two values."""
         condition = LowerComplexPass._get_real(LowerComplexPass._split_complex(operands[0], owner), operands[0], owner)
         (real, imaginary), (other_real, other_imaginary) = (
             LowerComplexPass._split_complex(item, owner) for item in operands[1:]
@@ -183,10 +168,7 @@ class LowerComplexPass(BasePass):
 
     @staticmethod
     def _split_function(expression: Expression, owner: str) -> Parts | None:
-        """Return the parts of a call of a modulus, argument, part, operator, or reduction.
-
-        The operator is linear, and the result is `None` for any other call.
-        """
+        """Return the parts of a call of a modulus, argument, part, operator, or reduction."""
         name, operands, function = (
             LowerComplexPass._get_name_of(expression),
             list(expression.operands()),
@@ -217,19 +199,8 @@ class LowerComplexPass(BasePass):
 
     @staticmethod
     def _get_modulus_form(expression: Expression) -> Expression:
-        """Return an expression with every modulus of a complex value written out.
-
-        Every modulus is written with the real and imaginary parts of its value.
-
-        Args:
-            expression:
-                The expression.
-
-        Returns:
-            expression:
-                The expression with `abs(a + I*b)` written as `sqrt(a^2 + b^2)`.
-        """
-        if expression.operator() is None or not expression.has(I):
+        """Return an expression with every modulus of a complex value written out."""
+        if expression.operator() is None or not LowerComplexPass._has_imaginary(expression):
             return expression
         operands = [LowerComplexPass._get_modulus_form(operand) for operand in expression.operands()]
         if LowerComplexPass._get_name_of(expression) == 'abs':
@@ -238,31 +209,9 @@ class LowerComplexPass(BasePass):
 
     @staticmethod
     def _split_complex(expression: object, owner: str) -> Parts:
-        """Return the real and imaginary parts of an expression of real symbols.
-
-        The parts are real expressions. Sage writes the parts of arithmetic and of the elementary functions. The
-        modulus, argument, parts, and conjugate, the linear operators of fields and companions, sums and means over
-        groups, and member offset reads are split term by term, and relations and the other functions take real
-        operands.
-
-        Args:
-            expression:
-                The expression, whose symbols are all real.
-
-            owner:
-                The law and the path of the component that holds the expression, used in error messages.
-
-        Returns:
-            parts:
-                The real part and the imaginary part.
-
-        Raises:
-            ValidationError:
-                The expression orders complex values, gives a complex value to a function that takes real values, or
-                applies a function whose real and imaginary parts Sage cannot write.
-        """
+        """Return the real and imaginary parts of an expression of real symbols."""
         parsed: Expression = SR(expression)
-        if not parsed.has(I):
+        if not LowerComplexPass._has_imaginary(parsed):
             return parsed, SR(0)
         if parsed.is_relational():
             return LowerComplexPass._split_relation(parsed, owner), SR(0)
@@ -314,10 +263,7 @@ class LowerComplexPass(BasePass):
         description: str,
         state_of: Callable[[Expression], str],
     ) -> tuple[list[Expression], list[Expression]]:
-        """Return the real targets and real values of a law.
-
-        There are two of each for every complex target.
-        """
+        """Return the real targets and real values of a law."""
         real_targets, real_values = [], []
         for target, value in zip(targets, values, strict=True):
             real, imaginary = LowerComplexPass._split_complex(value, description)
@@ -342,10 +288,7 @@ class LowerComplexPass(BasePass):
         owner: str,
         state_of: Callable[[Expression], str],
     ) -> list[BaseLaw]:
-        """Return the laws of one real target component each that a law stands for.
-
-        The law is a rate, noise, update, or boundary law.
-        """
+        """Return the laws of one real target component each that a law stands for."""
         description = f'{law._get_name()} of {owner}'
         targets = components_of(law._get_targets()[0])
         values = (
@@ -414,19 +357,35 @@ class LowerComplexPass(BasePass):
         )
 
     @staticmethod
+    def _has_imaginary(expression: Expression) -> bool:
+        """Check whether an expression holds the imaginary unit."""
+        known: dict[int, list[tuple[Expression, bool]]] = {}
+
+        def get_known(item: Expression) -> bool | None:
+            """Return whether a checked subexpression holds the imaginary unit, or `None` if it is not checked."""
+            return next((found for other, found in known.get(hash(item), ()) if other.is_trivially_equal(item)), None)
+
+        stack = [expression]
+        while stack:
+            item = stack[-1]
+            if get_known(item) is not None:
+                stack.pop()
+                continue
+            operands = item.operands()
+            unknown = [operand for operand in operands if get_known(operand) is None]
+            if operands and unknown:
+                stack.extend(unknown)
+                continue
+            found = any(get_known(operand) for operand in operands) if operands else bool(item.has(I))
+            known.setdefault(hash(item), []).append((item, found))
+            stack.pop()
+        return bool(get_known(expression))
+
+    @staticmethod
     def _has_complex(value: object) -> bool:
-        """Check whether a law value or one of its components holds a complex number.
-
-        Args:
-            value:
-                An expression, a vector, a number, a sequence of them, or any other value.
-
-        Returns:
-            is_complex:
-                Whether the value holds the imaginary unit or a number with a nonzero imaginary part.
-        """
+        """Check whether a law value or one of its components holds a complex number."""
         if isinstance(value, Expression):
-            return bool(value.has(I))
+            return LowerComplexPass._has_imaginary(value)
         if isinstance(value, np.ndarray) and value.dtype != object:
             return bool(np.iscomplexobj(value) and np.any(value.imag != 0))
         if isinstance(value, np.ndarray):
@@ -439,31 +398,7 @@ class LowerComplexPass(BasePass):
 
     @staticmethod
     def _split_law(law: BaseLaw, owner: str, state_of: Callable[[Expression], str]) -> list[BaseLaw]:
-        """Return the laws of real states and values that a complex law stands for.
-
-        The complex law has complex states and values. A law with no complex value is returned unchanged. A law with a
-        complex value becomes one law per real component of its target, two for every complex component, and an equation
-        with complex sides becomes the equations of their real and imaginary parts.
-
-        Args:
-            law:
-                The law.
-
-            owner:
-                The path of the component that returned the law.
-
-            state_of:
-                The function that returns the dotted name of the state a target symbol stands for.
-
-        Returns:
-            laws:
-                The real laws.
-
-        Raises:
-            ValidationError:
-                A real state takes a complex value, a law orders complex values, a callable or a jump targets a complex
-                state, or a law of a kind that takes only real values holds a complex value.
-        """
+        """Return the laws of real states and values that a complex law stands for."""
         if isinstance(law, AGENT_LAWS) or not any(LowerComplexPass._has_complex(item) for item in law._get_values()):
             return [law]
         if isinstance(law, RateLaw | NoiseLaw | UpdateLaw | _BoundaryLaw):

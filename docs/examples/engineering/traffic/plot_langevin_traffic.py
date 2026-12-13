@@ -20,7 +20,7 @@ from skcomplex.systems.engineering.traffic import LangevinTrafficSystem
 SYSTEM = 'langevin_traffic'
 
 speeds = rrb.TimeSeriesView(
-    origin='/cars/v',
+    origin="/cars/x\\'",
     name='speeds',
     axis_x=rrb.TimeAxis(
         view_range=rrb.TimeRange(start=rrb.TimeRangeBoundary.infinite(), end=rrb.TimeRangeBoundary.infinite()),
@@ -36,7 +36,7 @@ blueprint = rrb.Blueprint(
 )
 system = LangevinTrafficSystem(random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint)
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(201), observers=[observer])
 
 # %%
 # The fundamental diagram and the speed fluctuations
@@ -52,7 +52,7 @@ densities = np.array([0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8])
 flows, variances = [], []
 for density in densities:
     cars = LangevinTrafficSystem(n_cars=round(density * length), length=length, gamma=gamma, D1=D1, random_state=1)
-    run = cars.prepare().simulate(until=100)
+    run = cars.prepare().simulate(horizon=np.arange(101.0))
     speeds = run.get_values("cars.x'")
     flows.append(density * speeds[25:].mean())
     variances.append(speeds[25:].var())

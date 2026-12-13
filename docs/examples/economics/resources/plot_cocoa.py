@@ -33,7 +33,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
-trajectory = CocoaSystem().prepare().simulate(observers=[observer])
+trajectory = CocoaSystem().prepare().simulate(horizon=np.arange(201) * 0.25, observers=[observer])
 
 # %%
 # Subsidy coverage decides the bust
@@ -45,7 +45,7 @@ trajectory = CocoaSystem().prepare().simulate(observers=[observer])
 fig, (area, crop) = plt.subplots(1, 2, figsize=(10, 4))
 runs = {0.0: trajectory}
 runs.update(
-    {subsidy: CocoaSystem(subsidy=subsidy).prepare().simulate() for subsidy in (0.6, 1.0)},
+    {subsidy: CocoaSystem(subsidy=subsidy).prepare().simulate(horizon=np.arange(201) * 0.25) for subsidy in (0.6, 1.0)},
 )
 for subsidy, scenario in runs.items():
     times = np.asarray(scenario.times)

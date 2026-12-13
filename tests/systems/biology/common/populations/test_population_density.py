@@ -22,7 +22,7 @@ def test_population_density_on_a_lattice_has_one_value_per_class():
     """Test that the realization on a lattice of classes holds one value per class."""
     density = PopulationDensityElement('density', x=np.full(4, 0.25), space=LatticeSpace(4, boundary='fixed'))
     decay = ReactionInteraction('decay', target='density', reactants={'x': 1}, k=1.0)
-    trajectory = System(elements=[density], interactions=[decay]).prepare().simulate(until=1, dt=1.0)
+    trajectory = System(elements=[density], interactions=[decay]).prepare().simulate(horizon=np.arange(2.0))
     np.testing.assert_allclose(trajectory.get_lattice('density.x')[-1], np.full(4, 0.25 * np.exp(-1.0)), rtol=1e-4)
 
 

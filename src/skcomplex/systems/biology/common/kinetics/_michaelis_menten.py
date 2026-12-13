@@ -65,14 +65,15 @@ class MichaelisMentenInteraction(ReactionInteraction):
             cannot take its species or mode.
 
     Examples:
+        >>> import numpy as np
         >>> from skcomplex.systems.biology.common.kinetics import CompartmentElement
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.biology.common.kinetics import MichaelisMentenInteraction
         >>> uptake = MichaelisMentenInteraction(
         ...     'uptake', target='cell', reactants={'x': 1}, substrate='x', vmax=1.0, km=100.0
         ... )
-        >>> system = System(elements=[CompartmentElement('cell', x=500.0)], interactions=[uptake], until=10.0, dt=1.0)
-        >>> trajectory = system.prepare().simulate()
+        >>> system = System(elements=[CompartmentElement('cell', x=500.0)], interactions=[uptake])
+        >>> trajectory = system.prepare().simulate(horizon=np.arange(11.0))
         >>> round(float(trajectory.get_values('cell.x')[-1]), 3)
         491.679
     """

@@ -190,14 +190,19 @@ class Interaction(BaseInteraction):
         """Return the arguments of the constructor, then the entries of `params`."""
         return {**super()._get_law_params(), **self._get_params_entries()}
 
-    def _get_declared(self) -> Mapping[str, tuple[object, Declaration]]:
+    def _get_law_param(self, name: str) -> object:
+        """Return an entry of `params`, or else the argument of the constructor of a name."""
+        params = self.params
+        return params[name] if isinstance(params, Mapping) and name in params else super()._get_law_param(name)
+
+    def _find_declared(self) -> Mapping[str, tuple[object, Declaration]]:
         """Return the numeric arguments and `params` as parameters, and the roles.
 
         The roles are those of `roles` and `among`. With `within`, `among` binds both members of a pair, `first` and
         `second`. An entry of `params` that `per_member` names is a parameter per member of its role, as a constructor
         argument annotated with `PerMember` is.
         """
-        declared = dict(super()._get_declared())
+        declared = dict(super()._find_declared())
         entries = self._get_params_entries()
         per_member = self.per_member if isinstance(self.per_member, Mapping) else {}
         for name, role in per_member.items():

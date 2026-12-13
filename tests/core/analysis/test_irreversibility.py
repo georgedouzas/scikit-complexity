@@ -140,11 +140,16 @@ def _walker_currents(forward, backward, duration, paths, seed):
     system.prepare()
     currents = []
     for index in range(paths):
-        trajectory = system.set_params(random_state=seed + index).prepare().simulate(until=duration, dt=duration)
+        trajectory = (
+            system.set_params(random_state=seed + index)
+            .prepare()
+            .simulate(horizon=np.arange(0.0, duration + duration / 2, duration))
+        )
         currents.append(trajectory.get_values('walker.ahead')[-1] - trajectory.get_values('walker.behind')[-1])
     return np.asarray(currents)
 
 
+@pytest.mark.slow
 def test_uncertainty_relation_of_a_biased_random_walk():
     """Test that the current of a biased walk on a ring has a precision product of at least 2 within its error."""
     forward, backward, duration = 2.0, 1.0, 10.0

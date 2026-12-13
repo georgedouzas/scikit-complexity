@@ -67,10 +67,7 @@ class KineticSolver(Solver):
         self.dt = dt
 
     def _check_problem(self, problem: Problem) -> Problem:
-        """Return a problem of encounter laws.
-
-        An error is raised for laws other than encounters, or no encounter.
-        """
+        """Return a problem of encounter laws."""
         if not problem.encounters:
             error_msg = 'KineticSolver samples encounter laws, but the problem has none. Use an ODE solver.'
             raise SolverError(error_msg)
@@ -96,17 +93,7 @@ class KineticSolver(Solver):
         return problem
 
     def _prepare(self, context: Problem | None) -> None:
-        """Prepare the stepper for a problem and draw the particles of the initial state.
-
-        Args:
-            context:
-                The compiled problem.
-
-        Raises:
-            SolverError:
-                The problem has another form, laws other than encounters, or no encounter, `n` or `dt` is not
-                positive, or a density of the initial state is negative.
-        """
+        """Prepare the stepper for a problem and draw the particles of the initial state."""
         super()._prepare(context)
         problem = self.problem_
         self._encounters = self._check_problem(problem).encounters
@@ -117,10 +104,7 @@ class KineticSolver(Solver):
         self.initial_state_ = self._get_state(self.initial_state_)
 
     def _sample(self, x: Array) -> None:
-        """Draw the particle counts of every density from a state.
-
-        The mass is the one that gives the largest density `n` particles.
-        """
+        """Draw the particle counts of every density from a state."""
         totals = [float(np.sum(x[indices])) for indices in self.densities_]
         if min((float(np.min(x[indices])) for indices in self.densities_), default=0.0) < 0:
             error_msg = 'KineticSolver samples nonnegative densities, but a density of the state is negative.'
@@ -154,30 +138,16 @@ class KineticSolver(Solver):
             counts[activity] -= movers[activity]
             np.add.at(test, outcomes[selected], shares)
 
-    def _proliferate(self, encounter: EncounterKernel, p: Array, step: float) -> None:
-        """Add the particles that encounters create in one step."""
-        counts = self._counts[tuple(encounter.candidate.tolist())]
-        field = self._counts[tuple(encounter.field.tolist())] * self.mass_
-        test = self._counts[tuple(encounter.test.tolist())]
-        candidates, fields, outcomes = encounter.entries
-        births = self.random_state_.poisson(counts[candidates] * encounter.get_weights(p) * field[fields] * step)
-        np.add.at(test, outcomes, births)
-
-    def _destroy(self, encounter: EncounterKernel, p: Array, step: float) -> None:
-        """Remove the particles that encounters destroy in one step."""
-        counts = self._counts[tuple(encounter.candidate.tolist())]
-        field = self._counts[tuple(encounter.field.tolist())] * self.mass_
-        totals = -encounter.get_rate_matrix(p) @ field
-        counts -= self.random_state_.binomial(counts, -np.expm1(-totals * step))
-
     def _apply_bilinear(self, encounter: EncounterKernel, p: Array, step: float) -> None:
-        """Add the particles of a positive rate, or remove those of a negative rate.
-
-        Particles are removed from the first density.
-        """
+        """Add the particles of a positive rate, or remove those of a negative rate."""
         rates = encounter.get_rate_matrix(p)
+        counts = self._counts[tuple(encounter.candidate.tolist())]
+        field = self._counts[tuple(encounter.field.tolist())] * self.mass_
         if not np.any(rates < 0):
-            self._proliferate(encounter, p, step)
+            test = self._counts[tuple(encounter.test.tolist())]
+            candidates, fields, outcomes = encounter.entries
+            births = self.random_state_.poisson(counts[candidates] * encounter.get_weights(p) * field[fields] * step)
+            np.add.at(test, outcomes, births)
             return
         if np.any(rates > 0) or not np.array_equal(encounter.test, encounter.candidate):
             error_msg = (
@@ -185,7 +155,7 @@ class KineticSolver(Solver):
                 f'{encounter.owner} has other rates or another target. Split the law.'
             )
             raise SolverError(error_msg)
-        self._destroy(encounter, p, step)
+        counts -= self.random_state_.binomial(counts, -np.expm1(rates @ field * step))
 
     def _step(self, p: Array, step: float) -> None:
         """Apply every encounter law in turn for one step."""
@@ -232,10 +202,7 @@ class KineticSolver(Solver):
 
     @staticmethod
     def _get_densities(encounters: tuple[EncounterKernel, ...]) -> list[Indices]:
-        """Return the state indices of every density the encounters read or change.
-
-        Each index appears once.
-        """
+        """Return the state indices of every density the encounters read or change."""
         found: dict[tuple[int, ...], Indices] = {}
         for encounter in encounters:
             for indices in (encounter.candidate, encounter.field, encounter.test):

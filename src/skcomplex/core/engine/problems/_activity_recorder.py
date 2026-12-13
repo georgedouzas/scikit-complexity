@@ -88,11 +88,7 @@ class _ActivityRecorder(BaseConfig[None, RunState]):
         return np.broadcast_to(np.asarray(values[0], dtype=float), (self.size,))
 
     def _get_components(self, active: Indices, n_open: int) -> Indices:
-        """Return the component of every active member and of every open event.
-
-        The active members in order come first, then the open events. Members of no space continue only their own
-        events, and members of a space join their nearest neighbours by the connected components of `scipy`.
-        """
+        """Return the component of every active member and of every open event."""
         n_active = active.size
         components = np.arange(n_active + n_open)
         if self.neighbors is None:

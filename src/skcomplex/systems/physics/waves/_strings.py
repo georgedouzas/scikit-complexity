@@ -136,8 +136,8 @@ class PotentialEnergyInteraction(GradientInteraction):
         >>> ball = PointElement('ball', x=np.array([1.0]))
         >>> inertia = InertiaInteraction('inertia', target='ball', mass=2.0)
         >>> trap = PotentialEnergyInteraction('trap', target='ball', potential=lambda s: s.target.x[0] ** 2)
-        >>> system = System(elements=[ball], interactions=[inertia, trap], until=np.pi, dt=np.pi).prepare()
-        >>> round(float(system.simulate().get_values('ball.x')[-1][0]), 3)
+        >>> system = System(elements=[ball], interactions=[inertia, trap]).prepare()
+        >>> round(float(system.simulate(horizon=[0.0, np.pi]).get_values('ball.x')[-1][0]), 3)
         -1.0
     """
 
@@ -382,17 +382,21 @@ class SpringChainSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for velocity Verlet with the step 0.01, the name of a solver, or a
@@ -432,10 +436,11 @@ class SpringChainSystem(BaseSystem):
         omega: float = 2.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 20.0,
-        dt: float | None = 0.05,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = SPRING_CHAIN_SOLVER,
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -444,10 +449,11 @@ class SpringChainSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -554,17 +560,21 @@ class StandingWavesSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -585,7 +595,7 @@ class StandingWavesSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.waves import StandingWavesSystem
-        >>> trajectory = StandingWavesSystem(n_sites=9, until=0.1).prepare().simulate()
+        >>> trajectory = StandingWavesSystem(n_sites=9).prepare().simulate(horizon=[0.0, 0.05, 0.1])
         >>> trajectory.get_lattice('string.u').shape
         (3, 9)
     """
@@ -602,10 +612,11 @@ class StandingWavesSystem(BaseSystem):
         amplitude: float = 1.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 4.0,
-        dt: float | None = 0.05,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -614,10 +625,11 @@ class StandingWavesSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

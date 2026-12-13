@@ -20,7 +20,7 @@ SYSTEM = 'keplerian_dumbbell'
 
 system = KeplerianDumbbellSystem()
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=8)
-simulation = system.prepare().simulate(observers=[observer])
+simulation = system.prepare().simulate(horizon=np.arange(1201) * 0.05, observers=[observer])
 
 # %%
 # Exchange of angular momentum
@@ -28,7 +28,7 @@ simulation = system.prepare().simulate(observers=[observer])
 # The orbital angular momentum `u² theta'` and the spin `I phi'` should oscillate in opposite phase, while their sum,
 # the total angular momentum, stays constant to the accuracy of the solver.
 
-run = KeplerianDumbbellSystem(epsilon=0.3, spin=1.5).prepare().simulate(until=60)
+run = KeplerianDumbbellSystem(epsilon=0.3, spin=1.5).prepare().simulate(horizon=np.arange(1201) * 0.05)
 trajectory = run
 times = np.asarray(trajectory.times)
 u, theta_rate, phi_rate = (np.ravel(trajectory.get_values(f'dumbbell.{name}')) for name in ('u', "theta'", "phi'"))

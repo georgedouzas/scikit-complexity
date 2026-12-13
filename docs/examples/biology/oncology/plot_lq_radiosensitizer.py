@@ -19,7 +19,7 @@ from skcomplex.systems.biology.oncology import LQRadiosensitizerSystem
 SYSTEM = 'lq_radiosensitizer'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = LQRadiosensitizerSystem(dt=0.25, until=40).prepare().simulate(observers=[observer])
+trajectory = LQRadiosensitizerSystem().prepare().simulate(observers=[observer], horizon=np.arange(161) * 0.25)
 
 # %%
 # Surviving fractions
@@ -35,7 +35,7 @@ survival = [event.after[cells] / event.before[cells] for event in trajectory.eve
 predicted = [
     np.exp(-(1 + ap * event.before[sensitizer]) * (alpha * dose + beta * dose**2)) for event in trajectory.events
 ]
-alone = LQRadiosensitizerSystem(Us=0.0, dt=0.25, until=40).prepare().simulate()
+alone = LQRadiosensitizerSystem(Us=0.0).prepare().simulate(horizon=np.arange(161) * 0.25)
 
 
 def total(run):

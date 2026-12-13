@@ -34,7 +34,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=4)
-trajectory = RiceMillingSystem().prepare().simulate(observers=[observer])
+trajectory = RiceMillingSystem().prepare().simulate(horizon=np.arange(481) * 0.25, observers=[observer])
 
 # %%
 # Capacity lags the harvest

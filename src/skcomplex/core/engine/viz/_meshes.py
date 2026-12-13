@@ -12,7 +12,7 @@ import rerun.blueprint as rrb
 
 from ...components.spaces import CellComplexSpace
 from ...errors import ValidationError
-from ..enums import ComplexComponentKind
+from .._enums import ComplexComponentKind
 from ..problems import BaseProblem, CompiledElement, Frame
 from ..problems._base_problem import _CompiledAgents
 from ._base import BaseVisual
@@ -79,10 +79,7 @@ class MeshVisual(BaseVisual):
         values: npt.NDArray[np.float64],
         colors: npt.NDArray[np.uint8],
     ) -> None:
-        """Log node values as a flat triangle mesh or as points of a tetrahedral mesh.
-
-        The triangle mesh has the values as its height.
-        """
+        """Log node values as a flat triangle mesh or as points of a tetrahedral mesh."""
         nodes, cells = mesh.positions_, mesh.cells_
         if mesh.n_dim_ != SURFACE_DIMENSION:
             recording.log(path, rr.Points3D(nodes, colors=colors))
@@ -142,29 +139,7 @@ class MeshVisual(BaseVisual):
         element: CompiledElement | _CompiledAgents,
         problem: BaseProblem,
     ) -> list[rrb.View]:
-        """Return one 3D spatial view per chosen state.
-
-        Meshes are drawn with the value as their height.
-
-        Args:
-            element:
-                The compiled finite element field, with its path and the dotted names of its states.
-
-            problem:
-                The compiled problem the field belongs to.
-
-        Returns:
-            views:
-                One 3D spatial view per chosen state, with `<path>/<state>` as origin.
-
-        Examples:
-            >>> from skcomplex.core.engine.viz import MeshVisual
-            >>> from skcomplex.systems.physics.heat import HeatLShapeSystem
-            >>> problem = HeatLShapeSystem(refine=1, until=0).prepare().simulate().problem
-            >>> views = MeshVisual(path=problem.elements[0].path).prepare(problem).views_
-            >>> [type(view).__name__ for view in views]
-            ['Spatial3DView']
-        """
+        """Return one 3D spatial view per chosen state."""
         if not isinstance(element, CompiledElement):
             return []
         views: list[rrb.View] = []

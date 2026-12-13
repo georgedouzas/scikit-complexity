@@ -35,7 +35,7 @@ blueprint = rrb.Blueprint(
 )
 system = IdealGasSystem(n_molecules=800, random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint)
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(201) * 0.01, observers=[observer])
 
 # %%
 # Speeds against the Maxwell-Boltzmann distribution

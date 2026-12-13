@@ -8,4 +8,8 @@ The types are the matrices of their sources.
 
 from collections.abc import Sequence
 
+__all__: list[str] = [
+    'Matrix',
+]
+
 type Matrix = Sequence[Sequence[float]]

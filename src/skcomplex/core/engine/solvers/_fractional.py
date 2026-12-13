@@ -61,8 +61,8 @@ class FractionalSolver(Solver):
         >>> from skcomplex.core.engine.solvers import FractionalSolver
         >>> from skcomplex.systems.mathematics.fractional_dynamics import FractionalRelaxationSystem
         >>> solver = FractionalSolver('l1', dt=0.001)
-        >>> system = FractionalRelaxationSystem(order=0.5, solver=solver, until=1, dt=1).prepare()
-        >>> system.simulate().get_values('relaxation.x').round(2).tolist()
+        >>> system = FractionalRelaxationSystem(order=0.5, solver=solver).prepare()
+        >>> system.simulate(horizon=[0.0, 1.0]).get_values('relaxation.x').round(2).tolist()
         [1.0, 0.43]
     """
 
@@ -96,13 +96,7 @@ class FractionalSolver(Solver):
         )
 
     def _check(self) -> None:
-        """Raise an error for an unknown method, a bad step, or a bad memory.
-
-        Raises:
-            ValidationError:
-                The method or a key of `method_params` is unknown, the step dt is not positive, or the memory is
-                neither positive nor `None`.
-        """
+        """Raise an error for an unknown method, a bad step, or a bad memory."""
         super()._check()
         name = type(self).__name__
         if not self.dt > 0:
@@ -114,16 +108,7 @@ class FractionalSolver(Solver):
             raise ValidationError(error_msg)
 
     def _prepare(self, context: Problem | None) -> None:
-        """Prepare the stepper for a problem.
-
-        Args:
-            context:
-                The compiled problem of the fractional form, or of the ODE form whose states all have order 1.
-
-        Raises:
-            SolverError:
-                The problem has another form, delays, events, or renewal laws.
-        """
+        """Prepare the stepper for a problem."""
         super()._prepare(context)
         problem = self.problem_
         if problem.delays or problem.events:
@@ -138,10 +123,7 @@ class FractionalSolver(Solver):
         self._initial = np.zeros(0)
 
     def _get_index(self, time: float) -> int:
-        """Return the index of a time on the grid of the run.
-
-        The time is checked to lie on the grid.
-        """
+        """Return the index of a time on the grid of the run."""
         position = (time - self._origin) / self.dt
         index = round(position)
         if abs(position - index) > GRID_TOLERANCE * max(1.0, abs(position)):
@@ -183,8 +165,11 @@ class FractionalSolver(Solver):
 
     def _resize(self, count: int) -> None:
         """Compute the weights of the predictor and the corrector up to a lag."""
-        self._predictor = self._get_predictor_weights(self._unique, count)
-        self._corrector = self._get_corrector_weights(self._unique, count)
+        lags = np.arange(count + 1, dtype=float)[:, None]
+        alpha = self._unique[None, :]
+        power = alpha + 1
+        self._predictor = (lags + 1) ** alpha - lags**alpha
+        self._corrector = (lags + 2) ** power + lags**power - 2 * (lags + 1) ** power
 
     def _step_abm(self, p: Array) -> None:
         """Advance the run by one predictor-corrector step."""
@@ -213,20 +198,25 @@ class FractionalSolver(Solver):
     def _get_weights(self, alpha: Array, count: int) -> Array:
         """Return the weights `c_0` to `c_count` of the explicit method by order."""
         if self.method == 'l1':
-            return self._get_l1_weights(alpha, count)
-        return self._get_grunwald_letnikov_weights(alpha, count)
+            lags = np.arange(count + 1, dtype=float)[:, None]
+            exponent = 1 - alpha[None, :]
+            increments = (lags + 1) ** exponent - lags**exponent
+            increments[0] = 1.0
+            return np.vstack([np.ones((1, alpha.size)), np.diff(increments, axis=0)])
+        factors = 1 - (alpha[None, :] + 1) / np.arange(1, count + 1, dtype=float)[:, None]
+        return np.vstack([np.ones((1, alpha.size)), np.cumprod(factors, axis=0)])
 
     def _get_tail(self, alpha: Array, rates: Array, window: int) -> Array:
         """Return the coefficients of the exponential modes of the weights past a window."""
+        s, a = rates[:, None], alpha[None, :]
         if self.method == 'l1':
-            return self._get_l1_tail(alpha, rates, window)
-        return self._get_grunwald_letnikov_tail(alpha, rates, window)
+            density = -(1 - a) / gamma(a) * s ** (a - 2) * np.expm1(-s) ** 2 * np.exp(-s * window)
+        else:
+            density = -np.sin(np.pi * a) / np.pi * np.exp(-s * (window + 1 - a)) * (-np.expm1(-s)) ** a
+        return MODE_SPACING * s * density
 
     def _get_gain(self, alpha: Array) -> Array:
-        """Return the factor `g` of the drift of every order.
-
-        It is `Gamma(2 - alpha)` for L1 and 1 for Grünwald-Letnikov.
-        """
+        """Return the factor `g` of the drift of every order."""
         if self.method == 'l1':
             return np.asarray(gamma(2 - alpha))
         return np.ones_like(alpha)
@@ -239,16 +229,13 @@ class FractionalSolver(Solver):
         self._table = self._get_weights(self._unique, INITIAL_ROWS if self._window is None else self._window)
         self._scale = self._get_per_state(self._get_gain(self._unique) * self.dt**self._unique)
         if self._window is not None:
-            rates = self._get_tail_rates(self._window)
+            rates = np.exp(np.arange(math.log(SLOWEST_MODE), math.log(FASTEST_MODE / (self._window + 1)), MODE_SPACING))
             self._decay = np.exp(-rates)[:, None]
             self._modes = self._get_tail(self._unique, rates, self._window)[:, self._groups]
             self._amplitudes = np.zeros((rates.size, x.size))
 
     def _get_history_sum(self, step: int) -> Array:
-        """Return the weighted sum of the displacements before a step.
-
-        It includes the tail of a memory window.
-        """
+        """Return the weighted sum of the displacements before a step."""
         window = self._window
         lags = step - 1 if window is None else min(step - 1, window)
         if lags >= self._table.shape[0]:
@@ -269,10 +256,7 @@ class FractionalSolver(Solver):
         self._rows.append(self._state - self._initial)
 
     def _carry(self, x: Array) -> None:
-        """Take the values of the states of order 1 that changed between frames.
-
-        The explicit methods also replace the last displacement of these states.
-        """
+        """Take the values of the states of order 1 that changed between frames."""
         ordinary = ~self._fractional
         self._state[ordinary] = x[ordinary]
         if self.method != 'abm':
@@ -322,76 +306,3 @@ class FractionalSolver(Solver):
                 self._step_explicit(p)
             self._step_index += 1
         return self._state.copy()
-
-    @staticmethod
-    def _get_predictor_weights(alpha: Array, count: int) -> Array:
-        """Return the weights `(m + 1)^alpha - m^alpha` of the predictor.
-
-        They cover lags 0 to `count`, with one column per order.
-        """
-        lags = np.arange(count + 1, dtype=float)[:, None]
-        return (lags + 1) ** alpha[None, :] - lags ** alpha[None, :]
-
-    @staticmethod
-    def _get_corrector_weights(alpha: Array, count: int) -> Array:
-        """Return the corrector weights at lags 0 to `count`.
-
-        They cover every value but the first, with one column per order.
-        """
-        lags = np.arange(count + 1, dtype=float)[:, None]
-        power = alpha[None, :] + 1
-        return (lags + 2) ** power + lags**power - 2 * (lags + 1) ** power
-
-    @staticmethod
-    def _get_tail_rates(window: int) -> Array:
-        """Return the decay rates per step of the exponential modes of the tail.
-
-        These modes hold the history older than a window.
-        """
-        exponents = np.arange(math.log(SLOWEST_MODE), math.log(FASTEST_MODE / (window + 1)), MODE_SPACING)
-        return np.exp(exponents)
-
-    @staticmethod
-    def _get_l1_weights(alpha: Array, count: int) -> Array:
-        """Return the weights `a_0` to `a_count` of the L1 scheme on displacements.
-
-        The displacements are from the start, with one column per order. The weights are the differences `b_j - b_(j-1)`
-        of the L1 weights `b_j = (j + 1)^(1 - alpha) - j^(1 - alpha)` on the increments, with `b_0 = 1`, so the sums run
-        over the displacements from the initial state.
-        """
-        lags = np.arange(count + 1, dtype=float)[:, None]
-        exponent = 1 - alpha[None, :]
-        increments = (lags + 1) ** exponent - lags**exponent
-        increments[0] = 1.0
-        return np.vstack([np.ones((1, alpha.size)), np.diff(increments, axis=0)])
-
-    @staticmethod
-    def _get_l1_tail(alpha: Array, rates: Array, window: int) -> Array:
-        """Return the coefficients of the exponential modes of the L1 tail weights.
-
-        The sum of the modes gives the L1 weights past a window. The weights have the Laplace representation `a_j = -((1
-        - alpha) / Gamma(alpha)) int exp(-s j) s^(alpha - 2) (1 - exp(-s))^2 exp(s) ds`, discretised with the
-        trapezoidal rule in `log s`.
-        """
-        s, a = rates[:, None], alpha[None, :]
-        density = -(1 - a) / gamma(a) * s ** (a - 2) * np.expm1(-s) ** 2 * np.exp(-s * window)
-        return MODE_SPACING * s * density
-
-    @staticmethod
-    def _get_grunwald_letnikov_weights(alpha: Array, count: int) -> Array:
-        """Return the Grünwald-Letnikov weights `w_0` to `w_count`, one column per order."""
-        lags = np.arange(1, count + 1, dtype=float)[:, None]
-        factors = 1 - (alpha[None, :] + 1) / lags
-        return np.vstack([np.ones((1, alpha.size)), np.cumprod(factors, axis=0)])
-
-    @staticmethod
-    def _get_grunwald_letnikov_tail(alpha: Array, rates: Array, window: int) -> Array:
-        """Return the coefficients of the exponential modes of the tail weights.
-
-        The sum of the modes gives the Grünwald-Letnikov weights past a window. The weights have the Laplace
-        representation `w_j = -(sin(pi alpha) / pi) int exp(-s j) exp(s alpha) (1 - exp(-s))^alpha ds`, discretised with
-        the trapezoidal rule in `log s`.
-        """
-        s, a = rates[:, None], alpha[None, :]
-        density = -np.sin(np.pi * a) / np.pi * np.exp(-s * (window + 1 - a)) * (-np.expm1(-s)) ** a
-        return MODE_SPACING * s * density

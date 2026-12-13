@@ -21,7 +21,7 @@ SYSTEM = 'vibration_energy_harvester'
 
 system = VibrationEnergyHarvesterSystem()
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=4)
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(1001) * 0.01, observers=[observer])
 
 # %%
 # Frequency response of the voltage
@@ -36,7 +36,7 @@ frequencies = np.linspace(2.0, 100.0, 50)
 amplitudes = []
 for omega in frequencies:
     system_system = VibrationEnergyHarvesterSystem(omega=omega)
-    run = system_system.prepare().simulate()
+    run = system_system.prepare().simulate(horizon=np.arange(1001) * 0.01)
     amplitudes.append(np.abs(run.get_values('voltage')[-300:]).max())
 fig, ax = plt.subplots(figsize=(7, 4.5))
 ax.semilogy(frequencies, amplitudes, 'o-', markersize=3, label='simulated voltage amplitude')

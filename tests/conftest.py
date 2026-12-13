@@ -1,7 +1,8 @@
 """Configuration for the pytest test suite."""
 
-import importlib
-from collections.abc import Mapping, Sequence
+import math
+import time
+from collections.abc import Collection, Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, ClassVar
 
@@ -19,6 +20,7 @@ from skcomplex.core.components.spaces import BaseSpace
 from skcomplex.core.engine.runtime import TrajectoryResult
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role, WienerProcess
+from skcomplex.systems import all_systems
 
 QUEUE_LENGTH = 2
 
@@ -31,11 +33,7 @@ def pytest_addoption(parser: pytest.Parser) -> None:
 
 
 def pytest_configure(config: pytest.Config) -> None:
-    """Register the benchmark marker, and import the package's warnings in the main thread.
-
-    The controller of a parallel run rebuilds the warnings its workers send, and Sage imports only in a main thread.
-    """
-    importlib.import_module('skcomplex.core.components.base')
+    """Register the benchmark marker."""
     config.addinivalue_line('markers', 'benchmark: a timing benchmark, run with --benchmarks on an idle machine')
     config.addinivalue_line('markers', 'slow: a test that takes more than 10 seconds, run with --slow')
     config.addinivalue_line('markers', 'network: a test that downloads from the network, run with --network')
@@ -54,6 +52,43 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
         for item in items:
             if marker in item.keywords:
                 item.add_marker(pytest.mark.skip(reason=reason))
+
+
+def _system_params(slow: Collection[str] = (), *, sample: bool = True) -> list[object]:
+    """Return a test parameter per ready-made system, with the slow ones marked.
+
+    A system is slow when it is named in `slow` or, with `sample`, when it is not the first system by name of its
+    subfield, so a test over every system runs one system of each subfield by default and the rest with `--slow`.
+    """
+    systems = all_systems()
+    first: dict[str, str] = {}
+    for name, system in sorted(systems):
+        first.setdefault(system.get_field(), name)
+    sampled = set(first.values())
+    return [
+        pytest.param(
+            system,
+            id=name,
+            marks=pytest.mark.slow if name in slow or (sample and name not in sampled) else (),
+        )
+        for name, system in systems
+    ]
+
+
+@pytest.fixture
+def wall_clock(monkeypatch: pytest.MonkeyPatch) -> list[float]:
+    """Return the wall time of a fake clock as a list of one value, which only sleeping advances.
+
+    A test of pacing then checks how long a run sleeps, whatever the load of the machine.
+    """
+    now = [0.0]
+
+    def sleep(seconds: float) -> None:
+        now[0] += seconds
+
+    monkeypatch.setattr(time, 'perf_counter', lambda: now[0])
+    monkeypatch.setattr(time, 'sleep', sleep)
+    return now
 
 
 class BodyElement(Element):
@@ -106,6 +141,17 @@ class HoldingElement(Element):
     ) -> None:
         super().__init__(label, values=values, n_members=n_members, space=space)
         self.n = n
+
+
+def _horizon(until: float | None, dt: float | None = None) -> float | npt.NDArray[np.float64] | None:
+    """Return the frame times from 0 to `until` every `dt`, or `until` alone at the default spacing without `dt`.
+
+    The last frame is `until` itself, even when it is not a whole number of steps, as the frames of a run were.
+    """
+    if dt is None or until is None:
+        return until
+    steps = math.ceil(until / dt - 1e-9)
+    return np.minimum(np.arange(steps + 1) * float(dt), until)
 
 
 def _summed(inputs: tuple[Role, ...], weights: float | Sequence[float] = 1.0) -> System:
@@ -296,4 +342,4 @@ def _queue_run(until: int = 3) -> TrajectoryResult:
     orders[:] = [(), (7,)]
     queues = Element('queues', values={'orders': orders}, n_members=2)
     system = System(elements=[queues], interactions=[QueueInteraction('queue', target='queues')], random_state=0)
-    return system.prepare().simulate(until=until)
+    return system.prepare().simulate(horizon=until)

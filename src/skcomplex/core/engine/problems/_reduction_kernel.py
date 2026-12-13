@@ -125,7 +125,7 @@ class ReductionKernel(BaseKernel):
 
     Examples:
         >>> from skcomplex.systems.physics.synchronization import KuramotoSystem
-        >>> kernel = KuramotoSystem(until=0).prepare().simulate().problem.reductions[0]
+        >>> kernel = KuramotoSystem().prepare().simulate(horizon=0).problem.reductions[0]
         >>> kernel.kind, kernel.group
         ('count', 'oscillators')
     """
@@ -276,25 +276,7 @@ class ReductionKernel(BaseKernel):
         values: npt.ArrayLike | Sequence[object],
         reduce: str | Callable[[AnyArray], object],
     ) -> npt.ArrayLike:
-        """Return the reduction of the values of a group's members.
-
-        Args:
-            values:
-                One value per member, or one row per member for vector values.
-
-            reduce:
-                `'count'`, `'sum'`, `'mean'`, `'min'`, `'max'`, `'var'`, `'logsumexp'`, or a function of the array of
-                values.
-
-        Returns:
-            value:
-                The reduction, a number for scalar values and an array for vector values. The reductions of no members
-                are 0, except the count.
-
-        Raises:
-            ValidationError:
-                The reduction is unknown, or the reduction function returns neither a number nor an array.
-        """
+        """Return the reduction of the values of a group's members."""
         array = np.asarray(values)
         array = np.zeros(len(array)) if reduce == 'count' else array
         if callable(reduce):

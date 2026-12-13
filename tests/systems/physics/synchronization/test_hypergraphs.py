@@ -11,7 +11,7 @@ from .conftest import _random_drift
 
 def _final_order(K2: float, phases: np.ndarray | None) -> float:
     """Return the order parameter over the last quarter of a run of 40 oscillators coupled by triangles."""
-    system = HypergraphKuramotoSystem(n_oscillators=40, K2=K2, phases=phases)
+    system = HypergraphKuramotoSystem(n_oscillators=40, K2=K2, phases=phases, random_state=0)
     order = np.asarray(_run_observed(system, 40.0, 0.5).get_values('order'))
     return float(order[-20:].mean())
 
@@ -32,6 +32,7 @@ def test_hypergraph_kuramoto_drift_matches_the_simplex_coupling():
     assert np.allclose(problem.states.read(drift, 'oscillators.theta'), expected, atol=1e-12)
 
 
+@pytest.mark.slow
 def test_hypergraph_kuramoto_shows_hysteresis_in_the_three_body_coupling():
     """Test that strong triangle coupling keeps incoherent and synchronized phases, and weak coupling loses sync."""
     synchronized = np.zeros(40)

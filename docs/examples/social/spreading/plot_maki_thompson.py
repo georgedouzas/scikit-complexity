@@ -21,7 +21,7 @@ SYSTEM = 'maki_thompson'
 
 system = MakiThompsonSystem(random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(41) * 0.5, observers=[observer])
 
 # %%
 # The fifth who never hear
@@ -35,7 +35,7 @@ fig, ax = plt.subplots(figsize=(6, 4.5))
 for n_people in (200, 1000, 5000):
     fractions = []
     for seed in range(20):
-        run = MakiThompsonSystem(n_people=n_people, random_state=seed).prepare().simulate(until=40, dt=1.0)
+        run = MakiThompsonSystem(n_people=n_people, random_state=seed).prepare().simulate(horizon=np.arange(41.0))
         fractions.append(run.get_values('ignorants.n')[-1] / n_people)
     finals = np.array(fractions)
     spread_out = finals[finals < 0.9]

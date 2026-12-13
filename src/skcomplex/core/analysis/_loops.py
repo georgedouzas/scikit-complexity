@@ -15,9 +15,8 @@ from sage.all__sagemath_symbolics import SR, Expression, dirac_delta
 from .._tags import AnalysisTags, Tags, carry_tags
 from ..components.laws.utils._delays import delay_parts
 from ..engine._utils import symbols_of
-from ..engine.problems import Problem
+from ..engine.problems import LoopTerm, Problem
 from ..engine.problems._expression_printer import ExpressionPrinter
-from ..engine.problems._transfer_network import LoopTerm
 from ..engine.runtime import TrajectoryResult
 from ..errors import AnalysisError
 from ..types import Array
@@ -313,9 +312,10 @@ def loops(
         elementary_modes: Finds the simplest steady routes through a network of flows.
 
     Examples:
+        >>> import numpy as np
         >>> from skcomplex.core.analysis import loops
         >>> from skcomplex.systems.economics.innovation import BassDiffusionSystem
-        >>> trajectory = BassDiffusionSystem(until=2, dt=1).prepare().simulate()
+        >>> trajectory = BassDiffusionSystem().prepare().simulate(horizon=np.arange(3.0))
         >>> loops(trajectory, kind='dominance').gains.shape
         (3, 2)
     """

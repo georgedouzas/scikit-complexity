@@ -7,26 +7,29 @@ The cascade either stops at a large mutual giant component or wipes both network
 """
 
 # %%
-# Two Erdős-Rényi networks of 2000 nodes and mean degree 4 lose a random fifth of their nodes, and the system logs the
-# functional nodes as the cascade alternates between the networks. The view shows the share of functional nodes.
+# Two Erdős-Rényi networks of 2000 nodes and mean degree 4 lose a random fifth of their nodes, and the observable
+# `functional` logs the share of functional nodes as the cascade alternates between the networks. The view shows it.
 
 import matplotlib.pyplot as plt
 import numpy as np
 import rerun.blueprint as rrb
 
 from skcomplex.core.engine.viz import RerunObserver
+from skcomplex.core.types import Observable
 from skcomplex.systems.mathematics.networks import InterdependentNetworkCascadeSystem
 
 SYSTEM = 'interdependent_network_cascade'
 
 blueprint = rrb.Blueprint(
-    rrb.TimeSeriesView(origin='/nodes', name='functional nodes'),
+    rrb.TimeSeriesView(origin='/functional', name='functional nodes'),
     rrb.TimePanel(state='collapsed', timeline='sim_time', play_state='following'),
     rrb.TopPanel(state='hidden'),
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint)
-trajectory = InterdependentNetworkCascadeSystem(random_state=0).prepare().simulate(dt=1, observers=[observer])
+functional = Observable('functional', group='nodes', variable='active')
+system = InterdependentNetworkCascadeSystem(random_state=0, observables=[functional])
+trajectory = system.prepare().simulate(horizon=40, observers=[observer])
 
 # %%
 # A discontinuous transition
@@ -39,7 +42,7 @@ shares = np.linspace(0.45, 0.95, 11)
 survivors = [
     InterdependentNetworkCascadeSystem(n_nodes=1000, p=p, random_state=0)
     .prepare()
-    .simulate(until=30, dt=30)
+    .simulate(horizon=np.arange(2) * 30.0)
     .get_values('nodes.active')[-1]
     .mean()
     for p in shares

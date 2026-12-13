@@ -20,7 +20,7 @@ from skcomplex.systems.engineering.traffic import OptimalVelocitySystem
 SYSTEM = 'optimal_velocity'
 
 speeds = rrb.TimeSeriesView(
-    origin='/cars/v',
+    origin="/cars/x\\'",
     name='speeds',
     axis_x=rrb.TimeAxis(
         view_range=rrb.TimeRange(start=rrb.TimeRangeBoundary.infinite(), end=rrb.TimeRangeBoundary.infinite()),
@@ -35,7 +35,7 @@ blueprint = rrb.Blueprint(
 )
 system = OptimalVelocitySystem()
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint)
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(201), observers=[observer])
 
 # %%
 # Instability of uniform flow
@@ -44,7 +44,7 @@ trajectory = system.prepare().simulate(observers=[observer])
 # `b = hc = 2`, `V'(b) = V0 = 1 > 0.5`, so the spread of speeds should grow from the initial disturbance and saturate
 # in a stop-and-go wave. A ring with a larger headway, where `V'(b) < a / 2`, should instead return to uniform flow.
 
-stable = OptimalVelocitySystem(length=80.0).prepare().simulate()
+stable = OptimalVelocitySystem(length=80.0).prepare().simulate(horizon=np.arange(201))
 fig, (spread, cycle) = plt.subplots(1, 2, figsize=(10, 4))
 spread.semilogy(trajectory.times, trajectory.get_values("cars.x'").std(axis=1) + 1e-12, label='headway 2, unstable')
 spread.semilogy(stable.times, stable.get_values("cars.x'").std(axis=1) + 1e-12, label='headway 4, stable')

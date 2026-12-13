@@ -41,7 +41,7 @@ def _runs(activity):
 
 def test_iteration_records_the_runs_of_activity_of_one_member():
     """Test that the activity `0, 2, 3, 0, 1, 0` of a member of no space gives two events of sizes 5 and 1."""
-    trajectory = _runs([0, 2, 3, 0, 1, 0]).prepare().simulate(until=5, dt=1)
+    trajectory = _runs([0, 2, 3, 0, 1, 0]).prepare().simulate(horizon=np.arange(6.0))
     assert [(event.label, event.time) for event in trajectory.events] == [('burst', 1.0), ('burst', 4.0)]
     assert [(event.size, event.duration, event.profile) for event in trajectory.events] == [
         (5, 2, (2, 3)),
@@ -51,4 +51,4 @@ def test_iteration_records_the_runs_of_activity_of_one_member():
 
 def test_iteration_leaves_out_an_unfinished_event():
     """Test that an event still active at the end of a run is not recorded."""
-    assert not _runs([0, 2, 3, 0, 1, 0]).prepare().simulate(until=2, dt=1).events
+    assert not _runs([0, 2, 3, 0, 1, 0]).prepare().simulate(horizon=np.arange(3.0)).events

@@ -41,16 +41,15 @@ class LogisticGrowthInteraction(GrowthInteraction):
             The name of the state of the target that holds the population.
 
     Examples:
+        >>> import numpy as np
         >>> from skcomplex.systems.biology.common.kinetics import CompartmentElement
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.biology.common.populations import LogisticGrowthInteraction
         >>> system = System(
         ...     elements=[CompartmentElement('rabbits', x=1.0)],
         ...     interactions=[LogisticGrowthInteraction('growth', target='rabbits', r=1.0, K=50.0)],
-        ...     until=30.0,
-        ...     dt=0.1,
         ... )
-        >>> trajectory = system.prepare().simulate()
+        >>> trajectory = system.prepare().simulate(horizon=np.arange(301) * 0.1)
         >>> round(float(trajectory.get_values('rabbits.x')[-1]), 3)
         50.0
     """

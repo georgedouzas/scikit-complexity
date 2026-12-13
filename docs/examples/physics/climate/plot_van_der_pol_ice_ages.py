@@ -20,7 +20,7 @@ SYSTEM = 'van_der_pol_ice_ages'
 
 system = VanDerPolIceAgesSystem()
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=4)
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(801) * 0.5, observers=[observer])
 
 # %%
 # Slow manifold and fast jumps

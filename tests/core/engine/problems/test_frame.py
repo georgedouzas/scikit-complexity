@@ -12,6 +12,8 @@ from skcomplex.core.engine.runtime import BaseObserver
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
 
+from ....conftest import _horizon
+
 
 class _Swinging(Interaction):
     """Interaction of a pendulum, `phi'' = -sin(phi)`."""
@@ -42,6 +44,6 @@ def test_get_value_reads_a_derivative_by_its_name_with_a_prime():
     swing = Element('swing', values={'phi': 0.0, "phi'": 0.5})
     observer = _SpeedObserver()
     system = System(elements=[swing], interactions=[_Swinging('swinging')]).prepare()
-    trajectory = system.simulate(until=1.0, dt=0.5, observers=[observer])
+    trajectory = system.simulate(observers=[observer], horizon=_horizon(1, 0.5))
     assert observer.speeds_ == pytest.approx(trajectory.get_values("swing.phi'").tolist())
     assert observer.speeds_[0] == pytest.approx(0.5)

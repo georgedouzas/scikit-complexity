@@ -42,9 +42,9 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
-trajectory = TentMapSystem().prepare().simulate(observers=[observer])
+trajectory = TentMapSystem().prepare().simulate(horizon=np.arange(201), observers=[observer])
 slopes = np.linspace(1.0, 2.0, 400)
-diagram = orbit_diagram(TentMapSystem(), 'mu', slopes, 'map.x', transient=500, keep=100, dt=1)
+diagram = orbit_diagram(TentMapSystem(), 'mu', slopes, 'map.x', transient=500, keep=100)
 points = np.array(
     [(100 * mu, -100 * x) for mu, values in zip(slopes, diagram.points, strict=True) for x in values],
 )

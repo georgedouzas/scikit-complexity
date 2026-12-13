@@ -24,25 +24,18 @@ class _Rows:
         self.start = 0
         self.stop = 1
 
-    def _make_room(self, size: int) -> None:
-        """Double the array of a whole history.
-
-        For a window, the kept rows move to its front instead.
-        """
-        if self.keep is None:
-            grown = np.zeros((2 * size, self.values.shape[1]))
-            grown[:size] = self.values
-            self.values = grown
-            return
-        kept = self.values[size - self.keep - 1 :].copy()
-        self.values[: kept.shape[0]] = kept
-        self.start = self.stop - kept.shape[0]
-
     def append(self, row: Array) -> None:
         """Add the row of the next step, dropping the rows outside the kept ones."""
         size = self.stop - self.start
         if size == self.values.shape[0]:
-            self._make_room(size)
+            if self.keep is None:
+                grown = np.zeros((2 * size, self.values.shape[1]))
+                grown[:size] = self.values
+                self.values = grown
+            else:
+                kept = self.values[size - self.keep - 1 :].copy()
+                self.values[: kept.shape[0]] = kept
+                self.start = self.stop - kept.shape[0]
         self.values[self.stop - self.start] = row
         self.stop += 1
 

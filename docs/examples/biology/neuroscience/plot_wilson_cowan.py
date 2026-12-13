@@ -11,6 +11,7 @@ population activity.
 # every second frame with the default blueprint, whose primary view is the time series of both activities.
 
 import matplotlib.pyplot as plt
+import numpy as np
 
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.biology.neuroscience import WilsonCowanSystem
@@ -18,7 +19,7 @@ from skcomplex.systems.biology.neuroscience import WilsonCowanSystem
 SYSTEM = 'wilson_cowan'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=2)
-trajectory = WilsonCowanSystem(P=1.25, until=50).prepare().simulate(observers=[observer])
+trajectory = WilsonCowanSystem(P=1.25).prepare().simulate(observers=[observer], horizon=np.arange(251) * 0.2)
 
 # %%
 # Limit cycle against rest
@@ -27,8 +28,8 @@ trajectory = WilsonCowanSystem(P=1.25, until=50).prepare().simulate(observers=[o
 # without input the activity should decay to rest.
 
 oscillating = trajectory
-second = WilsonCowanSystem(E=0.4, I=0.3, P=1.25).prepare().simulate()
-resting = WilsonCowanSystem(E=0.4, I=0.3, P=0.0).prepare().simulate()
+second = WilsonCowanSystem(E=0.4, I=0.3, P=1.25).prepare().simulate(horizon=np.arange(501) * 0.2)
+resting = WilsonCowanSystem(E=0.4, I=0.3, P=0.0).prepare().simulate(horizon=np.arange(501) * 0.2)
 fig, ax = plt.subplots(figsize=(6, 5))
 ax.plot(oscillating.get_values('cortex.E'), oscillating.get_values('cortex.I'), label='P = 1.25, from (0.1, 0.05)')
 ax.plot(second.get_values('cortex.E'), second.get_values('cortex.I'), '--', label='P = 1.25, from (0.4, 0.3)')

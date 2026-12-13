@@ -121,10 +121,7 @@ class BodiesVisual(BaseVisual):
         self.recording = recording
 
     def _prepare(self, context: BaseProblem | None) -> None:
-        """Keep the element, forget what earlier runs drew, and set the views.
-
-        What earlier runs drew is the trail and the static drawings.
-        """
+        """Keep the element, forget what earlier runs drew, and set the views."""
         self.history_: deque[npt.NDArray[np.float64]] = deque(maxlen=self.trail if self.trail else None)
         self.drawn_: set[str] = set()
         super()._prepare(context)
@@ -149,10 +146,7 @@ class BodiesVisual(BaseVisual):
         values: dict[str, object],
         dimension: int,
     ) -> tuple[list[npt.NDArray[np.float64]], npt.NDArray[np.float64]]:
-        """Return the outline polylines and the marks.
-
-        They are evaluated from the values when they are functions.
-        """
+        """Return the outline polylines and the marks."""
         outline = self.outline(**values) if callable(self.outline) else self.outline
         marks = self.marks(**values) if callable(self.marks) else self.marks
         strips = [np.atleast_2d(np.asarray(item, dtype=float)) for item in outline]
@@ -164,10 +158,7 @@ class BodiesVisual(BaseVisual):
         return bodies if self.pivot is None else np.vstack([np.asarray(self.pivot, dtype=float), bodies])
 
     def _scale(self, bodies: npt.NDArray[np.float64], values: dict[str, object]) -> float:
-        """Return the extent of the drawing.
-
-        It covers the outline, the marks, the pivot, and the rods at full length.
-        """
+        """Return the extent of the drawing."""
         chain = self._get_chain(bodies)
         strips, marks = self._get_static(values, bodies.shape[1])
         points = np.vstack([chain, *strips, marks])
@@ -250,22 +241,7 @@ class BodiesVisual(BaseVisual):
         element: CompiledElement | _CompiledAgents,
         problem: BaseProblem,
     ) -> list[rrb.View]:
-        """Return a 2D view of the bodies and a time series view of the states.
-
-        The 2D view covers the drawing.
-
-        Args:
-            element:
-                The compiled element, with its path and the dotted names of its variables.
-
-            problem:
-                The compiled problem the element belongs to.
-
-        Returns:
-            views:
-                A 2D spatial view with the element path as origin, bounded by the rods at full length around the
-                pivot or by the outline, and prepared to the drawing otherwise, and a time series view of the states.
-        """
+        """Return a 2D view of the bodies and a time series view of the states."""
         if not isinstance(element, CompiledElement):
             return []
 
@@ -306,21 +282,14 @@ class BodiesVisual(BaseVisual):
         return rr.LineStrips2D([BodiesVisual._get_shown(strip) for strip in strips], radii=radius, colors=colors)
 
     def _get_values_of(self, read: Callable[[str], object]) -> dict[str, object]:
-        """Return the values the visual reads by their short names.
-
-        They are the parameters of the interactions that bind the element and the parameters and states of the element,
-        read by dotted name.
-        """
+        """Return the values the visual reads by their short names."""
         return {name: read(dotted) for name, dotted in self.value_names_.items()}
 
     @staticmethod
     def _get_fading_segments(
         paths: Sequence[npt.NDArray[np.float64]],
     ) -> tuple[list[npt.NDArray[np.float64]], list[tuple[int, int, int, int]]]:
-        """Return the segments of paths and their colors.
-
-        Older segments are more transparent.
-        """
+        """Return the segments of paths and their colors."""
         segments: list[npt.NDArray[np.float64]] = []
         colors: list[tuple[int, int, int, int]] = []
         for path in paths:
@@ -333,10 +302,7 @@ class BodiesVisual(BaseVisual):
 
     @staticmethod
     def _get_bounds_of(points: npt.NDArray[np.float64]) -> rrb.VisualBounds2D | None:
-        """Return 2D view bounds around points with a margin.
-
-        The bounds are in logged coordinates, or `None` for one point.
-        """
+        """Return 2D view bounds around points with a margin."""
         low, high = points.min(axis=0), points.max(axis=0)
         extent = float((high - low).max())
         if extent <= 0:
@@ -349,10 +315,7 @@ class BodiesVisual(BaseVisual):
 
     @staticmethod
     def _get_shown(points: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
-        """Return points as logged.
-
-        In two dimensions the vertical axis is up, and in three they are unchanged.
-        """
+        """Return points as logged."""
         return points * UPWARD if points.shape[-1] == PAIR else points
 
     @staticmethod

@@ -35,7 +35,11 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
-trajectory = StockFlowConsistentEconomySystem().prepare().simulate(observers=[observer, ConservationObserver()])
+trajectory = (
+    StockFlowConsistentEconomySystem()
+    .prepare()
+    .simulate(horizon=np.arange(101), observers=[observer, ConservationObserver()])
+)
 
 # %%
 # Money changes only at the boundary

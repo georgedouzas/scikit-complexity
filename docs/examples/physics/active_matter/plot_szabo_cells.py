@@ -42,7 +42,10 @@ blueprint = rrb.Blueprint(
 system = SzaboCellsSystem()
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint)
 trajectory = (
-    system.set_params(backend=NumbaBackend()).set_params(random_state=1).prepare().simulate(observers=[observer])
+    system.set_params(backend=NumbaBackend())
+    .set_params(random_state=1)
+    .prepare()
+    .simulate(horizon=np.arange(121) * 0.5, observers=[observer])
 )
 
 
@@ -64,9 +67,8 @@ def order_of(trajectory, size):
 
 curves = {}
 for density in DENSITIES:
-    settings = {'until': 40.0, 'random_state': 1}
-    trajectory = SzaboCellsSystem(n_cells=CELLS, density=density).prepare().simulate(**settings)
-    curves[density] = order_of(trajectory, np.sqrt(CELLS / density))
+    run = SzaboCellsSystem(n_cells=CELLS, density=density, random_state=1).prepare().simulate(np.arange(81) * 0.5)
+    curves[density] = order_of(run, np.sqrt(CELLS / density))
 finals = [curve[-20:].mean() for curve in curves.values()]
 
 fig, (growth, transition) = plt.subplots(1, 2, figsize=(10, 4))

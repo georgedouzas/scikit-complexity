@@ -21,7 +21,7 @@ a solver keeps outside the state vector.
 import functools
 import math
 import numbers
-import pickle
+from _pickle import PicklingError
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from multiprocessing.reduction import ForkingPickler
@@ -42,6 +42,38 @@ from .errors import ValidationError
 MATRIX_GROUPS = ('SU', 'U')
 PARTS = 2
 TENSOR_DIMENSIONS = (2, 3)
+
+__all__: list[str] = [
+    'AnyArray',
+    'Array',
+    'Axis',
+    'Call',
+    'ComplexArray',
+    'Declaration',
+    'Indices',
+    'IntArray',
+    'IntTuple',
+    'MatrixGroup',
+    'Member',
+    'Observable',
+    'Pair',
+    'PerMember',
+    'Period',
+    'PowerSeries',
+    'Preference',
+    'ProcessKey',
+    'Quantity',
+    'Role',
+    'Step',
+    'StructureState',
+    'Subshift',
+    'Tensor',
+    'VectorFunction',
+    'Visual',
+    'WienerProcess',
+    'check_random_state',
+]
+
 type Array = npt.NDArray[np.float64]
 type IntArray = npt.NDArray[np.int64]
 type Indices = npt.NDArray[np.intp]
@@ -626,7 +658,7 @@ class Observable:
         for name, value in (('expression', self.expression), ('reduction', self.kind), ('function', self.function)):
             try:
                 ForkingPickler.dumps(value)
-            except (pickle.PicklingError, AttributeError, TypeError) as error:
+            except (PicklingError, AttributeError, TypeError) as error:
                 error_msg = (
                     f'The {name} of the observable {self.label!r} cannot be pickled: {error}. Use a module-level '
                     'function or a symbolic expression instead of a lambda or a local function.'

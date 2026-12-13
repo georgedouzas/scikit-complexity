@@ -99,7 +99,7 @@ class FiniteVolumeKernel(BaseKernel):
 
     Examples:
         >>> from skcomplex.systems.physics.fluids import BurgersSystem
-        >>> kernel = BurgersSystem(until=0).prepare().simulate().problem.volumes[0]
+        >>> kernel = BurgersSystem().prepare().simulate(horizon=0).problem.volumes[0]
         >>> kernel.riemann, kernel.limiter
         ('rusanov', 'minmod')
     """
@@ -150,19 +150,8 @@ class FiniteVolumeKernel(BaseKernel):
         """Number of cells."""
         return int(np.prod(self.dimensions))
 
-    @property
-    def closed_form(self) -> bool:
-        """Whether the wave speeds come from closed-form eigenvalues.
-
-        Otherwise they come from numerical eigenvalues.
-        """
-        return bool(self.speeds)
-
     def _get_window(self, axis: int, first: int, last: int) -> tuple[slice, ...]:
-        """Return the index that selects positions along an axis.
-
-        The positions run from first to last, excluded.
-        """
+        """Return the index that selects positions along an axis."""
         index = [slice(None)] * len(self.dimensions)
         index[axis] = slice(first, last)
         return tuple(index)
@@ -172,10 +161,7 @@ class FiniteVolumeKernel(BaseKernel):
         return [np.reshape(x[start : start + self.size], self.dimensions) for start in self.starts]
 
     def _get_parameters(self, x: Array, p: Array, t: float = 0.0) -> list[float | Array]:
-        """Return the other values the fluxes read.
-
-        A value is a number when uniform and the values of the cells otherwise.
-        """
+        """Return the other values the fluxes read."""
         values: list[float | Array] = []
         reads = self.reads or (None,) * len(self.parameters)
         for reference, read in zip(self.parameters, reads, strict=True):
@@ -187,10 +173,7 @@ class FiniteVolumeKernel(BaseKernel):
         return values
 
     def _get_sides(self, parameters: list[float | Array], axis: int) -> tuple[list[float | Array], list[float | Array]]:
-        """Return the parameters of the cells around every interface along an axis.
-
-        Numbers stay as they are.
-        """
+        """Return the parameters of the cells around every interface along an axis."""
         n = self.dimensions[axis]
         width = [(0, 0)] * len(self.dimensions)
         width[axis] = (2, 2)
@@ -209,28 +192,7 @@ class FiniteVolumeKernel(BaseKernel):
         return left, right
 
     def _get_closed_speed(self, axis: int, states: Sequence[Array], parameters: Sequence[float | Array]) -> Array:
-        """Return the largest absolute closed-form eigenvalue of the flux Jacobian.
-
-        There is one value for every cell or interface.
-
-        Args:
-            axis:
-                The axis of the fluxes.
-
-            states:
-                The conserved states.
-
-            parameters:
-                The values of the parameters the fluxes read.
-
-        Returns:
-            speed:
-                The largest wave speed of every cell or interface.
-
-        Raises:
-            SolverError:
-                An eigenvalue is not real, so the states leave the hyperbolic region of the fluxes.
-        """
+        """Return the largest absolute closed-form eigenvalue of the flux Jacobian."""
         shape = np.broadcast_shapes(*(np.shape(item) for item in states))
         with np.errstate(invalid='ignore'):
             values = ExpressionPrinter._get_values_of(self.speeds[axis](0.0, *states, *parameters))
@@ -247,10 +209,7 @@ class FiniteVolumeKernel(BaseKernel):
         return speed
 
     def _get_speed(self, axis: int, states: Sequence[Array], parameters: Sequence[float | Array]) -> Array:
-        """Return the largest wave speed of every cell or interface.
-
-        It is the spectral radius of the flux Jacobian.
-        """
+        """Return the largest wave speed of every cell or interface."""
         if self.speeds:
             return self._get_closed_speed(axis, states, parameters)
         entries = ExpressionPrinter._get_values_of(self.jacobians[axis](0.0, *states, *parameters))
@@ -269,31 +228,7 @@ class FiniteVolumeKernel(BaseKernel):
         return [np.broadcast_to(np.asarray(item, dtype=float), shape) for item in values]
 
     def _get_godunov(self, axis: int, left: Array, right: Array, parameters: list[float | Array]) -> Array:
-        """Return the exact Godunov flux of one state.
-
-        It is the minimum flux between rising states, else the maximum.
-
-        Args:
-            axis:
-                The axis of the interfaces.
-
-            left:
-                The state on the left of every interface.
-
-            right:
-                The state on the right of every interface.
-
-            parameters:
-                The values of the parameters the flux reads.
-
-        Returns:
-            flux:
-                The flux through every interface.
-
-        Raises:
-            ValidationError:
-                A parameter of the flux varies across the cells.
-        """
+        """Return the exact Godunov flux of one state."""
         if not all(isinstance(value, float) for value in parameters):
             error_msg = f'The Godunov flux of {self.owner} takes uniform parameters. Use the Rusanov flux.'
             raise ValidationError(error_msg)
@@ -308,10 +243,7 @@ class FiniteVolumeKernel(BaseKernel):
         return np.where(left <= right, stacked.min(axis=0), stacked.max(axis=0))
 
     def _get_kind(self, axis: int, given: str) -> str:
-        """Return the boundary of a state along an axis.
-
-        On a class axis of a phase space, it is the boundary of the axis.
-        """
+        """Return the boundary of a state along an axis."""
         edge = self.edges[axis] if self.edges else None
         if edge is None:
             return given
@@ -376,10 +308,7 @@ class FiniteVolumeKernel(BaseKernel):
         self.values_ = rates
 
     def _get_walled(self, flux: Array, axis: int, n: int) -> Array:
-        """Return the flux through the interfaces of an axis.
-
-        It is zero at the two ends of an interval class axis.
-        """
+        """Return the flux through the interfaces of an axis."""
         if not self.edges or self.edges[axis] != 'reflecting':
             return flux
         result = np.array(flux)
@@ -471,10 +400,7 @@ class FiniteVolumeKernel(BaseKernel):
 
     @staticmethod
     def _get_limited(backward: Array, forward: Array, limiter: str | None) -> Array:
-        """Return the limited slope of every cell.
-
-        It comes from the backward and forward differences of the cell.
-        """
+        """Return the limited slope of every cell."""
         if limiter is None:
             return np.zeros_like(forward)
         same = backward * forward > 0

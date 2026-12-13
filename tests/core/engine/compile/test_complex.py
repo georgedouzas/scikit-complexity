@@ -2,14 +2,16 @@
 
 import numpy as np
 import pytest
-from sage.all__sagemath_symbolics import I, arg, conjugate, exp, gamma, imag_part, real_part
+from sage.all__sagemath_symbolics import SR, I, arg, conjugate, exp, gamma, imag_part, real_part, sin
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import ConstraintLaw, EventLaw, JumpLaw, RateLaw, UpdateLaw
 from skcomplex.core.components.laws.utils import laplacian, mod, reduction, where
 from skcomplex.core.components.spaces import LatticeSpace, Neighborhood
+from skcomplex.core.engine._utils import symbol
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
+from skcomplex.core.engine.compile._complex import LowerComplexPass
 from skcomplex.core.engine.solvers import (
     RungeKuttaSolver,
     ScipyODESolver,
@@ -20,9 +22,26 @@ from skcomplex.core.systems import System
 from skcomplex.core.types import Call
 from skcomplex.systems.physics.pattern_formation import GinzburgLandauElement, GinzburgLandauInteraction
 
+from ....conftest import _horizon
 from .conftest import QuadraticElement, phase_system, quadratic_system
 
 STIFF = (SplitSolver(dt=0.05), SplitSolver(method='imex2', dt=0.05), SplitSolver(method='crank-nicolson', dt=0.05))
+X, Y = symbol('x'), symbol('y')
+SHARED = sin(X) ** 2 + sin(X) + 1.0
+NESTED = SHARED**2 + sin(SHARED) + SHARED
+IMAGINARY_TERMS = [
+    2 * I * X,
+    X**I,
+    exp(I * X),
+    (1 + 2 * I) * X,
+    X + SR(1j),
+    X + SR(complex(1, 0)),
+    X * SR(2.0) * I,
+    abs(X + I * Y),
+    NESTED,
+    NESTED + I,
+    NESTED * (NESTED + I * Y),
+]
 
 
 def _system(element, laws, **settings):
@@ -78,7 +97,7 @@ def _constant(t, z):
 def test_harmonic_phase_turns_on_the_unit_circle():
     """Test that `dz/dt = 2 i z` reaches `exp(20 i)` at time 10 with modulus 1 at every frame."""
     system = phase_system(solver=ScipyODESolver(rtol=1e-12, atol=1e-12))
-    trajectory = system.prepare().simulate(until=10, dt=0.5)
+    trajectory = system.prepare().simulate(horizon=_horizon(10, 0.5))
     values = trajectory.get_values('osc.z')
     assert values.dtype == np.complex128
     assert abs(values[-1] - np.exp(20j)) < 1e-8
@@ -88,7 +107,7 @@ def test_harmonic_phase_turns_on_the_unit_circle():
 @pytest.mark.parametrize('backend', [NumpyBackend, NumbaBackend])
 def test_real_state_reads_modulus_of_complex_state(backend):
     """Test that a real state updated with the modulus of a complex state holds it after every step."""
-    trajectory = _readout(backend=backend()).prepare().simulate(until=5, dt=1)
+    trajectory = _readout(backend=backend()).prepare().simulate(horizon=np.arange(6.0))
     assert trajectory.get_values('a.r').dtype == np.float64
     assert np.allclose(trajectory.get_values('a.r')[1:], 2.0)
     assert np.allclose(trajectory.get_values('a.z')[-1], 2 * np.exp(1.5j))
@@ -158,8 +177,8 @@ def test_backends_agree_on_complex_map():
 )
 def test_ode_solvers_match_split_form(solver):
     """Test that every ODE solver runs a complex law that is not holomorphic as it runs the split real form."""
-    joined = _stuart(solver=solver).prepare().simulate(until=5, dt=0.5)
-    split = _split_stuart(solver=solver).prepare().simulate(until=5, dt=0.5)
+    joined = _stuart(solver=solver).prepare().simulate(horizon=_horizon(5, 0.5))
+    split = _split_stuart(solver=solver).prepare().simulate(horizon=_horizon(5, 0.5))
     assert np.max(np.abs(joined.get_values('o.z') - (split.get_values('o.u') + 1j * split.get_values('o.v')))) < 1e-8
 
 
@@ -173,16 +192,16 @@ def test_ode_solvers_match_split_form(solver):
 def test_stiff_steppers_match_split_form(solver, discretization):
     """Test that the stiff steppers run a complex field as they run the split real form."""
     joined, split = _ginzburg_landau((16, 16), discretization)
-    first = joined.set_params(solver=solver).prepare().simulate(until=5, dt=1.0)
-    second = split.set_params(solver=solver).prepare().simulate(until=5, dt=1.0)
+    first = joined.set_params(solver=solver).prepare().simulate(horizon=np.arange(6.0))
+    second = split.set_params(solver=solver).prepare().simulate(horizon=np.arange(6.0))
     assert np.max(np.abs(first.get_values('m.A') - (second.get_values('m.u') + 1j * second.get_values('m.v')))) < 1e-8
 
 
 def test_complex_and_split_ginzburg_landau_agree():
     """Test that the complex and split Ginzburg-Landau equations agree to 1e-10 at every frame."""
     joined, split = _ginzburg_landau()
-    first = joined.set_params(solver=SplitSolver(method='etdrk4', dt=0.1)).prepare().simulate(until=20, dt=1.0)
-    second = split.set_params(solver=SplitSolver(method='etdrk4', dt=0.1)).prepare().simulate(until=20, dt=1.0)
+    first = joined.set_params(solver=SplitSolver(method='etdrk4', dt=0.1)).prepare().simulate(horizon=np.arange(21.0))
+    second = split.set_params(solver=SplitSolver(method='etdrk4', dt=0.1)).prepare().simulate(horizon=np.arange(21.0))
     amplitude = first.get_lattice('m.A')
     assert amplitude.shape == (21, 32, 32)
     assert amplitude.dtype == np.complex128
@@ -200,7 +219,7 @@ def test_free_schrodinger_equation_keeps_the_norm():
         lambda w, t: [RateLaw(w.psi, I / 2 * laplacian(w.psi))],
         solver=SplitSolver(method='etdrk4', dt=0.01),
     )
-    trajectory = system.prepare().simulate(until=5, dt=0.5)
+    trajectory = system.prepare().simulate(horizon=_horizon(5, 0.5))
     norms = (np.abs(trajectory.get_values('wave.psi')) ** 2).sum(axis=1)
     assert np.max(np.abs(norms / norms[0] - 1)) < 1e-8
 
@@ -213,7 +232,7 @@ def test_complex_equation_and_event_split_into_parts():
 
     oscillator = Element('o', values={'z': 1.0 + 0j, "z'": 1j})
     system = _system(oscillator, laws, solver=ScipyODESolver(rtol=1e-10, atol=1e-10))
-    trajectory = system.prepare().simulate(until=3, dt=0.5)
+    trajectory = system.prepare().simulate(horizon=_horizon(3, 0.5))
     assert np.allclose(trajectory.get_values('o.z'), np.exp(1j * trajectory.times), atol=1e-7)
 
 
@@ -241,3 +260,9 @@ def test_unsupported_complex_laws_are_rejected(law, message):
     system = _system(Element('a', values={'z': 1.0 + 0j}), lambda a, t: law(a))
     with pytest.raises(ValidationError, match=message):
         system.prepare()
+
+
+@pytest.mark.parametrize('expression', IMAGINARY_TERMS)
+def test_has_imaginary_agrees_with_sage(expression):
+    """Test that the check of the imaginary unit, which visits shared subexpressions once, agrees with Sage's `has`."""
+    assert LowerComplexPass._has_imaginary(expression) == bool(expression.has(I))

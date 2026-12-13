@@ -47,8 +47,8 @@ class ConstantForceInteraction(Interaction):
         >>> from skcomplex.systems.physics.common.particles import ConstantForceInteraction, InertiaInteraction
         >>> ball, inertia = PointElement('ball', x=np.array([0.0, 10.0])), InertiaInteraction('inertia', target='ball')
         >>> gravity = ConstantForceInteraction('gravity', target='ball', F=[0.0, -9.81])
-        >>> system = System(elements=[ball], interactions=[inertia, gravity], until=1.0, dt=1.0).prepare()
-        >>> system.simulate().get_values('ball.x')[-1].round(3).tolist()
+        >>> system = System(elements=[ball], interactions=[inertia, gravity]).prepare()
+        >>> system.simulate(horizon=np.arange(2.0)).get_values('ball.x')[-1].round(3).tolist()
         [0.0, 5.095]
     """
 

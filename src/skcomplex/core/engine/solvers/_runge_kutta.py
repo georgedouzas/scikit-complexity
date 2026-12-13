@@ -53,8 +53,8 @@ class RungeKuttaSolver(Solver):
         >>> from skcomplex.core.engine.solvers import RungeKuttaSolver
         >>> from skcomplex.systems.biology.ecology import ExponentialGrowthSystem
         >>> solver = RungeKuttaSolver('euler', dt=0.5)
-        >>> system = ExponentialGrowthSystem(n=1.0, r=1.0, solver=solver, until=1, dt=1).prepare()
-        >>> system.simulate().get_values('population.x').tolist()
+        >>> system = ExponentialGrowthSystem(n=1.0, r=1.0, solver=solver).prepare()
+        >>> system.simulate(horizon=[0.0, 1.0]).get_values('population.x').tolist()
         [1.0, 2.25]
     """
 
@@ -100,13 +100,7 @@ class RungeKuttaSolver(Solver):
         )
 
     def _check(self) -> None:
-        """Raise an error for an unknown method, a bad step, or a bad setting of `'ssprk'`.
-
-        Raises:
-            ValidationError:
-                The method or a key of `method_params` is unknown, the step dt is not positive, or the order of
-                `'ssprk'` is not 2 or 3.
-        """
+        """Raise an error for an unknown method, a bad step, or a bad setting of `'ssprk'`."""
         super()._check()
         name = type(self).__name__
         if not self.dt > 0:
@@ -122,20 +116,12 @@ class RungeKuttaSolver(Solver):
             raise ValidationError(error_msg)
 
     def _prepare(self, context: Problem | None) -> None:
-        """Prepare the stepper and the smallest spacing of the finite volume fields.
-
-        Args:
-            context:
-                The compiled problem.
-        """
+        """Prepare the stepper and the smallest spacing of the finite volume fields."""
         super()._prepare(context)
         self.spacing_ = min((min(volume.spacings) for volume in self.problem_.volumes), default=None)
 
     def _step(self, time: float, state: Array, p: Array, lengths: float | Array) -> Array:
-        """Return the state after one Runge-Kutta step and the boundary laws.
-
-        There is one step length, or one per state.
-        """
+        """Return the state after one Runge-Kutta step and the boundary laws."""
         drift = self._get_drift()
 
         def field(time: float, state: Array) -> Array:
@@ -144,11 +130,7 @@ class RungeKuttaSolver(Solver):
         return self._get_bounded(time + float(np.max(lengths)), self._get_rk4_step(field, time, state, lengths), p)
 
     def _advance_hybrid(self, t: float, x: Array, p: Array, until: float) -> Array:
-        """Integrate with fixed Euler or RK4 steps.
-
-        Every step is interpolated for delays, by a straight line for Euler and a cubic for RK4, and events are located
-        in it.
-        """
+        """Integrate with fixed Euler or RK4 steps."""
         problem = self.problem_
         drift = self._get_drift()
         history = self.history_ = _History._open_history(problem, self.history_, t, x)
@@ -209,10 +191,7 @@ class RungeKuttaSolver(Solver):
         return state
 
     def _advance_rk4(self, t: float, x: Array, p: Array, until: float) -> Array:
-        """Integrate the drift in equal RK4 steps no longer than `dt`.
-
-        The steps fire renewals, read delays, and find events.
-        """
+        """Integrate the drift in equal RK4 steps no longer than `dt`."""
         if self.problem_.renewals:
             return self._advance_renewals(t, x, p, until, dt=self.dt, step=self._step)
         if BaseSolver._is_hybrid(self.problem_, t, until):
@@ -228,10 +207,7 @@ class RungeKuttaSolver(Solver):
         return state
 
     def _get_ssprk_step_size(self, x: Array, p: Array) -> float:
-        """Return the step allowed by the CFL condition and the diffusion, at most `dt`.
-
-        The diffusion is that of finite-volume fields.
-        """
+        """Return the step allowed by the CFL condition and the diffusion, at most `dt`."""
         problem = self.problem_
         step = min([self.dt, *(limit.step(p) for limit in problem.diffusive_limits)])
         speed = max((volume.get_max_speed(x, p) for volume in problem.volumes), default=None)
@@ -287,27 +263,7 @@ class RungeKuttaSolver(Solver):
 
     @staticmethod
     def _get_rk4_step(field: Callable[[float, Array], Array], time: float, state: Array, step: float | Array) -> Array:
-        """Return the state after one classical Runge-Kutta step.
-
-        There is one step length, or one per state component. The step spans the longest of the step lengths in time.
-
-        Args:
-            field:
-                The drift `field(t, x)`.
-
-            time:
-                The time at the start of the step.
-
-            state:
-                The state at the start of the step.
-
-            step:
-                The step length, or one step length per state component.
-
-        Returns:
-            state:
-                The state at the end of the step, before the boundary laws.
-        """
+        """Return the state after one classical Runge-Kutta step."""
         span = float(np.max(step))
         k1 = field(time, state)
         k2 = field(time + span / 2, state + step / 2 * k1)
@@ -317,31 +273,7 @@ class RungeKuttaSolver(Solver):
 
     @staticmethod
     def _get_hermite(t0: float, x0: Array, f0: Array, *, t1: float, x1: Array, f1: Array) -> Interpolant:
-        """Return the cubic Hermite interpolant between two states with their derivatives.
-
-        Args:
-            t0:
-                The first time.
-
-            x0:
-                The first state.
-
-            f0:
-                The derivative at the first time.
-
-            t1:
-                The second time.
-
-            x1:
-                The second state.
-
-            f1:
-                The derivative at the second time.
-
-        Returns:
-            interpolant:
-                The function of time.
-        """
+        """Return the cubic Hermite interpolant between two states with their derivatives."""
         span = t1 - t0
 
         def evaluate(time: float) -> Array:

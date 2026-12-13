@@ -81,13 +81,7 @@ class _StateInference:
 
     @staticmethod
     def _get_values(element: Element) -> dict[str, object]:
-        """Return the values of a plain element by name, from its arguments and `values`.
-
-        The values keep the order in which they are given, the arguments of the class first and then the entries of
-        `values`, so the states and parameters come out in that order. The starting values of derivatives and past
-        values, such as `"x'"` or `'y[-1]'`, are left out, and so are the arguments that hold a frozen dataclass, such
-        as the structure a chain of angles is drawn from, which are settings of the element.
-        """
+        """Return the values of a plain element by name, from its arguments and `values`."""
         given = {name: value for name, value in (element.values or {}).items() if not STARTING.fullmatch(name)}
         for name in given:
             if name in RESERVED or not name.isidentifier():
@@ -111,30 +105,7 @@ class _StateInference:
         values: Mapping[str, object],
         skipped: Collection[str] = (),
     ) -> dict[str, dict[int, object]]:
-        """Return the starting values of derivatives and past values, by value and index.
-
-        A derivative named with `k` primes and a past value named with the index `-k` both have the index `k`. An
-        element with many members takes one starting value per member as an array, such as the velocities of a gas. The
-        names in `skipped`, such as the history of a delayed value, are left out.
-
-        Args:
-            element:
-                The element whose values name the starting values.
-
-            values:
-                The values of the element, by name.
-
-            skipped:
-                The names to leave out.
-
-        Returns:
-            starting:
-                The starting value of every index, by the name of the value it starts.
-
-        Raises:
-            ValidationError:
-                A starting value names no value of the element.
-        """
+        """Return the starting values of derivatives and past values, by value and index."""
         starting: dict[str, dict[int, object]] = {}
         for name, value in (element.values or {}).items():
             found = STARTING.fullmatch(name)
@@ -153,12 +124,7 @@ class _StateInference:
 
     @staticmethod
     def _get_histories(element: Element, delays: Collection[str]) -> dict[str, tuple[str, object]]:
-        """Return the history of every value the laws read with a delay.
-
-        The history is the value before the start, given as the past value with the index `-1`, a number or a function
-        of time, such as `values={'I': 0.01, 'I[-1]': 0.0}` for infected people who were none before an outbreak. Each
-        comes with the name it is given under.
-        """
+        """Return the history of every value the laws read with a delay."""
         histories = {}
         for name, value in (element.values or {}).items():
             found = STARTING.fullmatch(name)
@@ -168,12 +134,7 @@ class _StateInference:
 
     @staticmethod
     def _get_rule_derivatives(element: Element) -> dict[str, tuple[str, str, object]]:
-        """Return the starting derivatives of the values of agents, by engine name.
-
-        The engine name of `"x'"` is `x_d1`. Rules change such a derivative as a value of its own, such as the velocity
-        `"x'"` of a boid that its steering turns and its flight adds to `x`, and read it as `agent.get_value("x'")`.
-        Each comes with the name it is given under and the value it derives.
-        """
+        """Return the starting derivatives of the values of agents, by engine name."""
         derivatives = {}
         for name, value in (element.values or {}).items():
             found = STARTING.fullmatch(name)
@@ -184,12 +145,7 @@ class _StateInference:
 
     @staticmethod
     def _get_free_order(element: Element, name: str) -> int | None:
-        """Return the order of a value that moves freely, or `None`.
-
-        A value that no law changes but that starts with a derivative, such as a point given `values={"x'": 1.0}`, moves
-        at that derivative, as Newton's first law says, so it has the order one above its highest starting derivative,
-        whose own derivative is zero.
-        """
+        """Return the order of a value that moves freely, or `None`."""
         primes = [
             len(found.group('primes'))
             for given in (element.values or {})
@@ -201,12 +157,7 @@ class _StateInference:
 
     @staticmethod
     def _get_memory(element: Element, name: str, delays: Collection[str]) -> int:
-        """Return the number of past values an agent remembers of a value.
-
-        Agent rules are Python functions, so an agent remembers the last `k` values of a value given with the past value
-        of index `-k`, such as `values={'money': 0.0, 'money[-3]': 0.0}` for savers whose rules read
-        `agent.get_lags('money')`. The history of a delayed value is no memory.
-        """
+        """Return the number of past values an agent remembers of a value."""
         indices = [
             int(found.group('lag'))
             for given in (element.values or {})
@@ -219,12 +170,7 @@ class _StateInference:
 
     @staticmethod
     def _get_link(element: Element) -> tuple[str, str | None] | None:
-        """Return the part of a network an element sits on and its layer.
-
-        It is `None` for the sites. An element on the edges of a layer, such as `Element('immune_links', values={...},
-        space=network, on='immune')`, sits on the edges of that layer, and `on='edges'` on those of the graph of the
-        network.
-        """
+        """Return the part of a network an element sits on and its layer."""
         if element.on in LINKS:
             return str(element.on), None
         if isinstance(element.space, NetworkSpace) and isinstance(element.on, str):
@@ -233,12 +179,7 @@ class _StateInference:
 
     @staticmethod
     def _get_count(element: Element) -> int | None:
-        """Return the number of members of an element, or `None` for one element.
-
-        An element in a space without sites, such as a continuous one, is one member unless its `n_members` says
-        otherwise, and an element on the hyperedges of a network without any has no members until the laws add
-        hyperedges.
-        """
+        """Return the number of members of an element, or `None` for one element."""
         if element.n_members is not None:
             return int(element.n_members)
         if isinstance(element.space, NetworkSpace) and element.on == 'hyperedges':
@@ -254,11 +195,7 @@ class _StateInference:
 
     @staticmethod
     def _get_axes(element: Element, agents: bool = False, space: BaseSpace | None = None) -> tuple[str, ...]:
-        """Return the axes of the continuous space of an element, or none.
-
-        The space is that of the element, or else the continuous space of its system. The agents of a lattice also have
-        the axes of its cells, such as `x` and `y`, and the agents of a network its axis `node`, which place them.
-        """
+        """Return the axes of the continuous space of an element, or none."""
         space = element.space or (space if isinstance(space, ContinuousSpace) else None)
         if isinstance(space, ContinuousSpace) or (agents and isinstance(space, LatticeSpace | NetworkSpace)):
             return space.prepare().axes_
@@ -266,11 +203,7 @@ class _StateInference:
 
     @staticmethod
     def _is_single(element: Element) -> bool:
-        """Return whether an element is one member whose values, even arrays, are its own.
-
-        Such an element has no `n_members` and lies in no space or in a space without sites, such as a ball in the plane
-        or a walker on a line, whose position `[0.25]` is a vector of one component and not one value per member.
-        """
+        """Return whether an element is one member whose values, even arrays, are its own."""
         space = element.space
         no_sites = space is None or not space._has_sites()
         return element.n_members is None and no_sites and _StateInference._get_link(element) is None
@@ -282,24 +215,14 @@ class _StateInference:
 
     @staticmethod
     def _holds_objects(value: object) -> bool:
-        """Return whether a value holds one object per member that is not a number.
-
-        Such an array holds, for example, the queue of orders of every member, `[(), (7,)]`.
-        """
+        """Return whether a value holds one object per member that is not a number."""
         if not isinstance(value, np.ndarray) or value.dtype != object:
             return False
         return not all(isinstance(item, int | float | complex) for item in value.ravel())
 
     @staticmethod
     def _get_member_value(element: Element, name: str, value: object, count: int | None) -> object:
-        """Return the value of one member, checking an array holds one per member.
-
-        A single element in a space without sites, such as a ball in the plane, is one member whose value is the array
-        itself, such as its velocity `[1.0, 0.0]`.
-
-        On a lattice, an array of the shape of the lattice holds one value per site, such as the concentration of every
-        cell of a plate.
-        """
+        """Return the value of one member, checking an array holds one per member."""
         array = np.asarray(value, dtype=object)
         if count is None or array.ndim == 0 or _StateInference._is_single(element):
             return value
@@ -325,12 +248,7 @@ class _StateInference:
         declared: _Declared,
         member: object,
     ) -> _Declared:
-        """Return the declaration of a value per member, defaulting to the class default.
-
-        A member that the laws add to a group, such as a new species or a new edge, takes the default of the argument of
-        the class, as a new instance of the class would, and not the value of the first member. A value without a
-        default of its class keeps the value of the first member.
-        """
+        """Return the declaration of a value per member, defaulting to the class default."""
         parameter = inspect.signature(type(element)).parameters.get(name)
         if parameter is None or parameter.default is inspect.Parameter.empty:
             return declared
@@ -341,11 +259,7 @@ class _StateInference:
 
     @staticmethod
     def _get_class_defaults(element: Element, names: Collection[str]) -> dict[str, object]:
-        """Return the default of every value the element class gives a default.
-
-        A member that a rule creates takes them for the values the rule does not give. A plain `Element(values=...)`
-        takes its values in `values`, so its class gives no default.
-        """
+        """Return the default of every value the element class gives a default."""
         parameters = inspect.signature(type(element)).parameters
         return {
             name: parameters[name].default
@@ -355,12 +269,7 @@ class _StateInference:
 
     @staticmethod
     def _is_plain(component: BaseComponent) -> bool:
-        """Return whether an element has values or members but declares no states.
-
-        A group with no values, such as workers whose rules change other agents, is plain too. An element that names a
-        compiler of its own, through its class as a word that productions rewrite does, or through a value as the
-        Hilbert space of a spin does, is read by that compiler as it is, so it is not plain.
-        """
+        """Return whether an element has values or members but declares no states."""
         if not isinstance(component, Element) or isinstance(component, DeclaredElement):
             return False
         if component._get_compiler() is not None:
@@ -373,10 +282,7 @@ class _StateInference:
 
     @staticmethod
     def _get_quantity(annotation: object) -> str | None:
-        """Return the name of the quantity in the `Annotated` of a value, or `None`.
-
-        A value annotated as `Annotated[float, Quantity('energy')]` holds energy, which the conservation monitor reads.
-        """
+        """Return the name of the quantity in the `Annotated` of a value, or `None`."""
         for item in get_args(annotation)[1:] if get_origin(annotation) is Annotated else ():
             if isinstance(item, Quantity):
                 item._check()
@@ -385,11 +291,7 @@ class _StateInference:
 
     @staticmethod
     def _get_group(annotation: object) -> MatrixGroup | None:
-        """Return the matrix group in the `Annotated` of a value, or `None`.
-
-        A value annotated as `Annotated[object, MatrixGroup('SU', 3)]` holds the real components of a matrix of that
-        group, such as the link of a lattice gauge field.
-        """
+        """Return the matrix group in the `Annotated` of a value, or `None`."""
         for item in get_args(annotation)[1:] if get_origin(annotation) is Annotated else ():
             if isinstance(item, MatrixGroup):
                 return item
@@ -397,10 +299,7 @@ class _StateInference:
 
     @staticmethod
     def _get_period(annotation: object) -> float | None:
-        """Return the period in the `Annotated` of a value, or `None`.
-
-        A value annotated as `Annotated[float, Period(2 * pi)]` wraps around after every step.
-        """
+        """Return the period in the `Annotated` of a value, or `None`."""
         for item in get_args(annotation)[1:] if get_origin(annotation) is Annotated else ():
             if isinstance(item, Period):
                 item._check()
@@ -409,11 +308,7 @@ class _StateInference:
 
     @staticmethod
     def _get_symmetry(annotation: object) -> str | None:
-        """Return the symmetry of the tensor in the `Annotated` of a value, or `None`.
-
-        A value annotated as `Annotated[object, Tensor('traceless')]` holds the independent components of a symmetric
-        traceless matrix, which laws read as a Sage matrix.
-        """
+        """Return the symmetry of the tensor in the `Annotated` of a value, or `None`."""
         for item in get_args(annotation)[1:] if get_origin(annotation) is Annotated else ():
             if isinstance(item, Tensor):
                 item._check()
@@ -422,10 +317,7 @@ class _StateInference:
 
     @staticmethod
     def _get_member(annotation: object) -> str | None:
-        """Return the label of the group in the `Annotated` of a value, or `None`.
-
-        A value annotated as `Annotated[int, Member('firms')]` names a member of the group `firms`, or none with -1.
-        """
+        """Return the label of the group in the `Annotated` of a value, or `None`."""
         for item in get_args(annotation)[1:] if get_origin(annotation) is Annotated else ():
             if isinstance(item, Member):
                 item._check()
@@ -448,64 +340,7 @@ class _StateInference:
         objects: bool = False,
         probing: bool = False,
     ) -> _Declared:
-        """Return the value and the declaration of a value as a state or a parameter.
-
-        A control of an objective law is an adaptive parameter, bounded by the interval of its allowed values, such as
-        `u: Annotated[float, RealSet.closed(0, 1)]`. A value of objects, such as the queue of orders `(3, 7)` every
-        member of a group holds, is a state of objects.
-
-        The starting values of the derivatives or past values a law reads are given by their index, and a missing one
-        is zero for a derivative and the value itself for a past value. A state with the role `'position'` is a
-        position that walks, particle analyses, and drawings read. A periodic value wraps around after every step, and
-        analyses read it as a heading when its element moves in a space and as a phase otherwise. The probe of the laws
-        reads a value outside its interval as a real number, so a control that starts outside its bounds is reported
-        as an issue of its bounds.
-
-        Args:
-            element:
-                The element that holds the value.
-
-            name:
-                The name of the value.
-
-            value:
-                The value itself.
-
-            order:
-                The order of the highest derivative the laws give the value, or `None` for a parameter.
-
-            lags:
-                The number of past values the laws read.
-
-            starting:
-                The starting value of every derivative or past value, by its index, or `None` for none.
-
-            role:
-                The role of the value, `'position'` or `'velocity'`, or `None` for none.
-
-            moving:
-                Whether the element moves in a space.
-
-            history:
-                The history of a delayed value, or `None`.
-
-            control:
-                Whether the value is a control of an objective law.
-
-            objects:
-                Whether the value holds objects other than numbers.
-
-            probing:
-                Whether the declaration is for the probe of the laws.
-
-        Returns:
-            declaration:
-                The declaration of the value.
-
-        Raises:
-            ValidationError:
-                A starting value is given for a parameter, or for a derivative or past value no law reads.
-        """
+        """Return the value and the declaration of a value as a state or a parameter."""
         annotation = element._get_hints().get(name, inspect.Parameter.empty)
         domain = Element._get_domain_of(annotation, value)
         if probing and isinstance(domain, RealSet) and not Entry._contains(domain, value):
@@ -581,12 +416,7 @@ class _StateInference:
         space: BaseSpace | None = None,
         kinds: frozenset[str] = frozenset(),
     ) -> tuple[CompositeSystem, dict[str, list[BaseElement]]]:
-        """Return a copy of a system tree with its plain elements declared.
-
-        Every element is declared in the space of its nearest system, which it takes as its own when `_get_placed` says
-        so for the kinds of the changes the laws make to a network. The copy keeps the observables of every system. The
-        elements that replace an element are also returned by its path, so the nodes of the flat tree take them too.
-        """
+        """Return a copy of a system tree with its plain elements declared."""
         space = system.space or space
         replaced: dict[str, list[BaseElement]] = {}
         elements: list[BaseElement] = []
@@ -618,20 +448,17 @@ class _StateInference:
             copied.observables = list(system.observables)
         return copied, replaced
 
-    def _has_plain(self, system: CompositeSystem, space: BaseSpace | None = None) -> bool:
+    @classmethod
+    def _has_plain(cls, system: CompositeSystem, space: BaseSpace | None = None) -> bool:
         """Return whether a system tree holds a plain element."""
         space = system.space or space
-        if any(self._is_plain(self._get_placed(element, space)) for element in system.elements):
+        if any(cls._is_plain(cls._get_placed(element, space)) for element in system.elements):
             return True
-        return any(isinstance(nested, CompositeSystem) and self._has_plain(nested, space) for nested in system.systems)
+        return any(isinstance(nested, CompositeSystem) and cls._has_plain(nested, space) for nested in system.systems)
 
     @staticmethod
     def _get_lags(law: BaseLaw, named: Mapping[str, str]) -> dict[str, int]:
-        """Return the number of past values a law reads of every value, by its dotted name.
-
-        A reduction over neighbours that reads past values of the other member, such as the delayed headings of a flock,
-        counts too.
-        """
+        """Return the number of past values a law reads of every value, by its dotted name."""
         lags: dict[str, int] = {}
         values = law._get_values() if isinstance(law, BaseLaw) else []
         for value in values:
@@ -647,10 +474,7 @@ class _StateInference:
 
     @staticmethod
     def _get_controls(compilation: Compilation) -> set[str]:
-        """Return the dotted names of the values an objective law steers as its controls.
-
-        A control, such as the input `u` of `ObjectiveLaw(x**2 + u**2, controls=[u])`, is an adaptive parameter.
-        """
+        """Return the dotted names of the values an objective law steers as its controls."""
         census = Compilation._get_required(compilation.census, 'census')
         return {
             entry.name
@@ -661,10 +485,7 @@ class _StateInference:
 
     @staticmethod
     def _get_delays(compilation: Compilation) -> set[str]:
-        """Return the dotted names of the values the laws read with a delay.
-
-        A law reads such a value as `x(t=t - tau)`.
-        """
+        """Return the dotted names of the values the laws read with a delay."""
         census = Compilation._get_required(compilation.census, 'census')
         layout = Compilation._get_required(compilation.layout, 'layout')
         named = {
@@ -685,10 +506,7 @@ class _StateInference:
 
     @staticmethod
     def _get_derivative_orders(law: BaseLaw, named: Mapping[str, str]) -> dict[str, int]:
-        """Return the highest derivative a law reads of every value, by its dotted name.
-
-        An equation such as `L q'' + R q' + q / C == 0` reads the second derivative of `q`, so `q` has order 2.
-        """
+        """Return the highest derivative a law reads of every value, by its dotted name."""
         orders: dict[str, int] = {}
         for value in law._get_values():
             if not isinstance(value, Expression):
@@ -702,28 +520,7 @@ class _StateInference:
 
     @staticmethod
     def _get_order(name: str, order: float, known: float | None) -> float:
-        """Return the higher of two orders of a value, both integers or equal.
-
-        A fractional order matches only itself.
-
-        Args:
-            name:
-                The name of the value, which errors name.
-
-            order:
-                The new order.
-
-            known:
-                The order found so far, or `None` for none.
-
-        Returns:
-            order:
-                The higher of the two orders.
-
-        Raises:
-            ValidationError:
-                The value has a fractional order and another order.
-        """
+        """Return the higher of two orders of a value, both integers or equal."""
         if known is None or known == order:
             return order
         if not float(order).is_integer() or not float(known).is_integer():
@@ -737,24 +534,7 @@ class _StateInference:
 
     @staticmethod
     def _check_rate_order(name: str, order: float, known: float | None) -> None:
-        """Raise an error for rate laws of two integer orders on one state.
-
-        Rates of the same derivative add up, but a rate of `x` beside a rate of `x''` states the motion twice.
-
-        Args:
-            name:
-                The name of the state, which errors name.
-
-            order:
-                The order of the new rate law.
-
-            known:
-                The order of the rate laws found so far, or `None` for none.
-
-        Raises:
-            ValidationError:
-                The state has rate laws of two different integer orders.
-        """
+        """Raise an error for rate laws of two integer orders on one state."""
         if known is None or known == order or not float(order).is_integer() or not float(known).is_integer():
             return
         low, high = sorted((int(order), int(known)))
@@ -767,41 +547,14 @@ class _StateInference:
 
     @staticmethod
     def _get_densities(law: BaseLaw, named: Mapping[str, str]) -> list[str]:
-        """Return the names of the densities a bilinear form reads.
-
-        A density that two populations meet through, such as the field of an encounter, is a state also when no law
-        changes it, since the form reads it from the states as it reads the density it changes.
-        """
+        """Return the names of the densities a bilinear form reads."""
         if not isinstance(law, _BilinearLaw):
             return []
         return [named[str(item)] for item in (law.first, law.second) if item is not None and str(item) in named]
 
     @staticmethod
     def _get_orders(compilation: Compilation) -> tuple[dict[str, float], dict[str, int]]:
-        """Return the order and the past values of every value the laws use.
-
-        A value that only constraints determine has order 0, as the potential of a circuit node whose currents must
-        balance, also when a constraint reads derivatives of other values, as the back electromotive force of a motor
-        reads the speed of its rotor. A value that rate laws give a fractional derivative has its fractional order.
-        A value whose derivative of order `k` a constraint reads has order `k` at least, as the charge of
-        `L q'' + R q' + q / C == 0`. A law reads the derivative of a complex value `z` as the derivatives of its real
-        and imaginary parts, so they count as derivatives of `z`.
-
-        Args:
-            compilation:
-                The compilation, with its census and layout.
-
-        Returns:
-            orders:
-                The order of every value, by name.
-
-            lags:
-                The number of past values of every value, by name.
-
-        Raises:
-            ValidationError:
-                A value has rate laws of two different integer orders, or a fractional order beside another order.
-        """
+        """Return the order and the past values of every value the laws use."""
         census = Compilation._get_required(compilation.census, 'census')
         layout = Compilation._get_required(compilation.layout, 'layout')
         named = {
@@ -912,13 +665,7 @@ class _StateInference:
 
     @staticmethod
     def _is_field(element: Element, kinds: frozenset[str]) -> bool:
-        """Return whether an element is a field on the sites or the links of a space.
-
-        Such an element is a field, such as the pheromone on the cells of a lattice, and not a group of agents, even
-        when rules read it through a role. Rules change a field only through deposits into the values that its laws
-        change, so it keeps as states only those values, as every other element does, and its other values, such as a
-        rate of evaporation, stay parameters. The nodes and links of a network whose laws change it are agents.
-        """
+        """Return whether an element is a field on the sites or the links of a space."""
         space = element.space
         if isinstance(space, NetworkSpace) and kinds:
             return False
@@ -928,11 +675,7 @@ class _StateInference:
 
     @staticmethod
     def _get_steps(compilation: Compilation) -> dict[str, str]:
-        """Return what every update law adds to its target, as `v` in `x <- x + v`.
-
-        The dotted name of each such value maps to that of the value it moves, so the step of a position in discrete
-        time is its velocity.
-        """
+        """Return what every update law adds to its target, as `v` in `x <- x + v`."""
         census = Compilation._get_required(compilation.census, 'census')
         layout = Compilation._get_required(compilation.layout, 'layout')
         named = {
@@ -952,11 +695,7 @@ class _StateInference:
 
     @staticmethod
     def _get_rule_reads(compilation: Compilation) -> set[str]:
-        """Return the dotted names of the values whose neighbours a local rule reads.
-
-        Such a value is a state even when no law changes it, as the trapping times of the sites of a walk, since a local
-        rule reads the states of the neighbours of every site.
-        """
+        """Return the dotted names of the values whose neighbours a local rule reads."""
         census = Compilation._get_required(compilation.census, 'census')
         layout = Compilation._get_required(compilation.layout, 'layout')
         named = {
@@ -974,10 +713,7 @@ class _StateInference:
 
     @staticmethod
     def _get_hyperedge_sizes(compilation: Compilation) -> frozenset[int]:
-        """Return the sizes of the hyperedges the laws add.
-
-        A new good made from three parents forms a hyperedge of four members, its parents and itself.
-        """
+        """Return the sizes of the hyperedges the laws add."""
         census = Compilation._get_required(compilation.census, 'census')
         sizes: list[int] = []
         for record in census.records:
@@ -988,11 +724,7 @@ class _StateInference:
         return frozenset(sizes)
 
     def _get_edge_spaces(self, system: CompositeSystem, space: BaseSpace | None = None) -> frozenset[int]:
-        """Return the identities of the networks whose edges a plain element holds.
-
-        A network whose edges an element such as `Element('catalysis', space=network, on='edges')` holds takes no other
-        group on its edges.
-        """
+        """Return the identities of the networks whose edges a plain element holds."""
         space = system.space or space
         placed = [self._get_placed(element, space) for element in system.elements]
         spaces = {
@@ -1011,15 +743,7 @@ class _StateInference:
         space: BaseSpace | None,
         kinds: frozenset[str] = frozenset(),
     ) -> BaseComponent:
-        """Return an element on a network with the space of its system.
-
-        It is so when the element gives no space.
-
-        An element on the links of a network, such as `Element('links', on='edges')` in a system on a network, sits on
-        the edges of that network. An element of one member on a network whose nodes or edges the laws change, such as
-        `Element('nodes', values={'age': 0.0})` beside a law that adds nodes, holds one member per node. Every other
-        element keeps its own space, so an element without one stays a single element beside a fixed network.
-        """
+        """Return an element on a network with the space of its system."""
         if not isinstance(element, Element) or element.space is not None or space is None:
             return element
         grows = bool(kinds) and isinstance(space, NetworkSpace) and element.n_members is None
@@ -1041,13 +765,7 @@ class _StateInference:
 
     @staticmethod
     def _get_agent_groups(compilation: Compilation) -> set[str]:
-        """Return the paths of the groups whose members are agents.
-
-        Their members run agent rules, or a rule reads them through the roles of its interaction, such as the traders a
-        market clears with `UpdateLaw(s, clear)` or the balls an urn draws from with `UpdateLaw(s.target, draw)`. An
-        element whose values rate or noise laws change flows in continuous time, so it is no agent even when a rule of
-        the same interaction reads it, as the soil that farmers tend.
-        """
+        """Return the paths of the groups whose members are agents."""
         census = Compilation._get_required(compilation.census, 'census')
         nodes = {node.path: node for node in Compilation._get_required(compilation.nodes, 'nodes')}
         groups: set[str] = set()
@@ -1064,12 +782,7 @@ class _StateInference:
 
     @staticmethod
     def _get_field(label: str, space: LatticeSpace | NetworkSpace, values: Mapping[str, object]) -> FieldElement:
-        """Return the field of declared members on a space, discretized as the space says.
-
-        A lattice gives its discretization, the edge of each state, the symmetry, and the finite-volume scheme, such as
-        `LatticeSpace(64, discretization='spectral')`. A mesh is solved by finite elements with the edge of each state
-        it gives, and a network by finite differences.
-        """
+        """Return the field of declared members on a space, discretized as the space says."""
         if isinstance(space, LatticeSpace):
             return FieldElement(
                 label,
@@ -1096,11 +809,7 @@ class _StateInference:
 
     @staticmethod
     def _get_node_edges(element: Element, links: frozenset[int]) -> list[GroupElement]:
-        """Return the variable group on the changing edges of a network, after its nodes.
-
-        A network whose edges an element holds, such as `Element('catalysis', space=network, on='edges')`, takes no such
-        group, since that element is the group on its edges.
-        """
+        """Return the variable group on the changing edges of a network, after its nodes."""
         if id(element.space) in links:
             return []
         return [
@@ -1117,14 +826,7 @@ class _StateInference:
         changing: bool,
         sizes: frozenset[int],
     ) -> GroupElement:
-        """Return the group with one member on every edge or hyperedge of a network.
-
-        When the laws change the network, the group grows and shrinks with its edges or hyperedges. A group on
-        hyperedges of several sizes holds the largest hyperedge, its rank, and a group whose hyperedges, those it starts
-        with and those the laws add, have one size has no rank, so laws can run along them. A group on a network without
-        hyperedges starts empty, as the production functions of goods that are yet to be made. A group on the edges of a
-        layer has one member on each edge of that layer.
-        """
+        """Return the group with one member on every edge or hyperedge of a network."""
         on, layer = link
         empty = on == 'hyperedges' and count == 0
         space = element.space
@@ -1148,10 +850,7 @@ class _StateInference:
 
     @staticmethod
     def _get_probed(value: object) -> object:
-        """Return a value for the probe of the laws, with zeros in place of `nan`.
-
-        The probe reads only the shapes of the values, and an agent may hold `nan` until a rule sets it.
-        """
+        """Return a value for the probe of the laws, with zeros in place of `nan`."""
         if isinstance(value, np.ndarray | list | tuple | float):
             array = np.asarray(value)
             if array.dtype.kind == 'f' and np.isnan(array).any():
@@ -1166,37 +865,7 @@ class _StateInference:
         agents: bool,
         space: BaseSpace | None,
     ) -> list[Polygon] | None:
-        """Return the region of its continuous space that every member starts in.
-
-        The value `region` names one region of the space for every member, or one region for all of them, such as
-        `Element('residents', values={'region': 'tract_1'}, n_members=100, space=space)`. The run draws the starting
-        point of every member inside its region. On any other space `region` is an ordinary value, such as the region
-        labels of the cells of a lattice.
-
-        Args:
-            element:
-                The element.
-
-            region:
-                The name of a region, one name per member, or `None` for no region.
-
-            count:
-                The number of members, or `None` for a single element.
-
-            agents:
-                Whether the members run agent rules.
-
-            space:
-                The space the members live in.
-
-        Returns:
-            regions:
-                The polygon every member starts in, or `None` without a region or a continuous space.
-
-        Raises:
-            ValidationError:
-                The members run no agent rules, or a name is not one of the regions of the space.
-        """
+        """Return the region of its continuous space that every member starts in."""
         if region is None or not isinstance(space, ContinuousSpace):
             return None
         if not agents:
@@ -1222,12 +891,7 @@ class _StateInference:
 
     @staticmethod
     def _get_group_on(element: Element, count: int | None, agents: bool) -> str | None:
-        """Return where the members of a group sit, `'sites'` or `None`.
-
-        The members of a group in a continuous space, or one per node of a network, sit on its sites. Agents of a
-        network and another number of members, such as the balls in the urns of its nodes, sit on no sites and are
-        placed by their value `node`.
-        """
+        """Return where the members of a group sit, `'sites'` or `None`."""
         space = element.space
         if space is None or isinstance(space, LatticeSpace):
             return None
@@ -1242,10 +906,7 @@ class _StateInference:
         count: int | None,
         axes: Collection[str],
     ) -> dict[str, _Declared]:
-        """Return the declarations of the derivatives that the rules of agents change.
-
-        They are keyed by engine name, and the first derivative of a position, such as `"x'"`, is a velocity.
-        """
+        """Return the declarations of the derivatives that the rules of agents change."""
         declared = {}
         for name, (_, base, given) in derivatives.items():
             role = 'velocity' if name == f'{base}_d1' and base in axes else None
@@ -1253,11 +914,6 @@ class _StateInference:
             fields: Declaration = {'kind': 'state', 'domain': RR, 'role': role}
             declared[name] = (member, fields)
         return declared
-
-    @staticmethod
-    def _get_past_arrays(name: str, values: object, lags: int) -> dict[str, object]:
-        """Return the past values of many members, each its value before the start."""
-        return {f'{name}_lag{index}': values for index in range(1, lags + 1)}
 
     def _get_declared_elements(
         self,
@@ -1275,20 +931,7 @@ class _StateInference:
         delays: frozenset[str] = frozenset(),
         controls: frozenset[str] = frozenset(),
     ) -> list[BaseElement]:
-        """Return the declared element of a plain element, or a group of declared members.
-
-        On a network whose edges the laws change, the members are a variable group of nodes, with a variable group on
-        the edges named after the element, such as `voters_edges`. When the laws also add or remove nodes, every value
-        of a node is a state, since it comes and goes with its node, and the group grows as a Python list does. The
-        members of a group that runs agent rules are agents, whose rules may change every value and add or remove
-        members, so every value is a state and the group is variable, and a single element that runs them is a group of
-        one agent. A value named after an axis of a continuous space, or of the cells of a lattice for agents, is a
-        position, also when no law changes it, and the value an update law adds to a position at every step, as `v` in
-        `x <- x + v`, is its velocity. An element on the edges or hyperedges of a network is a group with one member on
-        each, which grows and shrinks with them when the laws change the network. The probe that finds the orders reads
-        no starting values of derivatives or past values. The element keeps the drawing of its class, except a drawing
-        of agents for members that run no agent rules, and the view of its agents.
-        """
+        """Return the declared element of a plain element, or a group of declared members."""
         values = self._get_values(element)
         home = element.space if element.space is not None else space
         region = values.pop(REGION, None) if isinstance(home, ContinuousSpace) else None
@@ -1338,7 +981,8 @@ class _StateInference:
             if count is not None and np.ndim(np.asarray(value, dtype=object)) > 0:
                 variables[name] = self._get_new_member_default(element, name, variables[name], member)
                 arrays[name] = self._get_rows(element, element._get_matrix_entries(value, tensor))
-                arrays |= self._get_past_arrays(name, arrays[name], 0 if count is None or probing else lags(name))
+                past = 0 if count is None or probing else lags(name)
+                arrays |= {f'{name}_lag{index}': arrays[name] for index in range(1, past + 1)}
             for index, given in starting.get(name, {}).items():
                 if count is not None and np.ndim(np.asarray(given, dtype=object)) > 0:
                     arrays[f'{name}_lag{index}' if lags(name) else f'{name}_d{index}'] = self._get_rows(

@@ -24,6 +24,7 @@ from ...components.spaces import BaseSpace, ContinuousSpace, LatticeSpace, Netwo
 from ...enums import VariableKind
 from ...errors import LabelError, SpaceError, ValidationError
 from ...types import Array, PowerSeries
+from .._enums import ReadKind
 from .._utils import (
     _WienerProcess,
     binding_of,
@@ -35,7 +36,6 @@ from .._utils import (
     symbol,
     vector,
 )
-from ..enums import ReadKind
 from ..problems import Entry, TensorEntries
 from ..problems._compiled_element import _Variable
 from ..problems._field_element import FieldElement
@@ -100,22 +100,7 @@ class LayoutPass(BasePass):
         declarations: _Declarations,
         records: Sequence[_CensusRecord],
     ) -> _Declarations:
-        """Return the declarations with the hidden states of linear programs.
-
-        The states record the objective values and duals of linear programs. Every partition compiles the same layout,
-        so every law declares them whichever partition solves it.
-
-        Args:
-            declarations:
-                The declarations of the components.
-
-            records:
-                The laws of the system.
-
-        Returns:
-            declarations:
-                The declarations with the hidden states.
-        """
+        """Return the declarations with the hidden states of linear programs."""
         counts: Counter[tuple[str, str]] = Counter()
         for record in records:
             law = record.law
@@ -157,11 +142,7 @@ class LayoutPass(BasePass):
 
     @staticmethod
     def _get_active_sizes(nodes: list[_Node]) -> dict[str, int]:
-        """Return the starting size of every group whose members change, by path.
-
-        They are the groups on a network whose nodes or edges are added or removed, such as the nodes of a power grid
-        that fail one after another.
-        """
+        """Return the starting size of every group whose members change, by path."""
         return {node.path: node.active for node in nodes if node.active is not None and not node.interaction}
 
     @staticmethod
@@ -172,35 +153,7 @@ class LayoutPass(BasePass):
         trained: frozenset[str] = frozenset(),
         actives: Mapping[str, int] | None = None,
     ) -> tuple[_Declarations, _Block]:
-        """Return the declarations with a component added, and the block of the component.
-
-        The states and parameters of the component are added. A parameter that a training trains is adaptive, a state
-        that no law of the component changes and the training sets.
-
-        Args:
-            declarations:
-                The declarations so far.
-
-            node:
-                The component with its place in the tree.
-
-            groups:
-                The number of members of every group of the system tree, by path, which give the shapes of shaped
-                parameters.
-
-            trained:
-                The dotted paths of the parameters a training trains, such as `recurrence.A`.
-
-            actives:
-                The initial number of members of every group whose members change during a run, by path, or `None`.
-
-        Returns:
-            declarations:
-                The declarations with the component.
-
-            block:
-                The block of the component.
-        """
+        """Return the declarations with a component added, and the block of the component."""
         block = _Block(node)
         states = {} if node.is_agent else declarations_of(node.component_type, VariableKind.STATE)
         shaped = LayoutPass._get_member_shaped(node, groups)
@@ -248,28 +201,15 @@ class LayoutPass(BasePass):
         node = block.node
         if node.active is not None:
             return LayoutPass._declare_topology(declarations, block)
-        if LayoutPass._is_bare_group(node, block):
+        group = node.component
+        on_nodes = isinstance(group, GroupElement) and group.on not in {'edges', 'hyperedges'}
+        if on_nodes and node.members is not None and not block.symbols:
             return LayoutPass._declare_hidden(declarations, block, ACTIVE, np.ones(node.members or 0))
         return declarations, block
 
     @staticmethod
-    def _is_bare_group(node: _Node, block: _Block) -> bool:
-        """Return whether a block is a group with no values, such as network nodes.
-
-        Such a group gets the activity of its members, so a law can count them with `reduction(1, kind='count',
-        over=s.target)`, such as the nodes of a network before the laws that add nodes make it a growing group, or the
-        agents of a village.
-        """
-        group = node.component
-        on_nodes = isinstance(group, GroupElement) and group.on not in {'edges', 'hyperedges'}
-        return on_nodes and node.members is not None and not block.symbols
-
-    @staticmethod
     def _declare_processes(declarations: _Declarations, node: _Node) -> _Declarations:
-        """Return the declarations with a block of Wiener process handles.
-
-        The block holds the handle `dW` of every Wiener process an interaction binds.
-        """
+        """Return the declarations with a block of Wiener process handles."""
         processes, handles = dict(declarations.processes), dict(declarations.handles)
         for path, wiener in LayoutPass._get_noise_processes([node]).items():
             if path in processes:
@@ -293,10 +233,7 @@ class LayoutPass(BasePass):
         value: Array,
         is_state: bool,
     ) -> _Declarations:
-        """Return the declarations with an entry and its initial value added.
-
-        They are added to the states or the parameters.
-        """
+        """Return the declarations with an entry and its initial value added."""
         if is_state:
             return replace(
                 declarations,
@@ -363,12 +300,7 @@ class LayoutPass(BasePass):
 
     @staticmethod
     def _binds_one(node: _Node, declaration: _Variable, groups: Mapping[str, int]) -> bool:
-        """Return whether a parameter per member has a role that binds one element.
-
-        Such a parameter holds the one value of that element, as a plain parameter does, so a system of single elements
-        and the same system replicated into groups take the same interaction, such as the rate of a map that `replicate`
-        gives every member of its own.
-        """
+        """Return whether a parameter per member has a role that binds one element."""
         shape = declaration.shape or ()
         roles = declarations_of(node.component_type, VariableKind.ROLE)
         if len(shape) != 1 or shape[0] not in roles:
@@ -378,11 +310,7 @@ class LayoutPass(BasePass):
 
     @staticmethod
     def _get_one_member_declaration(node: _Node, variable: str, declaration: _Variable) -> _Variable:
-        """Return the declaration of a parameter per member whose role binds one element.
-
-        It is a plain parameter of one value, or a vector of its length when the member holds a vector, such as the
-        weights of the inputs of a single neuron or the centre of a single trap.
-        """
+        """Return the declaration of a parameter per member whose role binds one element."""
         value = np.asarray(LayoutPass._get_value_of(node, variable), dtype=object)
         if value.ndim == 1:
             return replace(declaration, shape=None, vector=True, n_dim=value.shape[0])
@@ -390,10 +318,7 @@ class LayoutPass(BasePass):
 
     @staticmethod
     def _get_active_of(node: _Node, declaration: _Variable, actives: Mapping[str, int]) -> int | None:
-        """Return the starting size of the group of a parameter per member, or `None`.
-
-        It is `None` unless the role of the parameter binds a group whose members change during a run.
-        """
+        """Return the starting size of the group of a parameter per member, or `None`."""
         shape = declaration.shape or ()
         label = binding_of(node.component, shape[0]) if len(shape) == 1 else None
         return actives.get(f'{node.scope}{label}') if isinstance(label, str) else None
@@ -405,31 +330,7 @@ class LayoutPass(BasePass):
         declaration: _Variable,
         groups: Mapping[str, int],
     ) -> tuple[int, ...]:
-        """Return the shape of a shaped parameter.
-
-        It comes from the sizes of the groups its roles bind.
-
-        Args:
-            node:
-                The component with its place in the tree.
-
-            variable:
-                The name of the parameter.
-
-            declaration:
-                The declaration of the parameter.
-
-            groups:
-                The number of members of every group of the system tree, by path.
-
-        Returns:
-            shape:
-                The number of members of the group of every role of the shape.
-
-        Raises:
-            ValidationError:
-                A role of the shape is not a role of the component or is not bound to a group.
-        """
+        """Return the shape of a shaped parameter."""
         roles = declarations_of(node.component_type, VariableKind.ROLE)
         shape = []
         for role in declaration.shape or ():
@@ -446,13 +347,7 @@ class LayoutPass(BasePass):
 
     @staticmethod
     def _get_member_shaped(node: _Node, groups: Mapping[str, int]) -> dict[str, _Variable]:
-        """Return the matrix arguments of an interaction shaped by the sizes of its groups.
-
-        An argument given as an array of two or more axes, each as long as a group bound to a role of the interaction,
-        is a parameter with one entry per combination of members, such as the interaction matrix `a_ij` of the species
-        of a community or the coupling tensor `a_ijk` of their triplets. Each axis takes the first role whose group has
-        its length.
-        """
+        """Return the matrix arguments of an interaction shaped by the sizes of its groups."""
         component = node.component
         if not isinstance(component, BaseInteraction):
             return {}
@@ -495,19 +390,7 @@ class LayoutPass(BasePass):
         *,
         active: int | None = None,
     ) -> tuple[_Declarations, _Block]:
-        """Return the declarations and the block with a shaped parameter added.
-
-        The parameter is one of a component. The parameter takes one block of the vector in row-major order, which laws
-        read as `s.<variable>`, one symbol that the reductions taking it lower to the reshaped block. A matrix given as
-        its entries row after row takes its shape back. A complex parameter per member, such as the constant `c` of
-        `z**2 + c` at every point of a plane, holds the real and imaginary part of every member in a row, and laws read
-        it as `c_re + I*c_im`, as a complex value of an element. A real parameter per member given as an array of one
-        row per member holds a vector per member, such as the weights of the inputs of every neuron, which laws read as
-        `s.<variable>`, the row of their own member, as they read a vector state. A parameter per member of a group
-        whose members change during a run, given for the `active` members it starts with, such as the capacity of every
-        node of a power grid, takes the default value for the members added later, so every member keeps its own value
-        while others leave.
-        """
+        """Return the declarations and the block with a shaped parameter added."""
         node = block.node
         name = f'{node.path}.{variable}'
         given = LayoutPass._get_value_of(node, variable)
@@ -551,10 +434,7 @@ class LayoutPass(BasePass):
         declarations: _Declarations,
         block: _Block,
     ) -> tuple[_Declarations, _Block]:
-        """Return the declarations and block with the hidden class coordinate parameters.
-
-        There is a parameter of every class coordinate at every site.
-        """
+        """Return the declarations and block with the hidden class coordinate parameters."""
         component = block.node.component
         space = component.space if isinstance(component, FieldElement) else None
         if not isinstance(space, PhaseSpace):
@@ -578,12 +458,7 @@ class LayoutPass(BasePass):
 
     @staticmethod
     def _declare_agents(declarations: _Declarations, block: _Block) -> tuple[_Declarations, _Block]:
-        """Return the declarations and block with the symbols agent reductions read.
-
-        The reductions are those of an agent group. The symbols are the members, the scalar states, and the scalar
-        parameters of the group. The states of agents live in the agent stepper, so their symbols have no entries. The
-        symbol of the members comes first in the namespace, so a count names the group by it.
-        """
+        """Return the declarations and block with the symbols agent reductions read."""
         node = block.node
         base = re.sub(r'[^0-9A-Za-z]', '_', node.path)
         members = symbol(f'members_{base}')
@@ -608,11 +483,7 @@ class LayoutPass(BasePass):
         variable: str,
         values: Array,
     ) -> tuple[_Declarations, _Block]:
-        """Return the declarations and block with a hidden parameter.
-
-        The parameter has one value, or one row per member of a group. Laws read the parameter as `s.<variable>`, a
-        vector for values with one row per member.
-        """
+        """Return the declarations and block with a hidden parameter."""
         node = block.node
         rows = node.members or 1
         shape = (rows, *np.shape(values)[1:])
@@ -635,11 +506,7 @@ class LayoutPass(BasePass):
 
     @staticmethod
     def _declare_topology(declarations: _Declarations, block: _Block) -> tuple[_Declarations, _Block]:
-        """Return the declarations and block with the activity of every row.
-
-        The rows are those of a capacity group. A group on edges also gets the ends of every edge, and a group on
-        hyperedges the members of every hyperedge, whose hyperedges all have one size.
-        """
+        """Return the declarations and block with the activity of every row."""
         node = block.node
         group = node.component
         if not isinstance(group, GroupElement):
@@ -672,27 +539,7 @@ class LayoutPass(BasePass):
 
     @staticmethod
     def _get_members(node: _Node, space: NetworkSpace) -> Array:
-        """Return the member nodes of every row of a variable group on hyperedges.
-
-        The free rows hold zeros. A group with a rank holds a column per member of its largest hyperedge, and a smaller
-        hyperedge fills its last columns with -1, no member.
-
-        Args:
-            node:
-                The node of the variable group.
-
-            space:
-                The prepared network space.
-
-        Returns:
-            members:
-                The member nodes of every row, with zeros in the free rows.
-
-        Raises:
-            ValidationError:
-                The group has no rank and the hyperedges of the network have more than one size, or none, or a
-                hyperedge holds more members than the rank.
-        """
+        """Return the member nodes of every row of a variable group on hyperedges."""
         sizes = sorted({len(hyperedge) for hyperedge in space.hyperedges_})
         rank = node.get_rank()
         if rank is None and len(sizes) != 1:
@@ -715,11 +562,7 @@ class LayoutPass(BasePass):
 
     @staticmethod
     def _get_plain_value_of(component: object, variable: str) -> object:
-        """Return the value of a variable of a component that is no group, or its default.
-
-        An interaction gives the value it declares, such as the entries of a square matrix of weights, or else its
-        argument or its entry of `params`, such as a matrix with an axis per role.
-        """
+        """Return the value of a variable of a component that is no group, or its default."""
         if isinstance(component, BaseInteraction):
             declared = own_declarations(component)
             if variable in declared:
@@ -729,21 +572,7 @@ class LayoutPass(BasePass):
 
     @staticmethod
     def _get_value_of(node: _Node, variable: str) -> object:
-        """Return the value of a variable of a component.
-
-        For a group without it, it is the default of the element type.
-
-        Args:
-            node:
-                The component with its place in the tree.
-
-            variable:
-                The name of the variable.
-
-        Returns:
-            value:
-                The value given by the user or the default.
-        """
+        """Return the value of a variable of a component."""
         component = node.component
         if not isinstance(component, GroupElement):
             return LayoutPass._get_plain_value_of(component, variable)
@@ -767,10 +596,7 @@ class LayoutPass(BasePass):
 
     @staticmethod
     def _get_per_entry_shape(node: _Node, variable: str, declaration: _Variable) -> tuple[int, ...]:
-        """Return the shape of a parameter with one value per entry of a variadic role.
-
-        It first checks its length.
-        """
+        """Return the shape of a parameter with one value per entry of a variadic role."""
         roles = declarations_of(node.component_type, VariableKind.ROLE)
         role = declaration.per
         if role not in roles or not roles[role].variadic:
@@ -792,10 +618,7 @@ class LayoutPass(BasePass):
 
     @staticmethod
     def _get_tensor_of(declaration: _Variable, space: BaseSpace | None) -> TensorEntries | None:
-        """Return the independent components of a declared tensor state in its space.
-
-        It is `None` for any other state. A tensor of a given number of rows, such as a matrix value, needs no space.
-        """
+        """Return the independent components of a declared tensor state in its space."""
         if declaration.tensor is None:
             return None
         if declaration.n_dim is not None:
@@ -809,31 +632,7 @@ class LayoutPass(BasePass):
 
     @staticmethod
     def _get_shape_of(name: str, declaration: _Variable, space: BaseSpace | None) -> tuple[int, ...]:
-        """Return the shape of a declared variable in its space.
-
-        Args:
-            name:
-                The dotted name of the variable.
-
-            declaration:
-                The declaration of the variable.
-
-            space:
-                The nearest enclosing space.
-
-        Returns:
-            shape:
-                `()` for a scalar, `(n_dim,)` for a vector, the number of independent components for a tensor, the
-                number of real components of a matrix for a matrix group state, and the order of a truncated power
-                series state.
-
-        Raises:
-            SpaceError:
-                A vector or a tensor variable has no enclosing space.
-
-            ValidationError:
-                The space dimension is not a positive integer, or a position has another number of components.
-        """
+        """Return the shape of a declared variable in its space."""
         if declaration.group is not None:
             return (declaration.group.size,)
         if isinstance(declaration.domain, PowerSeries):
@@ -857,10 +656,7 @@ class LayoutPass(BasePass):
 
     @staticmethod
     def _check_position_shape(name: str, declaration: _Variable, space: BaseSpace | None) -> None:
-        """Raise an error for a position without one component per axis of its space.
-
-        A position `[1, 2, 3]` in a plane has the wrong shape, since the plane has 2 axes.
-        """
+        """Raise an error for a position without one component per axis of its space."""
         if declaration.role != 'position' or not declaration.vector or not isinstance(space, ContinuousSpace):
             return
         n_dim = space.prepare().n_dim_
@@ -873,10 +669,7 @@ class LayoutPass(BasePass):
 
     @staticmethod
     def _describe(value: object) -> str:
-        """Return the repr of a small value, or the shape of a large array.
-
-        A large array has many components.
-        """
+        """Return the repr of a small value, or the shape of a large array."""
         if isinstance(value, np.ndarray | list | tuple) and np.size(value) > MAX_SHOWN_COMPONENTS:
             return f'an array of shape {np.shape(value)}'
         return repr(value)
@@ -889,10 +682,7 @@ class LayoutPass(BasePass):
         shape: tuple[int, ...],
         members: int | None,
     ) -> npt.NDArray[np.generic]:
-        """Return an encoded value as flat components of the given shape.
-
-        For a group, the components go member after member.
-        """
+        """Return an encoded value as flat components of the given shape."""
         if members is not None:
             return LayoutPass._coerce_group_value(name, value, array, shape, members)
         if not shape and array.ndim == 0:
@@ -914,10 +704,7 @@ class LayoutPass(BasePass):
         shape: tuple[int, ...],
         members: int,
     ) -> npt.NDArray[np.generic]:
-        """Return a group value as flat member-major components.
-
-        Shared values are broadcast.
-        """
+        """Return a group value as flat member-major components."""
         if array.shape in ((), shape):
             return np.broadcast_to(array, (members, *shape)).ravel().copy()
         if array.shape == (members, *shape):
@@ -939,37 +726,7 @@ class LayoutPass(BasePass):
         *,
         period: object = None,
     ) -> npt.NDArray[np.float64]:
-        """Return a value as a flat float array of the given shape after validating it.
-
-        Args:
-            name:
-                The dotted name of the variable.
-
-            value:
-                The value given by the user.
-
-            shape:
-                The shape of the variable.
-
-            domain:
-                The domain of the variable.
-
-            members:
-                The size of the group that holds the variable, or `None` for a single element or an interaction. A group
-                value is a per-member array with this first dimension, or one value shared by every member.
-
-            period:
-                The period the values wrap around, or `None`.
-
-        Returns:
-            array:
-                The flat components of the value, member after member for a group, with the real and imaginary part of
-                every component in a row for the complex domain.
-
-        Raises:
-            ValidationError:
-                The value is not numeric, has the wrong shape, or is outside the domain.
-        """
+        """Return a value as a flat float array of the given shape after validating it."""
         if not Entry._contains(domain, value):
             error_msg = f'{name} = {LayoutPass._describe(value)} is not in its domain {domain}.'
             if Entry._contains(CC, value) and not Entry._contains(RR, value):
@@ -983,19 +740,7 @@ class LayoutPass(BasePass):
 
     @staticmethod
     def _get_noise_processes(nodes: list[_Node]) -> dict[str, _WienerProcess]:
-        """Return the Wiener processes bound by the noise roles of a tree, by path.
-
-        The noise roles are those of the interactions of a system tree. Interactions of one system that bind processes
-        of one label share them, at the path of the label in that system.
-
-        Args:
-            nodes:
-                The nodes of the system tree.
-
-        Returns:
-            processes:
-                The Wiener processes by path, in the order the interactions first bind them.
-        """
+        """Return the Wiener processes bound by the noise roles of a tree, by path."""
         processes: dict[str, _WienerProcess] = {}
         for node in nodes:
             if not isinstance(node.component, BaseInteraction):

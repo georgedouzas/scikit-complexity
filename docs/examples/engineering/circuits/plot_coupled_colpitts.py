@@ -18,8 +18,8 @@ from skcomplex.systems.engineering.circuits import CoupledColpittsSystem
 
 SYSTEM = 'coupled_colpitts'
 
-observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=10)
-trajectory = CoupledColpittsSystem().prepare().simulate(observers=[observer])
+observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
+trajectory = CoupledColpittsSystem().prepare().simulate(horizon=np.arange(251) * 0.2, observers=[observer])
 
 # %%
 # Phase difference
@@ -30,7 +30,7 @@ trajectory = CoupledColpittsSystem().prepare().simulate(observers=[observer])
 
 fig, ax = plt.subplots(figsize=(6, 4))
 for coupling in [0.0, 0.4]:
-    trajectory = CoupledColpittsSystem(k=coupling).prepare().simulate(until=400)
+    trajectory = CoupledColpittsSystem(k=coupling).prepare().simulate(horizon=np.arange(8001) * 0.05)
     settled = trajectory.times > 100
     phases = []
     for index in range(2):

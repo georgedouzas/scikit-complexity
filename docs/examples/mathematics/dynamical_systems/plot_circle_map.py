@@ -16,6 +16,7 @@ import numpy as np
 import rerun as rr
 import rerun.blueprint as rrb
 
+from skcomplex.core.analysis import rotation_number
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.core.experiments import orbit_diagram
 from skcomplex.systems.mathematics.dynamical_systems import CircleMapSystem
@@ -25,7 +26,7 @@ SYSTEM = 'circle_map'
 
 def winding_numbers(rotations, K):
     """Return the mean rotation per step of the lifted map after a transient, for every bare rotation."""
-    diagram = orbit_diagram(CircleMapSystem(K=K), 'Omega', rotations, 'map.theta', transient=100, keep=500, dt=1)
+    diagram = orbit_diagram(CircleMapSystem(K=K), 'Omega', rotations, 'map.theta', transient=100, keep=500)
     return np.array(
         [
             np.mean(Omega - K / (2 * np.pi) * np.sin(2 * np.pi * theta))
@@ -53,7 +54,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
-trajectory = CircleMapSystem().prepare().simulate(until=100, observers=[observer])
+trajectory = CircleMapSystem().prepare().simulate(observers=[observer], horizon=100)
 rotations = np.linspace(0.0, 1.0, 201)
 critical = winding_numbers(rotations, K=1.0)
 points = np.column_stack([100 * rotations, -100 * critical])
@@ -84,5 +85,28 @@ locked.plot(strengths, shares, 'o-')
 locked.set_xlabel('nonlinearity K')
 locked.set_ylabel(r'share of $\Omega$ on a plateau')
 locked.set_title('Arnold tongues widen with K')
+fig.tight_layout()
+plt.show()
+
+# %%
+# Winding numbers from the phase
+# ------------------------------
+# `rotation_number` reads the winding number from the angle alone: it unwraps the angle, which lives on the period 1
+# and turns by about `Omega` per step, and fits its slope after a transient. Over 41 values of `Omega` at `K = 1` its
+# winding numbers should fall on the staircase computed above from the lifted map.
+
+coarse = np.linspace(0.0, 1.0, 41)
+read = []
+for Omega in coarse:
+    run = CircleMapSystem(K=1.0, Omega=Omega).prepare().simulate(horizon=600)
+    settings = {'period': 1.0, 'expected_step': Omega, 'transient': 100}
+    read.append(rotation_number(run, variables=['map.theta'], kind_params=settings).winding_numbers[0])
+fig, ax = plt.subplots(figsize=(6, 4))
+ax.plot(rotations, critical, color='tab:orange', label='lifted map')
+ax.plot(coarse, read, 'o', color='tab:blue', markersize=4, label='rotation_number')
+ax.set_xlabel(r'bare rotation $\Omega$')
+ax.set_ylabel('winding number')
+ax.set_title("Devil's staircase at K = 1")
+ax.legend()
 fig.tight_layout()
 plt.show()

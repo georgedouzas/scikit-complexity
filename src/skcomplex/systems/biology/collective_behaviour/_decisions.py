@@ -107,13 +107,13 @@ class TrailChoiceInteraction(ReactionInteraction):
             individuals.
 
     Examples:
+        >>> import numpy as np
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.biology.collective_behaviour import BranchElement, TrailChoiceInteraction
         >>> choice = TrailChoiceInteraction('choice', chosen='left', other='right', mode='rate')
         >>> system = System(
-        ...     elements=[BranchElement('left'), BranchElement('right')], interactions=[choice], until=2.0, dt=0.1
-        ... )
-        >>> trajectory = system.prepare().simulate()
+        ...     elements=[BranchElement('left'), BranchElement('right')], interactions=[choice])
+        >>> trajectory = system.prepare().simulate(horizon=np.arange(21) * 0.1)
         >>> round(float(trajectory.get_values('left.x')[-1]), 3)
         1.025
     """
@@ -200,12 +200,13 @@ class AlarmInteraction(ReactionInteraction):
             individuals.
 
     Examples:
+        >>> import numpy as np
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.biology.collective_behaviour import AlarmInteraction, RatsElement
         >>> alarm = AlarmInteraction('alarm', calm='calm', nervous='nervous', mode='rate')
         >>> rats = [RatsElement('calm', x=90.0), RatsElement('nervous', x=10.0)]
-        >>> system = System(elements=rats, interactions=[alarm], until=5.0, dt=0.1)
-        >>> trajectory = system.prepare().simulate()
+        >>> system = System(elements=rats, interactions=[alarm])
+        >>> trajectory = system.prepare().simulate(horizon=np.arange(51) * 0.1)
         >>> round(float(trajectory.get_values('calm.x')[-1] + trajectory.get_values('nervous.x')[-1]), 6)
         100.0
     """
@@ -292,17 +293,21 @@ class BinaryAntDecisionSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -340,10 +345,11 @@ class BinaryAntDecisionSystem(BaseSystem):
         mode: str = 'jump',
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 200.0,
-        dt: float | None = 1.0,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -352,10 +358,11 @@ class BinaryAntDecisionSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -398,13 +405,23 @@ class BinaryAntDecisionSystem(BaseSystem):
 
 
 class RatsSystem(BaseSystem):
-    """A colony of calm and nervous rats.
+    """A colony of calm and nervous rats, a mean-field contagion of nervousness.
 
-    Nervousness spreads by contact and fades on its own.
+    Nervousness spreads by contact and fades on its own, by three reactions of single rats among `N` well-mixed rats:
+    a calm rat turns nervous on its own at the rate `spontaneous`, the spontaneous alarm, and by contagion at the rate
+    `contagion * nervous / N`, proportional to the nervous share, and a nervous rat calms down at the rate `calming`.
+    The reactions are rate equations, or random events of single rats in the mode `'jump'`.
 
     Without spontaneous alarm the colony has a phase transition at `contagion = calming`: below it every rat calms down,
     and above it a share `1 - calming / contagion` of the rats stays nervous. The system has the numbers `calm.x` and
     `nervous.x`.
+
+    It is not the nervous rats of Gros (2015, Sec. 4.3.1), whose rats keep a comfort zone of area `a` in an area `A`:
+    there a calm rat turns nervous when any nervous rat enters its comfort zone, at the probability
+    `1 - exp(-n a)` for the density `n` of nervous rats, and a nervous rat calms down only when its comfort zone is
+    empty, at the probability `exp(-rho a)` for the density `rho` of all rats, so the transition sits at the critical
+    number of rats per comfort zone `rho a = 0.567`, not at a ratio of rates. This system keeps only the contagion and
+    the calming of that model.
 
     Args:
         n_rats:
@@ -432,17 +449,21 @@ class RatsSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -480,10 +501,11 @@ class RatsSystem(BaseSystem):
         mode: str = 'jump',
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 20.0,
-        dt: float | None = 0.1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -492,10 +514,11 @@ class RatsSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

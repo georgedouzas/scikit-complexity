@@ -19,7 +19,7 @@ from skcomplex.systems.biology.systems_biology import YeastCellCycleSystem
 SYSTEM = 'yeast_cell_cycle'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = YeastCellCycleSystem().prepare().simulate(observers=[observer])
+trajectory = YeastCellCycleSystem().prepare().simulate(horizon=np.arange(16), observers=[observer])
 
 # %%
 # The sequence of the cycle

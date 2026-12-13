@@ -58,7 +58,7 @@ def tub(inflow: float, outflow: float) -> StockFlowSystem:
 
 def test_stock_flow_bathtub_stays_level_and_reports_its_flows():
     """Test that equal faucet and drain keep the water constant and that the trajectory holds both flows."""
-    trajectory = tub(5.0, 5.0).prepare().simulate(until=10.0, dt=1.0)
+    trajectory = tub(5.0, 5.0).prepare().simulate(horizon=np.arange(11.0))
     np.testing.assert_allclose(trajectory.get_values('tub.water'), 50.0)
     assert {'tub.faucet', 'tub.drain'} <= set(trajectory.names)
     np.testing.assert_allclose(trajectory.get_values('tub.faucet'), 5.0)
@@ -77,7 +77,7 @@ def test_stock_flow_between_stocks_keeps_the_total():
         stocks={'a': 10.0, 'b': 0.0},
         flows={'forth': ('a', 'b', lambda s: 0.3 * s.target.a), 'back': ('b', 'a', lambda s: 0.1 * s.target.b)},
     )
-    trajectory = system.prepare().simulate(until=40.0, dt=1.0)
+    trajectory = system.prepare().simulate(horizon=np.arange(41.0))
     np.testing.assert_allclose(trajectory.get_values('stocks.a') + trajectory.get_values('stocks.b'), 10.0, rtol=1e-9)
     assert trajectory.get_values('stocks.a')[-1] == pytest.approx(2.5, rel=1e-3)
 
@@ -86,7 +86,7 @@ def test_stock_flow_subclass_takes_its_own_parameters():
     """Test that a subclass lists its own parameters and drains its tank exponentially."""
     system = TankSystem()
     assert sorted(system.get_params(deep=False)) == ['backend', 'k', 'label', 'level', 'solver']
-    trajectory = system.prepare().simulate(until=2.0, dt=1.0)
+    trajectory = system.prepare().simulate(horizon=np.arange(3.0))
     assert trajectory.get_values('tank.level')[-1] == pytest.approx(np.exp(-1.0), rel=1e-5)
     assert 'tank.drain' in trajectory.names
 
@@ -97,7 +97,7 @@ def test_stock_flow_flows_with_the_environment_have_one_stock():
         stocks={'grain': 5.0},
         flows={'harvest': (None, 'grain', lambda s: 2.0), 'release': ('grain', None, lambda s: 2.0)},
     )
-    trajectory = system.prepare().simulate(until=3.0, dt=1.0)
+    trajectory = system.prepare().simulate(horizon=np.arange(4.0))
     np.testing.assert_allclose(trajectory.get_values('stocks.grain'), 5.0)
     np.testing.assert_allclose(trajectory.get_values('stocks.release'), 2.0)
     matrix = loops(trajectory, kind='flow-matrix')
@@ -133,5 +133,5 @@ def test_stock_flow_keeps_the_quantity_of_a_stock():
         element='tub',
     )
     monitor = ConservationObserver()
-    system.prepare().simulate(until=1.0, dt=1.0, observers=[monitor])
+    system.prepare().simulate(observers=[monitor], horizon=np.arange(2.0))
     assert monitor.totals_['water'] == pytest.approx(np.exp(-1.0), rel=1e-4)

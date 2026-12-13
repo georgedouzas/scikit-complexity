@@ -19,7 +19,7 @@ SYSTEM = 'energy_balance'
 
 system = EnergyBalanceSystem()
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(101) * 5, observers=[observer])
 
 # %%
 # Two climates
@@ -42,7 +42,7 @@ balance.set_ylabel('dT/dt')
 balance.set_title('Three climates balance the energy')
 balance.legend()
 for T0 in np.linspace(220.0, 300.0, 17):
-    run = EnergyBalanceSystem(T=T0).prepare().simulate()
+    run = EnergyBalanceSystem(T=T0).prepare().simulate(horizon=np.arange(101) * 5)
     runs.plot(run.times, run.get_values('earth.T'), color='C1' if roots[1] < T0 else 'C0', linewidth=0.8)
 for root in roots:
     runs.axhline(root, color='gray', linestyle='--', linewidth=0.8)

@@ -46,6 +46,7 @@ class NetworkDynamicalSystem(DynamicalSystem):
     Examples:
         Diffusion on a path of three nodes, which spreads the content of the first node evenly:
 
+        >>> import numpy as np
         >>> import networkx as nx
         >>> from skcomplex.systems.general.dynamics import NetworkDynamicalSystem
         >>> diffusion = NetworkDynamicalSystem(
@@ -53,10 +54,8 @@ class NetworkDynamicalSystem(DynamicalSystem):
         ...     states={'u': [1.0, 0.0, 0.0]},
         ...     coupling={'u': lambda s: s.D * (s.other.u - s.member.u)},
         ...     parameters={'D': 1.0},
-        ...     until=20.0,
-        ...     dt=1.0,
         ... )
-        >>> trajectory = diffusion.prepare().simulate()
+        >>> trajectory = diffusion.prepare().simulate(horizon=np.arange(21.0))
         >>> [round(float(value), 3) for value in trajectory.get_values('nodes.u')[-1]]
         [0.333, 0.333, 0.333]
 
@@ -69,10 +68,8 @@ class NetworkDynamicalSystem(DynamicalSystem):
         ...     coupling={'v': lambda s: s.g * (s.other.v - s.member.v)},
         ...     parameters={'tau': 10.0, 'g': 0.5},
         ...     element='cells',
-        ...     until=5.0,
-        ...     dt=1.0,
         ... )
-        >>> trajectory = cells.prepare().simulate()
+        >>> trajectory = cells.prepare().simulate(horizon=np.arange(6.0))
         >>> bool(trajectory.get_values('cells.v')[-1][1] > 0)
         True
     """
@@ -90,10 +87,11 @@ class NetworkDynamicalSystem(DynamicalSystem):
         element: str = 'nodes',
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = None,
-        dt: float | None = None,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -134,17 +132,21 @@ class NetworkDynamicalSystem(DynamicalSystem):
             random_state:
                 The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-            until:
-                The end time of a run, or `None` for none.
-
-            dt:
-                The time between frames, or `None` for the default of the form of the problem.
-
             observables:
                 The observables recorded at every frame.
 
             invariants:
                 The tolerance of each observable that must stay constant, or `None` for none.
+
+            bindings:
+                The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+                every data variable to the system variable of its name.
+
+            learning:
+                What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+            learning_params:
+                The settings of the learning option, or `None` for its defaults.
 
             solver:
                 The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -169,10 +171,11 @@ class NetworkDynamicalSystem(DynamicalSystem):
             element=element,
             label=label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

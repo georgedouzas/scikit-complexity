@@ -19,7 +19,9 @@ from skcomplex.systems.computer_science.automata import TuringMachineSystem
 SYSTEM = 'turing_machine'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = TuringMachineSystem().set_params(random_state=0).prepare().simulate(observers=[observer])
+trajectory = (
+    TuringMachineSystem().set_params(random_state=0).prepare().simulate(horizon=np.arange(21), observers=[observer])
+)
 
 # %%
 # The busy beaver at work

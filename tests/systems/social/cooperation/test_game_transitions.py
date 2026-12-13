@@ -17,8 +17,8 @@ def _cooperation(trajectory):
 def test_transitions_favour_cooperation_under_pairwise_comparison():
     """Test that cooperation wins with `b1 - b2 > 2 c` and transitions, and loses with game 1 alone."""
     settings = {'update': 'pairwise', 'selection': 1.0, 'first_benefit': 6.0, 'second_benefit': 2.0}
-    assert _cooperation(_run(GameTransitionsSystem(**settings), 50)) == 1.0
-    assert _cooperation(_run(GameTransitionsSystem(**settings, transitions=False), 50)) == 0.0
+    assert _cooperation(_run(GameTransitionsSystem(**settings, random_state=0), 50)) == 1.0
+    assert _cooperation(_run(GameTransitionsSystem(**settings, transitions=False, random_state=0), 50)) == 0.0
 
 
 def test_mutual_cooperation_keeps_the_valuable_game():

@@ -11,9 +11,14 @@ from ..conftest import _run
 
 def _prevalence(**settings) -> np.ndarray:
     """Return the share of infected participants at every frame of a run of 400 steps."""
-    return _run(HypergraphExposureSisSystem(**settings), 400, dt=1).get_values('participants.infected').mean(axis=1)
+    return (
+        _run(HypergraphExposureSisSystem(**settings, random_state=0), 400, dt=1)
+        .get_values('participants.infected')
+        .mean(axis=1)
+    )
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize('backend', [NumpyBackend(), NumbaBackend()], ids=['numpy', 'numba'])
 def test_hypergraph_exposure_sis_infects_with_the_probability_of_the_doses(backend):
     """Test that the share of runs in which a participant is infected after a step follows its doses."""
@@ -37,7 +42,10 @@ def test_hypergraph_exposure_sis_infects_with_the_probability_of_the_doses(backe
     built = system.system_
     for seed in range(runs):
         hits += (
-            built.set_params(random_state=seed).prepare().simulate(until=1, dt=1).get_values('participants.infected')[1]
+            built.set_params(random_state=seed)
+            .prepare()
+            .simulate(horizon=np.arange(2.0))
+            .get_values('participants.infected')[1]
         )
     error = np.sqrt(np.maximum(expected * (1 - expected), 0.01) / runs)
     assert np.all(np.abs(hits / runs - expected) < 4 * error)

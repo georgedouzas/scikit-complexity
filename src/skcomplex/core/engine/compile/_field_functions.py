@@ -18,8 +18,8 @@ from ...components.spaces import CellComplexSpace, LatticeSpace, PhaseSpace
 from ...enums import VariableKind
 from ...errors import PipelineError, ValidationError
 from ...types import Array, VectorFunction
+from .._enums import ReadKind
 from .._utils import declarations_of
-from ..enums import ReadKind
 from ..problems import Layout, RunState
 from ..problems._expression_printer import ExpressionPrinter
 from ..problems._field_element import FieldElement
@@ -90,10 +90,7 @@ class FieldFunctionsPass(BasePass):
         states: Layout,
         written: dict[tuple[str, int], list[tuple[Expression, Expression]]],
     ) -> dict[str, Expression]:
-        """Return equations with the stencils of operators replaced by the operators.
-
-        The operators are written as given.
-        """
+        """Return equations with the stencils of operators replaced by the operators."""
         result = dict(equations)
         for (name, column), pairs in written.items():
             key = states.get_entry(name).generic_names[column]
@@ -106,11 +103,7 @@ class FieldFunctionsPass(BasePass):
         scopes: list[tuple[KernelScope, list[BaseLaw]]],
         declarations: _Declarations,
     ) -> tuple[FiniteVolumeKernel, ...]:
-        """Return the conservation laws of every finite-volume field.
-
-        They come from the flux laws of all its components. The flux laws of one field, from its element and from any
-        interaction, form one system, whose wave speeds come from the Jacobian of all its fluxes.
-        """
+        """Return the conservation laws of every finite-volume field."""
         found: dict[str, list[tuple[_FluxLaw, Reference, Mapping[Expression, Reference]]]] = {}
         for scope, laws in scopes:
             for law in laws:
@@ -133,10 +126,7 @@ class FieldFunctionsPass(BasePass):
 
     @staticmethod
     def _get_mesh_constraints(blocks: list[_Block]) -> tuple[npt.NDArray[np.intp], npt.NDArray[np.float64]]:
-        """Return the state indices and values of the fixed boundary nodes.
-
-        They are the boundary nodes of finite element fields with fixed boundaries.
-        """
+        """Return the state indices and values of the fixed boundary nodes."""
         indices: list[npt.NDArray[np.intp]] = []
         values: list[npt.NDArray[np.float64]] = []
         for block in blocks:
@@ -169,10 +159,7 @@ class FieldFunctionsPass(BasePass):
     def _get_component_parities(
         symmetry: Mapping[str, Sequence[object]],
     ) -> list[tuple[str, Sequence[str | None], int]]:
-        """Return the state, parities, and column of the components with own parities.
-
-        Each such component has a parity of its own.
-        """
+        """Return the state, parities, and column of the components with own parities."""
         found: list[tuple[str, Sequence[str | None], int]] = []
         for variable, parities in symmetry.items():
             own = bool(parities) and all(isinstance(item, list | tuple) for item in parities)
@@ -217,10 +204,7 @@ class FieldFunctionsPass(BasePass):
         drift: VectorFunction | None,
         symmetries: list[_Symmetry],
     ) -> VectorFunction | None:
-        """Return the drift with the rates of symmetric states projected.
-
-        The rates are projected onto their odd or even parts.
-        """
+        """Return the drift with the rates of symmetric states projected."""
         if not symmetries or drift is None:
             return drift
 
@@ -281,10 +265,7 @@ class FieldFunctionsPass(BasePass):
         tuple[FiniteVolumeKernel, ...],
         tuple[npt.NDArray[np.intp], npt.NDArray[np.float64]],
     ]:
-        """Add flux differences, symmetries, and fixed boundary nodes to the drift.
-
-        It returns the laws and the fixed nodes.
-        """
+        """Add flux differences, symmetries, and fixed boundary nodes to the drift."""
         volumes = FieldFunctionsPass._compile_fluxes(scopes, declarations)
         symmetries = FieldFunctionsPass._get_symmetries(blocks)
         constrained, fixed = FieldFunctionsPass._get_mesh_constraints(blocks)
@@ -301,13 +282,7 @@ class FieldFunctionsPass(BasePass):
         laws: Sequence[tuple[_FluxLaw, Reference, Mapping[Expression, Reference]]],
         owner: str,
     ) -> tuple[list[list[Expression]], list[Expression], list[Reference]]:
-        """Return the flux components in shared symbols, the state symbols, and parameters.
-
-        The shared symbols are shared by all the laws, and the parameters are those read. Every law reads the states and
-        parameters through the symbols of its own namespace, so the conserved states become one symbol each, by their
-        entries, and so do the other values the fluxes read, parameters or states that no flux conserves, by their
-        entries and how they are read.
-        """
+        """Return the flux components in shared symbols, the state symbols, and parameters."""
         names = [reference.entry.name for _, reference, _ in laws]
         if len(set(names)) != len(names):
             error_msg = f'Two conservation laws transport the same state of {owner}. Give one flux per state.'
@@ -335,23 +310,7 @@ class FieldFunctionsPass(BasePass):
 
     @staticmethod
     def _get_function_of(printed: object, owner: str) -> Callable[..., object]:
-        """Return the function a compiled printer returns for the fluxes of a field.
-
-        Args:
-            printed:
-                What the printer returns.
-
-            owner:
-                The path of the field.
-
-        Returns:
-            function:
-                The function.
-
-        Raises:
-            TypeError:
-                The printer returns no function.
-        """
+        """Return the function a compiled printer returns for the fluxes of a field."""
         if not callable(printed):
             error_msg = f'The printer returns a {type(printed).__name__} for the fluxes of {owner}, not a function.'
             raise TypeError(error_msg)
@@ -359,18 +318,7 @@ class FieldFunctionsPass(BasePass):
 
     @staticmethod
     def _get_eigenvalues(jacobian: list[list[Expression]]) -> list[Expression] | None:
-        """Return the closed-form eigenvalues of a flux Jacobian.
-
-        It is `None` when Sage finds no explicit real ones.
-
-        Args:
-            jacobian:
-                The flux Jacobian, row by row.
-
-        Returns:
-            eigenvalues:
-                The eigenvalues, or `None`.
-        """
+        """Return the closed-form eigenvalues of a flux Jacobian."""
         count = len(jacobian)
         if count == 1:
             return [jacobian[0][0]]
@@ -394,27 +342,7 @@ class FieldFunctionsPass(BasePass):
         n_dim: int,
         owner: str,
     ) -> tuple[Callable[..., object], ...]:
-        """Return one function per dimension of the wave speeds a flux law gives.
-
-        The flux law gives them as functions, and the result is none otherwise.
-
-        Args:
-            laws:
-                The flux laws of the field.
-
-            parameters:
-                The references of the other values the fluxes read.
-
-            n_dim:
-                The number of dimensions of the lattice.
-
-            owner:
-                The path of the field.
-
-        Returns:
-            speeds:
-                The functions of time, the states, and the parameters, or an empty tuple.
-        """
+        """Return one function per dimension of the wave speeds a flux law gives."""
         given = [law.speed for law, _, _ in laws if law.speed is not None]
         if not given:
             return ()
@@ -446,27 +374,7 @@ class FieldFunctionsPass(BasePass):
         printer: ExpressionPrinter,
         owner: str,
     ) -> tuple[Callable[..., object], ...]:
-        """Return one function per dimension of the closed-form wave speeds.
-
-        It is none when a Jacobian has no closed form.
-
-        Args:
-            columns:
-                The flux of every state, one column per dimension.
-
-            states:
-                The symbols of the conserved states.
-
-            printer:
-                The compiled printer of the states and the parameters.
-
-            owner:
-                The path of the field.
-
-        Returns:
-            speeds:
-                The functions of the eigenvalues, or an empty tuple.
-        """
+        """Return one function per dimension of the closed-form wave speeds."""
         found = []
         for column in columns:
             eigenvalues = FieldFunctionsPass._get_eigenvalues(
@@ -485,10 +393,7 @@ class FieldFunctionsPass(BasePass):
         space: LatticeSpace,
         axis: int,
     ) -> bool:
-        """Check whether a drift reads a value that varies along its own axis.
-
-        The value is a coordinate or a field over position.
-        """
+        """Check whether a drift reads a value that varies along its own axis."""
         own = next(
             (
                 name
@@ -519,36 +424,7 @@ class FieldFunctionsPass(BasePass):
         owner: str,
         space: LatticeSpace,
     ) -> tuple[Callable[..., object], ...]:
-        """Return one function per axis of the drift of every state.
-
-        It is none when a flux is not a linear drift.
-
-        Args:
-            columns:
-                The flux of every state, one column per dimension.
-
-            states:
-                The symbols of the conserved states.
-
-            symbols:
-                The symbols of the other values the fluxes read.
-
-            parameters:
-                The references of the other values the fluxes read.
-
-            printer:
-                The compiled printer of the states and the parameters.
-
-            owner:
-                The path of the field.
-
-            space:
-                The lattice of the field.
-
-        Returns:
-            drifts:
-                The functions, or an empty tuple.
-        """
+        """Return one function per axis of the drift of every state."""
         functions = []
         for axis, column in enumerate(columns):
             drifts = [SR(flux).diff(state) for flux, state in zip(column, states, strict=True)]
@@ -565,10 +441,7 @@ class FieldFunctionsPass(BasePass):
 
     @staticmethod
     def _get_class_edges(space: LatticeSpace) -> tuple[str | None, ...]:
-        """Return the edges of every class axis of a phase space.
-
-        Its position axes give `None`, and the result is nothing without a phase space.
-        """
+        """Return the edges of every class axis of a phase space."""
         if not isinstance(space, PhaseSpace):
             return ()
         return tuple(
@@ -582,10 +455,7 @@ class FieldFunctionsPass(BasePass):
         declarations: _Declarations,
         owner: str,
     ) -> tuple[Callable[[float, Array, Array], object] | None, ...]:
-        """Return the function that reads every flux value held by no vector.
-
-        An example is a moment, and the result is `None` without such values.
-        """
+        """Return the function that reads every flux value held by no vector."""
         reader = LawKernel(
             f'{owner} fluxes',
             declarations.time,
@@ -612,31 +482,7 @@ class FieldFunctionsPass(BasePass):
         owner: str,
         declarations: _Declarations,
     ) -> FiniteVolumeKernel:
-        """Return the conservation laws of one finite-volume field.
-
-        Args:
-            laws:
-                The flux laws of the field, with the reference of every target and the references of the namespace
-                of the component that returns the law.
-
-            place:
-                The field.
-
-            owner:
-                The path of the field.
-
-            declarations:
-                The layout of the problem.
-
-        Returns:
-            volumes:
-                The compiled conservation laws.
-
-        Raises:
-            ValidationError:
-                The field is not a finite-volume field on a lattice, the fluxes are not one per dimension, read
-                symbols that are neither conserved states nor parameters, or ask for different schemes.
-        """
+        """Return the conservation laws of one finite-volume field."""
         space = place.space
         if place.discretization != 'finite-volume' or not isinstance(space, LatticeSpace):
             error_msg = f'{owner} declares fluxes, which need a finite-volume field on a lattice.'

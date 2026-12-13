@@ -152,7 +152,7 @@ class NeighborhoodKernel(BaseKernel):
 
     Examples:
         >>> from skcomplex.systems.mathematics.networks import BarabasiAlbertSystem
-        >>> problem = BarabasiAlbertSystem(random_state=0, until=0).prepare().simulate().problem
+        >>> problem = BarabasiAlbertSystem(random_state=0).prepare().simulate(horizon=0).problem
         >>> kernel = problem.topology.reductions.neighbourhoods[0]
         >>> kernel.kind, kernel.group
         ('sum', 'nodes')
@@ -217,11 +217,7 @@ class NeighborhoodKernel(BaseKernel):
         return self.entry.rows
 
     def _gather(self, x: Array, q: Array, readers: Indices, others: Indices, edges: Indices | None) -> list[Array]:
-        """Return the values of every symbol for every pair.
-
-        For a reduction over neighbour hyperedges, the pairs are the sets of neighbours, with one column of `others` per
-        other member.
-        """
+        """Return the values of every symbol for every pair."""
         values = []
         differences: dict[int | None, Array] = {}
         for item in self._symbols:
@@ -251,10 +247,7 @@ class NeighborhoodKernel(BaseKernel):
         *,
         differences: dict[int | None, Array],
     ) -> Array:
-        """Return the values of a symbol of the neighbour for every pair.
-
-        A position is read by its minimum image from the reader, and a state with edges of its own by its own sites.
-        """
+        """Return the values of a symbol of the neighbour for every pair."""
         if pair.image:
             if self.search.method != 'metric':
                 error_msg = f'The reduction {self.symbol} reads a periodic image, which only a metric search finds.'
@@ -302,25 +295,7 @@ class NeighborhoodKernel(BaseKernel):
 
     @staticmethod
     def _get_neighbor_sets(indptr: Indices, others: Indices, number: int) -> tuple[Indices, Indices]:
-        """Return the sets of a number of neighbours of every member in CSR form.
-
-        The sets of a member are the combinations of its neighbours, each in increasing neighbour order. The members of
-        equal neighbour counts share one table of combinations.
-
-        Args:
-            indptr:
-                The row starts of the neighbours of every member.
-
-            others:
-                The neighbours of every member, in increasing order within a row.
-
-            number:
-                The number of neighbours in a set.
-
-        Returns:
-            sets:
-                The row starts of the sets of every member, and one row of neighbours per set.
-        """
+        """Return the sets of a number of neighbours of every member in CSR form."""
         counts = np.diff(indptr)
         found = np.zeros(counts.size, dtype=np.intp)
         rows = [np.zeros((0, number), dtype=np.intp)]
@@ -337,21 +312,7 @@ class NeighborhoodKernel(BaseKernel):
         return np.concatenate([np.zeros(1, dtype=np.intp), np.cumsum(found)]).astype(np.intp), sets
 
     def _get_cached_paths(self, readers: Indices, others: Indices) -> Array:
-        """Return the shortest paths reduction of the active links.
-
-        It is computed again only when the links changed.
-
-        Args:
-            readers:
-                The first member of every active link.
-
-            others:
-                The second member of every active link.
-
-        Returns:
-            values:
-                One value per member.
-        """
+        """Return the shortest paths reduction of the active links."""
         cached = self.paths_
         if cached is not None and np.array_equal(cached[0], readers) and np.array_equal(cached[1], others):
             return cached[2]
@@ -361,31 +322,7 @@ class NeighborhoodKernel(BaseKernel):
 
     @staticmethod
     def _get_paths_of(kind: str, readers: Indices, others: Indices, size: int) -> Array:
-        """Return the betweenness or the closeness of every member.
-
-        They are taken on the undirected graph of the active links.
-
-        Args:
-            kind:
-                `'path-betweenness'` or `'path-closeness'`.
-
-            readers:
-                The first member of every active link.
-
-            others:
-                The second member of every active link.
-
-            size:
-                The number of members.
-
-        Returns:
-            values:
-                One value per member, by NetworkX.
-
-        Raises:
-            ValidationError:
-                The kind is unknown.
-        """
+        """Return the betweenness or the closeness of every member."""
         graph = nx.Graph()
         graph.add_nodes_from(range(size))
         graph.add_edges_from(zip(readers.tolist(), others.tolist(), strict=True))
@@ -400,33 +337,7 @@ class NeighborhoodKernel(BaseKernel):
 
     @staticmethod
     def _get_components_of(kind: str, readers: Indices, others: Indices, size: int) -> Array:
-        """Return a giant component reduction of every member.
-
-        The reduction is the label, the size, the largest size, or the membership of the giant component. The components
-        are those of the undirected graph of the active links. The label of a component is its smallest member, and the
-        giant component is the largest one, the one of the smallest label among components of equal size.
-
-        Args:
-            kind:
-                One of `'component-label'`, `'component-size'`, `'component-largest'`, and `'component-giant'`.
-
-            readers:
-                The first member of every active link.
-
-            others:
-                The second member of every active link.
-
-            size:
-                The number of members.
-
-        Returns:
-            values:
-                One value per member.
-
-        Raises:
-            ValidationError:
-                The kind is unknown.
-        """
+        """Return a giant component reduction of every member."""
         links = scipy.sparse.csr_array((np.ones(readers.size), (readers, others)), shape=(size, size))
         _, found = connected_components(links, directed=False)
         smallest = np.full(size, size, dtype=np.intp)
@@ -448,34 +359,7 @@ class NeighborhoodKernel(BaseKernel):
 
     @staticmethod
     def _reduce_pairs(kind: str, readers: Indices, weight: Array, argument: Array, counts: Indices) -> Array:
-        """Return the reduction of the weighted values of the pairs of every member.
-
-        A member without neighbours gets 0.
-
-        Args:
-            kind:
-                One of `'sum'`, `'mean'`, `'count'`, `'max'`, `'min'`, `'normalized-mean'`, and `'argmax'`.
-
-            readers:
-                The member of every pair, in increasing order.
-
-            weight:
-                The weight of every pair.
-
-            argument:
-                The value of every pair.
-
-            counts:
-                The number of neighbours of every member.
-
-        Returns:
-            values:
-                One value per member.
-
-        Raises:
-            ValidationError:
-                The kind is unknown.
-        """
+        """Return the reduction of the weighted values of the pairs of every member."""
         size = counts.size
         if kind == 'argmax':
             values = np.zeros(size)
@@ -503,22 +387,7 @@ class NeighborhoodKernel(BaseKernel):
 
     @staticmethod
     def _get_network_rows(space: NetworkSpace, neighborhood: Neighborhood) -> tuple[Indices, Indices, Indices]:
-        """Return the neighbours of every node of a layer in CSR form, with their edges.
-
-        On a directed graph, the neighbours are the successors.
-
-        Args:
-            space:
-                The network space.
-
-            neighborhood:
-                The graph neighbourhood of a layer, with the node itself when it is centred.
-
-        Returns:
-            rows:
-                The row starts and the neighbours of every node, in node order, and the edge of the layer that joins
-                every node to every neighbour, -1 for the node itself.
-        """
+        """Return the neighbours of every node of a layer in CSR form, with their edges."""
         indptr, others, edges = space.adjacency_[cast(str | None, neighborhood._get_setting('layer'))]
         size = space.size_
         if not neighborhood._get_center():
@@ -534,21 +403,7 @@ class NeighborhoodKernel(BaseKernel):
 
     @staticmethod
     def _get_lattice_rows(space: BaseSpace, neighborhood: BaseNeighborhood) -> Pairs:
-        """Return the neighbours of every site of a space in CSR form.
-
-        They come in neighbourhood order, without outside sites.
-
-        Args:
-            space:
-                The prepared lattice or other space of sites.
-
-            neighborhood:
-                The neighbourhood with lattice offsets, or the memory set of a group space.
-
-        Returns:
-            rows:
-                The row starts and the neighbours of every site.
-        """
+        """Return the neighbours of every site of a space in CSR form."""
         table = space._get_index_table(neighborhood)
         inside = table < len(table)
         indptr = np.concatenate([np.zeros(1, dtype=np.intp), np.cumsum(inside.sum(axis=1))]).astype(np.intp)
@@ -558,55 +413,19 @@ class NeighborhoodKernel(BaseKernel):
     def _get_default_neighborhood(
         space: object,
     ) -> BaseNeighborhood | None:
-        """Return the neighbourhood that a reduction without one reads.
-
-        It is a network's graph, or a lattice's or group's own.
-
-        Args:
-            space:
-                The prepared space of the group.
-
-        Returns:
-            neighbourhood:
-                The neighbourhood, or `None` for a space without one of its own.
-        """
+        """Return the neighbourhood that a reduction without one reads."""
         if isinstance(space, BaseSpace) and space._has_sites():
             return space._get_default_neighborhood()
         return None
 
     @staticmethod
     def _get_position_state(states: Mapping[str, _Variable]) -> str | None:
-        """Return the position state of an element type.
-
-        It is the first vector state with the role position or site.
-
-        Args:
-            states:
-                The state declarations by name.
-
-        Returns:
-            name:
-                The name of the position state, or `None` without one.
-        """
+        """Return the position state of an element type."""
         return next((name for name, item in states.items() if item.is_place), None)
 
     @staticmethod
     def _get_axis_states(space: object, states: Mapping[str, _Variable]) -> tuple[str, ...] | None:
-        """Return the scalar positions of the members on every axis, or `None`.
-
-        A value named after an axis, such as `x` and `y` of walkers in a plane, is the position of a member along it.
-
-        Args:
-            space:
-                The space of the group.
-
-            states:
-                The state declarations by name.
-
-        Returns:
-            names:
-                The names of the positions in the order of the axes, or `None` when a member lacks one.
-        """
+        """Return the scalar positions of the members on every axis, or `None`."""
         if not isinstance(space, ContinuousSpace):
             return None
         axes = tuple(space.prepare().axes_)
@@ -620,31 +439,7 @@ class NeighborhoodKernel(BaseKernel):
         n_dim: int,
         parameters: Collection[str] = (),
     ) -> str:
-        """Return the value that holds the direction of a cone.
-
-        It is the named state or parameter, such as a heading no law changes, else the derivative of the position.
-
-        Args:
-            cone:
-                The radius neighbourhood whose angle is below pi.
-
-            states:
-                The state declarations of the element type of the members.
-
-            n_dim:
-                The dimension of the space.
-
-            parameters:
-                The names of the parameters of the members.
-
-        Returns:
-            name:
-                The name of the direction, a vector or in two dimensions a scalar angle.
-
-        Raises:
-            ValidationError:
-                The members have no such state.
-        """
+        """Return the value that holds the direction of a cone."""
         given = cast(str | None, cone._get_setting('direction'))
         if given is not None:
             declaration = states.get(given)
@@ -667,19 +462,7 @@ class NeighborhoodKernel(BaseKernel):
 
     @staticmethod
     def _check_rows(space: BaseSpace, rows: int) -> None:
-        """Raise an error unless a group holds one member per node or site of its space.
-
-        Args:
-            space:
-                The space of the group.
-
-            rows:
-                The number of members.
-
-        Raises:
-            ValidationError:
-                The group does not hold one member per node or site.
-        """
+        """Raise an error unless a group holds one member per node or site of its space."""
         size = getattr(space, 'size_', None)
         if rows != size:
             error_msg = (
@@ -698,38 +481,7 @@ class NeighborhoodKernel(BaseKernel):
         *,
         changing: Mapping[str | None, tuple[Entry, Entry, Entry]] | None = None,
     ) -> NeighborSearch:
-        """Return the search of the neighbours of the members of a group in its space.
-
-        Args:
-            over:
-                The neighbourhood.
-
-            space:
-                The space of the group.
-
-            rows:
-                The number of members.
-
-            entries:
-                The layout entries of the group's variables by name.
-
-            states:
-                The state declarations of the element type of the members.
-
-            changing:
-                The source, target, and activity entries of the variable edge group of every layer of a network whose
-                edges change, or `None` for fixed edges.
-
-        Returns:
-            search:
-                The search, static on a fixed network or a lattice, by edge rows on a changing network, and by positions
-                in a continuous space.
-
-        Raises:
-            ValidationError:
-                The space does not offer the neighbourhood, the group does not hold one member per node or site, or the
-                members lack a position or a direction.
-        """
+        """Return the search of the neighbours of the members of a group in its space."""
         offered = NeighborhoodKernel._get_spaces_of(over)
         if not isinstance(space, offered):
             names = ' or '.join(item.__name__ for item in offered)
@@ -795,19 +547,7 @@ class NeighborhoodKernel(BaseKernel):
 
     @staticmethod
     def _get_spaces_of(neighborhood: BaseNeighborhood) -> tuple[type, ...]:
-        """Return the classes of the spaces a neighbourhood is read on.
-
-        A neighbourhood that names its spaces, such as one defined outside the core, gives them, and the table of the
-        core gives the others.
-
-        Args:
-            neighborhood:
-                The neighbourhood.
-
-        Returns:
-            spaces:
-                The space classes.
-        """
+        """Return the classes of the spaces a neighbourhood is read on."""
         named = neighborhood._get_spaces()
         if named:
             return named
@@ -845,7 +585,7 @@ class _ReductionSchedule:
 
     Examples:
         >>> from skcomplex.systems.physics.synchronization import KuramotoSystem
-        >>> schedule = KuramotoSystem(until=0).prepare().simulate().problem.jacobian.reductions
+        >>> schedule = KuramotoSystem().prepare().simulate(horizon=0).problem.jacobian.reductions
         >>> [kernel.kind for kernel in schedule.reductions]
         ['count', 'sum', 'sum']
     """

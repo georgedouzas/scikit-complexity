@@ -377,11 +377,19 @@ class AggregateAveragingSynchronizationSystem(BaseSystem):
 
     Each map iterates on the aggregate of its own value and the other's, `x_i(t + 1) = f(a_i)` with `a_1 = (1 - kappa)
     x_1(t) + kappa x_2(t - T)` and `a_2 = (1 - kappa) x_2(t) + kappa x_1(t - T)`, for the delay `T`. The logistic map is
-    `f(a) = r a (1 - a)`. Without delay, its synchronized orbit is stable for `kappa > (r - 1) / (2 r)`, which is `3 /
-    8` for `r = 4`, and the maps agree in one step for `kappa = 1 / 2`. The Bernoulli shift `f(a) = r a mod 1` has the
+    `f(a) = r a (1 - a)`. Without delay, a difference `d` of the maps follows `d(t + 1) = f'(x(t)) (1 - 2 kappa) d(t)`
+    to first order. Since `|f'| <= r`, the synchronized orbit contracts uniformly for `|r (1 - 2 kappa)| < 1`, that is
+    `(r - 1) / (2 r) < kappa < (r + 1) / (2 r)`, `3 / 8 < kappa < 5 / 8` for `r = 4`, a sufficient condition. Typical
+    orbits synchronize when the transverse Lyapunov exponent `lambda + ln |1 - 2 kappa|` is negative, with the Lyapunov
+    exponent `lambda` of the map, so for `|1 - 2 kappa| < e^(-lambda)`, which is `1 / 4 < kappa < 3 / 4` for `r = 4`,
+    where `lambda = ln 2`. The maps agree in one step for `kappa = 1 / 2`. With a delay, the window of the logistic map
+    follows from the largest Lyapunov exponent of `d(t + 1) = f'(x(t)) ((1 - kappa) d(t) - kappa d(t - T))` along the
+    synchronized orbit, which has no closed form, and for `r = 4` a delay of one step synchronizes only some initial
+    states, at couplings near `1 / 2`, and a delay of two steps none. The Bernoulli shift `f(a) = r a mod 1` has the
     constant slope `r`, so a difference `d` of the maps follows `d(t + 1) = r ((1 - kappa) d(t) - kappa d(t - T))`
-    exactly, and the maps synchronize when every root of `z^(T + 1) - r (1 - kappa) z^T + r kappa` lies in the unit
-    disk, which for `T = 0` is `|r (1 - 2 kappa)| < 1`. The delay shrinks the window of synchronizing couplings: for `r
+    exactly, and the maps synchronize exactly when every root of `z^(T + 1) - r (1 - kappa) z^T + r kappa` lies in the
+    unit disk, so the sufficient and the sharp condition coincide. For `T = 0` it is `|r (1 - 2 kappa)| < 1`, which is
+    `|1 - 2 kappa| < e^(-lambda)` with `lambda = ln r`. The delay shrinks the window of synchronizing couplings: for `r
     = 1.5` it is `0.17 < kappa < 0.83` without delay, `0.17 < kappa < 0.66` for `T = 1`, and `0.17 < kappa < 0.44` for
     `T = 2`, and it closes for `T >= 5`. Before the start, the delayed values equal the initial values. An integer slope
     such as 2 loses one binary digit of the value per step in floating point and falls onto 0, so a slope that is not an
@@ -413,17 +421,21 @@ class AggregateAveragingSynchronizationSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -444,7 +456,7 @@ class AggregateAveragingSynchronizationSystem(BaseSystem):
 
     Examples:
         >>> from skcomplex.systems.physics.synchronization import AggregateAveragingSynchronizationSystem
-        >>> trajectory = AggregateAveragingSynchronizationSystem(kappa=0.5, until=2).prepare().simulate()
+        >>> trajectory = AggregateAveragingSynchronizationSystem(kappa=0.5).prepare().simulate(horizon=2)
         >>> bool(trajectory.get_values('first.x')[-1] == trajectory.get_values('second.x')[-1])
         True
     """
@@ -462,10 +474,11 @@ class AggregateAveragingSynchronizationSystem(BaseSystem):
         delay: int = 0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 50,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -474,10 +487,11 @@ class AggregateAveragingSynchronizationSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -545,17 +559,21 @@ class RosslerDrivenLorenzSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -577,8 +595,9 @@ class RosslerDrivenLorenzSystem(BaseSystem):
         - Datseris and Parlitz 2022
 
     Examples:
+        >>> import numpy as np
         >>> from skcomplex.systems.physics.synchronization import RosslerDrivenLorenzSystem
-        >>> trajectory = RosslerDrivenLorenzSystem(auxiliary=False, until=1.0, dt=0.5).prepare().simulate()
+        >>> trajectory = RosslerDrivenLorenzSystem(auxiliary=False).prepare().simulate(horizon=np.arange(3) * 0.5)
         >>> [round(float(value), 1) for value in trajectory.get_values('response.x')]
         [1.0, -0.1, -8.9]
     """
@@ -593,10 +612,11 @@ class RosslerDrivenLorenzSystem(BaseSystem):
         p: float = 1 / 6,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 100.0,
-        dt: float | None = 0.01,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -605,10 +625,11 @@ class RosslerDrivenLorenzSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

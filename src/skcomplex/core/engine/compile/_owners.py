@@ -68,10 +68,7 @@ class OwnersPass(BasePass):
 
     @staticmethod
     def _get_kept_update(law: UpdateLaw, mask: Expression) -> UpdateLaw:
-        """Return an update law that keeps the value of its target on the free rows.
-
-        The free rows are those of a capacity layout.
-        """
+        """Return an update law that keeps the value of its target on the free rows."""
         value, kept = (
             MaskRequestsPass._get_masked_value(law.value, mask),
             MaskRequestsPass._get_masked_value(law._get_targets()[0], 1 - mask),
@@ -82,10 +79,7 @@ class OwnersPass(BasePass):
 
     @staticmethod
     def _get_masked(scope: KernelScope, laws: list[BaseLaw], declarations: _Declarations) -> list[BaseLaw]:
-        """Return laws that leave the free rows of a capacity layout unchanged.
-
-        They fire no event for those rows.
-        """
+        """Return laws that leave the free rows of a capacity layout unchanged."""
         mask = MaskRequestsPass._mask_of(scope, declarations)
         if mask is None:
             return laws
@@ -118,14 +112,7 @@ class OwnersPass(BasePass):
 
     @staticmethod
     def _set_program_steps(kinds: dict[str, set[type[BaseLaw]]], times: dict[str, str | None]) -> None:
-        """Count a linear program as an update where it is solved once per step.
-
-        It is solved once per step under discrete time or in a nested system of programs.
-
-        Each step of a map solves it. A nested system with no time of its own whose laws are all linear programs, such
-        as the flux balance of a cell beside the culture it feeds, keeps the static time they imply, so it is solved
-        once per unit of time of its parent, as a nested system of updates steps.
-        """
+        """Count a linear program as an update where it is solved once per step."""
         systems = {owner.rpartition('/')[0] for owner in kinds}
         alone = {
             path

@@ -313,17 +313,21 @@ class IsingSystem(systems.BaseSystem):
         random_state:
             The seed or generator of the random initial spins, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem, or none for the energy.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the Metropolis sweeps of the sampler, the name of a solver, or a
@@ -355,7 +359,7 @@ class IsingSystem(systems.BaseSystem):
         >>> from skcomplex.systems.physics.statistical_mechanics import IsingSystem
         >>> IsingSystem(shape=8, temperature=1.5).prepare().system_.interactions[0].temperature
         1.5
-        >>> IsingSystem(graph=nx.cycle_graph(10), until=0).prepare().simulate().get_values('spins.spin').shape[1]
+        >>> IsingSystem(graph=nx.cycle_graph(10)).prepare().simulate(horizon=0).get_values('spins.spin').shape[1]
         10
     """
 
@@ -373,10 +377,11 @@ class IsingSystem(systems.BaseSystem):
         sampler: str = 'metropolis',
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 200,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -385,10 +390,11 @@ class IsingSystem(systems.BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -432,6 +438,13 @@ class IsingSystem(systems.BaseSystem):
     def _check_shape(owner: str, shape: object) -> None:
         """Raise an error for a shape that is not a positive side or a sequence of positive sides.
 
+        Args:
+            owner:
+                The name of the system, named in the message.
+
+            shape:
+                The shape of the lattice.
+
         Raises:
             ValidationError:
                 The shape is invalid, named in the message.
@@ -444,6 +457,19 @@ class IsingSystem(systems.BaseSystem):
     @staticmethod
     def _check_choice(owner: str, name: str, value: object, choices: Sequence[str]) -> None:
         """Raise an error for a string option that is none of its choices.
+
+        Args:
+            owner:
+                The name of the system, named in the message.
+
+            name:
+                The name of the option.
+
+            value:
+                The value of the option.
+
+            choices:
+                The values the option takes.
 
         Raises:
             ValidationError:
@@ -536,17 +562,21 @@ class PottsSystem(systems.BaseSystem):
         random_state:
             The seed or generator of the random initial states, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem, or none for the energy.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the Metropolis sweeps of the sampler, the name of a solver, or a
@@ -588,10 +618,11 @@ class PottsSystem(systems.BaseSystem):
         sampler: str = 'heat-bath',
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 200,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -600,10 +631,11 @@ class PottsSystem(systems.BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -691,17 +723,21 @@ class XYSystem(systems.BaseSystem):
         random_state:
             The seed or generator of the random initial angles, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem, or none for the energy.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the Metropolis rotations of `width`, the name of a solver, or a
@@ -742,10 +778,11 @@ class XYSystem(systems.BaseSystem):
         width: float = 1.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 200,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -754,10 +791,11 @@ class XYSystem(systems.BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

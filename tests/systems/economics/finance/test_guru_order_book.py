@@ -29,5 +29,5 @@ def test_guru_order_book_holds_the_volatilities_on_the_market():
     """Test that the volatility of every trader is a parameter of the market, so traders without one never bid."""
     system = GuruOrderBookSystem(n_traders=20, random_state=0).prepare().system_
     assert np.shape(system.get_params()['market__sigma']) == (20,)
-    calm = system.set_params(market__sigma=np.zeros(20)).prepare().simulate(until=5)
+    calm = system.set_params(market__sigma=np.zeros(20)).prepare().simulate(horizon=5)
     assert np.all(calm.get_values('market.volume')[1:] == 0)

@@ -10,6 +10,7 @@ to the codifferential of the field at every time.
 # A run from a random density shows the good spreading and the field following it.
 
 import matplotlib.pyplot as plt
+import numpy as np
 
 from skcomplex.core.engine.solvers import RungeKuttaSolver
 from skcomplex.core.engine.viz import RerunObserver
@@ -19,7 +20,7 @@ SYSTEM = 'gauge_arbitrage_market'
 
 system = GaugeArbitrageMarketSystem(solver=RungeKuttaSolver(dt=0.02), random_state=0).prepare()
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.simulate(observers=[observer])
+trajectory = system.simulate(horizon=np.arange(41) * 0.5, observers=[observer])
 
 # %%
 # Conservation in the market

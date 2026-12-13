@@ -22,7 +22,9 @@ SYSTEM = 'involutive_automaton'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
 trajectory = (
-    InvolutiveAutomatonSystem(n=3, n_cells=80, density=0.6, random_state=0).prepare().simulate(observers=[observer])
+    InvolutiveAutomatonSystem(n=3, n_cells=80, density=0.6, random_state=0)
+    .prepare()
+    .simulate(horizon=np.arange(11), observers=[observer])
 )
 
 # %%
@@ -38,7 +40,7 @@ returned = [
     np.array_equal(
         InvolutiveAutomatonSystem(n=3, initial=configuration, random_state=0)
         .prepare()
-        .simulate(until=2)
+        .simulate(horizon=2)
         .get_values(
             'cells.alive',
         )[-1],

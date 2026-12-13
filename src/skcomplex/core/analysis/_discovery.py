@@ -58,6 +58,7 @@ from ._passage import passage
 from ._recurrence import recurrence
 from ._renormalization import renormalization
 from ._rolling import rolling
+from ._rotation import rotation_number
 from ._scaling import scaling
 from ._sections import section
 from ._shape import chain_shape
@@ -110,6 +111,7 @@ ANALYSES: tuple[Callable[..., object], ...] = (
     recurrence,
     renormalization,
     rolling,
+    rotation_number,
     scaling,
     section,
     signatures,

@@ -24,7 +24,7 @@ SYSTEM = 'wave_breaking'
 
 system = WaveBreakingSystem()
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(until=25, dt=0.1, observers=[observer])
+trajectory = system.prepare().simulate(observers=[observer], horizon=np.arange(251) * 0.1)
 
 # %%
 # Breaking time and the conservation of waves

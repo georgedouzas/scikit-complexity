@@ -19,7 +19,7 @@ from skcomplex.systems.social.cooperation import GameTransitionsSystem
 SYSTEM = 'game_transitions'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
-trajectory = GameTransitionsSystem(random_state=0).prepare().simulate(observers=[observer])
+trajectory = GameTransitionsSystem(random_state=0).prepare().simulate(horizon=100, observers=[observer])
 
 # %%
 # Transitions against a single game
@@ -32,7 +32,7 @@ settings = {'update': 'pairwise', 'selection': 1.0, 'first_benefit': 6.0, 'secon
 fig, (strategies, games) = plt.subplots(1, 2, figsize=(10, 4))
 for name, transitions in (('with transitions', True), ('game 1 only', False)):
     system = GameTransitionsSystem(transitions=transitions, **settings, random_state=0)
-    trajectory = system.prepare().simulate(until=50)
+    trajectory = system.prepare().simulate(horizon=50)
     share = [np.mean(trajectory.get_agents('players', frame).values['strategy']) for frame in range(51)]
     strategies.plot(trajectory.times, share, label=name)
     games.plot(trajectory.times[1:], trajectory.get_values('evolution.game_one')[1:], label=name)

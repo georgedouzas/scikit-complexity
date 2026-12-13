@@ -26,7 +26,7 @@ LENGTH = 16 * np.pi
 
 system = BenardMarangoniSystem(random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(61) * 5, observers=[observer])
 
 # %%
 # Hexagons against rolls
@@ -38,7 +38,7 @@ trajectory = system.prepare().simulate(observers=[observer])
 # skewed, while the rolls of the same layer with `g = 0` are symmetric.
 
 hexagons = trajectory.get_lattice('layer.u')[-1]
-rolls_run = BenardMarangoniSystem(g=0.0, random_state=0).prepare().simulate()
+rolls_run = BenardMarangoniSystem(g=0.0, random_state=0).prepare().simulate(horizon=np.arange(61) * 5)
 rolls = rolls_run.get_lattice('layer.u')[-1]
 spacing = LENGTH / hexagons.shape[0]
 

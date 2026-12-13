@@ -19,7 +19,7 @@ from ...components.spaces import (
 )
 from ...errors import ValidationError
 from ...types import Indices
-from ..enums import ReadKind
+from .._enums import ReadKind
 from ..problems._activity_recorder import _ActivityRecorder
 from ..problems._expression_printer import ExpressionPrinter
 from ..problems._kernel_scope import KernelScope
@@ -72,11 +72,7 @@ class ActivitiesPass(BasePass):
 
     @staticmethod
     def _get_nearest(space: BaseSpace) -> BaseNeighborhood:
-        """Return the nearest neighbours of a space of sites.
-
-        They are the von Neumann neighbours of a square lattice, the six neighbours of a triangular one, and the
-        neighbours along the edges of a network.
-        """
+        """Return the nearest neighbours of a space of sites."""
         if isinstance(space, LatticeSpace):
             return Neighborhood(
                 'radius',
@@ -101,26 +97,7 @@ class ActivitiesPass(BasePass):
         law: UpdateLaw | LocalRuleLaw,
         declarations: _Declarations,
     ) -> _ActivityRecorder:
-        """Return the recorder of the events of the activity of an update law.
-
-        Args:
-            scope:
-                What the laws of the component of the law read.
-
-            law:
-                The update law, or the local rule of one.
-
-            declarations:
-                The values every component declares.
-
-        Returns:
-            recorder:
-                The recorder of the events of the law.
-
-        Raises:
-            ValidationError:
-                The activity reads a value that is no value of the members the law runs for or of its component.
-        """
+        """Return the recorder of the events of the activity of an update law."""
         label = law.label
         target = law._get_targets()[0]
         target = target[0] if isinstance(target, FreeModuleElement) else target

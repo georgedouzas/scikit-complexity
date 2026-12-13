@@ -23,12 +23,12 @@ def test_insider_risk_holds_the_affect_of_every_employee():
     system = InsiderSabotageSystem(n_employees=8, random_state=0).prepare().system_
     assert np.shape(system.get_params()['risk__affect']) == (8,)
     calm = _values(
-        system.set_params(risk__affect=np.zeros(8), random_state=0).prepare().simulate(until=1),
+        system.set_params(risk__affect=np.zeros(8), random_state=0).prepare().simulate(horizon=1),
         'employees',
         'risk',
     )
     upset = _values(
-        system.set_params(risk__affect=np.ones(8), random_state=0).prepare().simulate(until=1),
+        system.set_params(risk__affect=np.ones(8), random_state=0).prepare().simulate(horizon=1),
         'employees',
         'risk',
     )

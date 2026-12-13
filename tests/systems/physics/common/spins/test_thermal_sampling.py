@@ -31,7 +31,7 @@ def test_thermal_sampling_temperature_sweeps_live():
         _system(sampling)
         .set_params(random_state=0)
         .prepare()
-        .simulate(until=60, schedule={'sampling.temperature': lambda time: 0.5 if time < 30 else 20.0})
+        .simulate(60, data={'sampling.temperature': (np.array([0.0, 30.0]), np.array([0.5, 20.0]))})
         .states
     )
     assert abs(states[29].mean()) > 0.9
@@ -52,7 +52,7 @@ def _spins_at(energy, rule='metropolis'):
     sampling = ThermalSamplingInteraction('ising', target='spins', state='s', energy=energy, temperature=COLD)
     solver = MetropolisSolver(moves={'spins.s': 'flip'}, rule=rule, values={'spins.s': (-1.0, 1.0)})
     system = System(elements=[spins], interactions=[sampling], solver=solver, random_state=0).prepare()
-    return system.simulate(until=60).get_lattice('spins.s')
+    return system.simulate(horizon=60).get_lattice('spins.s')
 
 
 @pytest.mark.parametrize('rule', ['metropolis', 'glauber', 'heat-bath'])

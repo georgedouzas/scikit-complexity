@@ -85,10 +85,7 @@ class _SystemVariables:
             yield from _SystemVariables._split_terms(argument, sign * term_sign)
 
     def _holds(self, ast: object, is_match: Callable[[object], bool], visited: set[str]) -> bool:
-        """Check that an expression holds a match, directly or through auxiliaries.
-
-        It adds those it visits.
-        """
+        """Check that an expression holds a match, directly or through auxiliaries."""
         if is_match(ast):
             return True
         name = self.get_reference(ast)
@@ -106,11 +103,7 @@ class _SystemVariables:
         return isinstance(ast, ReferenceStructure) and any(item in self.members for item in self.get_subscripts(ast))
 
     def _is_flow_variable(self, term: object) -> bool:
-        """Check that a term of a net rate is a plain read of a recordable auxiliary.
-
-        The amount of the auxiliary must be one that a trajectory can record. A trajectory records the amount of one
-        member from the values of that member, so it cannot read other members.
-        """
+        """Check that a term of a net rate is a plain read of a recordable auxiliary."""
         if not isinstance(term, ReferenceStructure) or self.get_name(term.reference) not in self.auxiliaries:
             return False
         if list(self.get_subscripts(term)) not in ([], [self.range_name]):
@@ -196,10 +189,7 @@ class _SystemVariables:
         return ordered
 
     def _get_read_by_laws(self) -> set[str]:
-        """Return the auxiliaries that the net rate of a stock reads.
-
-        It reads them directly or through other auxiliaries.
-        """
+        """Return the auxiliaries that the net rate of a stock reads."""
         read: set[str] = set()
         for integral in self.stocks.values():
             self._holds(integral.flow, lambda _: False, read)

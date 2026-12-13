@@ -26,7 +26,7 @@ def test_heading_alignment_takes_the_circular_mean_within_the_unit_distance(nema
     flock = VicsekParticleElement('flock', x=x, theta=theta, n_members=4, space=space)
     alignment = HeadingAlignmentInteraction('alignment', target='flock', nematic=nematic, eta=0.0)
     system = System(elements=[flock], interactions=[alignment], random_state=0).prepare()
-    values = system.simulate(until=1).get_values('flock.theta')[-1]
+    values = system.simulate(horizon=1).get_values('flock.theta')[-1]
     close = np.linalg.norm(x[None, :, :] - x[:, None, :], axis=2) <= 1.0
     side = np.where(np.cos(theta[None, :] - theta[:, None]) >= 0, 1, -1) if nematic else 1
     weights = close * side
@@ -36,9 +36,11 @@ def test_heading_alignment_takes_the_circular_mean_within_the_unit_distance(nema
 
 def test_vicsek_flocks_at_low_noise_and_disorders_at_high_noise():
     """Test that the polar order of the Vicsek system exceeds 0.9 at low noise and stays small at high noise."""
-    ordered = np.asarray(_run_observed(VicsekSystem(n_particles=300), 150.0, 10.0).get_values('polarization'))
+    ordered = np.asarray(
+        _run_observed(VicsekSystem(n_particles=300, random_state=0), 150.0, 10.0).get_values('polarization'),
+    )
     disordered = np.asarray(
-        _run_observed(VicsekSystem(n_particles=300, eta=0.9), 150.0, 10.0).get_values('polarization'),
+        _run_observed(VicsekSystem(n_particles=300, eta=0.9, random_state=0), 150.0, 10.0).get_values('polarization'),
     )
     assert ordered[0] < 0.2
     assert ordered[-1] > 0.9
@@ -48,7 +50,7 @@ def test_vicsek_flocks_at_low_noise_and_disorders_at_high_noise():
 def test_gregoire_chate_forms_an_aligned_flock():
     """Test that cohesive particles at low noise align into a flock with a polar order above 0.8."""
     polarization = np.asarray(
-        _run_observed(GregoireChateSystem(), 300.0, 10.0).get_values('polarization'),
+        _run_observed(GregoireChateSystem(random_state=0), 300.0, 10.0).get_values('polarization'),
     )
     assert polarization[0] < 0.2
     assert polarization[-5:].mean() > 0.8
@@ -56,7 +58,7 @@ def test_gregoire_chate_forms_an_aligned_flock():
 
 def test_ginelli_nematics_orders_an_axis_without_a_direction():
     """Test that nematic alignment orders the axes of the particles while they keep moving both ways along it."""
-    trajectory = _run_observed(GinelliNematicsSystem(), 200.0, 10.0)
+    trajectory = _run_observed(GinelliNematicsSystem(random_state=0), 200.0, 10.0)
     nematic, polar = np.asarray(trajectory.get_values('nematic_order')), np.asarray(
         trajectory.get_values('polarization'),
     )
@@ -66,7 +68,7 @@ def test_ginelli_nematics_orders_an_axis_without_a_direction():
 
 def _neighbors_within_unit_distance(system, until):
     """Return the mean number of other particles within the unit distance over the last frames of a run."""
-    trajectory = system.set_params(random_state=0).prepare().simulate(until=until, dt=50.0)
+    trajectory = system.set_params(random_state=0).prepare().simulate(horizon=np.arange(0.0, until + 50.0 / 2, 50.0))
     size = system.size
     counts = []
     for positions in np.asarray(trajectory.get_values('flock.x'))[-5:]:
@@ -77,12 +79,17 @@ def _neighbors_within_unit_distance(system, until):
 
 
 def test_topological_vicsek_orders_more_with_more_neighbours():
-    """Test that aligning with the 8 nearest particles orders a sparse flock more than aligning with the nearest
-    one.
+    """Test that aligning with 8 nearest particles orders a flock more than with one.
+
+    The flock is sparse, and the comparison is with aligning to the nearest particle.
     """
     orders = [
         np.asarray(
-            _run_observed(VicsekSystem(n_particles=100, size=100.0, v0=1.0, neighbors=k), 200.0, 10.0).get_values(
+            _run_observed(
+                VicsekSystem(n_particles=100, size=100.0, v0=1.0, neighbors=k, random_state=0),
+                200.0,
+                10.0,
+            ).get_values(
                 'polarization',
             ),
         )[-5:].mean()
@@ -107,8 +114,12 @@ def test_topological_neighbourhood_is_not_reciprocal():
 
 def test_blind_vicsek_flock_stays_disordered():
     """Test that a vision cone too narrow to see anyone leaves the flock as disordered as its noise."""
-    seeing = _run_observed(VicsekSystem(n_particles=300, vision=np.pi), 150.0, 10.0).get_values('polarization')
-    blind = _run_observed(VicsekSystem(n_particles=300, vision=1e-6), 150.0, 10.0).get_values('polarization')
+    seeing = _run_observed(VicsekSystem(n_particles=300, vision=np.pi, random_state=0), 150.0, 10.0).get_values(
+        'polarization',
+    )
+    blind = _run_observed(VicsekSystem(n_particles=300, vision=1e-6, random_state=0), 150.0, 10.0).get_values(
+        'polarization',
+    )
     assert np.asarray(seeing)[-1] > 0.9
     assert np.asarray(blind)[-3:].mean() < 0.3
 
@@ -138,6 +149,6 @@ def test_vicsek_refuses_delays_beyond_its_memory_and_combined_variants():
 def test_vicsek_runs_repeat_with_both_seeds():
     """Test that a Vicsek flock with a system seed and a run seed repeats its run exactly."""
     system = VicsekSystem(n_particles=100, size=10, eta=0.1, random_state=4).prepare()
-    first = system.set_params(random_state=1).prepare().simulate(until=10).get_values('flock.x')
-    second = system.set_params(random_state=1).prepare().simulate(until=10).get_values('flock.x')
+    first = system.set_params(random_state=1).prepare().simulate(horizon=10).get_values('flock.x')
+    second = system.set_params(random_state=1).prepare().simulate(horizon=10).get_values('flock.x')
     np.testing.assert_array_equal(first, second)

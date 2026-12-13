@@ -214,7 +214,7 @@ def _renewal_system(kind, size=None, label=None, solver='auto'):
 
 def _trajectory(system, until, dt, **settings):
     """Return the trajectory of a system run with a seed."""
-    return system.set_params(random_state=0).prepare().simulate(until=until, dt=dt, **settings)
+    return system.set_params(random_state=0).prepare().simulate(**settings, horizon=np.arange(0.0, until + dt / 2, dt))
 
 
 def _member_times(trajectory, label, member):
@@ -259,6 +259,7 @@ def test_renewal_stepper_reproduces_runs_with_one_seed():
     assert all(np.array_equal(a.times, b.times) for a, b in zip(first.events, second.events, strict=True))
 
 
+@pytest.mark.slow
 def test_renewal_stepper_counts_exponential_renewals():
     """Test that exponential waits of mean 1 give 1000 renewals by time 1000 within 2 standard errors over 100 runs."""
     problem = _renewal_system('c').prepare()._problem
@@ -315,7 +316,7 @@ def test_renewal_stepper_streams_renewals_to_rerun(monkeypatch, tmp_path):
 
     monkeypatch.setattr(rr.RecordingStream, 'log', log)
     observer = RerunObserver('renewals', save_path=tmp_path / 'run.rrd')
-    _renewal_system('c', 5).set_params(random_state=0).prepare().simulate(until=5, dt=1, observers=[observer])
+    _renewal_system('c', 5).set_params(random_state=0).prepare().simulate(observers=[observer], horizon=np.arange(6.0))
     assert logged.count(('ticks.renewals', 'Scalars')) == 6
     assert ('renewals/ticks', 'TextLog') in logged
 
@@ -367,6 +368,6 @@ def test_stepper_rejects_renewals_it_does_not_fire():
 
 def test_renewal_stepper_solves_the_renewal_form():
     """Test that the renewal stepper is the default solver of the renewal form."""
-    trajectory = _renewal_system('c').set_params(random_state=0).prepare().simulate(until=1)
+    trajectory = _renewal_system('c').set_params(random_state=0).prepare().simulate(horizon=1)
     assert trajectory.problem.form == FormKind.RENEWAL
     assert DEFAULT_SOLVERS[FormKind.RENEWAL] is RenewalSolver

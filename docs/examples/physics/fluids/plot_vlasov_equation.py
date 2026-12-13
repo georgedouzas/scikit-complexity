@@ -29,7 +29,7 @@ WAVE_NUMBER = 0.5
 system = VlasovEquationSystem(positions=64, velocities=128, setup='two-stream', amplitude=1e-4)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', primary='gas/x', interval=1)
 solver = SemiLagrangianSolver(0.25)
-simulation = system.set_params(solver=solver).prepare().simulate(until=50, observers=[observer])
+simulation = system.set_params(solver=solver).prepare().simulate(observers=[observer], horizon=np.arange(201) * 0.25)
 
 # %%
 # Damping and growth of the density wave
@@ -59,7 +59,7 @@ def wave_amplitude(trajectory, positions, velocities):
 growth_rate = brentq(dispersion, 0.01, 1.0)
 times = np.asarray(simulation.times)
 amplitude = wave_amplitude(simulation, 64, 128)
-landau = VlasovEquationSystem().set_params(solver=solver).prepare().simulate()
+landau = VlasovEquationSystem().set_params(solver=solver).prepare().simulate(horizon=np.arange(121) * 0.25)
 landau_times = np.asarray(landau.times)
 landau_amplitude = wave_amplitude(landau, 32, 64)
 

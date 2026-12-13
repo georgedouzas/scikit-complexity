@@ -10,6 +10,7 @@ are used, so instead of a lawn worn evenly a few shared trails emerge that bundl
 # second step with the default blueprint, whose primary view is the image of the trails.
 
 import matplotlib.pyplot as plt
+import numpy as np
 
 from skcomplex.core.analysis import distribution
 from skcomplex.core.engine.viz import RerunObserver
@@ -18,7 +19,11 @@ from skcomplex.systems.biology.collective_behaviour import ActiveWalkersSystem
 SYSTEM = 'active_walkers'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=2)
-trajectory = ActiveWalkersSystem(shape=30, n_walkers=20, random_state=0).prepare().simulate(observers=[observer])
+trajectory = (
+    ActiveWalkersSystem(shape=30, n_walkers=20, random_state=0)
+    .prepare()
+    .simulate(horizon=np.arange(301), observers=[observer])
+)
 
 # %%
 # Trails concentrate the wear

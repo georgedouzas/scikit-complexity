@@ -22,8 +22,8 @@ from ...components.types import AgentViewProtocol
 from ...enums import FormKind, VariableKind
 from ...errors import ValidationError
 from ...types import AnyArray, Array, Declaration, Indices, Observable
+from .._enums import ReadKind
 from .._utils import binding_of, bound_labels, declarations_of, symbol, symbols_of, vector
-from ..enums import ReadKind
 from ..problems import BaseProblem, Entry, Problem, RunState
 from ..problems._composite_system import CompositeSystem
 from ..problems._declared_element import DeclaredElement
@@ -104,7 +104,7 @@ class ObservableEvaluator:
     Examples:
         >>> from skcomplex.core.engine.compile._observables import ObservableEvaluator
         >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
-        >>> problem = LogisticGrowthSystem(until=0).prepare().simulate().problem
+        >>> problem = LogisticGrowthSystem().prepare().simulate(horizon=0).problem
         >>> ObservableEvaluator(problem).prepare().evaluate(0.0, problem.initial_state, problem.initial_parameters)
         {}
     """
@@ -123,10 +123,7 @@ class ObservableEvaluator:
 
     @staticmethod
     def _get_readers_of(problem: Problem, path: str) -> set[str]:
-        """Return the paths that interactions reading an observable bind other roles to.
-
-        The paths are those of elements and groups.
-        """
+        """Return the paths that interactions reading an observable bind other roles to."""
         readers: set[str] = set()
         for interaction in problem.interactions:
             bound = [
@@ -137,41 +134,12 @@ class ObservableEvaluator:
         return readers
 
     @staticmethod
-    def _get_held_label(reduction: _HeldReduction, labels: set[str]) -> str:
-        """Return a label for the element that holds a reduction of a group.
-
-        The label is unique among the labels of its system.
-        """
-        base = f'{reduction.group.rpartition("/")[2]}_{reduction.reduce}'
-        label, index = base, 1
-        while label in labels:
-            label, index = f'{base}_{index}', index + 1
-        return label
-
-    @staticmethod
     def _copy_with_held_reductions(
         system: CompositeSystem,
         reductions: Sequence[_HeldReduction],
         scope: str = '',
     ) -> CompositeSystem:
-        """Return a system tree that holds every reduction of agents in an element.
-
-        The element is in the system of the group.
-
-        Args:
-            system:
-                The system.
-
-            reductions:
-                The held reductions.
-
-            scope:
-                The path of the system, empty for the root.
-
-        Returns:
-            system:
-                The system tree with the elements that hold the reductions.
-        """
+        """Return a system tree that holds every reduction of agents in an element."""
         own = [reduction for reduction in reductions if reduction.group.rpartition('/')[0] == scope]
         children = [
             ObservableEvaluator._copy_with_held_reductions(
@@ -190,7 +158,10 @@ class ObservableEvaluator:
         )
         held = []
         for reduction in own:
-            label = ObservableEvaluator._get_held_label(reduction, labels)
+            base = f'{reduction.group.rpartition("/")[2]}_{reduction.reduce}'
+            label, index = base, 1
+            while label in labels:
+                label, index = f'{base}_{index}', index + 1
             labels.add(label)
             held.append(_HeldElement(label, reduction=reduction))
         copied = copy.copy(system)
@@ -204,10 +175,7 @@ class ObservableEvaluator:
         read: set[str],
         scope: str = '',
     ) -> tuple[CompositeSystem, list[str]]:
-        """Return a system tree that also holds every observable in `read` in an element.
-
-        It also returns their paths.
-        """
+        """Return a system tree that also holds every observable in `read` in an element."""
         held: list[str] = []
         elements = []
         for observable in system.observables:
@@ -247,21 +215,7 @@ class ObservableEvaluator:
 
     @staticmethod
     def _get_held_observables(system: CompositeSystem, nodes: list[_Node]) -> set[str]:
-        """Return the paths of the observables read only at synchronisation points.
-
-        They are the observables that roles bind to and laws read only at those points.
-
-        Args:
-            system:
-                The system, with the observables of the run.
-
-            nodes:
-                The nodes of the system.
-
-        Returns:
-            paths:
-                The paths of the held observables.
-        """
+        """Return the paths of the observables read only at synchronisation points."""
         lowerable = ObservableEvaluator._get_lowerable_observables(system, nodes)
         declared = {
             ObservableEvaluator._join(scope, observable.label)
@@ -271,10 +225,7 @@ class ObservableEvaluator:
 
     @staticmethod
     def _check_held_reads(problem: Problem, held: list[str]) -> None:
-        """Raise an error for a law that reads an observable that cannot be lowered.
-
-        The observable cannot be lowered from the partition that computes it.
-        """
+        """Raise an error for a law that reads an observable that cannot be lowered."""
         if problem.system is None:
             return
         groups = {
@@ -339,10 +290,7 @@ class ObservableEvaluator:
         return self
 
     def _add_law_records(self) -> None:
-        """Add the getters of what laws record.
-
-        They record the renewals, the flows and objectives, and the scores of drives.
-        """
+        """Add the getters of what laws record."""
         problems = (self.problem, *self.problem.partition_problems)
         for renewal in (renewal for problem in problems for renewal in problem.renewals):
             self.getters_[f'{renewal.label}.renewals'] = self._get_renewal_counter(renewal.counts)
@@ -369,10 +317,7 @@ class ObservableEvaluator:
         path: str,
         function: Callable[[float, Mapping[str, object]], object],
     ) -> ObservableFunction:
-        """Return a getter that calls a function of time and the system values.
-
-        The values are those of the states and parameters of its system, by the names users read, such as `x'`.
-        """
+        """Return a getter that calls a function of time and the system values."""
         problem = self.problem
         if not isinstance(problem, Problem) or problem.agents:
             error_msg = (
@@ -418,7 +363,8 @@ class ObservableEvaluator:
 
         The expression is evaluated from scalars, observables, and member arrays.
         """
-        expression = self._get_joined_complex(expression, f'observable {path}')
+        real, imaginary = LowerComplexPass._split_complex(expression, f'observable {path}')
+        expression = real if LowerComplexPass._is_zero(imaginary) else real + I * imaginary
         arguments = sorted(symbols_of([expression]) - {self.problem.time}, key=str)
         readers: list[Callable[[Array, Array, Mapping[str, object]], object]] = []
         for item in arguments:
@@ -451,11 +397,7 @@ class ObservableEvaluator:
         return get
 
     def _get_recorded_getter(self, recorded: _Recorded) -> ObservableFunction:
-        """Return the getter of a flow or an objective.
-
-        It gives one value for a single component and one per group member. A flow along the edges of a group reads
-        members at an offset, which the getter reads from the member columns.
-        """
+        """Return the getter of a flow or an objective."""
         expression, members = self._read_offsets(recorded)
         for item in symbols_of([expression]) - {self.problem.time} - set(members):
             reference = recorded.references.get(item)
@@ -476,10 +418,7 @@ class ObservableEvaluator:
         self,
         recorded: _Recorded,
     ) -> tuple[object, dict[Expression, Callable[[Array, Array], Array]]]:
-        """Return a recorded expression with member offset reads replaced by symbols.
-
-        It also returns its reader.
-        """
+        """Return a recorded expression with member offset reads replaced by symbols."""
         expression = recorded.expression
         if not isinstance(expression, Expression):
             return expression, {}
@@ -513,10 +452,7 @@ class ObservableEvaluator:
         return self._compile(path, expression, {item: other for other, item in earlier.items()}, stages)
 
     def _get_state_components(self) -> dict[str, tuple[str, int]]:
-        """Return the state name and column of every scalar state symbol, by its name.
-
-        A state `x` on a plane has two such symbols, at the columns 0 and 1.
-        """
+        """Return the state name and column of every scalar state symbol, by its name."""
         problem = self.problem
         components: dict[str, tuple[str, int]] = {}
         for name, value in problem.symbols.items():
@@ -533,10 +469,7 @@ class ObservableEvaluator:
         components: Mapping[str, tuple[str, int]],
         functions: dict[str, Expression],
     ) -> object:
-        """Return a value with every scalar symbol of a state as a function of the time.
-
-        A state `x` becomes `x(t)`, so `x.diff(t)` is its derivative.
-        """
+        """Return a value with every scalar symbol of a state as a function of the time."""
         if isinstance(value, SimpleNamespace):
             return SimpleNamespace(
                 **{name: self._get_functional(item, components, functions) for name, item in vars(value).items()},
@@ -551,30 +484,7 @@ class ObservableEvaluator:
         return value
 
     def _read_derivatives(self, path: str, expression: object, namespace: SimpleNamespace) -> object:
-        """Return the value of an expression of a namespace, reading derivatives as states.
-
-        The expression reads every state as a function of the time, so `s.ball.x.diff(s.t)` is the derivative
-        `ball.x'`, which the problem holds as a state when a law reads the second derivative of `x`. It is the same for
-        an expression of one member of a group, such as the mean of `x.diff(t)` over the agents.
-
-        Args:
-            path:
-                The path of the observable, which errors name.
-
-            expression:
-                The expression of the observable, a function of the namespace or a value.
-
-            namespace:
-                The namespace of the components the expression reads.
-
-        Returns:
-            value:
-                The value of the expression, with every derivative read from its own state.
-
-        Raises:
-            ValidationError:
-                The expression reads a derivative that the problem does not hold.
-        """
+        """Return the value of an expression of a namespace, reading derivatives as states."""
         if not callable(expression):
             return expression
         if not isinstance(self.problem, Problem):
@@ -595,26 +505,7 @@ class ObservableEvaluator:
         value: object,
         components: Mapping[str, tuple[str, int]],
     ) -> object:
-        """Return an expression with every state derivative read from its own state.
-
-        Args:
-            path:
-                The path of the observable, which errors name.
-
-            value:
-                The expression to rewrite, or any other value, which is returned as it is.
-
-            components:
-                The state name and column of every scalar state symbol, by its name.
-
-        Returns:
-            expression:
-                The expression with every state derivative replaced by its state.
-
-        Raises:
-            ValidationError:
-                The expression reads a derivative that the problem does not hold.
-        """
+        """Return an expression with every state derivative read from its own state."""
         if not isinstance(value, Expression):
             return value
         expression = value
@@ -637,10 +528,7 @@ class ObservableEvaluator:
         path: str,
         expression: object,
     ) -> tuple[object, dict[Expression, Callable[[Array, Array], Array]]]:
-        """Return an expression with the delays read from their hidden states.
-
-        The delays are those of the laws, and their readers are also returned.
-        """
+        """Return an expression with the delays read from their hidden states."""
         transfer_network = self.problem.transfer_network
         if transfer_network is None or not isinstance(expression, Expression):
             return expression, {}
@@ -663,20 +551,7 @@ class ObservableEvaluator:
         return expression, stages
 
     def _get_entry(self, name: str) -> Entry:
-        """Return the entry of a state or parameter by name.
-
-        Args:
-            name:
-                The dotted name of the state or parameter.
-
-        Returns:
-            entry:
-                The entry.
-
-        Raises:
-            ValidationError:
-                The problem has no state or parameter of that name.
-        """
+        """Return the entry of a state or parameter by name."""
         entry = self._get_entry_of(self.problem, name)
         if entry is None:
             error_msg = f'The problem has no state or parameter named {name!r}.'
@@ -684,10 +559,7 @@ class ObservableEvaluator:
         return entry
 
     def _get_active(self, group: str, x: Array, p: Array, size: int) -> npt.NDArray[np.bool_]:
-        """Return which of the `size` rows of a group hold a member.
-
-        Every row of a group that does not grow holds one.
-        """
+        """Return which of the `size` rows of a group hold a member."""
         name = f'{group}.{ACTIVE}'
         for layout, values in ((self.problem.states, x), (self.problem.parameters, p)):
             active = np.asarray(layout.read(values, name)).reshape(-1) > 0 if layout.has(name) else None
@@ -696,14 +568,7 @@ class ObservableEvaluator:
         return np.ones(size, dtype=bool)
 
     def _get_reduction_getter(self, scope: str, path: str, observable: Observable) -> ObservableFunction:
-        """Return the getter of a reduction over a group of elements or agents.
-
-        A group that grows reduces only the rows that hold a member, so a count over it counts its members. The
-        expression of one member reads the values of the member by name, and the namespace of its system beside them,
-        such as the parameter `s.drag.k` of an interaction, so a value of the member hides a component of the same name.
-        A parameter per member of an interaction whose role binds the group, such as `s.growth.r`, is the value of the
-        member.
-        """
+        """Return the getter of a reduction over a group of elements or agents."""
         group = self._join(scope, observable.group or '')
         element = next((item for item in self.problem.elements if item.path == group), None)
         if element is None:
@@ -731,7 +596,7 @@ class ObservableEvaluator:
                 raise ValidationError(error_msg)
             return lambda t, x, p, done: float(self._get_active(group, x, p, size).sum())
         members: dict[Expression, _Read] = {}
-        for name in (*names.values(), *self.problem._get_member_parameters(group)):
+        for name in (*names.values(), *self.problem.get_member_parameters(group)):
             entry = self._get_entry(name)
             is_state = self.problem.states.has(name)
             for column, item in enumerate(Problem.get_real_components_of(self.problem.symbols[name])):
@@ -755,7 +620,11 @@ class ObservableEvaluator:
             parameters=parameters,
         )
         expression = lowering.prepare().apply(expression).expression_
-        readers = {item: self._read_of(read) for item, read in lowering.reads_.items() if item not in scalars}
+        readers = {
+            item: self._create_from_vector(read.is_state, read.index)
+            for item, read in lowering.reads_.items()
+            if item not in scalars
+        }
         evaluate = self._compile(path, expression, {}, readers)
         reductions = _ReductionSchedule(tuple(lowering.found_.values()), parameters)
 
@@ -767,10 +636,7 @@ class ObservableEvaluator:
 
     @staticmethod
     def _get_observed_getter(kernel: LawKernel, observable: Observable) -> ObservableFunction:
-        """Return the getter of a reduction of a field expression with field operators.
-
-        The getter reads from its kernel.
-        """
+        """Return the getter of a reduction of a field expression with field operators."""
 
         def read_field(t: float, x: Array, p: Array, done: Mapping[str, object]) -> object:
             del done
@@ -780,15 +646,7 @@ class ObservableEvaluator:
         return read_field
 
     def _get_agent_getter(self, scope: str, group: str, path: str, observable: Observable) -> ObservableFunction:
-        """Return the getter of a reduction over an agent group.
-
-        The agents of the evaluation give the values. The expression of one agent reads the values of the agent by name,
-        and the values of the single elements and interactions of its system beside them, such as the parameter
-        `s.choice.temperature` of an interaction, as the expression of a member of a compiled group does. A parameter
-        per member of an interaction whose role binds the group, such as `s.exchange.first_weight`, is the value of the
-        agent, the entry at its place among the members the group starts with, and `nan` for an agent created during the
-        run. A value of the agent hides a component of the same name.
-        """
+        """Return the getter of a reduction over an agent group."""
         records = [
             item
             for problem in (self.problem, *self.problem.partition_problems)
@@ -808,7 +666,7 @@ class ObservableEvaluator:
         )
 
         prefix = f'{scope}/' if scope else ''
-        per_member = [name for name in self.problem._get_member_parameters(group) if name.startswith(prefix)]
+        per_member = [name for name in self.problem.get_member_parameters(group) if name.startswith(prefix)]
 
         def read_agents(t: float, x: Array, p: Array, done: Mapping[str, object]) -> object:
             agents_of = done['__agents__']
@@ -848,11 +706,7 @@ class ObservableEvaluator:
         return read_agents
 
     def _get_system_items(self, scope: str, x: Array, p: Array) -> dict[str, object]:
-        """Return the values of the single elements and interactions of a system.
-
-        They are keyed by their path from the system, and they are the values at `x` and `p` of the states and
-        parameters that `get_namespace` holds as symbols, so `choice.temperature` is the number the parameter holds now.
-        """
+        """Return the values of the single elements and interactions of a system."""
         prefix = f'{scope}/' if scope else ''
         items: dict[str, object] = {}
         for layout, values in ((self.problem.states, x), (self.problem.parameters, p)):
@@ -864,26 +718,7 @@ class ObservableEvaluator:
 
     @staticmethod
     def _get_operator_getters(problem: OperatorProblem) -> dict[str, ObservableFunction]:
-        """Return the getters of the observables of an operator problem.
-
-        The energy is included, and the purity when the problem is open. An observable gives an operator, a Sage
-        expression of local operators, as a function of the namespace of its system, of its element, or of every member
-        of its group, or names a local operator of its element or of every member of its group with `variable`, such as
-        `Observable('z', element='q', variable='z')`. Its value is the expectation of the operator, reduced over the
-        members of a group.
-
-        Args:
-            problem:
-                The operator problem.
-
-        Returns:
-            getters:
-                The getters by observable path.
-
-        Raises:
-            ValidationError:
-                Two observables share a path, or an observable does not give an operator.
-        """
+        """Return the getters of the observables of an operator problem."""
         getters: dict[str, ObservableFunction] = {}
         for scope, observable in problem.observables:
             label = observable.label if observable.element is None else f'{observable.element}.{observable.label}'
@@ -911,10 +746,7 @@ class ObservableEvaluator:
 
     @staticmethod
     def _get_local_terms(problem: OperatorProblem, path: str, name: str) -> list[tuple[OperatorKernel, ...]]:
-        """Return the terms of the local operator of a name of every member.
-
-        The members are those of an operator element or group.
-        """
+        """Return the terms of the local operator of a name of every member."""
         lowering = ObservableEvaluator._get_lowering_of(problem)
         subsystems = [item for key, item in lowering.subsystems.items() if key == path or key.startswith(f'{path}[')]
         if not subsystems:
@@ -927,22 +759,7 @@ class ObservableEvaluator:
 
     @staticmethod
     def _get_lowering_of(problem: OperatorProblem) -> OperatorLowering:
-        """Return the lowering of the operators of an operator problem.
-
-        A problem without one raises an error.
-
-        Args:
-            problem:
-                The operator problem.
-
-        Returns:
-            lowering:
-                The lowering of its operators.
-
-        Raises:
-            ValidationError:
-                The problem holds no lowering of its operators.
-        """
+        """Return the lowering of the operators of an operator problem."""
         if problem.lowering is None:
             error_msg = 'The operator problem holds no compiled operators. Compile it with OperatorCompiler.'
             raise ValidationError(error_msg)
@@ -950,22 +767,7 @@ class ObservableEvaluator:
 
     @staticmethod
     def _get_terms_of(problem: OperatorProblem, operator: Expression, path: str) -> tuple[OperatorKernel, ...]:
-        """Return the terms of an operator of an operator problem, lowered by its lowering.
-
-        Args:
-            problem:
-                The operator problem.
-
-            operator:
-                The operator.
-
-            path:
-                The path of the observable the operator belongs to.
-
-        Returns:
-            terms:
-                The terms of the operator.
-        """
+        """Return the terms of an operator of an operator problem, lowered by its lowering."""
         return ObservableEvaluator._get_lowering_of(problem).apply((operator, path)).kernels_
 
     @staticmethod
@@ -975,11 +777,7 @@ class ObservableEvaluator:
         observable: Observable,
         group: str,
     ) -> ObservableFunction:
-        """Return the getter of an operator observable evaluated member by member.
-
-        The values are reduced. The observable gives the operator of a member as a function of its namespace, or names a
-        local operator of every member with `variable`.
-        """
+        """Return the getter of an operator observable evaluated member by member."""
         if group not in problem.members:
             error_msg = f'Observable {path} reduces {group}, which is not an operator group of the system.'
             raise ValidationError(error_msg)
@@ -1008,10 +806,7 @@ class ObservableEvaluator:
 
     @staticmethod
     def _get_operator_of(path: str, value: object) -> Expression:
-        """Return the operator an observable expression of an operator system gives.
-
-        It first checks that it is an operator.
-        """
+        """Return the operator an observable expression of an operator system gives."""
         if not isinstance(value, Expression) or not has_operator(value):
             error_msg = f'Observable {path} of an operator system gives {value!r}, but it must give an operator.'
             raise ValidationError(error_msg)
@@ -1019,10 +814,7 @@ class ObservableEvaluator:
 
     @staticmethod
     def _get_expectation_getter(problem: OperatorProblem, terms: Sequence[OperatorKernel]) -> ObservableFunction:
-        """Return the getter of the expectation value of an operator.
-
-        It is taken at the state of an operator problem.
-        """
+        """Return the getter of the expectation value of an operator."""
 
         def get(t: float, x: Array, p: Array, done: Mapping[str, object]) -> object:
             del done
@@ -1080,14 +872,6 @@ class ObservableEvaluator:
         return lambda x, p, done: read(x, p)
 
     @staticmethod
-    def _read_of(read: _Read) -> Callable[[Array, Array], Array]:
-        """Return a reader of the values a reduction read stands for.
-
-        It reads them from the state or the extended parameters.
-        """
-        return ObservableEvaluator._create_from_vector(read.is_state, read.index)
-
-    @staticmethod
     def _create_from_offset(
         column: Callable[[Array, Array], Array],
         read: _NeighborRead,
@@ -1102,40 +886,13 @@ class ObservableEvaluator:
 
     @staticmethod
     def _get_renewal_counter(counts: npt.NDArray[np.intp]) -> ObservableFunction:
-        """Return the getter of the number of renewals of a renewal law.
-
-        It counts over all members.
-        """
+        """Return the getter of the number of renewals of a renewal law."""
 
         def count_renewals(t: float, x: Array, p: Array, done: Mapping[str, object]) -> float:
             del t, p, done
             return float(np.sum(x[counts]))
 
         return count_renewals
-
-    @staticmethod
-    def _get_joined_complex(expression: object, owner: str) -> Expression:
-        """Return an expression as its real part plus `i` times its imaginary part.
-
-        Both parts are real.
-
-        Args:
-            expression:
-                The expression, whose symbols are all real.
-
-            owner:
-                The owner of the expression, used in error messages.
-
-        Returns:
-            expression:
-                The expression with every complex function written out, ready to print with complex numbers.
-
-        Raises:
-            ValidationError:
-                The expression cannot be split into real and imaginary parts.
-        """
-        real, imaginary = LowerComplexPass._split_complex(expression, owner)
-        return real if LowerComplexPass._is_zero(imaginary) else real + I * imaginary
 
     @staticmethod
     def _get_entry_of(problem: BaseProblem, name: str) -> Entry | None:
@@ -1152,10 +909,7 @@ class ObservableEvaluator:
 
     @staticmethod
     def _is_lowerable(scope: str, observable: Observable, nodes: dict[str, _Node]) -> bool:
-        """Check whether laws can read an observable at the current state.
-
-        They read it as an expression or a symbolic reduction.
-        """
+        """Check whether laws can read an observable at the current state."""
         if observable.group is None:
             return True
         node = nodes.get(ObservableEvaluator._join(scope, observable.group))
@@ -1163,11 +917,7 @@ class ObservableEvaluator:
 
     @staticmethod
     def _get_lowerable_observables(system: CompositeSystem, nodes: list[_Node]) -> Declared:
-        """Return every observable of a system tree that laws can read, by path.
-
-        Laws read them at the current state. An expression of a system's symbols is lowerable when every observable
-        declared before it in its system is.
-        """
+        """Return every observable of a system tree that laws can read, by path."""
         by_path = {node.path: node for node in nodes}
         lowerable: Declared = {}
         blocked: set[str] = set()
@@ -1180,20 +930,7 @@ class ObservableEvaluator:
 
     @staticmethod
     def _get_held_reductions_of(problem: BaseProblem) -> list[tuple[str, _HeldReduction]]:
-        """Return the reductions a co-simulation computes at synchronisation points.
-
-        They come with where it holds them, and they are computed at every such point. A law of one partition reads a
-        reduction of the agents of another, such as the count of `s.farmers`, through an element that holds its value in
-        the state `value` between synchronisation points.
-
-        Args:
-            problem:
-                The problem.
-
-        Returns:
-            reductions:
-                The path of every element that holds a reduction, with the reduction.
-        """
+        """Return the reductions a co-simulation computes at synchronisation points."""
         return [
             (element.path, reduction)
             for element in problem.elements

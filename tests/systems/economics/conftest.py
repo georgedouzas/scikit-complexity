@@ -2,12 +2,14 @@
 
 from collections.abc import Callable, Mapping, Sequence
 
+import numpy as np
+
 from skcomplex.core.engine.runtime import TrajectoryResult
 from skcomplex.core.engine.solvers import BaseSolver
 from skcomplex.core.systems import BaseSystem
 from skcomplex.core.types import AnyArray, Observable
 
-from ..conftest import _configured
+from ..conftest import _configured, _drive, _horizon
 
 
 def _simulate(
@@ -24,15 +26,10 @@ def _simulate(
     """Return the trajectory of a system, prepared and simulated with a solver if given."""
     if solver is not None:
         system.set_params(solver=solver)
-    return (
-        _configured(system, observables=observables, invariants=invariants, random_state=random_state)
-        .prepare()
-        .simulate(
-            until,
-            dt=dt,
-            schedule=schedule,
-        )
-    )
+    horizon = _horizon(until, dt)
+    data = None if schedule is None else _drive(schedule, np.asarray(horizon, dtype=float))
+    configured = _configured(system, observables=observables, invariants=invariants, random_state=random_state)
+    return configured.prepare().simulate(horizon, data=data)
 
 
 def _run(

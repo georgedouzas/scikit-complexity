@@ -203,17 +203,21 @@ class EigenQuasispeciesSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -249,10 +253,11 @@ class EigenQuasispeciesSystem(BaseSystem):
         sigma: float = 0.5,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 100,
-        dt: float | None = 1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -261,10 +266,11 @@ class EigenQuasispeciesSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -338,10 +344,13 @@ class HypercyclesSystem(BaseSystem):
     The catalysis of the network keeps a set of them alive.
 
     The growth rates rise as `lambda_i = alpha i`. In a `'cycle'`, every molecule catalyses the next one. Up to four
-    molecules the hypercycle keeps all of them at a fixed point, and from five some members die out and the others
-    settle at a fixed point. In a `'complete'` network every molecule catalyses every other, and about `sqrt(2 omega /
-    alpha)` of the fastest replicators survive while the others die out. The system has the concentrations `soup.x` of
-    the molecules, members of the group `soup`.
+    molecules the interior fixed point is stable. From five, with equal rates (`alpha = 0`), the interior fixed point
+    `x_i = 1 / n` is a saddle whose leading eigenvalue has real part `omega cos(2 pi / n) / n`, and all molecules
+    oscillate on a stable limit cycle without dying out. Rates that differ (`alpha > 0`) can break the cycle: with
+    `alpha = 0.1` five molecules lose one member and the others settle at a fixed point, while six with `alpha = 0.01`
+    keep oscillating. In a `'complete'` network every molecule catalyses every other, and about `sqrt(2 omega / alpha)`
+    of the fastest replicators survive while the others die out. The system has the concentrations `soup.x` of the
+    molecules, members of the group `soup`.
 
     Args:
         molecules:
@@ -362,17 +371,21 @@ class HypercyclesSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -413,10 +426,11 @@ class HypercyclesSystem(BaseSystem):
         topology: str = 'cycle',
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 50.0,
-        dt: float | None = 0.5,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -425,10 +439,11 @@ class HypercyclesSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

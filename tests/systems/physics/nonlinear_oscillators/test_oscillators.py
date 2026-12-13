@@ -20,6 +20,7 @@ from skcomplex.systems.physics.nonlinear_oscillators import (
     VanDerPolSystem,
 )
 
+from ....conftest import _horizon
 from ..conftest import _run, _series, _upward_crossings
 
 
@@ -29,7 +30,7 @@ def _run_van_der_pol(x, mu, A=0.0, omega=1.0):
     damping = ForcedVanDerPolInteraction('damping', target='oscillator', mu=mu, A=A, omega=omega)
     solver = ScipyODESolver(rtol=1e-9, atol=1e-11)
     system = System(elements=[oscillator], interactions=[damping], solver=solver)
-    return system.prepare().simulate(until=100.0, dt=0.05)
+    return system.prepare().simulate(horizon=_horizon(100, 0.05))
 
 
 def test_unforced_oscillator_reaches_its_limit_cycle():
@@ -47,24 +48,25 @@ def test_undamped_forced_oscillator_follows_the_forcing():
 
 def test_van_der_pol_reaches_limit_cycle():
     """Test that the Van der Pol oscillator settles on a cycle of amplitude near 2."""
-    x = VanDerPolSystem().prepare().simulate().get_values('oscillator.x')
+    x = VanDerPolSystem().prepare().simulate(horizon=np.arange(1001) * 0.05).get_values('oscillator.x')
     assert 1.9 < np.abs(x[-200:]).max() < 2.1
 
 
 def test_henon_heiles_conserves_energy():
     """Test that the Hénon-Heiles star keeps its energy within its invariant tolerance."""
-    trajectory = HenonHeilesSystem().prepare().simulate()
+    trajectory = HenonHeilesSystem().prepare().simulate(horizon=np.arange(4001) * 0.05)
     x, y, px, py = (trajectory.get_values(name) for name in ('star.x', 'star.y', 'star.px', 'star.py'))
     energy = (px**2 + py**2 + x**2 + y**2) / 2 + x**2 * y - y**3 / 3
     assert np.abs(energy - energy[0]).max() < 1e-6
     np.testing.assert_allclose(trajectory.get_values('star.energy'), energy)
 
 
+@pytest.mark.slow
 def test_henon_heiles_stays_bounded_below_the_escape_energy():
     """Test that the star started at the energy 1/12 stays bounded to time 1000 within its energy tolerance."""
     y, py = 0.0, 0.0
     px = math.sqrt(2 / 12)
-    trajectory = HenonHeilesSystem(x=0.0, y=y, px=px, py=py).prepare().simulate(until=1000.0)
+    trajectory = HenonHeilesSystem(x=0.0, y=y, px=px, py=py).prepare().simulate(horizon=1000.0)
     x, y = (np.asarray(trajectory.get_values(name)) for name in ('star.x', 'star.y'))
     energy = np.asarray(trajectory.get_values('star.energy'))
     assert energy[0] == pytest.approx(1 / 12)
@@ -102,7 +104,7 @@ def test_adler_equation_locks_inside_the_tongue_and_slips_outside(detuning):
 
 def test_nuclear_quadrupole_conserves_energy():
     """Test that the quadrupole Hamiltonian stays within its invariant tolerance along a chaotic orbit."""
-    trajectory = NuclearQuadrupoleSystem().prepare().simulate()
+    trajectory = NuclearQuadrupoleSystem().prepare().simulate(horizon=np.arange(4001) * 0.05)
     q1, q2, p1, p2 = (np.asarray(trajectory.get_values(f'nucleus.{name}')) for name in ('q1', 'q2', 'p1', 'p2'))
     q = q1**2 + q2**2
     energy = (q + p1**2 + p2**2) / 2 + 0.5 * q1 * (3 * q2**2 - q1**2) / math.sqrt(2) + q**2 / 8
@@ -129,8 +131,9 @@ def test_forced_toda_oscillator_shifts_its_mean_to_the_soft_side():
 
 
 def test_impulsive_oscillator_follows_the_exact_periodic_orbit():
-    """Test that the default kicked orbit repeats with the period `4 a` and the amplitude `arcsin(sin A sin(a /
-    q))`.
+    """Test that the default kicked orbit repeats with the period `4 a`.
+
+    Its amplitude is `arcsin(sin A sin(a / q))`.
     """
     amplitude, a = 1.2, 0.4165
     q = math.cos(amplitude)
@@ -145,8 +148,9 @@ def test_impulsive_oscillator_follows_the_exact_periodic_orbit():
 
 
 def test_impulsive_oscillator_shifts_and_scales_the_dipole_impulses():
-    """Test that the shift moves the impulses to `(1 - gamma) a` and `(3 + gamma) a` and scales them by `1 -
-    gamma²`.
+    """Test that the shift moves and scales the dipole impulses.
+
+    The impulses move to `(1 - gamma) a` and `(3 + gamma) a` and scale by `1 - gamma²`.
     """
     trajectory = _run(ImpulsiveOscillatorSystem(a=0.5, gamma=0.5, spring='linear'), 1.8, 0.01)
     pull, push = trajectory.events[:2]
@@ -160,14 +164,14 @@ def test_impulsive_oscillator_shifts_and_scales_the_dipole_impulses():
 def test_fractional_van_der_pol_keeps_oscillating():
     """Test that the fractional Van der Pol oscillator of order 0.95 keeps oscillating."""
     system = VanDerPolSystem(order=0.95).prepare()
-    late = system.simulate(40.0, dt=0.1).get_values('oscillator.x')[-150:]
+    late = system.simulate(horizon=_horizon(40, 0.1)).get_values('oscillator.x')[-150:]
     assert np.max(late) > 1.0
     assert np.min(late) < -1.0
 
 
 def test_fractional_van_der_pol_of_order_near_one_reaches_a_cycle_of_amplitude_two():
     """Test that the fractional oscillator of order 0.999 started near rest grows to a cycle of amplitude near 2."""
-    late = VanDerPolSystem(x=0.1, order=0.999).prepare().simulate(60.0, dt=0.1).get_values('oscillator.x')
+    late = VanDerPolSystem(x=0.1, order=0.999).prepare().simulate(horizon=_horizon(60, 0.1)).get_values('oscillator.x')
     assert np.max(np.abs(late[-200:])) == pytest.approx(2.0, abs=0.1)
 
 

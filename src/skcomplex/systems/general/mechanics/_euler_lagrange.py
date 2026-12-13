@@ -81,8 +81,8 @@ class EulerLagrangeInteraction(Interaction):
         ...     states='q',
         ...     lagrangian=lambda s: s.target.q.diff(s.t) ** 2 / 2 + cos(s.target.q),
         ... )
-        >>> system = System(elements=[Element('bob', values={'q': 0.1})], interactions=[swing], until=3.2, dt=0.01)
-        >>> trajectory = system.prepare().simulate()
+        >>> system = System(elements=[Element('bob', values={'q': 0.1})], interactions=[swing])
+        >>> trajectory = system.prepare().simulate(horizon=3.2)
         >>> round(float(trajectory.get_values('bob.q')[-1]), 2)
         -0.1
     """

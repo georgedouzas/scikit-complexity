@@ -35,7 +35,7 @@ blueprint = rrb.Blueprint(
 )
 system = PowerGridSystem(added_line=(0, 2))
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=2)
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(301), observers=[observer])
 
 # %%
 # Synchrony with and without the extra capacity
@@ -46,7 +46,7 @@ trajectory = system.prepare().simulate(observers=[observer])
 fig, axes = plt.subplots(1, 3, figsize=(12, 3.8), sharey=True)
 grids = [('default ring', {}), ('added line (0, 2)', None), ('doubled line (0, 1)', {'doubled_line': (0, 1)})]
 for ax, (label, arguments) in zip(axes, grids, strict=True):
-    run = trajectory if arguments is None else PowerGridSystem(**arguments).prepare().simulate()
+    run = trajectory if arguments is None else PowerGridSystem(**arguments).prepare().simulate(horizon=np.arange(301))
     for node in range(8):
         ax.plot(run.times, run.get_values(f"node_{node}.phi'"), linewidth=0.8)
     spread = np.abs([run.get_values(f"node_{node}.phi'")[-50:] for node in range(8)]).max()

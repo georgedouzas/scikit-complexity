@@ -50,12 +50,14 @@ class CubicAutocatalysisInteraction(ReactionInteraction):
             The mode is unknown, or a state name is not an identifier.
 
     Examples:
+        >>> import numpy as np
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.chemistry.common.kinetics import CubicAutocatalysisInteraction
         >>> from skcomplex.systems.chemistry.kinetics import CubicAutocatalysisElement
         >>> reaction = CubicAutocatalysisInteraction('autocatalysis', target='reactor', substrate='a', autocatalyst='b')
         >>> reactor = CubicAutocatalysisElement('reactor', a=1.0, b=0.5)
-        >>> states = System(elements=[reactor], interactions=[reaction], until=10, dt=1.0).prepare().simulate().states
+        >>> system = System(elements=[reactor], interactions=[reaction]).prepare()
+        >>> states = system.simulate(horizon=np.arange(11.0)).states
         >>> round(float(states[-1].sum()), 6)
         1.5
     """

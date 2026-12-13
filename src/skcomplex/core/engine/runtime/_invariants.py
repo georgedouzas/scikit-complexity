@@ -37,7 +37,7 @@ class InvariantObserver(BaseObserver):
         >>> from skcomplex.core.engine.runtime import InvariantObserver
         >>> from skcomplex.systems.physics.nonlinear_oscillators import HenonHeilesSystem
         >>> observer = InvariantObserver({'star.energy': 1e-6})
-        >>> _ = HenonHeilesSystem(until=1).prepare().simulate(observers=[observer])
+        >>> _ = HenonHeilesSystem().prepare().simulate(1.0, observers=[observer])
         >>> round(observer.initial_['star.energy'], 4)
         0.0659
     """
@@ -46,14 +46,7 @@ class InvariantObserver(BaseObserver):
         self.invariants = invariants
 
     def _check(self) -> None:
-        """Raise an error for an invariant without a path or with a negative tolerance.
-
-        Every invariant must name an observable with a nonnegative tolerance.
-
-        Raises:
-            ValidationError:
-                The invariants are no mapping, a path is no string, or a tolerance is no nonnegative number.
-        """
+        """Raise an error for an invariant without a path or with a negative tolerance."""
         super()._check()
         if not isinstance(self.invariants, Mapping):
             error_msg = (
@@ -76,12 +69,7 @@ class InvariantObserver(BaseObserver):
                 raise ValidationError(error_msg)
 
     def _prepare(self, context: BaseProblem | None) -> None:
-        """Forget the values of the invariants of an earlier run.
-
-        Args:
-            context:
-                The compiled problem the run advances.
-        """
+        """Forget the values of the invariants of an earlier run."""
         del context
         self.initial_: dict[str, float] = {}
 

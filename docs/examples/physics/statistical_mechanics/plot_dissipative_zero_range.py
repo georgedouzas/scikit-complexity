@@ -32,7 +32,7 @@ system = DissipativeZeroRangeSystem(
     random_state=0,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(201), observers=[observer])
 
 # %%
 # Temperature profile across scales
@@ -64,7 +64,11 @@ levels = np.arange(1, 6)
 starts = 2 ** np.arange(6) - 1
 fig, profile = plt.subplots(figsize=(6, 4))
 for alpha in (0.5, -2.0):
-    run = DissipativeZeroRangeSystem(alpha=alpha, backend=NumbaBackend(), random_state=0).prepare().simulate(until=4000)
+    run = (
+        DissipativeZeroRangeSystem(alpha=alpha, backend=NumbaBackend(), random_state=0)
+        .prepare()
+        .simulate(horizon=np.arange(4001.0))
+    )
     quanta = run.get_values('nodes.n')[100:] > 0
     measured = [-np.log(quanta[:, start:stop].mean()) for start, stop in itertools.pairwise(starts)]
     profile.plot(levels, measured, 'o', label=f'simulation, alpha = {alpha}')

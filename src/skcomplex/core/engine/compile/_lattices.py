@@ -28,8 +28,8 @@ from ...components.spaces import (
 )
 from ...errors import SpaceError, ValidationError
 from ...types import Array, Indices
+from .._enums import ReadKind
 from .._utils import symbol
-from ..enums import ReadKind
 from ..problems._cascade_kernel import CascadeKernel
 from ..problems._drive_kernel import DriveKernel
 from ..problems._entry import Entry
@@ -153,11 +153,7 @@ class LatticeProblemPass(BasePass):
         *,
         components: bool = False,
     ) -> _LatticeState:
-        """Return the lattice state of a target symbol, or raise an error naming the law.
-
-        Only a law that changes every component of a member, a drive or a local rule, may target a state of several
-        components.
-        """
+        """Return the lattice state of a target symbol, or raise an error naming the law."""
         if item not in context.states:
             error_msg = f'{law} of {context.owner} targets {item}, which is not a state of a lattice group.'
             raise ValidationError(error_msg)
@@ -184,10 +180,7 @@ class LatticeProblemPass(BasePass):
 
     @staticmethod
     def _get_lattice_context(scope: KernelScope, declarations: _Declarations, fused: bool) -> _LatticeContext:
-        """Return the lattice states, arguments, and neighbour symbols of a component.
-
-        They are those of the symbols the component reads.
-        """
+        """Return the lattice states, arguments, and neighbour symbols of a component."""
         states, arguments, others, parameters = {}, {}, {}, {}
         for item, reference in scope.references.items():
             entry = reference.entry
@@ -209,10 +202,7 @@ class LatticeProblemPass(BasePass):
 
     @staticmethod
     def _get_monte_carlo_step(scope: KernelScope, law: _SampleLaw, context: _LatticeContext) -> LatticeStep:
-        """Return the Monte Carlo sampling of a sample.
-
-        It uses Metropolis acceptance at `intensity` by default.
-        """
+        """Return the Monte Carlo sampling of a sample."""
         sampler = law.sampler
         if sampler is None:
             if not hasattr(scope.namespace, 'intensity'):
@@ -240,10 +230,7 @@ class LatticeProblemPass(BasePass):
         declarations: _Declarations,
         fused: bool,
     ) -> tuple[LatticeStep, ...]:
-        """Return the steps of lattice laws in declaration order.
-
-        They are local rules, drives, cascades, and samples.
-        """
+        """Return the steps of lattice laws in declaration order."""
         steps: list[LatticeStep] = []
         for scope, laws in scopes:
             if not any(isinstance(law, LATTICE_LAWS) for law in laws):
@@ -255,10 +242,7 @@ class LatticeProblemPass(BasePass):
 
     @staticmethod
     def _get_calls(expression: Expression, name: str) -> list[Expression]:
-        """Return the calls of a symbolic function by name inside an expression.
-
-        The outermost calls come first.
-        """
+        """Return the calls of a symbolic function by name inside an expression."""
         found, stack = [], [SR(expression)]
         while stack:
             item = stack.pop()
@@ -271,20 +255,12 @@ class LatticeProblemPass(BasePass):
         return found
 
     @staticmethod
-    def _get_center_columns(neighborhood: BaseNeighborhood, space: BaseSpace) -> int:
-        """Return the number of columns of a neighbourhood that read the site itself."""
-        return neighborhood._count_centers(space.n_dim_)
-
-    @staticmethod
     def _check_checkerboard(
         space: BaseSpace,
         neighborhood: BaseNeighborhood,
         owner: str,
     ) -> LatticeSpace:
-        """Return the square lattice of a checkerboard update.
-
-        An error is raised when neighbours change together.
-        """
+        """Return the square lattice of a checkerboard update."""
         misfit = LatticeProblemPass._get_checkerboard_misfit(space, neighborhood)
         if not isinstance(space, LatticeSpace) or misfit == 'square':
             error_msg = (
@@ -303,10 +279,7 @@ class LatticeProblemPass(BasePass):
 
     @staticmethod
     def _get_checkerboard_misfit(space: BaseSpace, neighborhood: BaseNeighborhood) -> str | None:
-        """Return why a checkerboard update does not fit a lattice, or `None` when it fits.
-
-        It is `'square'` for a lattice that is not square and `'parity'` for neighbours or sizes of the wrong parity.
-        """
+        """Return why a checkerboard update does not fit a lattice, or `None` when it fits."""
         offsets = neighborhood._get_offsets(space.n_dim_) if isinstance(space, LatticeSpace) else None
         if not isinstance(space, LatticeSpace) or space.geometry != 'square' or offsets is None:
             return 'square'
@@ -316,11 +289,7 @@ class LatticeProblemPass(BasePass):
 
     @staticmethod
     def _resolve_schedule(sampler: _Sampler, space: BaseSpace, over: object, cofaces: bool) -> _Sampler:
-        """Return the sampler with an `'auto'` schedule fitted to the lattice.
-
-        Sums over cofaces take the colored schedule, and other sums take the checkerboard when it fits and the random
-        sequential order otherwise.
-        """
+        """Return the sampler with an `'auto'` schedule fitted to the lattice."""
         if sampler.schedule != 'auto':
             return sampler
         if cofaces:
@@ -330,10 +299,7 @@ class LatticeProblemPass(BasePass):
 
     @staticmethod
     def _get_coloring(size: int, rows: Indices, columns: Indices) -> tuple[Indices, ...]:
-        """Return the classes of a proper coloring of the graph of some members.
-
-        The graph joins the given pairs.
-        """
+        """Return the classes of a proper coloring of the graph of some members."""
         graph = nx.Graph()
         graph.add_nodes_from(range(size))
         graph.add_edges_from(zip(rows.tolist(), columns.tolist(), strict=True))
@@ -343,10 +309,7 @@ class LatticeProblemPass(BasePass):
 
     @staticmethod
     def _get_color_classes(table: Indices) -> tuple[Indices, ...]:
-        """Return the classes of a proper coloring of the graph of the table rows.
-
-        The graph joins every site to the sites of its table row.
-        """
+        """Return the classes of a proper coloring of the graph of the table rows."""
         size = table.shape[0]
         rows = np.repeat(np.arange(size), table.shape[1])
         columns = table.ravel()
@@ -355,10 +318,7 @@ class LatticeProblemPass(BasePass):
 
     @staticmethod
     def _get_coface_classes(boundary: scipy.sparse.csr_array) -> tuple[Indices, ...]:
-        """Return the classes of a proper coloring of the graph of shared cofaces.
-
-        The graph joins the cells that share a coface.
-        """
+        """Return the classes of a proper coloring of the graph of shared cofaces."""
         shared = (abs(boundary).T @ abs(boundary)).tocoo()
         real = shared.row != shared.col
         return LatticeProblemPass._get_coloring(boundary.shape[1], shared.row[real], shared.col[real])
@@ -378,10 +338,7 @@ class LatticeProblemPass(BasePass):
         table: Indices,
         owner: str,
     ) -> tuple[Indices, ...]:
-        """Return the classes of sites a checkerboard or colored schedule updates in turn.
-
-        It is none for other schedules.
-        """
+        """Return the classes of sites a checkerboard or colored schedule updates in turn."""
         if schedule == 'checkerboard':
             return LatticeProblemPass._get_sublattices(
                 LatticeProblemPass._check_checkerboard(space, neighborhood, owner),
@@ -393,8 +350,7 @@ class LatticeProblemPass(BasePass):
     @staticmethod
     def _get_degrees_of(table: Indices, neighborhood: BaseNeighborhood, space: BaseSpace) -> Array:
         """Return the number of real neighbours of every site, besides the site itself."""
-        centers = LatticeProblemPass._get_center_columns(neighborhood, space)
-        return ((table != table.shape[0]).sum(axis=1) - centers).astype(float)
+        return ((table != table.shape[0]).sum(axis=1) - neighborhood._count_centers(space.n_dim_)).astype(float)
 
     @staticmethod
     def _get_index_table(
@@ -402,10 +358,7 @@ class LatticeProblemPass(BasePass):
         neighborhood: BaseNeighborhood,
         owner: str,
     ) -> Indices:
-        """Return the neighbour table of a lattice or a network.
-
-        An error naming the law that reads it is raised without one.
-        """
+        """Return the neighbour table of a lattice or a network."""
         try:
             return space._get_index_table(neighborhood)
         except SpaceError as error:
@@ -417,10 +370,7 @@ class LatticeProblemPass(BasePass):
 
     @staticmethod
     def _get_lookup_of(rule: object, n_offsets: int, owner: str) -> _Lookup | None:
-        """Return the lookup array of a table or totalistic rule.
-
-        It is `None` for a function rule.
-        """
+        """Return the lookup array of a table or totalistic rule."""
         if isinstance(rule, TableRule):
             base = rule.n_states
             values = np.full(base**n_offsets, float(rule.default))
@@ -464,10 +414,7 @@ class LatticeProblemPass(BasePass):
         neighbors: Sequence[Expression],
         masks: Sequence[Expression],
     ) -> Expression:
-        """Return an expression with every neighbour sum written as a masked sum.
-
-        The sum runs over the columns of the table.
-        """
+        """Return an expression with every neighbour sum written as a masked sum."""
         owner = f'The Monte Carlo laws of {context.owner}'
         moved = context.states[target].name
         replacements = {}
@@ -498,32 +445,7 @@ class LatticeProblemPass(BasePass):
         columns: tuple[Sequence[Expression], Sequence[Expression], Sequence[Expression]],
         owner: str,
     ) -> Expression:
-        """Return an expression with every coface sum written over the cofaces.
-
-        The sum is written over the rests, the signs, and the masks of the cofaces. Inside a coface, the exterior
-        derivative of the moved state is its sign times the state plus the rest of the oriented sum around the coface.
-
-        Args:
-            expression:
-                The local objective.
-
-            target:
-                The moved state.
-
-            columns:
-                The symbols of the rest, the sign, and the mask of every coface.
-
-            owner:
-                The name of the laws for an error.
-
-        Returns:
-            lowered:
-                The local objective without reductions.
-
-        Raises:
-            ValidationError:
-                A reduction is not a sum over the cofaces, or the exterior derivative reads another expression.
-        """
+        """Return an expression with every coface sum written over the cofaces."""
         replacements = {}
         for reduction in _NeighborReduction._get_all_in(expression):
             if reduction.kind != 'sum' or not (
@@ -551,10 +473,7 @@ class LatticeProblemPass(BasePass):
         target: _LatticeState,
         owner: str,
     ) -> tuple[Indices, Array, scipy.sparse.csr_array]:
-        """Return the cofaces of the moved cells, their signs, and incidences.
-
-        The incidence is that of the cells and the cofaces.
-        """
+        """Return the cofaces of the moved cells, their signs, and incidences."""
         space = target.space
         degree = DEGREES[target.part]
         if not isinstance(space, CellComplexSpace) or degree >= len(space.incidences_):
@@ -564,19 +483,7 @@ class LatticeProblemPass(BasePass):
 
     @staticmethod
     def _compile_drive(law: _ArrayUpdateLaw, context: _LatticeContext) -> DriveKernel:
-        """Return a drive compiled for its lattice state.
-
-        Args:
-            law:
-                The drive.
-
-            context:
-                The lattice states and symbols of its component.
-
-        Returns:
-            drive:
-                The compiled drive.
-        """
+        """Return a drive compiled for its lattice state."""
         targets = law._get_targets()
         state = LatticeProblemPass._get_lattice_state(context, targets[0], 'A drive', components=True)
         if len(targets) != state.components:
@@ -596,19 +503,7 @@ class LatticeProblemPass(BasePass):
 
     @staticmethod
     def _compile_rule(law: LocalRuleLaw, context: _LatticeContext) -> RuleKernel:
-        """Return a local rule compiled for its lattice.
-
-        Args:
-            law:
-                The local rule.
-
-            context:
-                The lattice states and symbols of its component.
-
-        Returns:
-            rule:
-                The compiled rule.
-        """
+        """Return a local rule compiled for its lattice."""
         owner = f'The local rule of {context.owner}'
         targets = tuple(
             LatticeProblemPass._get_lattice_state(
@@ -688,16 +583,7 @@ class LatticeProblemPass(BasePass):
 
     @staticmethod
     def _get_read_of(context: _LatticeContext, item: object, target: _LatticeState) -> _LatticeState:
-        """Return the lattice state of a symbol a local rule reads.
-
-        A parameter per member of the interaction, such as the potential of every state of a master equation, is read
-        on the lattice of the target, so the rule receives its value at every neighbour as it does for a state.
-
-        Raises:
-            ValidationError:
-                The symbol is neither a state of a lattice group nor a parameter with one value per member of the
-                target.
-        """
+        """Return the lattice state of a symbol a local rule reads."""
         entry = context.parameters.get(item) if isinstance(item, Expression) else None
         if entry is None:
             return LatticeProblemPass._get_lattice_state(context, item, 'A local rule', components=True)
@@ -712,10 +598,7 @@ class LatticeProblemPass(BasePass):
 
     @staticmethod
     def _get_rule_name(law: LocalRuleLaw, owner: str) -> str:
-        """Return the name of a local rule that equations show.
-
-        It is the name of a named function, else the label of the law, else the label of the component that owns it.
-        """
+        """Return the name of a local rule that equations show."""
         name = str(getattr(law.rule, '__name__', '')).lstrip('_')
         if name and name != '<lambda>':
             return name
@@ -723,10 +606,7 @@ class LatticeProblemPass(BasePass):
 
     @staticmethod
     def _get_first_component(item: object) -> object:
-        """Return the symbol of the first component of a state of several components.
-
-        A scalar symbol is returned as it is.
-        """
+        """Return the symbol of the first component of a state of several components."""
         return item[0] if isinstance(item, FreeModuleElement) else item
 
     @staticmethod
@@ -736,31 +616,7 @@ class LatticeProblemPass(BasePass):
         reads: tuple[_LatticeState, ...],
         owner: str,
     ) -> Indices | None:
-        """Return the translation table of a memory translated by the values of a state.
-
-        It is `None` for another memory.
-
-        Args:
-            law:
-                The local rule.
-
-            space:
-                The space of the states of the rule.
-
-            reads:
-                The states the rule reads, the first of which holds the group elements.
-
-            owner:
-                The name of the rule in error messages.
-
-        Returns:
-            translations:
-                The site of `g h s` for every site `g`, element `h`, and word `s`, or `None`.
-
-        Raises:
-            ValidationError:
-                The first read state has several components, or the space translates no memory set.
-        """
+        """Return the translation table of a memory translated by the values of a state."""
         if not law.over._is_translated():
             return None
         if reads[0].components > 1:
@@ -786,26 +642,7 @@ class LatticeProblemPass(BasePass):
 
     @staticmethod
     def _get_array_update(law: UpdateLaw, context: _LatticeContext) -> _ArrayUpdateLaw:
-        """Return the drive of a cascade, an update of a state by its own value.
-
-        Such a drive, such as `UpdateLaw(h, h + 1)` adding a grain to every site of a sandpile, changes every site by
-        the same function of its own value.
-
-        Args:
-            law:
-                The update law of the drive.
-
-            context:
-                The context of the cascade, with the component that owns it.
-
-        Returns:
-            update:
-                The update of the whole array of the state.
-
-        Raises:
-            ValidationError:
-                The value reads anything but the state and numbers.
-        """
+        """Return the drive of a cascade, an update of a state by its own value."""
         target, value = law.target, SR(law.value)
         if not isinstance(target, Expression) or not set(value.variables()) <= {target}:
             error_msg = (
@@ -818,27 +655,12 @@ class LatticeProblemPass(BasePass):
 
     @staticmethod
     def _apply_step(step: Callable[[float], float], array: Array, **kwargs: object) -> Array:
-        """Return an array with a function of one value applied to every site.
-
-        It ignores the keywords of a rule.
-        """
+        """Return an array with a function of one value applied to every site."""
         return np.vectorize(step, otypes=[float])(array)
 
     @staticmethod
     def _compile_cascade(law: _RelaxationLaw, context: _LatticeContext) -> CascadeKernel:
-        """Return a cascade compiled for its lattice.
-
-        Args:
-            law:
-                The cascade.
-
-            context:
-                The lattice states and symbols of its component.
-
-        Returns:
-            cascade:
-                The compiled cascade.
-        """
+        """Return a cascade compiled for its lattice."""
         if not law.relax:
             error_msg = f'A cascade of {context.owner} has no laws to relax with.'
             raise ValidationError(error_msg)
@@ -860,12 +682,7 @@ class LatticeProblemPass(BasePass):
         masks: list[Expression],
         owner: str,
     ) -> Expression:
-        """Return the half change of the local objective with one neighbour.
-
-        The site flips and then the neighbour. This is `f(s, n) - f(-s, n)` for an objective of pair terms `f` that the
-        flip of both values keeps, which gives the Wolff bond probability `1 - exp(min(0, -intensity * (f(-s, n) - f(s,
-        n))))`.
-        """
+        """Return the half change of the local objective with one neighbour."""
         flipped = local.subs({item: -item for item in [target, *neighbours]})
         if not bool((flipped - local).expand().is_trivial_zero()):
             error_msg = (
@@ -893,10 +710,7 @@ class LatticeProblemPass(BasePass):
         context: _LatticeContext,
         target: _LatticeState,
     ) -> LoweredObjective:
-        """Return the table, classes, symbols, and expression of a neighbour objective.
-
-        The objective is a local objective over neighbours.
-        """
+        """Return the table, classes, symbols, and expression of a neighbour objective."""
         owner = f'The Monte Carlo laws of {context.owner}'
         over = objective.over
         if not isinstance(over, BaseNeighborhood) or (
@@ -930,10 +744,7 @@ class LatticeProblemPass(BasePass):
         context: _LatticeContext,
         target: _LatticeState,
     ) -> LoweredObjective:
-        """Return the table, classes, symbols, expression, and incidence of an objective.
-
-        The objective is on cofaces.
-        """
+        """Return the table, classes, symbols, expression, and incidence of an objective."""
         owner = f'The Monte Carlo laws of {context.owner}'
         table, signs, boundary = LatticeProblemPass._get_coface_tables(target, owner)
         if sampler.schedule == 'checkerboard':
@@ -954,27 +765,7 @@ class LatticeProblemPass(BasePass):
         sampler: _Sampler,
         context: _LatticeContext,
     ) -> MonteCarloKernel:
-        """Return Monte Carlo sampling compiled from an objective, a move, and a sampler.
-
-        The objective is a local objective.
-
-        Args:
-            objective:
-                The local objective.
-
-            move:
-                The move.
-
-            sampler:
-                The sampler.
-
-            context:
-                The lattice states and symbols of their component.
-
-        Returns:
-            sampling:
-                The compiled sampling.
-        """
+        """Return Monte Carlo sampling compiled from an objective, a move, and a sampler."""
         owner = f'The Monte Carlo laws of {context.owner}'
         target = LatticeProblemPass._get_lattice_state(context, move.target, 'A move')
         if sampler.kind == 'heat-bath' and move.kind in {'rotate', 'gaussian', 'function'}:
@@ -1061,10 +852,7 @@ class LatticeProblemPass(BasePass):
 
     @staticmethod
     def _schedule_of(law: object) -> str | None:
-        """Return the schedule of a local rule or of the sampler of a sample.
-
-        Without one, it is that of the default sampler.
-        """
+        """Return the schedule of a local rule or of the sampler of a sample."""
         if isinstance(law, LocalRuleLaw):
             return law.schedule
         if isinstance(law, _SampleLaw):
@@ -1073,10 +861,7 @@ class LatticeProblemPass(BasePass):
 
     @staticmethod
     def _schedule_issues(compilation: Compilation) -> list[Issue]:
-        """Return the lattice laws whose checkerboard schedule needs a square lattice.
-
-        Their space is not a square lattice.
-        """
+        """Return the lattice laws whose checkerboard schedule needs a square lattice."""
         records = Compilation._get_required(compilation.census, 'census').records
         issues = []
         for record in records:

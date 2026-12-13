@@ -17,15 +17,16 @@ def _fit(internal: float) -> ScalingResult:
     result = sweep(
         UrbanScalingInteractionsSystem,
         {'population': SIZES, 'internal': [internal], 'random_state': SEEDS},
-        until=float(max(SIZES)),
         scoring={'meetings': 'total_meetings'},
         random_state=0,
+        horizon=float(max(SIZES)),
     )
     meetings = result['score_meetings']
     samples = dict(zip(SIZES, meetings.reshape(len(SIZES), len(SEEDS)), strict=True))
     return scaling(samples, kind='allometric', kind_params={'n_resamples': 300}, random_state=0)
 
 
+@pytest.mark.slow
 def test_urban_scaling_interactions_meetings_are_superlinear_with_internal_links():
     """Test that the exponent of the meetings is above 1 at the rate of internal links that this system assumes."""
     fit = _fit(0.002)
@@ -33,6 +34,7 @@ def test_urban_scaling_interactions_meetings_are_superlinear_with_internal_links
     assert fit.exponent == pytest.approx(1.14, abs=0.05)
 
 
+@pytest.mark.slow
 def test_urban_scaling_interactions_meetings_are_linear_without_internal_links():
     """Test that the exponent of the meetings is near 1 without internal links, whose rate makes it superlinear."""
     assert _fit(0.0).exponent == pytest.approx(1.0, abs=0.05)
@@ -41,7 +43,7 @@ def test_urban_scaling_interactions_meetings_are_linear_without_internal_links()
 def test_urban_scaling_interactions_city_stops_growing_at_its_population():
     """Test that a run past the size of the city leaves its residents and links unchanged."""
     system = UrbanScalingInteractionsSystem(population=30, internal=0.01, random_state=0).prepare().system_
-    trajectory = system.set_params(random_state=0).prepare().simulate(until=40)
+    trajectory = system.set_params(random_state=0).prepare().simulate(horizon=40)
     grown, later = trajectory.get_network(27), trajectory.get_network(-1)
     assert grown.nodes.size == later.nodes.size == 30
     assert grown.sources.size == later.sources.size
@@ -51,14 +53,14 @@ def test_urban_scaling_interactions_growth_holds_the_population():
     """Test that the growth holds the population, so a smaller one set on it stops the city earlier."""
     system = UrbanScalingInteractionsSystem(population=30, random_state=0).prepare().system_
     assert system.get_params()['growth__population'] == 30
-    trajectory = system.set_params(growth__population=20, random_state=0).prepare().simulate(until=30)
+    trajectory = system.set_params(growth__population=20, random_state=0).prepare().simulate(horizon=30)
     assert trajectory.get_network(-1).nodes.size == 20
 
 
 def test_urban_scaling_interactions_meetings_stay_within_the_neighbours():
     """Test that no resident meets more residents than it had neighbours."""
     system = UrbanScalingInteractionsSystem(population=30, random_state=0).prepare().system_
-    trajectory = system.set_params(random_state=0).prepare().simulate(until=30)
+    trajectory = system.set_params(random_state=0).prepare().simulate(horizon=30)
     meetings = np.asarray(trajectory.get_values('residents.meetings')[-1])
     degree = np.asarray(trajectory.get_values('residents.degree')[-2])
     present = ~np.isnan(meetings) & ~np.isnan(degree)

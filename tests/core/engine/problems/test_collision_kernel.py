@@ -46,8 +46,9 @@ def collision_by_quadrature(
     [lambda _speed, _cosine: 1 / (2 * np.pi), lambda speed, _cosine: speed / (2 * np.pi)],
 )
 def test_run_agrees_with_direct_quadrature_on_a_coarse_grid(cross_section: CrossSection) -> None:
-    """Agree with direct quadrature of the collision integral within 2 percent, for Maxwell molecules and hard
-    disks.
+    """Agree with direct quadrature of the collision integral within 2 percent.
+
+    The agreement holds for Maxwell molecules and hard disks.
     """
     size, half_width = 24, 6.0
     step = 2 * half_width / size

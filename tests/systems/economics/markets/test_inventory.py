@@ -50,8 +50,8 @@ def test_car_dealer_holds_its_delivery_delay_on_the_flows():
     params = built.get_params()
     assert params['cars__delivery_delay'] == 4.0
     assert 'dealer__delivery_delay' not in params
-    slower = built.set_params(cars__delivery_delay=10.0).prepare().simulate(until=100.0, dt=1.0)
-    faster = CarDealerSystem(delivery_delay=4.0).prepare().simulate(until=100.0, dt=1.0)
+    slower = built.set_params(cars__delivery_delay=10.0).prepare().simulate(horizon=np.arange(101.0))
+    faster = CarDealerSystem(delivery_delay=4.0).prepare().simulate(horizon=np.arange(101.0))
     assert np.ptp(slower.get_values('dealer.inventory')) > np.ptp(faster.get_values('dealer.inventory'))
 
 

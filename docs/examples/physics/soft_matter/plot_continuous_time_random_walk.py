@@ -20,7 +20,7 @@ SYSTEM = 'continuous_time_random_walk'
 
 system = ContinuousTimeRandomWalkSystem(n_walkers=500, alpha=0.5, random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(201) * 5, observers=[observer])
 
 # %%
 # Subdiffusion from waiting times without a mean

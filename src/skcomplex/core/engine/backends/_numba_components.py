@@ -25,10 +25,7 @@ def _root(parents: IntArray, member: int) -> int:
 
 @njit(cache=True)
 def _component_labels(size: int, firsts: IntArray, seconds: IntArray, count: int) -> IntArray:
-    """Return the smallest member of the component of every member.
-
-    The components are over the first `count` active links.
-    """
+    """Return the smallest member of the component of every member."""
     parents = np.arange(size)
     for link in range(count):
         first, second = _root(parents, firsts[link]), _root(parents, seconds[link])
@@ -44,12 +41,7 @@ def _component_labels(size: int, firsts: IntArray, seconds: IntArray, count: int
 
 @njit(cache=True)
 def _component_values(size: int, firsts: IntArray, seconds: IntArray, count: int, kind: int) -> Array:
-    """Return a value of the component of every member.
-
-    The value is the label, the size, the largest size, or the membership of the giant component. The first `count`
-    entries of `firsts` and `seconds` are the members of the active links. The label of a component is its smallest
-    member, and the giant component is the largest one, the one of the smallest label among ties.
-    """
+    """Return a value of the component of every member."""
     labels = _component_labels(size, firsts, seconds, count)
     sizes = np.zeros(size, dtype=np.int64)
     for member in range(size):

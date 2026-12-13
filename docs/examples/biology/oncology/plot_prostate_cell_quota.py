@@ -11,6 +11,7 @@ falls. Off therapy the quotas refill and the tumour and the PSA regrow.
 # cells, the quotas, the PSA, and the androgen.
 
 import matplotlib.pyplot as plt
+import numpy as np
 
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.biology.oncology import ProstateCellQuotaSystem
@@ -18,7 +19,7 @@ from skcomplex.systems.biology.oncology import ProstateCellQuotaSystem
 SYSTEM = 'prostate_cell_quota'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=2)
-trajectory = ProstateCellQuotaSystem().prepare().simulate(observers=[observer])
+trajectory = ProstateCellQuotaSystem().prepare().simulate(horizon=np.arange(301) * 5, observers=[observer])
 
 # %%
 # Quotas set the growth

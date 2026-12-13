@@ -21,7 +21,7 @@ SYSTEM = 'metapopulation'
 
 graph = nx.barabasi_albert_graph(30, 2, seed=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = MetapopulationSystem(graph=graph).prepare().simulate(observers=[observer])
+trajectory = MetapopulationSystem(graph=graph).prepare().simulate(horizon=np.arange(151), observers=[observer])
 
 # %%
 # Arrival time against distance

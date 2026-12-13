@@ -21,7 +21,7 @@ SYSTEM = 'subshifts'
 
 system = SubshiftsSystem(n_cells=200)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
-trajectory = system.set_params(random_state=0).prepare().simulate(observers=[observer])
+trajectory = system.set_params(random_state=0).prepare().simulate(horizon=np.arange(51), observers=[observer])
 
 # %%
 # Density and entropy

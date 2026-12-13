@@ -41,7 +41,9 @@ system = BertinDrozGregoireSystem(positions=1, angles=ANGLES, density=2 * TRANSI
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', primary='observables', interval=1)
 solver = RungeKuttaSolver(dt=0.2)
 trajectory = (
-    system.set_params(solver=solver, observables=observables).prepare().simulate(until=60, dt=1.0, observers=[observer])
+    system.set_params(solver=solver, observables=observables)
+    .prepare()
+    .simulate(observers=[observer], horizon=np.arange(61.0))
 )
 
 # %%
@@ -52,21 +54,24 @@ trajectory = (
 # negative below the transition density and positive above it. The rate measured over the first 10 units of time should
 # follow this line. Started from a larger polar order, so that the slow growth near the transition does not hide it, the
 # polar order at long times should rise steeply from zero above the transition, where the chart starts it, and level off
-# at larger densities.
+# at larger densities. Only the start values change between the runs, so the prepared system takes each homogeneous
+# start as its history and simulates again without compiling again.
+
+
+def run_gas(ratio, perturbation, end):
+    """Return the polar order at the start and the end of a run from a homogeneous gas with a polar perturbation."""
+    start = ratio * TRANSITION * (1 + perturbation * np.cos(THETA)) / (2 * np.pi)
+    run = system.prepare({'flock.x': start}).simulate(horizon=np.arange(2) * end)
+    return run.get_values('polar_order')
+
 
 ratios = np.array([0.5, 0.8, 1.2, 1.5, 2.0, 3.0, 4.0])
 rates = []
 for ratio in ratios:
-    gas = BertinDrozGregoireSystem(positions=1, angles=ANGLES, density=ratio * TRANSITION)
-    run = gas.set_params(solver=solver, observables=observables).prepare().simulate(until=10, dt=10.0)
-    order = run.get_values('polar_order')
+    order = run_gas(ratio, 0.01, 10.0)
     rates.append(np.log(order[-1] / order[0]) / 10)
 above = ratios[ratios > 1]
-orders = []
-for ratio in above:
-    gas = BertinDrozGregoireSystem(positions=1, angles=ANGLES, density=ratio * TRANSITION, perturbation=0.5)
-    run = gas.set_params(solver=solver, observables=observables).prepare().simulate(until=150, dt=150.0)
-    orders.append(run.get_values('polar_order')[-1])
+orders = [run_gas(ratio, 0.5, 150.0)[-1] for ratio in above]
 grid = np.linspace(ratios[0], ratios[-1], 100)
 theory = 8 * 0.5 * (SURVIVAL - 2 / 3) * (grid - 1) * TRANSITION / np.pi
 

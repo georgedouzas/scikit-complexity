@@ -12,8 +12,8 @@ from sage.modules.free_module_element import FreeModuleElement
 from ...components.laws import BaseLaw, UpdateLaw
 from ...components.laws.utils import where
 from ...errors import ValidationError
+from .._enums import ReadKind
 from .._utils import components_of, symbol, vector
-from ..enums import ReadKind
 from ..problems import Entry
 from ..problems._kernel_scope import KernelScope
 from ..problems._reference import Reference
@@ -88,10 +88,7 @@ class ResidencesPass(BasePass):
         compilation: Compilation,
         references: dict[Expression, Reference],
     ) -> tuple[Expression, Expression]:
-        """Return the symbols of the hidden previous value and count of a state.
-
-        They are declared in the layout.
-        """
+        """Return the symbols of the hidden previous value and count of a state."""
         declarations = Compilation._get_required(compilation.layout, 'layout')
         entry = reference.entry
         members = entry.members if reference.source is ReadKind.MEMBER else None
@@ -121,11 +118,7 @@ class ResidencesPass(BasePass):
         compilation: Compilation,
         references: dict[Expression, Reference],
     ) -> list[BaseLaw]:
-        """Return update laws with every residence replaced by its count.
-
-        The laws of the hidden states follow them. The references of the hidden states are added to `references`, which
-        the scope receives after its laws.
-        """
+        """Return update laws with every residence replaced by its count."""
         counts: dict[Expression, Expression] = {}
         added: list[BaseLaw] = []
         for law in laws:
@@ -160,10 +153,7 @@ class ResidencesPass(BasePass):
 
     @staticmethod
     def _get_substituted(law: BaseLaw, counts: dict[Expression, Expression]) -> BaseLaw:
-        """Return an update law with its residences replaced by their counts.
-
-        Any other law is returned unchanged.
-        """
+        """Return an update law with its residences replaced by their counts."""
         if not isinstance(law, UpdateLaw) or not counts:
             return law
         value = law.value

@@ -90,7 +90,7 @@ def _final(space, values, rule, until, seed=0, **arguments):
         interactions=[ImitationInteraction('imitation', target='players', rule=rule, **arguments)],
         random_state=seed,
     )
-    trajectory = system.prepare().simulate(until, dt=1.0 if discrete else until)
+    trajectory = system.prepare().simulate(np.arange(until + 1.0) if discrete else np.array([0.0, until]))
     return trajectory.get_values('players.state')[-1]
 
 
@@ -100,6 +100,7 @@ def _alternating(size):
     return {'state': values, 'payoff': values}
 
 
+@pytest.mark.slow
 def test_voters_on_a_ring_reach_consensus_with_the_initial_fraction_as_probability():
     """Test that voters on a ring of 50 always reach consensus, winning with the probability of their fraction."""
     initial = (np.arange(SIZE) < FRACTION * SIZE).astype(float)
@@ -117,8 +118,9 @@ def test_majority_flips_a_member_whose_neighbours_agree():
 
 
 def test_best_copies_the_neighbour_of_largest_payoff_up_to_a_local_maximum():
-    """Test that every member ends with the strategy of the local payoff maximum it climbs to through its
-    neighbours.
+    """Test that every member climbs through its neighbours to a local payoff maximum.
+
+    Each member ends with the strategy of the local maximum it reaches.
     """
     graph = nx.gnp_random_graph(12, 0.3, seed=5)
     rng = np.random.default_rng(4)
@@ -133,6 +135,7 @@ def test_best_copies_the_neighbour_of_largest_payoff_up_to_a_local_maximum():
     assert final.tolist() == [strategies[summit(node)] for node in graph]
 
 
+@pytest.mark.slow
 def test_voters_in_discrete_time_reach_consensus_with_the_initial_fraction_as_probability():
     """Test that voters on a ring of 20 imitating with probability one half per step reach consensus."""
     initial = (np.arange(DISCRETE_SIZE) < FRACTION * DISCRETE_SIZE).astype(float)
@@ -185,7 +188,7 @@ def test_fermi_copies_a_random_neighbour_with_the_fermi_probability_from_either_
         interactions=[ImitationInteraction('imitation', target='players', rule='fermi', probability=1.0)],
         random_state=SEED,
     )
-    trajectory = system.prepare().simulate(1.0, dt=1.0)
+    trajectory = system.prepare().simulate(horizon=np.arange(2.0))
     final = trajectory.get_values('players.state')[-1].reshape(strategies.shape)
     for switched, exact in _fermi_switching(strategies, final):
         assert switched == pytest.approx(exact, abs=0.01)
@@ -277,7 +280,7 @@ def test_get_laws_reads_a_renamed_target_and_probability(rule, probability):
             interactions=[imitation],
             random_state=SEED,
         )
-        trajectory = system.prepare().simulate(5, dt=1.0)
+        trajectory = system.prepare().simulate(horizon=np.arange(6.0))
         finals.append(trajectory.get_values('players.state'))
     np.testing.assert_array_equal(finals[1], finals[0])
 

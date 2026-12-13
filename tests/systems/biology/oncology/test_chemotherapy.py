@@ -65,8 +65,8 @@ def test_drug_resistance_switching_resensitizes_after_the_dose():
     assert treated.get_values('tumour.Rp')[-1] > 0.5
     after = (
         DrugResistanceSwitchingSystem(S=treated.get_values('tumour.S')[-1], u=0.0, **switching, solver=PRECISE)
-        .prepare()
-        .simulate(until=400.0, dt=1.0, initial_state={'tumour.Rp': treated.get_values('tumour.Rp')[-1]})
+        .prepare({'tumour.Rp': treated.get_values('tumour.Rp')[-1]})
+        .simulate(horizon=np.arange(401.0))
     )
     assert after.get_values('tumour.S')[-1] > 0.9
 
@@ -82,8 +82,9 @@ def test_delayed_resting_hunting_chemotherapy_infusion_clears_oscillating_tumour
 
 
 def test_delayed_metastasis_tumour_takes_over_both_sites():
-    """Test that untreated tumours outcompete the normal cells and settle at their logistic capacities at both
-    sites.
+    """Test that untreated tumours outcompete the normal cells at both sites.
+
+    The tumours settle at their logistic capacities.
     """
     trajectory = _run(DelayedMetastasisSystem(), until=10.0, dt=0.1)
     assert abs(trajectory.get_values('patient.Ap')[-1] / ((1 - 0.1 / 10.0) / 0.00047) - 1) < 1e-4

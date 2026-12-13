@@ -10,16 +10,11 @@ from skcomplex.systems.economics.econophysics import (
 
 def _final_wealth(until, **options):
     """Return the wealth of every trader at the end of a kinetic exchange run."""
-    trajectory = (
-        KineticWealthExchangeSystem(n_agents=500, **options, random_state=0)
-        .prepare()
-        .simulate(
-            until=until,
-        )
-    )
+    trajectory = KineticWealthExchangeSystem(n_agents=500, **options, random_state=0).prepare().simulate(horizon=until)
     return trajectory.get_agents('traders', until).values['wealth']
 
 
+@pytest.mark.slow
 def test_kinetic_exchange_stationary_distributions():
     """Without saving wealth is exponential, with saving it is Gamma of shape `1 + 3 lambda / (1 - lambda)`."""
     exponential = _final_wealth(150)
@@ -33,6 +28,7 @@ def test_kinetic_exchange_stationary_distributions():
     assert np.mean(gamma < 0.1) < 0.01
 
 
+@pytest.mark.slow
 def test_kinetic_exchange_debt_shifts_exponential():
     """With a debt limit the wealth is exponential shifted to minus the limit, with temperature `<w> + d`."""
     wealth = _final_wealth(300, debt=1.0, amount=0.25)

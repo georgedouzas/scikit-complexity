@@ -20,7 +20,7 @@ SYSTEM = 'rats'
 
 system = RatsSystem(n_rats=100, nervous=5, contagion=2.0, calming=1.0, spontaneous=0.0).prepare().system_
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.set_params(random_state=0).prepare().simulate(dt=0.1, observers=[observer], until=20)
+trajectory = system.set_params(random_state=0).prepare().simulate(observers=[observer], horizon=np.arange(201) * 0.1)
 
 # %%
 # The phase transition
@@ -32,7 +32,7 @@ contagions = np.linspace(0.25, 4.0, 16)
 shares = []
 for contagion in contagions:
     system = RatsSystem(contagion=contagion, calming=1.0, spontaneous=0.0, mode='rate').prepare().system_
-    trajectory = system.prepare().simulate(dt=0.1, until=60)
+    trajectory = system.prepare().simulate(horizon=60)
     shares.append(trajectory.get_values('nervous.x')[-1] / 100)
 grid = np.linspace(0.25, 4.0, 200)
 fig, ax = plt.subplots(figsize=(7, 4))

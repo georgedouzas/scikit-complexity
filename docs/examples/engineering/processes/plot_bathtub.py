@@ -25,7 +25,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
-trajectory = BathtubSystem().prepare().simulate(observers=[observer])
+trajectory = BathtubSystem().prepare().simulate(horizon=np.arange(21) * 0.5, observers=[observer])
 
 # %%
 # The stock integrates its flows

@@ -19,9 +19,9 @@ from skcomplex.systems.economics.markets import OligopolyEquilibriaSystem
 
 SYSTEM = 'oligopoly_equilibria'
 
-system = OligopolyEquilibriaSystem(until=1.0)
+system = OligopolyEquilibriaSystem()
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(observers=[observer], horizon=1.0)
 
 # %%
 # The distribution of prices
@@ -34,9 +34,9 @@ scoring = {
     'price': lambda trajectory: trajectory.get_values('prices.price')[0],
     'distribution': lambda trajectory: trajectory.get_values('prices.distribution')[0],
 }
-result = sweep(OligopolyEquilibriaSystem(), bounds, until=1.0, scoring=scoring)
+result = sweep(OligopolyEquilibriaSystem(), bounds, scoring=scoring, horizon=1.0)
 prices, distributions = result['score_price'], result['score_distribution']
-played = OligopolyEquilibriaSystem(dynamics='fictitious-play', random_state=0, until=2000).prepare().simulate()
+played = OligopolyEquilibriaSystem(dynamics='fictitious-play', random_state=0).prepare().simulate(horizon=2000)
 charged = np.sort(np.concatenate([played.get_values('lower_price')[1:], played.get_values('higher_price')[1:]]))
 grid = np.linspace(1 / 3, 1.0, 100)
 fig, (static, learned) = plt.subplots(1, 2, figsize=(10, 4))

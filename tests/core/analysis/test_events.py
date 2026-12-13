@@ -13,6 +13,8 @@ from skcomplex.core.systems import System
 from skcomplex.systems.mathematics.stochastic_processes import PoissonProcessSystem
 from skcomplex.systems.physics.criticality import SandpileSystem
 
+from ...conftest import _horizon
+
 MAX_GENERATIONS = 5000
 
 
@@ -108,6 +110,7 @@ def test_unknown_kind_ignored_setting_and_missing_window():
         _events('detect', np.zeros((5, 2)))
 
 
+@pytest.mark.slow
 def test_excursions_of_critical_branching():
     """Test that critical Galton-Watson excursions have size exponent 3/2 and duration exponent 2."""
     found = _events('excursions', _galton_watson(np.random.default_rng(0), 100_000))
@@ -196,7 +199,7 @@ def _two_avalanches() -> list[object]:
 
     rule = Interaction('count', roles={'target': 'counter'}, laws=laws)
     system = System(elements=[Element('counter', values={'n': 0.0})], interactions=[rule])
-    return system.prepare().simulate(until=5, dt=1).events
+    return system.prepare().simulate(horizon=np.arange(6.0)).events
 
 
 def test_activity_and_shapes_of_two_avalanches():
@@ -214,7 +217,7 @@ def test_activity_and_shapes_of_two_avalanches():
 @pytest.mark.slow
 def test_activity_spectrum_of_a_sandpile():
     """Test that the fast-time activity of a sandpile has a round per round and per avalanche, and red power."""
-    records = SandpileSystem(shape=(50, 50), random_state=0).prepare().simulate(until=100_000, dt=100_000).events
+    records = SandpileSystem(shape=(50, 50), random_state=0).prepare().simulate(horizon=_horizon(100000, 100000)).events
     activity = _events('activity', records)
     assert activity.activity.size == sum(record.duration for record in records) + len(records)
     power = spectrum(activity.activity, kind_params={'segment_length': 8192})

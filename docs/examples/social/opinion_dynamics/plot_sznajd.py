@@ -32,7 +32,7 @@ blueprint = rrb.Blueprint(
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
 system = SznajdSystem(graph=lattice, share=0.5, random_state=2)
-trajectory = system.prepare().simulate(until=3, observers=[observer])
+trajectory = system.prepare().simulate(observers=[observer], horizon=3)
 
 # %%
 # Consensus and the exit probability
@@ -45,7 +45,7 @@ trajectory = system.prepare().simulate(until=3, observers=[observer])
 
 def run(share, seed):
     """Return the share of opinion 1 after every step of a run."""
-    trajectory = SznajdSystem(graph=lattice, share=share, random_state=seed).prepare().simulate(until=STEPS)
+    trajectory = SznajdSystem(graph=lattice, share=share, random_state=seed).prepare().simulate(horizon=STEPS)
     return np.array([trajectory.get_agents('people', frame).values['opinion'].mean() for frame in range(STEPS + 1)])
 
 

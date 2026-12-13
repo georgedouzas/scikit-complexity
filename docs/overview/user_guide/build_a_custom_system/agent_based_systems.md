@@ -36,8 +36,8 @@ class Walk(Interaction):
 
 
 walkers = Element('walkers', values={'x': 0.0}, n_members=1000)
-system = System(elements=[walkers], interactions=[Walk('walk')], random_state=0, until=100).prepare()
-x = system.simulate().get_agents('walkers', 100).values['x']
+system = System(elements=[walkers], interactions=[Walk('walk')], random_state=0).prepare()
+x = system.simulate(horizon=100).get_agents('walkers', 100).values['x']
 system.states_, system.form_, round(float(x.var()))
 ```
 
@@ -86,8 +86,8 @@ class Branching(Interaction):
 
 
 population = Element('population', values={'generation': 0}, n_members=20)
-system = System(elements=[population], interactions=[Branching('branching', m=1.5)], random_state=0, until=4).prepare()
-system.simulate().get_values('population.count').tolist()
+system = System(elements=[population], interactions=[Branching('branching', m=1.5)], random_state=0).prepare()
+system.simulate(horizon=4).get_values('population.count').tolist()
 ```
 
 In this run the generations have 20, 25, 36, 47, and 64 individuals, against the mean sizes 20, 30, 45, 68, and 101,
@@ -145,9 +145,8 @@ system = System(
     interactions=[Forage('forage')],
     space=LatticeSpace((30, 30), boundary='periodic'),
     random_state=0,
-    until=20,
 )
-int(system.prepare().simulate().get_values('foragers.count')[-1])
+int(system.prepare().simulate(horizon=20).get_values('foragers.count')[-1])
 ```
 
 Of the 50 foragers, 17 are alive after 20 steps, since most of them lose more food than they find.
@@ -195,7 +194,7 @@ class Drift(Interaction):
 
 plane = ContinuousSpace(extent=[50.0, 50.0])
 walkers = Element('walkers', values={'x': [22.7, 5.0], 'y': [1.5, 30.0]}, n_members=2, space=plane)
-trajectory = System(elements=[walkers], interactions=[Drift('drift')], random_state=0, until=3).prepare().simulate()
+trajectory = System(elements=[walkers], interactions=[Drift('drift')], random_state=0).prepare().simulate(horizon=3)
 [trajectory.get_agents('walkers', step).locations.round(1).tolist() for step in (0, 3)]
 ```
 
@@ -256,8 +255,8 @@ class Braking(Interaction):
 
 
 cars = Element('cars', values={'x': [0, 10, 20], 'v': 0}, n_members=3, space=LatticeSpace(30))
-road = System(elements=[cars], interactions=[Drive('drive'), Braking('braking')], random_state=0, until=6).prepare()
-trajectory = road.simulate()
+road = System(elements=[cars], interactions=[Drive('drive'), Braking('braking')], random_state=0).prepare()
+trajectory = road.simulate(horizon=6)
 [trajectory.get_agents('cars', step).values['x'].tolist() for step in range(7)]
 ```
 
@@ -326,9 +325,8 @@ market = System(
     interactions=[Quote('quote'), Settle('settle')],
     solver=MesaSolver(phases={'quote': {}, 'settle': {}}),
     random_state=0,
-    until=3,
 )
-trajectory = market.prepare().simulate()
+trajectory = market.prepare().simulate(horizon=3)
 [round(float(trajectory.get_agents('clerk', step).values['best'][0]), 3) for step in (1, 2, 3)]
 ```
 
@@ -373,9 +371,8 @@ coins = System(
     elements=[Element('coins', values={'heads': 0}, n_members=10)],
     interactions=[Flip('flip')],
     random_state=0,
-    until=10,
 ).prepare()
-int(coins.simulate().get_agents('coins', 10).values['heads'].sum())
+int(coins.simulate(horizon=10).get_agents('coins', 10).values['heads'].sum())
 ```
 
 The ten coins show 54 heads in 100 flips. The bias is a parameter of the system, `flip__bias`, so

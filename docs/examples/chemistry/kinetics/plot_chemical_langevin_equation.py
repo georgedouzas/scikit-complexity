@@ -21,7 +21,11 @@ from skcomplex.systems.chemistry.kinetics import ChemicalLangevinEquationSystem
 SYSTEM = 'chemical_langevin_equation'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=20)
-trajectory = ChemicalLangevinEquationSystem(random_state=0).prepare().simulate(observers=[observer])
+trajectory = (
+    ChemicalLangevinEquationSystem(random_state=0)
+    .prepare()
+    .simulate(horizon=np.arange(4001) * 0.05, observers=[observer])
+)
 
 # %%
 # Two states and the switches between them

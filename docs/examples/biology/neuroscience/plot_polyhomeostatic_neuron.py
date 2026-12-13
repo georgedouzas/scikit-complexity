@@ -19,7 +19,7 @@ from skcomplex.systems.biology.neuroscience import PolyhomeostaticNeuronSystem
 SYSTEM = 'polyhomeostatic_neuron'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=2)
-trajectory = PolyhomeostaticNeuronSystem(mu=0.2).prepare().simulate(observers=[observer])
+trajectory = PolyhomeostaticNeuronSystem(mu=0.2).prepare().simulate(horizon=np.arange(401), observers=[observer])
 
 # %%
 # The firing rate approaches its target

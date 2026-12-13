@@ -12,6 +12,7 @@ while the efforts escalate.
 # blueprint shows the stock and the efforts.
 
 import matplotlib.pyplot as plt
+import numpy as np
 
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.social.organizations import PolicyResistanceSystem
@@ -19,7 +20,7 @@ from skcomplex.systems.social.organizations import PolicyResistanceSystem
 SYSTEM = 'policy_resistance'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
-trajectory = PolicyResistanceSystem().prepare().simulate(observers=[observer])
+trajectory = PolicyResistanceSystem().prepare().simulate(horizon=np.arange(201) * 0.5, observers=[observer])
 
 # %%
 # A standoff, and what happens when one actor lets up
@@ -28,7 +29,7 @@ trajectory = PolicyResistanceSystem().prepare().simulate(observers=[observer])
 # actors grow without bound in opposite directions. When enforcement lets up, its strength set to zero, the others
 # should drag the stock to 65, the mean of their goals.
 
-let_up = PolicyResistanceSystem(strengths=(0.1, 0.0, 0.1)).prepare().simulate()
+let_up = PolicyResistanceSystem(strengths=(0.1, 0.0, 0.1)).prepare().simulate(horizon=np.arange(201) * 0.5)
 fig, (stock, efforts) = plt.subplots(1, 2, figsize=(10, 4))
 stock.plot(trajectory.times, trajectory.get_values('standoff.stock'), label='all actors pull')
 stock.plot(let_up.times, let_up.get_values('standoff.stock'), label='enforcement lets up')

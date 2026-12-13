@@ -23,7 +23,9 @@ TARGET = 30.0
 def _series(lattice, until, **parameters):
     """Return the trajectory of a cellular Potts tissue on a lattice."""
     return (
-        CellularPottsSystem(shape=SHAPE, geometry=lattice, **parameters, random_state=0).prepare().simulate(until=until)
+        CellularPottsSystem(shape=SHAPE, geometry=lattice, **parameters, random_state=0)
+        .prepare()
+        .simulate(horizon=until)
     )
 
 
@@ -56,7 +58,7 @@ def _run(space, regions, score, *, until=200, intensity=1.0, neighborhood=None, 
     )
     sites = Element('sites', values={'cell': regions}, space=space)
     system = System(elements=[sites], interactions=[copies], random_state=seed).prepare()
-    values = system.simulate(until=until).get_values('sites.cell')
+    values = system.simulate(horizon=until).get_values('sites.cell')
     return np.rint(values.reshape(values.shape[0], -1)).astype(int)
 
 
@@ -206,8 +208,9 @@ def test_contact_energy_between_labels_sorts_them():
 
 
 def test_surface_constraint_holds_the_surface_of_a_region():
-    """Test that a strong surface constraint holds the weighted number of outer contacts of a region near its
-    target.
+    """Test that a strong surface constraint holds a region surface near its target.
+
+    The surface is the weighted number of outer contacts of the region.
     """
 
     def surface(labels):

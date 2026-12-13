@@ -3,6 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+import math
 import re
 import textwrap
 from collections.abc import Mapping, Sequence
@@ -15,6 +16,7 @@ from ._system_variables import _SystemVariables
 
 LINE_LENGTH = 120
 INDENT = '    '
+TIME_TOLERANCE = 1e-9
 ELEMENTS_MODULE = 'skcomplex.core.components.elements'
 INTERACTIONS_MODULE = 'skcomplex.core.components.interactions'
 LAWS_MODULE = 'skcomplex.core.components.laws'
@@ -69,6 +71,8 @@ GROUP = """                {name}(
 SYSTEM_CLASS = '''class {name}(BaseSystem):
     """Run the stock-and-flow system translated from the file `{stem}`.
 
+    `simulate(horizon=HORIZON)` runs to the end time of the file in frames `SAVE_EVERY` apart.
+
     Args:
 {arguments}
     """
@@ -82,10 +86,11 @@ SYSTEM_CLASS = '''class {name}(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             backend=backend,
         )
@@ -105,6 +110,8 @@ SYSTEM_CLASS = '''class {name}(BaseSystem):
 STOCK_FLOW_CLASS = '''class {name}(StockFlowSystem):
     """Run the stock-and-flow system translated from the file `{stem}`.
 
+    `simulate(horizon=HORIZON)` runs to the end time of the file in frames `SAVE_EVERY` apart.
+
     Args:
 {arguments}
     """
@@ -119,10 +126,11 @@ STOCK_FLOW_CLASS = '''class {name}(StockFlowSystem):
             element={label!r},
             label=label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             backend=backend,
         )
@@ -193,10 +201,7 @@ class _ModuleWriter:
 
     @staticmethod
     def _write_return(source: str) -> str:
-        """Return the return statement of a function body.
-
-        It spans several lines when it does not fit on one.
-        """
+        """Return the return statement of a function body."""
         line = f'{INDENT}return {source}'
         if len(line) <= LINE_LENGTH:
             return line
@@ -216,10 +221,7 @@ class _ModuleWriter:
 
     @staticmethod
     def _write_bindings(source: str) -> list[str]:
-        """Return the lines that bind the namespace of the target and the time.
-
-        They bind those a source reads.
-        """
+        """Return the lines that bind the namespace of the target and the time."""
         lines = [f'{INDENT}s = namespace.target'] if re.search(r'\bs\b', source) else []
         return [*lines, f'{INDENT}t = namespace.t'] if re.search(r'\bt\b', source) else lines
 
@@ -239,10 +241,7 @@ class _ModuleWriter:
         return ''.join(word.capitalize() for word in self.label.split('_')) + 'Element'
 
     def _get_stock_values(self, name: str) -> list[float]:
-        """Return the first value of a stock for every member.
-
-        It collects a value not known before a run.
-        """
+        """Return the first value of a stock for every member."""
         variables = self.variables
         members = range(len(variables.members) or 1)
         values = [self.expressions.evaluate(variables.stocks[name].initial, member) for member in members]
@@ -251,10 +250,7 @@ class _ModuleWriter:
         return [0.0 if value is None else value for value in values]
 
     def _write_choice(self, name: str) -> str:
-        """Return the source of an auxiliary.
-
-        It is a choice by the member when a component defines one member alone.
-        """
+        """Return the source of an auxiliary."""
         variables, expressions = self.variables, self.expressions
         components = variables.auxiliaries[name]
         if len(components) == 1:
@@ -291,10 +287,7 @@ class _ModuleWriter:
         return helpers
 
     def _write_element(self) -> str:
-        """Return the source of the element class.
-
-        Its states are the stocks and its parameters the constants.
-        """
+        """Return the source of the element class."""
         variables = self.variables
         declared = [(name, self._get_stock_values(name)[0], 'stock') for name in sorted(variables.stocks)]
         declared += [(name, variables.constants[name][0], 'constant') for name in sorted(variables.constants)]
@@ -330,12 +323,7 @@ class _ModuleWriter:
         )
 
     def _write_flows(self, flows: dict[str, tuple[str | None, str | None]]) -> tuple[list[str], list[str]]:
-        """Return the functions of the flow amounts and the source of their interaction.
-
-        The interaction is labelled `flows`.
-
-        There is no interaction without flows.
-        """
+        """Return the functions of the flow amounts and the source of their interaction."""
         functions, entries = [], []
         for name, (leaving, entering) in flows.items():
             functions.append(
@@ -353,10 +341,7 @@ class _ModuleWriter:
         return functions, [interaction]
 
     def _write_relaxation(self, stock: str, form: tuple[object, object, bool]) -> tuple[list[str], str, str]:
-        """Return the functions, rate source, and rate label of a goal-seeking stock.
-
-        The rate is `(goal - stock) / time` of the functions of the goal and the time.
-        """
+        """Return the functions, rate source, and rate label of a goal-seeking stock."""
         expressions = self.expressions
         original = self.variables.originals[stock]
         goal_ast, scale_ast, is_time = form
@@ -395,11 +380,7 @@ class _ModuleWriter:
         return functions, RATE.format(name=name, label=self.label, stock=stock), name
 
     def _write_rate(self, stock: str, terms: Sequence[tuple[int, object]]) -> tuple[str, str]:
-        """Return the rest of the net rate of a stock, its rate law, and its interaction.
-
-        The functions are those of what remains of the net rate and of the rate law that reads it, and the source is
-        that of the interaction that returns the rate law.
-        """
+        """Return the rest of the net rate of a stock, its rate law, and its interaction."""
         expressions = self.expressions
         pieces = []
         for sign, term in terms:
@@ -417,10 +398,7 @@ class _ModuleWriter:
         return f'{function}\n\n\n{self._write_laws(stock)}', interaction
 
     def _write_observable(self, name: str, stock_flow: bool) -> str:
-        """Return the source of the observable of a name.
-
-        The observable is of the element, of the system when the flows hold the constants, or reduced over the group.
-        """
+        """Return the source of the observable of a name."""
         if stock_flow:
             return f'{INDENT * 2}Observable({name!r}, _observed__{name}),'
         if not self.variables.members:
@@ -434,11 +412,7 @@ class _ModuleWriter:
         relaxations: Sequence[str],
         stock_flow: bool,
     ) -> tuple[list[str], str]:
-        """Return the functions of the observables and the constant `OBSERVABLES`.
-
-        In a subclass of `StockFlowSystem` the interaction of the flows holds the constants, so an observable reads the
-        namespace of the system, with the stocks under the label of the element and the constants under `flows`.
-        """
+        """Return the functions of the observables and the constant `OBSERVABLES`."""
         variables = self.variables
         names = [name for name in sorted(variables.auxiliaries) if name not in flows and variables.is_observable(name)]
         read = 's'
@@ -469,10 +443,7 @@ class _ModuleWriter:
         return self._get_class_name().removesuffix('Element') + 'System'
 
     def _write_element_call(self) -> str:
-        """Return the source of the element of the system.
-
-        It is given the constants of the system.
-        """
+        """Return the source of the element of the system."""
         variables = self.variables
         name = self._get_class_name()
         if variables.members:
@@ -487,6 +458,19 @@ class _ModuleWriter:
         arguments = '\n'.join(f'{INDENT * 5}{key}=self.{key},' for key in sorted(variables.constants))
         return f'{INDENT * 4}{name}(\n{INDENT * 5}{self.label!r},\n{arguments}\n{INDENT * 4}),'
 
+    def _write_horizon(self) -> str:
+        """Return the source of the frame times of the file, `SAVE_EVERY` apart."""
+        settings = self.settings
+        if not settings.save_every > 0:
+            return 'UNTIL'
+        self.expressions.imports.add(('numpy', 'arange'))
+        steps = round(settings.until / settings.save_every)
+        if abs(steps * settings.save_every - settings.until) <= TIME_TOLERANCE * max(1.0, abs(settings.until)):
+            return f'arange({steps + 1}) * SAVE_EVERY'
+        self.expressions.imports.add(('numpy', 'append'))
+        count = math.ceil(settings.until / settings.save_every - TIME_TOLERANCE)
+        return f'append(arange({count}) * SAVE_EVERY, UNTIL)'
+
     def _write_settings_declarations(self) -> list[str]:
         """Return the declarations of the label and the settings of the system."""
         self.expressions.imports.update(
@@ -499,10 +483,11 @@ class _ModuleWriter:
         return [
             f"{INDENT * 2}label: str = 'system',",
             f'{INDENT * 2}random_state: int | Generator | None = None,',
-            f'{INDENT * 2}until: float | None = UNTIL,',
-            f'{INDENT * 2}dt: float | None = SAVE_EVERY,',
             f'{INDENT * 2}observables: Sequence[Observable] = OBSERVABLES,',
             f'{INDENT * 2}invariants: Mapping[str, float] | None = None,',
+            f'{INDENT * 2}bindings: Mapping[str, tuple[str, str]] | None = None,',
+            f'{INDENT * 2}learning: str | None = None,',
+            f'{INDENT * 2}learning_params: Mapping[str, object] | None = None,',
             f"{INDENT * 2}solver: BaseSolver | str = 'auto',",
             f"{INDENT * 2}backend: BaseBackend | str = 'auto',",
         ]
@@ -513,20 +498,18 @@ class _ModuleWriter:
         entries = {
             'label': 'The label of the system, which names it when it is nested in another one.',
             'random_state': 'The seed or the generator of the random numbers, or `None` for fresh entropy.',
-            'until': 'The end time of a run, `UNTIL` of the file.',
-            'dt': 'The time between frames, `SAVE_EVERY` of the file.',
             'observables': 'The observables recorded at every frame, the auxiliaries of the file.',
             'invariants': 'The tolerance of each observable that must stay constant, or `None` for none.',
+            'bindings': 'The system variable and the role of data variables, or `None` to bind them by name.',
+            'learning': "What `prepare` learns from the history of its data, `None`, `'run'`, or `'nudging'`.",
+            'learning_params': 'The settings of the learning option, or `None` for its defaults.',
             'solver': "The solver of the problem, or `'auto'` for the one the system chooses.",
             'backend': "The backend that evaluates the compiled functions, or `'auto'` for the one the system chooses.",
         }
         return [f'{INDENT * 2}{name}:\n{INDENT * 3}{text}' for name, text in entries.items()]
 
     def _write_system(self, interactions: Sequence[str]) -> str:
-        """Return the source of the system class.
-
-        Its parameters are the constants of the file.
-        """
+        """Return the source of the system class."""
         variables = self.variables
         declared = []
         for key, value in sorted(variables.constants.items()):
@@ -548,10 +531,7 @@ class _ModuleWriter:
         )
 
     def _write_stock_flow_system(self, flows: dict[str, tuple[str | None, str | None]]) -> str:
-        """Return the source of a subclass of `StockFlowSystem`.
-
-        Its parameters are the constants of the file, and its flows read the functions of their amounts.
-        """
+        """Return the source of a subclass of `StockFlowSystem`."""
         variables = self.variables
         documented = [
             f'{INDENT * 2}{key}:\n{INDENT * 3}The constant `{self._get_original(key)}`.'
@@ -582,10 +562,7 @@ class _ModuleWriter:
 
     @staticmethod
     def _write_import(module: str, names: Sequence[str]) -> str:
-        """Return the import of names of a module.
-
-        It spans several lines when it does not fit on one.
-        """
+        """Return the import of names of a module."""
         line = f'from {module} import {", ".join(names)}'
         if len(line) <= LINE_LENGTH:
             return line
@@ -593,10 +570,7 @@ class _ModuleWriter:
         return f'from {module} import (\n{listed}\n)'
 
     def _write_imports(self) -> str:
-        """Return the import block of the module.
-
-        The standard library comes first and the library last.
-        """
+        """Return the import block of the module."""
         modules: dict[str, list[str]] = {}
         for module, name in self.expressions.imports:
             modules.setdefault(module, []).append(name)
@@ -645,7 +619,7 @@ class _ModuleWriter:
             ]
         constants = (
             f'START = {settings.start!r}\nUNTIL = {settings.until!r}\n'
-            f'DT = {settings.dt!r}\nSAVE_EVERY = {settings.save_every!r}'
+            f'DT = {settings.dt!r}\nSAVE_EVERY = {settings.save_every!r}\nHORIZON = {self._write_horizon()}'
         )
         header = f'"""Define the stock-and-flow system translated from the file `{self.stem}`."""'
         return f'{header}\n\n{self._write_imports()}\n\n{constants}\n\n\n' + '\n\n\n'.join(blocks) + '\n'

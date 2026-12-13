@@ -1,5 +1,6 @@
 """Test the `_langevin_thermostat` module of `skcomplex.systems.physics.common.particles`."""
 
+import numpy as np
 import pytest
 
 from skcomplex.core.engine.solvers import LammpsSolver, SDESolver
@@ -23,6 +24,6 @@ def test_langevin_thermostat_reaches_its_temperature(solver):
         solver=solver,
         random_state=0,
     )
-    trajectory = system.prepare().simulate(until=20, dt=1.0)
+    trajectory = system.prepare().simulate(horizon=np.arange(21.0))
     temperature = (trajectory.get_values("gas.x'")[-5:] ** 2).sum(axis=2).mean() / 2
     assert temperature == pytest.approx(2.0, rel=0.05)

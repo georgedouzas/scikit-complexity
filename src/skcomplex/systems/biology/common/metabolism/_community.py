@@ -244,7 +244,7 @@ def _community_problem(members: list[Member], medium: Mapping[str, float] | None
         roles={'target': ELEMENT_LABEL},
         laws=partial(_community_laws, members, medium),
     )
-    problem = System(elements=[community], interactions=[program]).prepare().simulate(until=0.0).problem
+    problem = System(elements=[community], interactions=[program]).prepare().simulate(horizon=0.0).problem
     if not isinstance(problem, Problem):
         error_msg = f'The community compiles to a {type(problem).__name__}, not a linear program.'
         raise AnalysisError(error_msg)

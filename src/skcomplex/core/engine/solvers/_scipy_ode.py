@@ -105,10 +105,11 @@ class ScipyODESolver(Solver):
         SplitSolver: Steps stiff fields with an implicit linear part.
 
     Examples:
+        >>> import numpy as np
         >>> from skcomplex.core.engine.solvers import ScipyODESolver
         >>> from skcomplex.systems.biology.ecology import ExponentialGrowthSystem
-        >>> system = ExponentialGrowthSystem(n=1.0, r=1.0, solver=ScipyODESolver(rtol=1e-8), until=1, dt=1).prepare()
-        >>> system.simulate().get_values('population.x').round(4).tolist()
+        >>> system = ExponentialGrowthSystem(n=1.0, r=1.0, solver=ScipyODESolver(rtol=1e-8)).prepare()
+        >>> system.simulate(horizon=np.arange(2.0)).get_values('population.x').round(4).tolist()
         [1.0, 2.7183]
     """
 
@@ -137,12 +138,7 @@ class ScipyODESolver(Solver):
         self.jacobian = jacobian
 
     def _check(self) -> None:
-        """Raise an error for an unknown method or Jacobian option.
-
-        Raises:
-            ValidationError:
-                The method or the Jacobian option is unknown.
-        """
+        """Raise an error for an unknown method or Jacobian option."""
         super()._check()
         if self.method != 'auto' and self.method not in METHODS:
             error_msg = f'The method of ScipyODESolver is {self.method!r}. Use one of auto, {", ".join(METHODS)}.'
@@ -154,19 +150,7 @@ class ScipyODESolver(Solver):
             raise ValidationError(error_msg)
 
     def _prepare(self, context: Problem | None) -> None:
-        """Prepare the stepper for a problem, with no integrator yet.
-
-        Args:
-            context:
-                The compiled problem.
-
-        Raises:
-            SolverError:
-                The problem is not an ODE, or `LSODA` would store a dense matrix larger than its limit.
-
-            ValidationError:
-                The exact Jacobian is asked for laws without a symbolic form.
-        """
+        """Prepare the stepper for a problem, with no integrator yet."""
         super()._prepare(context)
         problem = self.problem_
         self.jacobian_pattern_ = None
@@ -179,7 +163,8 @@ class ScipyODESolver(Solver):
         self.method_ = 'LSODA' if self.method == 'auto' else self.method
         if self.method_ in IMPLICIT and self.jacobian != 'dense' and problem.jacobian is not None:
             self._prepare_jacobian(problem)
-        if self.method_ == 'LSODA' and not self._fits_lsoda(problem.initial_state.size):
+        size = problem.initial_state.size
+        if self.method_ == 'LSODA' and size > LSODA_LARGEST_SIZE and 'lband' not in self.jacobian_options_:
             if self.method != 'auto':
                 error_msg = (
                     f'LSODA would store a dense {problem.initial_state.size} x {problem.initial_state.size} matrix, '
@@ -199,15 +184,8 @@ class ScipyODESolver(Solver):
         self._state = np.zeros(0)
         self._parameters = np.zeros(0)
 
-    def _fits_lsoda(self, size: int) -> bool:
-        """Check whether the dense or banded matrix of LSODA fits for a state of a size."""
-        return size <= LSODA_LARGEST_SIZE or 'lband' in self.jacobian_options_
-
     def _prepare_jacobian(self, problem: Problem) -> None:
-        """Derive the Jacobian structure an implicit method receives.
-
-        Otherwise, check that the exact Jacobian exists.
-        """
+        """Derive the Jacobian structure an implicit method receives."""
         jacobian = problem.jacobian
         assert jacobian is not None
         if self.jacobian == 'exact':
@@ -246,10 +224,7 @@ class ScipyODESolver(Solver):
         return {'jac': exact}
 
     def _choose_for_span(self, span: float) -> None:
-        """Choose RK45 or BDF for a large diffusive system.
-
-        The choice depends on how many stable steps the first call spans.
-        """
+        """Choose RK45 or BDF for a large diffusive system."""
         if not self._choosing:
             return
         self._choosing = False
@@ -259,10 +234,7 @@ class ScipyODESolver(Solver):
             self._prepare_jacobian(self.problem_)
 
     def _warn_stiff(self, t: float, until: float) -> None:
-        """Warn once when an explicit method spans many stable steps in one call.
-
-        The steps are those of the diffusion of a field.
-        """
+        """Warn once when an explicit method spans many stable steps in one call."""
         limit = self.problem_.stable_step
         if self._warned or self.method_ in IMPLICIT or limit is None or until - t <= STIFF_SPAN * limit:
             return
@@ -276,10 +248,7 @@ class ScipyODESolver(Solver):
         warnings.warn(warning_msg, UserWarning, stacklevel=3)
 
     def _continues(self, t: float, x: Array, p: Array) -> bool:
-        """Check whether a call continues where the integrator stopped last.
-
-        It continues when it has the state, time, and parameters the integrator returned last.
-        """
+        """Check whether a call continues where the integrator stopped last."""
         return (
             self._solver is not None
             and abs(t - self._time) <= RESTART * max(1.0, abs(t))
@@ -288,10 +257,7 @@ class ScipyODESolver(Solver):
         )
 
     def _get_next_discontinuity(self, time: float) -> float:
-        """Return the first time after a time where a delay carries a jump in slope.
-
-        The jump is the one at the start of the run.
-        """
+        """Return the first time after a time where a delay carries a jump in slope."""
         history = self.history_
         if history is None:
             return math.inf
@@ -350,10 +316,7 @@ class ScipyODESolver(Solver):
         self._time, self._state, self._parameters = t, x.copy(), p.copy()
 
     def _get_next_segment(self, p: Array) -> _Segment:
-        """Return the step that covers the current time.
-
-        A new step is taken, or the integrator restarts at a breakpoint.
-        """
+        """Return the step that covers the current time."""
         segment = self._segment
         while segment is None or segment.end <= self._time:
             solver = self._solver
@@ -393,25 +356,7 @@ class ScipyODESolver(Solver):
         return segment
 
     def _stalls(self, start: float, end: float) -> bool:
-        """Check whether LSODA stalls.
-
-        It stalls with many consecutive steps too short to advance the run, or too many in a frame.
-
-        Args:
-            start:
-                The time at the start of the step.
-
-            end:
-                The time at the end of the step.
-
-        Returns:
-            stalled:
-                Whether LSODA should give way to another method.
-
-        Raises:
-            SolverError:
-                Another integrator takes too many steps in one frame, as when a state slides along a discontinuity.
-        """
+        """Check whether LSODA stalls."""
         self._frame_steps += 1
         if self.method_ != 'LSODA':
             if self._frame_steps >= MAX_FRAME_STEPS:
@@ -431,10 +376,7 @@ class ScipyODESolver(Solver):
         return self._stalled >= STALL_STEPS
 
     def _leave_lsoda(self, t: float, x: Array, p: Array) -> None:
-        """Continue with `RK45` after LSODA stalls on a default method.
-
-        On an explicit method, the named error is raised.
-        """
+        """Continue with `RK45` after LSODA stalls on a default method."""
         cause = (
             f'{MAX_FRAME_STEPS} steps in one frame'
             if self._frame_steps >= MAX_FRAME_STEPS
@@ -456,10 +398,7 @@ class ScipyODESolver(Solver):
         self._restart(t, x, p)
 
     def _get_first_change(self, dense: Callable[[float], Array], end: float, p: Array) -> float:
-        """Return the first time of a step at which the boundary laws change the state.
-
-        It is found up to the end of the step by bisection.
-        """
+        """Return the first time of a step at which the boundary laws change the state."""
 
         def changed(time: float) -> bool:
             state = np.asarray(dense(time), dtype=float)
@@ -474,13 +413,7 @@ class ScipyODESolver(Solver):
         return high
 
     def _integrate_to_event(self, p: Array, until: float) -> None:
-        """Integrate the current step up to a time or to its first event.
-
-        The event or the boundary is then applied. The integrator restarts where a boundary law first changes the state.
-        When that happens at once after a restart, the state rests on the boundary while the drift pushes it out, as for
-        a clipped state under a constant inflow, so the step runs to its end and the boundary projects the state there
-        instead.
-        """
+        """Integrate the current step up to a time or to its first event."""
         segment = self._get_next_segment(p)
         end = min(segment.end, until)
         after = segment.after if end == segment.end else np.asarray(segment.dense(end), dtype=float)
@@ -558,14 +491,7 @@ class ScipyODESolver(Solver):
         rtol: float,
         atol: float,
     ) -> float | None:
-        """Return the first step of LSODA when the drift vanishes at the start.
-
-        Otherwise, `None` lets LSODA choose. LSODA guesses its first step from the distance to the end when the drift
-        vanishes at the start, and without a largest step it fails before its first step on a far end. The step then
-        comes from the drift's change over a trial step, as in SciPy's other solvers (Hairer, Norsett, and Wanner,
-        II.4). Elsewhere LSODA's own guess is kept, since a trial step across a discontinuous drift, such as stick-slip
-        friction, gives needlessly small steps.
-        """
+        """Return the first step of LSODA when the drift vanishes at the start."""
         span = abs(end - t)
         with np.errstate(all='ignore'):
             drift = field(t, x)

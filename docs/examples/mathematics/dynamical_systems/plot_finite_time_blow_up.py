@@ -10,6 +10,7 @@ the previous one, and the state diverges at the finite time `t* = 1 / x0`: a sin
 # solution `x = 1 / (1 - t)` reaches 100. The default blueprint shows `x` as a time series.
 
 import matplotlib.pyplot as plt
+import numpy as np
 
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.mathematics.dynamical_systems import FiniteTimeBlowUpSystem
@@ -17,7 +18,7 @@ from skcomplex.systems.mathematics.dynamical_systems import FiniteTimeBlowUpSyst
 SYSTEM = 'finite_time_blow_up'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=4)
-trajectory = FiniteTimeBlowUpSystem().prepare().simulate(until=0.99, dt=0.001, observers=[observer])
+trajectory = FiniteTimeBlowUpSystem().prepare().simulate(observers=[observer], horizon=np.arange(991) * 0.001)
 
 # %%
 # Approach to the singularity
@@ -29,7 +30,11 @@ trajectory = FiniteTimeBlowUpSystem().prepare().simulate(until=0.99, dt=0.001, o
 fig, ax = plt.subplots(figsize=(6, 4.5))
 for p in (1.5, 2.0, 3.0):
     singular = 1 / (p - 1)
-    trajectory = FiniteTimeBlowUpSystem(p=p).prepare().simulate(until=0.999 * singular, dt=singular / 2000)
+    trajectory = (
+        FiniteTimeBlowUpSystem(p=p)
+        .prepare()
+        .simulate(horizon=np.arange(0.0, 0.999 * singular + singular / 2000 / 2, singular / 2000))
+    )
     remaining = singular - trajectory.times
     (line,) = ax.loglog(remaining, trajectory.get_values('growth.x'), label=f'p = {p}')
     ax.loglog(remaining, ((p - 1) * remaining) ** (-1 / (p - 1)), ':', color='black')

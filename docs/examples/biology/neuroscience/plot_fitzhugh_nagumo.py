@@ -21,7 +21,7 @@ from skcomplex.systems.biology.neuroscience import FitzhughNagumoSystem
 
 SYSTEM = 'fitzhugh_nagumo'
 
-neuron = FitzhughNagumoSystem(I=0.5).prepare().simulate()
+neuron = FitzhughNagumoSystem(I=0.5).prepare().simulate(horizon=np.arange(501) * 0.2)
 
 # %%
 # Limit cycle and nullclines
@@ -56,12 +56,10 @@ medium = (
         w=-0.62,
         epsilon=0.02,
         I=0.0,
-        until=300.0,
-        dt=2.0,
         solver=RungeKuttaSolver(dt=0.05),
     )
     .prepare()
-    .simulate(observers=[observer])
+    .simulate(observers=[observer], horizon=np.arange(151) * 2.0)
 )
 
 # %%

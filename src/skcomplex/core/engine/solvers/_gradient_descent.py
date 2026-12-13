@@ -21,8 +21,6 @@ from ..problems._learning_problem import OPTIMIZERS, SETTING_DOMAINS, SOLVER_PAT
 from ..types import TracedArray
 from ._base import BaseSolver
 
-DATA_KEYS = ('values', 'weights', 'times')
-MIN_DIMENSIONS = 2
 PRECISIONS = ('float64', 'float32')
 
 
@@ -34,14 +32,19 @@ class GradientDescentSolver(BaseSolver[LearningProblem]):
     """A solver that trains the parameters of a nested system by gradient steps.
 
     A system that has this solver trains its nested system `system` instead of running laws of its own. Every unit of
-    time is one epoch on JAX and Optax. The solver shuffles the sequences of the dataset, splits them into batches, and
-    for every batch runs the nested system over each sequence, writing the values of the dataset into its parameters
-    before every inner step. The loss is the weighted mean of the loss observable over the steps, its gradient comes
-    from `jax.value_and_grad`, and an Optax optimizer updates the trained parameters. Backpropagation through time stops
-    every `truncation` steps. The settings of the optimizer are parameters of the learning problem, such as
-    `solver.learning_rate`, so a schedule of `simulate` changes them between epochs. The mean loss of every epoch and
-    each metric are recorded as reporters, such as `solver/loss`. It trains a recurrent network on text, a model of an
-    epidemic on case counts, and a controller of a pendulum.
+    time is one epoch on JAX and Optax. The training data come from the data of `prepare` of the system, arrays over
+    `sample` (or `episode`) and `step` bound to parameters of the nested system with the role drive, such as
+    `{'net.inputs.x': inputs}`. The solver shuffles the sequences of the data, splits them into batches, and for every
+    batch runs the nested system over each sequence, writing the values of the data into its parameters before every
+    inner step, every sequence starting from the initial values of the system. Arrays bound with the role compare to
+    `solver/loss` or `solver/<metric>` weight the steps of the loss or of a metric, and the coordinate `step` gives the
+    ends of the inner steps of a system of ordinary differential equations, `1, 2, ...` by default. The loss is the
+    weighted mean of the loss observable over the steps, its gradient comes from `jax.value_and_grad`, and an Optax
+    optimizer updates the trained parameters. Backpropagation through time stops every `truncation` steps. The settings
+    of the optimizer are parameters of the learning problem, such as `solver.learning_rate`, so drive data of `simulate`
+    change them between epochs. The mean loss of every epoch and each metric are recorded as reporters, such as
+    `solver/loss`. It trains a recurrent network on text, a model of an epidemic on case counts, and a controller of a
+    pendulum.
 
     Read more in the user guide, under Solvers.
 
@@ -54,16 +57,6 @@ class GradientDescentSolver(BaseSolver[LearningProblem]):
 
         loss:
             The observable of the nested system whose weighted mean over the steps of a batch is minimized.
-
-        data:
-            The dict of the sequences of the parameters of the nested system that set its inputs and targets at every
-            step. Its key `values` maps the dotted path of a parameter, such as `inputs.x`, to an array of shape
-            `(sequences, steps)` followed by the shape of the parameter, and at step `k` of sequence `i` the parameter
-            takes its value at `[i, k]` before the laws of the step run, every sequence starting from the initial
-            values of the system. Its key `weights` holds the weights of the steps in the loss and in every metric, an
-            array of shape `(sequences, steps)` or a mapping from the label of the loss or of a metric to such an
-            array, equal weights by default. Its key `times` holds the increasing positive times of the ends of the
-            inner steps of a system of ordinary differential equations, `1, 2, ...` by default.
 
         optimizer:
             The name of the optimizer, one of `OptimizerKind`, `'sgd'`, `'momentum'`, `'rmsprop'`, or `'adam'`.
@@ -99,8 +92,7 @@ class GradientDescentSolver(BaseSolver[LearningProblem]):
         ValidationError:
             The precision or the optimizer or a key of `optimizer_params` is unknown, a setting lies outside its
             domain, the batch size or the truncation is not a positive integer, no nested system or parameter is
-            trained, the data is no dict, holds an unknown key or no values, or the loss or a metric has the wrong type
-            or label.
+            trained, or the loss or a metric has the wrong type or label.
 
     See Also:
         GradientFlowSolver: Follows the slope of an objective without data.
@@ -108,8 +100,8 @@ class GradientDescentSolver(BaseSolver[LearningProblem]):
     Examples:
         >>> from skcomplex.core.engine.solvers import GradientDescentSolver
         >>> from skcomplex.core.types import Observable
-        >>> data, loss = {'values': {'inputs.x': [[[0.0]], [[1.0]]]}}, Observable('error', 0)
-        >>> GradientDescentSolver(system='net', trained=['W'], loss=loss, data=data).optimizer
+        >>> loss = Observable('error', 0)
+        >>> GradientDescentSolver(system='net', trained=['W'], loss=loss).optimizer
         'adam'
     """
 
@@ -123,7 +115,6 @@ class GradientDescentSolver(BaseSolver[LearningProblem]):
         system: str | None = None,
         trained: Sequence[str] = (),
         loss: Observable | None = None,
-        data: Mapping[str, object] | None = None,
         optimizer: str = 'adam',
         optimizer_params: Mapping[str, float] | None = None,
         batch_size: int = 32,
@@ -135,7 +126,6 @@ class GradientDescentSolver(BaseSolver[LearningProblem]):
         self.system = system
         self.trained = trained
         self.loss = loss
-        self.data = data
         self.optimizer = optimizer
         self.optimizer_params = optimizer_params
         self.batch_size = batch_size
@@ -158,11 +148,7 @@ class GradientDescentSolver(BaseSolver[LearningProblem]):
         )
 
     def _get_optimizer(self) -> tuple[optax.GradientTransformation, dict[str, str]]:
-        """Return the Optax optimizer and the names of its hyperparameters.
-
-        The optimizer reads its hyperparameters from the parameters of the problem. The names map every hyperparameter
-        of the Optax optimizer to the setting that sets it.
-        """
+        """Return the Optax optimizer and the names of its hyperparameters."""
         name = self.optimizer
         names = {'learning_rate': 'learning_rate'}
         if name == OptimizerKind.MOMENTUM:
@@ -184,33 +170,17 @@ class GradientDescentSolver(BaseSolver[LearningProblem]):
         layout = self.problem_.parameters
         return {name: float(p[layout.get_entry(path).start]) for name, path in self.problem_.hyperparameters.items()}
 
-    def _get_inner_indices(self) -> TracedArray:
-        """Return the indices of the trained parameters in the states of the inner problem."""
-        inner = self.problem_.inner
-        if inner is None:
-            error_msg = 'The learning problem holds no inner problem. Compile a system that trains.'
-            raise SolverError(error_msg)
-        indices = [
-            np.arange(entry.start, entry.start + entry.size)
-            for entry in (inner.states.get_entry(name) for name in self.problem_.trained)
-        ]
-        return jnp.asarray(np.concatenate(indices))
-
     def _get_data(self) -> tuple[tuple[slice, ...], tuple[Array, ...], dict[str, Array]]:
-        """Return the parameter slices the dataset sets, its values, and the step weights.
-
-        The values are flattened per step.
-        """
+        """Return the parameter slices the dataset sets, its values, and the step weights."""
         inner = self.problem_.inner
         if inner is None:
             error_msg = 'The learning problem holds no inner problem. Compile a system that trains.'
             raise SolverError(error_msg)
-        data = cast(Mapping[str, Array], cast(Mapping[str, object], self.data)['values'])
+        data = cast(Mapping[str, Array], self.problem_.data['values'])
         sequences, steps = self.problem_.shape
         slices = tuple(inner.parameters.locate(path)[1] for path in data)
         values = tuple(np.asarray(array, dtype=float).reshape(sequences, steps, -1) for array in data.values())
-        weighted = cast(Mapping[str, object], self.data).get('weights')
-        given = weighted if isinstance(weighted, Mapping) else {'loss': weighted}
+        given = cast(Mapping[str, object], self.problem_.data.get('weights') or {})
         labels = ['loss', *(item.label for item in self.metrics)]
         ones = np.ones((sequences, steps))
         weights = {
@@ -218,20 +188,8 @@ class GradientDescentSolver(BaseSolver[LearningProblem]):
         }
         return slices, values, weights
 
-    def _get_inputs_of(self, p: TracedArray, slices: tuple[slice, ...], step: tuple[TracedArray, ...]) -> TracedArray:
-        """Return a parameter vector with the values of the dataset at one inner step.
-
-        The values are written into the vector.
-        """
-        for where, value in zip(slices, step, strict=True):
-            p = p.at[where].set(value)
-        return p
-
     def _get_advanced(self, t: TracedArray, t1: TracedArray, x: TracedArray, p: TracedArray) -> TracedArray:
-        """Return the inner state after one inner step.
-
-        The step is an update or the solution of the ODE over the step.
-        """
+        """Return the inner state after one inner step."""
         function = self.problem_.step
         if function is None:
             error_msg = 'The learning problem holds no JAX function of its inner problem.'
@@ -241,21 +199,19 @@ class GradientDescentSolver(BaseSolver[LearningProblem]):
         return JaxBackend.advance(function, t, t1, x, p, form=form)
 
     def _unroll(self) -> Unroll:
-        """Return the function that gives every measure of one sequence.
-
-        It takes the trained parameters and the values of the sequence. The function returns one row per inner step and
-        one column per measure, the loss first.
-        """
+        """Return the function that gives every measure of one sequence."""
         problem = self.problem_
         inner = problem.inner
         if inner is None:
             error_msg = 'The learning problem holds no inner problem. Compile a system that trains.'
             raise SolverError(error_msg)
-        indices, slices = self._get_inner_indices(), self._get_data()[0]
+        entries = [inner.states.get_entry(name) for name in problem.trained]
+        indices = jnp.asarray(np.concatenate([np.arange(entry.start, entry.start + entry.size) for entry in entries]))
+        slices = self._get_data()[0]
         measures = [problem.measures['loss'], *(problem.measures[item.label] for item in self.metrics)]
         steps = problem.shape[1]
-        times = cast(Mapping[str, object], self.data).get('times')
-        ends = np.arange(1.0, steps + 1) if times is None else np.asarray(times, dtype=float)
+        times = self.problem_.data.get('times')
+        ends = np.arange(1.0, steps + 1) if times is None else np.asarray(cast(Array, times), dtype=float)
         starts = np.concatenate([[0.0], ends[:-1]])
         truncation = self.truncation
         x0, p0 = jnp.asarray(inner.initial_state), jnp.asarray(inner.initial_parameters)
@@ -266,7 +222,9 @@ class GradientDescentSolver(BaseSolver[LearningProblem]):
                 if truncation is not None:
                     x = jnp.where(k % truncation == 0, jax.lax.stop_gradient(x), x)
                 x = x.at[indices].set(theta)
-                p = self._get_inputs_of(p0, slices, tuple(step))
+                p = p0
+                for where, value in zip(slices, step, strict=True):
+                    p = p.at[where].set(value)
                 following = self._get_advanced(t, t1, x, p)
                 return following, jnp.stack([measure(t1, following, p) for measure in measures])
 
@@ -276,10 +234,7 @@ class GradientDescentSolver(BaseSolver[LearningProblem]):
         return unroll
 
     def _prepare_functions(self) -> None:
-        """Set the compiled functions of the loss, its gradient, and the measures.
-
-        They run over many sequences.
-        """
+        """Set the compiled functions of the loss, its gradient, and the measures."""
         unroll = jax.vmap(self._unroll(), in_axes=(None, 0))
 
         def loss(theta: TracedArray, batch: Batch) -> TracedArray:
@@ -303,10 +258,7 @@ class GradientDescentSolver(BaseSolver[LearningProblem]):
         self._measures = jax.jit(unroll)
 
     def _get_reporters(self, theta: TracedArray, loss: float | None) -> StructureState:
-        """Return the loss and the metrics over the whole dataset.
-
-        When given, the loss of the epoch is used.
-        """
+        """Return the loss and the metrics over the whole dataset."""
         _, values, weights = self._get_data()
         measured = np.asarray(self._measures(theta, tuple(jnp.asarray(item) for item in values)))
         labels = ['loss', *(item.label for item in self.metrics)]
@@ -381,54 +333,8 @@ class GradientDescentSolver(BaseSolver[LearningProblem]):
             )
             raise ValidationError(error_msg)
 
-    def _check_data(self) -> None:
-        """Raise an error for data that is no dict, has an unknown key, or bad values.
-
-        Raises:
-            ValidationError:
-                The data is no dict, holds a key other than `values`, `weights`, and `times`, its values are empty, a
-                path is not a string, or an array has fewer than two dimensions.
-        """
-        if not isinstance(self.data, Mapping):
-            error_msg = (
-                f'The data of GradientDescentSolver is a {type(self.data).__name__}. Give a dict with the keys '
-                f'{", ".join(map(repr, DATA_KEYS))}.'
-            )
-            raise ValidationError(error_msg)
-        for key in self.data:
-            if key not in DATA_KEYS:
-                keys = ', '.join(map(repr, DATA_KEYS))
-                error_msg = f'Unknown key {key!r} in the data of GradientDescentSolver. The data takes {keys}.'
-                raise ValidationError(error_msg)
-        values = self.data.get('values')
-        if not isinstance(values, Mapping) or not values:
-            error_msg = (
-                'The values in the data of GradientDescentSolver map the dotted paths of parameters to arrays. Give at '
-                'least one array.'
-            )
-            raise ValidationError(error_msg)
-        for path, array in values.items():
-            if not isinstance(path, str):
-                error_msg = (
-                    f'The values in the data of GradientDescentSolver map dotted paths of parameters, not {path!r}.'
-                )
-                raise ValidationError(error_msg)
-            if np.ndim(array) < MIN_DIMENSIONS:
-                error_msg = (
-                    f'The values of {path} in the data of GradientDescentSolver have the shape {np.shape(array)}. Give '
-                    'an array of shape (sequences, steps) followed by the shape of the parameter.'
-                )
-                raise ValidationError(error_msg)
-
     def _check(self) -> None:
-        """Raise an error for a bad precision, optimizer, count, observable, or data.
-
-        Raises:
-            ValidationError:
-                The precision, the optimizer, or a setting of it is unknown or out of its domain, the batch size or the
-                truncation is not a positive integer, no nested system or parameter is trained, the data is invalid,
-                or the loss or a metric has the wrong type or label.
-        """
+        """Raise an error for a bad precision, optimizer, count, or observable."""
         super()._check()
         if self.precision not in PRECISIONS:
             error_msg = (
@@ -439,27 +345,18 @@ class GradientDescentSolver(BaseSolver[LearningProblem]):
         self._check_optimizer()
         self._check_counts()
         self._check_observables()
-        self._check_data()
 
     def _prepare(self, context: LearningProblem | None) -> None:
-        """Prepare the solver for a learning problem.
-
-        It gets a new optimizer state and the measures of frame 0.
-
-        Args:
-            context:
-                The learning problem.
-
-        Raises:
-            ContextError:
-                No problem is passed.
-
-            SolverError:
-                The problem is not a learning problem.
-        """
+        """Prepare the solver for a learning problem."""
         super()._prepare(context)
         if not isinstance(self.problem_, LearningProblem):
             error_msg = f'GradientDescentSolver solves learning problems, not a {type(self.problem_).__name__}.'
+            raise SolverError(error_msg)
+        if not self.problem_.data:
+            error_msg = (
+                'GradientDescentSolver trains on data. Pass arrays over `sample` and `step`, bound to parameters of '
+                'the nested system, to `prepare` of the system.'
+            )
             raise SolverError(error_msg)
         with jax.enable_x64(self.precision == PRECISIONS[0]):
             self._prepare_functions()
@@ -468,10 +365,7 @@ class GradientDescentSolver(BaseSolver[LearningProblem]):
             self.snapshot_ = self._get_reporters(self.theta_, None)
 
     def _get_epoch(self, values: tuple[Array, ...], weights: Array) -> float:
-        """Run one epoch of shuffled batches and update the trained parameters.
-
-        The mean batch loss is returned.
-        """
+        """Run one epoch of shuffled batches and update the trained parameters."""
         order = self.random_state_.permutation(self.problem_.shape[0])
         losses = []
         for start in range(0, len(order), self.batch_size):

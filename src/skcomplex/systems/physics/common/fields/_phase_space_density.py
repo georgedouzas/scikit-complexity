@@ -34,7 +34,7 @@ class PhaseSpaceDensityElement(Element):
         >>> from skcomplex.systems.physics.common.fields import PhaseSpaceDensityElement
         >>> space = PhaseSpace(LatticeSpace(4), [('v', 8, -3.0, 3.0, False)])
         >>> gas = PhaseSpaceDensityElement('gas', x=0.2, space=space)
-        >>> System(elements=[gas], until=0).prepare().simulate().get_values('gas.x').shape[1]
+        >>> System(elements=[gas]).prepare().simulate(horizon=0).get_values('gas.x').shape[1]
         32
     """
 

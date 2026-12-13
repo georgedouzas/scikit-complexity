@@ -19,9 +19,9 @@ from skcomplex.systems.social.crowds import KineticCrowdSystem
 
 SYSTEM = 'kinetic_crowd'
 
-observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
+observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=2)
 system = KineticCrowdSystem(panic_time=150, panic_stress=0.9, random_state=0)
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=300, observers=[observer])
 
 # %%
 # The fundamental diagram and the effect of panic
@@ -43,7 +43,7 @@ for gamma in (0.4, 0.8):
     speeds = []
     for count in walkers:
         homogeneous = KineticCrowdSystem(n_walkers=int(count), stress=gamma, cell=20.0, random_state=0)
-        run = homogeneous.prepare().simulate()
+        run = homogeneous.prepare().simulate(horizon=300)
         speeds.append(run.get_values('decisions.mean_speed')[-100:].mean())
     fundamental.plot(walkers / 400, speeds, 'o', label=f'simulation, alpha beta = {gamma}')
     fundamental.plot(grid, diagram(grid, gamma), color='black', linestyle=':')

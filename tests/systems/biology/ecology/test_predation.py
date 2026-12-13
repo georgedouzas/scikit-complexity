@@ -24,11 +24,11 @@ def test_rosenzweig_macarthur_tips_only_at_fast_rates():
 
 def test_rosenzweig_macarthur_prey_return_after_a_deep_collapse():
     """Test that the registered run follows the prey through a collapse far below any absolute tolerance and back."""
-    trajectory = RosenzweigMacarthurSystem().prepare().simulate()
+    trajectory = RosenzweigMacarthurSystem().prepare().simulate(horizon=np.arange(301) * 0.5)
     reference = _run_until(
         RosenzweigMacarthurSystem(),
-        RosenzweigMacarthurSystem().until,
-        dt=RosenzweigMacarthurSystem().dt,
+        150.0,
+        dt=0.5,
         solver=ScipyODESolver(method='DOP853', rtol=1e-12, atol=1e-300),
     )
     assert trajectory.get_values('prey.x').min() < 1e-20

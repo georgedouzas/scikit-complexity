@@ -6,12 +6,15 @@ import pytest
 from skcomplex.core.errors import LabelError
 from skcomplex.systems.engineering.circuits import VibrationEnergyHarvesterSystem
 
+from ....conftest import _horizon
+
 
 def test_vibration_energy_harvester_steady_response():
-    """Test that the sprung mass settles on the amplitude of the linear response, and the voltage follows the
-    stroke.
+    """Test that the sprung mass settles on the amplitude of the linear response.
+
+    The voltage follows the stroke.
     """
-    trajectory = VibrationEnergyHarvesterSystem().prepare().simulate(until=30, dt=0.01)
+    trajectory = VibrationEnergyHarvesterSystem().prepare().simulate(horizon=_horizon(30, 0.01))
     m1, m2, k1, k2, b, A, omega = 40.0, 400.0, 2.0e5, 2.0e4, 1500.0, 0.01, 9.42
     stiffness = np.array(
         [

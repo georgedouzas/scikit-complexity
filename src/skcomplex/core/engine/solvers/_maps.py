@@ -40,8 +40,8 @@ class IterationSolver(Solver):
     Examples:
         >>> from skcomplex.core.engine.solvers import IterationSolver
         >>> from skcomplex.systems.mathematics.dynamical_systems import LogisticMapSystem
-        >>> system = LogisticMapSystem(solver=IterationSolver(), until=2).prepare()
-        >>> system.simulate().get_values('map.x').round(3).tolist()
+        >>> system = LogisticMapSystem(solver=IterationSolver()).prepare()
+        >>> system.simulate(horizon=2).get_values('map.x').round(3).tolist()
         [0.2, 0.592, 0.894]
     """
 
@@ -67,19 +67,7 @@ class IterationSolver(Solver):
         )
 
     def _prepare(self, context: Problem | None) -> None:
-        """Prepare the stepper for a problem.
-
-        Args:
-            context:
-                The compiled problem.
-
-        Raises:
-            ValidationError:
-                A phase is invalid.
-
-            SolverError:
-                The problem has another form, delays, or events.
-        """
+        """Prepare the stepper for a problem."""
         super()._prepare(context)
         _Phase._get_phases_of(type(self).__name__, self.phases)
         problem = self.problem_

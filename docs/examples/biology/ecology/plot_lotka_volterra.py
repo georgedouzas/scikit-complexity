@@ -19,7 +19,9 @@ from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 SYSTEM = 'lotka_volterra'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=2)
-trajectory = LotkaVolterraSystem(prey=10.0, predators=5.0).prepare().simulate(observers=[observer])
+trajectory = (
+    LotkaVolterraSystem(prey=10.0, predators=5.0).prepare().simulate(horizon=np.arange(501) * 0.1, observers=[observer])
+)
 
 # %%
 # Phase portrait and the conserved quantity

@@ -86,10 +86,7 @@ class TopologyFunctionsPass(BasePass):
 
     @staticmethod
     def _request_kernel(scope: KernelScope, value: object, declarations: _Declarations) -> LawKernel:
-        """Return the kernel of the probability or the weight of a request.
-
-        It is evaluated for every row of its scope.
-        """
+        """Return the kernel of the probability or the weight of a request."""
         states, parameters = Layout(tuple(declarations.states)), Layout(tuple(declarations.parameters))
         expression = SR(value)
         return LawKernel(
@@ -111,10 +108,7 @@ class TopologyFunctionsPass(BasePass):
         weights: dict[tuple[int, bool, int], LawKernel],
         declarations: _Declarations,
     ) -> _CompiledRequest:
-        """Return a request of a scope with its network, rows, and kernels.
-
-        The kernels are those of its weights and its score.
-        """
+        """Return a request of a scope with its network, rows, and kernels."""
         space, rows = TopologyFunctionsPass._request_network(scope, declarations)
         network = networks.get(id(space))
         if network is None:
@@ -169,29 +163,7 @@ class TopologyFunctionsPass(BasePass):
         hyperedges: _CapacityRows,
         declarations: _Declarations,
     ) -> None:
-        """Raise an error for a request that forms hyperedges of the wrong size.
-
-        The rows of the network hold hyperedges of another size. A variable group on hyperedges with a rank holds
-        hyperedges of every size up to it, and one without a rank holds hyperedges of the size of its initial
-        hyperedges.
-
-        Args:
-            scope:
-                The scope of the requesting laws.
-
-            request:
-                The request, which forms a hyperedge.
-
-            hyperedges:
-                The rows of the variable group on the hyperedges of the network.
-
-            declarations:
-                The declarations of the compilation.
-
-        Raises:
-            ValidationError:
-                The hyperedge is larger than the rank, or of another size than the hyperedges of a group without one.
-        """
+        """Raise an error for a request that forms hyperedges of the wrong size."""
         width = hyperedges.members.columns if hyperedges.members is not None else 0
         size = int(request.hyperedge or 0)
         ranked = declarations.blocks[hyperedges.path].node.get_rank() is not None
@@ -217,10 +189,7 @@ class TopologyFunctionsPass(BasePass):
         reductions: _ReductionSchedule,
         jumps: dict[int, tuple[KernelScope, _TopologyRequest]],
     ) -> TopologyKernel | None:
-        """Return the topology pass of the network groups and law requests, or `None`.
-
-        The groups are the variable groups of networks, and the result is `None` if there are none.
-        """
+        """Return the topology pass of the network groups and law requests, or `None`."""
         networks = TopologyFunctionsPass._get_networks(declarations)
         if not networks:
             return None
@@ -273,16 +242,7 @@ class TopologyFunctionsPass(BasePass):
 
     @staticmethod
     def _get_capacity_rows(block: _Block) -> _CapacityRows:
-        """Return the rows of a variable group with the values of one new member.
-
-        Args:
-            block:
-                The block of the variable group.
-
-        Returns:
-            rows:
-                The capacity rows of the group.
-        """
+        """Return the rows of a variable group with the values of one new member."""
         node = block.node
         element = node.component_type
         states = declarations_of(element, VariableKind.STATE)
@@ -300,10 +260,7 @@ class TopologyFunctionsPass(BasePass):
 
     @staticmethod
     def _get_networks(declarations: _Declarations) -> dict[int, _NetworkRows]:
-        """Return the variable groups of every network whose groups are variable.
-
-        They are keyed by the identity of the space.
-        """
+        """Return the variable groups of every network whose groups are variable."""
         spaces = {id(block.node.space): block.node.space for block in declarations.capacity.values()}
         networks = {}
         for key, space in spaces.items():

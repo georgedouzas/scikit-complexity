@@ -60,8 +60,8 @@ import numpy as np
 
 from skcomplex.systems.physics.statistical_mechanics import QuantumHeisenbergSystem
 
-chain = QuantumHeisenbergSystem(n_sites=6, initial='neel', until=2.0, dt=0.5).prepare()
-trajectory = chain.simulate()
+chain = QuantumHeisenbergSystem(n_sites=6, initial='neel').prepare()
+trajectory = chain.simulate(horizon=np.arange(5) * 0.5)
 trajectory.get_values('sz').shape, round(float(np.ptp(trajectory.get_values('energy'))), 8)
 ```
 
@@ -82,8 +82,8 @@ of neighbours of the space of that group, here the
 [`LatticeSpace`](../core_components/spaces.md#latticespace) of six sites. Compiling checks that the generator is
 Hermitian, and that the dimension stays within the `max_dimension` of the operator solver.
 
-A whole-system initial state, such as an entangled vector or `'ground'`, is given to `simulate` as
-`initial_state={'<system label>.state': value}`.
+A whole-system initial state, such as an entangled vector or `'ground'`, is start data of `prepare`, such as
+`prepare({'<system label>.state': value})`.
 
 ## Solvers, observables, and spectra
 

@@ -12,8 +12,8 @@ from sage.modules.free_module_element import FreeModuleElement
 
 from ...components.laws import BaseLaw, EventLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
 from ...errors import PipelineError, ValidationError
+from .._enums import ReadKind
 from .._utils import symbol, vector
-from ..enums import ReadKind
 from ..problems import Entry
 from ..problems._expression_printer import ExpressionPrinter
 from ..problems._kernel_scope import KernelScope
@@ -74,10 +74,7 @@ class DelaysPass(BasePass):
         minimum: Expression | None,
         declarations: _Declarations,
     ) -> float:
-        """Return the smallest value of a delay.
-
-        It is the delay itself, its declared minimum, or its value at the parameters.
-        """
+        """Return the smallest value of a delay."""
         if SR(tau).is_numeric():
             return float(tau)
         if minimum is not None and SR(minimum).is_numeric():
@@ -109,12 +106,7 @@ class DelaysPass(BasePass):
         compilation: Compilation,
         references: dict[Expression, Reference],
     ) -> object:
-        """Return a law value with every delayed state replaced by a hidden parameter.
-
-        Solvers fill the hidden parameter from history. The reference of every hidden parameter is added to
-        `references`, which the scope receives after its laws. A component, or one element of its element sets, that
-        delays one state by one delay twice reads one hidden parameter.
-        """
+        """Return a law value with every delayed state replaced by a hidden parameter."""
         if isinstance(value, FreeModuleElement):
             return vector(DelaysPass._substitute_delays(item, scope, compilation, references) for item in value)
         if not isinstance(value, Expression):
@@ -185,10 +177,7 @@ class DelaysPass(BasePass):
         compilation: Compilation,
         references: dict[Expression, Reference],
     ) -> list[BaseLaw]:
-        """Return laws with delayed states read through hidden parameters.
-
-        Events are kept aside in the compilation. The references of the hidden parameters are added to `references`.
-        """
+        """Return laws with delayed states read through hidden parameters."""
         events = compilation.events
         if events is None:
             error_msg = 'DelaysPass takes the events aside, which it has not started.'

@@ -12,6 +12,7 @@ tumour shrinks to about a third of its initial volume.
 # tumour, the vasculature, the effector cells, and the drugs.
 
 import matplotlib.pyplot as plt
+import numpy as np
 
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.biology.oncology import AngiogenesisImmunotherapySystem
@@ -19,7 +20,7 @@ from skcomplex.systems.biology.oncology import AngiogenesisImmunotherapySystem
 SYSTEM = 'angiogenesis_immunotherapy'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=2)
-combined = AngiogenesisImmunotherapySystem().prepare().simulate(dt=0.5, observers=[observer])
+combined = AngiogenesisImmunotherapySystem().prepare().simulate(horizon=np.arange(301) * 0.5, observers=[observer])
 
 # %%
 # Each drug alone and both together
@@ -35,7 +36,7 @@ arms = {
 }
 fig, (tumour, toxicity) = plt.subplots(1, 2, figsize=(10, 4))
 for name, arm in arms.items():
-    trajectory = arm.prepare().simulate(dt=0.5)
+    trajectory = arm.prepare().simulate(horizon=np.arange(301) * 0.5)
     tumour.plot(trajectory.times, trajectory.get_values('tumour.A'), label=name)
 tumour.plot(combined.times, combined.get_values('tumour.A'), label='combination', color='black')
 tumour.set_xlabel('time (days)')

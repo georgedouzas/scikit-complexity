@@ -16,6 +16,7 @@ def _wall_pressure_times_area(trajectory, size):
     return impulse / (2 * N_DIM * size * trajectory.times[-1]) * size**2
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize(('kT', 'size'), [(1.0, 1.0), (2.0, 3.0)])
 def test_ideal_gas_obeys_ideal_gas_law(kT, size):
     """Test that pressure times area equals N times kT within 2 percent."""
@@ -23,7 +24,7 @@ def test_ideal_gas_obeys_ideal_gas_law(kT, size):
     trajectory = (
         IdealGasSystem(n_molecules=n, kT=kT, size=size, random_state=0)
         .prepare()
-        .simulate(until=4 * size, dt=0.002 * size)
+        .simulate(horizon=np.arange(0.0, 4 * size + 0.002 * size / 2, 0.002 * size))
     )
     velocities = trajectory.get_values("gas.x'")[0]
     measured_kT = float((velocities**2).sum(axis=1).mean()) / N_DIM
@@ -32,7 +33,7 @@ def test_ideal_gas_obeys_ideal_gas_law(kT, size):
 
 def test_ideal_gas_molecules_stay_inside_and_keep_speed():
     """Test that molecules stay inside the box and keep their speed."""
-    trajectory = IdealGasSystem(n_molecules=100, kT=3.0, random_state=2).prepare().simulate(until=5)
+    trajectory = IdealGasSystem(n_molecules=100, kT=3.0, random_state=2).prepare().simulate(horizon=5)
     positions, velocities = trajectory.get_values('gas.x'), trajectory.get_values("gas.x'")
     assert np.all((positions >= 0) & (positions <= 1))
     speeds = np.linalg.norm(velocities, axis=2)

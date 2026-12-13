@@ -21,7 +21,7 @@ SYSTEM = 'bonabeau_hierarchies'
 
 system = BonabeauHierarchiesSystem(density=0.5, random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(until=100, observers=[observer])
+trajectory = system.prepare().simulate(observers=[observer], horizon=100)
 
 # %%
 # Spread of strengths against density
@@ -35,7 +35,8 @@ densities = np.linspace(0.1, 0.8, 8)
 spread_runs = []
 for density in densities:
     runs = [
-        BonabeauHierarchiesSystem(density=density, random_state=seed).prepare().simulate(until=100) for seed in range(3)
+        BonabeauHierarchiesSystem(density=density, random_state=seed).prepare().simulate(horizon=100)
+        for seed in range(3)
     ]
     finals = [run.get_agents('contenders', len(run.times) - 1).values['strength'] for run in runs]
     spread_runs.append([np.std(final) for final in finals])

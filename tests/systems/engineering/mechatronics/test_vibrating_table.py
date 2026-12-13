@@ -10,7 +10,7 @@ def test_vibrating_table_settles_on_a_steady_vibration_close_to_the_linear_model
     """Test that the table vibrates steadily at the supply frequency, with nearly the amplitude of the linear model."""
     swings = []
     for linear in (False, True):
-        trajectory = VibratingTableSystem(linear=linear).prepare().simulate()
+        trajectory = VibratingTableSystem(linear=linear).prepare().simulate(horizon=np.arange(4001) * 0.01)
         times, x = trajectory.times, np.ravel(trajectory.get_values('shaker.x'))
         late = times > 20
         swing = [np.ptp(x[(times > start) & (times < start + 4)]) for start in (20, 28, 36)]

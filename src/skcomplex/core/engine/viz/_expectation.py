@@ -90,27 +90,13 @@ class ExpectationVisual(ImageVisual):
         element: CompiledElement | _CompiledAgents,
         problem: BaseProblem,
     ) -> list[rrb.View]:
-        """Return the views of an operator element, group, or particle.
-
-        A group or particle gets space-time and image views, and an element a series view.
-
-        Args:
-            element:
-                The compiled element, with its path.
-
-            problem:
-                The compiled problem the element belongs to.
-
-        Returns:
-            views:
-                The space-time view first in one dimension, then the image view, or one time series view.
-        """
+        """Return the views of an operator element, group, or particle."""
         if not isinstance(element, CompiledElement):
             return []
         shape = self._get_shape_of(element)
         if shape is None:
             return [rrb.TimeSeriesView(origin=element.path, name=element.path)]
-        name = self._get_profile_name(element)
+        name = 'probability' if element.members is None else str(self._get_view_of(element).display)
         views: list[rrb.View] = []
         if len(shape) == 1 and self._get_history_of(shape[0]):
             views.append(rrb.Spatial2DView(origin=f'{element.path}/{SPACE_TIME}/{name}', name=f'{name} history'))
@@ -118,31 +104,8 @@ class ExpectationVisual(ImageVisual):
         return views
 
     @staticmethod
-    def _get_profile_name(element: CompiledElement) -> str:
-        """Return the name of the local values of a group.
-
-        It is its displayed operator, or `probability` for a particle.
-        """
-        if element.members is None:
-            return 'probability'
-        return str(ExpectationVisual._get_view_of(element).display)
-
-    @staticmethod
     def _get_view_of(element: CompiledElement) -> _OperatorView:
-        """Return the operator view of a compiled element, of its first member for a group.
-
-        Args:
-            element:
-                The compiled operator element or group.
-
-        Returns:
-            view:
-                The operator view of the element or of its first member.
-
-        Raises:
-            ValidationError:
-                The element is neither an element nor a group of elements.
-        """
+        """Return the operator view of a compiled element, of its first member for a group."""
         member = OperatorCompiler._get_member_of(element.element)
         if member is None:
             error_msg = f'{element.path} is neither an operator element nor a group of them.'
@@ -151,10 +114,7 @@ class ExpectationVisual(ImageVisual):
 
     @staticmethod
     def _get_shape_of(element: CompiledElement) -> tuple[int, ...] | None:
-        """Return the lattice shape of the local values of an operator group or particle.
-
-        It returns `None` for scalars.
-        """
+        """Return the lattice shape of the local values of an operator group or particle."""
         space = element.element.space
         if element.members is None and ExpectationVisual._get_view_of(element).display is not None:
             return None
@@ -168,10 +128,7 @@ class ExpectationVisual(ImageVisual):
 
     @staticmethod
     def _get_local_matrices(problem: OperatorProblem, path: str, name: str) -> list[sp.csr_array]:
-        """Return the matrices on the whole space of one local operator.
-
-        There is one per member of an element or group.
-        """
+        """Return the matrices on the whole space of one local operator."""
         cached = problem.cache.get(f'{path}:{name}')
         if cached is None:
             lowering = problem.lowering
@@ -191,26 +148,7 @@ class ExpectationVisual(ImageVisual):
         path: str,
         x: Array,
     ) -> dict[str, npt.NDArray[np.float64] | float]:
-        """Return the local expectations of an operator element or group at a state.
-
-        The visual draws them. A group gives the expectation of the displayed local operator of every member. A single
-        element without a displayed operator, such as a particle on sites, gives the probability of every basis state,
-        and one with it gives the expectation of each of its Hermitian local operators.
-
-        Args:
-            problem:
-                The operator problem.
-
-            path:
-                The path of the element or group.
-
-            x:
-                The state vector.
-
-        Returns:
-            values:
-                A mapping from the name of a local operator, or `'probability'`, to an array or a number.
-        """
+        """Return the local expectations of an operator element or group at a state."""
         element = next(item for item in problem.elements if item.path == path)
         display = ExpectationVisual._get_view_of(element).display
         if element.members is None and display is None:

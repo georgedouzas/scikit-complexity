@@ -44,7 +44,7 @@ blueprint = rrb.Blueprint(
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
 system = CognitiveConsistencySystem(graph=ring, positive=0.7, random_state=0)
-trajectory = system.prepare().simulate(until=STEPS, observers=[observer])
+trajectory = system.prepare().simulate(observers=[observer], horizon=STEPS)
 
 # %%
 # Convergence on the majority
@@ -58,7 +58,7 @@ trajectory = system.prepare().simulate(until=STEPS, observers=[observer])
 def attitudes(graph, positive, seed=0):
     """Return the attitudes of the thinkers at every step."""
     system = CognitiveConsistencySystem(graph=graph, positive=positive, random_state=seed)
-    trajectory = system.prepare().simulate(until=STEPS)
+    trajectory = system.prepare().simulate(horizon=STEPS)
     return np.array([trajectory.get_agents('thinkers', frame).values['attitude'] for frame in range(STEPS + 1)])
 
 

@@ -4,14 +4,14 @@ This page shows where the classes of each kind of dynamics live, and how `prepar
 problem that a [solver](../glossary.md#solver) runs. A kind of dynamics is the form of the change, such as rates in
 continuous time, local rules on a lattice, or operators on a quantum state.
 
-The tags of a system name its kind. Here the SIR epidemic of 990 susceptible and 10 infected people runs with its
-default settings, 160 days in steps of one day.
+The tags of a system name its kind. Here the SIR epidemic of 990 susceptible and 10 infected people runs
+with its default parameters for 160 days.
 
 ```python
 from skcomplex.systems.biology.epidemiology import SIRSystem
 
 system = SIRSystem()
-trajectory = system.prepare().simulate()
+trajectory = system.prepare().simulate(horizon=160)
 sorted(system.get_tags().system_tags.laws), sorted(system.get_tags().system_tags.time), trajectory.get_values('R.x')[-1].round(1)
 ```
 

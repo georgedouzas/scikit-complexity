@@ -3,6 +3,7 @@
 from collections.abc import Callable, Sequence
 from dataclasses import replace
 
+import numpy as np
 import pytest
 import rerun as rr
 import rerun.blueprint as rrb
@@ -54,13 +55,13 @@ def _frames(
             if inputs is not None:
                 frames.append(inputs)
 
-    trajectory = _simulate(system, until=steps * dt, dt=dt, observers=[KeepObserver()])
+    trajectory = _simulate(system, observers=[KeepObserver()], horizon=np.arange(0.0, steps * dt + dt / 2, dt))
     return trajectory.problem, frames
 
 
 def _first_frame(system: System | BaseSystem) -> tuple[BaseProblem, Frame]:
     """Return the problem and the first frame of a system."""
-    trajectory = _simulate(system, until=0.0)
+    trajectory = _simulate(system, horizon=0.0)
     problem = trajectory.problem
     return problem, Frame(0, 0.0, trajectory.states[-1], trajectory.parameters[-1], problem)
 

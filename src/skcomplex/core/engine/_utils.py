@@ -300,10 +300,7 @@ def _variable_of(fields: Declaration) -> _Variable:
 
 
 def _companions(name: str, variable: _Variable, default: object) -> dict[str, tuple[_Variable, object]]:
-    """Return the companion states of a state of higher order or with lags.
-
-    They are given by name, with their defaults.
-    """
+    """Return the companion states of a state of higher order or with lags."""
     companions: dict[str, tuple[_Variable, object]] = {}
     domain = CC if variable.domain is CC else RR
     for index in range(1, variable.derivatives + 1):
@@ -406,10 +403,7 @@ def own_declarations(component: BaseComponent) -> dict[str, Declaration]:
 
 
 def _instance_variables(component: BaseComponent) -> dict[str, tuple[_Variable, object]]:
-    """Return the variables of a component instance.
-
-    They are those of its class and those it declares from data, read once per declaration.
-    """
+    """Return the variables of a component instance."""
     own = own_declarations(component)
     if not own:
         return _class_variables(type(component))
@@ -468,12 +462,7 @@ def declared_variables(component: object) -> dict[str, tuple[_Variable, object]]
 
 @functools.cache
 def _class_variables(cls: type[BaseComponent]) -> dict[str, tuple[_Variable, object]]:
-    """Return the declaration and the default of every variable of a component class.
-
-    They are read once per class. Rules read the declarations of their agents every step, such as the group a reference
-    state names, so the signature and the annotations of a class are parsed once. Callers receive a copy from
-    `declared_variables`.
-    """
+    """Return the declaration and the default of every variable of a component class."""
     parameters = inspect.signature(cls).parameters
     variables: dict[str, tuple[_Variable, object]] = {}
     for name, fields in cls._get_class_declarations().items():
@@ -585,25 +574,6 @@ def all_declarations_of(component: BaseComponent) -> dict[str, Declaration]:
     return component.get_declarations()
 
 
-def _probe_namespace(component: BaseElement | BaseInteraction) -> SimpleNamespace:
-    """Return the namespace of free symbols of the declared names of a component.
-
-    Probing the laws of the component reads this namespace. An element gives its states and its parameters, with
-    `other`, the neighbour of a member, holding the same names. An interaction gives its parameters and an empty
-    namespace per role, or an empty tuple for a variadic role, since the names of the bound elements are not known
-    before compiling. Both give the time `t`.
-    """
-    declarations = all_declarations_of(component)
-    names = {name: var(name) for name, fields in declarations.items() if fields['kind'] != 'role'}
-    roles = {
-        name: () if fields['variadic'] else SimpleNamespace()
-        for name, fields in declarations.items()
-        if fields['kind'] == 'role'
-    }
-    other = {} if roles else {'other': SimpleNamespace(**names)}
-    return SimpleNamespace(**names, **roles, **other, t=var('t'))
-
-
 def probe_laws(component: object) -> list[object] | None:
     """Return the laws of a component before a system is built, when it can tell them.
 
@@ -636,7 +606,15 @@ def probe_laws(component: object) -> list[object] | None:
     if not isinstance(component, BaseInteraction):
         return None
     try:
-        return list(component._get_laws_of(_probe_namespace(component)))
+        declarations = all_declarations_of(component)
+        names = {name: var(name) for name, fields in declarations.items() if fields['kind'] != 'role'}
+        roles = {
+            name: () if fields['variadic'] else SimpleNamespace()
+            for name, fields in declarations.items()
+            if fields['kind'] == 'role'
+        }
+        other = {} if roles else {'other': SimpleNamespace(**names)}
+        return list(component._get_laws_of(SimpleNamespace(**names, **roles, **other, t=var('t'))))
     except (AttributeError, IndexError, KeyError, TypeError, ValueError, ArithmeticError, RuntimeError, SkcomplexError):
         return None
 

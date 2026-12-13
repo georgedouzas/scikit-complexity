@@ -38,7 +38,7 @@ blueprint = rrb.Blueprint(
 )
 system = Lorenz96System()
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=3)
-trajectory = system.prepare().simulate(until=30, observers=[observer])
+trajectory = system.prepare().simulate(observers=[observer], horizon=30)
 
 # %%
 # Space-time diagram of the waves

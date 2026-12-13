@@ -19,7 +19,9 @@ from skcomplex.systems.biology.oncology import GeneralizedLogisticSystem
 SYSTEM = 'generalized_logistic'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = GeneralizedLogisticSystem(n=10.0, p=2.0).prepare().simulate(observers=[observer])
+trajectory = (
+    GeneralizedLogisticSystem(n=10.0, p=2.0).prepare().simulate(horizon=np.arange(201) * 0.2, observers=[observer])
+)
 
 # %%
 # Exponents of the saturation
@@ -31,7 +33,7 @@ trajectory = GeneralizedLogisticSystem(n=10.0, p=2.0).prepare().simulate(observe
 r, K, n0 = 0.305, 1221.0, 10.0
 fig, (curves, rates) = plt.subplots(1, 2, figsize=(10, 4))
 for p in (0.5, 1.0, 2.0):
-    trajectory = GeneralizedLogisticSystem(n=n0, p=p).prepare().simulate()
+    trajectory = GeneralizedLogisticSystem(n=n0, p=p).prepare().simulate(horizon=np.arange(201) * 0.2)
     times, volume = trajectory.times, trajectory.get_values('tumour.x')
     exact = n0 * K / (n0**p + (K**p - n0**p) * np.exp(-r * p * times)) ** (1 / p)
     curves.plot(times, volume, label=f'p = {p}')

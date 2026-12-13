@@ -21,6 +21,7 @@ from ._base import _check_choice, _get_kind_params, _read_fields, _read_real, _r
 from .types import DataSource
 
 MIN_LINE_POINTS = 2
+MIN_CLASS_SIZES = 3
 AGAINST = ('mean', 'size')
 KINDS: dict[str, dict[str, object]] = {
     'detrended-fluctuation': {'scales': None, 'order': 1},
@@ -30,6 +31,7 @@ KINDS: dict[str, dict[str, object]] = {
     'variance-mean': {'scales': None, 'against': 'mean'},
     'power': {'control_values': None, 'critical': None, 'above': False},
     'allometric': {'confidence_level': 0.95, 'n_resamples': 1000},
+    'entropy-class': {'sizes': None, 'fit_sizes': None},
 }
 MIN_FLUCTUATION_VALUES = 100
 RADII = 30
@@ -57,10 +59,14 @@ class ScalingResult:
 
         exponent:
             The exponent of every series for the fluctuation kinds and `'power'`, the slope of the variance-mean law,
-            the exponent of the allometric law, and the dimension for the other kinds.
+            the exponent of the allometric law, the exponents `(c, d)` of every series, one row each, for
+            `'entropy-class'`, and the dimension for the other kinds.
 
         scales:
             The window sizes, the box sides, the radii, or the sizes, or `None` for `'power'`.
+
+        ratios:
+            The ratio `W / (N W')` of every series at every size, for `'entropy-class'`.
 
         fluctuations:
             The fluctuation, or the rescaled range, of every series at every window size, for the fluctuation kinds.
@@ -89,13 +95,15 @@ class ScalingResult:
     Examples:
         >>> import numpy as np
         >>> from skcomplex.core.analysis import scaling
-        >>> round(scaling(np.ones((256, 256)), kind='box-counting').exponent, 2)
-        2.0
+        >>> sizes = np.arange(10, 1001)
+        >>> scaling(sizes * np.log(2), kind='entropy-class', kind_params={'sizes': sizes}).exponent.round(2).tolist()
+        [[1.0, 0.99]]
     """
 
     labels: list[str]
     exponent: float | Array
     scales: Array | None = None
+    ratios: Array | None = None
     fluctuations: Array | None = None
     counts: Array | None = None
     sums: Array | None = None
@@ -155,7 +163,14 @@ def scaling(
             or below it where `y` is positive, such as the exponent `beta` of an order parameter. `'allometric'` gives
             the slope of the logarithm of every sample of a quantity against the logarithm of its size, the exponent
             `b` of `y ~ N^b` across a set of runs, with a bootstrap confidence interval over the pairs. It reads a
-            mapping from size to samples, or two columns of sizes and samples.
+            mapping from size to samples, or two columns of sizes and samples. `'entropy-class'` gives the exponents
+            `(c, d)` of the entropy class of a phase space whose volume `W` grows with the size `N`, from series of
+            `ln W`, one row per size. Thurner's limits `c = 1 - lim W / (N W')` and `d = lim ln W (W / (N W') + c - 1)`
+            make the ratio `W / (N W')` tend to `(1 - c) + d / ln W`, so the kind fits that line against `1 / ln W` by
+            least squares, with the intercept `1 - c` and the slope `d`. It is exact for exponential, algebraic, and
+            stretched exponential growth, which give `(1, 1)`, `(1 - 1 / b, 0)` for `W = N^b`, and `(1, 1 / gamma)`
+            for `W = exp(lambda N^gamma)`. It reads the leading terms of `ln W`, so a slow correction, such as a
+            power of `ln N`, needs the fit over the largest sizes.
 
         kind_params:
             The settings of the kind, or `None` for their defaults, which `KINDS` lists for every kind. `scales` holds
@@ -170,7 +185,9 @@ def scaling(
             `'size'`. `control_values` holds the value of the control parameter of every row of the series of
             `'power'`, `critical` the value the distance is measured to, and `above` whether the fit uses the values
             above it, as for couplings, rather than below it, as for temperatures. `confidence_level` is the level of
-            the interval of `'allometric'`, and `n_resamples` the number of its bootstrap resamples.
+            the interval of `'allometric'`, and `n_resamples` the number of its bootstrap resamples. `sizes` holds
+            the size `N` of every row of `'entropy-class'`, and `fit_sizes` the smallest and largest size of its fit,
+            either `None` for no bound, or `None` for every size.
 
         variables:
             The variables of a trajectory to read, or `None` for every scalar series, or the first field for a field.
@@ -186,7 +203,8 @@ def scaling(
         AnalysisError:
             The kind or a setting does not fit, a grid of `'box-counting'` has a side shorter than its largest box,
             or `'allometric'` reads a sample or a size that is not positive, or
-            fewer than two sizes.
+            fewer than two sizes, or `'entropy-class'` has no sizes, fewer than three, sizes that do not grow, or a
+            series that does not grow.
 
     See Also:
         fit_law: Fits a power law to the tail of a sample.
@@ -203,23 +221,8 @@ def scaling(
     params = _get_kind_params('scaling', kind, kind_params, KINDS)
     _check(kind, params)
     values, samples, labels = _read(source, kind, variables)
-    if kind == 'allometric':
-        x, y = np.log(values).T
-        result = bootstrap(
-            (x, y),
-            _slope,
-            paired=True,
-            vectorized=True,
-            n_resamples=params['n_resamples'],
-            confidence_level=params['confidence_level'],
-            rng=random_state,
-        )
-        return ScalingResult(
-            labels,
-            float(linregress(x, y).slope),
-            scales=np.unique(values[:, 0]),
-            interval=(float(result.confidence_interval.low), float(result.confidence_interval.high)),
-        )
+    if kind in {'allometric', 'entropy-class'}:
+        return _fit_size_law(values, labels, kind, params, random_state)
     scales = params.get('scales')
     if kind == 'box-counting':
         as_points = _is_points(source, values) if params['as_points'] is None else params['as_points']
@@ -276,11 +279,27 @@ def _check(kind: str, params: dict[str, Any]) -> None:
             "kind_params={'control_values': ..., 'critical': ...}."
         )
         raise AnalysisError(error_msg)
+    if kind == 'entropy-class':
+        _check_sizes(params['sizes'])
     if not 0 < params.get('confidence_level', 0.5) < 1:
         error_msg = f'scaling has confidence_level={params["confidence_level"]!r}. Use a level between 0 and 1.'
         raise AnalysisError(error_msg)
     if params.get('n_resamples', 1) < 1:
         error_msg = f'scaling has n_resamples={params["n_resamples"]!r}. Use 1 or more.'
+        raise AnalysisError(error_msg)
+
+
+def _check_sizes(sizes: npt.ArrayLike | None) -> None:
+    """Raise an error for missing, too few, or not growing sizes of the entropy class."""
+    if sizes is None:
+        error_msg = "scaling of kind entropy-class needs the size of every row. Set kind_params={'sizes': ...}."
+        raise AnalysisError(error_msg)
+    array = np.asarray(sizes, dtype=float)
+    if array.size < MIN_CLASS_SIZES:
+        error_msg = f'scaling of kind entropy-class has {array.size} sizes. Use three sizes or more.'
+        raise AnalysisError(error_msg)
+    if np.any(array <= 0) or np.any(np.diff(array) <= 0):
+        error_msg = 'scaling of kind entropy-class reads positive sizes that grow. Sort the sizes and the rows.'
         raise AnalysisError(error_msg)
 
 
@@ -333,6 +352,67 @@ def _read_pairs(source: object) -> Array:
         error_msg = f'An allometric fit needs at least {MIN_LINE_POINTS} sizes. Give more sizes.'
         raise AnalysisError(error_msg)
     return pairs
+
+
+def _entropy_class(
+    sizes: Array,
+    log_volumes: Array,
+    fit_sizes: tuple[float | None, float | None] | None,
+) -> tuple[Array, Array]:
+    """Return the ratios `W / (N W')` and the exponents `(c, d)` of series of `ln W`.
+
+    The exponents come from the line of the ratios of every series against `1 / ln W`.
+    """
+    if log_volumes.shape[0] != sizes.size:
+        error_msg = f'scaling of kind entropy-class reads {sizes.size} sizes and {log_volumes.shape[0]} rows of ln W.'
+        raise AnalysisError(error_msg)
+    growth = np.gradient(log_volumes, np.log(sizes), axis=0)
+    if np.any(growth <= 0) or np.any(log_volumes <= 0):
+        error_msg = 'scaling of kind entropy-class reads a positive ln W that grows with the size. Check the series.'
+        raise AnalysisError(error_msg)
+    ratios = (1 / growth).T
+    low, high = fit_sizes or (None, None)
+    fitted = (sizes >= (sizes[0] if low is None else low)) & (sizes <= (sizes[-1] if high is None else high))
+    if np.count_nonzero(fitted) < MIN_CLASS_SIZES:
+        error_msg = f'scaling of kind entropy-class has fit_sizes={fit_sizes!r}, which keep fewer than three sizes.'
+        raise AnalysisError(error_msg)
+    lines = [
+        np.polyfit(1 / column[fitted], ratio[fitted], 1) for column, ratio in zip(log_volumes.T, ratios, strict=True)
+    ]
+    return ratios, np.asarray([(1 - intercept, slope) for slope, intercept in lines])
+
+
+def _fit_size_law(
+    values: Array,
+    labels: list[str],
+    kind: str,
+    params: dict[str, Any],
+    random_state: int | np.random.Generator | None,
+) -> ScalingResult:
+    """Return the allometric exponent, or the entropy class of series of `ln W`.
+
+    The allometric exponent is read from pairs of sizes and samples.
+    """
+    if kind == 'entropy-class':
+        sizes = np.asarray(params['sizes'], dtype=float)
+        ratios, exponents = _entropy_class(sizes, values, params['fit_sizes'])
+        return ScalingResult(labels, exponents, scales=sizes, ratios=ratios)
+    x, y = np.log(values).T
+    result = bootstrap(
+        (x, y),
+        _slope,
+        paired=True,
+        vectorized=True,
+        n_resamples=params['n_resamples'],
+        confidence_level=params['confidence_level'],
+        rng=random_state,
+    )
+    return ScalingResult(
+        labels,
+        float(linregress(x, y).slope),
+        scales=np.unique(values[:, 0]),
+        interval=(float(result.confidence_interval.low), float(result.confidence_interval.high)),
+    )
 
 
 def _slope(x: Array, y: Array, axis: int = -1) -> Array:

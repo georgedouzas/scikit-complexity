@@ -23,7 +23,7 @@ trajectory = (
     NoisyBooleanNetworkSystem(n_nodes=200, random_state=0)
     .set_params(random_state=0)
     .prepare()
-    .simulate(observers=[observer])
+    .simulate(horizon=np.arange(201), observers=[observer])
 )
 
 # %%
@@ -35,7 +35,7 @@ trajectory = (
 noises = np.linspace(0.0, 0.3, 13)
 order = []
 for eta in noises:
-    run = NoisyBooleanNetworkSystem(eta=eta, random_state=0, until=150).prepare().simulate()
+    run = NoisyBooleanNetworkSystem(eta=eta, random_state=0).prepare().simulate(horizon=150)
     order.append(np.abs(run.get_values('nodes.sigma').mean(axis=1)[50:]).mean())
 fig, ax = plt.subplots(figsize=(7, 4.5))
 ax.plot(noises, order, 'o-')

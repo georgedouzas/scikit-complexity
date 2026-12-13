@@ -44,12 +44,14 @@ class RestoringForceInteraction(Interaction):
             The label of the interaction that holds the masses of the target, such as an `InertiaInteraction`.
 
     Examples:
+        >>> import numpy as np
         >>> from skcomplex.systems.general.elements import PointElement
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.physics.common.particles import InertiaInteraction, RestoringForceInteraction
         >>> ball, inertia = PointElement('ball', x=1.0), InertiaInteraction('inertia', target='ball')
         >>> spring = RestoringForceInteraction('spring', target='ball', k=1.0)
-        >>> trajectory = System(elements=[ball], interactions=[inertia, spring], until=3.0, dt=3.0).prepare().simulate()
+        >>> system = System(elements=[ball], interactions=[inertia, spring]).prepare()
+        >>> trajectory = system.simulate(horizon=np.arange(2) * 3.0)
         >>> round(float(trajectory.get_values('ball.x')[-1]), 3)
         -0.99
     """

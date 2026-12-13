@@ -30,6 +30,11 @@ ROLE_CONTAINERS = (tuple, list, Sequence, Mapping, dict)
 STATE_ROLES = ('position', 'site', 'direction', 'phase', 'velocity', None)
 HIDDEN_FIELDS = ('kind', 'domain_tag')
 
+__all__: list[str] = [
+    'BaseComponent',
+]
+
+
 type _Declaration = _State | _Parameter | _RoleBinding
 
 
@@ -314,8 +319,8 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
         """Return whether two values of a model parameter are equal by value.
 
         Estimators are equal when they have the same class and equal parameters, sequences and mappings when their
-        items are equal, and arrays when they have the same shape and entries. A value that cannot be compared is
-        taken as changed.
+        items are equal, and arrays when they have the same shape and entries, NaN equal to NaN. A value that cannot be
+        compared is taken as changed.
 
         Args:
             old:
@@ -339,13 +344,28 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
         elif isinstance(old, list | tuple) and isinstance(new, list | tuple):
             equal = len(old) == len(new) and all(BaseComponent._is_equal(*pair) for pair in zip(old, new, strict=True))
         elif isinstance(old, np.ndarray) and isinstance(new, np.ndarray):
-            equal = old.shape == new.shape and bool(np.array_equal(old, new))
+            equal = old.shape == new.shape and BaseComponent._is_equal_array(old, new)
+        elif isinstance(old, float | np.floating) and isinstance(new, float | np.floating) and np.isnan(old):
+            equal = bool(np.isnan(new))
         else:
             try:
                 equal = bool(old == new)
             except (TypeError, ValueError):
                 equal = False
         return equal
+
+    @staticmethod
+    def _is_equal_array(old: np.ndarray, new: np.ndarray) -> bool:
+        """Return whether two arrays of the same shape hold equal entries.
+
+        NaN counts as equal to NaN.
+        """
+        if np.dtype(object) in (old.dtype, new.dtype):
+            return all(BaseComponent._is_equal(*pair) for pair in zip(old.ravel(), new.ravel(), strict=True))
+        try:
+            return bool(np.array_equal(old, new, equal_nan=True))
+        except TypeError:
+            return bool(np.array_equal(old, new))
 
     def _get_tags(self) -> Tags:
         """Return the tags the declarations show, with unknown laws by default."""
@@ -399,6 +419,33 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
             if found.get(name) is None and name in stored:
                 found[name] = stored[name]
         return found
+
+    def _get_law_param(self, name: str) -> object:
+        """Return the argument of a name that `_get_law_params` gives, reading it alone.
+
+        Agent rules read an argument for every agent in every step, so it reads the one argument and not all of them.
+
+        Args:
+            name:
+                The name of the argument.
+
+        Returns:
+            value:
+                The value of the argument.
+
+        Raises:
+            KeyError:
+                `_get_law_params` gives no argument of that name.
+        """
+        names, base_names = type(self)._get_law_param_names()
+        value = getattr(self, name) if name in names else None
+        if value is None and name in base_names:
+            stored = vars(self)
+            if name in stored:
+                return stored[name]
+        if value is None and name not in names:
+            raise KeyError(name)
+        return value
 
     def _get_compiled_params(self) -> dict[str, object]:
         """Return the parameters the laws read that the compiler may declare, by name.

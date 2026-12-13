@@ -7,12 +7,14 @@ from skcomplex.core.engine.solvers import CoSimulationSolver, RungeKuttaSolver
 from skcomplex.core.errors import ValidationError
 from skcomplex.systems.biology.systems_biology import DynamicFBASystem
 
+from ....conftest import _horizon
+
 KM = 0.015
 
 
 def test_batch_culture_grows_in_one_phase_until_the_glucose_ends():
     """Test the falling glucose, the growth rate, and the plateau of the batch culture."""
-    trajectory = DynamicFBASystem().prepare().simulate()
+    trajectory = DynamicFBASystem().prepare().simulate(horizon=np.arange(201) * 0.05)
     biomass = trajectory.get_values('culture/biomass.x')
     glucose = trajectory.get_values('culture/glucose.c')
     assert np.all(np.diff(glucose) <= 1e-12)
@@ -26,16 +28,17 @@ def test_batch_culture_grows_in_one_phase_until_the_glucose_ends():
 
 def test_batch_culture_records_a_zero_exchange_after_depletion():
     """Test that the glucose exchange is recorded at every frame and is zero after depletion."""
-    trajectory = DynamicFBASystem().prepare().simulate()
+    trajectory = DynamicFBASystem().prepare().simulate(horizon=np.arange(201) * 0.05)
     exchange = trajectory.get_values('fba/cell.v_EX_glc__D_e')
     assert exchange.size == trajectory.times.size
     assert exchange[0] == pytest.approx(-10, rel=0.01)
     assert exchange[-1] == pytest.approx(0.0, abs=1e-9)
 
 
+@pytest.mark.slow
 def test_static_optimisation_approaches_the_direct_approach():
     """Test that the biomass at 6 h approaches the direct approach, with an error that falls at least linearly."""
-    direct = DynamicFBASystem(approach='direct').prepare().simulate(until=6.0)
+    direct = DynamicFBASystem(approach='direct').prepare().simulate(horizon=6.0)
     reference = float(direct.get_values('biomass.x')[-1])
     errors = []
     for interval in (0.1, 0.05, 0.025):
@@ -45,7 +48,7 @@ def test_static_optimisation_approaches_the_direct_approach():
             .prepare()
             .system_.set_params(solver=solver)
             .prepare()
-            .simulate(until=6.0, dt=0.1)
+            .simulate(horizon=_horizon(6, 0.1))
         )
         errors.append(abs(float(trajectory.get_values('culture/biomass.x')[-1]) - reference))
     assert errors[1] <= errors[0] * 0.75 + 1e-9

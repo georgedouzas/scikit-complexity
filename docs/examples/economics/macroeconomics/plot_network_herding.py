@@ -19,7 +19,7 @@ from skcomplex.systems.economics.macroeconomics import NetworkHerdingSystem
 SYSTEM = 'network_herding'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = NetworkHerdingSystem(random_state=0).prepare().simulate(observers=[observer])
+trajectory = NetworkHerdingSystem(random_state=0).prepare().simulate(horizon=50, observers=[observer])
 
 # %%
 # Persistence and herding
@@ -31,9 +31,9 @@ strengths = [0.0, 0.2, 0.4, 0.6, 0.8]
 correlations = []
 for herding in strengths:
     mean = (
-        NetworkHerdingSystem(sigma=1.0, herding=herding, density=0.3, random_state=0, until=2000)
+        NetworkHerdingSystem(sigma=1.0, herding=herding, density=0.3, random_state=0)
         .prepare()
-        .simulate()
+        .simulate(horizon=2000)
         .get_values(
             'mean_choice',
         )[100:]

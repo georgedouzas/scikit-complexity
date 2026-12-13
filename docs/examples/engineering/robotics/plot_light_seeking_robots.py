@@ -40,7 +40,7 @@ blueprint = rrb.Blueprint(
 solver = SDESolver(dt=0.01)
 system = LightSeekingRobotsSystem(solver=solver, random_state=0).prepare()
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint)
-trajectory = system.simulate(until=100.0, dt=0.5, observers=[observer])
+trajectory = system.simulate(observers=[observer], horizon=np.arange(201) * 0.5)
 
 # %%
 # The delay decides
@@ -53,7 +53,7 @@ delays = [0.0, 1.0, 2.0, 3.0, 5.0, 8.0]
 intensities, distances = [], {}
 for delay in delays:
     system = LightSeekingRobotsSystem(n_robots=40, delay=delay, solver=solver, random_state=1)
-    trajectory = system.prepare().simulate(until=150, dt=0.5)
+    trajectory = system.prepare().simulate(horizon=np.arange(301) * 0.5)
     r = np.hypot(trajectory.get_values('robots.x'), trajectory.get_values('robots.y'))[trajectory.times > 50]
     intensities.append(np.exp(-(r**2)).mean())
     distances[delay] = r.ravel()

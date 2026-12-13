@@ -1,7 +1,7 @@
 # Change it
 
-This page gives a ready-made system your own parameters and run settings, and nests it inside a larger system. The
-running example is `LotkaVolterraSystem`, the predator and prey model of Lotka (1925) and Volterra (1926).
+This page gives a ready-made system your own parameters, run settings, and data, and nests it inside a larger
+system. The running example is `LotkaVolterraSystem`, the predator and prey model of Lotka (1925) and Volterra (1926).
 
 ## Changing a ready-made system
 
@@ -14,6 +14,8 @@ This section changes the parameters of a model. Every model parameter is an argu
 `get_params` lists them.
 
 ```python
+import numpy as np
+
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 
 LotkaVolterraSystem().get_params()
@@ -24,7 +26,8 @@ predation rates `a=0.4` and `b=0.1`, the predator death rate `d=0.4`, the capaci
 settings `solver` and `backend`. You pass new values by name to the class, as for any scikit-learn estimator.
 
 ```python continuation
-LotkaVolterraSystem(r=1.5, predators=5.0).prepare().simulate().get_values('prey.x').max().round()
+trajectory = LotkaVolterraSystem(r=1.5, predators=5.0).prepare().simulate(horizon=np.arange(501) * 0.1)
+trajectory.get_values('prey.x').max().round()
 ```
 
 With a faster growth and fewer predators at the start, the prey peak at 41. `set_params` changes the parameters of an
@@ -45,11 +48,13 @@ jumps of whole individuals. Its tags then change from rates to jumps, and `prepa
 instead of one of differential equations.
 
 ```python
+import numpy as np
+
 from skcomplex.systems.biology.epidemiology import SIRSystem
 
 epidemic = SIRSystem(mode='jump', random_state=0)
 tags = epidemic.prepare().get_tags().system_tags
-tags.laws, tags.randomness, epidemic.prepare().simulate().get_values('I.x').max()
+tags.laws, tags.randomness, epidemic.prepare().simulate(horizon=np.arange(161.0)).get_values('I.x').max()
 ```
 
 The laws are of the kind `'jump'`, the system is `'stochastic'`, and the run with the seed 0 peaks at 252 infected
@@ -57,27 +62,29 @@ people, against 304 for the deterministic model.
 
 ### Run settings of a ready-made system
 
-This section overrides the tuned run settings for one run. A system takes tuned run settings as parameters, which
-`simulate` uses for every argument a call leaves out. An argument of the call overrides one of them, such as `until`, `dt`,
-`initial_state`, or `random_state`. The solver and the backend are settings of the system itself, as the next section
-shows.
+This section sets the horizon and the start values of one run. A system keeps no horizon: every call to `simulate`
+gives one, an end time or the frame times, as `predict` takes the rows. The data of `prepare` override the start
+values. The seed, the solver, and the backend are settings of the system itself, as the next section shows.
 
 ```python
+import numpy as np
+
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 
-LotkaVolterraSystem().until, LotkaVolterraSystem().dt
+times = LotkaVolterraSystem().prepare().simulate(horizon=50).times
+float(times[-1]), float(times[1] - times[0])
 ```
 
-The tuned run ends at time 50 with a frame every 0.1. The call below ends it at 20, records a frame every 0.5, and
-starts from 20 prey.
+The end time 50 gives a run that ends at time 50 with a frame every 0.05, the default spacing for at most 1000 steps.
+The call below ends it at 20, records a frame every 0.5, and starts from 20 prey.
 
 ```python continuation
-trajectory = LotkaVolterraSystem(until=20.0, dt=0.5).prepare().simulate(initial_state={'prey.x': 20.0})
+trajectory = LotkaVolterraSystem().prepare({'prey.x': 20.0}).simulate(horizon=np.arange(41) * 0.5)
 trajectory.times[-1], trajectory.get_values('prey.x')[0]
 ```
 
-The run ends at 20.0 and starts from 20.0 prey. A new `initial_state` replaces the whole mapping that a system tuned, so
-repeat any tuned value you want to keep.
+The run ends at 20.0 and starts from 20.0 prey. Start data replace only the values they name, and the system keeps
+its other start values.
 
 ### Simulating the system your own way
 
@@ -85,10 +92,13 @@ This section picks every setting of a run yourself, such as a fixed-step [solver
 `set_params(solver=...)` gives the system before it is prepared. `RungeKuttaSolver` integrates ordinary differential equations by the classical Runge-Kutta method with a fixed step.
 
 ```python
+import numpy as np
+
 from skcomplex.core.engine.solvers import RungeKuttaSolver
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 
-trajectory = LotkaVolterraSystem().set_params(solver=RungeKuttaSolver(dt=0.01), until=30.0, dt=0.5).prepare().simulate()
+system = LotkaVolterraSystem().set_params(solver=RungeKuttaSolver(dt=0.01))
+trajectory = system.prepare().simulate(horizon=np.arange(61) * 0.5)
 trajectory.get_values('predators.x')[-1].round(3)
 ```
 
@@ -106,6 +116,8 @@ written from the base classes [`Element`](core_components/elements.md#element) a
 [Build a custom system](build_a_custom_system/index.md) explains.
 
 ```python
+import numpy as np
+
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
@@ -139,10 +151,8 @@ landscape = System(
         System('meadow', elements=[Population('rabbits', n=50)]),
     ],
     interactions=[Predation('hunt', predator='forest/foxes', prey='meadow/rabbits', a=0.02, b=0.01)],
-    until=10,
-    dt=0.1,
 )
-trajectory = landscape.prepare().simulate()
+trajectory = landscape.prepare().simulate(horizon=np.arange(101) * 0.1)
 trajectory.get_values('meadow/rabbits.n')[-1].round(3), landscape.get_params()['hunt__a']
 ```
 
@@ -155,12 +165,14 @@ A ready-made system nests in the same way, through its components. Give each nes
 class has the label `system` by default.
 
 ```python
+import numpy as np
+
 from skcomplex.core.systems import System
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 from skcomplex.systems.biology.epidemiology import SIRSystem
 
-islands = System(systems=[LotkaVolterraSystem(label='island'), SIRSystem(label='town')], until=5, dt=0.1)
-trajectory = islands.prepare().simulate()
+islands = System(systems=[LotkaVolterraSystem(label='island'), SIRSystem(label='town')])
+trajectory = islands.prepare().simulate(horizon=np.arange(51) * 0.1)
 trajectory.get_values('town/I.x')[-1].round(1)
 ```
 

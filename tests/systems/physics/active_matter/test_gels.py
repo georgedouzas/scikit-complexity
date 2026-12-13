@@ -4,6 +4,8 @@ import numpy as np
 
 from skcomplex.systems.physics.active_matter import ActiveViscoelasticGelSystem
 
+from ....conftest import _horizon
+
 
 def _force_balance_residual(density, displacement, velocity, spacing):
     """Return the largest residual of `(gamma - eta d_xx) v = d_x (E u_x + Ta(c))` on the stencils of the field."""
@@ -18,7 +20,7 @@ def _force_balance_residual(density, displacement, velocity, spacing):
 
 def test_active_viscoelastic_gel_concentrates_above_the_contractile_threshold():
     """Test that the cells concentrate into peaks while the velocity solves the force balance at every step."""
-    trajectory = ActiveViscoelasticGelSystem(random_state=0).prepare().simulate()
+    trajectory = ActiveViscoelasticGelSystem(random_state=0).prepare().simulate(horizon=np.arange(301) * 0.1)
     density = np.asarray(trajectory.get_values('gel.c'))
     displacement = np.asarray(trajectory.get_values('gel.u'))
     velocity = np.asarray(trajectory.get_values('v'))
@@ -32,18 +34,22 @@ def test_active_viscoelastic_gel_concentrates_above_the_contractile_threshold():
 def test_active_viscoelastic_gel_stays_uniform_below_the_contractile_threshold():
     """Test that a perturbation decays when `c Ta'(c)` is below `gamma D`."""
     density = np.asarray(
-        ActiveViscoelasticGelSystem(T0=0.2, random_state=0).prepare().simulate().get_values('gel.c'),
+        ActiveViscoelasticGelSystem(T0=0.2, random_state=0)
+        .prepare()
+        .simulate(horizon=np.arange(301) * 0.1)
+        .get_values('gel.c'),
     )
     assert np.ptp(density[-1]) < np.ptp(density[0])
 
 
 def test_active_viscoelastic_gel_velocity_follows_the_stress_after_set_params():
-    """Test that the recorded velocity of the gel reads the stiffness of the interaction `stress` after
-    `set_params`.
+    """Test that the gel velocity reads the stiffness of `stress` after `set_params`.
+
+    The recorded velocity reads the stiffness of the interaction `stress`.
     """
-    system = ActiveViscoelasticGelSystem(n_sites=32, until=0.2, random_state=0).prepare()
+    system = ActiveViscoelasticGelSystem(n_sites=32, random_state=0).prepare()
     built = system.system_.set_params(stress__E=0.5).prepare()
-    trajectory = built.simulate(until=0.2)
+    trajectory = built.simulate(horizon=_horizon(0.2, 0.1))
     density = np.asarray(trajectory.get_values('gel.c'))
     displacement = np.asarray(trajectory.get_values('gel.u'))
     velocity = np.asarray(trajectory.get_values('v'))

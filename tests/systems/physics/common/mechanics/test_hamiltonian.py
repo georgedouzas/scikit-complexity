@@ -16,6 +16,8 @@ from skcomplex.core.systems import System
 from skcomplex.core.types import Period, Role
 from skcomplex.systems.physics.common.mechanics import HamiltonianInteraction
 
+from .....conftest import _horizon
+
 
 class OscillatorElement(Element):
     """Element with a canonical pair."""
@@ -99,7 +101,7 @@ def test_run_sums_the_hamiltonians_of_a_coupling():
         interactions=[*free, SpringCouplingInteraction('spring', first='left', second='right')],
         solver=ScipyODESolver(rtol=1e-10, atol=1e-12),
     )
-    trajectory = system.prepare().simulate(until=1.0, dt=1.0)
+    trajectory = system.prepare().simulate(horizon=np.arange(2.0))
     np.testing.assert_allclose(trajectory.get_values('left.q')[-1], np.cos(1.0), atol=1e-7)
     np.testing.assert_allclose(trajectory.get_values('left.p')[-1], -np.sin(1.0), atol=1e-7)
 
@@ -108,7 +110,7 @@ def test_run_wraps_an_angle_coordinate():
     """Test that an angle coordinate of a rotor wraps around its period."""
     rotor = HamiltonianInteraction('rotor', target='wheel', hamiltonian=lambda s: s.target.p**2 / 2 - cos(s.target.q))
     system = System(elements=[RotorElement('wheel')], interactions=[rotor])
-    trajectory = system.prepare().simulate(until=20.0, dt=0.01)
+    trajectory = system.prepare().simulate(horizon=_horizon(20, 0.01))
     values = trajectory.get_values('wheel.q')
     assert np.abs(values).max() <= np.pi
     assert np.abs(np.diff(values)).max() > np.pi

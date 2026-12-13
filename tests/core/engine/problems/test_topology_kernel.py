@@ -37,7 +37,7 @@ def _grown_graph(closing: float, until: int = 30) -> nx.Graph:
     request = {'further': 2, 'closing': closing}
     growth = Interaction('growth', laws=[UpdateLaw(None, 1, request='add-node', request_params=request)])
     system = System('system', elements=[nodes, links], interactions=[growth], space=space, random_state=0)
-    return system.prepare().simulate(until=until).get_network(-1).get_graph()
+    return system.prepare().simulate(horizon=until).get_network(-1).get_graph()
 
 
 @pytest.mark.parametrize('closing', [0.0, 1.0])
@@ -78,7 +78,7 @@ def test_topology_kernel_adds_an_edge_from_the_kept_end_of_an_edge(keep, kept, o
     """Test that an edge request fired for an edge row starts its new edge at the kept end, not at the row number."""
     system = _linked_system(keep).prepare()
     for seed in range(8):
-        graph = system.set_params(random_state=seed).prepare().simulate(until=1).get_network(-1).get_graph()
+        graph = system.set_params(random_state=seed).prepare().simulate(horizon=1).get_network(-1).get_graph()
         new = [edge for edge in graph.edges if set(edge) != {1, 4}]
         assert len(new) == 1
         assert kept in new[0]
@@ -87,7 +87,7 @@ def test_topology_kernel_adds_an_edge_from_the_kept_end_of_an_edge(keep, kept, o
 
 def test_topology_kernel_marks_the_edge_a_request_fired_for():
     """Test that the fired edge is marked, so a request sure to fire while unmarked adds one edge only."""
-    trajectory = _linked_system().set_params(random_state=0).prepare().simulate(until=4)
+    trajectory = _linked_system().set_params(random_state=0).prepare().simulate(horizon=4)
     added = np.asarray(trajectory.get_values('links.added'))
     assert trajectory.get_network(-1).get_graph().number_of_edges() == 2
     assert added[0, 0] == 0
@@ -96,7 +96,7 @@ def test_topology_kernel_marks_the_edge_a_request_fired_for():
 
 def test_topology_kernel_without_a_mark_fires_again():
     """Test that without a mark the edge keeps firing and adds an edge at every step."""
-    trajectory = _linked_system(mark=None).set_params(random_state=0).prepare().simulate(until=3)
+    trajectory = _linked_system(mark=None).set_params(random_state=0).prepare().simulate(horizon=3)
     assert trajectory.get_network(-1).get_graph().number_of_edges() == 4
 
 
@@ -112,7 +112,7 @@ def test_topology_kernel_marks_the_node_a_request_fired_for():
         laws=lambda s: [UpdateLaw(None, 1 - s.target.joined, request='add-edge', request_params=request)],
     )
     system = System('system', elements=[nodes, links], interactions=[linking], space=space, random_state=0)
-    trajectory = system.prepare().simulate(until=1)
+    trajectory = system.prepare().simulate(horizon=1)
     graph = trajectory.get_network(-1).get_graph()
     assert graph.number_of_edges() >= 3
     assert np.all(np.asarray(trajectory.get_values('nodes.joined'))[-1] == 1)
@@ -122,7 +122,7 @@ def test_topology_kernel_rejects_a_mark_the_rows_do_not_hold():
     """Test that a mark that names no variable of the rows of the request raises an error naming it."""
     system = _linked_system(mark='visited')
     with pytest.raises(ValidationError, match="'visited'"):
-        system.prepare().simulate(until=1)
+        system.prepare().simulate(horizon=1)
 
 
 def test_request_of_a_law_reads_the_kind_and_the_settings():

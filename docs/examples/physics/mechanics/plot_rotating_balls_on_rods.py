@@ -26,8 +26,13 @@ def radius_at(time):
 
 system = RotatingBallsOnRodsSystem(omega=1.0, r=1.0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-schedule = {'right_turn.r': radius_at, 'left_turn.r': radius_at}
-trajectory = system.prepare().simulate(until=10, dt=0.04, observers=[observer], schedule=schedule)
+frames = np.arange(251) * 0.04
+radii = (frames, np.array([radius_at(time) for time in frames]))
+trajectory = system.prepare().simulate(
+    horizon=frames,
+    data={'right_turn.r': radii, 'left_turn.r': radii},
+    observers=[observer],
+)
 
 # %%
 # Angular velocity against the radius
@@ -37,8 +42,9 @@ trajectory = system.prepare().simulate(until=10, dt=0.04, observers=[observer], 
 
 fig, ax = plt.subplots(figsize=(6, 4))
 for radius in [0.9, 0.7, 0.5]:
-    pulled = {'right_turn.r': lambda time, value=radius: 1.0 if time < 5.0 else value}
-    run = RotatingBallsOnRodsSystem(omega=1.0, r=1.0).prepare().simulate(until=10, dt=0.02, schedule=pulled)
+    frames = np.arange(501) * 0.02
+    pulled = {'right_turn.r': (frames, np.where(frames < 5.0, 1.0, radius))}
+    run = RotatingBallsOnRodsSystem(omega=1.0, r=1.0).prepare().simulate(horizon=frames, data=pulled)
     times = np.asarray(run.times)
     angle = np.unwrap(np.ravel(run.get_values('right.theta')))
     line = ax.plot(times[1:], np.diff(angle) / np.diff(times), label=f'r = {radius} after t = 5')[0]

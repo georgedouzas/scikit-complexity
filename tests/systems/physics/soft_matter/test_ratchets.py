@@ -35,7 +35,7 @@ def test_tilted_periodic_potential_current(f):
         solver=SDESolver(dt=0.005),
         random_state=0,
     )
-    trajectory = system.prepare().simulate(until=30, dt=1.0)
+    trajectory = system.prepare().simulate(horizon=np.arange(31.0))
     positions = trajectory.get_values('particles.x')[..., 0]
     velocities = (positions[-1] - positions[5]) / 25
     error = velocities.std() / math.sqrt(velocities.size)
@@ -49,7 +49,7 @@ def test_flashing_ratchet_current():
     for asymmetry in (0.1, 0.5):
         system = FlashingRatchetSystem(n_particles=300, asymmetry=asymmetry, rate=1.0, duration=40.0, random_state=1)
         system.set_params(solver=SDESolver(dt=0.004))
-        trajectory = system.set_params(random_state=0).prepare().simulate(until=40, dt=1.0)
+        trajectory = system.set_params(random_state=0).prepare().simulate(horizon=np.arange(41.0))
         velocities = trajectory.get_values('particles.x')[-1, :, 0] / 40
         currents.append((velocities.mean(), velocities.std() / math.sqrt(velocities.size)))
     (asymmetric, asymmetric_error), (symmetric, symmetric_error) = currents

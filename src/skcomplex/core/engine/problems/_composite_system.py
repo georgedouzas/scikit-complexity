@@ -96,42 +96,19 @@ class CompositeSystem(BaseComponent[BaseSpace]):
         self.solver = solver
 
     def _get_components(self) -> list[BaseComponent]:
-        """Return the components of the system.
-
-        They are its space, its elements, its interactions, and its systems.
-        """
+        """Return the components of the system."""
         around = [self.space] if self.space is not None else []
         return [*around, *self.elements, *self.interactions, *self.systems]
 
     def _check(self) -> None:
-        """Raise an error for an unknown time.
-
-        Raises:
-            ValidationError:
-                The time is neither `None` nor a known time.
-        """
+        """Raise an error for an unknown time."""
         super()._check()
         if self.time is not None and self.time not in tuple(TimeTag):
             error_msg = f'The time of {self._get_owner()} is {self.time!r}. Use one of {", ".join(TimeTag)}, or None.'
             raise ValidationError(error_msg)
 
     def _prepare(self, context: BaseSpace | None = None) -> None:
-        """Prepare the space, the elements, the nested systems, and interactions.
-
-        The space comes first, then the elements and the nested systems on the space, then the interactions.
-
-        Args:
-            context:
-                The space a nested system inherits from the system that holds it, or `None`.
-
-        Every component checks its arguments when it is prepared, so a component that fails may leave the components
-        before it prepared, and preparing again replaces their attributes. The system checks its label through the base
-        of the components, since it is its own composite.
-
-        Raises:
-            RoleElementError:
-                A role is bound to an element with a state of a domain the role does not accept.
-        """
+        """Prepare the space, the elements, the nested systems, and interactions."""
         self._check_declarations()
         space = self.space if self.space is not None else context
         if self.space is not None:
@@ -144,24 +121,11 @@ class CompositeSystem(BaseComponent[BaseSpace]):
         self.system_ = self._get_composite()
 
     def _nests_classes(self) -> bool:
-        """Return whether a nested system, at any depth, is a system class.
-
-        The alternative is a composite.
-        """
+        """Return whether a nested system, at any depth, is a system class."""
         return any(not isinstance(system, CompositeSystem) or system._nests_classes() for system in self.systems)
 
     def _get_composite(self) -> CompositeSystem:
-        """Return the system with the prepared composite of every nested system in place.
-
-        A nested system class, such as a ready-made system of the catalog, is replaced by the composite it builds from
-        its model parameters, so the compilers, the solvers, and the trajectory read the elements, the interactions,
-        and the systems of every nested system alike. The system itself is returned when every nested system is its own
-        composite already.
-
-        Returns:
-            composite:
-                The system, or a shallow copy of it whose nested systems are composites.
-        """
+        """Return the system with the prepared composite of every nested system in place."""
         systems = [system.system_ for system in self.systems]
         if all(composite is system for composite, system in zip(systems, self.systems, strict=True)):
             return self
@@ -173,29 +137,13 @@ class CompositeSystem(BaseComponent[BaseSpace]):
 
     @staticmethod
     def _get_bound_labels(value: object) -> list[str]:
-        """Return the paths of the elements a role binds.
-
-        The paths leave out the index of a group member.
-
-        Args:
-            value:
-                The value of the role: a path, a sequence of paths or of pairs of a path and a state, or a mapping
-                whose keys are such pairs.
-
-        Returns:
-            paths:
-                The paths of the bound elements.
-        """
+        """Return the paths of the elements a role binds."""
         entries = [value] if isinstance(value, str) else list(value) if isinstance(value, Sequence | Mapping) else []
         labels = [entry[0] if isinstance(entry, tuple) and entry else entry for entry in entries]
         return [label.partition('[')[0] for label in labels if isinstance(label, str)]
 
     def _find_element(self, path: str) -> BaseElement | None:
-        """Return the element at a path relative to the system.
-
-        The result is `None` when no element of a system has the path. A nested system that is not prepared yet is
-        searched as it is.
-        """
+        """Return the element at a path relative to the system."""
         *scopes, label = path.split('/')
         system: CompositeSystem | None = self
         for scope in scopes:
@@ -206,17 +154,7 @@ class CompositeSystem(BaseComponent[BaseSpace]):
         return next((element for element in system.elements if element.label == label), None)
 
     def _check_roles(self) -> None:
-        """Raise an error for a role bound to a state of a domain the role does not accept.
-
-        The state belongs to the element the role binds. The states checked are those the role reads, or every state of
-        the element when the role reads none. An element with no state, such as a lamp whose level no law changes, has
-        its parameters checked instead.
-
-        Raises:
-            RoleElementError:
-                A role does not accept the domain of a state of its element, with the role, the element, the state, and
-                the domain in the message.
-        """
+        """Raise an error for a role bound to a state of a domain the role does not accept."""
         for interaction in self.interactions:
             for role, needs in interaction.get_requirements().roles.items():
                 if not needs['domains']:
@@ -246,31 +184,7 @@ class CompositeSystem(BaseComponent[BaseSpace]):
 
     @staticmethod
     def _join_tag(name: str, components: Mapping[str, BaseComponent], joining: frozenset[str]) -> frozenset[str]:
-        """Return the values of the time or the space that components agree on.
-
-        An error is raised when they disagree. Components that disagree are joined by the nested systems when each of
-        them shares a value with one, as in a co-simulation where interactions of a discrete and of a continuous time
-        act on nested systems of each time.
-
-        Args:
-            name:
-                `'time'` or `'space'`.
-
-            components:
-                The components by label.
-
-            joining:
-                The values of the tag of the nested systems.
-
-        Returns:
-            values:
-                The values the components share, or the values of the nested systems that join them, empty when no
-                component has one.
-
-        Raises:
-            TagError:
-                Two components have values of the tag that no value joins, both named in the message.
-        """
+        """Return the values of the time or the space that components agree on."""
         held = {label: component.get_tags().system_tags for label, component in components.items()}
         valued = {
             label: getattr(item, name) for label, item in held.items() if item is not None and getattr(item, name)
@@ -316,16 +230,7 @@ class CompositeSystem(BaseComponent[BaseSpace]):
         return Tags('system', system_tags=held)
 
     def _get_joined_tags(self) -> SystemTags:
-        """Return the joined system tags of the components, with no space of its own.
-
-        Returns:
-            tags:
-                The system tags of the system.
-
-        Raises:
-            TagError:
-                Two components disagree on the time or the space, and the system has none of its own that joins them.
-        """
+        """Return the joined system tags of the components, with no space of its own."""
         parts: dict[str, BaseComponent] = {element.label: element for element in self.elements}
         parts |= {interaction.label: interaction for interaction in self.interactions}
         components = {label: tags for label, part in parts.items() if (tags := part.get_tags().system_tags) is not None}

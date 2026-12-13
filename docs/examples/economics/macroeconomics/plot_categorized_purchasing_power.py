@@ -11,6 +11,7 @@ reactions can decouple the sectors, so each index answers only to its own policy
 # units. The default blueprint shows the gaps between demand and supply of the three sectors under feedback.
 
 import matplotlib.pyplot as plt
+import numpy as np
 
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.economics.macroeconomics import CategorizedPurchasingPowerSystem
@@ -18,8 +19,8 @@ from skcomplex.systems.economics.macroeconomics import CategorizedPurchasingPowe
 SYSTEM = 'categorized_purchasing_power'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-decoupled = CategorizedPurchasingPowerSystem().prepare().simulate(observers=[observer])
-coupled = CategorizedPurchasingPowerSystem(feedback=False).prepare().simulate()
+decoupled = CategorizedPurchasingPowerSystem().prepare().simulate(horizon=np.arange(151) * 0.1, observers=[observer])
+coupled = CategorizedPurchasingPowerSystem(feedback=False).prepare().simulate(horizon=np.arange(151) * 0.1)
 
 # %%
 # Spillovers with and without feedback

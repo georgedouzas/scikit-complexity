@@ -11,6 +11,7 @@ type.
 # observer saves every step with the default blueprint, whose primary view is the time series of the node values.
 
 import matplotlib.pyplot as plt
+import numpy as np
 
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.biology.systems_biology import RandomBooleanNetworkSystem
@@ -18,7 +19,11 @@ from skcomplex.systems.biology.systems_biology import RandomBooleanNetworkSystem
 SYSTEM = 'random_boolean_network'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = RandomBooleanNetworkSystem(n_nodes=20, k=2, random_state=4).prepare().simulate(observers=[observer])
+trajectory = (
+    RandomBooleanNetworkSystem(n_nodes=20, k=2, random_state=4)
+    .prepare()
+    .simulate(horizon=np.arange(51), observers=[observer])
+)
 
 # %%
 # Transient and attractor

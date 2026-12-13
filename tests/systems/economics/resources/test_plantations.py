@@ -30,6 +30,7 @@ def test_cocoa_holds_the_insect_growth_and_the_subsidy_on_the_farming():
     assert 'cocoa__subsidy' not in params
 
 
+@pytest.mark.slow
 def test_cocoa_yield_reads_the_land_use():
     """Test that the land use holds the normal yield that the observed yield reads, after `set_params` too."""
     built = CocoaSystem().prepare().system_

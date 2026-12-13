@@ -24,6 +24,8 @@ from ....core.engine.solvers import BaseSolver, SystemView
 from ....core.systems import BaseSystem, System
 from ....core.types import Observable, Role
 
+RESTARTS = ('top', 'random')
+
 
 class BallView(AgentViewProtocol, Protocol):
     """View of a ball of a sample-space-reducing process, with its values as attributes."""
@@ -199,11 +201,13 @@ class BreakingInteraction(Interaction):
 
 
 class ReducingJumpInteraction(Interaction):
-    """Jump of a ball of the sample-space-reducing process to a lower state, to any state, or back to the top state.
+    """Jump of a ball of the sample-space-reducing process to a lower state, to any state, or to its restart.
 
-    A ball at state 1 restarts from the top state `n_states`. Otherwise it jumps with probability `lam` uniformly to a
-    state below its own, and else uniformly to any state, so the states are visited with probabilities proportional to
-    `i^(-lam)`.
+    A ball at state 1 restarts from the top state `n_states` with `restart='top'`, or from a state drawn uniformly from
+    all states with `restart='random'`, as Thurner et al. (2018) pose it. Otherwise it jumps with probability `lam`
+    uniformly to a state below its own, and else uniformly to any state, so the states are visited with probabilities
+    proportional to `i^(-lam)`. With `restart='top'` the top state is visited as often as state 1, since every ball at
+    state 1 goes there next.
 
     Args:
         label:
@@ -218,20 +222,45 @@ class ReducingJumpInteraction(Interaction):
         lam:
             The probability of a reducing jump.
 
+        restart:
+            Where a ball at state 1 goes next, `'top'` for the top state or `'random'` for a uniformly random state.
+
+    References:
+        - Thurner et al. 2018
+
     Examples:
         >>> from skcomplex.systems.mathematics.stochastic_processes import ReducingJumpInteraction
-        >>> ReducingJumpInteraction('jump', n_states=20).n_states
-        20
+        >>> ReducingJumpInteraction('jump', n_states=20, restart='random').restart
+        'random'
     """
 
     _law_classes = (UpdateLaw,)
     _draws = True
 
-    def __init__(self, label: str, *, target: Role = 'balls', n_states: int = 10, lam: float = 1.0) -> None:
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role = 'balls',
+        n_states: int = 10,
+        lam: float = 1.0,
+        restart: str = 'top',
+    ) -> None:
         super().__init__(label)
         self.target = target
         self.n_states = n_states
         self.lam = lam
+        self.restart = restart
+
+    def _check(self) -> None:
+        """Raise an error for an unknown restart.
+
+        Raises:
+            ValidationError:
+                The restart is neither `'top'` nor `'random'`.
+        """
+        super()._check()
+        self._check_variant('restart', self.restart, RESTARTS)
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the jump of every ball as the rule.
@@ -246,8 +275,10 @@ class ReducingJumpInteraction(Interaction):
     def _jump(self, agent: BallView, system: SystemView) -> None:
         """Move a ball to its next state."""
         top = round(self.n_states)
-        if agent.level <= 1:
+        if agent.level <= 1 and self.restart == 'top':
             agent.level = float(top)
+        elif agent.level <= 1:
+            agent.level = float(system.random_state.integers(1, top + 1))
         elif system.random_state.random() < self.lam:
             agent.level = float(system.random_state.integers(1, round(agent.level)))
         else:
@@ -259,7 +290,10 @@ class SampleSpaceReducingSystem(BaseSystem):
 
     Their state visits follow Zipf's law `1 / i` for `lam = 1`.
 
-    The system has the group `balls` of state `level`.
+    A ball at state 1 restarts at the top state with `restart='top'`, so the top state is visited as often as state 1
+    and Zipf's law holds only below the top. With `restart='random'` it restarts at a uniformly random state, as Thurner
+    et al. (2018) pose the process, and Zipf's law holds at every state. The system has the group `balls` of state
+    `level`.
 
     Args:
         n_balls:
@@ -271,23 +305,30 @@ class SampleSpaceReducingSystem(BaseSystem):
         lam:
             The probability of a reducing jump, the exponent of the visiting distribution.
 
+        restart:
+            Where a ball at state 1 goes next, `'top'` for the top state or `'random'` for a uniformly random state.
+
         label:
             The label of the system, which names it when it is nested in another one.
 
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables compiled with the problem, or none for the tuned ones.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -311,6 +352,8 @@ class SampleSpaceReducingSystem(BaseSystem):
         >>> from skcomplex.systems.mathematics.stochastic_processes import SampleSpaceReducingSystem
         >>> SampleSpaceReducingSystem(n_balls=4).prepare().system_.elements[0].n_members
         4
+        >>> SampleSpaceReducingSystem(restart='random').prepare().system_.interactions[0].restart
+        'random'
     """
 
     _topics = ('sample space reduction', 'agents', 'zipf', 'power law')
@@ -321,12 +364,14 @@ class SampleSpaceReducingSystem(BaseSystem):
         n_balls: int = 20,
         n_states: int = 10,
         lam: float = 1.0,
+        restart: str = 'top',
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 100,
-        dt: float | None = None,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -335,10 +380,11 @@ class SampleSpaceReducingSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -347,10 +393,17 @@ class SampleSpaceReducingSystem(BaseSystem):
         self.n_balls = n_balls
         self.n_states = n_states
         self.lam = lam
+        self.restart = restart
 
     def _build_system(self) -> System:
         """Return the system of the balls at the top state and their jumps."""
-        jump = ReducingJumpInteraction('jump', target='balls', n_states=self.n_states, lam=self.lam)
+        jump = ReducingJumpInteraction(
+            'jump',
+            target='balls',
+            n_states=self.n_states,
+            lam=self.lam,
+            restart=self.restart,
+        )
         return System(
             self.label,
             elements=[BallElement('balls', level=float(self.n_states), n_members=self.n_balls)],
@@ -379,17 +432,21 @@ class FragmentationSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables compiled with the problem, or none for the tuned ones.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -423,10 +480,11 @@ class FragmentationSystem(BaseSystem):
         rate: float = 0.5,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 30,
-        dt: float | None = None,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -435,10 +493,11 @@ class FragmentationSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -485,17 +544,21 @@ class CascadingSampleSpaceReducingSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables compiled with the problem, or none for the tuned ones.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -531,10 +594,11 @@ class CascadingSampleSpaceReducingSystem(BaseSystem):
         mu: float = 1.5,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 100,
-        dt: float | None = None,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -543,10 +607,11 @@ class CascadingSampleSpaceReducingSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

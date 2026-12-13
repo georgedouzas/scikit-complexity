@@ -21,6 +21,6 @@ def test_monte_carlo_kernel_objective_reads_the_time():
     field = Interaction('field', roles={'target': 'ring'}, laws=_driven)
     solver = MetropolisSolver(moves={'ring.s': 'flip'})
     system = System(elements=[ring], interactions=[field], solver=solver, random_state=0).prepare()
-    spins = system.simulate(until=3).get_values('ring.s')
+    spins = system.simulate(horizon=3).get_values('ring.s')
     assert np.all(spins[1] == -1.0)
     assert np.all(spins[3] == 1.0)

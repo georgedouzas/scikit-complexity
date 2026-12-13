@@ -29,7 +29,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=5)
-trajectory = SolidWasteSystem().prepare().simulate(observers=[observer])
+trajectory = SolidWasteSystem().prepare().simulate(horizon=np.arange(401) * 0.1, observers=[observer])
 
 # %%
 # Filling the landfill

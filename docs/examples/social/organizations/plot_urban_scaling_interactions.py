@@ -23,7 +23,7 @@ SYSTEM = 'urban_scaling_interactions'
 
 system = UrbanScalingInteractionsSystem(random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=297, observers=[observer])
 
 # %%
 # Meetings against the population
@@ -35,7 +35,7 @@ trajectory = system.prepare().simulate(observers=[observer])
 # constant.
 
 sizes = [100, 200, 400, 800]
-seeds = [0, 1, 2]
+seeds = [0, 1]
 rates = [0.0, 0.002, 0.005]
 fig, ax = plt.subplots(figsize=(7, 4))
 for rate in rates:
@@ -43,9 +43,9 @@ for rate in rates:
     result = sweep(
         UrbanScalingInteractionsSystem(random_state=0),
         bounds,
-        until=float(max(sizes)),
         scoring={'meetings': 'total_meetings'},
         random_state=0,
+        horizon=float(max(sizes)),
     )
     meetings = result['score_meetings']
     samples = dict(zip(sizes, meetings.reshape(len(sizes), len(seeds)), strict=True))

@@ -19,6 +19,7 @@ small normal jitter on every step. The interaction `Persistence` sets two
 and an [`Element`](../core_components/elements.md#element) with `n_members=500` holds 500 walkers.
 
 ```python
+import numpy as np
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
@@ -42,9 +43,8 @@ class Persistence(Interaction):
 
 walkers = Element('walkers', values={'d': 1.0, 'x': 0.0}, n_members=500)
 system = System(
-    elements=[walkers], interactions=[Persistence('persistence', target='walkers')], random_state=0, until=200, dt=1.0
-)
-final = system.prepare().simulate().get_values('walkers.x')[-1]
+    elements=[walkers], interactions=[Persistence('persistence', target='walkers')], random_state=0)
+final = system.prepare().simulate(horizon=np.arange(201.0)).get_values('walkers.x')[-1]
 round(float(final.var() / 200), 1)
 ```
 
@@ -79,6 +79,8 @@ Here the weather, `0` for calm and `1` for a storm, stays calm with probability 
 with probability 0.4. Calm weather emits the symbol `0` more often, and a storm emits `1` more often.
 
 ```python
+import numpy as np
+
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
@@ -108,9 +110,8 @@ class Weather(Interaction):
 
 source = Element('source', values={'hidden': 0, 'symbol': 0})
 system = System(
-    elements=[source], interactions=[Weather('weather', target='source')], random_state=0, until=10000, dt=1.0
-).prepare()
-trajectory = system.simulate()
+    elements=[source], interactions=[Weather('weather', target='source')], random_state=0).prepare()
+trajectory = system.simulate(horizon=np.arange(10001.0))
 round(float((trajectory.get_values('source.hidden') == 0).mean()), 1)
 ```
 

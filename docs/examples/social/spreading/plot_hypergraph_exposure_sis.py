@@ -21,7 +21,7 @@ HYPERDEGREE, RATE, RECOVERY = 5.0, 0.06, 0.05
 
 system = HypergraphExposureSisSystem(share=0.3, random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', primary='observables', interval=1)
-trajectory = system.prepare().simulate(until=200, observers=[observer])
+trajectory = system.prepare().simulate(observers=[observer], horizon=200)
 
 # %%
 # Two stable prevalences
@@ -33,7 +33,7 @@ trajectory = system.prepare().simulate(until=200, observers=[observer])
 
 def prevalence(share):
     """Return the share of infected participants after every step of a run."""
-    run = HypergraphExposureSisSystem(share=share, random_state=0).prepare().simulate()
+    run = HypergraphExposureSisSystem(share=share, random_state=0).prepare().simulate(horizon=np.arange(201))
     infected = run.get_values('participants.infected')
     return infected.reshape(len(infected), -1).mean(axis=1)
 

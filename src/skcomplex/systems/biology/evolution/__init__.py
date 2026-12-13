@@ -1,6 +1,7 @@
 """Evolution systems.
 
-They cover evolutionary games, quasispecies, hypercycles, finite populations, landscapes, and coevolution.
+They cover evolutionary games, linear replicator flows, quasispecies, hypercycles, finite populations, landscapes,
+and coevolution.
 """
 
 from ._assembly import (
@@ -32,6 +33,7 @@ from ._games import (
     RockPaperScissorsSystem,
     StrategyElement,
 )
+from ._linear_replicator import LinearReplicatorSystem
 from ._networks import (
     AutocatalyticGrowthInteraction,
     ChemicalElement,
@@ -93,6 +95,7 @@ __all__: list[str] = [
     'JainKrishnaSystem',
     'KimuraDiffusionSystem',
     'KimuraDriftInteraction',
+    'LinearReplicatorSystem',
     'LocusElement',
     'MasterSequenceElement',
     'MoleculeElement',

@@ -22,7 +22,7 @@ SYSTEM = 'shaken_spring_block'
 
 system = ShakenSpringBlockSystem(n_blocks=60, amplitude=2.0, shake_time=2.0, relax_time=20.0, random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(until=286, dt=1.0, observers=[observer])
+trajectory = system.prepare().simulate(observers=[observer], horizon=np.arange(287.0))
 
 # %%
 # Blocked configurations and their correlations
@@ -40,7 +40,7 @@ moving = np.mean(np.abs(trajectory.get_values('chain.v')) > 0.02, axis=1)
 def blocked_statistics(amplitude, relax_time):
     period = 2.0 + relax_time
     chain = ShakenSpringBlockSystem(n_blocks=100, amplitude=amplitude, relax_time=relax_time, random_state=1).prepare()
-    run = chain.simulate(until=12 * period, dt=period)
+    run = chain.simulate(horizon=np.arange(0.0, 12 * period + period / 2, period))
     elongations = np.diff(run.get_values('chain.x')[1:], axis=1)
     correlations = np.array([np.mean(elongations[:, : 99 - lag] * elongations[:, lag:]) for lag in range(40)])
     correlations /= correlations[0]

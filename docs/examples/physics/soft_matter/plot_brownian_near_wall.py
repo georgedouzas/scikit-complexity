@@ -26,7 +26,7 @@ SYSTEM = 'brownian_near_wall'
 system = BrownianNearWallSystem(z=20.0, random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
 solver = SDESolver(dt=0.01)
-trajectory = system.set_params(solver=solver).prepare().simulate(until=250, dt=1.0, observers=[observer])
+trajectory = system.set_params(solver=solver).prepare().simulate(observers=[observer], horizon=np.arange(251.0))
 
 # %%
 # Barometric equilibrium
@@ -37,7 +37,7 @@ trajectory = system.set_params(solver=solver).prepare().simulate(until=250, dt=1
 # fill this exponential profile.
 
 settling = BrownianNearWallSystem(z=1.0, solver=SDESolver(dt=0.02), random_state=1).prepare()
-run = settling.simulate(until=15000, dt=0.5)
+run = settling.simulate(horizon=np.arange(30001) * 0.5)
 heights = run.get_values('particle.z')[200:]
 histogram = distribution(heights, kind='histogram', kind_params={'bins': 30})
 edges, density = histogram.edges, histogram.density

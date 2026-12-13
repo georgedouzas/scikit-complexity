@@ -11,6 +11,7 @@ product at a nearly steady rate until the substrate runs out and the enzyme is r
 # series view.
 
 import matplotlib.pyplot as plt
+import numpy as np
 
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.chemistry.kinetics import MichaelisMentenSystem
@@ -18,7 +19,7 @@ from skcomplex.systems.chemistry.kinetics import MichaelisMentenSystem
 SYSTEM = 'michaelis_menten'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
-trajectory = MichaelisMentenSystem().prepare().simulate(observers=[observer])
+trajectory = MichaelisMentenSystem().prepare().simulate(horizon=np.arange(101) * 0.5, observers=[observer])
 
 # %%
 # Rate equations against single molecules
@@ -29,7 +30,7 @@ trajectory = MichaelisMentenSystem().prepare().simulate(observers=[observer])
 
 fig, (curves, totals) = plt.subplots(1, 2, figsize=(10, 4))
 for seed in range(5):
-    jumps = MichaelisMentenSystem(kinetics='jump', random_state=seed).prepare().simulate()
+    jumps = MichaelisMentenSystem(kinetics='jump', random_state=seed).prepare().simulate(horizon=np.arange(101) * 0.5)
     for species, color in [('S', 'C0'), ('C', 'C1'), ('P', 'C2')]:
         curves.step(jumps.times, jumps.get_values(f'{species}.x'), where='post', color=color, alpha=0.3, linewidth=0.8)
 for species, color in [('S', 'C0'), ('C', 'C1'), ('P', 'C2')]:

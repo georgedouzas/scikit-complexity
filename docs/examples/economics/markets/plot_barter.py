@@ -34,9 +34,9 @@ blueprint = rrb.Blueprint(
     rrb.TopPanel(state='hidden'),
     collapse_panels=True,
 )
-system = BarterSystem(n_barterers=100, random_state=0, until=30)
+system = BarterSystem(n_barterers=100, random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(observers=[observer], horizon=30)
 
 # %%
 # The contract curve of the Edgeworth box
@@ -52,8 +52,8 @@ box.plot(chocolate, contract_curve(chocolate, A, B, 10.0, 10.0), color='black', 
 rng = np.random.default_rng(1)
 for index in range(8):
     x, y = rng.uniform(1, 9, 2)
-    edgeworth = BarterSystem(chocolate=(x, 10 - x), cigarettes=(y, 10 - y), weights=(A, B), random_state=0, until=2)
-    final = edgeworth.prepare().simulate().get_agents('barterers', 2).values
+    edgeworth = BarterSystem(chocolate=(x, 10 - x), cigarettes=(y, 10 - y), weights=(A, B), random_state=0)
+    final = edgeworth.prepare().simulate(horizon=2).get_agents('barterers', 2).values
     label = ('endowment', 'final allocation') if index == 0 else (None, None)
     box.plot([x, final['chocolate'][0]], [y, final['cigarettes'][0]], color='grey', lw=0.8)
     box.scatter(x, y, color='C0', label=label[0])

@@ -10,7 +10,8 @@ draw them too. Members in central places of the network discover faster than mem
 # %%
 # Every urn starts with four balls of its own colours and draws with the reinforcement `rho = 6` and the triggering
 # `nu = 3`, the parameters of Iacopini et al. (2020). The urns are agents on the nodes, and the balls of every urn are
-# agents of a variable group on its node, one agent per colour with its multiplicity.
+# agents of a variable group on its node, one agent per colour with its multiplicity. The default blueprint colours the
+# urns by their novelties and the balls by whether their node has drawn their colour.
 
 import matplotlib.pyplot as plt
 import networkx as nx
@@ -23,11 +24,15 @@ SYSTEM = 'interacting_urns_network'
 STEPS = 150
 
 graph = nx.karate_club_graph()
-observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
+visuals = {
+    'urns': ('agents', {'color_by': 'novelties'}),
+    'balls': ('agents', {'color_by': 'drawn', 'color_range': (0.0, 1.0)}),
+}
+observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', visuals=visuals)
 trajectory = (
-    InteractingUrnsNetworkSystem(graph=graph, rho=6, nu=3, random_state=0, until=STEPS)
+    InteractingUrnsNetworkSystem(graph=graph, rho=6, nu=3, random_state=0)
     .prepare()
-    .simulate(observers=[observer])
+    .simulate(observers=[observer], horizon=STEPS)
 )
 
 # %%

@@ -21,7 +21,7 @@ SYSTEM = 'hypergraph_kuramoto'
 
 system = HypergraphKuramotoSystem(n_oscillators=40, K2=8.0, random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', primary='observables', interval=1)
-trajectory = system.prepare().simulate(dt=0.5, observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(81) * 0.5, observers=[observer])
 
 # %%
 # Hysteresis in the three-body coupling
@@ -36,7 +36,7 @@ for label, phases in (('from incoherent phases', None), ('from synchronized phas
     order = []
     for coupling in couplings:
         system_system = HypergraphKuramotoSystem(n_oscillators=40, K2=coupling, phases=phases, random_state=0)
-        run = system_system.prepare().simulate(dt=0.5)
+        run = system_system.prepare().simulate(horizon=np.arange(81) * 0.5)
         order.append(np.mean(np.asarray(run.get_values('order'))[-20:]))
     ax.plot(couplings, order, 'o-', label=label)
 branch = couplings[couplings >= 4.0]

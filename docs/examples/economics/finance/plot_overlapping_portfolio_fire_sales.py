@@ -20,7 +20,7 @@ from skcomplex.systems.economics.finance import OverlappingPortfolioFireSalesSys
 SYSTEM = 'overlapping_portfolio_fire_sales'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-OverlappingPortfolioFireSalesSystem(shock=0.6, random_state=0).prepare().simulate(observers=[observer])
+OverlappingPortfolioFireSalesSystem(shock=0.6, random_state=0).prepare().simulate(horizon=30, observers=[observer])
 
 # %%
 # Market impact and the size of the shock
@@ -36,7 +36,7 @@ for shock in shocks:
     defaults = [
         OverlappingPortfolioFireSalesSystem(shock=shock, alpha=alpha, random_state=0)
         .prepare()
-        .simulate()
+        .simulate(horizon=30)
         .get_values('sales.defaults')[-1]
         for alpha in impacts
     ]
@@ -44,7 +44,7 @@ for shock in shocks:
 defaults = [
     OverlappingPortfolioFireSalesSystem(shock=0.2, alpha=alpha, selling='leverage', random_state=0)
     .prepare()
-    .simulate()
+    .simulate(horizon=30)
     .get_values(
         'sales.defaults',
     )[-1]

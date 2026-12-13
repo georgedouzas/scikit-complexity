@@ -38,8 +38,8 @@ class MetropolisSolver(Solver):
         >>> from skcomplex.core.engine.solvers import MetropolisSolver
         >>> from skcomplex.systems.physics.statistical_mechanics import IsingSystem
         >>> solver = MetropolisSolver(moves={'spins.spin': 'flip'})
-        >>> system = IsingSystem(shape=8, temperature=1.0, solver=solver, until=50).prepare()
-        >>> abs(float(system.simulate().get_values('spins.spin')[-1].mean()))
+        >>> system = IsingSystem(shape=8, temperature=1.0, solver=solver).prepare()
+        >>> abs(float(system.simulate(horizon=50).get_values('spins.spin')[-1].mean()))
         1.0
     """
 
@@ -115,12 +115,7 @@ class MetropolisSolver(Solver):
         )
 
     def _check(self) -> None:
-        """Raise an error for a temperature or a step that is not positive.
-
-        Raises:
-            ValidationError:
-                The temperature or the step is not positive.
-        """
+        """Raise an error for a temperature or a step that is not positive."""
         super()._check()
         for name, value in {'temperature': self.temperature, 'step': self.step}.items():
             if not value > 0:
@@ -128,12 +123,7 @@ class MetropolisSolver(Solver):
                 raise ValidationError(error_msg)
 
     def _prepare(self, context: Problem | None) -> None:
-        """Prepare the solver for a problem, reading the objective.
-
-        Args:
-            context:
-                The compiled problem.
-        """
+        """Prepare the solver for a problem, reading the objective."""
         super()._prepare(context)
         self.evaluate_ = self._get_objective_function(self.problem_)
 

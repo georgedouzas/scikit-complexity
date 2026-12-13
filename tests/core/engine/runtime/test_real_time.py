@@ -8,19 +8,20 @@ from skcomplex.core.engine.runtime import RealTimeClock
 from skcomplex.core.errors import ValidationError
 
 
-def test_real_time_clock_run_waits_until_the_frame_is_due():
+def test_real_time_clock_run_waits_until_the_frame_is_due(wall_clock):
     """Test that running a real-time clock sleeps until a frame's simulated time is due in wall time."""
     clock = RealTimeClock(speed=10.0).prepare()
     clock.apply(1.0)
-    assert time.perf_counter() - clock.started_ >= 0.1
+    assert wall_clock[0] == pytest.approx(0.1)
 
 
-def test_real_time_clock_run_records_the_lag():
+def test_real_time_clock_run_records_the_lag(wall_clock):
     """Test that a frame due in the past records its lag instead of waiting."""
     clock = RealTimeClock(speed=1.0).prepare()
     time.sleep(0.05)
     clock.apply(0.0)
-    assert clock.max_lag_ >= 0.05
+    assert clock.max_lag_ == pytest.approx(0.05)
+    assert wall_clock[0] == pytest.approx(0.05)
 
 
 @pytest.mark.parametrize('speed', [0, -1.0, 'fast', True])

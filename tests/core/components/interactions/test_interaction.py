@@ -23,7 +23,7 @@ from skcomplex.core.errors import LabelError, RoleError, ValidationError
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role, WienerProcess
 
-from ....conftest import HoldingElement, _correlated
+from ....conftest import HoldingElement, _correlated, _horizon
 
 
 class StockElement(Element):
@@ -203,7 +203,7 @@ def test_group_of_members_grows_like_one_member():
         elements=[StockElement('herd', n=np.linspace(1, 2, 100), n_members=100)],
         interactions=[GrowthInteraction('g', target='herd')],
     )
-    trajectory = system.prepare().simulate(until=1, dt=1)
+    trajectory = system.prepare().simulate(horizon=np.arange(2.0))
     assert trajectory.get_values('herd.n').shape == (2, 100)
     assert np.allclose(trajectory.get_values('herd.n')[-1], np.linspace(1, 2, 100) * np.exp(0.5), rtol=1e-3)
 
@@ -255,7 +255,7 @@ def test_correlated_noise():
     """Test that two noise laws drawing the processes of a set bound to a role have the increments `h C`."""
     covariance = [[1.0, 0.6], [0.6, 2.0]]
     system = _correlated(covariance).set_params(solver=SDESolver(dt=0.5)).prepare()
-    trajectory = system.set_params(random_state=0).prepare().simulate(until=5_000, dt=0.5)
+    trajectory = system.set_params(random_state=0).prepare().simulate(horizon=_horizon(5000, 0.5))
     increments = np.diff(np.stack([trajectory.get_values('a.n'), trajectory.get_values('b.n')]), axis=1)
     np.testing.assert_allclose(np.cov(increments), 0.5 * np.asarray(covariance), atol=0.05)
 
@@ -263,7 +263,7 @@ def test_correlated_noise():
 def test_interactions_share_processes_of_one_label():
     """Test that two interactions that bind processes of one label draw the same increments."""
     market = ('market', 1, None)
-    trajectory = _shocked(market, ('market', 1, None)).set_params(random_state=0).prepare().simulate(until=1)
+    trajectory = _shocked(market, ('market', 1, None)).set_params(random_state=0).prepare().simulate(horizon=1)
     np.testing.assert_array_equal(trajectory.get_values('a.n'), trajectory.get_values('b.n'))
     assert _shocked(market, market).prepare()._problem.n_processes == 1
 
@@ -361,7 +361,7 @@ def test_interaction_along_edges_runs_once_per_edge():
     start = np.array([1.0, 0.0, 0.0, 0.0])
     nodes = Element('nodes', values={'x': start}, space=NetworkSpace(graph))
     system = System(elements=[nodes], interactions=[_ExchangeInteraction('exchange')]).prepare()
-    last = system.simulate(until=0.5, dt=0.01).get_values('nodes.x')[-1]
+    last = system.simulate(horizon=_horizon(0.5, 0.01)).get_values('nodes.x')[-1]
     assert last == pytest.approx(expm(-nx.laplacian_matrix(graph).toarray() * 0.5) @ start, abs=1e-6)
 
 
@@ -376,7 +376,7 @@ def test_an_interaction_without_a_class_runs_along_edges():
         along='edges',
         laws=lambda s: [RateLaw(s.target.x, s.source.x - s.target.x), RateLaw(s.source.x, s.target.x - s.source.x)],
     )
-    last = System(elements=[nodes], interactions=[exchange]).prepare().simulate(until=0.5, dt=0.01)
+    last = System(elements=[nodes], interactions=[exchange]).prepare().simulate(horizon=_horizon(0.5, 0.01))
     expected = expm(-nx.laplacian_matrix(graph).toarray() * 0.5) @ start
     assert last.get_values('nodes.x')[-1] == pytest.approx(expected, abs=1e-6)
 
@@ -409,7 +409,7 @@ def test_interaction_along_hyperedges_of_one_size_skips_the_others():
         along_params={'size': 3},
         laws=lambda s: [RateLaw(s.member.x.diff(s.t), 1.0)],
     )
-    trajectory = System(elements=[nodes], interactions=[push]).prepare().simulate(until=1.0, dt=0.5)
+    trajectory = System(elements=[nodes], interactions=[push]).prepare().simulate(horizon=_horizon(1, 0.5))
     assert trajectory.get_values('nodes.x')[-1] == pytest.approx([1.0, 1.0, 1.0, 0.0])
     assert push._get_hyperedge_size() == 3
 
@@ -425,8 +425,9 @@ def test_interaction_along_hyperedges_of_one_size_skips_the_others():
     ],
 )
 def test_interaction_along_with_a_wrong_setting_is_refused(along, params, match):
-    """Test that an unknown `along`, an unknown setting, or a size that is no whole number of two or more is
-    refused.
+    """Test that an unknown `along` or setting, or a wrong size, is refused.
+
+    A size must be a whole number of two or more.
     """
     with pytest.raises(ValidationError, match=match):
         Interaction('push', among='nodes', along=along, along_params=params).prepare()
@@ -443,7 +444,7 @@ def test_interaction_along_neighborhoods_adds_up_the_groups_of_a_member():
         along='neighborhoods',
         laws=lambda s: [UpdateLaw(s.member.s, s.member.s * reduction(s.members.s, over=s.members))],
     )
-    result = System(elements=[voters], interactions=[weighted]).prepare().simulate(until=1).get_values('voters.s')[1]
+    result = System(elements=[voters], interactions=[weighted]).prepare().simulate(horizon=1).get_values('voters.s')[1]
     rows, columns = np.divmod(np.arange(16), 4)
     groups = [
         [site, *np.flatnonzero(np.abs(rows - rows[site]) + np.abs(columns - columns[site]) == 1).tolist()]
@@ -483,7 +484,7 @@ def test_interaction_along_hyperedges_of_one_size_runs_on_a_growing_group():
         interactions=[growth, _TriangleGrowthInteraction('ageing')],
         random_state=0,
     )
-    trajectory = system.prepare().simulate(until=3)
+    trajectory = system.prepare().simulate(horizon=3)
     active = trajectory.get_values('triangles._active')[-1] > 0
     assert sorted(trajectory.get_values('triangles.age')[-1][active].tolist()) == [0.0, 1.0, 2.0, 3.0]
 
@@ -494,7 +495,7 @@ def test_interaction_rewires_the_edges_of_a_network():
     opinions = np.array([0.0, 1.0] * 15)
     voters = Element('voters', values={'opinion': opinions}, space=NetworkSpace(graph))
     system = System(elements=[voters], interactions=[_RewiringInteraction('rewiring')], random_state=0).prepare()
-    trajectory = system.simulate(until=6)
+    trajectory = system.simulate(horizon=6)
     edges = [
         {tuple(sorted((int(a), int(b)))) for a, b in zip(network.sources, network.targets, strict=True)}
         for network in (trajectory.get_network(frame) for frame in range(len(trajectory.times)))
@@ -516,7 +517,7 @@ def test_interaction_along_edges_removes_the_edges_whose_ends_disagree():
         along='edges',
         laws=lambda s: [UpdateLaw(None, (s.source.opinion - s.target.opinion) ** 2, request='remove-edge')],
     )
-    trajectory = System(elements=[voters], interactions=[pruning], random_state=0).prepare().simulate(until=1)
+    trajectory = System(elements=[voters], interactions=[pruning], random_state=0).prepare().simulate(horizon=1)
     network = trajectory.get_network(-1)
     kept = {tuple(sorted((int(a), int(b)))) for a, b in zip(network.sources, network.targets, strict=True)}
     assert kept == {(0, 1), (2, 3), (3, 4), (0, 5)}
@@ -542,7 +543,7 @@ def test_an_interaction_without_a_class_runs_like_a_subclass():
     trajectories = [
         System(elements=[Element('ball', values={'x': 10.0})], interactions=[interaction])
         .prepare()
-        .simulate(until=1.0, dt=0.5)
+        .simulate(horizon=_horizon(1, 0.5))
         for interaction in (one_off, GravityInteraction('gravity', target='ball'))
     ]
     np.testing.assert_allclose(trajectories[0].get_values('ball.x'), trajectories[1].get_values('ball.x'))
@@ -581,23 +582,43 @@ def _grow(s):
 def test_an_interaction_without_a_class_reads_its_params_as_parameters():
     """Test that the laws read an entry of `params` as a parameter, which the system lists and sets by nested name."""
     growth = Interaction('growth', roles={'target': 'fish'}, params={'r': 0.5}, laws=_grow)
-    system = System(elements=[Element('fish', values={'n': 1.0})], interactions=[growth], until=1.0, dt=0.5)
+    system = System(elements=[Element('fish', values={'n': 1.0})], interactions=[growth])
     assert system.prepare().equations_ == {'fish.n': 'fish.n*growth.r'}
     assert system.get_params()['growth__r'] == 0.5
-    assert system.simulate().get_values('fish.n')[-1] == pytest.approx(np.exp(0.5), rel=1e-3)
+    assert system.simulate(horizon=_horizon(1, 0.5)).get_values('fish.n')[-1] == pytest.approx(np.exp(0.5), rel=1e-3)
     system.set_params(growth__r=1.0)
     assert growth.params == {'r': 1.0}
-    assert system.prepare().simulate().get_values('fish.n')[-1] == pytest.approx(np.exp(1.0), rel=1e-3)
+    assert system.prepare().simulate(horizon=_horizon(1, 0.5)).get_values('fish.n')[-1] == pytest.approx(
+        np.exp(1.0),
+        rel=1e-3,
+    )
 
 
 def test_an_interaction_without_a_class_sets_its_params_in_a_new_mapping():
-    """Test that setting an entry of `params` leaves the given mapping unchanged, and that a clone keeps the
-    entries.
+    """Test that setting an entry of `params` leaves the given mapping unchanged.
+
+    A clone keeps the entries.
     """
     rates = {'r': 0.5}
     growth = Interaction('growth', params=rates).set_params(r=2.0)
     assert (rates, growth.params, clone(growth).get_params()['r']) == ({'r': 0.5}, {'r': 2.0}, 2.0)
     assert 'r' not in growth.get_params(deep=False)
+
+
+def test_an_interaction_without_a_class_reads_its_declarations_again_once_an_attribute_changes():
+    """Test that the declarations, read once per set of attributes, follow `set_params` and a new attribute value."""
+    pull = Interaction('pull', roles={'target': 'ball'}, params={'k': 1.0})
+    assert pull.get_declarations() is not pull.get_declarations()
+    assert (list(pull.get_declarations()), pull._get_declared() is pull._get_declared()) == (['k', 'target'], True)
+    pull.set_params(params={'k': 2, 'c': 0.5})
+    assert [(name, fields['kind']) for name, fields in pull.get_declarations().items()] == [
+        ('k', 'parameter'),
+        ('c', 'parameter'),
+        ('target', 'role'),
+    ]
+    assert pull._get_declared()['k'][0] == 2
+    pull.roles = {'target': 'ball', 'source': 'wall'}
+    assert list(pull.get_declarations()) == ['k', 'c', 'target', 'source']
 
 
 def test_an_interaction_without_a_class_passes_its_params_to_array_functions():
@@ -613,7 +634,7 @@ def test_an_interaction_without_a_class_passes_its_params_to_array_functions():
         params={'p': 0.5},
         laws=lambda s: [UpdateLaw(s.target.x, scale, arrays=True)],
     )
-    trajectory = System(elements=[cells], interactions=[halving], until=2, dt=1).prepare().simulate()
+    trajectory = System(elements=[cells], interactions=[halving]).prepare().simulate(horizon=np.arange(3.0))
     np.testing.assert_allclose(trajectory.get_lattice('cells.x')[-1], np.full(3, 0.25))
 
 
@@ -625,8 +646,11 @@ def test_an_interaction_without_a_class_reads_a_vector_in_params():
         params={'r': [0.5, 1.0]},
         laws=lambda s: [RateLaw(s.target.n.diff(s.t), s.r[1] * s.target.n)],
     )
-    system = System(elements=[Element('fish', values={'n': 1.0})], interactions=[growth], until=1.0, dt=0.5)
-    assert system.prepare().simulate().get_values('fish.n')[-1] == pytest.approx(np.exp(1.0), rel=1e-3)
+    system = System(elements=[Element('fish', values={'n': 1.0})], interactions=[growth])
+    assert system.prepare().simulate(horizon=_horizon(1, 0.5)).get_values('fish.n')[-1] == pytest.approx(
+        np.exp(1.0),
+        rel=1e-3,
+    )
 
 
 @pytest.mark.parametrize(
@@ -652,17 +676,17 @@ def _schools(**arguments):
     """Return three schools of fish that grow by a rule written without a class."""
     growth = Interaction('growth', roles={'target': 'fish'}, laws=_grow, **arguments)
     fish = Element('fish', values={'n': np.ones(3)}, n_members=3)
-    return System(elements=[fish], interactions=[growth], until=1.0, dt=0.5)
+    return System(elements=[fish], interactions=[growth])
 
 
 def test_an_interaction_without_a_class_reads_an_entry_of_params_per_member():
     """Test that an entry of `params` marked per member gives every school its own rate, also after `set_params`."""
     system = _schools(params={'r': [0.5, 1.0, 1.5]}, per_member={'r': 'target'})
-    trajectory = system.prepare().simulate()
+    trajectory = system.prepare().simulate(_horizon(1, 0.5))
     np.testing.assert_allclose(trajectory.get_values('fish.n')[-1], np.exp([0.5, 1.0, 1.5]), rtol=1e-3)
     assert 'growth.r[i]' in system.parameters_
     assert system.get_params()['growth__params'] == {'r': [0.5, 1.0, 1.5]}
-    trajectory = system.set_params(growth__r=[1.0, 1.0, 0.0]).prepare().simulate()
+    trajectory = system.set_params(growth__r=[1.0, 1.0, 0.0]).prepare().simulate(_horizon(1, 0.5))
     np.testing.assert_allclose(trajectory.get_values('fish.n')[-1], np.exp([1.0, 1.0, 0.0]), rtol=1e-3)
 
 
@@ -686,7 +710,7 @@ def test_an_interaction_without_a_class_binds_among_as_a_role():
     decay = Interaction('decay', among='cells', laws=lambda s: [RateLaw(s.among.n.diff(s.t), -s.among.n)])
     system = System(elements=[cells], interactions=[decay]).prepare()
     assert system.equations_ == {'cells.n[i]': '-cells.n[i]'}
-    assert system.simulate(until=1.0).get_values('cells.n')[-1] == pytest.approx(np.full(3, np.exp(-1.0)), rel=1e-3)
+    assert system.simulate(horizon=1.0).get_values('cells.n')[-1] == pytest.approx(np.full(3, np.exp(-1.0)), rel=1e-3)
 
 
 def _push_apart(s):
@@ -708,7 +732,7 @@ def test_interaction_within_a_radius_runs_once_per_pair_of_two_groups(backend):
         laws=_push_apart,
     )
     system = System(elements=[left, right], interactions=[push], space=space, backend=backend()).prepare()
-    trajectory = system.simulate(until=0.001, dt=0.001)
+    trajectory = system.simulate(horizon=_horizon(0.001, 0.001))
     assert trajectory.get_values('left.x')[-1].ravel() == pytest.approx([-0.001, 10.0], abs=1e-5)
     assert trajectory.get_values('right.x')[-1].ravel() == pytest.approx([1.001], abs=1e-5)
 
@@ -721,7 +745,7 @@ def test_interaction_within_a_radius_among_a_group_pairs_its_members():
         walkers = Element('walkers', values={'x': np.array([[0.0], [1.0], [10.0]])}, n_members=3, space=space)
         push = Interaction('push', within=Neighborhood('radius', {'radius': 2.0}), laws=_push_apart, **binding)
         system = System(elements=[walkers], interactions=[push], space=space).prepare()
-        return system.simulate(until=0.001, dt=0.001).get_values('walkers.x')[-1].ravel()
+        return system.simulate(horizon=_horizon(0.001, 0.001)).get_values('walkers.x')[-1].ravel()
 
     among = run(among='walkers')
     assert among == pytest.approx(run(roles={'first': 'walkers', 'second': 'walkers'}))

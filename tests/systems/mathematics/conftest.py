@@ -6,7 +6,7 @@ from skcomplex.core.engine.runtime import TrajectoryResult
 from skcomplex.core.systems import BaseSystem
 from skcomplex.core.types import Observable
 
-from ..conftest import _configured
+from ..conftest import _configured, _horizon
 
 
 def _run(
@@ -17,7 +17,9 @@ def _run(
     observables: Sequence[Observable] = (),
 ) -> TrajectoryResult:
     """Return the trajectory of a system run with a frame duration and a random state, with its tuned solver."""
-    return _configured(system, random_state=random_state, observables=observables).prepare().simulate(until, dt=dt)
+    return (
+        _configured(system, random_state=random_state, observables=observables).prepare().simulate(_horizon(until, dt))
+    )
 
 
 def _final(system: BaseSystem, until: float) -> TrajectoryResult:

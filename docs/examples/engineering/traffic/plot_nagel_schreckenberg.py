@@ -21,7 +21,7 @@ SYSTEM = 'nagel_schreckenberg'
 
 system = NagelSchreckenbergSystem(random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(201), observers=[observer])
 
 # %%
 # The fundamental diagram
@@ -33,7 +33,7 @@ trajectory = system.prepare().simulate(observers=[observer])
 densities = np.linspace(0.02, 0.8, 27)
 flows = []
 for density in densities:
-    run = NagelSchreckenbergSystem(density=float(density), random_state=1).prepare().simulate()
+    run = NagelSchreckenbergSystem(density=float(density), random_state=1).prepare().simulate(horizon=np.arange(201))
     speeds = run.get_lattice('road.velocity')[100:]
     flows.append(density * speeds[speeds >= 0].mean())
 fig, ax = plt.subplots(figsize=(6, 4.5))

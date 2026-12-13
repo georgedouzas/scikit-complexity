@@ -36,7 +36,7 @@ blueprint = rrb.Blueprint(
 )
 system = CascadeClassifierSystem()
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint)
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(101) * 0.5, observers=[observer])
 
 # %%
 # Barsky's fractional extraction
@@ -50,7 +50,7 @@ z = 10
 fractions = np.linspace(0.3, 0.7, 9)
 shares = []
 for k in fractions:
-    run = CascadeClassifierSystem(k=float(k)).prepare().simulate(until=300, dt=1.0)
+    run = CascadeClassifierSystem(k=float(k)).prepare().simulate(horizon=np.arange(301.0))
     shares.append(run.get_values('fine.m')[-1] - run.get_values('fine.m')[-2])
 grid = np.linspace(0.3, 0.7, 200)
 feed = z // 2

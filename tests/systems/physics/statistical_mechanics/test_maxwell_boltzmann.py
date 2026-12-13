@@ -11,7 +11,7 @@ from skcomplex.systems.physics.statistical_mechanics import IdealGasSystem, kine
 def test_maxwell_boltzmann_test_in_two_and_three_dimensions():
     """Test that ideal gases in two and three dimensions follow the law of their constant kinetic temperature."""
     for dimension in (2, 3):
-        trajectory = IdealGasSystem(n_dim=dimension, random_state=0).prepare().simulate(until=1.0)
+        trajectory = IdealGasSystem(n_dim=dimension, random_state=0).prepare().simulate(horizon=1.0)
         test = maxwell_boltzmann(trajectory)
         temperatures = kinetic_temperature(trajectory).temperature
         np.testing.assert_array_equal(test.temperature, temperatures)

@@ -27,8 +27,8 @@ from ...components.laws.utils._phase import COORDINATE_PREFIX
 from ...components.spaces import BaseSpace, CellComplexSpace, LatticeSpace, Neighborhood, NetworkSpace, PhaseSpace
 from ...errors import ValidationError
 from ...types import Array, Indices, IntTuple
+from .._enums import ReadKind
 from .._utils import domain_of, symbol
-from ..enums import ReadKind
 from ..problems import RunState
 from ..problems._collision_kernel import CollisionKernel
 from ..problems._diffusive_limit import DiffusiveLimit
@@ -145,16 +145,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         self.scope = scope
 
     def _prepare(self, context: Compilation | None) -> None:
-        """Read the fields and the initial values of the compilation, with no stencil yet.
-
-        Args:
-            context:
-                The compilation.
-
-        Raises:
-            ValidationError:
-                The compilation has no layout yet.
-        """
+        """Read the fields and the initial values of the compilation, with no stencil yet."""
         super()._prepare(context)
         declarations = self.compilation_.layout
         if declarations is None:
@@ -196,11 +187,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
 
     @staticmethod
     def _get_field_entries(declarations: _Declarations) -> dict[str, FieldElement]:
-        """Return the fields by the name of each of their entries.
-
-        A parameter per member of an interaction whose role binds a field, such as the stimulus of every site of a
-        lattice of oscillators, belongs to that field.
-        """
+        """Return the fields by the name of each of their entries."""
         blocks = declarations.blocks.values()
         fields = {
             block.node.path: block.node.component for block in blocks if isinstance(block.node.component, FieldElement)
@@ -219,10 +206,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
 
     @staticmethod
     def _get_initial_values(scope: KernelScope, declarations: _Declarations) -> dict[Expression, float]:
-        """Return the initial value of every symbol of a component.
-
-        For groups, it is the value of the first member.
-        """
+        """Return the initial value of every symbol of a component."""
         states = np.concatenate([np.zeros(0), *declarations.initial_states])
         parameters = np.concatenate([np.zeros(0), *declarations.initial_parameters])
         return {
@@ -232,22 +216,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         }
 
     def _get_known_reference(self, item: Expression) -> Reference:
-        """Return the reference of a symbol of the scope.
-
-        A symbol the scope does not read raises an error.
-
-        Args:
-            item:
-                The symbol.
-
-        Returns:
-            reference:
-                The reference of the symbol.
-
-        Raises:
-            ValidationError:
-                The scope does not read the symbol.
-        """
+        """Return the reference of a symbol of the scope."""
         reference = self._get_reference_of(item, self.scope)
         if reference is None:
             error_msg = f'A law of {self.scope.owner} reads {item}, which is not a state or parameter it can read.'
@@ -309,19 +278,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         return table, ghost, self._read_mode(place.space, kind, offset)
 
     def _shift(self, expression: Expression, offset: IntTuple | int) -> Expression:
-        """Return an expression read at a neighbouring site of every member.
-
-        Args:
-            expression:
-                The expression of member symbols, possibly already shifted.
-
-            offset:
-                The lattice offset, or the network neighbour slot.
-
-        Returns:
-            shifted:
-                The expression in symbols that read the neighbour.
-        """
+        """Return an expression read at a neighbouring site of every member."""
         expression = SR(expression)
         replacements = {}
         for item in expression.variables():
@@ -369,10 +326,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         return expression.subs(replacements)
 
     def _read_mode(self, space: object, kind: str, offset: IntTuple | int) -> int | None:
-        """Return the mode of the edges a read at an offset crosses.
-
-        It is `None` when the read crosses edges of two kinds.
-        """
+        """Return the mode of the edges a read at an offset crosses."""
         if not isinstance(space, PhaseSpace) or isinstance(offset, int):
             return MODES[kind]
         kinds = {
@@ -392,10 +346,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         return tuple(a + b for a, b in zip(current or (0,) * len(offset), offset, strict=True))
 
     def _get_boundaries(self, expression: Expression) -> list[tuple[str, object]]:
-        """Return the boundary conditions of the field states an expression reads.
-
-        The states read through derived values count too.
-        """
+        """Return the boundary conditions of the field states an expression reads."""
         found = []
         for item in SR(expression).variables():
             if item in self.solution_boundaries_:
@@ -414,10 +365,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         return found
 
     def _get_boundary(self, expression: Expression, place: FieldElement) -> tuple[str, object]:
-        """Return the one boundary condition of the field states an expression reads.
-
-        Without one, it is the edges of the space.
-        """
+        """Return the one boundary condition of the field states an expression reads."""
         found = set(self._get_boundaries(expression))
         if len(found) > 1:
             error_msg = (
@@ -429,10 +377,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         return found.pop() if found else place._get_boundary('')
 
     def _get_neighbor_table(self, place: FieldElement, kind: str, value: object, offset: IntTuple | int) -> Indices:
-        """Return the neighbour of every site at an offset.
-
-        Reads beyond fixed edges get the number of sites.
-        """
+        """Return the neighbour of every site at an offset."""
         space = place.space
         if isinstance(space, NetworkSpace) and isinstance(offset, int):
             table = space._get_index_table(Neighborhood('adjacency'))
@@ -451,21 +396,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         )
 
     def _get_shifted_derived(self, base: Expression, total: IntTuple | int) -> Expression:
-        """Return the symbol of a derived value read at a neighbouring site.
-
-        Its values are indexed by the neighbour table.
-
-        Args:
-            base:
-                The symbol of the derived value.
-
-            total:
-                The lattice offset, or the network neighbour slot.
-
-        Returns:
-            shifted:
-                The symbol of the derived value at the neighbour.
-        """
+        """Return the symbol of a derived value read at a neighbouring site."""
         if not isinstance(total, int) and not any(total):
             return base
         target = symbol(f'{base}__{self._tag(total)}')
@@ -487,10 +418,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         return self._get_derived(place, read, target)
 
     def _get_places(self, expression: Expression) -> dict[int, FieldElement]:
-        """Return the fields an expression reads.
-
-        The fields are read through member symbols, neighbour reads, and derived values.
-        """
+        """Return the fields an expression reads."""
         places: dict[int, FieldElement] = {}
         place: FieldElement | None
         for item in SR(expression).variables():
@@ -564,18 +492,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         return space, step, tuple(-item for item in step)
 
     def _lower(self, expression: object) -> object:
-        """Return an expression with every operator replaced by its stencil.
-
-        The innermost operators are replaced first.
-
-        Args:
-            expression:
-                The value of a law.
-
-        Returns:
-            lowered:
-                The value with stencils.
-        """
+        """Return an expression with every operator replaced by its stencil."""
         if not isinstance(expression, Expression) or not self._has_operators(expression):
             return expression
         call = expression
@@ -615,10 +532,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         return self._get_collision(operands[0], operands[1], place)
 
     def _get_phase_space(self, operand: Expression, place: FieldElement) -> PhaseSpace:
-        """Return the phase space of a field whose class axes an operator reads.
-
-        Another space raises an error.
-        """
+        """Return the phase space of a field whose class axes an operator reads."""
         if not isinstance(place.space, PhaseSpace):
             error_msg = (
                 f'A law of {self.scope.owner} reduces {operand} over class axes, but its field lives on '
@@ -628,10 +542,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         return place.space
 
     def _get_axes_of(self, coordinates: list[Expression], space: PhaseSpace) -> tuple[int, ...]:
-        """Return the indices of the class axes of their coordinates.
-
-        An axis the space lacks raises an error.
-        """
+        """Return the indices of the class axes of their coordinates."""
         names = [str(item).removeprefix(COORDINATE_PREFIX) for item in coordinates]
         missing = [name for name in names if name not in space.class_axes_]
         if missing:
@@ -643,10 +554,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         return tuple(space.class_axes_[name] for name in names)
 
     def _get_reduced(self, operand: Expression, coordinates: list[Expression], place: FieldElement) -> Expression:
-        """Return the symbol of the integral of an expression over class axes.
-
-        The integral is broadcast back along the axes.
-        """
+        """Return the symbol of the integral of an expression over class axes."""
         space = self._get_phase_space(operand, place)
         axes = self._get_axes_of(coordinates, space)
         width = float(np.prod([space.spacings_[axis] for axis in axes]))
@@ -670,10 +578,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         coordinates: list[Expression],
         place: FieldElement,
     ) -> Expression:
-        """Return the symbol of the integral of an expression against a two-point kernel.
-
-        The integral runs over class axes.
-        """
+        """Return the symbol of the integral of an expression against a two-point kernel."""
         space = self._get_phase_space(operand, place)
         axes = self._get_axes_of(coordinates, space)
         names = [str(item).removeprefix(COORDINATE_PREFIX) for item in coordinates]
@@ -698,10 +603,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         return self._get_derived(place, read.prepare())
 
     def _get_cumulative(self, operand: Expression, axis: int, reverse: bool, place: FieldElement) -> Expression:
-        """Return the symbol of the integral of an expression along a lattice axis.
-
-        The integral runs up to every site or beyond it.
-        """
+        """Return the symbol of the integral of an expression along a lattice axis."""
         space = place.space
         if not isinstance(space, LatticeSpace) or not 0 <= axis < space.n_dim_:
             error_msg = (
@@ -729,20 +631,14 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         coordinates: list[Expression],
         place: FieldElement,
     ) -> Expression:
-        """Return the symbol of the density with the largest entropy.
-
-        The density keeps the moments of an expression.
-        """
+        """Return the symbol of the density with the largest entropy."""
         space = self._get_phase_space(operand, place)
         apply = self._get_equilibrium_apply(space, self._get_axes_of(coordinates, space), order)
         read = FieldOperatorKernel(operand=operand, symbols=self._get_symbols(operand), operator=apply)
         return self._get_derived(place, read.prepare())
 
     def _get_collision_kernel(self, kernel: Expression) -> Callable[[Array, Array], Array]:
-        """Return the NumPy function of speeds and cosines that a collision kernel gives.
-
-        A kernel that reads a state or a parameter raises an error, since the weights are assembled once.
-        """
+        """Return the NumPy function of speeds and cosines that a collision kernel gives."""
         arguments = [COLLISION_SPEED, COLLISION_COSINE]
         references = self.scope.references
         read = sorted(
@@ -762,10 +658,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         return np.vectorize(fast_callable(kernel, vars=arguments, domain=float), otypes=[float])
 
     def _get_collision(self, operand: Expression, kernel: Expression, place: FieldElement) -> Expression:
-        """Return the symbol of the binary collision integral of a density with a kernel.
-
-        The integral runs over the class axes of its phase space.
-        """
+        """Return the symbol of the binary collision integral of a density with a kernel."""
         space = self._get_phase_space(operand, place)
         spacings = (space.spacings_[-PLANE], space.spacings_[-1])
         kernel = CollisionKernel(space.shape_, spacings, self._get_collision_kernel(kernel)).prepare()
@@ -815,10 +708,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         read: FieldOperatorKernel,
         target: Expression | None = None,
     ) -> Expression:
-        """Return a symbol that stands for a derived value of a field, with its read.
-
-        The symbol is a new one by default.
-        """
+        """Return a symbol that stands for a derived value of a field, with its read."""
         target = symbol(f'_derived_{place.label}_{len(self.derived_)}') if target is None else target
         references = [self._get_known_reference(item) for item in read.symbols]
         entry = next(
@@ -831,10 +721,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         return target
 
     def _get_spectral(self, name: str, operands: list[object], place: FieldElement) -> Expression:
-        """Return the symbol of a spectral operator applied to an expression.
-
-        Chains of operators are composed.
-        """
+        """Return the symbol of a spectral operator applied to an expression."""
         space = place.space
         if not isinstance(space, LatticeSpace) or space._get_edges() != 'periodic':
             error_msg = f'A law of {self.scope.owner} uses a spectral field, which needs a periodic lattice.'
@@ -877,10 +764,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         multiplier: npt.NDArray[np.complex128],
         place: FieldElement,
     ) -> Expression:
-        """Return the symbol of a Fourier multiplier applied to an expression.
-
-        Chains of multipliers are composed.
-        """
+        """Return the symbol of a Fourier multiplier applied to an expression."""
         dimensions = place.space.shape_ if isinstance(place.space, LatticeSpace) else ()
         inner = self.derived_.get(operand)
         if inner is not None and inner[1].multiplier is not None:
@@ -906,10 +790,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         )
 
     def _get_screening(self, screening: Expression) -> float:
-        """Return the value of a screening at the current parameters.
-
-        A value that is not a real number raises an error.
-        """
+        """Return the value of a screening at the current parameters."""
         value = SR(screening).subs(self.initial_)
         if value.variables() or not value.is_real() or float(value) < 0:
             error_msg = (
@@ -920,10 +801,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         return float(value)
 
     def _get_given_boundary(self, operands: list[object]) -> tuple[str, float] | None:
-        """Return the boundary condition given to an inversion by its code and value.
-
-        It is `None` when none is given.
-        """
+        """Return the boundary condition given to an inversion by its code and value."""
         if not operands:
             return None
         code, value = SR(operands[0]), SR(operands[1])
@@ -942,31 +820,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         place: FieldElement,
         given: tuple[str, float] | None = None,
     ) -> Expression:
-        """Return the symbol of the solution of a modified-Helmholtz equation.
-
-        The equation is on a lattice, a network, or a mesh.
-
-        Args:
-            operand:
-                The right-hand side.
-
-            screening:
-                The screening, a non-negative number.
-
-            place:
-                The field.
-
-            given:
-                The boundary condition of the solution, or `None` for the boundary condition of the operand's states.
-
-        Returns:
-            solution:
-                The symbol of the solution.
-
-        Raises:
-            ValidationError:
-                The field's space or the boundary has no inversion, such as a boundary given on a network.
-        """
+        """Return the symbol of the solution of a modified-Helmholtz equation."""
         space = place.space
         kind, value = self._get_boundary(operand, place) if given is None else given
         apply: Callable[[npt.NDArray[np.float64]], npt.NDArray[np.float64]]
@@ -1009,29 +863,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         grids: Sequence[npt.NDArray[np.float64]],
         action: str,
     ) -> npt.NDArray[np.float64]:
-        """Return a kernel of some symbols and the parameters evaluated on their grids.
-
-        Args:
-            kernel:
-                The kernel.
-
-            symbols:
-                The symbols the kernel is a function of besides the parameters.
-
-            grids:
-                The values of every symbol, arrays that broadcast together.
-
-            action:
-                What the operator does with the kernel in an error message, such as `'convolves with'`.
-
-        Returns:
-            sampled:
-                The kernel at the broadcast points of the grids.
-
-        Raises:
-            ValidationError:
-                The kernel reads a symbol that is neither one of the symbols nor a parameter.
-        """
+        """Return a kernel of some symbols and the parameters evaluated on their grids."""
         parameters = {key: item for key, item in self._get_parameter_values().items() if key not in symbols}
         value = SR(kernel).subs(parameters)
         unknown = sorted(set(value.variables()) - set(symbols), key=str)
@@ -1055,31 +887,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         *,
         wrapped: bool,
     ) -> npt.NDArray[np.float64]:
-        """Return a kernel sampled at the lattice displacements within a radius.
-
-        The samples are multiplied by the cell volume.
-
-        Args:
-            kernel:
-                The kernel, an expression of the displacement and the parameters.
-
-            space:
-                The lattice.
-
-            radius:
-                The distance beyond which the kernel is zero, or infinity.
-
-            wrapped:
-                Whether to sample every displacement of a periodic lattice in FFT order, rather than a centred window.
-
-        Returns:
-            weights:
-                The sampled kernel.
-
-        Raises:
-            ValidationError:
-                The kernel reads a symbol that is not a displacement or a parameter.
-        """
+        """Return a kernel sampled at the lattice displacements within a radius."""
         axes = [displacement(axis) for axis in range(space.n_dim_)]
         distance = float('inf') if SR(radius).is_infinity() else float(SR(radius).subs(self._get_parameter_values()))
         if wrapped:
@@ -1102,10 +910,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         radius: Expression,
         place: FieldElement,
     ) -> Expression:
-        """Return the symbol of the convolution of an expression with a lattice kernel.
-
-        The convolution runs along the position axes of the lattice.
-        """
+        """Return the symbol of the convolution of an expression with a lattice kernel."""
         space = place.space
         if not isinstance(space, LatticeSpace):
             error_msg = (
@@ -1146,10 +951,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         kind: str,
         value: object,
     ) -> csr_matrix:
-        """Return the sparse matrix of the linear part of a convolution with a window.
-
-        The window covers the sites within its radius.
-        """
+        """Return the sparse matrix of the linear part of a convolution with a window."""
         size = place.n_members_
         total = csr_matrix((size, size))
         centre = np.asarray(window.shape) // 2
@@ -1162,26 +964,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         return csr_matrix(total)
 
     def _get_shifted(self, operand: Expression, operands: list[Expression]) -> Expression:
-        """Return an expression read at a physical displacement.
-
-        A displacement of whole sites is a neighbour read, and others are interpolated.
-
-        Args:
-            operand:
-                The expression.
-
-            operands:
-                The displacement along every axis, followed by the order of the interpolation when it is not 1.
-
-        Returns:
-            read:
-                The expression read at the displacement.
-
-        Raises:
-            ValidationError:
-                The field is not on a lattice, the displacement does not have one component per axis, or a fixed edge
-                has no number.
-        """
+        """Return an expression read at a physical displacement."""
         place = self._place(operand)
         space = place.space
         dimensions = space.n_dim_ if isinstance(space, LatticeSpace) else 0
@@ -1239,10 +1022,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         return self._get_derived(place, read)
 
     def _note_volume_limit(self, coefficient: Expression, stiffness: float) -> None:
-        """Record the diffusive step limit of a finite-volume field.
-
-        The limit is a function of the parameters it reads.
-        """
+        """Record the diffusive step limit of a finite-volume field."""
         symbols = sorted(set(coefficient.variables()) - {TIME}, key=str)
         found = [self._get_reference_of(item, self.scope) for item in symbols]
         references = [reference for reference in found if reference is not None]
@@ -1255,15 +1035,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         self.volume_limits_.append(DiffusiveLimit(function, tuple(references), stiffness))
 
     def _note_limit(self, value: object) -> None:
-        """Record the diffusive step limit of the Laplacians in a law value.
-
-        A finite-difference field records the limit when the coefficient is a number at the initial values, and a
-        finite-volume field records it as a function of the parameters the coefficient reads.
-
-        Args:
-            value:
-                The value of a rate law before lowering.
-        """
+        """Record the diffusive step limit of the Laplacians in a law value."""
         if not isinstance(value, Expression):
             return
         for call in self._get_operator_calls(value, 'laplacian'):
@@ -1294,24 +1066,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
 
     @staticmethod
     def _get_basis(space: PhaseSpace, axes: tuple[int, ...], order: int) -> npt.NDArray[np.float64]:
-        """Return the functions whose moments an equilibrium keeps at every class.
-
-        There is one column per function.
-
-        Args:
-            space:
-                The phase space.
-
-            axes:
-                The indices of the class axes of the equilibrium.
-
-            order:
-                The highest order of the moments, 0, 1, or 2.
-
-        Returns:
-            basis:
-                The value 1, the coordinates for an order above 0, and their squared length for the order 2.
-        """
+        """Return the functions whose moments an equilibrium keeps at every class."""
         names = {index: name for name, index in space.class_axes_.items()}
         grids = np.meshgrid(*(space.coordinates_[names[axis]] for axis in axes), indexing='ij')
         points = [grid.ravel() for grid in grids]
@@ -1329,27 +1084,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         width: float,
         guess: npt.NDArray[np.float64],
     ) -> npt.NDArray[np.float64]:
-        """Return the exponents of the densities `exp(basis @ a)` of discrete moments.
-
-        The exponents are found by damped Newton steps.
-
-        Args:
-            basis:
-                The functions at every class, one column per function.
-
-            moments:
-                The discrete moments of every density, one row per density.
-
-            width:
-                The volume of a cell of the class axes.
-
-            guess:
-                The exponents to start from, one row per density.
-
-        Returns:
-            exponents:
-                The exponents, one row per density.
-        """
+        """Return the exponents of the densities `exp(basis @ a)` of discrete moments."""
         exponents = guess.copy()
         scale = np.maximum(np.abs(moments).max(axis=1, keepdims=True), 1.0)
         for _ in range(NEWTON_STEPS):
@@ -1369,24 +1104,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         axes: tuple[int, ...],
         order: int,
     ) -> Callable[[npt.NDArray[np.float64]], npt.NDArray[np.float64]]:
-        """Return the function of a density to its maximum-entropy equilibrium.
-
-        It maps the values of the density at every position.
-
-        Args:
-            space:
-                The phase space.
-
-            axes:
-                The indices of the class axes of the equilibrium.
-
-            order:
-                The highest order of the moments that are kept.
-
-        Returns:
-            apply:
-                The function of the values at every site.
-        """
+        """Return the function of a density to its maximum-entropy equilibrium."""
         basis = FieldLowering._get_basis(space, axes, order)
         width = float(np.prod([space.spacings_[axis] for axis in axes]))
         moved = tuple(range(space.n_dim_ - len(axes), space.n_dim_))
@@ -1415,10 +1133,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         classes: int,
         dimension: int,
     ) -> npt.NDArray[np.float64]:
-        """Return the exponents of the continuous Maxwellian of given moments.
-
-        Below order 2, it is a uniform density.
-        """
+        """Return the exponents of the continuous Maxwellian of given moments."""
         guess = np.zeros(moments.shape)
         total = moments[:, 0]
         if moments.shape[1] == dimension + PLANE:
@@ -1439,20 +1154,14 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
 
     @staticmethod
     def _get_law_has_operators(law: BaseLaw) -> bool:
-        """Check whether the value of a law applies a differential operator.
-
-        The flux of a flux law counts as its value.
-        """
+        """Check whether the value of a law applies a differential operator."""
         if isinstance(law, _FluxLaw):
             return any(FieldLowering._has_operators(SR(item)) for item in FieldLowering._get_components(law))
         return FieldLowering._has_operators(getattr(law, 'value', None))
 
     @staticmethod
     def _get_volumes(space: BaseSpace) -> npt.NDArray[np.float64] | float:
-        """Return the fraction of the volume of every cell inside the domain of a space.
-
-        A space of whole cells gives one.
-        """
+        """Return the fraction of the volume of every cell inside the domain of a space."""
         volumes = space._get_volumes()
         return 1.0 if volumes is None else volumes
 
@@ -1461,10 +1170,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         space: PhaseSpace,
         apply: Callable[[npt.NDArray[np.float64]], npt.NDArray[np.float64]],
     ) -> Callable[[npt.NDArray[np.float64]], npt.NDArray[np.float64]]:
-        """Return an operator of the position lattice on values over the phase space.
-
-        The values do not vary with class.
-        """
+        """Return an operator of the position lattice on values over the phase space."""
         classes = space.size_ // space.position_size_
 
         def over(values: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
@@ -1474,10 +1180,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
 
     @staticmethod
     def _get_transported_axes(space: LatticeSpace, name: str) -> tuple[int, ...] | None:
-        """Return the axes a spectral operator of a phase space acts along.
-
-        It is `None` for all of them on a lattice.
-        """
+        """Return the axes a spectral operator of a phase space acts along."""
         if not isinstance(space, PhaseSpace):
             return None
         if name == 'inverse_helmholtz':
@@ -1510,24 +1213,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         dimensions: tuple[int, ...],
         axes: tuple[int, ...] | None = None,
     ) -> Callable[[npt.NDArray[np.float64]], npt.NDArray[np.float64]]:
-        """Return the function that applies a Fourier multiplier to lattice values.
-
-        The lattice is periodic.
-
-        Args:
-            multiplier:
-                The factor of every real Fourier mode.
-
-            dimensions:
-                The lattice shape.
-
-            axes:
-                The axes of the transform, or `None` for every axis.
-
-        Returns:
-            apply:
-                The function of the values at every site.
-        """
+        """Return the function that applies a Fourier multiplier to lattice values."""
         transformed_axes = tuple(range(len(dimensions))) if axes is None else axes
         sizes = [dimensions[axis] for axis in transformed_axes]
 
@@ -1539,10 +1225,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
 
     @staticmethod
     def _get_whole_sites(offset: list[Expression], spacings: tuple[float, ...]) -> IntTuple | None:
-        """Return a displacement in whole sites, or `None`.
-
-        It is `None` unless every component is a number of whole spacings.
-        """
+        """Return a displacement in whole sites, or `None`."""
         sites = []
         for item, step in zip(offset, spacings, strict=True):
             if SR(item).variables() or not SR(item).is_real():
@@ -1560,29 +1243,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         kind: str,
         fill: float,
     ) -> Callable[[npt.NDArray[np.float64]], npt.NDArray[np.float64]]:
-        """Return the function that convolves lattice values with a centred window.
-
-        The window holds weights. Windows of at most `SMALL_KERNEL` sites per axis use a direct filter, and larger ones
-        an overlap-add FFT of the values padded beyond the edges with the fixed value or their mirror image. Windows act
-        along the axes they span.
-
-        Args:
-            window:
-                The weights at the displacements from `-reach` to `reach` sites along every axis.
-
-            dimensions:
-                The lattice shape.
-
-            kind:
-                The boundary, `'periodic'`, `'zero-flux'`, or `'fixed'`.
-
-            fill:
-                The value beyond fixed edges.
-
-        Returns:
-            apply:
-                The function of the values at every site.
-        """
+        """Return the function that convolves lattice values with a centred window."""
         reach = [(size // 2, size // 2) for size in window.shape]
 
         def apply(values: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
@@ -1605,30 +1266,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         fill: float,
         order: int = 1,
     ) -> Callable[[npt.NDArray[np.float64], npt.NDArray[np.float64]], npt.NDArray[np.float64]]:
-        """Return the function that reads lattice values at displaced positions.
-
-        It reads them by spline interpolation.
-
-        Args:
-            dimensions:
-                The lattice shape.
-
-            spacings:
-                The distance between sites along every axis.
-
-            kind:
-                The boundary, `'periodic'`, `'zero-flux'`, or `'fixed'`.
-
-            fill:
-                The value beyond fixed edges.
-
-            order:
-                The order of the spline, 1 for linear or 3 for cubic.
-
-        Returns:
-            apply:
-                The function of the values and the displacement along every axis at every site.
-        """
+        """Return the function that reads lattice values at displaced positions."""
         sites = np.indices(dimensions).reshape(len(dimensions), -1).astype(float)
         steps = np.asarray(spacings, dtype=float)[:, None]
 
@@ -1646,29 +1284,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         kind: str,
         fill: float,
     ) -> Callable[[npt.NDArray[np.float64]], npt.NDArray[np.float64]]:
-        """Return the function that inverts the lattice stencil `laplacian - screening**2`.
-
-        It inverts it by a fast transform. Periodic edges use real FFTs, fixed edges the sine transform of type 1 with
-        the fixed value lifted into the right-hand side, and zero-flux edges the cosine transform of type 2, each with
-        the eigenvalues of the stencil. The mode of zero eigenvalue, the mean, is set to zero.
-
-        Args:
-            space:
-                The lattice.
-
-            screening:
-                The screening, a non-negative number.
-
-            kind:
-                The boundary, `'periodic'`, `'zero-flux'`, or `'fixed'`.
-
-            fill:
-                The value beyond fixed edges.
-
-        Returns:
-            apply:
-                The function of the right-hand side at every site.
-        """
+        """Return the function that inverts the lattice stencil `laplacian - screening**2`."""
         dimensions, spacings = space.shape_, space.spacings_
         if kind == 'periodic':
             waves = FieldLowering._get_wavenumbers(dimensions, spacings)
@@ -1711,10 +1327,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         matrix: csr_matrix,
         free: npt.NDArray[np.intp],
     ) -> Callable[[npt.NDArray[np.float64]], npt.NDArray[np.float64]]:
-        """Return the function that solves a sparse system on its free rows.
-
-        It is factorised once, and the other rows are zero.
-        """
+        """Return the function that solves a sparse system on its free rows."""
         solve = factorized(matrix[free][:, free].tocsc())
         size = matrix.shape[0]
 
@@ -1730,21 +1343,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         space: NetworkSpace,
         screening: float,
     ) -> Callable[[npt.NDArray[np.float64]], npt.NDArray[np.float64]]:
-        """Return the function that inverts the graph Laplacian minus `screening**2`.
-
-        The solution has zero mean when unscreened.
-
-        Args:
-            space:
-                The network.
-
-            screening:
-                The screening, a non-negative number.
-
-        Returns:
-            apply:
-                The function of the right-hand side at every node.
-        """
+        """Return the function that inverts the graph Laplacian minus `screening**2`."""
         table = space._get_index_table(Neighborhood('adjacency'))
         size = table.shape[0]
         rows = np.repeat(np.arange(size), table.shape[1])
@@ -1771,29 +1370,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         kind: str,
         fill: object,
     ) -> Callable[[npt.NDArray[np.float64]], npt.NDArray[np.float64]]:
-        """Return the function that inverts the finite element Laplacian on a mesh.
-
-        The Laplacian has lumped mass and is shifted by minus `screening**2`. It solves `(K + screening**2 M) psi = -M
-        f` with the stiffness matrix `K` and the lumped mass `M`, with the fixed value on the boundary nodes of fixed
-        edges and zero mean for unscreened zero-flux edges.
-
-        Args:
-            space:
-                The mesh.
-
-            screening:
-                The screening, a non-negative number.
-
-            kind:
-                The boundary, `'zero-flux'` or `'fixed'`.
-
-            fill:
-                The value on the boundary nodes of fixed edges, a number or a function of the node coordinates.
-
-        Returns:
-            apply:
-                The function of the right-hand side at every node.
-        """
+        """Return the function that inverts the finite element Laplacian on a mesh."""
         stiffness, lumped = FieldLowering._get_mesh_matrices(space)
         size = lumped.size
         matrix = csr_matrix(stiffness + screening**2 * diags(lumped))
@@ -1824,16 +1401,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
 
     @staticmethod
     def _has_operators(expression: object) -> bool:
-        """Check whether an expression applies a differential operator.
-
-        Args:
-            expression:
-                The expression.
-
-        Returns:
-            found:
-                Whether it calls one of `OPERATOR_NAMES`.
-        """
+        """Check whether an expression applies a differential operator."""
         if not isinstance(expression, Expression):
             return False
         names = '|'.join(OPERATOR_NAMES)
@@ -1847,10 +1415,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         shape: tuple[int, int],
         cell_shape: tuple[int, int],
     ) -> tuple[csr_matrix, npt.NDArray[np.float64]]:
-        """Return the stiffness matrix and lumped mass of a mesh, cached.
-
-        The cache key is its nodes and cells.
-        """
+        """Return the stiffness matrix and lumped mass of a mesh, cached."""
         nodes = np.frombuffer(points).reshape(shape)
         elements = np.frombuffer(cells, dtype=np.int64).reshape(cell_shape)
         mesh = (MeshTri if shape[0] == PLANE else MeshTet)(nodes, elements)
@@ -1861,34 +1426,14 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
 
     @staticmethod
     def _get_mesh_matrices(space: CellComplexSpace) -> tuple[csr_matrix, npt.NDArray[np.float64]]:
-        """Return the stiffness matrix and lumped mass of the linear elements of a mesh.
-
-        Args:
-            space:
-                The mesh.
-
-        Returns:
-            matrices:
-                The stiffness matrix and the lumped mass of every node.
-        """
+        """Return the stiffness matrix and lumped mass of the linear elements of a mesh."""
         points = np.ascontiguousarray(np.asarray(space.points, dtype=float))
         cells = np.ascontiguousarray(np.asarray(space.cells, dtype=np.int64))
         return FieldLowering._get_cached_mesh_matrices(points.tobytes(), cells.tobytes(), points.shape, cells.shape)
 
     @staticmethod
     def _get_mesh_laplacian(space: CellComplexSpace) -> csr_matrix:
-        """Return the discrete Laplacian of linear elements with lumped mass.
-
-        It is `-M^-1 K`, as a sparse matrix.
-
-        Args:
-            space:
-                The mesh.
-
-        Returns:
-            laplacian:
-                The sparse matrix that maps nodal values to the nodal Laplacian.
-        """
+        """Return the discrete Laplacian of linear elements with lumped mass."""
         stiffness, lumped = FieldLowering._get_mesh_matrices(space)
         return -diags(1.0 / lumped) @ stiffness
 
@@ -1898,10 +1443,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         dimensions: tuple[int, ...],
         spacings: tuple[float, ...],
     ) -> tuple[npt.NDArray[np.float64], ...]:
-        """Return the angular wavenumbers of the real Fourier modes of a periodic lattice.
-
-        They are broadcast along each axis.
-        """
+        """Return the angular wavenumbers of the real Fourier modes of a periodic lattice."""
         axes = [2 * np.pi * np.fft.fftfreq(size, d=step) for size, step in zip(dimensions[:-1], spacings, strict=False)]
         axes.append(2 * np.pi * np.fft.rfftfreq(dimensions[-1], d=spacings[-1]))
         return tuple(np.meshgrid(*axes, indexing='ij'))
@@ -1909,10 +1451,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
     @staticmethod
     @functools.cache
     def _get_dealiasing_mask(dimensions: tuple[int, ...]) -> npt.NDArray[np.bool_]:
-        """Return the Fourier modes the two-thirds rule keeps.
-
-        They are below two thirds of the largest along every axis.
-        """
+        """Return the Fourier modes the two-thirds rule keeps."""
         axes = [np.abs(np.fft.fftfreq(size, d=1.0 / size)) < size / 3 for size in dimensions[:-1]]
         axes.append(np.fft.rfftfreq(dimensions[-1], d=1.0 / dimensions[-1]) < dimensions[-1] / 3)
         grids = np.meshgrid(*axes, indexing='ij')
@@ -1928,35 +1467,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         *,
         axes: tuple[int, ...] | None = None,
     ) -> npt.NDArray[np.complex128]:
-        """Return the Fourier multiplier of an operator on a periodic lattice.
-
-        The Laplacian and its inverse act on every mode, so the Laplacian damps the Nyquist mode by `-|k|^2` like any
-        other. A first derivative is zero at the Nyquist mode of its axis, and keeps only the modes of the two-thirds
-        rule, which dealiases the derivatives of products.
-
-        Args:
-            name:
-                `'laplacian'`, `'partial'`, or `'inverse_helmholtz'`.
-
-            axis:
-                The axis of a derivative.
-
-            dimensions:
-                The lattice shape.
-
-            spacings:
-                The distance between sites along every axis.
-
-            screening:
-                The screening of the inverse Helmholtz operator.
-
-            axes:
-                The axes the operator acts along, whose modes the two-thirds rule alone cuts, or `None` for every axis.
-
-        Returns:
-            multiplier:
-                The factor of every real Fourier mode.
-        """
+        """Return the Fourier multiplier of an operator on a periodic lattice."""
         waves = FieldLowering._get_wavenumbers(dimensions, spacings)
         squared = np.sum([waves[item] ** 2 for item in (range(len(waves)) if axes is None else axes)], axis=0)
         if name == 'laplacian':

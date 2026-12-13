@@ -1,6 +1,7 @@
 """Test the scaling analysis of series, cells, points, fluctuations at growing scales, and power laws."""
 
 import math
+from collections.abc import Callable
 
 import numpy as np
 import pytest
@@ -127,6 +128,7 @@ def test_box_counting_rejects_thin_grids():
         _scaling('box-counting', grid, scales=[2, 4, 8])
 
 
+@pytest.mark.slow
 def test_correlation_dimension_of_attractors_and_agents():
     """Test the correlation dimensions of the Lorenz and Hénon attractors and of uniform agents in a square."""
     lorenz = _lorenz_states(28.0, 0.05, 1000.0)[:20_000]
@@ -188,7 +190,7 @@ def test_power_exponent_of_two_mean_field_transitions():
     assert power.exponent[0] == pytest.approx(0.5, abs=0.05)
     couplings = np.linspace(1.02, 1.2, 10)
     orders = [
-        OttAntonsenSystem(r=0.5, K=coupling, Delta=0.5).prepare().simulate(until=400.0, dt=1.0)
+        OttAntonsenSystem(r=0.5, K=coupling, Delta=0.5).prepare().simulate(horizon=np.arange(401.0))
         for coupling in couplings
     ]
     names = orders[0].problem.states.names
@@ -275,3 +277,58 @@ def test_check_other_kinds_reject_the_allometric_settings():
     """Test that a kind other than allometric does not read a confidence level."""
     with pytest.raises(AnalysisError, match="does not read 'confidence_level'"):
         scaling(np.zeros(10), kind='rescaled-range', kind_params={'confidence_level': 0.9})
+
+
+def _ageing_walk_decisions(beta: float, last: float) -> np.ndarray:
+    """Return the decision times of the ageing walk, which after `t` steps keeps a direction `ceil(t^beta)` steps."""
+    times = [1]
+    while times[-1] + math.ceil(times[-1] ** beta) <= last:
+        times.append(times[-1] + math.ceil(times[-1] ** beta))
+    return np.asarray(times, dtype=float)
+
+
+@pytest.mark.parametrize(
+    ('sizes', 'log_volume', 'expected', 'tolerance'),
+    [
+        (np.arange(10, 1001), lambda sizes: sizes * math.log(2), (1, 1), 0.01),
+        (np.geomspace(10, 1e6, 200), lambda sizes: 3 * np.log(sizes), (2 / 3, 0), 1e-3),
+        (np.geomspace(100, 1e6, 200), np.sqrt, (1, 2), 0.01),
+    ],
+    ids=['exponential', 'algebraic', 'stretched-exponential'],
+)
+def test_scaling_entropy_class_of_growth_laws(
+    sizes: np.ndarray,
+    log_volume: Callable[[np.ndarray], np.ndarray],
+    expected: tuple[float, float],
+    tolerance: float,
+):
+    """Test the exponents (c, d) of exponential, algebraic, and stretched exponential growth of the phase space."""
+    result = _scaling('entropy-class', log_volume(sizes), sizes=sizes)
+    assert result.exponent.shape == (1, 2)
+    assert result.exponent[0].tolist() == pytest.approx(expected, abs=tolerance)
+    assert result.scales.tolist() == pytest.approx(sizes.tolist())
+    assert result.ratios.shape == (1, sizes.size)
+
+
+def test_scaling_entropy_class_of_the_ageing_walk():
+    """Test that the ageing walk with beta 0.5 is of the class (1, 2) of Thurner."""
+    times = _ageing_walk_decisions(0.5, 1e7)
+    log_volume = np.arange(1, times.size + 1) * math.log(2)
+    result = _scaling('entropy-class', log_volume, sizes=times, fit_sizes=(1e5, None))
+    assert result.exponent[0, 0] == pytest.approx(1, abs=0.01)
+    assert result.exponent[0, 1] == pytest.approx(2, abs=0.05)
+
+
+@pytest.mark.parametrize(
+    ('log_volume', 'settings', 'message'),
+    [
+        ([1.0, 2.0], {'sizes': [1, 2]}, 'three sizes'),
+        ([1.0, 2.0, 3.0], {'sizes': [1, 3, 2]}, 'grow'),
+        ([1.0, 2.0, 3.0], {}, 'sizes'),
+    ],
+    ids=['too-few-sizes', 'sizes-not-growing', 'missing-sizes'],
+)
+def test_scaling_entropy_class_rejects_bad_sizes(log_volume: list[float], settings: dict[str, object], message: str):
+    """Test that fewer than three sizes, sizes that do not grow, and missing sizes raise an error."""
+    with pytest.raises(AnalysisError, match=message):
+        scaling(log_volume, kind='entropy-class', kind_params=settings)

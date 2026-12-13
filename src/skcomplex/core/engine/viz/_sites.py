@@ -35,7 +35,8 @@ class SiteVisual(BaseVisual):
 
     Args:
         states:
-            The states to log, or `None` for every state.
+            The states to log, or `None` for every state. A parameter of the group named here is logged too, such as
+            the degree of the nodes of a static network that no law changes.
 
         low:
             The value of the darkest color, or `None` for the smallest value of every frame.
@@ -121,10 +122,7 @@ class SiteVisual(BaseVisual):
         snapshot: NetworkSnapshotResult,
         values: npt.NDArray[np.float64],
     ) -> None:
-        """Log the nodes present of a changing network colored by value.
-
-        Its edges are logged when they change.
-        """
+        """Log the nodes present of a changing network colored by value."""
         edges = [(str(source), str(target)) for source, target in zip(snapshot.sources, snapshot.targets, strict=True)]
         key = hash(tuple(edges))
         if self.changing_.get(path) != key:
@@ -153,9 +151,7 @@ class SiteVisual(BaseVisual):
                 The frame.
         """
         space = element.element.space
-        for state, name in element.states.items():
-            if self.states is not None and state not in self.states:
-                continue
+        for state, name in self._get_drawn(element).items():
             values = np.ravel(np.asarray(frame.get_value(name), dtype=float))
             path = BaseVisual._get_state_path(element.path, state)
             topology = frame.problem.topology
@@ -181,43 +177,11 @@ class SiteVisual(BaseVisual):
         element: CompiledElement | _CompiledAgents,
         problem: BaseProblem,
     ) -> list[rrb.View]:
-        """Return the views of the chosen states of a group.
-
-        A group on a network or a changing topology gets one graph view per state, and others 2D spatial views.
-
-        Args:
-            element:
-                The compiled lattice group, with its path and the dotted names of its states.
-
-            problem:
-                The compiled problem the group belongs to.
-
-        Returns:
-            views:
-                One view per chosen state, with `<path>/<state>` as origin.
-
-        Examples:
-            >>> import networkx as nx
-            >>> from skcomplex.core.components.elements import Element
-            >>> from skcomplex.core.components.interactions import Interaction
-            >>> from skcomplex.core.components.laws import RateLaw
-            >>> from skcomplex.core.components.spaces import NetworkSpace
-            >>> from skcomplex.core.systems import System
-            >>> from skcomplex.core.engine.viz import SiteVisual
-            >>> nodes = Element('nodes', values={'value': 1.0}, space=NetworkSpace(nx.cycle_graph(4)))
-            >>> def fade(s):
-            ...     return [RateLaw(s.target.value, -s.target.value)]
-            >>> decay = Interaction('decay', roles={'target': 'nodes'}, laws=fade)
-            >>> system = System(elements=[nodes], interactions=[decay], until=0)
-            >>> problem = system.prepare().simulate().problem
-            >>> views = SiteVisual(path=problem.elements[0].path).prepare(problem).views_
-            >>> [type(view).__name__ for view in views]
-            ['GraphView']
-        """
+        """Return the views of the chosen states of a group."""
         if not isinstance(element, CompiledElement):
             return []
         space = element.element.space
-        states = [state for state in element.states if self.states is None or state in self.states]
+        states = list(self._get_drawn(element))
         if self._changes_topology(element, problem):
             reach = CHANGING_REACH * float(np.sqrt(element.members or 1))
             bounds = rrb.VisualBounds2D(x_range=(-reach, reach), y_range=(-reach, reach))
@@ -244,6 +208,14 @@ class SiteVisual(BaseVisual):
             rrb.GraphView(origin=BaseVisual._get_state_path(element.path, state), name=state, visual_bounds=bounds)
             for state in states
         ]
+
+    def _get_drawn(self, element: CompiledElement) -> dict[str, str]:
+        """Return the dotted name of every chosen state and named parameter."""
+        named = [] if self.states is None else self.states
+        return {
+            **{state: name for state, name in element.states.items() if self.states is None or state in named},
+            **{parameter: name for parameter, name in element.parameters.items() if parameter in named},
+        }
 
     @staticmethod
     def _changes_topology(element: CompiledElement, problem: BaseProblem) -> bool:

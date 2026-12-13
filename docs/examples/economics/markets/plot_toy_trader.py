@@ -18,8 +18,8 @@ from skcomplex.systems.economics.markets import ToyTraderSystem
 
 SYSTEM = 'toy_trader'
 
-observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-ToyTraderSystem(random_state=0).prepare().simulate(observers=[observer])
+observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=2)
+ToyTraderSystem(random_state=0).prepare().simulate(horizon=300, observers=[observer])
 
 # %%
 # Market sight and evolution
@@ -36,7 +36,7 @@ scenarios = {
 }
 fig, (price, gini) = plt.subplots(1, 2, figsize=(10, 4))
 for name, settings in scenarios.items():
-    trajectory = ToyTraderSystem(**settings).prepare().simulate()
+    trajectory = ToyTraderSystem(**settings).prepare().simulate(horizon=300)
     times = np.asarray(trajectory.times)
     price.plot(times, trajectory.get_values('market.average_price'), label=name)
     gini.plot(times, trajectory.get_values('market.money_gini'), label=name)

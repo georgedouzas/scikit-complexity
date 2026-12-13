@@ -19,7 +19,7 @@ SYSTEM = 'cooling_coffee'
 
 system = CoolingCoffeeSystem(T=90.0, room=20.0, k=0.1)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(121) * 0.5, observers=[observer])
 
 # %%
 # Exponential relaxation
@@ -30,7 +30,7 @@ trajectory = system.prepare().simulate(observers=[observer])
 times = np.asarray(trajectory.times)
 fig, ax = plt.subplots(figsize=(6, 4))
 for start in [90.0, 60.0, 40.0]:
-    run = CoolingCoffeeSystem(T=start, room=20.0, k=0.1).prepare().simulate()
+    run = CoolingCoffeeSystem(T=start, room=20.0, k=0.1).prepare().simulate(horizon=np.arange(121) * 0.5)
     line = ax.semilogy(times, np.ravel(run.get_values('coffee.T')) - 20.0, label=f'T0 = {start:.0f}')[0]
     ax.semilogy(times, (start - 20.0) * np.exp(-0.1 * times), '--', color=line.get_color())
 ax.set_xlabel('time (minutes)')

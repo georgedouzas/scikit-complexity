@@ -45,6 +45,7 @@ def test_law_base_lists_its_methods():
         'get_tags',
         '_get_value',
         '_get_fields',
+        '_get_argument_names',
         '_get_values',
         '_get_reads',
         '_is_function',

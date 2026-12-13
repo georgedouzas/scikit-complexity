@@ -49,23 +49,7 @@ class FormPass(BasePass):
 
     @staticmethod
     def _infer_form(owners: Iterable[set[type[BaseLaw]]]) -> FormKind:
-        """Return the form that the law classes of the components of a system determine.
-
-        A combined class, such as a renewal, drops out of the classes when the rest are its companions and no
-        component has laws of that class alone.
-
-        Args:
-            owners:
-                The law classes of every component.
-
-        Returns:
-            form:
-                The form.
-
-        Raises:
-            IncompatibleLawsError:
-                No form takes the law classes.
-        """
+        """Return the form that the law classes of the components of a system determine."""
         kinds = FormPass._get_form_kinds(owners)
         if kinds not in FORMS:
             found = ', '.join(sorted({kind._get_name() for kind in kinds}))
@@ -78,13 +62,7 @@ class FormPass(BasePass):
 
     @staticmethod
     def _get_form_kinds(owners: Iterable[set[type[BaseLaw]]]) -> frozenset[type[BaseLaw]]:
-        """Return the law classes that decide the form of components.
-
-        They are the components with their own law classes. A combined class, such as a renewal, drops out of the
-        classes when the rest are its companions and no component has laws of that class alone. A component with laws of
-        that class alone next to components with other laws keeps it, so the system does not fit one form and runs as
-        partitions.
-        """
+        """Return the law classes that decide the form of components."""
         owned = [{kind for kind in kinds if not issubclass(kind, FORMLESS_LAWS)} for kinds in owners]
         kinds: set[type[BaseLaw]] = set().union(*owned)
         for kind, companions in COMBINED.items():

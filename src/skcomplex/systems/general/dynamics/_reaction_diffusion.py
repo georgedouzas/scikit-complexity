@@ -58,10 +58,8 @@ class ReactionDiffusionSystem(DynamicalSystem):
         ...     shape=50,
         ...     boundary='reflecting',
         ...     parameters={'r': 1.0},
-        ...     until=10.0,
-        ...     dt=1.0,
         ... )
-        >>> trajectory = front.prepare().simulate()
+        >>> trajectory = front.prepare().simulate(horizon=np.arange(11.0))
         >>> bool(trajectory.get_values('medium.u')[-1][20] > trajectory.get_values('medium.u')[0][20])
         True
 
@@ -78,10 +76,8 @@ class ReactionDiffusionSystem(DynamicalSystem):
         ...     diffusivities={'u': 0.2, 'v': 0.1},
         ...     shape=32,
         ...     parameters={'F': 0.04, 'k': 0.06},
-        ...     until=20.0,
-        ...     dt=5.0,
         ... )
-        >>> trajectory = gray_scott.prepare().simulate()
+        >>> trajectory = gray_scott.prepare().simulate(horizon=np.arange(5) * 5.0)
         >>> bool(trajectory.get_values('medium.v')[-1].max() > 0)
         True
     """
@@ -102,10 +98,11 @@ class ReactionDiffusionSystem(DynamicalSystem):
         element: str = 'medium',
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = None,
-        dt: float | None = None,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -155,17 +152,21 @@ class ReactionDiffusionSystem(DynamicalSystem):
             random_state:
                 The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-            until:
-                The end time of a run, or `None` for none.
-
-            dt:
-                The time between frames, or `None` for the default of the form of the problem.
-
             observables:
                 The observables recorded at every frame.
 
             invariants:
                 The tolerance of each observable that must stay constant, or `None` for none.
+
+            bindings:
+                The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+                every data variable to the system variable of its name.
+
+            learning:
+                What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+            learning_params:
+                The settings of the learning option, or `None` for its defaults.
 
             solver:
                 The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -190,10 +191,11 @@ class ReactionDiffusionSystem(DynamicalSystem):
             element=element,
             label=label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

@@ -29,7 +29,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
-trajectory = RiceFoodBalanceSystem().prepare().simulate(observers=[observer])
+trajectory = RiceFoodBalanceSystem().prepare().simulate(horizon=np.arange(201) * 0.5, observers=[observer])
 
 # %%
 # Food security against time

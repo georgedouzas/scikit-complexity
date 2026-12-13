@@ -19,6 +19,17 @@ from shapely import Polygon
 from ..types import Declaration
 from .spaces import Neighborhood
 
+__all__: list[str] = [
+    'AgentViewProtocol',
+    'Feasibility',
+    'NamespaceFunction',
+    'PairPotential',
+    'Pairing',
+    'RequirementsResult',
+    'SystemViewProtocol',
+    'Target',
+]
+
 type Target = Expression | FreeModuleElement
 type Process = str | tuple[str, ...] | Expression | FreeModuleElement | None
 type Feasibility = Callable[[AgentViewProtocol, AgentViewProtocol], bool]
@@ -263,10 +274,11 @@ class SystemViewProtocol(Protocol):
     def parameters(self) -> dict[str, float]:
         """Current values of every parameter by dotted name."""
 
-    def set_parameter(self, name: str, value: float) -> None:
+    def set_parameter(self, name: str, value: float, agent: AgentViewProtocol | None = None) -> None:
         """Set a parameter of any group or interaction during the run.
 
-        The change is recorded in the trajectory.
+        The change is recorded in the trajectory. Given an agent, it sets the value of that agent of a parameter per
+        member, and one component of a vector per member is set as `name[j]`.
         """
 
     @property

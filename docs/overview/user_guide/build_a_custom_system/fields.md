@@ -41,7 +41,8 @@ initial = np.zeros(400)
 initial[200] = 20.0
 space = LatticeSpace(400, spacing=0.05, boundary={'u': 'zero-flux'})
 rod = Element('rod', values={'u': initial}, space=space)
-trajectory = System(elements=[rod], interactions=[Conduction('conduction')], until=0.5, dt=0.1).prepare().simulate()
+heated = System(elements=[rod], interactions=[Conduction('conduction')]).prepare()
+trajectory = heated.simulate(horizon=np.arange(6) * 0.1)
 heat = trajectory.get_values('rod.u')
 round(float(heat[-1].max()), 3), heat.sum(axis=1)[[0, -1]].round(6).tolist()
 ```
@@ -119,9 +120,8 @@ positions = np.arange(1, 129) * 32 * np.pi / 128
 space = LatticeSpace(128, spacing=32 * np.pi / 128, discretization='spectral')
 line = Element('line', values={'u': np.cos(positions / 16) * (1 + np.sin(positions / 16))}, space=space)
 system = System(
-    elements=[line], interactions=[Front('front')], solver=SplitSolver(method='etdrk4', dt=0.25), until=100, dt=10
-)
-trajectory = system.prepare().simulate()
+    elements=[line], interactions=[Front('front')], solver=SplitSolver(method='etdrk4', dt=0.25))
+trajectory = system.prepare().simulate(horizon=np.arange(11) * 10.0)
 round(float(np.abs(trajectory.get_values('line.u')[-1]).max()), 1)
 ```
 
@@ -162,14 +162,16 @@ the split steppers of fixed step, they control the error and adapt the step. Bel
 a spreading population on 400 sites.
 
 ```python
+import numpy as np
+
 from skcomplex.core.engine.solvers import ScipyODESolver
 from skcomplex.systems.biology.ecology import FisherKPPSystem
 
 stiff = (
     FisherKPPSystem(length=400, D=1.0, spacing=0.05)
-    .set_params(solver=ScipyODESolver(method='BDF'), until=5, dt=1.0)
+    .set_params(solver=ScipyODESolver(method='BDF'))
     .prepare()
-    .simulate()
+    .simulate(horizon=np.arange(6.0))
 )
 pattern = ScipyODESolver(method='BDF').prepare(stiff.problem).jacobian_pattern_
 pattern.nnz, stiff.get_values('line.u')[-1].max().round(3)
@@ -227,8 +229,8 @@ def rate_of(rate):
     values = {'u': np.exp(-((centers - 6.4) ** 2)), 'k': 2.0}
     line = Element('line', values=values, space=LatticeSpace(128, spacing=0.1))
     interaction = Interaction('rate', roles={'target': 'line'}, laws=lambda s: [RateLaw(s.target.u, rate(s))])
-    system = System(elements=[line], interactions=[interaction], until=0.2, dt=0.05)
-    return system.prepare().simulate().get_values('line.u')
+    system = System(elements=[line], interactions=[interaction])
+    return system.prepare().simulate(horizon=np.arange(5) * 0.05).get_values('line.u')
 
 
 def smoothing(s):
@@ -313,7 +315,7 @@ def exchange_laws(s):
 
 cells = Element('cells', values={'u': np.eye(32)[16]}, space=LatticeSpace(32))
 exchange = Interaction('exchange', roles={'target': 'cells'}, laws=exchange_laws)
-trajectory = System(elements=[cells], interactions=[exchange], until=2.0, dt=0.5).prepare().simulate()
+trajectory = System(elements=[cells], interactions=[exchange]).prepare().simulate(horizon=np.arange(5) * 0.5)
 trajectory.get_values('cells.u')[-1].sum().round(6)
 ```
 

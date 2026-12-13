@@ -150,7 +150,7 @@ def large_deviations(
             state whose increment over each interval is the observable, such as a counter, or a function of the
             trajectory of one interval that returns the increment. `n_clones` is the number of clones, `interval` the
             time between two selection steps, `until` the simulated time of every clone, a multiple of the interval,
-            and `simulation` other run settings, such as `solver` or `dt`. `bins` is the number of bins or their edges
+            and `simulation` other run settings, such as `solver`. `bins` is the number of bins or their edges
             of `'histogram'`, and `value_range` their range, or `None` for the range of all samples. `log_weights`
             holds the logarithm of the ratio of the new to the old probability of every sample.
 
@@ -260,9 +260,9 @@ def _clone(
     interval, until = params['interval'], params['until']
     steps = round(until / interval)
     rng = check_random_state(random_state)
-    settings = {'dt': interval, **(simulation or {})}
+    settings = dict(simulation or {})
     compiled = system if isinstance(system, Problem) else compile_problem(system)[0]
-    first = Simulation(compiled).set_params(**settings).prepare().apply(until=interval)
+    first = Simulation(compiled).set_params(**settings).prepare().apply([interval])
     problem = first.problem_
     states = np.tile(problem.initial_state, (population, 1))
     log_growth, effective = 0.0, float(population)
@@ -271,7 +271,7 @@ def _clone(
         for index in range(population):
             start = replace(problem, initial_state=states[index].copy())
             seed = int(rng.integers(2**31 - 1))
-            run = Simulation(start, random_state=seed).set_params(**settings).prepare().apply(until=interval)
+            run = Simulation(start, random_state=seed).set_params(**settings).prepare().apply([interval])
             increments[index] = _increment(observable, run.trajectory_)
             states[index] = np.asarray(run.trajectory_.states)[-1]
         logs = tilt * increments

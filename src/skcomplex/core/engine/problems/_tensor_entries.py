@@ -55,10 +55,7 @@ class TensorEntries:
     n_dim: int
 
     def _check(self) -> None:
-        """Raise an error for an unknown symmetry or a space of the wrong dimension.
-
-        The space must have two or three dimensions.
-        """
+        """Raise an error for an unknown symmetry or a space of the wrong dimension."""
         if self.symmetry not in SymmetryKind:
             error_msg = f'The symmetry of TensorEntries is {self.symmetry!r}. Use one of {", ".join(SymmetryKind)}.'
             raise ValidationError(error_msg)
@@ -69,10 +66,7 @@ class TensorEntries:
             raise ValidationError(error_msg)
 
     def _get_unit(self, row: int, column: int) -> IntArray:
-        """Return the tensor whose independent component at an index is 1.
-
-        Its other independent components are 0.
-        """
+        """Return the tensor whose independent component at an index is 1."""
         unit = np.zeros((self.n_dim, self.n_dim), dtype=np.int64)
         unit[row, column] = 1
         if self.symmetry == 'antisymmetric':

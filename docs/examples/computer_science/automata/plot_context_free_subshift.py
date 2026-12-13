@@ -25,7 +25,7 @@ trajectory = (
     ContextFreeSubshiftSystem(n_cells=60, random_state=0)
     .set_params(random_state=0)
     .prepare()
-    .simulate(observers=[observer])
+    .simulate(horizon=np.arange(51), observers=[observer])
 )
 
 # %%

@@ -19,6 +19,7 @@ from skcomplex.systems.physics.celestial_mechanics import (
 from skcomplex.systems.physics.celestial_mechanics._orbits import GravityInteraction
 from skcomplex.systems.physics.common.particles import InertiaInteraction
 
+from ....conftest import _horizon
 from ..conftest import _relative_spread, _run, _series, _upward_crossings
 
 
@@ -43,7 +44,7 @@ def test_gravity_keeps_circular_orbit():
         space=ContinuousSpace(n_dim=2),
         solver=ScipyODESolver(rtol=1e-10, atol=1e-12),
     )
-    trajectory = system.prepare().simulate(until=6, dt=0.5)
+    trajectory = system.prepare().simulate(horizon=_horizon(6, 0.5))
     radius = np.linalg.norm(trajectory.get_values('planet.x') - trajectory.get_values('sun.x'), axis=1)
     assert np.allclose(radius, 10.0, rtol=1e-4)
 
@@ -68,7 +69,7 @@ def test_kepler_orbit_conserves_energy_and_momentum_and_follows_the_third_law():
 
 def test_kepler_orbit_records_its_energy_within_its_invariant_tolerance():
     """Test that the default run of the Kepler problem records its energy and passes its invariant check."""
-    trajectory = TwoBodyOrbitSystem().prepare().simulate()
+    trajectory = TwoBodyOrbitSystem().prepare().simulate(horizon=np.arange(601) * 0.01)
     energy = np.asarray(trajectory.get_values('planet.energy'), dtype=float)
     assert np.ptp(energy) < 1e-6
 
@@ -103,14 +104,14 @@ def test_restricted_three_body_conserves_the_jacobi_constant():
 
 def test_restricted_three_body_records_its_hamiltonian_within_its_invariant_tolerance():
     """Test that the default run of the restricted three-body problem passes its invariant check."""
-    trajectory = RestrictedThreeBodySystem().prepare().simulate()
+    trajectory = RestrictedThreeBodySystem().prepare().simulate(horizon=np.arange(1001) * 0.02)
     assert np.ptp(np.asarray(trajectory.get_values('body.energy'), dtype=float)) < 1e-6
 
 
 def test_restricted_three_body_admits_no_split_of_the_yoshida_solver():
     """Test that the Coriolis terms of the rotating frame make the Yoshida solver name a momentum and the fallback."""
     with pytest.raises(SolverError, match=r'rate of body\.p[xy] reads .*body\.p[xy].*RungeKuttaSolver'):
-        RestrictedThreeBodySystem(solver=SymplecticSolver(order=4)).prepare().simulate(until=0.1)
+        RestrictedThreeBodySystem(solver=SymplecticSolver(order=4)).prepare().simulate(horizon=0.1)
 
 
 def test_restricted_three_body_defaults_are_chaotic():

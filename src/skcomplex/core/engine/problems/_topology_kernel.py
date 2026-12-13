@@ -76,10 +76,6 @@ class _TopologyRequest:
         settings = SimpleNamespace(**{**REQUEST_PARAMS, **dict(law.request_params or {})})
         return cls(law.request, **vars(settings))
 
-    def _is_edge_change(self) -> bool:
-        """Return whether the request changes edges, such as a rewiring, rather than nodes."""
-        return self.kind in EDGE_KINDS
-
 
 @dataclass(frozen=True)
 class _CapacityRows:
@@ -147,14 +143,15 @@ class _CapacityRows:
             CapacityError:
                 Every row holds a member.
         """
-        free = np.flatnonzero(~self.get_present(p))
-        if not free.size:
+        present = self.get_present(p)
+        row = int(np.argmin(present)) if present.size else 0
+        if not present.size or present[row]:
             error_msg = (
                 f'The group {self.path} holds {self.active.rows} members, its capacity, and a topology request adds '
                 'another. Give the element room for more members.'
             )
             raise CapacityError(error_msg, path=self.path, rows=self.active.rows)
-        return int(free[0])
+        return row
 
     def get_ends(self, p: Array) -> tuple[Indices, Indices]:
         """Return the source and target node of every edge row.
@@ -338,7 +335,7 @@ class _CompiledRequest:
 
     Examples:
         >>> from skcomplex.systems.mathematics.networks import BarabasiAlbertSystem
-        >>> request = BarabasiAlbertSystem(random_state=0, until=0).prepare().simulate().problem.topology.requests[0]
+        >>> request = BarabasiAlbertSystem(random_state=0).prepare().simulate(horizon=0).problem.topology.requests[0]
         >>> request.owner, request.rows
         ('growth', 'single')
     """
@@ -385,7 +382,7 @@ class TopologyKernel(BaseKernel):
 
     Examples:
         >>> from skcomplex.systems.mathematics.networks import BarabasiAlbertSystem
-        >>> kernel = BarabasiAlbertSystem(random_state=0, until=0).prepare().simulate().problem.topology
+        >>> kernel = BarabasiAlbertSystem(random_state=0).prepare().simulate(horizon=0).problem.topology
         >>> type(kernel).__name__, kernel.requests[0].owner
         ('TopologyKernel', 'growth')
     """
@@ -405,16 +402,7 @@ class TopologyKernel(BaseKernel):
         self.reductions = reductions
 
     def _prepare(self, context: object | None) -> None:
-        """Raise an error for a mark that names no variable of the rows of its request.
-
-        Args:
-            context:
-                Unused.
-
-        Raises:
-            ValidationError:
-                A request marks a variable that no group of its nodes, edges, or hyperedges holds.
-        """
+        """Raise an error for a mark that names no variable of the rows of its request."""
         for item in (*self.requests, *(self.channels or {}).values()):
             if item.request.mark is not None and not self._get_marked(item):
                 error_msg = (
@@ -432,29 +420,7 @@ class TopologyKernel(BaseKernel):
         return tuple((network.nodes[0].path, layer) for network in self.networks for layer in network.edges)
 
     def _decide(self, t: float, x: Array, p: Array, rng: np.random.Generator) -> list[Fired]:
-        """Return the requests of update laws that fire at a state.
-
-        Each comes as an index, a row, and values drawn to decide.
-
-        Args:
-            t:
-                The time.
-
-            x:
-                The state vector.
-
-            p:
-                The parameter vector.
-
-            rng:
-                The random number generator.
-
-        Returns:
-            fired:
-                The index of every fired request with its row, in the order of the requests and the rows, the values
-                of the new node when the condition read them, or else `None`, and for a request with `one` the
-                probability of every row, whose row `-1` is drawn when the request applies, or else `None`.
-        """
+        """Return the requests of update laws that fire at a state."""
         if not self.requests:
             return []
         conditions = [item.condition for item in self.requests if item.condition is not None]
@@ -478,28 +444,7 @@ class TopologyKernel(BaseKernel):
 
     @staticmethod
     def _draw_one(item: _CompiledRequest, chances: Array, p: Array, rng: np.random.Generator) -> list[int]:
-        """Return the row drawn uniformly among the rows present of a request.
-
-        No row is returned if the request does not fire there. The row is drawn among the rows present when the request
-        applies, after the requests before it, with the probability of the law at the start of the step.
-
-        Args:
-            item:
-                The compiled request.
-
-            chances:
-                The probability that the request fires for every row, or one probability for every row.
-
-            p:
-                The parameter vector.
-
-            rng:
-                The random number generator.
-
-        Returns:
-            rows:
-                The drawn row if the request fires for it, or an empty list.
-        """
+        """Return the row drawn uniformly among the rows present of a request."""
         network = item.network
         if item.rows == 'edge':
             present = network.edges[item.request.layer].get_present(p)
@@ -527,10 +472,7 @@ class TopologyKernel(BaseKernel):
         self.values_ = self._apply_fired(self._decide(t, x, p, rng), t, x, p, rng)
 
     def _apply_fired(self, fired: list[Fired], t: float, x: Array, p: Array, rng: np.random.Generator) -> Array:
-        """Apply fired requests of update laws to a copy of a state.
-
-        The parameters change in place.
-        """
+        """Apply fired requests of update laws to a copy of a state."""
         state = x.copy()
         for index, row, drawn, chances in fired:
             item = self.requests[index]
@@ -540,31 +482,7 @@ class TopologyKernel(BaseKernel):
         return state
 
     def _fire(self, channel: int, row: int, t: float, x: Array, p: Array, *, rng: np.random.Generator) -> Array:
-        """Apply the request of a jump channel for a row, and return the state.
-
-        Args:
-            channel:
-                The index of the jump channel.
-
-            row:
-                The row the jump fires for.
-
-            t:
-                The time.
-
-            x:
-                The state vector.
-
-            p:
-                The parameter vector, changed in place.
-
-            rng:
-                The random number generator.
-
-        Returns:
-            state:
-                The state after the request.
-        """
+        """Apply the request of a jump channel for a row, and return the state."""
         state = x.copy()
         self._execute((self.channels or {})[channel], row, t, state, p, rng=rng)
         return state
@@ -633,10 +551,7 @@ class TopologyKernel(BaseKernel):
         return None
 
     def _get_weights(self, item: _CompiledRequest, end: int, t: float, x: Array, p: Array) -> Array:
-        """Return the weight of every node row as a new end of a request.
-
-        The request has edges that start from a node row.
-        """
+        """Return the weight of every node row as a new end of a request."""
         nodes = item.network.nodes[0]
         size = nodes.active.rows
         if item.toward is None:
@@ -647,10 +562,7 @@ class TopologyKernel(BaseKernel):
         return np.where(np.isfinite(weights) & (weights > 0), weights, 0.0)
 
     def _get_scores(self, item: _CompiledRequest, end: int, t: float, x: Array, p: Array) -> Array:
-        """Return the score of every node row as the other end of a candidate edge.
-
-        The candidate edge starts from a node row.
-        """
+        """Return the score of every node row as the other end of a candidate edge."""
         nodes = item.network.nodes[0]
         size = nodes.active.rows
         if item.score is None:
@@ -661,10 +573,7 @@ class TopologyKernel(BaseKernel):
 
     @staticmethod
     def _draw(weights: Array, allowed: npt.NDArray[np.bool_], count: int, rng: np.random.Generator) -> list[int]:
-        """Return up to `count` distinct allowed rows drawn by weight.
-
-        Probabilities are proportional to the weights.
-        """
+        """Return up to `count` distinct allowed rows drawn by weight."""
         candidates = np.flatnonzero(allowed)
         if not candidates.size or count <= 0:
             return []
@@ -685,11 +594,7 @@ class TopologyKernel(BaseKernel):
         incoming: bool = False,
         excluded: tuple[int, ...] = (),
     ) -> npt.NDArray[np.bool_]:
-        """Return the node rows present that a node may join.
-
-        Itself, its neighbours, and excluded rows are left out. On a directed layer the neighbours are the successors of
-        the node, or its predecessors for edges into it.
-        """
+        """Return the node rows present that a node may join."""
         network, layer = item.network, item.request.layer
         allowed = network.get_present(p).copy()
         allowed[[end, *excluded]] = False
@@ -703,24 +608,7 @@ class TopologyKernel(BaseKernel):
 
     @staticmethod
     def _get_independent(weights: Array, allowed: npt.NDArray[np.bool_], rng: np.random.Generator) -> list[int]:
-        """Return the allowed rows that each join on their own with their weight.
-
-        The weight is clipped to `[0, 1]` and taken as probability.
-
-        Args:
-            weights:
-                The weight of every node row.
-
-            allowed:
-                Whether every node row may join.
-
-            rng:
-                The random number generator.
-
-        Returns:
-            rows:
-                The rows that join, in increasing order.
-        """
+        """Return the allowed rows that each join on their own with their weight."""
         candidates = np.flatnonzero(allowed)
         chances = np.clip(weights[candidates], 0.0, 1.0)
         return [int(row) for row in candidates[rng.random(candidates.size) < chances]]
@@ -736,13 +624,7 @@ class TopologyKernel(BaseKernel):
         rng: np.random.Generator,
         excluded: tuple[int, ...] = (),
     ) -> None:
-        """Join a node to new ends drawn by the weights of a request.
-
-        An edge request gives the values of the new edges. The new edges leave the node, enter it, or go both ways on a
-        directed layer, by the direction of the request. Independent ends join every candidate on its own, apart for
-        each way. With candidates or a score, every new end is the candidate of the smallest score among the candidates
-        drawn by the weights.
-        """
+        """Join a node to new ends drawn by the weights of a request."""
         request, network = item.request, item.network
         weights = self._get_weights(item, end, t, x, p)
         directions = ['out', 'in'] if request.direction == 'both' else [request.direction]
@@ -779,32 +661,7 @@ class TopologyKernel(BaseKernel):
         *,
         rng: np.random.Generator,
     ) -> None:
-        """Join a new node to further ends after its first ones, one at a time.
-
-        Each further end is, with the probability `closing` of the request, a neighbour of a first contact of the node
-        drawn uniformly, which closes a triangle, and otherwise a node drawn by the weights of the request at the
-        network with the edges added so far. Without a free neighbour of a first contact the end is drawn by the
-        weights.
-
-        Args:
-            item:
-                The compiled request, an `'add-node'` request with further edges.
-
-            node:
-                The row of the new node, joined to its first contacts.
-
-            t:
-                The time.
-
-            x:
-                The state vector, changed in place.
-
-            p:
-                The parameter vector, changed in place.
-
-            rng:
-                The random number generator.
-        """
+        """Join a new node to further ends after its first ones, one at a time."""
         request, network = item.request, item.network
         around = np.zeros_like(network.get_present(p))
         for contact in self._get_adjacent(network, request.layer, node, p):
@@ -834,39 +691,7 @@ class TopologyKernel(BaseKernel):
         allowed: npt.NDArray[np.bool_],
         rng: np.random.Generator,
     ) -> list[int]:
-        """Return the new ends of a node.
-
-        Each is the candidate of the smallest score among candidates drawn by weight.
-
-        Args:
-            item:
-                The compiled request, with its number of candidates and its score.
-
-            end:
-                The node row the new edges start from.
-
-            t:
-                The time.
-
-            x:
-                The state vector.
-
-            p:
-                The parameter vector.
-
-            weights:
-                The weight of every node row.
-
-            allowed:
-                Whether every node row may join the node.
-
-            rng:
-                The random number generator.
-
-        Returns:
-            ends:
-                The chosen node rows, one per new edge while candidates remain.
-        """
+        """Return the new ends of a node."""
         request = item.request
         scores = self._get_scores(item, end, t, x, p)
         allowed = allowed.copy()
@@ -881,28 +706,7 @@ class TopologyKernel(BaseKernel):
         return chosen
 
     def _join_pairs(self, item: _CompiledRequest, t: float, x: Array, p: Array, *, rng: np.random.Generator) -> None:
-        """Add the edges of a request that runs once per step.
-
-        Each edge is the candidate pair of the smallest score. Every candidate joins two distinct nodes not yet joined,
-        drawn uniformly by rejection, and the score of a pair is the score of its second node read from the first. A
-        network where no unjoined pair turns up in a bounded number of draws gets no edge.
-
-        Args:
-            item:
-                The compiled request.
-
-            t:
-                The time.
-
-            x:
-                The state vector, changed in place.
-
-            p:
-                The parameter vector, changed in place.
-
-            rng:
-                The random number generator.
-        """
+        """Add the edges of a request that runs once per step."""
         request, network = item.request, item.network
         for _ in range(request.edges):
             pairs = [
@@ -919,27 +723,7 @@ class TopologyKernel(BaseKernel):
 
     @staticmethod
     def _get_pair(item: _CompiledRequest, p: Array, rng: np.random.Generator, tries: int = 100) -> Pair | None:
-        """Return two distinct present nodes not yet joined in the layer of a request.
-
-        They are drawn uniformly, and `None` is returned when there are none.
-
-        Args:
-            item:
-                The compiled request.
-
-            p:
-                The parameter vector.
-
-            rng:
-                The random number generator.
-
-            tries:
-                The number of draws before giving up.
-
-        Returns:
-            pair:
-                The source and target node rows, or `None` when every draw met joined nodes.
-        """
+        """Return two distinct present nodes not yet joined in the layer of a request."""
         network, layer = item.network, item.request.layer
         nodes = np.flatnonzero(network.get_present(p))
         if nodes.size < MIN_EDGE_HYPEREDGE:
@@ -960,31 +744,7 @@ class TopologyKernel(BaseKernel):
         *,
         rng: np.random.Generator,
     ) -> None:
-        """Join two neighbours of a node that are not yet joined.
-
-        Without such a pair, the node joins new ends. The pair is drawn uniformly by rejection among the pairs of
-        neighbours, after counting the pairs already joined. A node with fewer than two neighbours, or whose neighbours
-        are all joined, joins new ends instead.
-
-        Args:
-            item:
-                The compiled request.
-
-            node:
-                The node row.
-
-            t:
-                The time.
-
-            x:
-                The state vector, changed in place.
-
-            p:
-                The parameter vector, changed in place.
-
-            rng:
-                The random number generator.
-        """
+        """Join two neighbours of a node that are not yet joined."""
         request, network = item.request, item.network
         neighbours = np.unique(network.get_neighbours(request.layer, node, p))
         edges = network.edges[request.layer]
@@ -1021,31 +781,7 @@ class TopologyKernel(BaseKernel):
         *,
         rng: np.random.Generator,
     ) -> None:
-        """Merge a neighbour drawn by the weights of a request into a node.
-
-        The node keeps the union of their links. The edges of the neighbour move to the node on every layer, an edge
-        that would join the node to itself or repeat one of its links is freed, and the neighbour then leaves with its
-        hyperedges.
-
-        Args:
-            item:
-                The compiled request.
-
-            node:
-                The node row that keeps the links.
-
-            t:
-                The time.
-
-            x:
-                The state vector.
-
-            p:
-                The parameter vector, changed in place.
-
-            rng:
-                The random number generator.
-        """
+        """Merge a neighbour drawn by the weights of a request into a node."""
         network = item.network
         allowed = np.zeros(network.nodes[0].active.rows, dtype=bool)
         allowed[self._get_adjacent(network, item.request.layer, node, p)] = True
@@ -1078,31 +814,7 @@ class TopologyKernel(BaseKernel):
         *,
         rng: np.random.Generator,
     ) -> None:
-        """Add a copy of a node.
-
-        The copy inherits its links with a probability, may join it, and joins new ends. The copy takes the values of
-        the node, overridden by the values of the request, and every inherited edge takes the values of the edge it
-        copies. New ends are drawn among the nodes joined to neither.
-
-        Args:
-            item:
-                The compiled request.
-
-            node:
-                The node row to duplicate.
-
-            t:
-                The time.
-
-            x:
-                The state vector, changed in place.
-
-            p:
-                The parameter vector, changed in place.
-
-            rng:
-                The random number generator.
-        """
+        """Add a copy of a node."""
         request, network, layer = item.request, item.network, item.request.layer
         drawn = self._get_initial_values(request, rng)
         copy = network.nodes[0].take_row(p)
@@ -1145,33 +857,7 @@ class TopologyKernel(BaseKernel):
         *,
         rng: np.random.Generator,
     ) -> None:
-        """Form a hyperedge of a node with other nodes drawn by the weights of a request.
-
-        The hyperedge is formed after the ends of an edge. A new node with edges to draw and no independent ends joins
-        every other member of the hyperedge by an edge, and the hyperedge lists the ends of a drawn edge first and the
-        new node last, so an edge joins its first two members. Otherwise every other member is drawn by the weights, the
-        node is the last member, and a new node draws its edges apart. A network with too few nodes for the hyperedge
-        forms none.
-
-        Args:
-            item:
-                The compiled request, whose request has a hyperedge.
-
-            node:
-                The node row of the new node or of the node that forms the hyperedge.
-
-            t:
-                The time.
-
-            x:
-                The state vector, changed in place.
-
-            p:
-                The parameter vector, changed in place.
-
-            rng:
-                The random number generator.
-        """
+        """Form a hyperedge of a node with other nodes drawn by the weights of a request."""
         request, network = item.request, item.network
         size = int(request.hyperedge or 0)
         anchored = request.kind == 'add-node' and request.edges > 0 and not request.independent
@@ -1195,28 +881,7 @@ class TopologyKernel(BaseKernel):
             self._join(item, node, t, x, p, rng=rng)
 
     def _add_hyperedge(self, item: _CompiledRequest, members: list[int], x: Array, p: Array) -> None:
-        """Write a new hyperedge of member node rows into the variable group on hyperedges.
-
-        It goes into the first free row of the group.
-
-        Args:
-            item:
-                The compiled request.
-
-            members:
-                The node rows of the members, in hyperedge order.
-
-            x:
-                The state vector, changed in place.
-
-            p:
-                The parameter vector, changed in place.
-
-        Raises:
-            ValidationError:
-                The network has no variable group on its hyperedges, or the hyperedge holds more members than its
-                rows have columns.
-        """
+        """Write a new hyperedge of member node rows into the variable group on hyperedges."""
         hyperedges = item.network.hyperedges
         if hyperedges is None or hyperedges.members is None:
             error_msg = f'{item.owner} forms hyperedges on a network without a variable group on its hyperedges.'
@@ -1232,25 +897,7 @@ class TopologyKernel(BaseKernel):
 
     @staticmethod
     def _get_kept(item: _CompiledRequest, row: int, p: Array) -> int:
-        """Return the node row of the end of an edge row that a request keeps.
-
-        It is the source or the target of the edge by `keep`, and the source of an undirected edge is its first end in
-        node order.
-
-        Args:
-            item:
-                The compiled request, which runs for every edge of its layer.
-
-            row:
-                The edge row.
-
-            p:
-                The parameter vector.
-
-        Returns:
-            node:
-                The node row of the kept end.
-        """
+        """Return the node row of the end of an edge row that a request keeps."""
         sources, targets = item.network.edges[item.request.layer].get_ends(p)
         return int(sources[row] if item.request.keep == 'source' else targets[row])
 
@@ -1287,11 +934,7 @@ class TopologyKernel(BaseKernel):
         rng: np.random.Generator,
         drawn: Mapping[str, object] | None = None,
     ) -> None:
-        """Apply one request for one row.
-
-        A row whose node, edge, or hyperedge is no longer present is skipped. An `'add-edge'` request for an edge row
-        starts its new edges from the kept end of the edge, and a request with a mark sets it to 1 on the row.
-        """
+        """Apply one request for one row."""
         request, network = item.request, item.network
         if not self._holds(item, row, p):
             return
@@ -1326,17 +969,7 @@ class TopologyKernel(BaseKernel):
 
     @staticmethod
     def _get_marked(item: _CompiledRequest) -> tuple[_CapacityRows, ...]:
-        """Return the groups of the rows a request runs for that hold its mark.
-
-        Args:
-            item:
-                The compiled request.
-
-        Returns:
-            groups:
-                The groups on the nodes, the edge group of the layer, or the group on the hyperedges, whose variables
-                include the mark.
-        """
+        """Return the groups of the rows a request runs for that hold its mark."""
         network = item.network
         if item.rows == 'edge':
             groups: tuple[_CapacityRows, ...] = (network.edges[item.request.layer],)
@@ -1349,23 +982,7 @@ class TopologyKernel(BaseKernel):
         return tuple(group for group in groups if item.request.mark in group.variables)
 
     def _mark(self, item: _CompiledRequest, row: int, x: Array, p: Array) -> None:
-        """Set the mark of a request to 1 on the row it fired for.
-
-        A row that no longer holds a member is left unmarked.
-
-        Args:
-            item:
-                The compiled request, which has a mark.
-
-            row:
-                The row.
-
-            x:
-                The state vector, changed in place.
-
-            p:
-                The parameter vector, changed in place.
-        """
+        """Set the mark of a request to 1 on the row it fired for."""
         for group in self._get_marked(item):
             if not group.get_present(p)[row]:
                 continue
@@ -1375,18 +992,7 @@ class TopologyKernel(BaseKernel):
             vector[start : start + entry.columns] = 1.0
 
     def _remove(self, item: _CompiledRequest, row: int, p: Array) -> None:
-        """Remove the node, the edge, or the hyperedge of a row by the kind of a request.
-
-        Args:
-            item:
-                The compiled request, `'remove-node'`, `'remove-edge'`, or `'remove-hyperedge'`.
-
-            row:
-                The row.
-
-            p:
-                The parameter vector, changed in place.
-        """
+        """Remove the node, the edge, or the hyperedge of a row by the kind of a request."""
         network, kind = item.network, item.request.kind
         if kind == 'remove-node':
             self._remove_node(network, row, p)
@@ -1397,24 +1003,7 @@ class TopologyKernel(BaseKernel):
 
     @staticmethod
     def _holds(item: _CompiledRequest, row: int, p: Array) -> bool:
-        """Return whether the node, edge, or hyperedge of the row of a request is present.
-
-        A request of one run returns `True`.
-
-        Args:
-            item:
-                The compiled request.
-
-            row:
-                The row it runs for.
-
-            p:
-                The parameter vector.
-
-        Returns:
-            present:
-                Whether the row holds a member.
-        """
+        """Return whether the node, edge, or hyperedge of the row of a request is present."""
         network = item.network
         if item.rows == 'edge':
             return bool(network.edges[item.request.layer].get_present(p)[row])
@@ -1426,10 +1015,7 @@ class TopologyKernel(BaseKernel):
 
     @staticmethod
     def _get_initial_values(request: _TopologyRequest, rng: np.random.Generator) -> dict[str, object]:
-        """Return the values of a new node or edge of a request.
-
-        Values given as functions of the generator are drawn.
-        """
+        """Return the values of a new node or edge of a request."""
         return {name: value(rng) if callable(value) else value for name, value in request.values}
 
     @staticmethod
@@ -1443,10 +1029,7 @@ class TopologyKernel(BaseKernel):
 
     @staticmethod
     def _get_new_values(group: _CapacityRows, values: Mapping[str, object]) -> dict[str, Array]:
-        """Return the values a new member of a group would take by dotted name.
-
-        They are the given values or the defaults.
-        """
+        """Return the values a new member of a group would take by dotted name."""
         return {
             entry.name: np.broadcast_to(np.asarray(values.get(name, group.defaults[name]), dtype=float), entry.columns)
             for name, (entry, _) in group.variables.items()
@@ -1454,26 +1037,7 @@ class TopologyKernel(BaseKernel):
 
     @staticmethod
     def _write(group: _CapacityRows, row: int, x: Array, p: Array, values: Mapping[str, object]) -> None:
-        """Start a member in a row and mark the row present.
-
-        The member takes the given values or the defaults.
-
-        Args:
-            group:
-                The variable group.
-
-            row:
-                The row.
-
-            x:
-                The state vector, changed in place.
-
-            p:
-                The parameter vector, changed in place.
-
-            values:
-                The values of the new member by variable name, which override the defaults.
-        """
+        """Start a member in a row and mark the row present."""
         for name, (entry, is_state) in group.variables.items():
             vector = x if is_state else p
             value = values.get(name, group.defaults[name])
@@ -1483,40 +1047,11 @@ class TopologyKernel(BaseKernel):
 
     @staticmethod
     def _clear(group: _CapacityRows, row: int, p: Array) -> None:
-        """Mark a row free.
-
-        Args:
-            group:
-                The variable group.
-
-            row:
-                The row.
-
-            p:
-                The parameter vector, changed in place.
-        """
+        """Mark a row free."""
         p[group.active.start + row] = 0.0
 
     def _add_node(self, network: _NetworkRows, x: Array, p: Array, values: Mapping[str, object]) -> int:
-        """Add a node in the first free node row of every group on the nodes.
-
-        Args:
-            network:
-                The network.
-
-            x:
-                The state vector, changed in place.
-
-            p:
-                The parameter vector, changed in place.
-
-            values:
-                The values of the new node by variable name.
-
-        Returns:
-            row:
-                The node row.
-        """
+        """Add a node in the first free node row of every group on the nodes."""
         row = network.nodes[0].take_row(p)
         for group in network.nodes:
             self._write(group, row, x, p, values)
@@ -1532,27 +1067,7 @@ class TopologyKernel(BaseKernel):
         *,
         values: Mapping[str, object],
     ) -> None:
-        """Add an edge between two node rows to a layer.
-
-        Args:
-            network:
-                The network.
-
-            layer:
-                The layer.
-
-            ends:
-                The source and target node rows.
-
-            x:
-                The state vector, changed in place.
-
-            p:
-                The parameter vector, changed in place.
-
-            values:
-                The values of the new edge by variable name.
-        """
+        """Add an edge between two node rows to a layer."""
         edges = network.edges[layer]
         row = edges.take_row(p)
         first, second = network.get_order_ends(layer, *ends)
@@ -1561,43 +1076,14 @@ class TopologyKernel(BaseKernel):
 
     @staticmethod
     def _set_ends(edges: _CapacityRows, row: int, ends: Pair, p: Array) -> None:
-        """Write the source and target node of an edge row into the parameter vector.
-
-        Args:
-            edges:
-                The rows of an edge group.
-
-            row:
-                The edge row.
-
-            ends:
-                The source and target node rows.
-
-            p:
-                The parameter vector, changed in place.
-
-        Raises:
-            ValidationError:
-                The group is a group on the nodes, whose rows have no ends.
-        """
+        """Write the source and target node of an edge row into the parameter vector."""
         if edges.source is None or edges.target is None:
             error_msg = 'Only the rows of an edge group have a source and a target node.'
             raise ValidationError(error_msg)
         p[edges.source.start + row], p[edges.target.start + row] = ends
 
     def _remove_node(self, network: _NetworkRows, row: int, p: Array) -> None:
-        """Remove a node with every edge that joins it and every hyperedge that holds it.
-
-        Args:
-            network:
-                The network.
-
-            row:
-                The node row.
-
-            p:
-                The parameter vector, changed in place.
-        """
+        """Remove a node with every edge that joins it and every hyperedge that holds it."""
         for group in network.nodes:
             self._clear(group, row, p)
         for edges in network.edges.values():
@@ -1612,22 +1098,7 @@ class TopologyKernel(BaseKernel):
 
     @staticmethod
     def _request_of(law: object) -> _TopologyRequest | None:
-        """Return the checked topology request an update or jump law targets.
-
-        A law that targets states returns `None`.
-
-        Args:
-            law:
-                The law.
-
-        Returns:
-            request:
-                The request.
-
-        Raises:
-            ValidationError:
-                The kind or a setting of the request is bad.
-        """
+        """Return the checked topology request an update or jump law targets."""
         request = _TopologyRequest._get_request_of(law)
         if isinstance(law, UpdateLaw | JumpLaw) and request is not None:
             law._check()
@@ -1635,17 +1106,6 @@ class TopologyKernel(BaseKernel):
 
     @staticmethod
     def _changes_edges(request: _TopologyRequest) -> bool:
-        """Check whether a request changes the edges of its layer.
-
-        Edge requests and new nodes that join others change them.
-
-        Args:
-            request:
-                The request.
-
-        Returns:
-            changes:
-                Whether the request adds, removes, or rewires edges of its layer.
-        """
+        """Check whether a request changes the edges of its layer."""
         joins = request.edges > 0 or request.independent
-        return request._is_edge_change() or (request.kind in {'add-node', 'replace-node'} and joins)
+        return request.kind in EDGE_KINDS or (request.kind in {'add-node', 'replace-node'} and joins)

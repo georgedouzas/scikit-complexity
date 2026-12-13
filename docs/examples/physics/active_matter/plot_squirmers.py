@@ -25,7 +25,7 @@ from skcomplex.systems.physics.active_matter import SquirmerElement, SquirmerSli
 SYSTEM = 'squirmers'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-simulation = SquirmersSystem().prepare().simulate(observers=[observer])
+simulation = SquirmersSystem().prepare().simulate(horizon=np.arange(81) * 0.5, observers=[observer])
 
 # %%
 # Pushers attract side by side, pullers repel
@@ -41,7 +41,7 @@ for beta, color in ((-3.0, 'tab:blue'), (0.0, 'tab:gray'), (3.0, 'tab:orange')):
     pair = SquirmerElement('squirmers', x=x, p=p, n_members=2)
     slip = SquirmerSlipInteraction('slip', target='squirmers', B1=1.5, B2=1.5 * beta)
     system = System(elements=[pair], interactions=[slip], space=ContinuousSpace(n_dim=3))
-    trajectory = system.prepare().simulate(until=12, dt=0.25)
+    trajectory = system.prepare().simulate(horizon=np.arange(49) * 0.25)
     positions = trajectory.get_values('squirmers.x')
     gap = np.linalg.norm(positions[:, 1] - positions[:, 0], axis=1)
     kind = 'pushers' if beta < 0 else 'pullers' if beta > 0 else 'neutral squirmers'

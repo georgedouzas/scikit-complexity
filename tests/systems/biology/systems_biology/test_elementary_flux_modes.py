@@ -20,6 +20,12 @@ def _analysed(system):
     return elementary_modes(system, scale_to='cell.v_b1')
 
 
+def _genome_scale_system():
+    """Return the E. coli core system of the textbook network."""
+    network = load_network('textbook', 'cell')
+    return System(elements=[Element('cell', values=network.get_values())], interactions=[network])
+
+
 def _column(analysis, name):
     """Return the column of a flux of the modes."""
     return analysis.modes[:, list(analysis.labels).index(f'cell.v_{name}')]
@@ -54,12 +60,15 @@ def test_knock_out_leaves_the_second_route():
 
 
 def test_genome_scale_network_stops_at_the_limit():
-    """Test that the modes of the E.
+    """Test that the modes of the E. coli core system raise the limit error at a limit of 5 s."""
+    with pytest.raises(EnumerationLimitError, match='variables'):
+        elementary_modes(_genome_scale_system(), timeout=5.0)
 
-    coli core system raise the limit error within one second of a limit of 5 s.
-    """
-    network = load_network('textbook', 'cell')
-    system = System(elements=[Element('cell', values=network.get_values())], interactions=[network])
+
+@pytest.mark.benchmark
+def test_genome_scale_network_stops_within_a_second_of_the_limit():
+    """Test that the modes of the E. coli core system raise the limit error within 6 s on an idle machine."""
+    system = _genome_scale_system()
     start = time.perf_counter()
     with pytest.raises(EnumerationLimitError, match='variables'):
         elementary_modes(system, timeout=5.0)

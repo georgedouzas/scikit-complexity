@@ -19,7 +19,9 @@ from skcomplex.systems.biology.oncology import MultidrugResistanceSystem
 SYSTEM = 'multidrug_resistance'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=2)
-trajectory = MultidrugResistanceSystem(u2=0.0, u3=0.0, dt=2.0, until=600).prepare().simulate(observers=[observer])
+trajectory = (
+    MultidrugResistanceSystem(u2=0.0, u3=0.0).prepare().simulate(observers=[observer], horizon=np.arange(301) * 2.0)
+)
 
 # %%
 # One drug against three
@@ -30,7 +32,7 @@ trajectory = MultidrugResistanceSystem(u2=0.0, u3=0.0, dt=2.0, until=600).prepar
 
 names = ('S', 'R1', 'R2', 'R3', 'R12', 'R13', 'R23', 'R123')
 single = trajectory
-combined = MultidrugResistanceSystem(dt=2.0, until=600).prepare().simulate()
+combined = MultidrugResistanceSystem().prepare().simulate(horizon=np.arange(301) * 2.0)
 fig, (one, three) = plt.subplots(1, 2, figsize=(10, 4), sharey=True)
 for axis, trajectory, title in ((one, single, 'Drug 1 alone'), (three, combined, 'All three drugs')):
     for name in ('S', 'R1', 'R12', 'R123'):

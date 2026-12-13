@@ -117,25 +117,6 @@ logistic ODE, and the harvest depends on the number of farmers through an aggreg
 - **WHEN** the harvesting system runs with a harvest effort below the largest regrowth
 - **THEN** the resource stock settles at a positive level
 
-### Requirement: Ready-made systems are classes
-Every ready-made system SHALL be a class on `BaseSystem`, or on a general system of `skcomplex.systems.general` such as
-`ReactionNetworkSystem`, `DynamicalSystem`, `NetworkDynamicalSystem`, `ReactionDiffusionSystem`, or `StockFlowSystem`,
-in the module of its subfield. It SHALL take its model parameters and its run settings `until`, `dt`, `observables`,
-`invariants` and `random_state` as arguments of its constructor, which `simulate` reads, and SHALL hold none of these
-settings as a class attribute. It SHALL give its topics as the private class attribute `_topics` and its references as
-a References section of its docstring, as scikit-learn keeps references in docstrings. `all_systems()` SHALL find
-every such class, and SHALL list no general system of `skcomplex.systems.general`, which has no field.
-
-#### Scenario: Browse the catalog
-- **WHEN** a user calls `all_systems(field='biology')` or `all_systems(field='biology/ecology')`
-- **THEN** the result holds the name and class of every system of that field or subfield, each class gives its field
-  through `get_field()`, and its docstring lists its references in a References section
-
-#### Scenario: Create by name
-- **WHEN** a user builds `LotkaVolterraSystem(a=0.2)`, imported from `skcomplex.systems.biology.ecology`
-- **THEN** the result is a system that `simulate` runs like the same system built from its components, to the tuned
-  end time that is the default of its parameter `until`
-
 ### Requirement: Every registered system runs through the generic interface
 Every registered system SHALL be created with its defaults, compiled, simulated, logged to Rerun, and cloned through the
 same public interface, without code specific to the system.
@@ -633,18 +614,18 @@ the Sierpiński triangle and carpet as polygon substitutions, as system classes 
 simulation's steps (Thurner et al. 2018 §3.5.2, Trzaska 2023 §3.5).
 
 #### Scenario: Koch curve
-- **WHEN** `KochCurveSystem().prepare().simulate(until=5)` is called
+- **WHEN** `KochCurveSystem().prepare().simulate(horizon=5)` is called
 - **THEN** the word at the last frame has 1024 symbols `F`, the curve's total length is `(4/3)^5` within 1e-12, and
   the box-counting dimension of its raster at resolution 2048, over boxes of 16 to 256 cells, is
   `log 4 / log 3 ≈ 1.262` within 0.05
 
 #### Scenario: Cantor set
-- **WHEN** `CantorSetSystem().prepare().simulate(until=8)` is called
+- **WHEN** `CantorSetSystem().prepare().simulate(horizon=8)` is called
 - **THEN** `trajectory['cantor.size']` is `2^n` at generation `n`, and the total length is `(2/3)^n` within 1e-12 at
   every frame
 
 #### Scenario: Sierpiński carpet
-- **WHEN** `SierpinskiSubstitutionSystem(shape='carpet').prepare().simulate(until=4)` is called
+- **WHEN** `SierpinskiSubstitutionSystem(shape='carpet').prepare().simulate(horizon=4)` is called
 - **THEN** the patch holds 4096 squares and their area is `(8/9)^4` of the unit square within 1e-12
 
 #### Scenario: Gallery analysis
@@ -1082,34 +1063,6 @@ stall on its stick-slip switches.
 - **WHEN** the default Burridge-Knopoff fault runs until 400 with its registered solver
 - **THEN** no warning is raised, no block moves backwards, and some frame holds a slip above 0.3
 
-### Requirement: Specific realizations live in the system library
-The library SHALL hold every specific realization of a core primitive or a general analysis, and every recipe, in its
-own private module of the system package that uses it, next to the system definitions, exported from that package. A
-realization that several packages of one field share SHALL live in `skcomplex.systems.<field>.common`, grouped in family
-packages such as `particles`, `oscillators`, `excitable`, or `forecasting`, with no loose modules beside the families,
-and only that field's packages import it. A realization that several fields share SHALL live in a concept subpackage of
-`skcomplex.systems.general`. A realization SHALL be a subclass of a general core class, even a pure renaming, and no
-field SHALL define the same realization twice. A field whose packages share no code SHALL have no `common` package. A
-system class whose mechanism the core provides SHALL use the core class and keep only what is its own.
-
-#### Scenario: Order book from the library
-- **WHEN** the finance systems build their order book, and an engineering system pairs riders with cars
-- **THEN** both use `MatchingInteraction` of `skcomplex.systems.general.matching`, the order book binds it to bids,
-  asks, money, and goods with `rule='continuous'`, and the earlier of two same-limit sell orders trades first
-
-#### Scenario: Potential from the library
-- **WHEN** a user imports the Lennard-Jones potential from `skcomplex.systems.physics.common.particles`
-- **THEN** it is a realization built on the core `Interaction`, and the existing LAMMPS agreement tests pass with it
-
-#### Scenario: Realization of one package
-- **WHEN** only the climate systems use `early_warning`
-- **THEN** it lives in `skcomplex.systems.physics.climate`
-
-#### Scenario: No copy across fields
-- **WHEN** the ecology meadow and the economics commons systems are built
-- **THEN** both build foraging and regrowth from the core `Interaction` with `UpdateLaw` rules and from
-  `BirthDeathInteraction` of `skcomplex.systems.general.agents`
-
 ### Requirement: Library systems keep their behaviour across the redesign
 Every library system SHALL produce the same trajectory on fixed seeds after migrating to the new vocabulary, within the
 tolerances of the conformance suite.
@@ -1216,8 +1169,7 @@ and none SHALL add a core primitive.
 The library SHALL provide `EvolutionarySKGameSystem` in `physics/criticality`, after Lesmana et al. (2026, arXiv
 2604.15669): learning agents on a Sherrington-Kirkpatrick landscape with Bak-Sneppen replacement of the least fit,
 built from the core's group, reduction, draw, and update primitives under discrete time, with the extremal replacement
-an update switched by the group minimum, and with its softmax choice defined in its system package rather than imported
-from another field's realizations.
+an update switched by the group minimum.
 
 #### Scenario: Rules of the game
 - **WHEN** a user reads the system class of `EvolutionarySKGameSystem`
@@ -1528,14 +1480,15 @@ Every system this change rebuilds SHALL keep its name and field path in the syst
 The library SHALL provide Elman's simple recurrent network (Gros 2015 §10.5.1, Eq. 10.18, and Elman 1990) as a
 system class under discrete time in epochs. It SHALL nest the discrete map
 `s(t) = σ(A s(t-1) + D x(t) + b)`, `y(t) = σ(W s(t) + c)` with adaptive shaped parameters, and train it with a
-`TrainingInteraction` on the squared error of predicting the next input, by default on Elman's temporal XOR stream.
+`GradientDescentSolver` on the squared error of predicting the next input, on the data of `prepare`, by default
+Elman's temporal XOR stream.
 
 #### Scenario: Temporal XOR
-- **WHEN** `ElmanNetworkSystem().prepare().simulate(until=200, random_state=0)` trains 4 hidden units with Adam on a
+- **WHEN** `ElmanNetworkSystem(random_state=0).prepare().simulate(horizon=200)` trains 4 hidden units with Adam on a
   stream of 3000 bits
 - **THEN** after 200 epochs the metric `xor_error`, the mean squared error of the predictions of every third bit, is
   below 0.05, the metric `random_error` of the predictions of the other bits stays above 0.2, and
-  `training/loss` at the last frame is below its value at frame 0
+  `solver/loss` at the last frame is below its value at frame 0
 
 #### Scenario: Elman's original rule
 - **WHEN** `ElmanNetworkSystem` is created with `truncation=1`
@@ -1549,6 +1502,10 @@ system class under discrete time in epochs. It SHALL nest the discrete map
   shows the mean squared prediction error at each position of the bit triple before and after training, with the
   third position alone near 0 after training
 
+#### Scenario: Training data of the user
+- **WHEN** `ElmanNetworkSystem().prepare(data)` is given its own inputs and targets over `sample` and `step`
+- **THEN** the network trains on that data instead of the temporal XOR stream
+
 ### Requirement: The generalized Lotka-Volterra matrix is a parameter
 `GeneralizedLotkaVolterraSystem` SHALL hold its interaction matrix as a shaped parameter of an `Interaction`, so a
 schedule or an experiment changes it, and SHALL keep its trajectory.
@@ -1560,24 +1517,6 @@ schedule or an experiment changes it, and SHALL keep its trajectory.
 #### Scenario: Matrix swept by an experiment
 - **WHEN** a grid experiment sets the matrix parameter to two matrices that differ off the diagonal
 - **THEN** the two members of the experiment differ in their final abundances
-
-### Requirement: Random Lotka-Volterra community with k-body interactions
-The library SHALL provide `HigherOrderRandomLotkaVolterraSystem` in `biology/ecology` (Sidhom and Galla 2024, arXiv
-2409.10990): a group of species with the growth `x_i (k - x_i)` and the rate `x_i sum_(j<k) a_ijk x_j x_k` of the
-paper's Eq. 2, written `x_i contraction(a, x, x) / 2`, from a random coupling tensor `a` of order 3 with the mean, variance,
-and correlation of its Eqs. 4 and 5, a shaped parameter drawn by the system class from its `random_state`, so a schedule or an
-experiment changes it, with a curated gallery example.
-
-#### Scenario: No interactions
-- **WHEN** the system runs with a tensor of zeros
-- **THEN** every species converges to its carrying capacity within 1e-6
-
-#### Scenario: Random community
-- **WHEN** the system runs with its defaults, the equations, scaling, and parameters of Sidhom and Galla (2024, arXiv
-  2409.10990), over 20 seeds
-- **THEN** every abundance stays non-negative and finite, and the mean fraction of surviving species matches the
-  paper's result at those parameters within its stated precision: 200 species, `mu = -4`, `sigma = 1`, and `gamma = 0`
-  give 0.928 from its Eq. 17, and the paper states no number, so the check allows 0.02, three standard errors of 20 seeds
 
 ### Requirement: Learning systems are recorded in the system inventory
 Every system this change implements SHALL register under the field path of its subfield and SHALL have an entry in the
@@ -2342,26 +2281,6 @@ coefficients, time step, and inoculum of Harcombe et al. (2014), and each defaul
 - **WHEN** `comets` runs from the inoculum at the centre of the lattice
 - **THEN** the biomass stays symmetric about the centre within 1e-6, and the radius of the colony grows over the run
 
-### Requirement: Lattice Yang-Mills model samples SU(2) and SU(3) links
-The library SHALL provide `LatticeYangMillsSystem` in `physics/waves`, after Satz (2022 §7) and Schwichtenberg (2020 §4.4).
-It SHALL sample SU(2) or SU(3) link matrices on the cell complex of a periodic lattice by the Wilson action
-`-(beta / N) sum_p Re tr U_p` under discrete time, through `WilsonSamplingInteraction` with a matrix group, from Haar
-links or given links, with an extent of the last axis for finite temperature. Its catalog entry SHALL declare the mean
-plaquette and the Polyakov loop as observables, and `gauge_observables` SHALL measure Wilson loops of given extents and the
-Polyakov loop of matrix links.
-
-#### Scenario: Four-dimensional SU(2)
-- **WHEN** `LatticeYangMillsSystem` samples SU(2) at `beta = 2.3` on a periodic 4^4 lattice for 100 sweeps
-- **THEN** the mean plaquette after 30 sweeps is within 0.03 of 0.60
-
-#### Scenario: Deconfinement
-- **WHEN** `LatticeYangMillsSystem` samples SU(2) on a 4 × 4 × 4 × 2 lattice at `beta = 1.5` and at `beta = 2.6`
-- **THEN** the mean Polyakov loop at `beta = 2.6` is more than three times that at `beta = 1.5`
-
-#### Scenario: Gauge-invariant loops of matrix links
-- **WHEN** a random gauge transformation is applied to random SU(2) or SU(3) links
-- **THEN** the 2 × 1 Wilson loop and the Polyakov loop are unchanged within 1e-12
-
 ### Requirement: Lattice Yang-Mills is recorded in the system inventory
 The inventory SHALL record `LatticeYangMillsSystem` as implemented with its sources, the primitives `link-fields` and
 `matrix-groups`, and the matrix domain, and the gallery SHALL hold its curated example.
@@ -2409,11 +2328,9 @@ the `hydrodynamic-interactions` primitive, and the gallery SHALL hold an example
 - **THEN** both systems are found implemented, with gallery examples
 
 ### Requirement: Multilevel selection with pairwise group conflict
-The library SHALL provide the density of group compositions of defectors and altruistic punishers under within-group
-replicator dynamics and pairwise between-group conflict with a victory probability that is not additively separable,
-the group Fermi rule, the local rule normalized by the payoffs of both groups, or the Tullock contest function, as
-`NonlinearPairwiseGroupConflictSystem` under `social/cooperation` (Cooney 2024, arXiv 2405.18419 §3.1 and §6). The
-inventory SHALL record it as implemented.
+The library SHALL provide, as `NonlinearPairwiseGroupConflictSystem` under `social/cooperation` (Cooney 2024, arXiv
+2405.18419 §3.1 and §6), the density of group compositions of defectors and altruistic punishers under within-group
+replicator dynamics and pairwise between-group conflict with a victory probability that is not additively separable.
 
 #### Scenario: Strong between-group conflict sustains punishers
 - **WHEN** the pairwise conflict with the group Fermi rule runs from a uniform density with `lambda = 2` and with
@@ -2443,23 +2360,6 @@ implemented.
 - **WHEN** the forest runs on a strip towards its stationary state
 - **THEN** the density of trees is lower at the edges than in the bulk, and smaller trees are depleted at the edges by a
   larger fraction than taller trees
-
-### Requirement: Cellular Potts model sorts cells by differential adhesion
-The library SHALL provide `CellularPottsSystem` in `biology/physiology`, after Nemati and de Graaf (2024, arXiv 2404.09055,
-Eq. 3) and Graner and Glazier (1992). It SHALL sample a confluent tissue of cells, regions of sites with one label,
-whose kinds have a symmetric adhesion matrix, with an area constraint and an optional perimeter constraint, by label
-copies under discrete time on a periodic square lattice with the Moore neighbourhood, a triangular lattice, or a
-disordered lattice, the periodic Voronoi tessellation of jittered points with contacts weighted by side length over the
-mean and sites of their Voronoi area. Its catalog entry SHALL declare the share of homotypic contacts and the mean
-relative deviation of the areas from the target as observables.
-
-#### Scenario: Area constraint holds
-- **WHEN** the tissue runs 200 sweeps on any of the three lattices
-- **THEN** no cell vanishes and the mean relative deviation of the areas after 50 sweeps is below 0.1
-
-#### Scenario: Differential adhesion sorts the kinds
-- **WHEN** the tissue runs 1500 sweeps on the square or the disordered lattice with the default adhesion
-- **THEN** the share of homotypic contacts rises by more than 0.1, while equal adhesions keep it within 0.1
 
 ### Requirement: Interacting urns model on a network
 The library SHALL provide `InteractingUrnsNetworkSystem` in `economics/innovation`, after Iacopini et al. (2020, Eqs. 1 and
@@ -2515,25 +2415,6 @@ their examples.
 - **WHEN** the inventory check and the strict gallery coverage run
 - **THEN** they report no problem for the three systems
 
-### Requirement: Audited maps and flows of dynamical systems
-The library SHALL provide in `mathematics/dynamical_systems` the Fermi-Ulam map `FermiUlamMapSystem` (Datseris and Parlitz
-Ex 1.11), the Nosé-Hoover oscillator `NoseHooverSystem` (Ex 2.11), Sprott's mixed flow `SprottMixedFlowSystem` (Ex 3.17), and,
-after Dilão, the CDN map `CDNMapSystem`, the Lozi map `LoziMapSystem`, the conservative Hénon map `ConservativeHenonMapSystem`, the
-Langford and Thomas flows `langford` and `thomas`, the hyperchaotic Rössler flow `HyperchaoticRosslerSystem`, and the Ikeda
-delay equation `ikeda`.
-
-#### Scenario: Hyperchaos
-- **WHEN** the Lyapunov spectrum of `HyperchaoticRosslerSystem` is computed over 2000 time units
-- **THEN** its two largest exponents are near 0.11 and 0.02
-
-#### Scenario: Mixed state space
-- **WHEN** `SprottMixedFlowSystem` runs from `(1, 0, 0)` and from `(2, 0, 0)`
-- **THEN** the mean volume rate `2(y + z)` is near 0 on the first orbit and below -0.1 on the second
-
-#### Scenario: Delay bifurcation
-- **WHEN** `ikeda` runs with `a tau` below and above `π / 2`
-- **THEN** it settles at `π` in the first case and oscillates about it in the second
-
 ### Requirement: Audited stochastic processes and fractals
 The library SHALL provide `CascadingSampleSpaceReducingSystem` (Thurner et al. 3.3.5.4), `RandomBranchMapSystem` (Dilão Ex
 5.10), and `ExponentialGrowthAtRandomTimesSystem` (Thurner et al. 3.3.6.1) in `mathematics/stochastic_processes`, and
@@ -2576,69 +2457,6 @@ hold its example.
 #### Scenario: Inventory and gallery
 - **WHEN** the inventory check and the strict gallery coverage run
 - **THEN** they report no problem for the new systems
-
-### Requirement: Audited physics systems
-The library SHALL provide, as system classes built from the general classes of the core, the physics systems of
-the reference audit that the core supports: `NuclearQuadrupoleSystem`, `ForcedTodaSystem`, and `ImpulsiveOscillatorSystem` in
-`physics/nonlinear_oscillators`, `BeamBeamMapSystem` and `FrictionOscillatorSystem` in `physics/mechanics`,
-`KeplerianDumbbellSystem` and `RelativisticOrbitSystem` in `physics/celestial_mechanics`, `ForestDiebackSystem`,
-`SocialForestDiebackSystem`, `LeadingFollowingCascadeSystem`, and `PopulationPollutionSystem` in `physics/climate`,
-`RosslerDrivenLorenzSystem` and `AdaptiveKuramotoSystem` in `physics/synchronization`, `FixedEnergySandpileSystem`,
-`ZhangSandpileSystem`, and `SelfOrganizedBranchingSystem` in `physics/criticality`, `HPPLatticeGasSystem` in `physics/fluids`,
-`InertialActiveBrownianParticlesSystem`, `ActivePolymerSystem`, and `DeformableActiveParticlesSystem` in `physics/active_matter`,
-and `AnisotropicBrownianParticlesSystem` and `RigidDimersSystem` in `physics/soft_matter`. Every one SHALL have tests of a known
-result of its source, a gallery example, and an inventory entry with its sources and sections.
-
-#### Scenario: Conserved quantities
-- **WHEN** `NuclearQuadrupoleSystem`, `KeplerianDumbbellSystem`, or `FixedEnergySandpileSystem` runs with its defaults
-- **THEN** the quadrupole energy, the dumbbell energy and angular momentum, or the number of grains stay constant
-  within the tolerance of the solver
-
-#### Scenario: Published fixed points and orbits
-- **WHEN** `ImpulsiveOscillatorSystem`, `RelativisticOrbitSystem`, `DeformableActiveParticlesSystem`, or `ForestDiebackSystem` runs from
-  the states of its analytic solution
-- **THEN** it follows the exact periodic orbit, the precession period, the straight or circular motion, or the root of
-  its balance equation that the source derives
-
-#### Scenario: Self-organization and synchronization
-- **WHEN** `SelfOrganizedBranchingSystem`, `RosslerDrivenLorenzSystem`, or `AdaptiveKuramotoSystem` runs long enough
-- **THEN** the branching probability settles at 1/2, the two driven Lorenz copies converge for a coupling above the
-  critical value and not below it, and identical oscillators split into frequency clusters
-
-#### Scenario: Statistical laws of particles
-- **WHEN** `InertialActiveBrownianParticlesSystem`, `ActivePolymerSystem`, `AnisotropicBrownianParticlesSystem`, or `RigidDimersSystem`
-  runs
-- **THEN** the projection of the velocity on the orientation, the motion of the centre of mass, the decorrelation of
-  the axes and the body-frame diffusion, and the diffusion of the centre and the rod match their analytic forms
-
-### Requirement: Variants as options of existing systems
-`billiards` SHALL take the shape `'three_disk'`, the open billiard of three discs, `ParametricPendulumSystem` SHALL take the
-direction `'horizontal'` of the pivot, `AggregateAveragingSynchronizationSystem` SHALL take the Bernoulli map and a delay
-of the coupling, `TopologicalKuramotoSystem` SHALL take the model `'NLT'`, and `vicsek` SHALL take a number of nearest
-neighbours, a vision cone, and a delay of the alignment, negative for a linear prediction. The defaults SHALL keep the
-earlier behaviour of every system.
-
-#### Scenario: Chaotic scattering
-- **WHEN** a particle comes towards the centre of the three-disk table along the line through the centre of a disc
-- **THEN** it bounces once and goes straight back, and other directions give several bounces
-
-#### Scenario: Delayed synchronization
-- **WHEN** two Bernoulli maps of slope 1.5 are coupled with a delay
-- **THEN** they synchronize exactly for the couplings whose linear transverse map is stable, and not outside them
-
-#### Scenario: Nodes-Links-Triangles
-- **WHEN** `TopologicalKuramotoSystem` runs at a weak coupling with the models `'NL'` and `'NLT'`
-- **THEN** the node phases synchronize in the first and stay incoherent in the second
-
-#### Scenario: Vicsek variants
-- **WHEN** `vicsek` aligns with the 8 nearest neighbours rather than the nearest one, or with a delay of 25 steps or
-  a prediction 2 steps ahead
-- **THEN** the flock orders more with more neighbours, and the long and negative delays leave fewer neighbours around
-  every particle than no delay
-
-#### Scenario: Variants that do not combine
-- **WHEN** `vicsek` gets both a number of nearest neighbours and a vision cone
-- **THEN** a parameter error names the two options
 
 ### Requirement: Fishery with measurement errors
 The library SHALL provide `FisheryMeasurementErrorsSystem` in `economics/resources`, after Argun et al. (2021, Problem
@@ -2795,29 +2613,6 @@ Thurner et al. (2018, Section 5.6.4).
 - **WHEN** the model runs with intermediate, mostly productive, and mostly destructive tensors
 - **THEN** the first is punctuated, the second fills, and the third stays nearly empty
 
-### Requirement: Audited cooperation systems
-The library SHALL provide in `social/cooperation` Argun's evolutionary iterated prisoner's dilemma on a lattice
-`IteratedLatticeDilemmaSystem` (Argun et al. 13.2 and 13.3), Cooney's two-level replicator equation `TwoLevelReplicatorSystem`
-with the additively separable pairwise group conflict as its option `victory` (arXiv 2405.18419 Eq. 3.3 and section 5),
-the finite two-level birth-death process `TwoLevelBirthDeathSystem` (section 3.1 and appendix A.1), and evolutionary
-dynamics with game transitions `GameTransitionsSystem` (arXiv 1905.10269).
-
-#### Scenario: Best reply in the iterated dilemma
-- **WHEN** the years in prison of every strategy `n` against a strategy `m` of a ten-round game are computed
-- **THEN** the fewest years come from `n = m - 1`
-
-#### Scenario: Three regimes of two strategies
-- **WHEN** `IteratedLatticeDilemmaSystem` with only the extreme strategies runs at `R = 0.82`, `0.84`, and `0.86`
-- **THEN** cooperation dominates, coexists with defection, and vanishes
-
-#### Scenario: Threshold of group selection
-- **WHEN** `TwoLevelReplicatorSystem` with `G(z) = z` runs from a uniform density above and below `lambda* = c + q - p`
-- **THEN** the mean fraction of punishers tends to `1 - (c + q - p) / lambda` above it and to 0 below it
-
-#### Scenario: Transitions favour cooperation
-- **WHEN** `GameTransitionsSystem` runs under pairwise comparison with `b1 - b2 > 2 c`, with and without transitions
-- **THEN** cooperators take over with transitions and die out with game 1 alone
-
 ### Requirement: Audited opinion dynamics systems
 The library SHALL provide in `social/opinion_dynamics` the three-state opinion network `ThreeStateOpinionSystem` and its
 mean-field flows `UndecidedFlowsSystem` (Jensen 11.5, Project 1), the majority rule with willingness `WillingMajoritySystem`
@@ -2851,33 +2646,6 @@ Exercise 9-1), and Miller's random typewriting `RandomTypewritingSystem` in `soc
 #### Scenario: Zipf's law of random typing
 - **WHEN** `RandomTypewritingSystem` types with five letters and a space bar of probability 0.2
 - **THEN** words of one more letter are 6.25 times rarer and the rank-frequency exponent is near `1 - log(0.8) / log 5`
-
-### Requirement: Audited organization systems
-The library SHALL provide in `social/organizations` Chesney's Ajani's Choice `AjanisChoiceSystem` (Chesney 3.3 and 3.8) and
-Namrata's Family `SupplyChainDiffusionSystem` (4.9 and 4.10), Meadows' watchmakers `watchmakers` (chapter 3), policy
-resistance `PolicyResistanceSystem`, and drift to low performance `DriftToLowPerformanceSystem` (chapter 5), and the
-exploration and preferential return `ExplorationPreferentialReturnSystem` and container model `ContainerMobilitySystem` of
-human mobility (arXiv 2109.07381).
-
-#### Scenario: Underpayment needs plentiful workers
-- **WHEN** `AjanisChoiceSystem` runs with more workers than jobs and with fewer
-- **THEN** workers are paid below the minimum wage only in the first case
-
-#### Scenario: Power in supply chains
-- **WHEN** a buyer with two suppliers and a buyer with one adopt good working conditions
-- **THEN** the suppliers whose outflow is below the buyer's inflow adopt, and a single supplier never does
-
-#### Scenario: Hierarchy of the watchmakers
-- **WHEN** `watchmakers` runs for 20,000 actions with an interruption probability of 1%
-- **THEN** Hora finishes a watch about every 1173 actions and Tempus none
-
-#### Scenario: Eroding goals
-- **WHEN** `DriftToLowPerformanceSystem` runs with eroding goals, absolute standards, and an upbeat bias
-- **THEN** the performance drifts down, holds, and drifts up
-
-#### Scenario: Scales of mobility
-- **WHEN** `ContainerMobilitySystem` runs with the probabilities of travel 0.6, 0.3, and 0.1
-- **THEN** the displacements happen at the three levels with these shares and grow with the level
 
 ### Requirement: Audited social systems are recorded in the inventory
 The inventory SHALL record every new system as implemented with the sections of its sources, and the gallery SHALL
@@ -2987,39 +2755,6 @@ positive regulator is active, or no positive regulator exists.
 - **WHEN** `SpatialTriadicPercolationSystem` runs with `c+ = c- = 0.2`, `d0 = dr = 0.25`, `c = 0.4`, and `p = 0.8`
 - **THEN** the giant component keeps changing size, the active nodes of consecutive steps are anti-correlated, and the
   activity of a node correlates with that of the nodes within `d0` of it
-
-### Requirement: Audited engineering and computer science systems
-The library SHALL provide, as system classes built from the general classes of the core, the engineering and
-computer science systems of the reference audit that the core supports: `MemristiveMixedModeOscillatorSystem` and
-`CoupledColpittsSystem` in `engineering/circuits`, `MagneticLevitationSystem` and `VibratingTableSystem` in
-`engineering/mechatronics`, `MinimumTimeControlSystem` in `engineering/control`, `GrainStorageSystem` in
-`engineering/processes`, `LightEmittingRobotsSystem` in `engineering/robotics`, and `FredkinReplicatorSystem`,
-`TuringMachineSystem`, `SmallWorldLifeSystem`, `DNAComputationSystem`, and `lenia` in `computer_science/automata`. The module of
-every system SHALL define the elements, interactions, views, and helpers that only this system uses. Every system
-SHALL have tests of a known result of its source, a gallery example, and an inventory entry with its sources and
-sections.
-
-#### Scenario: Published waveforms
-- **WHEN** `MemristiveMixedModeOscillatorSystem`, `MagneticLevitationSystem`, or `VibratingTableSystem` runs with its defaults
-- **THEN** it settles on the mixed-mode oscillation `2^11` of period near 7.8, follows the closed-form periodic
-  velocity, or vibrates steadily at the supply frequency close to its linearized model
-
-#### Scenario: Control and synchronization
-- **WHEN** `MinimumTimeControlSystem` steers a free particle from `(3, 2)`, or `CoupledColpittsSystem` runs with and without
-  coupling
-- **THEN** the particle reaches the origin near the time `2 + 2 sqrt(5)` and stays, or the phases drift apart without
-  coupling and stay locked for `k = 0.4`
-
-#### Scenario: Machines and automata
-- **WHEN** `TuringMachineSystem`, `FredkinReplicatorSystem`, `SmallWorldLifeSystem`, `DNAComputationSystem`, or `lenia` runs
-- **THEN** the busy beaver halts after 13 steps with six ones, the pattern reappears four times at the powers of two,
-  the unrewired network follows the Game of Life, the filtered strands are the only Hamiltonian path, and Orbium
-  glides with a steady mass while one step follows equation 1
-
-#### Scenario: Stocks and robots
-- **WHEN** `GrainStorageSystem` runs, or `LightEmittingRobotsSystem` runs with delays of 10 s and -10 s
-- **THEN** the stock oscillates and settles at `6000 / (1 + 0.025 * 5)`, and the robots gather with the delay and
-  spread with the prediction
 
 ### Requirement: Evolution by circumstance of RobbyGA
 `RobbyGASystem` SHALL take the regime `'circumstance'`, in which strategies live `lifespan` generations, the fraction
@@ -3200,8 +2935,8 @@ parameters with their defaults, its state and observable names, its tags, and it
 of these SHALL NOT be made, and the system SHALL keep its base.
 
 #### Scenario: Same trajectory
-- **WHEN** a rebased system is simulated with its defaults, `random_state=0` where it takes one, and its tuned run
-  settings, before and after the rebase
+- **WHEN** a rebased system is simulated with its defaults, `random_state=0` where it takes one, and one stated
+  horizon, before and after the rebase
 - **THEN** both trajectories hold the same names and equal values
 
 #### Scenario: Same parameters
@@ -3260,3 +2995,1022 @@ reach the requested mean degree or raise a `ValidationError` naming the smallest
 #### Scenario: Network measures read a growing network
 - **WHEN** `network_measures` is given the trajectory of a Barabási-Albert growth
 - **THEN** it returns the measures of the last frame
+
+### Requirement: Propulsion and flocking hold their parameters per member
+The target speed propulsion SHALL hold its strength, target speed, and noise amplitude per member, and the velocity
+flocking SHALL hold its strength per member, each as one number for every member or one value per member. Every
+member SHALL relax to its own target speed, feel its own noise, and flock with its own strength.
+
+#### Scenario: Own target speed
+- **WHEN** three isolated agents without noise or flocking have the target speeds 0, 0.02, and 0.05
+- **THEN** after 2 time units their speeds are 0, 0.02, and 0.05 within 1e-3 relative, or 1e-6 absolute for 0
+
+#### Scenario: Own noise
+- **WHEN** two isolated agents start at rest with the noise amplitudes 0 and 1 and the target speed 0
+- **THEN** the first stays at rest and the second has a nonzero speed after one step
+
+#### Scenario: Own flocking strength
+- **WHEN** two neighbouring agents have the flocking strengths 1 and 0
+- **THEN** only the first agent turns towards the velocity of the other
+
+### Requirement: Active and passive flocking has a second population
+`ActivePassiveFlockingSystem` SHALL take the flocking strength, target speed, noise, and propulsion strength of its
+second population, the members after the first `n_active`, with defaults that give section 10.4 of Charbonneau
+(2017), and SHALL keep its observables for the first population and the mean distances of both.
+
+#### Scenario: Defaults unchanged
+- **WHEN** the system runs with its defaults and a seed
+- **THEN** its trajectory equals the trajectory of the same seed before the second population was added, within
+  1e-10
+
+#### Scenario: Panicked crowd
+- **WHEN** the system runs with the calm agents `(alpha, v0, eta) = (1, 0.02, 0.1)` and 10 percent panicked agents
+  `(0.1, 0.05, 10)` as its second population
+- **THEN** the panicked agents keep a mean speed above the calm agents' and their noise moves them while isolated
+
+#### Scenario: Passive agents flock when asked
+- **WHEN** 114 agents, 57 of them in the second population, run with the second population given the parameters of
+  the first
+- **THEN** the trajectory equals the run of 114 active agents with the same seed within 1e-10, whose polarization
+  rises above 0.9
+
+#### Scenario: Only the second population
+- **WHEN** `n_active` is 0 and the second population has a nonzero target speed
+- **THEN** the system runs, its mean distance within the first population is 0, and its polarization is 0
+
+### Requirement: Boltzmann wealth exchange has a pair schedule
+`BoltzmannWealthSystem` SHALL take the update `'random-sequential'`, the default sweep, in which every agent with
+wealth gives one unit to a random agent in random order, or `'random-site'`, the pair exchange, in which a step is
+`n_agents` exchanges, each between a random ordered pair of distinct agents where the first gives one unit to the
+second when it has any. Both SHALL conserve the
+total wealth, and an unknown update SHALL raise a `ValidationError`.
+
+#### Scenario: Geometric stationary law
+- **WHEN** 500 agents with one unit each exchange under `update='random-site'` until 2000
+- **THEN** the share of agents with no wealth, averaged over frames 1000 to 2000, lies within 0.02 of 0.5, and the
+  share with one unit within 0.02 of 0.25
+
+#### Scenario: Sweeps unchanged
+- **WHEN** the same agents exchange under the default update with the seed of a run made before this change
+- **THEN** the trajectory equals that run, whose broke share is about 0.46
+
+#### Scenario: Unknown update
+- **WHEN** `BoltzmannWealthSystem(update='pair')` is prepared
+- **THEN** a `ValidationError` names the schedules `'random-sequential'` and `'random-site'`
+
+### Requirement: Schelling segregation records its segregation index
+`SchellingSystem` under the rules `'threshold'` and `'big-sort'` SHALL record at every frame `like_share`, the mean
+over residents with a neighbour of the share of their Moore neighbours within the grid that share their kind, and
+`largest_cluster`, the share of the residents in the largest cluster of one kind connected through Moore neighbours.
+
+#### Scenario: Random start
+- **WHEN** a Schelling system of 40 by 40 cells with the minority share 0.3 is prepared and run until 0
+- **THEN** `like_share` at frame 0 lies within 0.03 of `0.3^2 + 0.7^2 = 0.58`
+
+#### Scenario: Segregation grows
+- **WHEN** the same system with the threshold 0.5 runs until 100
+- **THEN** `like_share` at the last frame exceeds 0.75, and `largest_cluster` is larger than at frame 0
+
+#### Scenario: Same value as the analysis
+- **WHEN** a user computes the like share of a frame with `neighbors(kind='like-share')` on the grid of kinds with
+  fixed edges and diagonal neighbours
+- **THEN** it equals the recorded `like_share` of that frame within 1e-12
+
+### Requirement: Sugarscape foragers can age, die, and be replaced
+`SugarscapeSystem` SHALL take `lifespan`, `None` for immortal foragers or the bounds of a uniform integer lifespan,
+and `replace`. Every step every forager SHALL age by one and die when its age exceeds its lifespan or its sugar falls
+below zero. With `replace` a dead forager SHALL be replaced by a new random forager, of age 0, on a random empty cell.
+
+#### Scenario: Defaults unchanged
+- **WHEN** the system runs with its defaults and the seed of a run made before this change
+- **THEN** the trajectory of the foragers' sugar and positions equals that run
+
+#### Scenario: Constant population with replacement
+- **WHEN** 250 foragers run with `lifespan=(60, 100)` and `replace=True` until 500
+- **THEN** the population stays 250 at every frame, no forager is older than 100, and the Gini coefficient of the
+  sugar averaged over frames 400 to 500 differs from its average over frames 300 to 400 by less than 0.03
+
+#### Scenario: Extinction without replacement
+- **WHEN** foragers run with `lifespan=(60, 100)` and `replace=False` until 102
+- **THEN** no forager is alive at the last frame
+
+#### Scenario: Replaced foragers draw new traits
+- **WHEN** a forager is replaced
+- **THEN** its vision, metabolism, sugar, and lifespan are drawn anew from the ranges of the system
+
+### Requirement: Frequency-dependent Moran process
+`MoranProcessSystem` SHALL take a 2 by 2 `payoff` matrix, first row and column for the mutants (trait 1), and a
+selection intensity `w`. With `i` mutants in `N`, the payoffs SHALL be `pi_A = (a (i - 1) + b (N - i)) / (N - 1)` and
+`pi_B = (c i + d (N - i - 1)) / (N - 1)`, the fitness `1 - w + w pi`, and every birth and death SHALL use the fitness of
+the current composition. With `payoff=None` it SHALL keep the fitness `(1 + selection)^trait`.
+
+#### Scenario: Prisoner's dilemma fixation
+- **WHEN** `MoranProcessSystem(n_individuals=10, mutants=1, payoff=[[3, 0], [5, 1]], w=0.1)` runs until absorption
+  for many seeds
+- **THEN** the share of runs in which the cooperator fixes is within sampling error of `0.0432`, below the neutral
+  `1 / N = 0.1`
+
+#### Scenario: Fitness follows the composition
+- **WHEN** a payoff matrix is given and one birth and death changes the count of mutants from `i` to `i + 1`
+- **THEN** every individual holds the fitness `1 - w + w pi` of its type at `i + 1`, not at `i`
+
+#### Scenario: Neutral game
+- **WHEN** the payoff matrix has four equal entries
+- **THEN** a single mutant fixes in a share of runs within sampling error of `1 / N`
+
+#### Scenario: Invalid payoff
+- **WHEN** `payoff` is not 2 by 2, `w` is outside `[0, 1]`, or `payoff` is given with a nonzero `selection` or
+  `mutation`
+- **THEN** `prepare` raises a validation error that names `MoranProcessSystem` and the parameter
+
+#### Scenario: Constant fitness unchanged
+- **WHEN** `MoranProcessSystem(n_individuals=10, selection=0.5)` runs with a seed
+- **THEN** its trajectory equals the one recorded before the change with the same seed
+
+### Requirement: Moran runs record the mutant count
+`MoranProcessSystem` SHALL record at every frame the observable `mutants`, the number `i(t)` of individuals of trait
+1, so that a run without mutation has fixed when the last frame holds `i = N` and lost the mutant when it holds `i = 0`.
+
+#### Scenario: Count at every frame
+- **WHEN** a Moran system with `n_individuals=10` and `mutants=3` is simulated
+- **THEN** the trajectory holds `mutants` at every frame, `3` at the first frame, and an integer between 0 and 10 at
+  every other frame
+
+#### Scenario: Absorption
+- **WHEN** a run without mutation lasts until one type has fixed
+- **THEN** the last value of `mutants` is 0 or `n_individuals`, and every later frame keeps it
+
+### Requirement: Exact fixation probability of a Moran process
+`MoranProcessSystem` SHALL provide `get_fixation_probability()`, which returns the exact probability that its initial
+`mutants` fix without mutation: `(1 + sum_{k<m} prod_{j<=k} g_j / f_j) / (1 + sum_{k<N} prod_{j<=k} g_j / f_j)` with
+the fitness `f_j` of mutants and `g_j` of residents at `j` mutants for a payoff matrix, which is `rho` of #132 for one
+mutant, and `(1 - r^-m) / (1 - r^-N)` with `r = 1 + selection` otherwise.
+
+#### Scenario: Prisoner's dilemma value
+- **WHEN** `get_fixation_probability()` is called on `MoranProcessSystem(n_individuals=10, mutants=1,
+  payoff=[[3, 0], [5, 1]], w=0.1)`
+- **THEN** it returns `0.04315` within `1e-5`
+
+#### Scenario: Neutral mutant
+- **WHEN** it is called with `selection=0` and no payoff, or with a payoff of four equal entries
+- **THEN** it returns `mutants / n_individuals`
+
+#### Scenario: Constant selection
+- **WHEN** it is called on `MoranProcessSystem(n_individuals=10, mutants=1, selection=0.5)`
+- **THEN** it returns `(1 - 1 / 1.5) / (1 - 1 / 1.5^10)`
+
+#### Scenario: Mutation has no fixation
+- **WHEN** it is called on a system with a nonzero `mutation`
+- **THEN** it raises a validation error that names `mutation`
+
+### Requirement: Ornstein-Uhlenbeck process sampled exactly
+The library SHALL provide `OrnsteinUhlenbeckSystem` in `mathematics/stochastic_processes`: independent particles that
+follow `dx = -k (x - mu) dt + sqrt(2 D) dW`, sampled by default from the exact Gaussian transition at the time between
+frames, with a curated gallery example and an implemented inventory entry.
+
+#### Scenario: Stationary variance at a coarse step
+- **WHEN** `OrnsteinUhlenbeckSystem` runs 2000 particles with `k = 1` and `D = 0.25` until 50 with frames every 5
+- **THEN** the variance of the last frame is within 5% of `D / k`
+
+#### Scenario: Relaxation of the mean
+- **WHEN** the particles start at 1 with `mu = 0`
+- **THEN** their mean at every frame is within 0.02 of `e^(-k t)`
+
+### Requirement: Fitness of a genotype on the NK landscape
+`NKLandscapeSystem` SHALL provide `get_fitness(genome)`, which returns the fitness of a genome on the landscape that
+its `n_bits`, `k`, and `landscape_seed` fix and its climbers walk. The genome SHALL be an integer whose bit `l` is
+locus `l`, or a sequence of `n_bits` bits with locus 0 first.
+
+#### Scenario: Same landscape as the climbers
+- **WHEN** `NKLandscapeSystem(climbers=5, n_bits=10, k=2, landscape_seed=0, random_state=0)` is prepared
+- **THEN** `get_fitness` of the genome of every climber equals the fitness state of that climber
+
+#### Scenario: Integer and bits agree
+- **WHEN** `get_fitness` is called with `5` and with the bits `[1, 0, 1, 0, 0, 0, 0, 0, 0, 0]` on `n_bits=10`
+- **THEN** both calls return the same value, which lies in `[0, 1]`
+
+#### Scenario: Invalid genome
+- **WHEN** the genome is a negative integer, an integer of `2^n_bits` or more, or a sequence of another length or with
+  an entry other than 0 or 1
+- **THEN** a validation error is raised that names `NKLandscapeSystem` and `genome`
+
+### Requirement: Full NK landscape for small genomes
+`NKLandscapeSystem` SHALL provide `get_landscape()`, which returns the array of the `2^n_bits` fitnesses indexed by
+the integer genome, equal to `get_fitness` of every genome, and SHALL raise a validation error naming `n_bits` when
+`n_bits` exceeds 20.
+
+#### Scenario: Landscape of ten bits
+- **WHEN** `get_landscape()` is called on a system with `n_bits=10`
+- **THEN** it returns 1024 values, and value `g` equals `get_fitness(g)` for every `g`
+
+#### Scenario: Genome too long
+- **WHEN** `get_landscape()` is called on a system with `n_bits=21`
+- **THEN** a validation error is raised that names `n_bits`
+
+### Requirement: Local maxima of the NK landscape
+`NKLandscapeSystem` SHALL provide `get_local_maxima()`, which returns the sorted integer genomes whose fitness exceeds
+the fitness of every genome one bit away, under the limit on `n_bits` of `get_landscape()`.
+
+#### Scenario: Single peak without epistasis
+- **WHEN** `get_local_maxima()` is called with `n_bits=10` and `k=0`
+- **THEN** it returns exactly one genome, the genome of the largest value of the landscape
+
+#### Scenario: Random landscape
+- **WHEN** `get_local_maxima()` is called with `n_bits=10` and `k=9` for 20 values of `landscape_seed`
+- **THEN** the mean count is within 10 percent of `2^10 / 11`
+
+#### Scenario: Climbers end on maxima
+- **WHEN** the climbers of a system with `n_bits=8` have climbed until no flip raises their fitness
+- **THEN** the genome of every climber is in `get_local_maxima()`
+
+### Requirement: Cyclic hypercycles document their long-time behaviour
+The documentation of `HypercyclesSystem` SHALL state that in the cyclic topology the interior fixed point is stable up
+to four members, and that from five members it is a saddle when the growth rates are equal (`alpha = 0`), with all
+members oscillating on a stable limit cycle without dying out, while with growth rates that differ (`alpha > 0`) some
+members can die out and the others settle at a fixed point.
+
+#### Scenario: Equal rates oscillate
+- **WHEN** `HypercyclesSystem` runs with 5 molecules, `alpha = 0`, and `omega = 1` from the uniform state perturbed by
+  `+0.02` on the first and `-0.02` on the second member until 3000
+- **THEN** over the second half of the run every member stays above 1e-4 and oscillates with a range above 0.5
+
+#### Scenario: Unequal rates settle
+- **WHEN** the same run uses `alpha = 0.1`
+- **THEN** some member falls below 1e-3 and every member is stationary within 1e-6 over the last tenth of the run
+
+#### Scenario: Docstring names both regimes
+- **WHEN** a user reads the docstring of `HypercyclesSystem`
+- **THEN** it states the saddle with leading real part `omega cos(2 pi / n) / n` and the limit cycle for `alpha = 0`,
+  and the extinction of some members for `alpha > 0`
+
+### Requirement: Aggregate averaging documents its synchronization window
+The documentation of `AggregateAveragingSynchronizationSystem` SHALL give the synchronization window of the logistic
+maps without delay with both ends, as the sufficient condition `(r - 1) / (2 r) < kappa < (r + 1) / (2 r)` and the
+sharp condition for typical orbits `|1 - 2 kappa| < e^(-lambda)`, `1/4 < kappa < 3/4` at `r = 4`. It SHALL state that
+the root condition of the delayed Bernoulli shift is exact and that the delayed logistic window has no closed form.
+
+#### Scenario: Inside the sharp window
+- **WHEN** the logistic maps with `r = 4` and no delay run until 2000 from 20 random initial states with `kappa = 0.3`
+  or `kappa = 0.7`
+- **THEN** every run synchronizes, with the last 200 differences below 1e-6
+
+#### Scenario: Outside the sharp window
+- **WHEN** the same runs use `kappa = 0.2` or `kappa = 0.8`
+- **THEN** no run synchronizes
+
+#### Scenario: Docstring names both conditions
+- **WHEN** a user reads the docstring of `AggregateAveragingSynchronizationSystem`
+- **THEN** it names the lower and the upper end of the window, calls `|r (1 - 2 kappa)| < 1` sufficient, and gives the
+  sharp window `1/4 < kappa < 3/4` at `r = 4`
+
+### Requirement: Tipped energy balance settles at a cold equilibrium
+`SuteraFraedrichTippingSystem` SHALL bound the coalbedo of its energy balance from below by an ice-covered floor that
+lies below the coalbedo at its unstable equilibrium, so that its warm and unstable equilibria, its fold, and its
+critical rate are those of Fang et al. and a tipped state settles at the cold equilibrium
+`(c1 mu ice_coalbedo)^(1/4)`. Its temperature SHALL stay finite and positive for every type of tipping while `mu > 0`.
+
+#### Scenario: Bifurcation past the fold
+- **WHEN** the bifurcation type runs until 800 with frames every 2 years
+- **THEN** every temperature is finite and above 100 K, and the last lies within 5 K of `(c1 mu ice_coalbedo)^(1/4)` at
+  the final `mu`
+
+#### Scenario: Noise over a long run
+- **WHEN** the noise type runs until 3000 with random state 0
+- **THEN** every temperature is finite and above 100 K
+
+#### Scenario: Fast ramp
+- **WHEN** the rate type runs with `rho = 0.25` until 300
+- **THEN** the state tips and ends within 5 K of 249.7 K, not at a negative temperature
+
+#### Scenario: Critical rate unchanged
+- **WHEN** the rate type runs until 300 with `rho = 0.16` and with `rho = 0.2`
+- **THEN** the slow ramp stays above 290 K and ends above 300 K, and the fast ramp ends between 240 K and 260 K
+
+### Requirement: The ice floor is a parameter of the energy balance interaction
+The floor `ice_coalbedo` SHALL be a parameter of `StochasticEnergyBalanceInteraction`, `0` by default, and
+`SuteraFraedrichTippingSystem` SHALL take `ice_coalbedo`, `None` by default for the value of its type of tipping, and
+pass it to the interaction.
+
+#### Scenario: Value of the type
+- **WHEN** `SuteraFraedrichTippingSystem(tipping='bifurcation')` and `SuteraFraedrichTippingSystem(tipping='rate')` are
+  prepared
+- **THEN** the `ice_coalbedo` of their balance interactions is 0.05 and 0.4
+
+#### Scenario: Given floor
+- **WHEN** `SuteraFraedrichTippingSystem(tipping='rate', ice_coalbedo=0.3)` is prepared
+- **THEN** the `ice_coalbedo` of its balance interaction is 0.3
+
+### Requirement: Ramped fold takes a constant control
+`RampedStochasticFoldSystem` and the systems built on its ramped fold SHALL take `phi1` equal to `phi0`, which gives
+the constant control `phi0`, and SHALL reject a rate that is not positive with a `ValidationError` that names it.
+
+#### Scenario: Zero-width ramp
+- **WHEN** a user prepares and simulates `RampedStochasticFoldSystem(phi0=0.2, phi1=0.2)` without noise
+- **THEN** no error is raised and the state stays on the lower branch at `phi = 0.2` within 1e-6
+
+#### Scenario: Zero rate
+- **WHEN** a user prepares `RampedStochasticFoldSystem(rate=0)`
+- **THEN** preparing raises a `ValidationError` that names the rate and asks for a positive value
+
+### Requirement: Every driver of Charbonneau's traffic system brakes at random
+Every step, `CharbonneauTrafficSystem` SHALL make each driver brake by the braking independently with the
+probability `probability`, whatever the distance to the car ahead, after the speed rule and before the cars move.
+The random braking SHALL also offer the former rule, one random driver with the probability, as an explicit mode.
+
+#### Scenario: Crowded road jams
+- **WHEN** `CharbonneauTrafficSystem(n_cars=100, probability=0.1, random_state=1)` runs until 3000
+- **THEN** the mean speed of the cars over frames 2000 to 3000 is below 9.5, where the former rule gave 9.994
+
+#### Scenario: No braking without probability
+- **WHEN** the system runs with `probability=0` until every car has had time to accelerate
+- **THEN** the cars never pass each other, and the cars with a free road ahead drive at the speed limit
+
+#### Scenario: Former rule on request
+- **WHEN** the random braking runs in the mode of one random driver per step with the setting of the issue
+- **THEN** the mean speed over frames 2000 to 3000 is above 9.9
+
+#### Scenario: Braking events per step
+- **WHEN** a road of 200 cars runs for 1000 steps with `probability=0.1`
+- **THEN** the mean number of drivers braking at random per step lies within 2 of 20
+
+### Requirement: Charbonneau's traffic system scales to long roads
+A step of `CharbonneauTrafficSystem` SHALL cost no more than `O(N log N)` in the number of cars `N`, so a road of 300
+cars runs 5000 steps in under 60 s on a laptop, and its cars SHALL keep their order and the gap to the car ahead.
+
+#### Scenario: Long run
+- **WHEN** `CharbonneauTrafficSystem(n_cars=300, random_state=0)` runs until 5000
+- **THEN** the run takes under 60 s, and at every frame the positions sorted by rank grow by at least the gap 1
+
+### Requirement: The delayed car following system has an undelayed limit
+`DelayedCarFollowingSystem` and its following interaction SHALL accept the reaction time `T = 0`, which gives the
+undelayed Gazis-Herman-Rothery model as an ordinary differential system, and SHALL reject a negative reaction time.
+
+#### Scenario: Zero reaction time
+- **WHEN** `DelayedCarFollowingSystem(n_cars=3, T=0.0)` is prepared and runs until 20
+- **THEN** no error is raised, and the trajectory matches the same chain with a reaction time of 1e-3 within 1e-2
+
+#### Scenario: Negative reaction time
+- **WHEN** `DelayedCarFollowingSystem(n_cars=3, T=-1.0)` is prepared
+- **THEN** a `ValidationError` states that `T` lies outside `[0, +oo)`
+
+### Requirement: Kuramoto natural frequencies follow a chosen distribution
+`KuramotoSystem` SHALL take the string option `frequencies`, `'normal'` by default, `'lorentzian'`, `'uniform'`, or
+`'given'`, with its settings in `frequencies_params`. The drawn options SHALL draw the natural frequencies around
+`omega` with `sigma` as the standard deviation, the half width at half maximum, or the half width of the interval.
+`'given'` SHALL take one frequency per oscillator as `frequencies_params={'values': ...}`.
+
+#### Scenario: Normal frequencies are unchanged
+- **WHEN** `KuramotoSystem(n_oscillators=50, random_state=0)` is prepared with and without `frequencies='normal'`
+- **THEN** both hold the same natural frequencies as before this change
+
+#### Scenario: Lorentzian transition
+- **WHEN** `KuramotoSystem` runs with 2000 oscillators, `frequencies='lorentzian'`, `sigma = 0.5`, and `K` equal to half
+  and twice the critical coupling `K_c = 2 sigma`
+- **THEN** the time-averaged order parameter after the transient stays below 0.1 at half and exceeds 0.6 at twice
+
+#### Scenario: Uniform frequencies
+- **WHEN** `KuramotoSystem` is prepared with 1000 oscillators, `frequencies='uniform'`, `omega = 1`, and `sigma = 0.5`
+- **THEN** every natural frequency lies in `[0.5, 1.5]`
+
+#### Scenario: Given frequencies
+- **WHEN** `KuramotoSystem` is prepared with 3 oscillators, `frequencies='given'`, and
+  `frequencies_params={'values': [0.1, 0.2, 0.3]}`
+- **THEN** `rotation.omega` holds `[0.1, 0.2, 0.3]`, and 4 values raise `ValidationError` naming `n_oscillators`
+
+### Requirement: Kuramoto frequencies reject values that are no option
+`KuramotoSystem` SHALL raise `ValidationError` naming the options for a `frequencies` that is no option, an array
+included.
+
+#### Scenario: Unknown frequencies
+- **WHEN** `KuramotoSystem` is prepared with `frequencies='cauchy'`, or with `frequencies=[0.1, 0.2, 0.3]`
+- **THEN** it raises `ValidationError` naming the options `'normal'`, `'lorentzian'`, `'uniform'`, and `'given'`
+
+### Requirement: One Kuramoto system covers the delayed and the undelayed coupling
+`KuramotoSystem` SHALL take `tau = 0` for the coupling without delay and `tau > 0` for the delayed coupling, and SHALL
+raise `ValidationError` for a negative `tau`.
+
+#### Scenario: No delay
+- **WHEN** `KuramotoSystem(n_oscillators=5, tau=0.0)` is prepared
+- **THEN** its system has one element of 5 members and the mean-field coupling, and no delayed coupling
+
+#### Scenario: Negative delay
+- **WHEN** `KuramotoSystem(tau=-1.0)` is prepared
+- **THEN** it raises `ValidationError`, whose message names `tau`
+
+### Requirement: Ant colony optimisation on a given graph
+`AntColonyOptimizationSystem` SHALL take an undirected NetworkX `graph` or multigraph whose edges carry a positive
+`weight` length, and `source` and `target` nodes of it. With a graph, the ants SHALL walk it from `source` to `target`
+in place of the Delaunay network, with `ants`, `steps`, `alpha`, `beta`, `rho`, `Q`, and `cut` unchanged, and the run
+SHALL record the pheromone of every edge, in the edge order of the graph, and the best path length every round.
+
+#### Scenario: Shortest path on a small graph
+- **WHEN** the system runs on a graph of five nodes whose shortest path from `source` to `target` is known
+- **THEN** after the last round the edges of that path hold the most pheromone, and the last best length equals the
+  length that `networkx.shortest_path_length` gives with `weight='weight'`
+
+#### Scenario: Pheromone per edge and round
+- **WHEN** the system runs on a graph of `E` edges for `R` rounds
+- **THEN** the trajectory holds `roads.tau` of shape `(R + 1, E)`, column `e` being edge `e` of the graph, and
+  `search.shortest` at every round
+
+#### Scenario: Labels of any type
+- **WHEN** the graph has the string nodes `'A'` to `'E'` and `source='A'` and `target='E'`
+- **THEN** the run behaves as on the same graph with the integer nodes `0` to `4`, and no label is required to be an
+  integer
+
+#### Scenario: Invalid graph
+- **WHEN** `source` or `target` is missing or not a node of the graph, they are equal or not joined by a path, an edge
+  has no positive `weight`, the graph is directed, or `source` or `target` is given without a graph
+- **THEN** `prepare` raises a validation error that names `AntColonyOptimizationSystem` and the parameter
+
+#### Scenario: Built-in network unchanged
+- **WHEN** the system runs without a graph and with a seed
+- **THEN** its trajectory equals the one recorded before the change with the same seed
+
+### Requirement: Parallel edges in ant colony optimisation
+Ant colony optimisation SHALL treat parallel edges between two nodes of a multigraph as distinct segments: an ant
+SHALL choose among them by their own pheromone and length, and it SHALL deposit pheromone only on the edges it walked.
+
+#### Scenario: Two-bridge experiment
+- **WHEN** the system runs with 200 ants on a multigraph with two edges between `'A'` and `'B'` of weights `13.09` and
+  `10.91`, in either order of the edges
+- **THEN** the pheromone moves to the edge of weight `10.91`, and the last best length is `10.91`
+
+#### Scenario: Lock-in of small colonies
+- **WHEN** the two-bridge experiment runs for 50 fixed seeds with 2 ants and with 200 ants
+- **THEN** the share of seeds whose pheromone ends mostly on the longer edge is measurable from the trajectories, and it
+  is larger with 2 ants than with 200 ants
+
+### Requirement: Random uniform hypergraphs
+The library SHALL provide `RandomUniformHypergraphSystem` in `mathematics/networks`: `n_hyperedges` hyperedges drawn
+independently, each of `size` distinct nodes chosen uniformly among `n_nodes`, held as an `xgi.Hypergraph` over all
+`n_nodes` nodes, with the same hyperedges for the same `random_state`.
+
+#### Scenario: Hyperedges of one size
+- **WHEN** `RandomUniformHypergraphSystem(n_nodes=50, n_hyperedges=20, size=4, random_state=0)` is prepared
+- **THEN** its hypergraph has 50 nodes and 20 hyperedges, each of 4 distinct nodes
+
+#### Scenario: Reproducible draw
+- **WHEN** the system is prepared twice with `random_state=7`
+- **THEN** both hypergraphs have the same hyperedges in the same order
+
+#### Scenario: Size checked
+- **WHEN** the system is prepared with `size=1`, or with `size` above `n_nodes`
+- **THEN** it raises a `ValidationError` that names `size`
+
+### Requirement: The projection of a random uniform hypergraph
+`RandomUniformHypergraphSystem` SHALL hold as the graph of its network the projection of its hypergraph, in which two
+nodes are linked when they share a hyperedge, and SHALL give every node of the group `nodes` its degree and local
+clustering in the projection and its hyperedge degree, the number of hyperedges it belongs to.
+
+#### Scenario: Mean degree of the minimal example
+- **WHEN** the system is prepared with `n_nodes=20000`, `n_hyperedges=6666`, and `size=3`
+- **THEN** the mean degree of the projection is within 0.05 of 2
+
+#### Scenario: Clustering of a 3-uniform projection
+- **WHEN** the same system is prepared
+- **THEN** the mean local clustering of the nodes in `h` hyperedges is within 0.02 of `1/(2h - 1)` for `h = 1, 2, 3`,
+  and the transitivity of the projection is within 0.02 of `1/(1 + 2c)` at the mean hyperedge degree `c`
+
+#### Scenario: Giant component from hyperedges
+- **WHEN** the same system is prepared
+- **THEN** the largest component of the projection holds a share of the nodes within 0.02 of `1 - u`, where `u`
+  solves `u = exp(-c (1 - u^2))`
+
+#### Scenario: Hypergraph shared with other systems
+- **WHEN** the hypergraph of a prepared system is passed as `hypergraph` to `HypergraphRandomWalkSystem`
+- **THEN** that system prepares on the same nodes and hyperedges
+
+### Requirement: Random uniform hypergraphs are recorded in the inventory
+The inventory SHALL record `RandomUniformHypergraphSystem` as `random_uniform_hypergraph` under
+`mathematics.networks`, implemented, with its sources, primitives, and a gallery example.
+
+#### Scenario: Inventory entry
+- **WHEN** the inventory check runs
+- **THEN** the system registers as `random_uniform_hypergraph` under `mathematics.networks` with an implemented entry
+  and a gallery example
+
+### Requirement: Linear replicator flow of a given matrix
+The library SHALL provide `LinearReplicatorSystem` in `biology/evolution`, whose shares `population.x` of a group of
+types follow `dx/dt = W x - (1^T W x) x` for a square `matrix` `W` the user gives, from equal shares or from given
+shares `x` that sum to 1. The total of the shares SHALL stay 1, and for a primitive nonnegative `W` the shares SHALL
+approach the Perron eigenvector of `W`, normalised to sum 1.
+
+#### Scenario: Two-type quasispecies
+- **WHEN** `LinearReplicatorSystem(matrix=[[1.0, 0.05], [0.05, 0.9]])` is simulated until `t = 100`
+- **THEN** the last shares equal the Perron eigenvector of the matrix, normalised to sum 1, within `1e-4`, and the
+  total of the shares is 1 within `1e-8` at every frame
+
+#### Scenario: Autocatalytic attractor
+- **WHEN** the matrix is the 0 or 1 catalytic matrix of four species in which species 0 and 1 catalyse each other,
+  species 1 catalyses species 2, and species 3 has no catalyst
+- **THEN** the share of species 3 decays to 0, and the shares of species 0, 1, and 2 approach the Perron eigenvector
+  of the matrix
+
+#### Scenario: Invalid matrix or shares
+- **WHEN** the matrix is not square, has a negative off-diagonal entry, or the shares `x` have another length, a
+  negative entry, or a total other than 1
+- **THEN** `prepare` raises a validation error that names `LinearReplicatorSystem` and the parameter
+
+#### Scenario: Recorded in the inventory
+- **WHEN** the inventory check runs
+- **THEN** the system registers as `linear_replicator` under `biology.evolution` with an implemented entry and a
+  gallery example
+
+### Requirement: Jain-Krishna dynamics on a given fixed network
+`JainKrishnaSystem` SHALL take a catalytic `matrix`, nonzero at `(i, j)` when species `j` catalyses `i`, or `None` to
+draw `G(n, p)` from `random_state`, and the option `network`, `'evolving'` to replace the least populated species
+every `period` steps or `'fixed'` to keep the network so the populations approach its Perron eigenvector. The defaults
+`matrix=None` and `network='evolving'` SHALL keep the current system.
+
+#### Scenario: Fixed network reaches the Perron vector
+- **WHEN** `JainKrishnaSystem(matrix=M, network='fixed')` is simulated for a catalytic matrix `M` with a cycle
+- **THEN** the network keeps its links at every frame, and the last populations equal the Perron eigenvector of `M`,
+  normalised to sum 1, within `1e-3`
+
+#### Scenario: Given network that evolves
+- **WHEN** `JainKrishnaSystem(matrix=M)` is simulated with the default `network='evolving'`
+- **THEN** the first frame holds the links of `M`, and the least populated species is replaced every `period` steps
+
+#### Scenario: Matrix of the wrong size
+- **WHEN** the matrix is not square or its size differs from `n_species`, or `network` is another string
+- **THEN** `prepare` raises a validation error that names `JainKrishnaSystem` and the parameter
+
+#### Scenario: Default system unchanged
+- **WHEN** `JainKrishnaSystem(n_species=10, random_state=1)` is simulated
+- **THEN** its trajectory equals the one recorded before the change with the same seed
+
+### Requirement: Sample-space-reducing processes choose their restart
+`SampleSpaceReducingSystem` SHALL take a `restart`, `'top'` by default, where a ball at state 1 restarts at the top
+state, or `'random'`, where it restarts at a state drawn uniformly from all states, as Thurner et al. (2018) pose it.
+Its documentation SHALL state that with `'top'` the top state is visited as often as state 1.
+
+#### Scenario: Restart at the top
+- **WHEN** 200 balls run for 2000 steps on 10 states with `lam = 1` and the default restart
+- **THEN** the visits of every state `i` below the top times `i`, over the visits of state 1, lie within 0.1 of 1, and
+  the top state is visited as often as state 1 within 5 percent
+
+#### Scenario: Restart at random
+- **WHEN** the same balls run with `restart='random'`
+- **THEN** the visits of every state `i`, the top included, times `i`, over the visits of state 1, lie within 0.1 of 1
+
+### Requirement: Ageing random walks state their rule
+`AgeingRandomWalkSystem` SHALL document its rule, an up step with probability `p / (1 + k)^nu` after `k` up steps, as
+distinct from the ageing walk of Thurner et al. (2018, Sec. 6.4.3.1). The library SHALL provide
+`PersistentAgeingWalkSystem` in `mathematics/stochastic_processes`, Thurner's walk: after `t` steps a walker draws a
+direction and keeps it for `ceil(t^beta)` steps, counting its decisions.
+
+#### Scenario: Up steps of the decaying rule
+- **WHEN** 2000 walkers of `AgeingRandomWalkSystem` with `p = 0.5` and `nu = 1` run for 1000 steps
+- **THEN** their mean number of up steps lies within 5 percent of `sqrt(1000)`, the growth `n^(1 / (1 + nu))`
+
+#### Scenario: Decisions of Thurner's walk
+- **WHEN** walkers of `PersistentAgeingWalkSystem` with `beta = 0.5` run for 10,000 steps
+- **THEN** every walker has made the same number of decisions, within 2 of `t^(1 - beta) / (1 - beta) = 200`
+
+#### Scenario: Recorded in the inventory
+- **WHEN** the inventory check runs
+- **THEN** `persistent_ageing_walk` is registered under `mathematics.stochastic_processes` with the source
+  `Th 6.4.3.1`, an implemented entry, and a gallery example, and `ageing_random_walk` no longer cites that section
+
+### Requirement: Network attacks run on a given graph
+`NetworkAttackSystem` SHALL take `graph`, an undirected NetworkX graph or a symmetric adjacency matrix, and remove the
+nodes of that graph in place of its Barabási-Albert graph of `n_nodes` and `edges`, which it SHALL keep building when
+`graph` is `None`. It SHALL NOT modify the given graph, and SHALL raise a `ValidationError` naming `graph` for a
+directed graph or a matrix that is not square and symmetric.
+
+#### Scenario: Erdős-Rényi graph
+- **WHEN** `NetworkAttackSystem(graph=nx.gnp_random_graph(2000, 0.002, seed=1), strategy='random', random_state=0)` is
+  prepared and simulated
+- **THEN** the network of frame 0 has the nodes and edges of the given graph, and the given graph still has 2000 nodes
+
+#### Scenario: Adjacency matrix
+- **WHEN** the system is prepared with `graph=nx.to_numpy_array(nx.path_graph(5))`
+- **THEN** the network of frame 0 is the path of 5 nodes
+
+#### Scenario: Default graph unchanged
+- **WHEN** the system is prepared without `graph`
+- **THEN** it runs on the Barabási-Albert graph of `n_nodes` and `edges`
+
+#### Scenario: Directed graph rejected
+- **WHEN** the system is prepared with a directed graph
+- **THEN** it raises a `ValidationError` that names `graph`
+
+### Requirement: Network attacks choose their removal
+`NetworkAttackSystem` SHALL take the string option `removal`, `'gradual'` by default or `'once'`, with the settings of
+the chosen removal in the dict `removal_params`: `rate`, `0.01` by default, for `'gradual'`, and `keep`, required, for
+`'once'`. It SHALL NOT take `rate` as a parameter of its own.
+
+#### Scenario: Default removal unchanged
+- **WHEN** the system runs without `removal` and `removal_params`, and with `removal_params={'rate': 0.02}` under
+  `strategy='random'`
+- **THEN** both runs remove nodes per step as the system did before this change with `rate` of 0.01 and 0.02, with the
+  same results for the same seed
+
+### Requirement: Network attacks check their removal settings
+`NetworkAttackSystem` SHALL raise a `ValidationError` that names the system and `removal_params` for an unknown
+removal, for a setting the chosen removal does not read, and for a missing `keep`, and one that names `removal_params`
+and `strategy` for a `rate` under `strategy='targeted'`.
+
+#### Scenario: Unknown removal
+- **WHEN** the system is prepared with `removal='slow'`
+- **THEN** it raises a `ValidationError` that names `removal` and the removals `'gradual'` and `'once'`
+
+#### Scenario: Setting of another removal
+- **WHEN** the system is prepared with `removal='once'` and `removal_params={'keep': 0.5, 'rate': 0.1}`
+- **THEN** it raises a `ValidationError` that names `removal_params` and `rate`
+
+#### Scenario: Missing kept probability
+- **WHEN** the system is prepared with `removal='once'` and no `removal_params`
+- **THEN** it raises a `ValidationError` that names `removal_params` and `keep`
+
+#### Scenario: Rate of a targeted attack
+- **WHEN** the system is prepared with `strategy='targeted'` and `removal_params={'rate': 0.1}`
+- **THEN** it raises a `ValidationError` that names `removal_params` and `strategy`
+
+### Requirement: The attack interaction holds the removal parameters
+`AttackInteraction` SHALL take `strategy`, `'random'` or `'targeted'`, in place of a flag, and `removal`, `'gradual'`
+or `'once'`, and SHALL hold `rate` and the kept probability `keep`, one value per node or one shared value, as its
+parameters.
+
+#### Scenario: Kept probabilities per node
+- **WHEN** `AttackInteraction(strategy='random', removal='once')` runs on a graph of 10 nodes with `keep` of 0 on
+  three of them and 1 on the others
+- **THEN** exactly those three nodes are removed in the first step, and none later
+
+### Requirement: Network attacks keep nodes with a given probability
+With `removal='once'`, `NetworkAttackSystem` SHALL remove nodes once, in the first step, and none later: under
+`strategy='random'` every node independently with the probability `1 - b` for `keep=b`, or `1 - b_k` for a node of
+initial degree `k` with `keep={k: b_k}` or a callable `keep(k)`, and under `strategy='targeted'` the fraction `1 - b`
+of the nodes of the largest degree. With `removal='gradual'` it SHALL remove nodes per step as before.
+
+#### Scenario: Random site removal
+- **WHEN** `NetworkAttackSystem(graph=G, strategy='random', removal='once', removal_params={'keep': 0.4},
+  random_state=0)` runs 3 steps on
+  `G = nx.gnp_random_graph(2000, 0.002, seed=1)`
+- **THEN** the number of kept nodes is within 70 of 800, and the networks of frames 1, 2, and 3 are the same
+  subgraph of `G` induced by the kept nodes
+
+#### Scenario: Site percolation threshold
+- **WHEN** random removal with `removal='once'` and `keep=b` runs on `nx.gnp_random_graph(2000, 0.002, seed=1)`, whose
+  threshold `b_c = <k>/<k(k-1)>` is about 0.25
+- **THEN** the largest component holds more than 70 percent of the kept nodes at `b = 0.6`, and less than 10 percent
+  at `b = 0.15`
+
+#### Scenario: Degree-dependent immunisation
+- **WHEN** random removal once runs with `removal_params={'keep': lambda k: 0.0 if k >= 6 else 1.0}`
+- **THEN** the kept nodes are exactly the nodes of initial degree below 6
+
+#### Scenario: Probabilities by degree
+- **WHEN** random removal once runs with a dict `keep` that lacks a degree present in the graph, or holds a value
+  outside `[0, 1]`
+- **THEN** it raises a `ValidationError` that names `keep` and the degree
+
+#### Scenario: Targeted fraction
+- **WHEN** `strategy='targeted'`, `removal='once'`, and `keep=0.9` run on a Barabási-Albert graph of 1000 nodes
+- **THEN** exactly 100 nodes are removed in the first step, none later, and no kept node has a larger initial degree
+  than a removed node
+
+#### Scenario: Targeted with degree-dependent keep rejected
+- **WHEN** `strategy='targeted'` and `removal='once'` are prepared with a dict or a callable `keep`
+- **THEN** it raises a `ValidationError` that names `keep` and `strategy`
+
+#### Scenario: Reproducible removal
+- **WHEN** random removal once with `keep=0.5` runs twice with `random_state=2`
+- **THEN** both runs keep the same nodes
+
+### Requirement: Realizations live in the package that uses them
+The library SHALL hold every specific realization of a core primitive or a general analysis, and every recipe, in its
+own private module of the system package that uses it, next to the system definitions, exported from that package. A
+realization SHALL be a subclass of a general core class, even a pure renaming, and no field SHALL define the same
+realization twice. A system class whose mechanism the core provides SHALL use the core class and keep only what is its
+own.
+
+#### Scenario: Potential from the library
+- **WHEN** a user imports the Lennard-Jones potential from `skcomplex.systems.physics.common.particles`
+- **THEN** it is a realization built on the core `Interaction`, and the existing LAMMPS agreement tests pass with it
+
+#### Scenario: Realization of one package
+- **WHEN** only the climate systems use `early_warning`
+- **THEN** it lives in `skcomplex.systems.physics.climate`
+
+### Requirement: Higher-order random Lotka-Volterra system
+The library SHALL provide `HigherOrderRandomLotkaVolterraSystem` in `biology/ecology` (Sidhom and Galla 2024, arXiv
+2409.10990), with a curated gallery example: a group of species with the growth `x_i (k - x_i)` and the rate
+`x_i sum_(j<k) a_ijk x_j x_k` of the paper's Eq. 2, written `x_i contraction(a, x, x) / 2`, from a random coupling
+tensor `a` of order 3.
+
+#### Scenario: No interactions
+- **WHEN** the system runs with a tensor of zeros
+- **THEN** every species converges to its carrying capacity within 1e-6
+
+### Requirement: Lattice Yang-Mills system samples matrix links
+The library SHALL provide `LatticeYangMillsSystem` in `physics/waves`, after Satz (2022 §7) and Schwichtenberg (2020 §4.4).
+It SHALL sample SU(2) or SU(3) link matrices on the cell complex of a periodic lattice by the Wilson action
+`-(beta / N) sum_p Re tr U_p` under discrete time, through `WilsonSamplingInteraction` with a matrix group, from Haar
+links or given links, with an extent of the last axis for finite temperature.
+
+#### Scenario: Four-dimensional SU(2)
+- **WHEN** `LatticeYangMillsSystem` samples SU(2) at `beta = 2.3` on a periodic 4^4 lattice for 100 sweeps
+- **THEN** the mean plaquette after 30 sweeps is within 0.03 of 0.60
+
+#### Scenario: Deconfinement
+- **WHEN** `LatticeYangMillsSystem` samples SU(2) on a 4 × 4 × 4 × 2 lattice at `beta = 1.5` and at `beta = 2.6`
+- **THEN** the mean Polyakov loop at `beta = 2.6` is more than three times that at `beta = 1.5`
+
+### Requirement: Cellular Potts system samples a confluent tissue
+The library SHALL provide `CellularPottsSystem` in `biology/physiology`, after Nemati and de Graaf (2024, arXiv
+2404.09055, Eq. 3) and Graner and Glazier (1992). It SHALL sample a confluent tissue of cells, regions of sites with
+one label, whose kinds have a symmetric adhesion matrix, with an area constraint and an optional perimeter constraint,
+by label copies under discrete time.
+
+#### Scenario: Differential adhesion sorts the kinds
+- **WHEN** the tissue runs 1500 sweeps on the square or the disordered lattice with the default adhesion
+- **THEN** the share of homotypic contacts rises by more than 0.1, while equal adhesions keep it within 0.1
+
+### Requirement: Audited maps and flows of Datseris and Parlitz
+The library SHALL provide in `mathematics/dynamical_systems` the Fermi-Ulam map `FermiUlamMapSystem` (Datseris and
+Parlitz Ex 1.11), the Nosé-Hoover oscillator `NoseHooverSystem` (Ex 2.11), and Sprott's mixed flow
+`SprottMixedFlowSystem` (Ex 3.17).
+
+#### Scenario: Mixed state space
+- **WHEN** `SprottMixedFlowSystem` runs from `(1, 0, 0)` and from `(2, 0, 0)`
+- **THEN** the mean volume rate `2(y + z)` is near 0 on the first orbit and below -0.1 on the second
+
+### Requirement: Audited physics systems of oscillators and mechanics
+The library SHALL provide, as system classes built from the general classes of the core, the physics systems of
+the reference audit that the core supports, every one with tests of a known result of its source, a gallery example,
+and an inventory entry with its sources and sections. They SHALL include `NuclearQuadrupoleSystem`, `ForcedTodaSystem`,
+and `ImpulsiveOscillatorSystem` in `physics/nonlinear_oscillators`, and `BeamBeamMapSystem` and
+`FrictionOscillatorSystem` in `physics/mechanics`.
+
+#### Scenario: Conserved quantities
+- **WHEN** `NuclearQuadrupoleSystem`, `KeplerianDumbbellSystem`, or `FixedEnergySandpileSystem` runs with its defaults
+- **THEN** the quadrupole energy, the dumbbell energy and angular momentum, or the number of grains stay constant
+  within the tolerance of the solver
+
+#### Scenario: Published fixed points and orbits
+- **WHEN** `ImpulsiveOscillatorSystem`, `RelativisticOrbitSystem`, `DeformableActiveParticlesSystem`, or `ForestDiebackSystem` runs from
+  the states of its analytic solution
+- **THEN** it follows the exact periodic orbit, the precession period, the straight or circular motion, or the root of
+  its balance equation that the source derives
+
+### Requirement: Variants of billiards, pendulum, and synchronization systems
+`billiards` SHALL take the shape `'three_disk'`, the open billiard of three discs, `ParametricPendulumSystem` SHALL take
+the direction `'horizontal'` of the pivot, `AggregateAveragingSynchronizationSystem` SHALL take the Bernoulli map and a
+delay of the coupling, and `TopologicalKuramotoSystem` SHALL take the model `'NLT'`. The defaults SHALL keep the
+earlier behaviour of every system.
+
+#### Scenario: Chaotic scattering
+- **WHEN** a particle comes towards the centre of the three-disk table along the line through the centre of a disc
+- **THEN** it bounces once and goes straight back, and other directions give several bounces
+
+#### Scenario: Delayed synchronization
+- **WHEN** two Bernoulli maps of slope 1.5 are coupled with a delay
+- **THEN** they synchronize exactly for the couplings whose linear transverse map is stable, and not outside them
+
+#### Scenario: Nodes-Links-Triangles
+- **WHEN** `TopologicalKuramotoSystem` runs at a weak coupling with the models `'NL'` and `'NLT'`
+- **THEN** the node phases synchronize in the first and stay incoherent in the second
+
+### Requirement: Audited cooperation systems of Argun and of game transitions
+The library SHALL provide in `social/cooperation` Argun's evolutionary iterated prisoner's dilemma on a lattice
+`IteratedLatticeDilemmaSystem` (Argun et al. 13.2 and 13.3) and evolutionary dynamics with game transitions
+`GameTransitionsSystem` (arXiv 1905.10269).
+
+#### Scenario: Best reply in the iterated dilemma
+- **WHEN** the years in prison of every strategy `n` against a strategy `m` of a ten-round game are computed
+- **THEN** the fewest years come from `n = m - 1`
+
+#### Scenario: Three regimes of two strategies
+- **WHEN** `IteratedLatticeDilemmaSystem` with only the extreme strategies runs at `R = 0.82`, `0.84`, and `0.86`
+- **THEN** cooperation dominates, coexists with defection, and vanishes
+
+#### Scenario: Transitions favour cooperation
+- **WHEN** `GameTransitionsSystem` runs under pairwise comparison with `b1 - b2 > 2 c`, with and without transitions
+- **THEN** cooperators take over with transitions and die out with game 1 alone
+
+### Requirement: Audited organization systems of Chesney and Meadows
+The library SHALL provide in `social/organizations` Chesney's Ajani's Choice `AjanisChoiceSystem` (Chesney 3.3 and 3.8)
+and Namrata's Family `SupplyChainDiffusionSystem` (4.9 and 4.10), and Meadows' watchmakers `watchmakers` (chapter 3),
+policy resistance `PolicyResistanceSystem`, and drift to low performance `DriftToLowPerformanceSystem` (chapter 5).
+
+#### Scenario: Underpayment needs plentiful workers
+- **WHEN** `AjanisChoiceSystem` runs with more workers than jobs and with fewer
+- **THEN** workers are paid below the minimum wage only in the first case
+
+#### Scenario: Power in supply chains
+- **WHEN** a buyer with two suppliers and a buyer with one adopt good working conditions
+- **THEN** the suppliers whose outflow is below the buyer's inflow adopt, and a single supplier never does
+
+#### Scenario: Hierarchy of the watchmakers
+- **WHEN** `watchmakers` runs for 20,000 actions with an interruption probability of 1%
+- **THEN** Hora finishes a watch about every 1173 actions and Tempus none
+
+#### Scenario: Eroding goals
+- **WHEN** `DriftToLowPerformanceSystem` runs with eroding goals, absolute standards, and an upbeat bias
+- **THEN** the performance drifts down, holds, and drifts up
+
+### Requirement: Audited engineering and computer science systems are self-contained
+The library SHALL provide, as system classes built from the general classes of the core, the engineering and
+computer science systems of the reference audit that the core supports. The module of every system SHALL define the
+elements, interactions, views, and helpers that only this system uses. Every system SHALL have tests of a known result
+of its source, a gallery example, and an inventory entry with its sources and sections.
+
+#### Scenario: Published waveforms
+- **WHEN** `MemristiveMixedModeOscillatorSystem`, `MagneticLevitationSystem`, or `VibratingTableSystem` runs with its defaults
+- **THEN** it settles on the mixed-mode oscillation `2^11` of period near 7.8, follows the closed-form periodic
+  velocity, or vibrates steadily at the supply frequency close to its linearized model
+
+#### Scenario: Control and synchronization
+- **WHEN** `MinimumTimeControlSystem` steers a free particle from `(3, 2)`, or `CoupledColpittsSystem` runs with and without
+  coupling
+- **THEN** the particle reaches the origin near the time `2 + 2 sqrt(5)` and stays, or the phases drift apart without
+  coupling and stay locked for `k = 0.4`
+
+### Requirement: Shared realizations live in common and general packages
+A realization that several packages of one field share SHALL live in `skcomplex.systems.<field>.common`, grouped in
+family packages such as `particles`, `oscillators`, `excitable`, or `forecasting`, with no loose modules beside the
+families, and only that field's packages import it. A realization that several fields share SHALL live in a concept
+subpackage of `skcomplex.systems.general`.
+
+#### Scenario: Order book from the library
+- **WHEN** the finance systems build their order book, and an engineering system pairs riders with cars
+- **THEN** both use `MatchingInteraction` of `skcomplex.systems.general.matching`, the order book binds it to bids,
+  asks, money, and goods with `rule='continuous'`, and the earlier of two same-limit sell orders trades first
+
+#### Scenario: No copy across fields
+- **WHEN** the ecology meadow and the economics commons systems are built
+- **THEN** both build foraging and regrowth from the core `Interaction` with `UpdateLaw` rules and from
+  `BirthDeathInteraction` of `skcomplex.systems.general.agents`
+
+### Requirement: A field without shared code has no common package
+A field whose packages share no code SHALL have no `common` package.
+
+#### Scenario: Fields without a common package
+- **WHEN** a user lists the `common` packages of `skcomplex.systems`
+- **THEN** every one holds a realization that at least two packages of its field import
+
+### Requirement: The evolutionary game defines its own softmax choice
+`EvolutionarySKGameSystem` SHALL define its softmax choice in its system package rather than import it from another
+field's realizations.
+
+#### Scenario: Softmax choice of the evolutionary game
+- **WHEN** a user reads the imports of the package of `EvolutionarySKGameSystem`
+- **THEN** its softmax choice is defined in that package, and no realization of another field is imported
+
+### Requirement: The k-body coupling tensor is a drawn parameter
+The coupling tensor of `HigherOrderRandomLotkaVolterraSystem` SHALL have the mean, variance, and correlation of Eqs. 4
+and 5 of Sidhom and Galla (2024), and SHALL be a shaped parameter drawn by the system class from its `random_state`, so
+a schedule or an experiment changes it.
+
+#### Scenario: Random community
+- **WHEN** the system runs with its defaults, the equations, scaling, and parameters of Sidhom and Galla (2024, arXiv
+  2409.10990), over 20 seeds
+- **THEN** every abundance stays non-negative and finite, and the mean fraction of surviving species matches the
+  paper's result at those parameters within its stated precision: 200 species, `mu = -4`, `sigma = 1`, and `gamma = 0`
+  give 0.928 from its Eq. 17, and the paper states no number, so the check allows 0.02, three standard errors of 20 seeds
+
+### Requirement: Gauge observables of matrix links
+The catalog entry of `LatticeYangMillsSystem` SHALL declare the mean plaquette and the Polyakov loop as observables, and
+`gauge_observables` SHALL measure Wilson loops of given extents and the Polyakov loop of matrix links.
+
+#### Scenario: Gauge-invariant loops of matrix links
+- **WHEN** a random gauge transformation is applied to random SU(2) or SU(3) links
+- **THEN** the 2 × 1 Wilson loop and the Polyakov loop are unchanged within 1e-12
+
+### Requirement: Victory probabilities of the nonlinear pairwise group conflict
+The victory probability of `NonlinearPairwiseGroupConflictSystem` SHALL be the group Fermi rule, the local rule
+normalized by the payoffs of both groups, or the Tullock contest function. The inventory SHALL record the system as
+implemented.
+
+#### Scenario: Every victory probability runs
+- **WHEN** the system runs with the group Fermi rule, the normalized local rule, and the Tullock contest function, and a
+  user reads its inventory entry
+- **THEN** every run keeps the total density one, and the entry has the status implemented
+
+### Requirement: Cellular Potts lattices and observables
+`CellularPottsSystem` SHALL run on a periodic square lattice with the Moore neighbourhood, a triangular lattice, or a
+disordered lattice, the periodic Voronoi tessellation of jittered points with contacts weighted by side length over the
+mean and sites of their Voronoi area. Its catalog entry SHALL declare the share of homotypic contacts and the mean
+relative deviation of the areas from the target as observables.
+
+#### Scenario: Area constraint holds
+- **WHEN** the tissue runs 200 sweeps on any of the three lattices
+- **THEN** no cell vanishes and the mean relative deviation of the areas after 50 sweeps is below 0.1
+
+### Requirement: Audited maps and flows after Dilão
+The library SHALL provide in `mathematics/dynamical_systems`, after Dilão, the CDN map `CDNMapSystem`, the Lozi map
+`LoziMapSystem`, the conservative Hénon map `ConservativeHenonMapSystem`, the Langford and Thomas flows `langford` and
+`thomas`, the hyperchaotic Rössler flow `HyperchaoticRosslerSystem`, and the Ikeda delay equation `ikeda`.
+
+#### Scenario: Hyperchaos
+- **WHEN** the Lyapunov spectrum of `HyperchaoticRosslerSystem` is computed over 2000 time units
+- **THEN** its two largest exponents are near 0.11 and 0.02
+
+#### Scenario: Delay bifurcation
+- **WHEN** `ikeda` runs with `a tau` below and above `π / 2`
+- **THEN** it settles at `π` in the first case and oscillates about it in the second
+
+### Requirement: Audited physics systems of celestial mechanics, climate, and synchronization
+The audited physics systems SHALL also include `KeplerianDumbbellSystem` and `RelativisticOrbitSystem` in
+`physics/celestial_mechanics`, `ForestDiebackSystem`, `SocialForestDiebackSystem`, `LeadingFollowingCascadeSystem`, and
+`PopulationPollutionSystem` in `physics/climate`, and `RosslerDrivenLorenzSystem` and `AdaptiveKuramotoSystem` in
+`physics/synchronization`.
+
+#### Scenario: Self-organization and synchronization
+- **WHEN** `SelfOrganizedBranchingSystem`, `RosslerDrivenLorenzSystem`, or `AdaptiveKuramotoSystem` runs long enough
+- **THEN** the branching probability settles at 1/2, the two driven Lorenz copies converge for a coupling above the
+  critical value and not below it, and identical oscillators split into frequency clusters
+
+### Requirement: Audited physics systems of criticality, fluids, and particles
+The audited physics systems SHALL also include `FixedEnergySandpileSystem`, `ZhangSandpileSystem`, and
+`SelfOrganizedBranchingSystem` in `physics/criticality`, `HPPLatticeGasSystem` in `physics/fluids`,
+`InertialActiveBrownianParticlesSystem`, `ActivePolymerSystem`, and `DeformableActiveParticlesSystem` in
+`physics/active_matter`, and `AnisotropicBrownianParticlesSystem` and `RigidDimersSystem` in `physics/soft_matter`.
+
+#### Scenario: Statistical laws of particles
+- **WHEN** `InertialActiveBrownianParticlesSystem`, `ActivePolymerSystem`, `AnisotropicBrownianParticlesSystem`, or `RigidDimersSystem`
+  runs
+- **THEN** the projection of the velocity on the orientation, the motion of the centre of mass, the decorrelation of
+  the axes and the body-frame diffusion, and the diffusion of the centre and the rod match their analytic forms
+
+### Requirement: Vicsek variants
+`vicsek` SHALL take a number of nearest neighbours, a vision cone, and a delay of the alignment, negative for a linear
+prediction, and its defaults SHALL keep its earlier behaviour.
+
+#### Scenario: Vicsek variants
+- **WHEN** `vicsek` aligns with the 8 nearest neighbours rather than the nearest one, or with a delay of 25 steps or
+  a prediction 2 steps ahead
+- **THEN** the flock orders more with more neighbours, and the long and negative delays leave fewer neighbours around
+  every particle than no delay
+
+#### Scenario: Variants that do not combine
+- **WHEN** `vicsek` gets both a number of nearest neighbours and a vision cone
+- **THEN** a parameter error names the two options
+
+### Requirement: Audited two-level cooperation systems
+The library SHALL provide in `social/cooperation` Cooney's two-level replicator equation `TwoLevelReplicatorSystem`
+with the additively separable pairwise group conflict as its option `victory` (arXiv 2405.18419 Eq. 3.3 and section 5),
+and the finite two-level birth-death process `TwoLevelBirthDeathSystem` (arXiv 2405.18419 section 3.1 and appendix
+A.1).
+
+#### Scenario: Threshold of group selection
+- **WHEN** `TwoLevelReplicatorSystem` with `G(z) = z` runs from a uniform density above and below `lambda* = c + q - p`
+- **THEN** the mean fraction of punishers tends to `1 - (c + q - p) / lambda` above it and to 0 below it
+
+### Requirement: Audited human mobility systems
+The library SHALL provide in `social/organizations` the exploration and preferential return
+`ExplorationPreferentialReturnSystem` and the container model `ContainerMobilitySystem` of human mobility (arXiv
+2109.07381).
+
+#### Scenario: Scales of mobility
+- **WHEN** `ContainerMobilitySystem` runs with the probabilities of travel 0.6, 0.3, and 0.1
+- **THEN** the displacements happen at the three levels with these shares and grow with the level
+
+### Requirement: Audited engineering systems
+The audited engineering systems SHALL include `MemristiveMixedModeOscillatorSystem` and `CoupledColpittsSystem` in
+`engineering/circuits`, `MagneticLevitationSystem` and `VibratingTableSystem` in `engineering/mechatronics`,
+`MinimumTimeControlSystem` in `engineering/control`, `GrainStorageSystem` in `engineering/processes`, and
+`LightEmittingRobotsSystem` in `engineering/robotics`.
+
+#### Scenario: Stocks and robots
+- **WHEN** `GrainStorageSystem` runs, or `LightEmittingRobotsSystem` runs with delays of 10 s and -10 s
+- **THEN** the stock oscillates and settles at `6000 / (1 + 0.025 * 5)`, and the robots gather with the delay and
+  spread with the prediction
+
+### Requirement: Audited computer science automata
+The audited computer science systems SHALL include `FredkinReplicatorSystem`, `TuringMachineSystem`,
+`SmallWorldLifeSystem`, `DNAComputationSystem`, and `lenia` in `computer_science/automata`.
+
+#### Scenario: Machines and automata
+- **WHEN** `TuringMachineSystem`, `FredkinReplicatorSystem`, `SmallWorldLifeSystem`, `DNAComputationSystem`, or `lenia` runs
+- **THEN** the busy beaver halts after 13 steps with six ones, the pattern reappears four times at the powers of two,
+  the unrewired network follows the Game of Life, the filtered strands are the only Hamiltonian path, and Orbium
+  glides with a steady mass while one step follows equation 1
+
+### Requirement: Ready-made systems are classes on a base system
+Every ready-made system SHALL be a class on `BaseSystem`, or on a general system of `skcomplex.systems.general`, in the
+module of its subfield. It SHALL take its model parameters and settings as constructor arguments, with no `until` or
+`dt`, no default horizon, and no setting as a class attribute, and SHALL give its topics as `_topics` and its
+references in its docstring. `all_systems()` SHALL find every such class and no general system.
+
+#### Scenario: Browse the catalog
+- **WHEN** a user calls `all_systems(field='biology')` or `all_systems(field='biology/ecology')`
+- **THEN** the result holds the name and class of every system of that field or subfield, each class gives its field
+  through `get_field()`, and its docstring lists its references in a References section, as scikit-learn keeps
+  references in docstrings
+
+#### Scenario: General systems are bases, not entries
+- **WHEN** a ready-made system derives from `ReactionNetworkSystem`, `DynamicalSystem`, `NetworkDynamicalSystem`,
+  `ReactionDiffusionSystem`, or `StockFlowSystem` of `skcomplex.systems.general`
+- **THEN** `all_systems()` lists the ready-made system and none of those general systems
+
+#### Scenario: Settings are constructor arguments
+- **WHEN** a reviewer reads a ready-made system class
+- **THEN** its constructor takes `observables`, `invariants`, and `random_state`, which `simulate` reads, it takes no
+  `until` or `dt`, and no class attribute holds a setting or a horizon
+
+#### Scenario: Create by name
+- **WHEN** a user builds `LotkaVolterraSystem(a=0.2)`, imported from `skcomplex.systems.biology.ecology`
+- **THEN** the result is a system that `simulate(horizon=50)` runs like the same system built from its components

@@ -23,7 +23,7 @@ def _run(label, values, laws, until, dt, *, interactions=()):
     """Return the run of one element whose laws are a function of the namespace of its target."""
     rule = Interaction('laws', roles={'target': label}, laws=laws)
     system = System(elements=[Element(label, values=values)], interactions=[rule, *interactions], solver=PRECISE)
-    return system.prepare().simulate(until=until, dt=dt)
+    return system.prepare().simulate(horizon=np.arange(0.0, until + dt / 2, dt))
 
 
 def _written(s):

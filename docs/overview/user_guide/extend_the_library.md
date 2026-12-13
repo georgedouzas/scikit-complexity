@@ -18,6 +18,8 @@ parameter of the relation. So an interaction names its roles and parameters in i
 sets its laws from them. The example fills a tank through a role `stock` at the rate `q`.
 
 ```python
+import numpy as np
+
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
@@ -37,9 +39,8 @@ class Inflow(Interaction):
 
 
 inflow = System(
-    elements=[Element('tank', values={'level': 1.0})], interactions=[Inflow('fill', stock='tank')], until=1, dt=0.1
-)
-round(float(inflow.prepare().simulate().get_values('tank.level')[-1]), 3)
+    elements=[Element('tank', values={'level': 1.0})], interactions=[Inflow('fill', stock='tank')])
+round(float(inflow.prepare().simulate(horizon=np.arange(11) * 0.1).get_values('tank.level')[-1]), 3)
 ```
 
 The level rises from 1.0 to 2.0 in one unit of time. The laws read the role as `s.stock` and the parameter as `s.q`,
@@ -51,8 +52,8 @@ Its laws read it as `s.q`, and the system names it `fill__q` too, so the class a
 
 ```python continuation
 fill = Interaction('fill', roles={'stock': 'tank'}, params={'q': 1.0}, laws=lambda s: [RateLaw(s.stock.level, s.q)])
-one_off = System(elements=[Element('tank', values={'level': 1.0})], interactions=[fill], until=1, dt=0.1)
-levels = one_off.prepare().simulate().get_values('tank.level')
+one_off = System(elements=[Element('tank', values={'level': 1.0})], interactions=[fill])
+levels = one_off.prepare().simulate(horizon=np.arange(11) * 0.1).get_values('tank.level')
 one_off.get_params()['fill__q'], round(float(levels[-1]), 3)
 ```
 
@@ -140,8 +141,8 @@ class Meal(Interaction):
 space = ContinuousSpace(extent=(10.0, 10.0))
 eaters = Element('eaters', values={'level': 0.0, 'sold': 0.0}, n_members=3, space=space)
 providers = Element('providers', values={'level': 0.0, 'sold': 0.0}, n_members=2, space=space)
-system = System(elements=[eaters, providers], interactions=[Meal('meal')], random_state=0, until=1)
-trajectory = system.prepare().simulate()
+system = System(elements=[eaters, providers], interactions=[Meal('meal')], random_state=0)
+trajectory = system.prepare().simulate(horizon=1)
 trajectory.get_agents('eaters', 1).values['level'].tolist()
 ```
 
@@ -186,7 +187,7 @@ starts = np.empty(2, dtype=object)
 starts[:] = [(), (7,)]
 queues = QueueElement('queues', orders=starts, n_members=2)
 ordering = Interaction('ordering', roles={'target': 'queues'}, laws=lambda s: [UpdateLaw(s.target, record)])
-trajectory = System(elements=[queues], interactions=[ordering], random_state=0, until=1).prepare().simulate()
+trajectory = System(elements=[queues], interactions=[ordering], random_state=0).prepare().simulate(horizon=1)
 trajectory.get_agents('queues', 1).values['orders'].tolist()
 ```
 
@@ -389,13 +390,16 @@ elements, interactions, and nested systems.
 ### The engine
 
 This section lists the packages of `skcomplex.core.engine`, which runs systems. They are listed in their import order
-too.
+too. The [API policy](../api_policy.md) says which of their names are public.
 
-- `types`: the types that only the engine reads.
-- `problems`: the compiled problems, their layouts of states and parameters, and their numeric functions.
+- `types`: the types of the engine. It exports the few that the systems, the analyses, and the experiments read too,
+  such as `TracedFunction`, and its private sibling `_enums` holds the enumerations that only the engine reads.
+- `problems`: the compiled problems, their layouts of states and parameters, and their numeric functions. It
+  exports the problems, layouts, kernels, and records that a system package reads, and keeps the rest private.
 - `backends`: the NumPy, Numba, and JAX [backends](glossary.md#backend), which lower expressions to numeric functions.
-- `compile`: the compilers and the passes that turn a system into a problem. They are private, except `BaseCompiler`,
-  `BasePass`, and `BaseLowering`, through which a system package brings a form of its own.
+- `compile`: the compilers and the passes that turn a system into a problem. It exports `BaseCompiler`, `BasePass`,
+  and `BaseLowering`, through which a system package brings a form of its own, the compilers and rules that the
+  systems of the library use, such as `OperatorCompiler` and `TableRule`, and `HilbertSpaceError`.
 - `solvers`: the solver contract, `step_count`, and every solver.
 - `runtime`: clocks, observers, and trajectories.
 - `viz`: the visuals and the Rerun observer.

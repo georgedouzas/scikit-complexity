@@ -130,10 +130,7 @@ class GroupElement(BaseElement):
         self.rank = rank
 
     def _get_size_of(self, space: BaseSpace | None = None) -> int:
-        """Return the size of the group.
-
-        The size is the number of parts of its own space or else of an inherited space.
-        """
+        """Return the size of the group."""
         if self.n_members is not None:
             return int(self.n_members)
         place = self.space if self.space is not None else space
@@ -143,11 +140,7 @@ class GroupElement(BaseElement):
         return place.prepare()._count_parts(self.on or 'sites', self.layer)
 
     def _get_member(self) -> BaseElement:
-        """Return a member of the group, with the values the group gives.
-
-        A member that declares its variables as data takes only its settings, such as `variables`, since the values of
-        every member stay with the group.
-        """
+        """Return a member of the group, with the values the group gives."""
         member = self.element(self.label)
         values = self.values or {}
         if isinstance(member, DeclaredElement):
@@ -162,10 +155,7 @@ class GroupElement(BaseElement):
         return self._get_member()._get_compiler()
 
     def _get_member_declarations(self) -> dict[str, Declaration]:
-        """Return the declarations of a member.
-
-        They are read from a member only when it declares variables from data.
-        """
+        """Return the declarations of a member."""
         if issubclass(self.element, DeclaredElement):
             member = self._get_member()
             return member.get_declarations()
@@ -203,37 +193,23 @@ class GroupElement(BaseElement):
         return Tags('element', system_tags=held)
 
     def _get_draws(self) -> bool:
-        """Return whether the group draws.
-
-        It draws when it declares it or the class of its members does.
-        """
+        """Return whether the group draws."""
         return self._draws or self.element._draws
 
     def _get_member_location(self, index: int, size: int) -> object:
-        """Return the initial location of one of `size` members.
-
-        It comes from per-member locations or one shared location.
-        """
+        """Return the initial location of one of `size` members."""
         location = self.location
         array = np.asarray(location, dtype=object if isinstance(location, list | tuple) else None)
         return array[index] if array.ndim >= 1 and array.shape[0] == size else location
 
     def _get_site_space(self, context: BaseSpace | None) -> BaseSpace | None:
-        """Return the space with one member of the group per site, or `None`.
-
-        It is the space of a group on sites with no size of its own, its own space or else the inherited one.
-        """
+        """Return the space with one member of the group per site, or `None`."""
         if self.on != 'sites' or self.n_members is not None:
             return None
         return self.space if self.space is not None else context
 
     def _flatten_values(self, space: BaseSpace | None) -> dict[str, object]:
-        """Return the values with one row per member.
-
-        On the sites of a space, mappings from node to value on a network and arrays of the shape of a lattice become
-        one row per site, except the declared variables of a member that declares them from data. Without such a space
-        the group takes its values as given.
-        """
+        """Return the values with one row per member."""
         values = dict(self.values or {})
         if space is None:
             return values
@@ -254,10 +230,7 @@ class GroupElement(BaseElement):
         }
 
     def _check_value_rows(self) -> None:
-        """Raise an error for a per-member value without one row per member.
-
-        The value is that of a state or a parameter.
-        """
+        """Raise an error for a per-member value without one row per member."""
         declarations = self._get_member_declarations()
         for name, value in self.values_.items():
             declaration = declarations.get(name)
@@ -289,10 +262,7 @@ class GroupElement(BaseElement):
             raise ValidationError(error_msg)
 
     def _check_size(self) -> None:
-        """Raise an error for a size that is not a positive integer.
-
-        An empty variable group on parts is the exception.
-        """
+        """Raise an error for a size that is not a positive integer."""
         if self.n_members is None and self.on is not None:
             return
         empty = self.variable and self.on in PARTS and self.n_members == 0
@@ -302,10 +272,7 @@ class GroupElement(BaseElement):
             raise ValidationError(error_msg)
 
     def _check_rank(self) -> None:
-        """Raise an error for an invalid rank of a group.
-
-        Only a variable group on hyperedges takes a rank, and the rank is a whole number of at least two.
-        """
+        """Raise an error for an invalid rank of a group."""
         if self.rank is None:
             return
         if not self.variable or self.on != 'hyperedges':
@@ -316,32 +283,7 @@ class GroupElement(BaseElement):
             raise ValidationError(error_msg)
 
     def _prepare(self, context: BaseSpace | None = None) -> None:
-        """Set `default_visual_`, `n_members_`, and `values_`.
-
-        It first raises an error for arguments the group cannot take. They are a part of the space, an element type, a
-        size, a rank, or values.
-
-        `default_visual_` is the drawing of a member. When it is the plain one or one the space of a group on its sites
-        cannot show, such as an image on a graph, it is the default visual of that space, with the options both share.
-        The size of a group on parts of a space without a size of its own is the number of parts of its space, or else
-        of the space it inherits. The values of a group on sites take the shape of that space.
-
-        Args:
-            context:
-                The space the group inherits from its system, or `None`.
-
-        Raises:
-            SpaceError:
-                The group lives on parts but has neither a size nor a space, the space does not have the part, or the
-                part of the space is unknown.
-
-            ValidationError:
-                A per-member value does not have one row per member. The element type is not an element class, the size
-                is not a positive integer, or the rank does not belong to a variable group on hyperedges or is below 2.
-
-            ValueError:
-                A value names an argument the constructor of the element type does not take.
-        """
+        """Set `default_visual_`, `n_members_`, and `values_`."""
         super()._prepare(context)
         self._check_on()
         self._check_element()
@@ -360,11 +302,7 @@ class GroupElement(BaseElement):
             self.default_visual_ = (drawn.default_visual_ or 'sites', options)
 
     def _get_filled_space(self, context: BaseSpace | None) -> BaseSpace | None:
-        """Return the space whose sites the members fill one each, or `None`.
-
-        A group of plain elements on the sites of a group space, such as cells on a Cayley graph, has its size given,
-        and is drawn as that space draws its sites.
-        """
+        """Return the space whose sites the members fill one each, or `None`."""
         space = self.space if self.space is not None else context
         if self.on != 'sites' or space is None or not space._has_sites():
             return None

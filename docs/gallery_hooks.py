@@ -9,6 +9,7 @@ import functools
 import inspect
 import io
 import logging
+import os
 import pprint
 import re
 import sys
@@ -20,7 +21,17 @@ from tempfile import TemporaryDirectory
 from types import ModuleType
 
 import numpy as np
-from gallery_tools import build_from_environment, check_coverage, find_examples, library_systems, system_references
+from gallery_tools import (
+    build_from_environment,
+    check_coverage,
+    find_examples,
+    gallery_jobs,
+    is_worker,
+    library_systems,
+    run_stale,
+    stale_scripts,
+    system_references,
+)
 from mkdocs.config.defaults import MkDocsConfig
 from mkdocs.exceptions import PluginError
 from mkdocs.plugins import event_priority
@@ -209,6 +220,34 @@ def on_files(files: Files, **kwargs: object) -> Files:
     """
     files.remove(files.src_uris[SYSTEMS_NAVIGATION])
     return files
+
+
+@event_priority(-100)
+def on_config(config: MkDocsConfig, **kwargs: object) -> MkDocsConfig:
+    """Run the stale gallery examples on worker processes before `mkdocs-gallery` walks the galleries.
+
+    The workers write the pages and checksums of their examples, so the serial pass of `mkdocs-gallery` finds them up
+    to date. The checksums of the examples that failed are removed, so the serial pass runs them again and reports the
+    error. A worker itself runs no pass.
+
+    Args:
+        config:
+            The documentation configuration, after `mkdocs-gallery` parsed its own.
+
+        **kwargs:
+            The other arguments of the event.
+
+    Returns:
+        config:
+            The configuration, unchanged.
+    """
+    if is_worker(os.environ) or 'gallery' not in config.plugins:
+        return config
+    gallery_conf = config.plugins['gallery'].config
+    run_stale(Path(config.config_file_path), stale_scripts(gallery_conf, config), gallery_jobs(os.environ))
+    build = build_from_environment(Path(str(files('gallery_tools'))).parent)
+    build.forget(build.failed_pages())
+    return config
 
 
 def on_pre_build(config: MkDocsConfig, **kwargs: object) -> None:

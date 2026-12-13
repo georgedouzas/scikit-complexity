@@ -64,7 +64,7 @@ def _run(interactions: list, values: dict, size: int, until: int) -> TrajectoryR
     """Return the trajectory of a group of learners bound to interactions."""
     group = LearnerElement('learners', n_members=size, **values)
     system = System(elements=[group], interactions=interactions, random_state=0)
-    return system.prepare().simulate(until=until)
+    return system.prepare().simulate(horizon=until)
 
 
 def _agent_payoff(agent: LearnerView, system: SystemView, index: int) -> float:
@@ -137,7 +137,7 @@ def test_reinforcement_interaction_reinforces_the_components_of_a_vector_state()
     )
     group = PoolElement('pool', scores=np.zeros((1, 4)), n_members=1)
     system = System(elements=[group], interactions=[reinforcement], random_state=0)
-    trajectory = system.prepare().simulate(until=2)
+    trajectory = system.prepare().simulate(horizon=2)
     scores = np.array(trajectory.get_agents('pool', 2).values['scores'].tolist(), dtype=float)
     assert scores.ravel().tolist() == pytest.approx([0.0, 0.75, 1.5, 2.25])
 

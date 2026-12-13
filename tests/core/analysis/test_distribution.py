@@ -9,6 +9,8 @@ from skcomplex.systems.economics.finance import GeometricBrownianMotionSystem
 from skcomplex.systems.mathematics.stochastic_processes import PoissonProcessSystem
 from skcomplex.systems.physics.statistical_mechanics import IdealGasSystem, IsingSystem
 
+from ...conftest import _horizon
+
 
 def _distribution(kind: str, source: object, **settings: object) -> DistributionResult:
     """Return the run distribution analysis of a source for one kind."""
@@ -89,19 +91,16 @@ def test_moment_ratio_of_any_sample():
     ordered = (
         IsingSystem(shape=16, temperature=1.5, initial='up', random_state=0)
         .prepare()
-        .simulate(
-            until=300,
-            dt=1,
-        )
+        .simulate(horizon=np.arange(301.0))
     )
-    hot = IsingSystem(shape=16, temperature=20.0, random_state=0).prepare().simulate(until=300, dt=1)
+    hot = IsingSystem(shape=16, temperature=20.0, random_state=0).prepare().simulate(horizon=np.arange(301.0))
     magnetisations = np.column_stack(
         [trajectory.get_lattice('spins.spin')[50:].mean(axis=(1, 2)) for trajectory in (ordered, hot)],
     )
     ising = _distribution('moment-ratio', magnetisations)
     assert ising.cumulant[0] == pytest.approx(2 / 3, abs=0.02)
     assert abs(ising.cumulant[1]) < 0.15
-    market = GeometricBrownianMotionSystem(random_state=0).prepare().simulate(until=100, dt=0.01)
+    market = GeometricBrownianMotionSystem(random_state=0).prepare().simulate(horizon=_horizon(100, 0.01))
     returns = np.diff(np.log(market.get_values('asset.price')))
     prices = _distribution('moment-ratio', returns)
     assert prices.ratio[0] == pytest.approx(3, rel=0.1)
@@ -119,7 +118,7 @@ def test_moments_of_absolute_samples_and_of_agent_speeds():
     gaussian = _distribution('moments', np.random.default_rng(0).standard_normal(100_000))
     assert gaussian.skewness[0] == pytest.approx(0, abs=0.03)
     assert gaussian.kurtosis[0] == pytest.approx(0, abs=0.05)
-    trajectory = IdealGasSystem(n_dim=3, random_state=0).prepare().simulate(until=1.0)
+    trajectory = IdealGasSystem(n_dim=3, random_state=0).prepare().simulate(horizon=1.0)
     speeds = _distribution('moments', trajectory)
     velocities = np.asarray(trajectory.get_values("gas.x'"), dtype=float)
     assert speeds.mean.shape == (len(trajectory.times),)
@@ -129,7 +128,7 @@ def test_moments_of_absolute_samples_and_of_agent_speeds():
 
 def test_dispersion_index_of_poisson_and_bursty_production():
     """Test that Gillespie production counts give a dispersion index near 1 and bursty mRNA copies near 5."""
-    trajectory = PoissonProcessSystem(n_processes=1, random_state=0).prepare().simulate(50_000.0)
+    trajectory = PoissonProcessSystem(n_processes=1, random_state=0).prepare().simulate(np.arange(50_001.0))
     counts = np.diff(trajectory.get_values('counters.count')[:, 0][::10])
     assert _distribution('dispersion-index', counts).index[0] == pytest.approx(1, abs=0.05)
     bursty = _bursty_expression(np.random.default_rng(0), 20_000)

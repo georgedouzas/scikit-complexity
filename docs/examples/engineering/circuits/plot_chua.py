@@ -11,6 +11,7 @@ other at irregular times: the double-scroll chaotic attractor.
 # one time series view.
 
 import matplotlib.pyplot as plt
+import numpy as np
 
 from skcomplex.core.analysis import lyapunov
 from skcomplex.core.engine.viz import RerunObserver
@@ -20,7 +21,7 @@ SYSTEM = 'chua'
 
 system = ChuaSystem()
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=8)
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(2001) * 0.05, observers=[observer])
 
 # %%
 # The double scroll

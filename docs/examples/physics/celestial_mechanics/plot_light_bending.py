@@ -22,7 +22,7 @@ SYSTEM = 'light_bending'
 system = LightBendingSystem(impact_parameter=20.0, distance=2000.0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=10)
 solver = ScipyODESolver(method='DOP853', rtol=1e-10, atol=1e-10)
-simulation = system.set_params(solver=solver).prepare().simulate(observers=[observer])
+simulation = system.set_params(solver=solver).prepare().simulate(horizon=np.arange(1001) * 4, observers=[observer])
 
 # %%
 # Deflection against the impact parameter
@@ -34,7 +34,7 @@ impacts = np.array([10.0, 20.0, 40.0, 80.0])
 deflections = []
 for impact in impacts:
     ray = LightBendingSystem(impact_parameter=impact, distance=2000.0)
-    trajectory = ray.set_params(solver=solver).prepare().simulate(until=4000.0, dt=4.0)
+    trajectory = ray.set_params(solver=solver).prepare().simulate(horizon=np.arange(1001) * 4.0)
     x = np.asarray(trajectory.get_values('photon.x'))[-1]
     u = np.asarray(trajectory.get_values("photon.x'"))[-1]
     vx = u[1] * np.cos(x[3]) - x[1] * np.sin(x[3]) * u[3]

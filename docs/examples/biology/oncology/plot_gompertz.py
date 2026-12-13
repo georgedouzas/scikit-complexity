@@ -19,7 +19,7 @@ from skcomplex.systems.biology.oncology import GompertzSystem
 SYSTEM = 'gompertz'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = GompertzSystem(n=10.0).prepare().simulate(observers=[observer])
+trajectory = GompertzSystem(n=10.0).prepare().simulate(horizon=np.arange(201) * 0.5, observers=[observer])
 
 # %%
 # Closed-form solution

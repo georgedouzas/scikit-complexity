@@ -39,7 +39,7 @@ def _transport(gas, flux, until, dt):
     """Return the run of a field whose amount `x` changes by minus the divergence of a flux of its namespace."""
     drift = Interaction('drift', roles={'target': 'gas'}, laws=lambda s: [RateLaw(s.target.x, -divergence(flux(s)))])
     system = System(elements=[gas], interactions=[drift], solver=RungeKuttaSolver(dt=dt))
-    return system.prepare().simulate(until=until)
+    return system.prepare().simulate(horizon=until)
 
 
 def test_prepare_holds_one_value_per_point_of_the_product() -> None:
@@ -53,7 +53,7 @@ def test_prepare_holds_one_value_per_point_of_the_product() -> None:
     assert space.class_axes_ == {'v': 1}
     assert space.position_axes_ == (0,)
     assert space.spacings_ == (1.0, 12.0 / 128)
-    problem = system.simulate(until=0, dt=0.1).problem
+    problem = system.simulate(horizon=np.arange(1) * 0.1).problem
     assert problem.initial_state[3 * 128 + 5] == 2.0
 
 

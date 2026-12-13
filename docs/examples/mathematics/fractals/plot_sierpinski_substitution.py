@@ -27,7 +27,7 @@ blueprint = rrb.Blueprint(
 )
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
-trajectory = SierpinskiSubstitutionSystem().prepare().simulate(until=6, observers=[observer])
+trajectory = SierpinskiSubstitutionSystem().prepare().simulate(observers=[observer], horizon=6)
 
 # %%
 # Area and box-counting dimension
@@ -37,7 +37,7 @@ trajectory = SierpinskiSubstitutionSystem().prepare().simulate(until=6, observer
 # touches should fall as `s^-D` with the similarity dimension `D = log 3 / log 2`, about 1.585, and the carpet's with
 # `D = log 8 / log 3`, about 1.893.
 
-carpet = SierpinskiSubstitutionSystem(shape='carpet').prepare().simulate(until=4)
+carpet = SierpinskiSubstitutionSystem(shape='carpet').prepare().simulate(horizon=4)
 generations = trajectory.times
 gasket_area = trajectory.get_values('sierpinski.area') / trajectory.get_values('sierpinski.area')[0]
 carpet_area = carpet.get_values('sierpinski.area')

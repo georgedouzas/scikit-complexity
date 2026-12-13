@@ -5,12 +5,14 @@ import numpy as np
 from skcomplex.core.engine.solvers import ScipyODESolver
 from skcomplex.systems.biology.oncology import HahnfeldtSystem, VascularCorePeripherySystem
 
+from ....conftest import _horizon
+
 STIFF = ScipyODESolver(method='LSODA', rtol=1e-8, atol=1e-8)
 
 
 def _run(system, until, dt):
     """Return the trajectory of a system integrated with a stiff method."""
-    return system.set_params(solver=STIFF).prepare().simulate(until, dt=dt)
+    return system.set_params(solver=STIFF).prepare().simulate(np.arange(round(until / dt) + 1) * dt)
 
 
 def test_hahnfeldt_approaches_the_equilibrium_volume():
@@ -40,7 +42,7 @@ def test_hahnfeldt_holds_its_rates_on_the_interactions():
     )
     assert (params['pruning__k'], params['clearance__k']) == (0.5, 1.0)
     assert 'tumour__xi_s' not in params
-    faster = built.set_params(clearance__k=2.0).prepare().simulate(until=30.0, dt=0.5)
+    faster = built.set_params(clearance__k=2.0).prepare().simulate(horizon=_horizon(30, 0.5))
     assert np.isclose(faster.get_values('tumour.U')[-1], 20.0 / 2.0, rtol=1e-3)
 
 

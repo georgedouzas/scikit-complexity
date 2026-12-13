@@ -190,10 +190,7 @@ class LammpsSolver(ExternalSolver):
         }
 
     def _check_external(self, problem: Problem, external: set[str]) -> list[str]:
-        """Return the external interactions whose laws do more than move positions.
-
-        Moving positions means changing the derivatives of the positions.
-        """
+        """Return the external interactions whose laws do more than move positions."""
         sub_problem = self._compile_external(problem.system, external, NumpyBackend())
         reasons = []
         if sub_problem.form != FormKind.ODE:
@@ -210,10 +207,7 @@ class LammpsSolver(ExternalSolver):
         return [f'interactions {", ".join(sorted(external))}, which have {", ".join(sorted(set(reasons)))}']
 
     def _get_pair_expression(self, problem: Problem, p: Array, item: _CompiledInteraction) -> str:
-        """Return the Lepton expression of a pair energy.
-
-        Its parameters take their current values.
-        """
+        """Return the Lepton expression of a pair energy."""
         distance = symbol('r', RealSet.open(0, oo))
         energy = self._get_pair_energy(problem, p, item, distance)
         assert energy is not None
@@ -226,12 +220,7 @@ class LammpsSolver(ExternalSolver):
         item: _CompiledInteraction,
         distance: Expression,
     ) -> Expression | None:
-        """Return the energy of a pair as a function of the distance, or `None`.
-
-        It is the sum of the `ObjectiveLaw` values that an interaction with `within=` sets, with the first member at the
-        distance from the second along the first axis and the parameters at their current values. An interaction without
-        pairs or without an energy returns `None`.
-        """
+        """Return the energy of a pair as a function of the distance, or `None`."""
         interaction = item.interaction
         if interaction._get_within() is None:
             return None
@@ -246,22 +235,14 @@ class LammpsSolver(ExternalSolver):
             element = next(element for element in problem.elements if element.path == path)
             name = self._get_position_name(element)
             n_dim = self._get_state_indices(problem, element.states[name]).shape[1]
-            members = self._get_role_parameters(problem, p, path)
+            members = SimpleNamespace(
+                **{key: float(self._get_parameter(problem, p, path, key)[0]) for key in element.parameters},
+            )
             setattr(members, name, vector(SR, [offset, *[0] * (n_dim - 1)]))
             roles[role] = members
         prepared = copy.copy(interaction).prepare(SimpleNamespace(t=symbol('t'), **values, **roles))
         energies = [SR(law.value) for law in prepared.laws_ if isinstance(law, ObjectiveLaw)]
         return SR(sum(energies)) if energies else None
-
-    def _get_role_parameters(self, problem: Problem, p: Array, path: str) -> SimpleNamespace:
-        """Return the namespace of the parameter values of the members.
-
-        The members are those of an element or group.
-        """
-        element = next(element for element in problem.elements if element.path == path)
-        return SimpleNamespace(
-            **{name: float(self._get_parameter(problem, p, path, name)[0]) for name in element.parameters},
-        )
 
     def _get_box_commands(self, problem: Problem, x: Array) -> list[str]:
         """Return the commands that create the simulation box."""
@@ -294,10 +275,7 @@ class LammpsSolver(ExternalSolver):
         ]
 
     def _get_pair_commands(self, problem: Problem, p: Array) -> list[str]:
-        """Return the commands of the pair style and of the pair coefficients.
-
-        There are coefficients for every pair interaction.
-        """
+        """Return the commands of the pair style and of the pair coefficients."""
         pairs = [item for item in problem.interactions if self._is_potential(problem, item)]
         styles, coefficients = [], []
         counts: defaultdict[str, int] = defaultdict(int)
@@ -324,10 +302,7 @@ class LammpsSolver(ExternalSolver):
         return commands
 
     def _fix_commands(self, problem: Problem, p: Array) -> list[str]:
-        """Return the commands of the integrator and of every fix.
-
-        The fixes are box, force, drag, and thermostat fixes.
-        """
+        """Return the commands of the integrator and of every fix."""
         commands = ['fix nve all nve']
         if self.n_dim_ == SUPPORTED_DIMENSIONS[0]:
             commands.append('fix plane all enforce2d')
@@ -366,10 +341,7 @@ class LammpsSolver(ExternalSolver):
         return int(self.random_state_.integers(1, MAX_SEED))
 
     def _get_external_callback(self) -> Callable[..., None]:
-        """Return the `fix external` callback.
-
-        The callback adds the forces of the external interactions.
-        """
+        """Return the `fix external` callback."""
         sub_problem = self.external_
         assert sub_problem is not None
         drift = sub_problem.drift
@@ -405,25 +377,15 @@ class LammpsSolver(ExternalSolver):
             state = sub_problem.initial_state.copy()
             state[sub_positions[order]] = x[:n_local, : self.n_dim_]
             state[sub_velocities[order]] = self.lammps_.numpy.extract_atom('v')[:n_local, : self.n_dim_]
-            parameters = self._get_sub_parameters()
+            parameters = sub_problem.initial_parameters.copy()
+            for entry in sub_problem.parameters.entries:
+                parameters[entry.indices] = self.parameters_[self.problem_.parameters.get_entry(entry.name).indices]
             time = self.time_ + (step - self.start_step_) * self.timestep_
             accelerations = drift(time, state, parameters)
             forces[:n_local, :] = 0.0
             forces[:n_local, : self.n_dim_] = accelerations[sub_velocities[order]] * masses[order, None]
 
         return callback
-
-    def _get_sub_parameters(self) -> Array:
-        """Return the parameter vector of the external interactions.
-
-        It holds the current parameter values.
-        """
-        sub_problem = self.external_
-        assert sub_problem is not None
-        parameters = sub_problem.initial_parameters.copy()
-        for entry in sub_problem.parameters.entries:
-            parameters[entry.indices] = self.parameters_[self.problem_.parameters.get_entry(entry.name).indices]
-        return parameters
 
     def _build(self, problem: Problem) -> None:
         """Create the LAMMPS instance, the box, the atoms, and every pair style and fix.
@@ -485,10 +447,7 @@ class LammpsSolver(ExternalSolver):
             self.lammps_.set_fix_external_callback('external', self._get_external_callback(), None)
 
     def _get_local_atoms(self) -> tuple[npt.NDArray[np.intp], Array, Array]:
-        """Return the state order, positions, and velocities of the local atoms.
-
-        Periodic ghost atoms are left out.
-        """
+        """Return the state order, positions, and velocities of the local atoms."""
         numpy, count = self.lammps_.numpy, int(self.lammps_.extract_global('nlocal'))
         order = np.asarray(numpy.extract_atom('id')[:count], dtype=np.intp) - 1
         return order, numpy.extract_atom('x')[:count], numpy.extract_atom('v')[:count]
@@ -547,10 +506,7 @@ class LammpsSolver(ExternalSolver):
 
     @staticmethod
     def _get_native[T](table: Mapping[type[BaseInteraction], T], interaction: BaseInteraction) -> T | None:
-        """Return the native translation of an interaction.
-
-        It comes from the nearest class in a table, or is `None`.
-        """
+        """Return the native translation of an interaction."""
         return next((table[cls] for cls in type(interaction).__mro__ if cls in table), None)
 
     @staticmethod
@@ -560,10 +516,7 @@ class LammpsSolver(ExternalSolver):
         return (entry.start + np.arange(entry.size)).reshape(entry.rows, entry.columns)
 
     def _set_atoms(self, problem: Problem) -> None:
-        """Set the atom types and state indices of the points of a problem.
-
-        The points are the elements and groups of points.
-        """
+        """Set the atom types and state indices of the points of a problem."""
         self.atom_elements_ = list(problem.elements)
         self.atom_numbers_: dict[str, int] = {}
         positions, velocities, types = [], [], []
@@ -596,10 +549,7 @@ class LammpsSolver(ExternalSolver):
 
     @staticmethod
     def _get_mass(problem: Problem, p: Array, element: CompiledElement) -> float:
-        """Return the mass of the members of an element or group.
-
-        It is the parameter `mass` of the interaction whose role binds them, or 1.
-        """
+        """Return the mass of the members of an element or group."""
         path = LammpsSolver._get_mass_path(problem, element)
         return 1.0 if path is None else float(LammpsSolver._get_parameter(problem, p, path, 'mass')[0])
 
@@ -612,12 +562,7 @@ class LammpsSolver(ExternalSolver):
         return None
 
     def _is_potential(self, problem: Problem, item: _CompiledInteraction) -> bool:
-        """Return whether an interaction is a pair coupling through a pair potential.
-
-        It is an interaction of a class `pairs` gives a native pair style, such as a Lennard-Jones force written as a
-        reduction over the neighbours within a radius, or a pair interaction with `within=` that gives its energy as an
-        `ObjectiveLaw`.
-        """
+        """Return whether an interaction is a pair coupling through a pair potential."""
         if self._get_native(self.pairs or {}, item.interaction) is not None:
             return True
         distance = symbol('r', RealSet.open(0, oo))
@@ -625,11 +570,7 @@ class LammpsSolver(ExternalSolver):
 
     @staticmethod
     def _get_cutoff(problem: Problem, p: Array, item: _CompiledInteraction) -> float:
-        """Return the distance beyond which a pair interaction acts on no pair.
-
-        It is the radius of the pairs it binds with `within=Neighborhood('radius', {'radius': r})`, or else its
-        parameter `cutoff`.
-        """
+        """Return the distance beyond which a pair interaction acts on no pair."""
         within = item.interaction._get_within()
         if isinstance(within, Neighborhood) and within.kind == 'radius':
             return within._get_number('radius')
@@ -637,11 +578,7 @@ class LammpsSolver(ExternalSolver):
 
     @staticmethod
     def _get_pair_paths(item: _CompiledInteraction) -> tuple[str, str]:
-        """Return the paths of the two groups of a pair interaction.
-
-        An interaction that binds pairs with `within=` pairs the members of its roles `first` and `second`, and an
-        interaction of one role, such as `target`, pairs the members of its one group.
-        """
+        """Return the paths of the two groups of a pair interaction."""
         if item.interaction._get_within() is not None:
             roles = [item.interaction._get_role(name) for name in ('first', 'second')]
         else:
@@ -651,11 +588,7 @@ class LammpsSolver(ExternalSolver):
 
     @staticmethod
     def _find_position(element: CompiledElement) -> str | None:
-        """Return the name of the order 2 vector position state of the members.
-
-        The members are those of an element, and `None` is returned without such a state. A plain element has it when
-        its laws give the second derivative of a state, so the state has the velocity `x'` and no `x''`.
-        """
+        """Return the name of the order 2 vector position state of the members."""
         declared = element.element.element if isinstance(element.element, GroupElement) else type(element.element)
         declarations = declarations_of(declared, VariableKind.STATE)
         found = next(
@@ -675,22 +608,7 @@ class LammpsSolver(ExternalSolver):
 
     @staticmethod
     def _get_position_name(element: CompiledElement) -> str:
-        """Return the name of the order 2 vector position state of the members.
-
-        The members are those of an element.
-
-        Args:
-            element:
-                The compiled element.
-
-        Returns:
-            name:
-                The name of the position state.
-
-        Raises:
-            BackendError:
-                The members declare no such state.
-        """
+        """Return the name of the order 2 vector position state of the members."""
         name = LammpsSolver._find_position(element)
         if name is None:
             error_msg = f'LAMMPS runs points, but the members of {element.path} declare no vector position of order 2.'
@@ -703,28 +621,7 @@ class LammpsSolver(ExternalSolver):
         keep: set[str],
         backend: NumpyBackend | None = None,
     ) -> Problem:
-        """Return the problem of the interactions of a system that LAMMPS calls back.
-
-        The problem only evaluates forces.
-
-        Args:
-            system:
-                The system of the problem.
-
-            keep:
-                The paths of the interactions to keep.
-
-            backend:
-                The backend of the problem, or `None` for the backend that suits the system.
-
-        Returns:
-            problem:
-                The compiled problem of the kept interactions.
-
-        Raises:
-            SolverError:
-                The problem has no system, or the system does not compile to a problem of the compiler.
-        """
+        """Return the problem of the interactions of a system that LAMMPS calls back."""
         if system is None:
             error_msg = 'LammpsSolver evaluates external interactions of a system, but the problem has none.'
             raise SolverError(error_msg)
@@ -736,12 +633,7 @@ class LammpsSolver(ExternalSolver):
 
     @staticmethod
     def _filter_system(system: CompositeSystem, keep: set[str], scope: str = '') -> CompositeSystem:
-        """Return a copy of a system tree that keeps only some interactions.
-
-        The interactions kept are those whose paths are in `keep`. A box of the system or of an element becomes an
-        unbounded continuous space of its dimension, since LAMMPS applies the walls and the periodic sides itself and
-        the copy only evaluates forces.
-        """
+        """Return a copy of a system tree that keeps only some interactions."""
         elements = [
             (
                 clone(element).set_params(space=LammpsSolver._get_unbounded(element.space))
@@ -768,10 +660,7 @@ class LammpsSolver(ExternalSolver):
 
     @staticmethod
     def _check_masses(problem: Problem, element: CompiledElement) -> list[str]:
-        """Return the problems of the mass of an element or group.
-
-        They are several values of the mass.
-        """
+        """Return the problems of the mass of an element or group."""
         path = LammpsSolver._get_mass_path(problem, element)
         if path is None:
             return []
@@ -782,10 +671,7 @@ class LammpsSolver(ExternalSolver):
 
     @staticmethod
     def _check_elements(problem: Problem) -> list[str]:
-        """Return the elements that are not valid points.
-
-        Valid points live in two or three dimensions with one mass per group.
-        """
+        """Return the elements that are not valid points."""
         unsupported = []
         for element in problem.elements:
             name = LammpsSolver._find_position(element)
@@ -800,32 +686,13 @@ class LammpsSolver(ExternalSolver):
 
     @staticmethod
     def _get_box(problem: Problem) -> ContinuousSpace | None:
-        """Return the continuous space of a problem when it is a box.
-
-        The box has walls or joined sides, else `None` is returned.
-        """
+        """Return the continuous space of a problem when it is a box."""
         space = problem.system.space if problem.system is not None else None
         return space if isinstance(space, ContinuousSpace) and space.boundary != 'open' else None
 
     @staticmethod
     def _get_lepton_expression(expression: Expression, distance: Expression) -> str:
-        """Return a pair energy as a Lepton expression of the distance `r`.
-
-        Args:
-            expression:
-                The pair energy, whose only symbol is the distance.
-
-            distance:
-                The distance symbol.
-
-        Returns:
-            expression:
-                The Lepton expression.
-
-        Raises:
-            BackendError:
-                The energy has symbols other than the distance or functions Lepton does not know.
-        """
+        """Return a pair energy as a Lepton expression of the distance `r`."""
         expression = SR(expression)
         others = symbols_of([expression]) - {distance}
         if others:

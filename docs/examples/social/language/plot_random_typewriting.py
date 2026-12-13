@@ -19,7 +19,7 @@ from skcomplex.systems.social.language import RandomTypewritingSystem
 SYSTEM = 'random_typewriting'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
-trajectory = RandomTypewritingSystem(random_state=0).prepare().simulate(until=100, observers=[observer])
+trajectory = RandomTypewritingSystem(random_state=0).prepare().simulate(observers=[observer], horizon=100)
 
 # %%
 # Zipf's law from two exponentials

@@ -21,7 +21,7 @@ SYSTEM = 'earthquakes'
 
 system = EarthquakesSystem(random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
-trajectory = system.prepare().simulate(until=50000, dt=250, observers=[observer])
+trajectory = system.prepare().simulate(observers=[observer], horizon=np.arange(201) * 250.0)
 
 # %%
 # Gutenberg-Richter law

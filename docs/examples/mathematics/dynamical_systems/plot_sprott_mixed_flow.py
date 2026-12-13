@@ -36,10 +36,10 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=20)
-trajectory = SprottMixedFlowSystem().prepare().simulate(observers=[observer])
+trajectory = SprottMixedFlowSystem().prepare().simulate(horizon=np.arange(4001) * 0.05, observers=[observer])
 runs = {}
 for name, (x, color) in STARTS.items():
-    runs[name] = SprottMixedFlowSystem(x=x).prepare().simulate(until=1000)
+    runs[name] = SprottMixedFlowSystem(x=x).prepare().simulate(horizon=np.arange(20001) * 0.05)
     points = np.column_stack([runs[name].get_values(f'flow.{state}') for state in 'xyz'])[:4000]
     observer.recording_.log(f'orbits/{name}', rr.LineStrips3D([points], radii=0.005, colors=color), static=True)
 observer.recording_.flush()

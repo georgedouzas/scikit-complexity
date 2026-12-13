@@ -4,6 +4,7 @@
 # License: MIT
 
 from collections.abc import Mapping, Sequence
+from functools import partial
 from typing import Annotated, Protocol, runtime_checkable
 
 import numpy as np
@@ -11,7 +12,9 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import NN, oo
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
+from scipy import ndimage
 
+from ....core.analysis import neighbors
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
 from ....core.components.laws import UpdateLaw
@@ -25,6 +28,7 @@ from ....core.types import Observable, PerMember, Role, check_random_state
 from ...general.agents import MovementInteraction
 
 PHASE = 'default'
+EMPTY_CELL = -1.0
 RULES = {
     'threshold': (),
     'big-sort': ('choices', 'moving'),
@@ -108,8 +112,8 @@ class RelocationInteraction(MovementInteraction):
         neighbors = agent.get_neighbors()
         if not neighbors:
             return None
-        kind = system.get_parameter('kind', agent)
-        similar = sum(system.get_parameter('kind', neighbor) == kind for neighbor in neighbors) / len(neighbors)
+        kinds = [system.get_parameter('kind', neighbor) for neighbor in neighbors]
+        similar = kinds.count(system.get_parameter('kind', agent)) / len(neighbors)
         return system.get_random_empty_cell() if similar < system.get_parameter('threshold') else None
 
     def _get_sorted_destination(self, resident: AgentViewProtocol, system: SystemView) -> object:
@@ -131,7 +135,7 @@ class RelocationInteraction(MovementInteraction):
         best, best_share = None, -1.0
         for _ in range(int(self.choices or 0)):
             cell = system.get_random_empty_cell()
-            column, row = (int(item) for item in np.asarray(cell).ravel())
+            column, row = RelocationInteraction._get_cell(cell)
             around = [
                 kinds[column + dx, row + dy]
                 for dx in (-1, 0, 1)
@@ -146,8 +150,15 @@ class RelocationInteraction(MovementInteraction):
                 best, best_share = cell, share
         if best is not None:
             kinds.pop(resident.location_key, None)
-            kinds[tuple(int(item) for item in np.asarray(best).ravel())] = kind
+            kinds[RelocationInteraction._get_cell(best)] = kind
         return best
+
+    @staticmethod
+    def _get_cell(location: object) -> tuple[int, ...]:
+        """Return the coordinates of a cell as a tuple of integers."""
+        if type(location) is not tuple:
+            location = np.ravel(np.asarray(location))
+        return tuple(int(item) for item in location)
 
 
 @runtime_checkable
@@ -304,15 +315,21 @@ class BlockMovesInteraction(MovementInteraction):
             BlockMovesInteraction._get_block(cell, self.side, self.width // self.side),
         )
         cells = self.side**2
-        before = np.array([counts.get(origin, 0), counts.get(destination, 0)]) / cells
-        after = before + np.array([-1, 1]) / cells
+        before = (counts.get(origin, 0) / cells, counts.get(destination, 0) / cells)
+        after = (before[0] + -1 / cells, before[1] + 1 / cells)
         slope, intercept = self.slope, self.intercept
         own = slope * (after[1] - before[0])
-        total = cells * float(
-            (after * (slope * after + intercept)).sum() - (before * (slope * before + intercept)).sum(),
+        total = cells * (
+            BlockMovesInteraction._get_global_utility(after, slope, intercept)
+            - BlockMovesInteraction._get_global_utility(before, slope, intercept)
         )
         change = (1 - self.altruism) * own + self.altruism * total
-        return float(1 / (1 + np.exp(np.clip(self.beta * change, -50, 50))))
+        return float(1 / (1 + np.exp(min(max(self.beta * change, -50.0), 50.0))))
+
+    @staticmethod
+    def _get_global_utility(densities: tuple[float, float], slope: float, intercept: float) -> float:
+        """Return the sum of `rho * u(rho)` over the densities of two blocks."""
+        return densities[0] * (slope * densities[0] + intercept) + densities[1] * (slope * densities[1] + intercept)
 
     def _get_block_of(self, agent: AgentViewProtocol, system: SystemViewProtocol) -> float:
         """Return the index of the block that holds the cell of an agent."""
@@ -326,7 +343,7 @@ class BlockMovesInteraction(MovementInteraction):
     @staticmethod
     def _get_block(location: object, side: int, columns: int) -> int:
         """Return the index of the block that holds a cell."""
-        column, row = (int(item) for item in np.ravel(np.asarray(location)))
+        column, row = RelocationInteraction._get_cell(location)
         return (row // side) * columns + column // side
 
 
@@ -343,6 +360,12 @@ class SchellingSystem(BaseSystem):
     their utility `slope * rho + intercept` in the block density `rho` against the change of the global utility by
     `altruism`. It segregates above `beta = 2` and has the group `dwellers`, whose state `block` holds the block of
     every dweller.
+
+    Under the rules `'threshold'` and `'big-sort'` every run records two segregation indices beside the observables
+    given: `like_share`, the mean over the residents with a neighbour of the share of their Moore neighbours within the
+    grid that are of their kind, near `minority^2 + (1 - minority)^2` for a random start and near 1 when segregated,
+    as `neighbors(kind='like-share')` gives it for the grid of kinds with fixed edges, and `largest_cluster`, the share
+    of the residents in the largest cluster of one kind connected through Moore neighbours.
 
     Args:
         shape:
@@ -373,17 +396,21 @@ class SchellingSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -417,6 +444,15 @@ class SchellingSystem(BaseSystem):
         >>> blocks = SchellingSystem(shape=(8, 8), density=0.5, rule='blocks', rule_params={'side': 4}, random_state=0)
         >>> blocks.prepare().system_.elements[0].label
         'dwellers'
+
+        A run records the segregation indices:
+
+        >>> system = SchellingSystem(shape=(10, 10), random_state=0).prepare()
+        >>> [item.label for item in system.observables_]
+        ['like_share', 'largest_cluster']
+        >>> trajectory = system.simulate(horizon=5)
+        >>> bool(trajectory.get_values('like_share')[-1] > trajectory.get_values('like_share')[0])
+        True
     """
 
     _topics = ('segregation', 'agents', 'grid', 'stochastic')
@@ -432,10 +468,11 @@ class SchellingSystem(BaseSystem):
         rule_params: Mapping[str, float] | None = None,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 50,
-        dt: float | None = None,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -444,10 +481,11 @@ class SchellingSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -494,6 +532,64 @@ class SchellingSystem(BaseSystem):
         """Return the settings of the rule, with the defaults of those not given."""
         return {**RULE_DEFAULTS, **(self.rule_params or {})}
 
+    @staticmethod
+    def _get_grid(residents: npt.ArrayLike, *, kinds: npt.NDArray[np.float64], shape: tuple[int, int]) -> np.ndarray:
+        """Return the grid of the kinds of the residents at their cells, `EMPTY_CELL` for empty cells."""
+        grid = np.full(shape, EMPTY_CELL)
+        views = np.asarray(residents, dtype=object).ravel()
+        if views.size:
+            cells = np.array([resident.location for resident in views], dtype=int).reshape(views.size, -1)
+            grid[cells[:, 0], cells[:, 1]] = kinds[[resident.member for resident in views]]
+        return grid
+
+    @staticmethod
+    def _get_like_share(
+        residents: npt.ArrayLike,
+        *,
+        kinds: npt.NDArray[np.float64],
+        shape: tuple[int, int],
+    ) -> float:
+        """Return the mean share of like Moore neighbours within the grid over the residents with a neighbour."""
+        grid = SchellingSystem._get_grid(residents, kinds=kinds, shape=shape)
+        settings = {'empty': EMPTY_CELL, 'diagonal': True, 'periodic': False}
+        share = neighbors(grid, kind='like-share', kind_params=settings).share
+        return 0.0 if share is None else float(share[0])
+
+    @staticmethod
+    def _get_largest_cluster(
+        residents: npt.ArrayLike,
+        *,
+        kinds: npt.NDArray[np.float64],
+        shape: tuple[int, int],
+    ) -> float:
+        """Return the share of the residents in the largest cluster of one kind connected through Moore neighbours."""
+        grid = SchellingSystem._get_grid(residents, kinds=kinds, shape=shape)
+        occupied = int(np.sum(grid != EMPTY_CELL))
+        if not occupied:
+            return 0.0
+        largest = 0
+        for kind in np.unique(grid[grid != EMPTY_CELL]):
+            labels, count = ndimage.label(grid == kind, structure=np.ones((3, 3), dtype=int))
+            if count:
+                largest = max(largest, int(np.bincount(labels.ravel())[1:].max()))
+        return largest / occupied
+
+    @staticmethod
+    def _get_observables(kinds: npt.NDArray[np.float64], shape: tuple[int, int]) -> tuple[Observable, ...]:
+        """Return the observables `like_share` and `largest_cluster` of the residents."""
+        return (
+            Observable(
+                'like_share',
+                group='residents',
+                kind=partial(SchellingSystem._get_like_share, kinds=kinds, shape=shape),
+            ),
+            Observable(
+                'largest_cluster',
+                group='residents',
+                kind=partial(SchellingSystem._get_largest_cluster, kinds=kinds, shape=shape),
+            ),
+        )
+
     def _build_system(self) -> System:
         """Return the components built from the model parameters."""
         if self.rule == 'blocks':
@@ -515,12 +611,13 @@ class SchellingSystem(BaseSystem):
                 kind=kinds,
             )
         )
-        return System(
+        system = System(
             self.label,
             elements=[residents],
             interactions=[relocation],
             space=LatticeSpace((width, height), boundary='fixed', capacity=1),
         )
+        return system.set_params(observables=self._get_observables(kinds, (width, height)))
 
     def _get_blocks(self) -> System:
         """Return the system of the dwellers that move between blocks."""

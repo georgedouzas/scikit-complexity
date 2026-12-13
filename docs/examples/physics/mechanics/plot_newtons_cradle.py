@@ -20,7 +20,7 @@ SYSTEM = 'newtons_cradle'
 
 system = NewtonsCradleSystem(n_balls=5, speed=0.5)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=2)
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(501) * 0.01, observers=[observer])
 
 # %%
 # Momentum passed down the row

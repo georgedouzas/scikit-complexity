@@ -25,7 +25,9 @@ CELLS = 30
 
 system = TrimorphicMultilevelSelectionSystem(n_cells=CELLS)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', primary='groups/x', interval=1)
-trajectory = system.set_params(solver=RungeKuttaSolver(dt=0.01)).prepare().simulate(observers=[observer])
+trajectory = (
+    system.set_params(solver=RungeKuttaSolver(dt=0.01)).prepare().simulate(horizon=np.arange(31), observers=[observer])
+)
 
 # %%
 # Where the groups go
@@ -47,7 +49,7 @@ simplex.set_title('Density of groups at t = 30')
 fig.colorbar(image, ax=simplex)
 for victory in ('defectors', 'payoff'):
     model = TrimorphicMultilevelSelectionSystem(n_cells=CELLS, victory=victory)
-    run = model.set_params(solver=RungeKuttaSolver(dt=0.01)).prepare().simulate()
+    run = model.set_params(solver=RungeKuttaSolver(dt=0.01)).prepare().simulate(horizon=np.arange(31))
     values = run.get_values('groups.x').reshape(-1, CELLS, CELLS)
     shares.plot(run.times, 1 - (values * weights * defectors).sum(axis=(1, 2)), label=f'non-defectors, {victory}')
     shares.plot(

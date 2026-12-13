@@ -20,7 +20,7 @@ SYSTEM = 'perceptron_satisfiability'
 
 system = PerceptronSatisfiabilitySystem(random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=31, observers=[observer])
 
 # %%
 # The satisfiable share against the load
@@ -34,8 +34,8 @@ for n_weights in (15, 21):
     draws = sweep(
         PerceptronSatisfiabilitySystem(n_weights=n_weights, random_state=0),
         {'random_state': list(range(20))},
-        until=31,
         scoring={'satisfiable': lambda trajectory: trajectory.get_values('decide.satisfiable')},
+        horizon=31,
     )
     shares = draws['score_satisfiable'].mean(axis=0)
     ax.plot(np.arange(1, shares.size) / n_weights, shares[1:], 'o-', markersize=3, label=f'N = {n_weights}')

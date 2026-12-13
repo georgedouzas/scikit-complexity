@@ -13,7 +13,7 @@ def test_flux_balance_reaches_the_growth_of_raman():
 
     8.9 gives.
     """
-    trajectory = FluxBalanceSystem().prepare().simulate()
+    trajectory = FluxBalanceSystem().prepare().simulate(horizon=0)
     assert float(trajectory.get_values('cell.v_vbio')[0]) == pytest.approx(50, abs=1e-9)
     assert float(trajectory.get_values('cell.v_v6')[0]) == pytest.approx(1000)
 
@@ -41,7 +41,7 @@ def test_flux_balance_variability_gives_the_ranges_of_raman():
 
 def test_flux_balance_parsimonious_uses_the_smallest_total():
     """Test that the parsimonious solution reaches the same growth with the smallest total flux."""
-    trajectory = FluxBalanceSystem(parsimonious=True).prepare().simulate()
+    trajectory = FluxBalanceSystem(parsimonious=True).prepare().simulate(horizon=0)
     assert -float(trajectory.get_values('cell.objective_0')[0]) == pytest.approx(50)
     assert float(trajectory.get_values('cell.objective_1')[0]) == pytest.approx(3950)
 
@@ -50,7 +50,7 @@ def test_flux_balance_oxygen_sweep_by_an_experiment():
     """Test that growth rises from 0.2117 without oxygen and stays at 0.8739 above the uptake of about 21.8."""
     levels = [0.0, 5.0, 10.0, 20.0, 25.0]
     scoring = {'objective': 'cell.objective_0'}
-    result = sweep(FluxBalanceSystem, {'oxygen': levels, 'network': ['ecoli']}, until=0.0, scoring=scoring)
+    result = sweep(FluxBalanceSystem, {'oxygen': levels, 'network': ['ecoli']}, scoring=scoring, horizon=0.0)
     growth = [-float(np.ravel(value)[-1]) for value in result['score_objective']]
     assert growth[0] == pytest.approx(0.2117, abs=1e-4)
     assert np.all(np.diff(growth) > 0)

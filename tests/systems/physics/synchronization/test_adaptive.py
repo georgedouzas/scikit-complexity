@@ -3,16 +3,18 @@
 import math
 
 import numpy as np
+import pytest
 
 from skcomplex.systems.physics.synchronization import AdaptiveKuramotoSystem
 
 
+@pytest.mark.slow
 def test_adaptive_kuramoto_splits_identical_oscillators_into_frequency_clusters():
     """Test that identical adaptive oscillators form several clusters, each of one mean frequency (Fig.
 
     12).
     """
-    trajectory = AdaptiveKuramotoSystem().prepare().simulate()
+    trajectory = AdaptiveKuramotoSystem(random_state=0).prepare().simulate(horizon=np.arange(2001))
     theta = np.unwrap(np.asarray(trajectory.get_values('nodes.theta')), axis=0)
     frequencies = np.sort((theta[-1] - theta[-201]) / 200)
     clusters = np.split(frequencies, np.flatnonzero(np.diff(frequencies) > 0.05) + 1)
@@ -22,9 +24,9 @@ def test_adaptive_kuramoto_splits_identical_oscillators_into_frequency_clusters(
 
 def test_adaptive_kuramoto_weights_follow_the_phases_inside_a_cluster():
     """Test that the weights between members of the largest cluster approach `-sin(theta_i - theta_j + beta)`."""
-    prepared = AdaptiveKuramotoSystem(n_oscillators=20).prepare()
+    prepared = AdaptiveKuramotoSystem(n_oscillators=20, random_state=0).prepare()
     system = prepared.system_
-    trajectory = prepared.simulate(until=2000.0, dt=1.0)
+    trajectory = prepared.simulate(horizon=np.arange(2001.0))
     theta = np.unwrap(np.asarray(trajectory.get_values('nodes.theta')), axis=0)
     kappa = np.asarray(trajectory.get_values('links.kappa'))[-1]
     frequencies = (theta[-1] - theta[-201]) / 200

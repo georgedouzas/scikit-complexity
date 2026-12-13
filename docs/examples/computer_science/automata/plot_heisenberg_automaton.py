@@ -19,7 +19,7 @@ SYSTEM = 'heisenberg_automaton'
 
 system = HeisenbergAutomatonSystem(radius=5, density=0.5, random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(21), observers=[observer])
 
 # %%
 # Polynomial growth and freezing

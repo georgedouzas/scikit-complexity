@@ -12,6 +12,8 @@ from skcomplex.systems.chemistry.pattern_formation import BrusselatorSystem
 from skcomplex.systems.physics.pattern_formation import SwiftHohenbergSystem
 from skcomplex.systems.physics.statistical_mechanics import IsingSystem
 
+from ...conftest import _horizon
+
 
 def _domains(kind: str, source: object, times: object = None, **settings: object) -> DomainsResult:
     """Return the domain analysis of a source for one kind, run."""
@@ -54,6 +56,7 @@ def _glauber_quench(rng: np.random.Generator, side: int, sweeps: int, every: int
     return times, frames
 
 
+@pytest.mark.slow
 def test_domain_growth_two_coarsening_laws():
     """Test that a Glauber Ising quench grows as t^(1/2) within 0.1 and a Cahn-Hilliard mixture as t^(1/3)."""
     times, frames = _glauber_quench(np.random.default_rng(0), 256, 400, 10)
@@ -69,7 +72,7 @@ def test_domain_growth_two_coarsening_laws():
 
 def test_domain_growth_of_an_ising_trajectory():
     """Test that a quenched Ising trajectory gives one domain size per frame that grows."""
-    trajectory = IsingSystem(shape=64, temperature=1.0, random_state=0).prepare().simulate(until=100, dt=1)
+    trajectory = IsingSystem(shape=64, temperature=1.0, random_state=0).prepare().simulate(horizon=np.arange(101.0))
     growth = _domains('growth', trajectory, fit_range=(10, 100))
     assert growth.size.shape == (len(trajectory.times),)
     assert growth.exponent > 0
@@ -78,10 +81,12 @@ def test_domain_growth_of_an_ising_trajectory():
 @pytest.mark.slow
 def test_pattern_wavelength_turing_patterns_on_two_domains():
     """Test that Swift-Hohenberg rolls have wavelength 2 pi and a Brusselator its critical Turing wavelength."""
-    rolls = SwiftHohenbergSystem(random_state=0).prepare().simulate().get_lattice('cells.u')[-1]
+    rolls = (
+        SwiftHohenbergSystem(random_state=0).prepare().simulate(horizon=np.arange(41) * 5).get_lattice('cells.u')[-1]
+    )
     wavelength = _domains('wavelength', rolls, spacing=16 * math.pi / 64).wavelength[0]
     assert wavelength == pytest.approx(2 * math.pi, rel=0.05)
-    brusselator = BrusselatorSystem(b=1.95).prepare().simulate(until=400.0, dt=10.0)
+    brusselator = BrusselatorSystem(b=1.95, random_state=0).prepare().simulate(horizon=_horizon(400, 10))
     spots = brusselator.get_lattice('cells.u')[-1]
     critical = 2 * math.pi / math.sqrt(1 / math.sqrt(1.0 * 8.0))
     assert _domains('wavelength', spots).wavelength[0] == pytest.approx(critical, rel=0.1)

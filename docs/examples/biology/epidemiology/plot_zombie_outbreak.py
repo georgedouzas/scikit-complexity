@@ -10,6 +10,7 @@ rise again, so whatever the humans do the outbreak ends in the doomsday state wh
 # other frame with the default blueprint, whose primary view is the time series of the three compartments.
 
 import matplotlib.pyplot as plt
+import numpy as np
 
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.biology.epidemiology import ZombieOutbreakSystem
@@ -17,7 +18,7 @@ from skcomplex.systems.biology.epidemiology import ZombieOutbreakSystem
 SYSTEM = 'zombie_outbreak'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=2)
-trajectory = ZombieOutbreakSystem().prepare().simulate(observers=[observer])
+trajectory = ZombieOutbreakSystem().prepare().simulate(horizon=np.arange(201) * 0.05, observers=[observer])
 
 # %%
 # Doomsday and the conserved total

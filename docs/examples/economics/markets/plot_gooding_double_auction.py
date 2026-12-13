@@ -18,12 +18,12 @@ from skcomplex.systems.economics.markets import GoodingDoubleAuctionSystem
 
 SYSTEM = 'gooding_double_auction'
 
-observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-short = GoodingDoubleAuctionSystem(random_state=0).prepare().simulate(observers=[observer])
+observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=2)
+short = GoodingDoubleAuctionSystem(random_state=0).prepare().simulate(horizon=300, observers=[observer])
 long = (
-    GoodingDoubleAuctionSystem(n_buyers=10, n_sellers=10, unlimited=True, random_state=0, until=5000)
+    GoodingDoubleAuctionSystem(n_buyers=10, n_sellers=10, unlimited=True, random_state=0)
     .prepare()
-    .simulate()
+    .simulate(horizon=5000)
 )
 
 # %%

@@ -19,6 +19,10 @@ from sklearn.base import BaseEstimator, clone
 from ._tags import Tags
 from .errors import NotPreparedError
 
+__all__: list[str] = [
+    'BaseConfig',
+]
+
 
 class _BaseEstimator[ContextT](BaseEstimator, ABC):
     """An abstract estimator, the root of the engine classes and of the components.

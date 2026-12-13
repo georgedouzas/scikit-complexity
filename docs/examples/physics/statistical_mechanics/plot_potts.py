@@ -22,7 +22,7 @@ SYSTEM = 'potts'
 
 system = PottsSystem(shape=256, q=5, temperature=0.6, random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(until=100, observers=[observer])
+trajectory = system.prepare().simulate(observers=[observer], horizon=100)
 
 # %%
 # Energy through the transition
@@ -47,7 +47,7 @@ for q, color in ((3, 'tab:blue'), (8, 'tab:orange')):
     measured = []
     for ratio in ratios:
         system_q = PottsSystem(shape=40, q=q, temperature=ratio * critical, random_state=1)
-        run = system_q.prepare().simulate(until=1000)
+        run = system_q.prepare().simulate(horizon=1000)
         measured.append(energy(run.get_values('spins.color')[300:], 40).mean())
     ax.plot(ratios, measured, 'o-', color=color, label=f'q = {q}')
     ax.plot(1.0, -(1 + 1 / np.sqrt(q)), '*', color=color, markersize=14, markeredgecolor='black')

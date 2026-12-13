@@ -23,12 +23,13 @@ from skcomplex.systems.mathematics.dynamical_systems import (
     ThomasSystem,
 )
 
+from ....conftest import _horizon
 from ..conftest import _run
 
 
 def test_jerk_is_bounded():
     """Test that Sprott's jerk equation stays on its bounded attractor."""
-    x = SprottJerkSystem().prepare().simulate().get_values('jerk.x')
+    x = SprottJerkSystem().prepare().simulate(horizon=np.arange(2001) * 0.1).get_values('jerk.x')
     assert np.all(np.isfinite(x))
     assert np.abs(x).max() < 10
 
@@ -40,7 +41,7 @@ def test_finite_time_blow_up_follows_the_hyperbola():
 
 def test_lorenz_attractor_is_bounded_and_visits_both_lobes():
     """Test that the Lorenz system stays bounded for 50 time units and visits both lobes of its attractor."""
-    trajectory = LorenzSystem().prepare().simulate()
+    trajectory = LorenzSystem().prepare().simulate(horizon=np.arange(5001) * 0.01)
     x, z = trajectory.get_values('lorenz.x'), trajectory.get_values('lorenz.z')
     assert np.abs(x).max() < 30
     assert z.max() < 60
@@ -95,17 +96,20 @@ def test_ikeda_rest_point_loses_stability_at_a_quarter_turn_of_delay():
 
 def test_rossler_runs_on_the_backend_it_is_given():
     """Test that the Rössler system given the Numba backend runs on it, with the trajectory of the default backend."""
-    system = RosslerSystem(backend=NumbaBackend()).prepare()
+    system = RosslerSystem(backend=NumbaBackend(), random_state=0).prepare()
     assert isinstance(system.backend_, NumbaBackend)
     assert 'backend' in system.get_params()
-    numba = system.simulate(until=5.0).get_values('rossler.x')
-    assert numba == pytest.approx(RosslerSystem().prepare().simulate(until=5.0).get_values('rossler.x'), rel=1e-6)
+    numba = system.simulate(horizon=5.0).get_values('rossler.x')
+    assert numba == pytest.approx(
+        RosslerSystem(random_state=0).prepare().simulate(horizon=5.0).get_values('rossler.x'),
+        rel=1e-6,
+    )
 
 
 def test_lorenz_element_settles_on_a_fixed_point_below_the_first_bifurcation():
     """Test that the Lorenz flow with `rho < 1` decays to the origin."""
     system = System(elements=[LorenzElement('lorenz')], interactions=[LorenzInteraction('flow', rho=0.5)])
-    trajectory = system.prepare().simulate(until=30.0, dt=1.0)
+    trajectory = system.prepare().simulate(horizon=np.arange(31.0))
     final = [trajectory.get_values(f'lorenz.{name}')[-1] for name in 'xyz']
     np.testing.assert_allclose(final, 0.0, atol=1e-3)
 
@@ -113,7 +117,7 @@ def test_lorenz_element_settles_on_a_fixed_point_below_the_first_bifurcation():
 def test_lorenz_element_reaches_the_convection_fixed_point():
     """Test that the Lorenz flow with `1 < rho < 24.74` settles on `x = y = sqrt(beta (rho - 1))`, `z = rho - 1`."""
     system = System(elements=[LorenzElement('lorenz')], interactions=[LorenzInteraction('flow', rho=10.0)])
-    trajectory = system.prepare().simulate(until=60.0, dt=1.0)
+    trajectory = system.prepare().simulate(horizon=np.arange(61.0))
     beta = 8 / 3
     np.testing.assert_allclose(trajectory.get_values('lorenz.x')[-1], np.sqrt(beta * 9.0), rtol=1e-3)
     np.testing.assert_allclose(trajectory.get_values('lorenz.z')[-1], 9.0, rtol=1e-3)
@@ -123,7 +127,7 @@ def test_lorenz_element_reaches_the_convection_fixed_point():
 def test_identical_rossler_copies_synchronize_with_strong_coupling(k, synchronized):
     """Test that identical Rössler copies coupled strongly through their second coordinate synchronize completely."""
     system = RosslerSystem(n_oscillators=2, k=k, mismatch=0.0, random_state=0, solver=ScipyODESolver(rtol=1e-8))
-    trajectory = system.prepare().simulate(until=80.0, dt=0.5)
+    trajectory = system.prepare().simulate(horizon=_horizon(80, 0.5))
     first, second = (np.asarray(trajectory.get_values(name), dtype=float) for name in ('rossler_0.x', 'rossler_1.x'))
     assert (np.abs(first - second)[-20:].max() < 1e-4) == synchronized
 

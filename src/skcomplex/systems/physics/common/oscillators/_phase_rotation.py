@@ -31,13 +31,14 @@ class PhaseRotationInteraction(Interaction):
             The natural frequency of every member, or one number for all.
 
     Examples:
+        >>> import numpy as np
         >>> from skcomplex.core.components.elements import Element
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.physics.common.oscillators import PhaseRotationInteraction
         >>> clocks = Element('clocks', values={'theta': 0.0}, n_members=2)
         >>> rotation = PhaseRotationInteraction('turn', target='clocks', omega=[1.0, 2.0])
-        >>> system = System(elements=[clocks], interactions=[rotation], until=1.0, dt=0.5)
-        >>> system.prepare().simulate().get_values('clocks.theta')[-1].tolist()
+        >>> system = System(elements=[clocks], interactions=[rotation])
+        >>> system.prepare().simulate(horizon=np.arange(3) * 0.5).get_values('clocks.theta')[-1].tolist()
         [1.0, 2.0]
     """
 

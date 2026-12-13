@@ -9,6 +9,8 @@ from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 from skcomplex.systems.physics.common.fields import DiffusivityInteraction
 
+from .....conftest import _horizon
+
 CELLS, SPACING, COEFFICIENT, WIDTH, UNTIL = 200, 0.1, 0.5, 1.0, 2.0
 
 
@@ -24,7 +26,7 @@ def test_run_conserves_the_total_and_spreads_as_the_heat_kernel():
     field = Element('rod', values={'u': _gaussian(positions, WIDTH**2)}, space=space)
     heat = DiffusivityInteraction('heat', target='rod', state='u', coefficient=lambda s: COEFFICIENT)
     system = System(elements=[field], interactions=[heat]).prepare()
-    values = system.simulate(until=UNTIL, dt=0.5).get_values('rod.u')
+    values = system.simulate(horizon=np.arange(0.0, UNTIL + 0.5 / 2, 0.5)).get_values('rod.u')
     np.testing.assert_allclose(values.sum(axis=1), values[0].sum(), rtol=1e-10)
     expected = _gaussian(positions, WIDTH**2 + 2 * COEFFICIENT * UNTIL)
     np.testing.assert_allclose(values[-1], expected, atol=1e-4)
@@ -45,5 +47,5 @@ def test_run_reads_the_field_its_target_binds():
         field = Element(label, values={'u': _gaussian(positions, WIDTH**2)}, space=space)
         heat = DiffusivityInteraction('heat', target=label, state='u', coefficient=lambda s: COEFFICIENT)
         system = System(elements=[field], interactions=[heat]).prepare()
-        values.append(system.simulate(until=1.0, dt=0.5).get_values(f'{label}.u'))
+        values.append(system.simulate(horizon=_horizon(1, 0.5)).get_values(f'{label}.u'))
     np.testing.assert_allclose(values[1], values[0])

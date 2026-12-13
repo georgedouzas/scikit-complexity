@@ -21,7 +21,7 @@ def test_directed_joining_builds_longer_polymers():
     """Test that reusing the newest polymer builds far longer chains than joining random polymers."""
     lengths = {}
     for mode in ('undirected', 'directed'):
-        trajectory = PolymerAssemblyPoolSystem(mode=mode, random_state=0).prepare().simulate(until=100)
+        trajectory = PolymerAssemblyPoolSystem(mode=mode, random_state=0).prepare().simulate(horizon=100)
         pool = trajectory.get_agents('pool', 100).values['length']
         assert pool.size == 101
         lengths[mode] = np.log2(pool.max())

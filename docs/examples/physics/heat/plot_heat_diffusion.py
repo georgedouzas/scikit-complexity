@@ -19,7 +19,7 @@ SYSTEM = 'heat_diffusion'
 
 system = HeatDiffusionSystem(shape=(64, 64), D=1.0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(51), observers=[observer])
 
 # %%
 # Conservation and spreading

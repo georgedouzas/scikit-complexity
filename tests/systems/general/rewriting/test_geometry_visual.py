@@ -20,16 +20,18 @@ def _views(system):
 
 
 def test_views_and_logs_of_word_geometries(tmp_path):
-    """Test the views of a 3D word geometry and an unbounded word, and that each is logged."""
+    """Test the views of a 3D word geometry, an unbounded word, and a word without a geometry, and the logs."""
     branching = RewritingInteraction('branching', target='tree', laws=[ProductionLaw('F', 'F[&F][/^F]')])
     tree = System(
         elements=[WordElement('tree', axiom='F', angle=30.0, dimension=3)],
         interactions=[branching],
     )
     plain = System(elements=[WordElement('word', axiom='F', angle=90.0)])
+    bare = System(elements=[WordElement('bare', axiom='F')])
     assert _views(tree) == [rrb.Spatial3DView, rrb.TimeSeriesView]
     assert _views(plain) == [rrb.Spatial2DView, rrb.TimeSeriesView]
+    assert _views(bare) == [rrb.TimeSeriesView]
     for name, system in [('tree', tree), ('plain', plain)]:
         observer = RerunObserver(name, save_path=tmp_path / f'{name}.rrd', blueprint='default')
-        system.prepare().simulate(until=2, observers=[observer])
+        system.prepare().simulate(observers=[observer], horizon=2)
         assert observer.logged_frames_ == 3

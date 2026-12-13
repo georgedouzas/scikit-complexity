@@ -12,6 +12,7 @@ cells hold down the adaptive response, which the vaccine starts only after the d
 # default blueprint, whose primary view is the time series of the nine populations.
 
 import matplotlib.pyplot as plt
+import numpy as np
 
 from skcomplex.core.engine.solvers import ScipyODESolver
 from skcomplex.core.engine.viz import RerunObserver
@@ -21,7 +22,12 @@ SYSTEM = 'delayed_dc_vaccine'
 
 solver = ScipyODESolver(method='LSODA', rtol=1e-8, atol=1e-10)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=2)
-trajectory = DelayedDCVaccineSystem().set_params(solver=solver).prepare().simulate(observers=[observer])
+trajectory = (
+    DelayedDCVaccineSystem()
+    .set_params(solver=solver)
+    .prepare()
+    .simulate(horizon=np.arange(301) * 0.1, observers=[observer])
+)
 
 # %%
 # The lag of two divisions
@@ -30,9 +36,13 @@ trajectory = DelayedDCVaccineSystem().set_params(solver=solver).prepare().simula
 # small until two divisions `2 tau3`, when the first vaccinated naive helper cells mature, and then rise steeply.
 
 vaccinated = trajectory
-unvaccinated = DelayedDCVaccineSystem(dose=0.0).set_params(solver=solver).prepare().simulate()
-early = DelayedDCVaccineSystem(dt=0.02, until=2).set_params(solver=solver).prepare().simulate()
-early_unvaccinated = DelayedDCVaccineSystem(dose=0.0, dt=0.02, until=2).set_params(solver=solver).prepare().simulate()
+unvaccinated = (
+    DelayedDCVaccineSystem(dose=0.0).set_params(solver=solver).prepare().simulate(horizon=np.arange(301) * 0.1)
+)
+early = DelayedDCVaccineSystem().set_params(solver=solver).prepare().simulate(horizon=np.arange(101) * 0.02)
+early_unvaccinated = (
+    DelayedDCVaccineSystem(dose=0.0).set_params(solver=solver).prepare().simulate(horizon=np.arange(101) * 0.02)
+)
 fig, (lag, cells) = plt.subplots(1, 2, figsize=(10, 4))
 lag.plot(
     early.times,

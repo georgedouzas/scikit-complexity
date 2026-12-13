@@ -50,7 +50,7 @@ def test_pairs_need_a_positive_whole_capacity(capacity):
 def test_random_pairs_pair_every_member_at_most_once():
     """Test that 50 buyers and 30 sellers form 30 pairs every step, with no member in two pairs."""
     system = _market({'buyers': (50, 0.0), 'sellers': (30, 0.0)}, _count)
-    trajectory = system.set_params(random_state=0).prepare().simulate(until=1)
+    trajectory = system.set_params(random_state=0).prepare().simulate(horizon=1)
     sellers = np.asarray(trajectory.get_agents('sellers', 1).values['paired'])
     buyers = np.asarray(trajectory.get_agents('buyers', 1).values['paired'])
     assert sellers.tolist() == [1.0] * 30
@@ -61,7 +61,7 @@ def test_random_pairs_pair_every_member_at_most_once():
 def test_partners_send_every_member_to_the_highest_score():
     """Test that a score sends every member to the one with the most pairs."""
     system = _market({'traders': (3, [0.0, 5.0, 0.0])}, _count_partners)
-    trajectory = system.set_params(random_state=0).prepare().simulate(until=1)
+    trajectory = system.set_params(random_state=0).prepare().simulate(horizon=1)
     assert trajectory.get_agents('traders', 1).values['paired'].sum() == pytest.approx(8.0)
     assert trajectory.get_agents('traders', 1).values['paired'][1] == pytest.approx(7.0)
 

@@ -38,7 +38,7 @@ blueprint = rrb.Blueprint(
 )
 system = AligningActiveBrownianParticlesSystem(gamma=1.0, random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint)
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(101), observers=[observer])
 
 # %%
 # The alignment transition
@@ -58,10 +58,7 @@ for gamma in strengths:
         system_system.set_params(solver=SDESolver(dt=0.05))
         .set_params(random_state=1)
         .prepare()
-        .simulate(
-            until=150,
-            dt=1.0,
-        )
+        .simulate(horizon=np.arange(151.0))
     )
     polarizations.append(np.abs(run.get_values('polarization')[75:]).mean())
 fig, (series, transition) = plt.subplots(1, 2, figsize=(10, 4))

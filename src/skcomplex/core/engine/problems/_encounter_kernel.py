@@ -45,10 +45,7 @@ class _TableValues:
 
 @numba.njit(cache=True)
 def _fused_gain(entries: Indices, weights: Array, f: Array, g: Array, size: int) -> Array:  # pragma: no cover
-    """Return the gain of every outcome activity in one fused loop.
-
-    The loop runs over the nonzero entries, with one column each.
-    """
+    """Return the gain of every outcome activity in one fused loop."""
     gain = np.zeros(size)
     for entry in range(weights.size):
         gain[entries[2, entry]] += weights[entry] * f[entries[0, entry]] * g[entries[1, entry]]
@@ -107,7 +104,7 @@ class EncounterKernel(BaseKernel):
 
     Examples:
         >>> from skcomplex.systems.social.opinion_dynamics import KineticOpinionSystem
-        >>> kernel = KineticOpinionSystem(until=0).prepare().simulate().problem.encounters[0]
+        >>> kernel = KineticOpinionSystem().prepare().simulate(horizon=0).problem.encounters[0]
         >>> type(kernel).__name__, kernel.kind
         ('EncounterKernel', 'transition')
     """
@@ -141,10 +138,7 @@ class EncounterKernel(BaseKernel):
 
     @functools.cached_property
     def _functions(self) -> dict[int, Callable[..., object]]:
-        """NumPy functions of the selected entries of the tables of expressions.
-
-        They are compiled once, by table identity.
-        """
+        """NumPy functions of the selected entries of the tables of expressions."""
         return {}
 
     def _get_values(self, table: _TableValues, p: Array) -> Array:
@@ -162,17 +156,11 @@ class EncounterKernel(BaseKernel):
         return np.asarray(ExpressionPrinter._get_values_of(computed), dtype=float)
 
     def _get_field_shape(self) -> tuple[int, int]:
-        """Return the number of candidate classes and of field classes.
-
-        A redistribution has one class.
-        """
+        """Return the number of candidate classes and of field classes."""
         return self.candidate.size // self.positions, max(self.field.size // self.positions, 1)
 
     def _get_densities(self, x: Array) -> tuple[Array, Array]:
-        """Return the candidate and the field density with one row per position.
-
-        Without a field, the field density is ones.
-        """
+        """Return the candidate and the field density with one row per position."""
         candidates, fields = self._get_field_shape()
         f = np.reshape(x[self.candidate], (self.positions, candidates))
         return f, (
@@ -209,19 +197,7 @@ class EncounterKernel(BaseKernel):
         return self.get_rate_matrix(p)[candidates, fields] * self._get_values(self.probabilities, p)
 
     def _get_gain(self, x: Array, p: Array) -> Array:
-        """Return the rate at which every test activity gains particles.
-
-        Args:
-            x:
-                The state vector.
-
-            p:
-                The parameter vector.
-
-        Returns:
-            gain:
-                One rate per test activity.
-        """
+        """Return the rate at which every test activity gains particles."""
         candidates, fields, outcomes = self.entries
         weights = self.get_weights(p)
         if self.fused and self.positions == 1 and self.field.size:
@@ -233,21 +209,7 @@ class EncounterKernel(BaseKernel):
         return np.bincount(places.ravel(), gained.ravel(), minlength=self.test.size)
 
     def _get_loss(self, x: Array, p: Array) -> Array:
-        """Return the rate at which every candidate activity loses particles.
-
-        The rate is `f_h sum_k eta[h, k] g_k`.
-
-        Args:
-            x:
-                The state vector.
-
-            p:
-                The parameter vector.
-
-        Returns:
-            loss:
-                One rate per candidate activity.
-        """
+        """Return the rate at which every candidate activity loses particles."""
         f, g = self._get_densities(x)
         return (f * (g @ self.get_rate_matrix(p).T)).ravel()
 

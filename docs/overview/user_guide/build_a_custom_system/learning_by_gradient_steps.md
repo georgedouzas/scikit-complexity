@@ -11,11 +11,12 @@ This section fits the decay rate of the map `x -> a x` to the series `0.8^k`, st
 [`Element`](../core_components/elements.md#element) `unit` holds the value `x`, the rate `a`, and the observed value,
 the interaction `decay` sets an [`UpdateLaw`](../core_components/laws.md#updatelaw), and a nested system `decay` holds
 both. The outer system `fitting` holds the nested system and the solver `GradientDescentSolver`, whose settings name
-the nested system, name the trained rate by its path `unit.a`, read the observed series from `data`, and minimise the
-squared error over 300 epochs.
+the nested system and the trained rate by its path `unit.a` and minimise the squared error. `prepare` takes the observed
+series as training data, and `simulate` runs 300 epochs.
 
 ```python
 import numpy as np
+import xarray as xr
 
 from skcomplex.core.types import Observable
 from skcomplex.core.components.elements import Element
@@ -37,12 +38,12 @@ solver = GradientDescentSolver(
     system='decay',
     trained=['unit.a'],
     loss=Observable('error', squared_error),
-    data={'values': {'unit.observed': series[np.newaxis]}},
     optimizer_params={'learning_rate': 0.05},
     batch_size=1,
 )
-fitting = System('fitting', systems=[system], solver=solver, random_state=0, until=300)
-trajectory = fitting.prepare().simulate()
+fitting = System('fitting', systems=[system], solver=solver, random_state=0)
+data = xr.Dataset({'decay.unit.observed': (('sample', 'step'), series[np.newaxis])})
+trajectory = fitting.prepare(data).simulate(horizon=300)
 round(float(trajectory.get_values('decay/unit.a')[-1]), 3), bool(trajectory.get_values('solver/loss')[-1] < 1e-6)
 ```
 
@@ -53,7 +54,7 @@ The training is a setting of the outer system, its solver, and no component of i
 - The solver names the trained parameters by their paths in `trained`, such as `unit.a`, and no mark goes on the
   value.
 - Each system keeps the time its laws imply. The inner map steps through its inputs, and the outer system steps once
-  per epoch, so no time is given to either.
+  per epoch, so the horizon of `simulate` counts epochs.
 
 Training differs from [`GradientInteraction`](../core_components/general.md#gradientinteraction).
 
@@ -70,13 +71,15 @@ This section describes each component of a training run and the options it takes
   symbolic laws, so it runs, is analysed, and is visualised alone, before or after training. The trained system of a
   frame is the nested system with the recorded values set through `set_params`. A system with noise, jumps, rules, or
   laws given as Python callables reports `learning-not-differentiable`.
-- **The data.** `data` is a dict with the keys `values`, `weights`, and `times`. Its `values` map dotted parameter
-  paths of the inner system, its inputs and targets, to arrays of shape `(sequences, steps)` followed by the shape of
-  the parameter. At inner step `k`, every parameter takes its value at step `k` before the laws of the step are
-  evaluated, as a schedule sets a parameter, and the loss reads the states that the step gives. Every sequence starts
-  from the initial states of the system. `weights` masks steps out of the loss. It is one array for every observable,
-  or a mapping from the label of the loss or of a metric to its own weights. `times` gives the inner times of an ODE
-  system, `1, 2, ...` by default. Another key raises an error that names the key.
+- **The data.** `prepare` of the outer system takes the training data, variables over the dimensions `sample` (or
+  `episode`) and `step`, and `member` for a group. A variable named `<nested system>.<path>`, such as
+  `decay.unit.observed`, drives the parameter at that path of the inner system, its inputs and targets. At inner step
+  `k`, every parameter takes its value at step `k` before the laws of the step are evaluated, as drive data set a
+  parameter, and the loss reads the states that the step gives. Every sequence starts from the initial states of the
+  system. A variable over `sample` and `step` named `solver/loss` weights the steps of the loss, and one named
+  `solver/<metric label>` those of a metric, where a weight of 0 masks a step out. The coordinate `step` gives the
+  inner times of an ODE system, `1, 2, ...` by default. A system class that trains, such as `ElmanNetworkSystem`,
+  supplies its own data when `prepare` gets none.
 - **The loss and the metrics.** `loss` and `metrics` are `Observable`s over the symbols of the inner system. The
   loss of a batch is the weighted mean of the observable over its sequences and steps. The trajectory records the
   trained parameters under their inner paths, such as `decay/unit.a`, the mean batch loss of every epoch as
@@ -85,7 +88,8 @@ This section describes each component of a training run and the options it takes
 - **The optimizer.** `optimizer` is one of `OptimizerKind`, `'sgd'`, `'momentum'`, `'rmsprop'`, and `'adam'`, run by
   Optax, with its settings in `optimizer_params`. Its hyperparameters, `learning_rate`, `momentum`, `beta1`, and
   `beta2`, the decay of `'rmsprop'`, are parameters of the learning problem named after the solver, such as
-  `solver.learning_rate`. So a schedule such as `{'solver.learning_rate': ...}` changes them at the next frame.
+  `solver.learning_rate`. So drive data of `simulate`, such as `{'solver.learning_rate': (epochs, rates)}`, change
+  them at the next frame.
   `batch_size` sets the number of sequences of a batch, shuffled by the random stream of the run, so a seed repeats a
   run.
 - **Truncation.** `truncation` cuts backpropagation through time after that many inner steps, and `None` follows the
@@ -128,7 +132,7 @@ This section gives an interaction a weight matrix whose shape follows the groups
 interaction given as an array keeps its shape, here one row per target member and one column per source member. Three
 cells, the members of an [`Element`](../core_components/elements.md#element) with `n_members=3`, relax towards the weighted
 sum of two inputs through an [`Interaction`](../core_components/interactions.md#interaction) subclass with a
-[`RateLaw`](../core_components/laws.md#ratelaw). A schedule doubles the weights at time 20.
+[`RateLaw`](../core_components/laws.md#ratelaw). Drive data double the weights at time 20.
 
 ```python
 import numpy as np
@@ -160,11 +164,8 @@ system = System(
         Element('inputs', values={'x': [1.0, 2.0]}, n_members=2),
     ],
     interactions=[Drive('drive', target='cells', source='inputs', W=W)],
-    until=40,
-    dt=0.1,
 ).prepare()
-schedule = {'drive.W': lambda t: W if t < 20 else 2 * W}
-trajectory = system.simulate(schedule=schedule)
+trajectory = system.simulate(np.arange(401) * 0.1, data={'drive.W': ([20.0], [2 * W])})
 trajectory.get_values('cells.x')[200].round(3).tolist(), trajectory.get_values('cells.x')[-1].round(3).tolist()
 ```
 
@@ -172,7 +173,7 @@ At time 20 the cells sit at 1.0, 1.5, and 4.0, the products of `W` with the inpu
 doubling, they sit at 2.0, 3.0, and 8.0. A shaped parameter behaves like any parameter.
 
 - It holds a block of the parameter vector in row-major order.
-- Trajectories read it with its shape, and a schedule, such as the doubling of `W` above, or an experiment sets it
+- Trajectories read it with its shape, and drive data, such as the doubling of `W` above, or an experiment set it
   with its shape.
 - A training trains it when its solver names it in `trained`.
 - The weights of `reduction` read it.
@@ -200,8 +201,8 @@ class Triplets(Interaction):
 
 species = Element('species', values={'x': 0.1}, n_members=4)
 triplets = Triplets('triplets', target='species', T=-np.ones((4, 4, 4)))
-community = System(elements=[species], interactions=[triplets], until=50, dt=0.1).prepare()
-trajectory = community.simulate()
+community = System(elements=[species], interactions=[triplets]).prepare()
+trajectory = community.simulate(horizon=np.arange(501) * 0.1)
 trajectory.get_values('species.x')[-1].round(3).tolist()
 ```
 

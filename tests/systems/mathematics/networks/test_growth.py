@@ -15,9 +15,11 @@ from skcomplex.systems.mathematics.networks import (
     VertexCopyingSystem,
 )
 
+from ....conftest import _horizon
 from .conftest import _final_graph
 
 
+@pytest.mark.slow
 def test_barabasi_albert_grows_a_scale_free_network():
     """Test that Barabási-Albert growth adds one node with two edges per step and a degree tail exponent near 3."""
     graph, trajectory = _final_graph(BarabasiAlbertSystem(random_state=0), 3000)
@@ -42,7 +44,7 @@ def test_holme_kim_keeps_clustering_that_barabasi_albert_loses():
 def test_holme_kim_nodes_join_with_all_their_edges(until):
     """Test that every node that joined holds its edges in the last frame, the newest included."""
     system = HolmeKimSystem(random_state=4)
-    graph = system.prepare().simulate(until=until).get_network(-1).get_graph()
+    graph = system.prepare().simulate(horizon=until).get_network(-1).get_graph()
     joined = [degree for node, degree in graph.degree if node >= system.seed_nodes]
     assert len(joined) == until
     assert min(joined) >= system.edges
@@ -105,9 +107,10 @@ def _similarity_trajectory(n_nodes: int, seed: int, **settings: float) -> Trajec
     """Return the trajectory of a popularity-similarity network of a size, with the frames of its start and its end."""
     system = PopularitySimilarityNetworkSystem(random_state=seed, **settings)
     steps = n_nodes - 3
-    return system.prepare().simulate(until=steps, dt=float(steps))
+    return system.prepare().simulate(horizon=np.arange(0.0, steps + float(steps) / 2, float(steps)))
 
 
+@pytest.mark.slow
 def test_popularity_similarity_network_degrees_are_heavy_tailed_and_clustered():
     """Test that 2000 nodes of exponent 2.5 fit a mean over seeds within 0.07 of 2.69, and are clustered."""
     graphs = [_similarity_trajectory(2000, seed, exponent=2.5).get_network(-1).get_graph() for seed in range(4)]
@@ -116,6 +119,7 @@ def test_popularity_similarity_network_degrees_are_heavy_tailed_and_clustered():
     assert min(nx.average_clustering(graph) for graph in graphs) > 0.3
 
 
+@pytest.mark.slow
 def test_popularity_similarity_network_renormalizes_geometrically_with_its_exponent():
     """Test that the mean degree exponent over seeds stays within 0.2 of the original at three geometric scales."""
     exponents = np.mean(
@@ -230,6 +234,6 @@ def test_graphlet_arrival_reads_alpha_of_its_interaction_after_set_params():
     """Test that the weight of the graphlet reads `alpha` of its interaction, which `set_params` moves."""
     built = GraphletArrivalSystem(alpha=0.0).prepare().system_
     assert built.get_params()['graphlet__alpha'] == 0.0
-    trajectory = built.set_params(graphlet__alpha=1.0, random_state=0).prepare().simulate(until=500, dt=500)
+    trajectory = built.set_params(graphlet__alpha=1.0, random_state=0).prepare().simulate(horizon=_horizon(500, 500))
     degrees = np.array([degree for _, degree in trajectory.get_network(-1).get_graph().degree])
     assert np.mean(degrees == 2) == pytest.approx(6 / 15, abs=0.05)

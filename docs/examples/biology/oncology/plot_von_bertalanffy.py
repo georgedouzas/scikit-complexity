@@ -20,7 +20,9 @@ SYSTEM = 'von_bertalanffy'
 
 r, p, d = 2.32, 2 / 3, 0.808
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = VonBertalanffySystem(n=1.0, r=r, p=p, d=d, dt=0.2, until=40).prepare().simulate(observers=[observer])
+trajectory = (
+    VonBertalanffySystem(n=1.0, r=r, p=p, d=d).prepare().simulate(observers=[observer], horizon=np.arange(201) * 0.2)
+)
 
 # %%
 # Closed-form solution

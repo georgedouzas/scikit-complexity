@@ -27,5 +27,10 @@ def test_energy_return_holds_its_rates_on_the_flows():
     params = built.get_params()
     assert (params['flows__reinvestment'], params['flows__birth_rate']) == (0.2, 0.02)
     assert 'energy__reinvestment' not in params
-    idle = built.set_params(flows__reinvestment=0.0).prepare().simulate(until=10, dt=1).get_values('energy.capacity')
+    idle = (
+        built.set_params(flows__reinvestment=0.0)
+        .prepare()
+        .simulate(horizon=np.arange(11.0))
+        .get_values('energy.capacity')
+    )
     assert np.all(np.diff(idle) < 0)

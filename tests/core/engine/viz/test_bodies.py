@@ -46,7 +46,7 @@ def _frames(system, steps, dt):
             if inputs is not None:
                 frames.append(inputs)
 
-    trajectory = system.simulate(until=steps * dt, dt=dt, observers=[KeepObserver()])
+    trajectory = system.simulate(observers=[KeepObserver()], horizon=np.arange(0.0, steps * dt + dt / 2, dt))
     return trajectory.problem, frames
 
 
@@ -97,14 +97,14 @@ def test_bodies_visual_logs_outline_once():
 
 def test_bodies_visual_bounds_cover_rods_at_full_length():
     """Test that the spatial view of a pendulum covers the pivot and the rods at full length."""
-    problem = DoublePendulumSystem().prepare().simulate(until=0.0).problem
+    problem = DoublePendulumSystem().prepare().simulate(horizon=0.0).problem
     views = BodiesVisual(bobs, pivot=(0.0, 0.0), rods=True, path=problem.elements[0].path).prepare(problem).views_
     assert [type(view).__name__ for view in views] == ['Spatial2DView', 'TimeSeriesView']
 
 
 def test_bodies_visual_is_registered():
     """Test that a Rerun observer draws an element whose visual names `bodies` with the bodies visual."""
-    problem = CircularBilliardSystem().prepare().simulate(until=0).problem
+    problem = CircularBilliardSystem().prepare().simulate(horizon=0).problem
     element = replace(problem.elements[0], visual=('bodies', {'positions': ('x', 'y')}))
     problem = replace(problem, elements=(element, *problem.elements[1:]))
     assert isinstance(RerunObserver().prepare(problem).visuals_[0], BodiesVisual)

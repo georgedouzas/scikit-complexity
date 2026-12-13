@@ -45,6 +45,7 @@ class ReplicatorInteraction(Interaction):
             The fitness is not callable, raised by `prepare`.
 
     Examples:
+        >>> import numpy as np
         >>> from skcomplex.core.components.laws.utils import reduction
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.biology.common.populations import ReplicatorInteraction
@@ -54,8 +55,8 @@ class ReplicatorInteraction(Interaction):
         >>> replication = ReplicatorInteraction(
         ...     'replication', target='population', fitness=lambda s: reduction(s.target.x, weights=payoff)
         ... )
-        >>> system = System(elements=[population], interactions=[replication], until=20.0, dt=0.1)
-        >>> trajectory = system.prepare().simulate()
+        >>> system = System(elements=[population], interactions=[replication])
+        >>> trajectory = system.prepare().simulate(horizon=np.arange(201) * 0.1)
         >>> [round(float(share), 3) for share in trajectory.get_values('population.x')[-1]]
         [1.0, 0.0]
     """

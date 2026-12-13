@@ -22,7 +22,7 @@ SYSTEM = 'trafficking'
 
 system = TraffickingSystem(random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=2)
-trajectory = system.prepare().simulate(until=360, dt=1, observers=[observer])
+trajectory = system.prepare().simulate(observers=[observer], horizon=np.arange(361.0))
 
 # %%
 # Traces in the bills
@@ -35,7 +35,7 @@ fig, ax = plt.subplots(figsize=(7, 4.5))
 for index, day in enumerate(quarters):
     frame = int(np.argmin(np.abs(trajectory.times - day)))
     premises = trajectory.get_agents('premises', frame).values
-    brothel = np.asarray(premises['brothel']) > 0
+    brothel = np.asarray(trajectory.get_values('day.brothel')[frame]) > 0
     bills = np.asarray(premises['last_bills'])
     jitter = np.random.default_rng(index).uniform(-0.15, 0.15, len(bills))
     ax.plot(index + jitter[~brothel], bills[~brothel], '.', color='C0', label='houses' if index == 0 else None)

@@ -17,6 +17,16 @@ from sage.structure.element import RingElement
 
 from ..types import AnyArray, Array, ComplexArray, Indices, IntArray, IntTuple, Observable
 
+__all__: list[str] = [
+    'Arrays',
+    'Dissipators',
+    'FixCommand',
+    'Generators',
+    'PairArguments',
+    'TracedArray',
+    'TracedFunction',
+]
+
 type Sparse = scipy.sparse.csr_array
 type Pairs = tuple[Indices, Indices]
 type OptionalPairs = Pairs | None
@@ -25,7 +35,7 @@ type Arrays = list[AnyArray]
 type Parts = tuple[Expression, Expression]
 type Chain = tuple[tuple[str, int], ...]
 type Terms = list[tuple[Expression, Chain, Expression]]
-type PrintedKey = tuple[int, str]
+type PrintedKey = int
 type NumericFunction = Callable[[float, Mapping[str, object]], object]
 type GridFunction = Callable[..., Array]
 type ObservableFunction = Callable[[float, Array, Array, Mapping[str, object]], object]

@@ -26,7 +26,11 @@ CELLS = 100
 
 system = NonlinearPairwiseGroupConflictSystem(n_cells=CELLS, group_strength=2.0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', primary='groups/x', interval=1)
-trajectory = system.set_params(solver=RungeKuttaSolver(dt=0.01)).prepare().simulate(observers=[observer])
+trajectory = (
+    system.set_params(solver=RungeKuttaSolver(dt=0.01))
+    .prepare()
+    .simulate(horizon=np.arange(31) * 0.5, observers=[observer])
+)
 
 # %%
 # Strength of between-group conflict
@@ -50,7 +54,7 @@ for victory in ('fermi', 'local', 'tullock'):
     finals = []
     for strength in strengths:
         model = NonlinearPairwiseGroupConflictSystem(n_cells=50, victory=victory, group_strength=strength, exponent=2.0)
-        run = model.set_params(solver=RungeKuttaSolver(dt=0.02)).prepare().simulate(dt=15.0)
+        run = model.set_params(solver=RungeKuttaSolver(dt=0.02)).prepare().simulate(horizon=np.arange(2) * 15.0)
         finals.append(run.get_values('groups.x')[-1].reshape(50) @ ((np.arange(50) + 0.5) / 50) / 50)
     means.plot(strengths, finals, 'o-', label=victory)
 means.set_xlabel('strength of between-group conflict lambda')

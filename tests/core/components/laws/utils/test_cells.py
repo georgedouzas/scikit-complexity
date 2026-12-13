@@ -327,7 +327,7 @@ def test_gauss_law_holds_for_rate_laws_of_a_first_order_pair():
         ),
     ]
     system = System(elements=[links], interactions=interactions, solver=RungeKuttaSolver(dt=0.02))
-    trajectory = system.prepare().simulate(until=2.0)
+    trajectory = system.prepare().simulate(horizon=2.0)
     residual = -space.incidences_[0].T @ trajectory.get_values('links.e').T - density[:, None]
     assert np.abs(residual).max() < GAUSS_LIMIT
 
@@ -338,7 +338,7 @@ def test_gauss_law_holds_for_velocity_verlet():
     links = Element('links', values={'a': 0.0, "a'": -field}, space=space, on='edges')
     rate = Interaction('field', roles={'target': 'links'}, laws=_wave)
     system = System(elements=[links], interactions=[rate], solver=SymplecticSolver(dt=0.05))
-    trajectory = system.prepare().simulate(until=50.0)
+    trajectory = system.prepare().simulate(horizon=50.0)
     electric = -trajectory.get_values("links.a'")
     residual = -space.incidences_[0].T @ electric.T - density[:, None]
     assert np.abs(residual).max() < GAUSS_LIMIT
@@ -361,7 +361,7 @@ def test_lattice_dispersion_follows_the_lattice_laplacian(spacing):
     until = 4 * period
     step = period / 200
     system = System(elements=[links], interactions=[rate], solver=SymplecticSolver(dt=step / 4))
-    trajectory = system.prepare().simulate(until=until, dt=step)
+    trajectory = system.prepare().simulate(horizon=np.arange(0.0, until + step / 2, step))
     series = trajectory.get_values('links.a')[:, size * size]
     crossings = np.flatnonzero(np.diff(np.sign(series)) != 0)
     measured = np.pi * (crossings.size - 1) / (trajectory.times[crossings[-1]] - trajectory.times[crossings[0]])

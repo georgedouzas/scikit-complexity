@@ -58,6 +58,7 @@ class DynamicalSystem(BaseSystem):
     Examples:
         The excitatory and inhibitory populations of Wilson and Cowan, which settle at a rest point:
 
+        >>> import numpy as np
         >>> from sage.all__sagemath_symbolics import exp
         >>> from skcomplex.systems.general.dynamics import DynamicalSystem
         >>> def response(u):
@@ -70,10 +71,8 @@ class DynamicalSystem(BaseSystem):
         ...     },
         ...     parameters={'c_ee': 2.0, 'c_ei': 3.0, 'c_ie': 2.0, 'c_ii': 1.0},
         ...     element='populations',
-        ...     until=50.0,
-        ...     dt=1.0,
         ... )
-        >>> trajectory = populations.prepare().simulate()
+        >>> trajectory = populations.prepare().simulate(horizon=np.arange(51.0))
         >>> e, i = (float(trajectory.get_values(f'populations.{name}')[-1]) for name in 'ei')
         >>> abs(e - float(response(2.0 * e - 3.0 * i))) < 1e-6
         True
@@ -90,9 +89,8 @@ class DynamicalSystem(BaseSystem):
         ...     parameters={'g': 1.0, 'c': 0.5, 'v': 0.5},
         ...     time='discrete',
         ...     element='economy',
-        ...     until=3,
         ... )
-        >>> economy.prepare().simulate().get_values('economy.y').tolist()
+        >>> economy.prepare().simulate(horizon=3).get_values('economy.y').tolist()
         [1.0, 1.5, 1.875, 2.03125]
     """
 
@@ -110,10 +108,11 @@ class DynamicalSystem(BaseSystem):
         element: str = 'state',
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = None,
-        dt: float | None = None,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -159,17 +158,21 @@ class DynamicalSystem(BaseSystem):
             random_state:
                 The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-            until:
-                The end time of a run, or `None` for none.
-
-            dt:
-                The time between frames, or `None` for the default of the form of the problem.
-
             observables:
                 The observables recorded at every frame.
 
             invariants:
                 The tolerance of each observable that must stay constant, or `None` for none.
+
+            bindings:
+                The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+                every data variable to the system variable of its name.
+
+            learning:
+                What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+            learning_params:
+                The settings of the learning option, or `None` for its defaults.
 
             solver:
                 The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -188,10 +191,11 @@ class DynamicalSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

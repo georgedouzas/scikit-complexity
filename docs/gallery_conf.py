@@ -6,12 +6,13 @@ thumbnail by default, and the analysis figures follow it. The scraper also reset
 whole script and writes its recording to a temporary folder of the run.
 """
 
+import os
 from importlib.resources import files
 from pathlib import Path
 from typing import Any
 
 import matplotlib.pyplot as plt
-from gallery_tools import RerunScraper, build_from_environment
+from gallery_tools import RerunScraper, build_from_environment, is_worker
 
 BUILD = build_from_environment(Path(str(files('gallery_tools'))).parent)
 SCRAPER = RerunScraper(BUILD.backend, BUILD.gallery / '_cache', BUILD.settings)
@@ -33,7 +34,9 @@ def quiet_show(gallery_conf: dict[str, Any], file: Path) -> None:
     plt.show = lambda *_, **__: None
 
 
-BUILD.mark_stale()
+# A worker of the parallel pass runs one example the build already marked, so it marks none itself.
+if not is_worker(os.environ):
+    BUILD.mark_stale()
 
 conf = {
     'image_scrapers': (SCRAPER, 'matplotlib'),

@@ -7,7 +7,7 @@ from skcomplex.systems.engineering.processes import GrainStorageSystem
 
 def test_grain_storage_oscillates_and_settles_where_the_release_balances_the_receiving():
     """Test that the stock overshoots the desired stock, oscillates, and settles at `6000 / (1 + 0.025 * 5)`."""
-    trajectory = GrainStorageSystem().prepare().simulate(until=300)
+    trajectory = GrainStorageSystem().prepare().simulate(horizon=300)
     stock, procurement = trajectory.get_values('store.stock'), trajectory.get_values('store.procurement')
     assert stock.max() > 7000
     assert procurement.min() < 0

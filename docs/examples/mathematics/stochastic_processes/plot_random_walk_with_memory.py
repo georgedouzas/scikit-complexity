@@ -34,7 +34,7 @@ observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint,
 trajectory = (
     RandomWalkWithMemorySystem(n_walkers=300, alpha=0.5, sigma=1.0, random_state=0)
     .prepare()
-    .simulate(observers=[observer])
+    .simulate(horizon=np.arange(201), observers=[observer])
 )
 
 # %%

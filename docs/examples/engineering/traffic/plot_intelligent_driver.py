@@ -22,7 +22,7 @@ from skcomplex.systems.engineering.traffic import IntelligentDriverSystem
 SYSTEM = 'intelligent_driver'
 
 speeds = rrb.TimeSeriesView(
-    origin='/cars/v',
+    origin="/cars/x\\'",
     name='speeds',
     axis_x=rrb.TimeAxis(
         view_range=rrb.TimeRange(start=rrb.TimeRangeBoundary.infinite(), end=rrb.TimeRangeBoundary.infinite()),
@@ -37,7 +37,7 @@ blueprint = rrb.Blueprint(
 )
 system = IntelligentDriverSystem()
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint)
-trajectory = system.prepare().simulate(dt=0.5, observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(201) * 0.5, observers=[observer])
 
 # %%
 # The equilibrium speed of the ring
@@ -56,7 +56,7 @@ def equilibrium(gap):
 
 counts = np.arange(10, 61, 5)
 finals = [
-    IntelligentDriverSystem(n_cars=int(n)).prepare().simulate(until=200).get_values("cars.x'")[-1].mean()
+    IntelligentDriverSystem(n_cars=int(n)).prepare().simulate(horizon=np.arange(201.0)).get_values("cars.x'")[-1].mean()
     for n in counts
 ]
 grid = np.arange(10, 61)

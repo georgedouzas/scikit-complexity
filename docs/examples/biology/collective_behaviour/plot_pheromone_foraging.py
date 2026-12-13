@@ -19,7 +19,9 @@ from skcomplex.systems.biology.collective_behaviour import PheromoneForagingSyst
 SYSTEM = 'pheromone_foraging'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=3)
-trajectory = PheromoneForagingSystem(n_ants=40, random_state=0).prepare().simulate(observers=[observer])
+trajectory = (
+    PheromoneForagingSystem(n_ants=40, random_state=0).prepare().simulate(horizon=np.arange(601), observers=[observer])
+)
 
 # %%
 # The trail and the traffic

@@ -21,7 +21,7 @@ SYSTEM = 'active_gels'
 
 system = ActiveGelsSystem(random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(until=0.5, dt=0.025, observers=[observer])
+trajectory = system.prepare().simulate(observers=[observer], horizon=np.arange(21) * 0.025)
 
 # %%
 # Defects and flow

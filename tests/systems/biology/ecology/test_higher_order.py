@@ -81,7 +81,7 @@ def test_higher_order_random_lotka_volterra_tensor_changes_by_an_experiment():
     """Test that an experiment sets the tensor parameter, so two tensors give different final abundances."""
     system = HigherOrderRandomLotkaVolterraSystem(n_species=8, random_state=0).prepare().system_
     rows = [{'triplets.a': np.zeros((8, 8, 8))}, {'triplets.a': -np.ones((8, 8, 8))}]
-    result = sweep(system, rows, until=20.0, dt=20.0, scoring={'x': 'species.x'})
+    result = sweep(system, rows, scoring={'x': 'species.x'}, horizon=np.arange(2) * 20.0)
     final = result['score_x']
     np.testing.assert_allclose(final[0], 1.0, atol=1e-3)
     assert np.all(final[1] < final[0])
@@ -93,7 +93,7 @@ def test_higher_order_random_lotka_volterra_random_community_matches_the_paper()
     drawn = [HigherOrderRandomLotkaVolterraSystem(random_state=seed).prepare().system_ for seed in range(20)]
     rows = [{'triplets.a': system.interactions[1].a, 'species.x': system.elements[0].values['x']} for system in drawn]
     solver = ScipyODESolver('RK45', rtol=1e-6, atol=1e-9)
-    result = sweep(drawn[0].set_params(solver=solver), rows, until=1000.0, dt=1000.0, scoring={'x': 'species.x'})
+    result = sweep(drawn[0].set_params(solver=solver), rows, scoring={'x': 'species.x'}, horizon=np.arange(2) * 1000.0)
     final = result['score_x']
     assert np.all(np.isfinite(final))
     assert np.all(final >= 0)

@@ -11,6 +11,7 @@ outbreak, ever smaller waves follow until the infection settles at an endemic le
 # the three compartments.
 
 import matplotlib.pyplot as plt
+import numpy as np
 
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.biology.epidemiology import SIRSSystem
@@ -18,7 +19,7 @@ from skcomplex.systems.biology.epidemiology import SIRSSystem
 SYSTEM = 'sirs'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=2)
-trajectory = SIRSSystem().prepare().simulate(observers=[observer])
+trajectory = SIRSSystem().prepare().simulate(horizon=np.arange(301), observers=[observer])
 
 # %%
 # Damped waves to the endemic equilibrium

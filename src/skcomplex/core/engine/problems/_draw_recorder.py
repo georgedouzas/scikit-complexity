@@ -188,23 +188,7 @@ class DrawRecorder(BaseConfig[None, int]):
         return self.replay is not None
 
     def _get_forced(self, label: str, size: int) -> Array:
-        """Return the recorded values of the next draw of a name.
-
-        Args:
-            label:
-                The name of the draw, the path of its owner and its name.
-
-            size:
-                The number of values the draw takes.
-
-        Returns:
-            values:
-                The recorded values.
-
-        Raises:
-            ValidationError:
-                The log has no draws of the name, or its next values do not belong to the current step.
-        """
+        """Return the recorded values of the next draw of a name."""
         replay = self.replay
         if replay is None:
             error_msg = 'The recorder records, so it forces no draws.'

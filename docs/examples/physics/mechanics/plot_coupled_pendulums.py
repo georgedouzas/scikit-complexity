@@ -27,7 +27,7 @@ blueprint = rrb.Blueprint(
 )
 system = CoupledPendulumsSystem(theta1=0.2, theta2=0.0, k=0.5)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=4)
-trajectory = system.prepare().simulate(until=50, observers=[observer])
+trajectory = system.prepare().simulate(observers=[observer], horizon=50)
 
 # %%
 # Normal modes and beats

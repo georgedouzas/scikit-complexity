@@ -67,7 +67,7 @@ def _system(space, element=AngleElement, part='edges', values=None):
 def _logged(system, visual, until=2.0):
     """Return what a visual logs for every frame of a run of a system."""
     recording = RecordingStub()
-    trajectory = system.prepare().simulate(until=until, dt=1.0)
+    trajectory = system.prepare().simulate(horizon=np.arange(0.0, until + 1.0 / 2, 1.0))
     problem = trajectory.problem
     visual.set_params(path='cells', recording=recording).prepare(problem)
     for step, time in enumerate(trajectory.times):
@@ -102,7 +102,7 @@ def test_recording_of_a_run_with_the_cell_visual_is_saved(tmp_path):
     space = CellComplexSpace(LatticeSpace((SIDE, SIDE))).prepare()
     path = tmp_path / 'run.rrd'
     observer = RerunObserver('cells', save_path=path, visuals={'cells': ('cell', {})})
-    _system(space).prepare().simulate(until=2.0, dt=1.0, observers=[observer])
+    _system(space).prepare().simulate(observers=[observer], horizon=np.arange(3.0))
     assert path.stat().st_size > 0
 
 

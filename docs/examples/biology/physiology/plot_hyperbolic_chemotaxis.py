@@ -12,6 +12,7 @@ are and draws them together.
 # blueprint, whose primary view is the image of the cell density.
 
 import matplotlib.pyplot as plt
+import numpy as np
 
 from skcomplex.core.engine.solvers import ScipyODESolver
 from skcomplex.core.engine.viz import RerunObserver
@@ -21,7 +22,9 @@ SYSTEM = 'hyperbolic_chemotaxis'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
 solver = ScipyODESolver(method='BDF')
-trajectory = HyperbolicChemotaxisSystem(solver=solver).prepare().simulate(observers=[observer])
+trajectory = (
+    HyperbolicChemotaxisSystem(solver=solver).prepare().simulate(horizon=np.arange(31) * 0.0005, observers=[observer])
+)
 
 # %%
 # Spreading with a conserved mass

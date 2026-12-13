@@ -77,10 +77,7 @@ class CellVisual(BaseVisual):
         self.recording = recording
 
     def _get_complex_of(self, element: CompiledElement) -> CellComplexSpace:
-        """Return the cell complex of a group.
-
-        It raises an error for a group on another space or part.
-        """
+        """Return the cell complex of a group."""
         space = element.element.space
         if not isinstance(space, CellComplexSpace) or element.element.on not in {
             'edges',
@@ -103,20 +100,14 @@ class CellVisual(BaseVisual):
         return np.all(coordinates[others] == self.section, axis=0)
 
     def _get_site_points(self, lattice: LatticeSpace) -> Array:
-        """Return the position of every site in the plane.
-
-        The second axis of the plane runs horizontally.
-        """
+        """Return the position of every site in the plane."""
         coordinates = np.indices(lattice.shape_).reshape(lattice.n_dim_, -1).astype(float)
         first, second = self.plane
         spacings = np.asarray(lattice.spacings_)
         return np.column_stack([coordinates[second] * spacings[second], coordinates[first] * spacings[first]])
 
     def _get_lattice_segments(self, space: CellComplexSpace, lattice: LatticeSpace) -> tuple[Indices, Array]:
-        """Return the links in the plane and their segments.
-
-        Each segment is one spacing long from its source.
-        """
+        """Return the links in the plane and their segments."""
         sources = space.edges_[None][0]
         axes = space.link_axes_
         kept = np.flatnonzero(np.isin(axes, self.plane) & self._get_in_slice(lattice)[sources])
@@ -129,10 +120,7 @@ class CellVisual(BaseVisual):
         return kept, np.stack([starts, starts + steps], axis=1)
 
     def _get_network_segments(self, space: CellComplexSpace) -> tuple[Indices, Array]:
-        """Return every edge of a network complex and its segment.
-
-        The segment runs between the layout positions of its ends.
-        """
+        """Return every edge of a network complex and its segment."""
         layout = self._get_layout(space)
         nodes = np.asarray([layout[str(node)] for node in space.graph.nodes], dtype=float)
         sources, targets = space.edges_[None]
@@ -168,10 +156,7 @@ class CellVisual(BaseVisual):
         lattice: LatticeSpace,
         faces: tuple[Array, float | None],
     ) -> None:
-        """Log the values of the faces in the plane as an image.
-
-        The image has the shape of the lattice along the plane.
-        """
+        """Log the values of the faces in the plane as an image."""
         values, period = faces
         first, second = sorted(self.plane)
         in_plane = np.flatnonzero(np.all(space.face_planes_ == (first, second), axis=1))
@@ -212,10 +197,7 @@ class CellVisual(BaseVisual):
         values: Array,
         period: float | None,
     ) -> None:
-        """Log the values of the faces of a complex.
-
-        They are an image on a lattice and polygons on a network.
-        """
+        """Log the values of the faces of a complex."""
         if isinstance(space.space_, LatticeSpace):
             self._log_image(recording, path, space, space.space_, (values, period))
             return
@@ -254,19 +236,7 @@ class CellVisual(BaseVisual):
         element: CompiledElement | _CompiledAgents,
         problem: BaseProblem,
     ) -> list[rrb.View]:
-        """Return one 2D spatial view of the state of the group.
-
-        Args:
-            element:
-                The compiled group.
-
-            problem:
-                The compiled problem the group belongs to.
-
-        Returns:
-            views:
-                The view, with `<path>/<state>` as origin.
-        """
+        """Return one 2D spatial view of the state of the group."""
         if not isinstance(element, CompiledElement):
             return []
         self._get_complex_of(element)

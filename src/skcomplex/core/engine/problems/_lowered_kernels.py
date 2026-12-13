@@ -70,16 +70,7 @@ class _BoundaryLaw(BaseLaw):
         self._check_array('value')
 
     def _get_value(self, inputs: object) -> object:
-        """Return the new value at given values of the symbols it reads.
-
-        Args:
-            inputs:
-                A mapping from the name of every symbol the law reads to its value.
-
-        Returns:
-            value:
-                The new value.
-        """
+        """Return the new value at given values of the symbols it reads."""
         return self._evaluate(self.value, inputs)
 
 

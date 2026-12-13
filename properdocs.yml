@@ -74,6 +74,7 @@ nav:
         - A lattice phase transition: overview/user_guide/case_studies/ising_transition.md
       - Glossary: overview/user_guide/glossary.md
       - Troubleshooting: overview/user_guide/troubleshooting.md
+    - API policy: overview/api_policy.md
     - Changelog: overview/changelog.md
     - License: overview/license.md
   - Components:

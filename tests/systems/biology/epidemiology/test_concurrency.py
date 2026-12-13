@@ -1,9 +1,11 @@
 """Test the `_concurrency` module of `skcomplex.systems.biology.epidemiology`."""
 
 import numpy as np
+import pytest
 
 from skcomplex.systems.biology.epidemiology import PairFormationSISSystem, WattsMayConcurrencySystem
 
+from ....conftest import _horizon
 from ..conftest import _run_precise
 
 
@@ -22,6 +24,7 @@ def test_watts_may_exposed_wait_the_exposed_period():
     np.testing.assert_allclose(trajectory.get_values('population.I'), 0.01, rtol=1e-6)
 
 
+@pytest.mark.slow
 def test_pair_formation_concurrency_raises_the_prevalence():
     """Test that concurrent partners at the same contact rate keep more people infected than serial monogamy."""
 
@@ -33,7 +36,7 @@ def test_pair_formation_concurrency_raises_the_prevalence():
                 .prepare()
                 .system_.set_params(random_state=seed)
                 .prepare()
-                .simulate(until=25, dt=0.5)
+                .simulate(horizon=_horizon(25, 0.5))
             )
             runs.append(trajectory.get_values('people.i')[20:].mean())
         return float(np.mean(runs))

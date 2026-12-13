@@ -11,6 +11,7 @@ of period 7, in which the cyclins E, A, and B rise and fall in turn.
 # proteins.
 
 import matplotlib.pyplot as plt
+import numpy as np
 
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.biology.systems_biology import MammalianCellCycleSystem
@@ -19,7 +20,7 @@ SYSTEM = 'mammalian_cell_cycle'
 PROTEINS = ('CycD', 'Rb', 'E2F', 'CycE', 'CycA', 'p27', 'Cdc20', 'Cdh1', 'Ubc', 'CycB')
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = MammalianCellCycleSystem().prepare().simulate(observers=[observer])
+trajectory = MammalianCellCycleSystem().prepare().simulate(horizon=np.arange(22), observers=[observer])
 
 # %%
 # The cycle of the cyclins
@@ -29,7 +30,7 @@ trajectory = MammalianCellCycleSystem().prepare().simulate(observers=[observer])
 # state stays fixed.
 
 cycling = trajectory
-resting = MammalianCellCycleSystem(active=('Rb', 'p27', 'Cdh1')).prepare().simulate()
+resting = MammalianCellCycleSystem(active=('Rb', 'p27', 'Cdh1')).prepare().simulate(horizon=np.arange(22))
 fig, axes = plt.subplots(1, 2, figsize=(11, 4), sharey=True)
 for ax, trajectory, title in zip(
     axes,

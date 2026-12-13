@@ -18,7 +18,9 @@ from skcomplex.systems.biology.systems_biology import ToggleSwitchSystem
 SYSTEM = 'toggle_switch'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = ToggleSwitchSystem(proteins=(60.0, 0.0)).prepare().simulate(observers=[observer])
+trajectory = (
+    ToggleSwitchSystem(proteins=(60.0, 0.0)).prepare().simulate(horizon=np.arange(201) * 0.5, observers=[observer])
+)
 
 # %%
 # Two basins of attraction
@@ -30,7 +32,7 @@ grid = np.linspace(0, 120, 9)
 fig, ax = plt.subplots(figsize=(6, 5))
 for first in grid:
     for second in grid:
-        trajectory = ToggleSwitchSystem(proteins=(first, second)).prepare().simulate()
+        trajectory = ToggleSwitchSystem(proteins=(first, second)).prepare().simulate(horizon=np.arange(201) * 0.5)
         winner = (
             'tab:blue'
             if trajectory.get_values('gene_0.p')[-1] > trajectory.get_values('gene_1.p')[-1]

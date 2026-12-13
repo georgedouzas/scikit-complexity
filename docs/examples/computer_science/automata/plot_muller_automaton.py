@@ -20,7 +20,7 @@ SYSTEM = 'muller_automaton'
 
 system = MullerAutomatonSystem(radius=5, modulus=2, random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(11), observers=[observer])
 
 # %%
 # Image and pre-injectivity
@@ -39,7 +39,7 @@ for _ in range(40):
     chosen = rng.choice(interior, size=rng.integers(1, 6), replace=False)
     pairs[chosen] = rng.integers(0, 2, (chosen.size, 2))
     pairs[chosen[0], 0] = 1
-    image = MullerAutomatonSystem(radius=5, initial=pairs, random_state=0).prepare().simulate(until=1)
+    image = MullerAutomatonSystem(radius=5, initial=pairs, random_state=0).prepare().simulate(horizon=1)
     supports.append(int(pairs.any(axis=1).sum()))
     images.append(int(image.get_values('cells.first')[-1].astype(bool).sum()))
 fig, (coordinates, check) = plt.subplots(1, 2, figsize=(10, 4))

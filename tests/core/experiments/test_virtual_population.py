@@ -37,8 +37,8 @@ def test_virtual_population_keeps_the_rows_inside_the_constraints():
         {'population.x': 'population.x'},
         {'population.x': (50.0, 100.0)},
         n=20,
-        until=5.0,
         random_state=0,
+        horizon=5.0,
     )
     assert isinstance(result, VirtualPopulationResult)
     assert list(result.plausible.columns) == ['r', 'population.x']
@@ -57,8 +57,8 @@ def test_virtual_population_names_the_constraint_that_rejects_most_rows():
             {'population.x': 'population.x'},
             {'population.x': (1000.0, 2000.0)},
             n=10,
-            until=5.0,
             random_state=0,
+            horizon=5.0,
         )
 
 
@@ -81,9 +81,9 @@ def test_virtual_population_rejects_bad_settings(settings, match):
             {'r': (0.1, 1.0)},
             {'population.x': 'population.x'},
             n=10,
-            until=5.0,
             random_state=0,
             **arguments,
+            horizon=5.0,
         )
 
 
@@ -97,8 +97,8 @@ def test_virtual_population_needs_ten_plausible_rows_for_a_target():
             {'population.x': (0.0, 200.0)},
             n=5,
             target={'population.x': [20.0, 30.0]},
-            until=5.0,
             random_state=0,
+            horizon=5.0,
         )
 
 
@@ -119,8 +119,8 @@ def test_virtual_patients_have_a_plausible_baseline_diameter():
         {'diameter': 'diameter', 'log_ratio': log_ratio},
         {'diameter': (1.0, 10.0)},
         n=500,
-        until=BASELINE,
         random_state=0,
+        horizon=BASELINE,
     )
     assert result.plausible['diameter'].between(1.0, 10.0).all()
     assert result.acceptance == len(result.plausible) / 500
@@ -138,8 +138,8 @@ def test_virtual_patients_match_observed_log_ratios():
         {'diameter': (1.0, 10.0)},
         n=2000,
         target={'log_ratio': target},
-        until=BASELINE,
         random_state=0,
+        horizon=BASELINE,
     )
     assert result.inclusion.shape == (len(result.plausible),)
     assert stats.ks_2samp(result.selected['log_ratio'], target).statistic < 0.15

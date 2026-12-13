@@ -83,9 +83,8 @@ hunting = Interaction('hunting', roles={'prey': 'hares', 'predator': 'lynx'}, pa
 feeding = Interaction('feeding', roles={'prey': 'hares', 'predator': 'lynx'}, params={'delta': 0.024}, laws=feed)
 deaths = Interaction('deaths', roles={'target': 'lynx'}, params={'gamma': 0.80}, laws=die)
 pelts = System(
-    elements=[hare_population, lynx_population], interactions=[births, hunting, feeding, deaths], until=20, dt=1.0
-)
-trajectory = pelts.prepare().simulate()
+    elements=[hare_population, lynx_population], interactions=[births, hunting, feeding, deaths])
+trajectory = pelts.prepare().simulate(horizon=np.arange(21.0))
 trajectory.get_values('hares.x').round(1)[:6].tolist()
 ```
 
@@ -128,10 +127,11 @@ class HareLynxSystem(ReactionNetworkSystem):
         mode='rate',
         label='system',
         random_state=None,
-        until=20.0,
-        dt=1.0,
         observables=(),
         invariants=None,
+        bindings=None,
+        learning=None,
+        learning_params=None,
         solver='auto',
         solver_params=None,
         backend='auto',
@@ -141,10 +141,11 @@ class HareLynxSystem(ReactionNetworkSystem):
             mode=mode,
             label=label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -169,12 +170,12 @@ class HareLynxSystem(ReactionNetworkSystem):
         }
 
 
-HareLynxSystem().prepare().simulate().get_values('hares.x').round(1)[:6].tolist()
+HareLynxSystem().prepare().simulate(horizon=np.arange(21.0)).get_values('hares.x').round(1)[:6].tolist()
 ```
 
-The values match the system above. The parameters `until` and `dt` default to tuned run settings, which `simulate`
-reads when a call leaves them out. The recipe also runs the same reactions as random events, which suits a
-small population.
+The values match the system above. The class keeps no horizon, so the caller passes the frame times to `simulate`,
+here one frame a year for twenty years. The recipe also runs the same reactions as random events, which suits a small
+population.
 
 ```python continuation
 jumps = HareLynxSystem(hares=30, lynx=4, mode='jump')
@@ -202,10 +203,11 @@ class PeltSystem(BaseSystem):
         delta=0.024,
         label='system',
         random_state=None,
-        until=20.0,
-        dt=1.0,
         observables=(),
         invariants=None,
+        bindings=None,
+        learning=None,
+        learning_params=None,
         solver='auto',
         solver_params=None,
         backend='auto',
@@ -214,10 +216,11 @@ class PeltSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -243,13 +246,13 @@ class PeltSystem(BaseSystem):
 
 
 system = PeltSystem()
-system.prepare().simulate().get_values('lynx.x').round(1)[:6].tolist()
+system.prepare().simulate(horizon=np.arange(21.0)).get_values('lynx.x').round(1)[:6].tolist()
 ```
 
 A faster birth rate of the hares raises their highest count over the twenty years from 81.2 to 85.8 thousand.
 
 ```python continuation
-faster = system.set_params(alpha=0.65).prepare().simulate().get_values('hares.x')
+faster = system.set_params(alpha=0.65).prepare().simulate(horizon=np.arange(21.0)).get_values('hares.x')
 round(float(faster.max()), 1)
 ```
 
@@ -261,8 +264,8 @@ round(float(faster.max()), 1)
 ```python continuation
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 
-catalog = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80, until=20, dt=1.0)
-catalog.prepare().simulate().get_values('prey.x').round(1)[:6].tolist()
+catalog = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80)
+catalog.prepare().simulate(horizon=np.arange(21.0)).get_values('prey.x').round(1)[:6].tolist()
 ```
 
 ## Recipes by kind of system

@@ -25,7 +25,7 @@ SYSTEM = 'zero_range_process'
 
 system = ZeroRangeProcessSystem(n_sites=50, density=3.0, b=4.0, backend=NumbaBackend(), random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(until=3000, dt=12.0, observers=[observer])
+trajectory = system.prepare().simulate(observers=[observer], horizon=np.arange(251) * 12.0)
 
 # %%
 # Condensate and fluid

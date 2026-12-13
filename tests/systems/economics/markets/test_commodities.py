@@ -30,7 +30,7 @@ def test_commodity_cycle_holds_its_elasticities_and_delay_on_the_flows():
     params = built.get_params()
     assert (params['commodity__supply_elasticity'], params['capacity_flows__construction_delay']) == (0.2, 4.0)
     assert 'market__supply_elasticity' not in params
-    rigid = built.set_params(commodity__demand_elasticity=0.0).prepare().simulate(until=1.0, dt=1.0)
+    rigid = built.set_params(commodity__demand_elasticity=0.0).prepare().simulate(horizon=np.arange(2.0))
     assert np.all(np.isfinite(rigid.get_values('market.inventory')))
 
 

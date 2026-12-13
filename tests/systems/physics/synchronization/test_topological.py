@@ -1,18 +1,24 @@
 """Test the `_topological` module of `skcomplex.systems.physics.synchronization`."""
 
 import numpy as np
+import pytest
 
 from skcomplex.systems.physics.synchronization import TopologicalKuramotoSystem
+
+from ....conftest import _horizon
 
 SYNCHRONIZATION_GAP = 0.3
 
 
 def _final_order(coupling):
     """Return the mean over the last frames of the order parameter of the link phases of a run at a coupling."""
-    trajectory = TopologicalKuramotoSystem(coupling=coupling).prepare().simulate(until=40.0, dt=0.2)
+    trajectory = (
+        TopologicalKuramotoSystem(coupling=coupling, random_state=0).prepare().simulate(horizon=_horizon(40, 0.2))
+    )
     return float(np.mean(trajectory.get_values('link_order')[-20:]))
 
 
+@pytest.mark.slow
 def test_link_synchronization_grows_with_coupling():
     """Test that the order of the link phases well above the transition exceeds that at zero coupling by 0.3."""
     assert _final_order(8.0) - _final_order(0.0) >= SYNCHRONIZATION_GAP
@@ -63,12 +69,13 @@ def test_nodes_links_triangles_rates_follow_eq_8_of_the_review():
     assert np.allclose(rates[8:], np.ravel(expected))
 
 
+@pytest.mark.slow
 def test_nodes_links_triangles_system_stays_incoherent_where_the_nodes_links_system_synchronizes():
     """Test that at a weak coupling the nodes synchronize in the Nodes-Links system but not with the triangles."""
     orders = {}
     for model in ('NL', 'NLT'):
         system = TopologicalKuramotoSystem(coupling=0.5, model=model, random_state=0)
-        trajectory = system.prepare().simulate(until=40.0, dt=0.2)
+        trajectory = system.prepare().simulate(horizon=_horizon(40, 0.2))
         orders[model] = float(np.mean(trajectory.get_values('node_order')[-20:]))
     assert orders['NL'] > 0.9
     assert orders['NLT'] < 0.4

@@ -129,7 +129,7 @@ class MovementInteraction(Interaction):
         >>> space = LatticeSpace((5, 5), metric='manhattan')
         >>> walkers = Element('walkers', values={'x': [2, 2], 'y': [2, 2]}, n_members=2, space=space)
         >>> walk = MovementInteraction('walk', target='walkers', step='neighbor')
-        >>> trajectory = System(elements=[walkers], interactions=[walk], random_state=0, until=1).prepare().simulate()
+        >>> trajectory = System(elements=[walkers], interactions=[walk], random_state=0).prepare().simulate(horizon=1)
         >>> [bool(abs(cell - 2).sum() == 1) for cell in trajectory.get_agents('walkers', 1).locations]
         [True, True]
     """

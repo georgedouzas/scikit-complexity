@@ -33,7 +33,7 @@ def test_matrix_visual_logs_the_recurrent_weights(tmp_path):
     recorder = RecorderObserver()
     observer = RerunObserver('test', save_path=tmp_path / 'run.rrd')
     trajectory = (
-        _elman(n_bits=30).set_params(random_state=0).prepare().simulate(until=3, observers=[observer, recorder])
+        _elman(n_bits=30).set_params(random_state=0).prepare().simulate(observers=[observer, recorder], horizon=3)
     )
     visual = next(item for item in observer.visuals_ if isinstance(item, MatrixVisual) and item.variable == 'A')
     assert (visual.name_, visual.shape_) == ('net/recurrence.A', (4, 4))
@@ -44,7 +44,7 @@ def test_matrix_visual_logs_the_recurrent_weights(tmp_path):
 
 def test_matrix_visual_rejects_a_variable_that_is_not_a_matrix():
     """Test that a variable without two dimensions raises an error."""
-    problem = _elman(n_bits=30).simulate(until=0).problem
+    problem = _elman(n_bits=30).simulate(horizon=0).problem
     with pytest.raises(ValidationError, match='no matrix'):
         MatrixVisual('b', path='net/hidden', recording=rr.RecordingStream('test')).prepare(problem)
 
@@ -52,7 +52,7 @@ def test_matrix_visual_rejects_a_variable_that_is_not_a_matrix():
 def test_first_view_of_a_system_that_trains():
     """Test that the first view of a system that trains is the time series of its loss and metrics over epochs."""
     observer = RerunObserver(blueprint='default').prepare(
-        _elman(n_bits=30).simulate(until=0).problem,
+        _elman(n_bits=30).simulate(horizon=0).problem,
     )
     first = _views(observer.blueprint_)[0]
     assert isinstance(first, rrb.TimeSeriesView)
@@ -62,7 +62,7 @@ def test_first_view_of_a_system_that_trains():
 def test_default_blueprint_of_a_system_that_trains():
     """Test that the default blueprint holds the loss and one heat map per trained matrix, and no inner state."""
     observer = RerunObserver(blueprint='default').prepare(
-        _elman(n_bits=30).simulate(until=0).problem,
+        _elman(n_bits=30).simulate(horizon=0).problem,
     )
     origins = [str(view.origin) for view in _views(observer.blueprint_)]
     assert origins == ['/reporters/solver', 'net/input/D', 'net/recurrence/A', 'net/readout/W']

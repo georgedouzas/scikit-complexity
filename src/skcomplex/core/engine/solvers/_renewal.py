@@ -24,8 +24,9 @@ class RenewalSolver(Solver):
 
     Examples:
         >>> from skcomplex.systems.physics.soft_matter import ContinuousTimeRandomWalkSystem
-        >>> system = ContinuousTimeRandomWalkSystem(n_walkers=3, until=10, dt=10).prepare()
-        >>> type(system.system_.solver_).__name__, system.simulate().get_values('walkers.x').shape
+        >>> system = ContinuousTimeRandomWalkSystem(n_walkers=3).prepare()
+        >>> run = system.simulate(horizon=[0.0, 10.0])
+        >>> type(system.system_.solver_).__name__, run.get_values('walkers.x').shape
         ('RenewalSolver', (2, 3, 2))
     """
 

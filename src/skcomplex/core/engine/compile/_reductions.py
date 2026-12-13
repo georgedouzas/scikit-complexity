@@ -6,7 +6,7 @@
 from dataclasses import replace
 
 from ...components.laws import EventLaw
-from ..enums import ReadKind
+from .._enums import ReadKind
 from ..problems._kernel_scope import KernelScope
 from ..problems._neighborhood_kernel import _ReductionSchedule
 from ._base import BasePass
@@ -70,12 +70,7 @@ class ReductionsPass(BasePass):
 
     @staticmethod
     def _get_pruned(scope: KernelScope, declarations: _Declarations) -> KernelScope:
-        """Return a scope without the references of the groups read only in reductions.
-
-        Operands are kept. Kernels then loop over its own group.
-
-        A scope without such references is returned itself.
-        """
+        """Return a scope without the references of the groups read only in reductions."""
         if scope.pairs is not None:
             return scope
         owners = {

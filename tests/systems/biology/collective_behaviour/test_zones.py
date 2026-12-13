@@ -24,7 +24,7 @@ def _velocities(locations, velocities, **arguments):
     agents = Element('agents', values=values, n_members=len(locations), space=space)
     coupling = ZoneCouplingInteraction('coupling', target='agents', write=('vx', 'vy'), **arguments)
     system = System(elements=[agents], interactions=[coupling], space=space, random_state=0)
-    snapshot = system.prepare().simulate(until=1).get_agents('agents', 1)
+    snapshot = system.prepare().simulate(horizon=1).get_agents('agents', 1)
     return np.stack([snapshot.values['vx'], snapshot.values['vy']], axis=1)
 
 
@@ -93,5 +93,5 @@ def test_coupling_agents_writes_primed_values():
     radii = [(1.0, lambda agent, other, system: (1.0, -1.0), 'sum', 0)]
     coupling = ZoneCouplingInteraction('coupling', target='agents', write=("x'", "y'"), radii=radii)
     system = System(elements=[agents], interactions=[coupling], space=space, random_state=0)
-    snapshot = system.prepare().simulate(until=1).get_agents('agents', 1)
+    snapshot = system.prepare().simulate(horizon=1).get_agents('agents', 1)
     np.testing.assert_allclose(np.stack([snapshot.values["x'"], snapshot.values["y'"]], axis=1), [[1.0, -1.0]] * 2)

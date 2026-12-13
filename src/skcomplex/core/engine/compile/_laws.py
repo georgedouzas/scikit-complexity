@@ -120,20 +120,13 @@ class _OrderedRateLaw(RateLaw):
 
     @staticmethod
     def _get_ordered(law: RateLaw | NoiseLaw, target: object, order: float | None) -> BaseLaw:
-        """Return a rate or noise law on a state that keeps the order of its derivative.
-
-        The new law shares the arguments of the law, such as its value, without copying them.
-        """
+        """Return a rate or noise law on a state that keeps the order of its derivative."""
         ordered = _OrderedNoiseLaw if isinstance(law, NoiseLaw) else _OrderedRateLaw
         return ordered(**{**law._get_fields(), 'target': target, 'order': order})
 
     @staticmethod
     def _get_normalized_complex(law: RateLaw | NoiseLaw) -> BaseLaw:
-        """Return a law on the derivative of a complex state as a law on the state.
-
-        The derivative `z.diff(t, k)` of a complex state is the sum of the derivatives of order `k` of its real and
-        imaginary parts, so the law becomes a law on `z` of the order `k`. A target with no derivatives has order 1.
-        """
+        """Return a law on the derivative of a complex state as a law on the state."""
         target = cast('Expression', law.target)
         found = target.find(derivative(SR.wild(0), SR.wild(1)))
         orders = {int(item.operands()[1]) for item in found}
@@ -144,11 +137,7 @@ class _OrderedRateLaw(RateLaw):
 
     @staticmethod
     def _get_normalized_vector(law: RateLaw | NoiseLaw) -> BaseLaw:
-        """Return a law on the derivatives of a vector as a law on the vector.
-
-        The derivatives of order `k` of the components, such as `x.diff(t, 2)`, give the vector the order `k`. A target
-        whose components are no derivatives of one order is kept as it is.
-        """
+        """Return a law on the derivatives of a vector as a law on the vector."""
         found = [
             item.operands() if isinstance(item, Expression) and item.operator() is derivative else None
             for item in law.target
@@ -161,26 +150,7 @@ class _OrderedRateLaw(RateLaw):
 
     @staticmethod
     def _get_normalized(law: BaseLaw) -> BaseLaw:
-        """Return a law on a derivative of order `k` as a law on the state of order `k`.
-
-        A rate law on the fractional derivative `fractional(x, alpha)` becomes a rate law on `x` of the order `alpha`,
-        and a law on the derivatives of the components of a vector, such as `x.diff(t, 2)` for a position in the
-        plane, becomes a law on the vector of the order of its derivatives. A law on a state itself has order 1. Laws
-        of other classes, such as the terms of a flow, are kept as they are. A subclass of `RateLaw` or `NoiseLaw` is
-        normalized as its base is.
-
-        Args:
-            law:
-                The law to normalize.
-
-        Returns:
-            normalized:
-                The law on the state of the order of its derivative, or the law itself.
-
-        Raises:
-            ValidationError:
-                A fractional derivative is the target of a law other than a rate law, or of no state.
-        """
+        """Return a law on a derivative of order `k` as a law on the state of order `k`."""
         ordered = isinstance(law, _OrderedRateLaw | _OrderedNoiseLaw)
         if (
             ordered
@@ -257,26 +227,7 @@ class _FlowTermLaw(_OrderedRateLaw):
 
     @classmethod
     def _get_terms(cls, law: RateLaw | UpdateLaw, owner: str) -> list[RateLaw | UpdateLaw]:
-        """Return the terms of a flow, one per stock, or a law of one state as it is.
-
-        A flow is a rate law, or in discrete time an increment update law, whose target maps stocks to signs.
-
-        Args:
-            law:
-                The rate or update law.
-
-            owner:
-                The label of the interaction that returns the law, for messages.
-
-        Returns:
-            terms:
-                The term of every stock, in the order of the mapping.
-
-        Raises:
-            ValidationError:
-                The flow has no label, maps a stock to a sign other than `-1` or `+1`, or names no stock, two stocks it
-                leaves, or two stocks it enters. An update law that maps stocks is no increment.
-        """
+        """Return the terms of a flow, one per stock, or a law of one state as it is."""
         if not isinstance(law.target, Mapping):
             return [law]
         example = "such as RateLaw({s.alive: -1, s.dead: +1}, f, label='deaths')"
@@ -307,10 +258,7 @@ class _FlowTermLaw(_OrderedRateLaw):
 
     @staticmethod
     def _get_offset(stock: object) -> tuple[Expression, int, str] | None:
-        """Return the state, offset, and boundary of a stock at a member offset.
-
-        It is `None` for a stock at no offset.
-        """
+        """Return the state, offset, and boundary of a stock at a member offset."""
         if not isinstance(stock, Expression) or getattr(stock.operator(), 'name', lambda: '')() != SHIFT:
             return None
         state, offset, boundary, _ = stock.operands()
@@ -318,10 +266,7 @@ class _FlowTermLaw(_OrderedRateLaw):
 
     @classmethod
     def _get_presence(cls, stocks: Mapping[object, object]) -> Expression:
-        """Return 1 where the member every stock of a flow names exists, and 0 otherwise.
-
-        A member at an offset is missing past the ends of a fixed boundary, so nothing flows out of an open line.
-        """
+        """Return 1 where the member every stock of a flow names exists, and 0 otherwise."""
         presence = SR(1)
         for stock in stocks:
             found = cls._get_offset(stock)
@@ -333,12 +278,7 @@ class _FlowTermLaw(_OrderedRateLaw):
 
     @classmethod
     def _get_unshifted(cls, stock: object, value: Expression, presence: Expression) -> tuple[object, Expression]:
-        """Return the state of a stock and the term it takes.
-
-        A flow into the member at an offset, such as `{s.n: -1, shift_member(s.n, 1): +1}` from every site to the next,
-        gives every member the term of the member behind it. A member flows only where the member at the offset exists,
-        which the presence says, and a member at an offset always has a member behind it.
-        """
+        """Return the state of a stock and the term it takes."""
         found = cls._get_offset(stock)
         if found is None:
             return stock, value * presence
@@ -389,11 +329,7 @@ class _RuleLaw(BaseLaw):
 
     @classmethod
     def _get_rule_of(cls, law: object, inputs: SimpleNamespace) -> Self | None:
-        """Return the rule an update law of an interaction states, or `None`.
-
-        The interaction gives a rule of the whole system as an update law on the namespace it ran on, and a rule of
-        agents as an update law on the namespace of the role whose members run it.
-        """
+        """Return the rule an update law of an interaction states, or `None`."""
         function = law.value if isinstance(law, UpdateLaw) and cls._is_stated(law) else None
         if not isinstance(law, UpdateLaw) or not callable(function):
             return None
@@ -427,16 +363,7 @@ class _RuleLaw(BaseLaw):
             raise ValidationError(error_msg)
 
     def _get_value(self, inputs: object) -> object:
-        """Return the result of the rule on the agent and the system, or the system alone.
-
-        Args:
-            inputs:
-                The arguments of the function, a sequence such as `(agent, system)`.
-
-        Returns:
-            result:
-                What the function of the rule returns.
-        """
+        """Return the result of the rule on the agent and the system, or the system alone."""
         arguments = tuple(inputs) if isinstance(inputs, Sequence) else (inputs,)
         return self.function(*arguments)
 
@@ -688,22 +615,7 @@ class LocalRuleLaw(BaseLaw):
 
     @classmethod
     def _get_local_rule_of(cls, law: UpdateLaw) -> Self:
-        """Return the local rule the engine runs for an update law.
-
-        A stochastic law gives a function value a uniform number per cell as `random`.
-
-        Args:
-            law:
-                The update law.
-
-        Returns:
-            rule:
-                The local rule of the law.
-
-        Raises:
-            ValidationError:
-                The law has no neighbourhood.
-        """
+        """Return the local rule the engine runs for an update law."""
         if law.neighborhood is None:
             error_msg = f'The update law {law.label!r} has no neighbourhood, so it is no local rule.'
             raise ValidationError(error_msg)
@@ -720,11 +632,7 @@ class LocalRuleLaw(BaseLaw):
 
     @classmethod
     def _get_lowered(cls, law: BaseLaw) -> BaseLaw:
-        """Return the local rule of an update law with a neighbourhood, or the law itself.
-
-        An update law with a neighbourhood, such as `UpdateLaw(s.target.alive, rule, neighborhood=MOORE)`, runs as a
-        local rule of the cells, with its lookup tables and fused lattice kernels.
-        """
+        """Return the local rule of an update law with a neighbourhood, or the law itself."""
         if isinstance(law, UpdateLaw) and law.neighborhood is not None:
             law._check()
             return cls._get_local_rule_of(law)
@@ -761,19 +669,12 @@ class LocalRuleLaw(BaseLaw):
             raise ValidationError(error_msg)
 
     def _get_rule(self) -> object:
-        """Return a rule code as its table, and any other rule unchanged.
-
-        The mapping of the table comes from its `get_table()` method.
-        """
+        """Return a rule code as its table, and any other rule unchanged."""
         convert = getattr(self.rule, 'get_table', None)
         return TableRule(convert()) if not callable(self.rule) and callable(convert) else self.rule
 
     def _get_neighborhood(self, space: BaseSpace) -> BaseNeighborhood:
-        """Return the neighbourhood the rule reads on a prepared space.
-
-        A neighbourhood with lattice offsets becomes the list of its offsets on the space. For an outer totalistic rule,
-        the site itself comes first, where the neighbourhood puts it or else as the zero offset.
-        """
+        """Return the neighbourhood the rule reads on a prepared space."""
         outer = isinstance(self._get_rule(), OuterTotalisticRule)
         centered = self.over._get_centered() if outer else None
         if centered is not None:
@@ -790,21 +691,7 @@ class LocalRuleLaw(BaseLaw):
         return Neighborhood('lattice', {'offsets': ((0,) * len(offsets[0]), *offsets) if outer else offsets})
 
     def _get_table(self, space: BaseSpace, values: npt.NDArray[np.generic]) -> IntArray:
-        """Return the neighbour table.
-
-        For a translated memory, it is the table of every configuration at its values.
-
-        Args:
-            space:
-                The space of the sites.
-
-            values:
-                The values of the first read state, one per site on the last axis.
-
-        Returns:
-            table:
-                One row per site and one column per neighbour, with leading axes of the configurations when translated.
-        """
+        """Return the neighbour table."""
         neighborhood = self._get_neighborhood(space)
         if not neighborhood._is_translated():
             return space._get_index_table(neighborhood)
@@ -816,10 +703,7 @@ class LocalRuleLaw(BaseLaw):
         return np.where(named[..., None], table, size)
 
     def _get_linear_values(self, *columns: npt.ArrayLike, **kwargs: object) -> npt.NDArray[np.generic]:
-        """Return the linear combination of one column of values per neighbour.
-
-        It is reduced modulo the field size.
-        """
+        """Return the linear combination of one column of values per neighbour."""
         rule = self._get_rule()
         if not isinstance(rule, LinearRule) or len(columns) != len(rule.coefficients):
             error_msg = f'The rule {rule!r} is not a linear rule of {len(columns)} neighbours.'
@@ -838,10 +722,7 @@ class LocalRuleLaw(BaseLaw):
 
     @staticmethod
     def _get_outer_values(rule: OuterTotalisticRule, patterns: IntArray) -> npt.NDArray[np.generic]:
-        """Return the next value of every row of neighbourhood values.
-
-        It comes from its first cell and the sum of the others.
-        """
+        """Return the next value of every row of neighbourhood values."""
         centers, sums = patterns[:, 0], patterns[:, 1:].sum(axis=1)
         if callable(rule.rule):
             return np.broadcast_to(np.asarray(rule.rule(centers, sums)), sums.shape)
@@ -849,10 +730,7 @@ class LocalRuleLaw(BaseLaw):
         return np.asarray([rule.rule.get(pair, rule.default) for pair in pairs])
 
     def _get_next_values(self, patterns: IntArray, **keywords: object) -> object:
-        """Return the next value of every row of neighbourhood values.
-
-        The cells are in the order the rule reads them.
-        """
+        """Return the next value of every row of neighbourhood values."""
         rule = self._get_rule()
         if isinstance(rule, LinearRule):
             return self._get_linear_values(*patterns.T)
@@ -872,28 +750,13 @@ class LocalRuleLaw(BaseLaw):
 
     @staticmethod
     def _get_cells(values: object, shape: tuple[int, ...]) -> npt.NDArray[np.generic]:
-        """Return next values in the shape of the cells.
-
-        They are integers when every one of them is an integer.
-        """
+        """Return next values in the shape of the cells."""
         size = int(np.prod(shape))
         cells = np.broadcast_to(np.asarray(values, dtype=float), (size,)).reshape(shape)
         return cells.astype(np.int64) if np.all(cells == np.rint(cells)) else cells
 
     def _get_value(self, inputs: object) -> object:
-        """Return the next values of the cells.
-
-        A law of several targets returns a tuple of them.
-
-        Args:
-            inputs:
-                A mapping with `space`, the values of every read state by the name of its symbol, and the keywords a
-                function rule receives.
-
-        Returns:
-            values:
-                The next values of the cells, a tuple of them for several targets.
-        """
+        """Return the next values of the cells."""
         keywords = dict(inputs) if isinstance(inputs, Mapping) else {}
         space = keywords.pop('space', None)
         names = [str(symbol) for symbol in (self.reads or self._get_targets())]
@@ -1003,25 +866,15 @@ class _SampleLaw(BaseLaw):
         )
 
     def _check(self) -> None:
-        """Raise an error for a bad move, sampler, or schedule.
-
-        Raises:
-            ValidationError:
-                The kind of move is unknown, a function move has no callable function, or the kind of sampler or the
-                schedule is unknown.
-        """
+        """Raise an error for a bad move, sampler, or schedule."""
         super()._check()
-        self._check_move()
-        self._check_sampler()
-
-    def _check_move(self) -> None:
-        """Raise an error for an unknown move, or a function move without a function."""
         if self.move.kind not in MoveKind:
             error_msg = f'Unknown move {self.move.kind!r}. Use one of {", ".join(MoveKind)}.'
             raise ValidationError(error_msg)
         if self.move.kind == 'function' and not callable(self.move.function):
             error_msg = f'A function move proposes values by a callable function, but got {self.move.function!r}.'
             raise ValidationError(error_msg)
+        self._check_sampler()
 
     def _check_sampler(self) -> None:
         """Raise an error for an unknown kind of sampler or schedule."""
@@ -1120,13 +973,7 @@ class _LinearProgramLaw(BaseLaw):
         )
 
     def _check(self) -> None:
-        """Raise an error for no variables, a bad constraint or objective, or a bad policy.
-
-        Raises:
-            ValidationError:
-                The program has no variables, a constraint is not a relation, an objective has an unknown
-                sense, or the policy is unknown.
-        """
+        """Raise an error for no variables, a bad constraint or objective, or a bad policy."""
         super()._check()
         if not len(self.variables):
             error_msg = 'A linear program law sets at least one variable, but it has none.'
@@ -1225,16 +1072,7 @@ class _RenewalLaw(BaseLaw):
         return Tags('law', law_tags=LawTags('jump', 'renewal', time=frozenset({'continuous'})))
 
     def _get_value(self, inputs: object) -> object:
-        """Return the new values of the states at given values of the symbols of the reset.
-
-        Args:
-            inputs:
-                A mapping from the name of every symbol the law reads to its value.
-
-        Returns:
-            values:
-                The new value of every state the reset names.
-        """
+        """Return the new values of the states at given values of the symbols of the reset."""
         return self._evaluate(dict(self.reset or {}), inputs)
 
 
@@ -1310,36 +1148,13 @@ class _BilinearLaw(BaseLaw):
         )
 
     def _get_value(self, inputs: object) -> object:
-        """Return the rate and the outcome table at given symbol values.
-
-        Args:
-            inputs:
-                A mapping from the name of every symbol the law reads to its value.
-
-        Returns:
-            values:
-                The rate and the outcome table, or `None` for no table.
-        """
+        """Return the rate and the outcome table at given symbol values."""
         outcomes = None if self.outcomes is None else np.asarray(self.outcomes, dtype=object).tolist()
         return self._evaluate((np.asarray(self.rate, dtype=object).tolist(), outcomes), inputs)
 
     @staticmethod
     def _get_lowered(law: BaseLaw) -> BaseLaw:
-        """Return the bilinear law of a rate of a bilinear form, or the law itself.
-
-        Args:
-            law:
-                A law a component returns.
-
-        Returns:
-            law:
-                The bilinear law of the form, with the target and the label of the rate law, or the law as it is.
-
-        Raises:
-            ValidationError:
-                A rate holds a bilinear form next to other terms, or a conserved form changes a target other than its
-                first density.
-        """
+        """Return the bilinear law of a rate of a bilinear form, or the law itself."""
         if not isinstance(law, RateLaw):
             return law
         forms = bilinears_in(law.value)
@@ -1421,16 +1236,7 @@ class _FluxLaw(BaseLaw):
         )
 
     def _get_value(self, inputs: object) -> object:
-        """Return the flux at given values of the symbols it reads.
-
-        Args:
-            inputs:
-                A mapping from the name of every symbol the law reads to its value.
-
-        Returns:
-            flux:
-                The components of the flux.
-        """
+        """Return the flux at given values of the symbols it reads."""
         return [self._evaluate(item, inputs) for item in self.flux]
 
 

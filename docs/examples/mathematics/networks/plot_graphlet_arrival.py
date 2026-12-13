@@ -35,7 +35,9 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint)
-trajectory = GraphletArrivalSystem(random_state=0).prepare().simulate(dt=2.0, observers=[observer])
+trajectory = (
+    GraphletArrivalSystem(random_state=0).prepare().simulate(horizon=np.arange(151) * 2.0, observers=[observer])
+)
 
 # %%
 # Shares of small degrees
@@ -46,7 +48,7 @@ trajectory = GraphletArrivalSystem(random_state=0).prepare().simulate(dt=2.0, ob
 alphas = np.linspace(0.0, 1.0, 11)
 ones, twos = [], []
 for alpha in alphas:
-    snapshot = GraphletArrivalSystem(alpha=alpha, random_state=0).prepare().simulate(until=1000).get_network(-1)
+    snapshot = GraphletArrivalSystem(alpha=alpha, random_state=0).prepare().simulate(horizon=1000).get_network(-1)
     degrees = np.bincount(np.concatenate([snapshot.sources, snapshot.targets]))
     ones.append(np.mean(degrees == 1))
     twos.append(np.mean(degrees == 2))

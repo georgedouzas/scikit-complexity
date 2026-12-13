@@ -13,6 +13,7 @@ tumour is cleared, after which the treatments stop.
 # treatments in one time series view.
 
 import matplotlib.pyplot as plt
+import numpy as np
 
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.biology.oncology import OptimalImmunotherapySystem
@@ -20,7 +21,7 @@ from skcomplex.systems.biology.oncology import OptimalImmunotherapySystem
 SYSTEM = 'optimal_immunotherapy'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = OptimalImmunotherapySystem().prepare().simulate(observers=[observer])
+trajectory = OptimalImmunotherapySystem().prepare().simulate(horizon=np.arange(101) * 0.5, observers=[observer])
 
 # %%
 # Treated against untreated
@@ -28,7 +29,7 @@ trajectory = OptimalImmunotherapySystem().prepare().simulate(observers=[observer
 # With prohibitive weights on both treatments, the optimal treatment is nearly none and the tumour grows at nearly its
 # intrinsic rate 0.18 per day. With the optimal treatments the tumour should fall by orders of magnitude within weeks.
 
-free = OptimalImmunotherapySystem(w1=1e6, w2=1e6).prepare().simulate()
+free = OptimalImmunotherapySystem(w1=1e6, w2=1e6).prepare().simulate(horizon=np.arange(101) * 0.5)
 fig, (tumour, doses) = plt.subplots(1, 2, figsize=(10, 4))
 tumour.semilogy(free.times, free.get_values('site.y'), label='untreated')
 tumour.semilogy(trajectory.times, trajectory.get_values('site.y') + 1e-9, label='optimal treatment')

@@ -32,7 +32,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint)
-trajectory = BoidsSystem(n_boids=150, size=40.0, random_state=0, until=200).prepare().simulate(observers=[observer])
+trajectory = BoidsSystem(n_boids=150, size=40.0, random_state=0).prepare().simulate(observers=[observer], horizon=200)
 
 # %%
 # Polarization
@@ -65,7 +65,7 @@ plt.show()
 spatial = (
     BoidsSystem(n_dim=3, n_boids=100, size=20.0, radius=6.0, cohesion=0.0, separation=0.0, random_state=0)
     .prepare()
-    .simulate()
+    .simulate(horizon=np.arange(101))
 )
 polarization, depth = [], []
 for frame in range(len(spatial.times)):

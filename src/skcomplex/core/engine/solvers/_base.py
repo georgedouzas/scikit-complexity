@@ -42,10 +42,7 @@ class _EventLocator:
 
     @staticmethod
     def _get_member_event(event: EventKernel, member: int) -> EventKernel:
-        """Return the event of one member of a group.
-
-        Its guard and reset are those of the member.
-        """
+        """Return the event of one member of a group."""
         reset = event.reset
 
         def guard(t: float, x: Array, p: Array) -> float:
@@ -58,10 +55,7 @@ class _EventLocator:
 
     @staticmethod
     def _get_crossed(direction: int, g0: Array, g1: Array) -> Array:
-        """Return whether guards cross zero in their direction between two values.
-
-        There is one result per member.
-        """
+        """Return whether guards cross zero in their direction between two values."""
         upwards = (g0 < 0) & (g1 >= 0)
         downwards = (g0 > 0) & (g1 <= 0)
         return np.asarray((direction >= 0) & upwards | (direction <= 0) & downwards)
@@ -142,10 +136,7 @@ class _EventLocator:
         p: Array,
         interpolant: Interpolant,
     ) -> float:
-        """Return the root of a guard in a step, moved just past it.
-
-        The guard has already changed sign there.
-        """
+        """Return the root of a guard in a step, moved just past it."""
 
         def guard(s: float) -> float:
             return float(event.guard(s, interpolant(s), p))
@@ -157,10 +148,7 @@ class _EventLocator:
         return time
 
     def _fire(self, time: float, index: int, state: Array, p: Array) -> Array:
-        """Apply the reset of one event at its time and record it.
-
-        A terminal event stops the run.
-        """
+        """Apply the reset of one event at its time and record it."""
         position, member = self._slots[index]
         event = self.problem.events[position]
         if event.hidden:
@@ -215,52 +203,17 @@ class _EventLocator:
 
     @staticmethod
     def _find_bounds(problem: Problem, t: float, until: float) -> list[float]:
-        """Return the breakpoints between two times followed by the end time.
-
-        Args:
-            problem:
-                The compiled problem.
-
-            t:
-                The start time.
-
-            until:
-                The end time.
-
-        Returns:
-            bounds:
-                The times a step must not cross, in increasing order.
-        """
+        """Return the breakpoints between two times followed by the end time."""
         return [*problem.breakpoints.get_between(t, until), until]
 
     @staticmethod
     def _find_left_limit(bound: float) -> float:
-        """Return the last time before a bound.
-
-        Inputs that jump at the bound still take their earlier value there.
-
-        Args:
-            bound:
-                The bound.
-
-        Returns:
-            time:
-                The largest float below the bound.
-        """
+        """Return the last time before a bound."""
         return float(np.nextafter(bound, -math.inf))
 
     @staticmethod
     def _find_smallest_delay(problem: Problem) -> float:
-        """Return the smallest delay of a problem, or infinity without delays.
-
-        Args:
-            problem:
-                The compiled problem.
-
-        Returns:
-            delay:
-                The smallest delay.
-        """
+        """Return the smallest delay of a problem, or infinity without delays."""
         return min((delay.minimum for delay in problem.delays), default=math.inf)
 
 
@@ -368,28 +321,7 @@ class _History:
 
     @staticmethod
     def _copy_with_delays(problem: Problem, history: '_History | None', t: float, x: Array, p: Array) -> Array:
-        """Return the parameter vector with every delayed state read from the history.
-
-        Args:
-            problem:
-                The compiled problem.
-
-            history:
-                The history of the run, or `None` without delays.
-
-            t:
-                The time.
-
-            x:
-                The state vector.
-
-            p:
-                The parameter vector.
-
-        Returns:
-            parameters:
-                The parameters with the hidden parameters of delays filled.
-        """
+        """Return the parameter vector with every delayed state read from the history."""
         if history is None or not problem.delays:
             return p
         filled = p.copy()
@@ -399,27 +331,7 @@ class _History:
 
     @staticmethod
     def _open_history(problem: Problem, history: '_History | None', t: float, x: Array) -> '_History | None':
-        """Return the history of a run.
-
-        When the problem has delays and none is kept yet, it is started at a time and state.
-
-        Args:
-            problem:
-                The compiled problem.
-
-            history:
-                The history kept so far, or `None`.
-
-            t:
-                The start time.
-
-            x:
-                The state at the start.
-
-        Returns:
-            history:
-                The history, or `None` without delays.
-        """
+        """Return the history of a run."""
         if problem.delays and history is None:
             return _History(problem, t, x)
         return history
@@ -500,15 +412,7 @@ class BaseSolver[P: BaseProblem](BaseConfig[P, Step]):
         return {**self._methods.get(str(params.get('method', '')), {}), **(params.get('method_params') or {})}
 
     def _check(self) -> None:
-        """Raise an error for an unknown method or an unknown setting of the method.
-
-        A solver with several methods lists each of them in `_methods` with the defaults of its settings. A solver
-        without methods checks nothing here.
-
-        Raises:
-            ValidationError:
-                The method is unknown, `method_params` is not a dict, or it has a key the method does not take.
-        """
+        """Raise an error for an unknown method or an unknown setting of the method."""
         super()._check()
         if not self._methods:
             return
@@ -547,21 +451,7 @@ class BaseSolver[P: BaseProblem](BaseConfig[P, Step]):
         raise NotImplementedError
 
     def _prepare(self, context: P | None) -> None:
-        """Prepare the solver for a problem.
-
-        The random number generator comes from its random state.
-
-        Args:
-            context:
-                The problem.
-
-        Raises:
-            ContextError:
-                No problem is passed.
-
-            TagError:
-                The problem has a form the tags of the solver do not take.
-        """
+        """Prepare the solver for a problem."""
         if context is None:
             error_msg = f'{type(self).__name__} prepares on a compiled problem. Pass the problem to `prepare`.'
             raise ContextError(error_msg)
@@ -580,20 +470,13 @@ class BaseSolver[P: BaseProblem](BaseConfig[P, Step]):
         self.draw_recorder_ = None
 
     def _set_agent_values(self, name: str, value: object) -> bool:
-        """Set a value of every agent of a group, and return whether the solver has it.
-
-        The value is named by its group, such as `savers.rate`. Solvers that keep no agents have no such value.
-        """
+        """Set a value of every agent of a group, and return whether the solver has it."""
         del name, value
         return False
 
     @staticmethod
     def _get_generator(problem: BaseProblem) -> np.random.Generator:
-        """Return the generator of the random state of the run of a problem.
-
-        A generator is used as it is, and for a seed or `None` it is the first child spawned from the generator of the
-        random state.
-        """
+        """Return the generator of the random state of the run of a problem."""
         if isinstance(problem.random_state, np.random.Generator):
             return problem.random_state
         return check_random_state(problem.random_state).spawn(1)[0]
@@ -625,10 +508,7 @@ class BaseSolver[P: BaseProblem](BaseConfig[P, Step]):
         raise NotImplementedError
 
     def _collect(self) -> None:
-        """Set the events, the stop time, the snapshot, and the agents after a run.
-
-        The base keeps none.
-        """
+        """Set the events, the stop time, the snapshot, and the agents after a run."""
         self.events_ = []
 
     def _apply(self, inputs: Step | None) -> None:
@@ -654,42 +534,13 @@ class BaseSolver[P: BaseProblem](BaseConfig[P, Step]):
 
     @staticmethod
     def _is_hybrid(problem: Problem, t: float, until: float) -> bool:
-        """Check whether a problem needs the hybrid path between two times.
-
-        It needs it for delays, events, or breakpoints.
-
-        Args:
-            problem:
-                The compiled problem.
-
-            t:
-                The start time.
-
-            until:
-                The end time.
-
-        Returns:
-            hybrid:
-                Whether the problem has delays, events, or breakpoints up to and at the end.
-        """
+        """Check whether a problem needs the hybrid path between two times."""
         breaks = problem.breakpoints.get_between(t, math.nextafter(until, math.inf))
         return bool(problem.delays or problem.events or breaks)
 
     @staticmethod
     def _reject_hybrid(problem: Problem, solver: str) -> None:
-        """Raise an error when a solver without a hybrid path receives delays or events.
-
-        Args:
-            problem:
-                The compiled problem.
-
-            solver:
-                The name of the solver.
-
-        Raises:
-            SolverError:
-                The problem has delays or events.
-        """
+        """Raise an error when a solver without a hybrid path receives delays or events."""
         if problem.delays or problem.events:
             error_msg = (
                 f'{solver} does not integrate delays or events. Use ScipyODESolver or RungeKuttaSolver for ODEs and '
@@ -710,47 +561,7 @@ class BaseSolver[P: BaseProblem](BaseConfig[P, Step]):
         bounded: BoundaryFunction,
         take: InterpolatingStepFunction,
     ) -> Array:
-        """Integrate with fixed steps that stop at breakpoints.
-
-        Every step is recorded for delays, and events are located in it.
-
-        Args:
-            t:
-                The current time.
-
-            x:
-                The current state vector.
-
-            p:
-                The parameter vector.
-
-            until:
-                The time to advance to.
-
-            dt:
-                The largest step.
-
-            locator:
-                The event locator of the run.
-
-            history:
-                The history that delayed laws read, or `None` without delays.
-
-            bounded:
-                The boundary laws `bounded(t, x, p)`.
-
-            take:
-                The step `take(t, x, h, ceiling)` of a scheme, which returns the state after a step of length `h` and
-                its interpolant over the step, and reads inputs no later than `ceiling`.
-
-        Returns:
-            state:
-                The state vector at time `until`, or at a terminal event.
-
-        Raises:
-            SolverError:
-                The step exceeds the smallest delay.
-        """
+        """Integrate with fixed steps that stop at breakpoints."""
         problem = locator.problem
         smallest = _EventLocator._find_smallest_delay(problem)
         if dt > smallest:

@@ -20,7 +20,9 @@ from skcomplex.systems.biology.ecology import CompetitionSystem
 SYSTEM = 'competition'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=2)
-trajectory = CompetitionSystem(first=5.0, second=60.0, until=30).prepare().simulate(observers=[observer])
+trajectory = (
+    CompetitionSystem(first=5.0, second=60.0).prepare().simulate(observers=[observer], horizon=np.arange(301) * 0.1)
+)
 
 # %%
 # Phase plane and nullclines

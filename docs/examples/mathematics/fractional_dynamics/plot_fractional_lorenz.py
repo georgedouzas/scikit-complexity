@@ -42,7 +42,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=4)
-trajectory = FractionalLorenzSystem().prepare().simulate(until=40, observers=[observer])
+trajectory = FractionalLorenzSystem().prepare().simulate(observers=[observer], horizon=40)
 points = np.column_stack([trajectory.get_values(f'lorenz.{state}') for state in 'xyz'])
 observer.recording_.log('attractor', rr.LineStrips3D([points], radii=0.15, colors=[255, 170, 40]), static=True)
 observer.recording_.flush()

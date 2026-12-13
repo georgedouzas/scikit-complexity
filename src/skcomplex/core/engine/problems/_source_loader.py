@@ -7,6 +7,7 @@ import hashlib
 import importlib.util
 import os
 import sys
+import threading
 from collections.abc import Mapping
 from pathlib import Path
 from types import ModuleType
@@ -22,8 +23,10 @@ class SourceLoader(BaseConfig[str | Path | None, str]):
 
     Backends generate the code of the compiled laws of a system, and this loader writes it once to a file named by its
     digest in a cache directory, `~/.cache/skcomplex/kernels` by default, and imports it into `module_`, so the same
-    code loads fast the next time. Code that reads injected functions is imported afresh with them set on its module. It
-    loads the compiled rates of a population, a reactor, and a market.
+    code loads fast the next time. Every directory it is given holds the file, even for code an earlier load imported. A
+    module is registered only once its code has run, so threads that load the same code at once each get a whole module.
+    Code that reads injected functions is imported afresh with them set on its module. It loads the compiled rates of a
+    population, a reactor, and a market.
 
     Read more in the user guide, under Backends.
 
@@ -59,20 +62,7 @@ class SourceLoader(BaseConfig[str | Path | None, str]):
         self.functions = functions
 
     def _prepare(self, context: str | Path | None) -> None:
-        """Set the directory of the generated files.
-
-        It first raises an error for a prefix that is not a Python identifier.
-
-        Without one, it is the default cache directory.
-
-        Args:
-            context:
-                The directory of the generated files, or `None` for `~/.cache/skcomplex/kernels`.
-
-        Raises:
-            ValidationError:
-                The prefix is not a Python identifier.
-        """
+        """Set the directory of the generated files."""
         if not self.prefix.isidentifier():
             error_msg = f'The prefix of a source loader is a Python identifier, not {self.prefix!r}.'
             raise ValidationError(error_msg)
@@ -96,22 +86,22 @@ class SourceLoader(BaseConfig[str | Path | None, str]):
             raise ValidationError(error_msg)
         functions = dict(self.functions or {})
         name = f'{self.prefix}_{hashlib.sha256(inputs.encode()).hexdigest()[:24]}'
-        if not functions and name in sys.modules:
-            self.module_ = sys.modules[name]
-            return
         self.directory_.mkdir(parents=True, exist_ok=True)
         path = self.directory_ / f'{name}.py'
         if not path.exists():
-            temporary = path.with_suffix(f'.{os.getpid()}.tmp')
+            temporary = path.with_suffix(f'.{os.getpid()}.{threading.get_ident()}.tmp')
             temporary.write_text(inputs)
             temporary.replace(path)
+        if not functions and name in sys.modules:
+            self.module_ = sys.modules[name]
+            return
         specification = importlib.util.spec_from_file_location(name, path)
         if specification is None or specification.loader is None:
             error_msg = f'The generated source at {path} cannot be imported.'
             raise ImportError(error_msg)
         module = importlib.util.module_from_spec(specification)
         vars(module).update(functions)
+        specification.loader.exec_module(module)
         if not functions:
             sys.modules[name] = module
-        specification.loader.exec_module(module)
         self.module_ = module

@@ -21,7 +21,7 @@ SYSTEM = 'run_and_tumble'
 
 system = RunAndTumbleSystem(random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(until=299, observers=[observer])
+trajectory = system.prepare().simulate(observers=[observer], horizon=299)
 
 # %%
 # Persistent random walk
@@ -38,10 +38,7 @@ for rate, color in ((0.1, 'tab:blue'), (1.0, 'tab:orange')):
     run = (
         RunAndTumbleSystem(n_agents=500, tumble_rate=rate, size=1e5, random_state=1)
         .prepare()
-        .simulate(
-            until=300,
-            dt=1,
-        )
+        .simulate(horizon=np.arange(301.0))
     )
     positions = np.stack([run.get_agents('bacteria', frame).locations for frame in range(301)])
     squared = np.mean(np.sum((positions[1:] - positions[0]) ** 2, axis=-1), axis=1)

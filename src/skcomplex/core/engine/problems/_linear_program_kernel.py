@@ -13,7 +13,7 @@ from scipy import sparse
 
 from ...errors import InfeasibleError, SolverError
 from ...types import Array, Indices
-from ..enums import LinearProgramBound
+from .._enums import LinearProgramBound
 from ._base import BaseKernel
 from ._reference import Reference
 from ._run_state import RunState
@@ -195,7 +195,7 @@ class _LinearProgram:
 
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import FluxBalanceSystem
-        >>> program = FluxBalanceSystem(until=0).prepare().simulate().problem.programs[0].program
+        >>> program = FluxBalanceSystem().prepare().simulate(horizon=0).problem.programs[0].program
         >>> program.path, program.members
         ('cell', 1)
     """
@@ -276,7 +276,7 @@ class LinearProgramKernel(BaseKernel):
 
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import FluxBalanceSystem
-        >>> kernel = FluxBalanceSystem(until=0).prepare().simulate().problem.programs[0]
+        >>> kernel = FluxBalanceSystem().prepare().simulate(horizon=0).problem.programs[0]
         >>> kernel.program.path, kernel.solves_
         ('cell', 1)
     """
@@ -287,14 +287,7 @@ class LinearProgramKernel(BaseKernel):
         self.program = program
 
     def _prepare(self, context: object | None) -> None:
-        """Forget the systems and the last solve.
-
-        When a state is given, the bounds and coefficients are evaluated at it.
-
-        Args:
-            context:
-                The state to evaluate at, a `RunState`, or `None`.
-        """
+        """Forget the systems and the last solve."""
         program = self.program
         places = [*program.variables, *program.objectives, *(item.indices for item in program.duals)]
         self._places = np.concatenate(places).astype(np.intp)
@@ -347,10 +340,7 @@ class LinearProgramKernel(BaseKernel):
         return matrix.tocsr()
 
     def _get_new_system(self) -> highspy.Highs:
-        """Return a HiGHS system of the program.
-
-        The system holds its parts of absolute values and its rows that fix objectives.
-        """
+        """Return a HiGHS system of the program."""
         program = self.program
         size, count = len(program.names), len(program.parts)
         extended = sparse.hstack([program.matrix, sparse.csr_array((program.matrix.shape[0], 2 * count))])
@@ -385,10 +375,7 @@ class LinearProgramKernel(BaseKernel):
         return system
 
     def _get_system_of(self, member: int) -> highspy.Highs:
-        """Return the system of a member.
-
-        The system keeps its basis from one solve to the next.
-        """
+        """Return the system of a member."""
         system = self._systems.get(member)
         if system is None:
             system = self._systems[member] = self._get_new_system()
@@ -411,10 +398,7 @@ class LinearProgramKernel(BaseKernel):
             system.changeRowBounds(row, -INFINITY, INFINITY)
 
     def _get_costs_of(self, member: int, values: Sequence[Array]) -> Array:
-        """Return the cost of every column per objective for a member.
-
-        Costs are in the minimising sense.
-        """
+        """Return the cost of every column per objective for a member."""
         program = self.program
         if not len(program.cost_entries):
             return program.costs
@@ -424,10 +408,7 @@ class LinearProgramKernel(BaseKernel):
         return costs
 
     def _set_coefficients(self, system: highspy.Highs, costs: Array, values: Sequence[Array], member: int) -> None:
-        """Change the coefficients that compiled values give.
-
-        They change in the matrix and in the rows that fix objectives.
-        """
+        """Change the coefficients that compiled values give."""
         program = self.program
         for row, column, value in program.entries.tolist():
             system.changeCoeff(row, column, float(values[value][member]))
@@ -436,37 +417,23 @@ class LinearProgramKernel(BaseKernel):
             if row < costs.shape[0] - 1:
                 system.changeCoeff(start + row, column, float(costs[row, column]))
 
-    def _describe_subset(self, system: highspy.Highs) -> str:
-        """Return the constraints and variables of an irreducible infeasible subset.
-
-        The subset is one of a system.
-        """
+    def _raise_infeasible(self, system: highspy.Highs, t: float, member: int) -> None:
+        """Raise the error of an infeasible solve."""
         program = self.program
+        place = f' for member {member}' if program.members > 1 else ''
         _, subset = system.getIis()
         rows = [program.constraints[item] for item in subset.row_index_ if item < len(program.constraints)]
         columns = [program.names[item] for item in subset.col_index_ if item < len(program.names)]
-        return f'the constraints {"; ".join(rows) or "none"} and the variables {", ".join(columns) or "none"}'
-
-    def _raise_infeasible(self, system: highspy.Highs, t: float, member: int) -> None:
-        """Raise the error of an infeasible solve.
-
-        The error names the program, the time, the member, and a subset.
-        """
-        program = self.program
-        place = f' for member {member}' if program.members > 1 else ''
         error_msg = (
-            f'The linear program of {program.path} has no solution at time {t}{place}: '
-            f'{self._describe_subset(system)} cannot hold together. Relax one of them, or give the law the policy '
-            "`infeasible='zero'` or `infeasible='hold'`."
+            f'The linear program of {program.path} has no solution at time {t}{place}: the constraints '
+            f'{"; ".join(rows) or "none"} and the variables {", ".join(columns) or "none"} cannot hold together. '
+            "Relax one of them, or give the law the policy `infeasible='zero'` or `infeasible='hold'`."
         )
         raise InfeasibleError(error_msg)
 
     @staticmethod
     def _get_solved_status(system: highspy.Highs) -> highspy.HighsModelStatus:
-        """Run a system, retrying when a warm start ends without an answer.
-
-        The retry runs it from no basis, then also with presolve.
-        """
+        """Run a system, retrying when a warm start ends without an answer."""
         system.run()
         status = system.getModelStatus()
         for presolve in ('off', 'on'):
@@ -480,10 +447,7 @@ class LinearProgramKernel(BaseKernel):
         return status
 
     def _get_objective_values(self, system: highspy.Highs, costs: Array) -> list[float] | None:
-        """Solve the objectives in order and return their values.
-
-        Each objective is kept near its optimum. Without objectives, `None` is returned.
-        """
+        """Solve the objectives in order and return their values."""
         program = self.program
         columns = len(program.names) + 2 * len(program.parts)
         positions = np.arange(columns)
@@ -512,10 +476,7 @@ class LinearProgramKernel(BaseKernel):
         return found
 
     def _get_dual_values(self, member: int, solution: highspy.HighsSolution | None) -> list[float]:
-        """Return the dual of every recorded constraint.
-
-        It is the change of the first objective with its right side.
-        """
+        """Return the dual of every recorded constraint."""
         program = self.program
         sign = program.signs[0] if program.signs else 1.0
         if solution is None:
@@ -529,10 +490,7 @@ class LinearProgramKernel(BaseKernel):
         solution: highspy.HighsSolution,
         sign: float,
     ) -> float:
-        """Return the dual of one constraint.
-
-        It is a row dual, or the reduced cost of a variable at its bound.
-        """
+        """Return the dual of one constraint."""
         if item.row >= 0:
             return sign * float(solution.row_dual[item.row])
         value = float(solution.col_value[item.column])
@@ -549,10 +507,7 @@ class LinearProgramKernel(BaseKernel):
         return sign * float(solution.col_dual[item.column]) * item.scale
 
     def _solve_member(self, member: int, values: Sequence[Array], t: float) -> Array | None:
-        """Return the values of a member after its solve.
-
-        An infeasible solve returns `None` for the policy to decide.
-        """
+        """Return the values of a member after its solve."""
         program = self.program
         system = self._get_system_of(member)
         self._set_bounds(system, member)
@@ -575,20 +530,15 @@ class LinearProgramKernel(BaseKernel):
         duals = self._get_dual_values(member, self._first_solution) if program.duals else []
         return np.concatenate([variables, shown, duals])
 
-    def _get_active_members(self, values: Sequence[Array]) -> Indices:
-        """Return the members whose activity holds."""
-        program = self.program
-        holds = np.ones(program.members, dtype=bool)
-        for position in program.activity:
-            holds &= values[position] > ACTIVE_THRESHOLD
-        return np.flatnonzero(holds)
-
     def _get_solved_values(self, state: RunState, last: Array) -> Array:
         """Return the values of every member at a state, one row per member."""
         values = self._get_compiled_values(state)
         self._set_sides(values)
         following = np.zeros_like(last)
-        for member in self._get_active_members(values):
+        holds = np.ones(self.program.members, dtype=bool)
+        for position in self.program.activity:
+            holds &= values[position] > ACTIVE_THRESHOLD
+        for member in np.flatnonzero(holds):
             row = self._solve_member(int(member), values, state.t)
             if row is not None:
                 following[member] = row
@@ -597,10 +547,7 @@ class LinearProgramKernel(BaseKernel):
         return following
 
     def _get_key_of(self, state: RunState) -> tuple[float, bytes]:
-        """Return what decides a solve.
-
-        It is the time and the values the program reads.
-        """
+        """Return what decides a solve."""
         columns = [reference.get_column_of(state.x, state.p) for reference in self.program.arguments]
         return state.t, b''.join(item.tobytes() for item in columns)
 

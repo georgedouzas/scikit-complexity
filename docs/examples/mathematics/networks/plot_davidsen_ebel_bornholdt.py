@@ -20,12 +20,14 @@ from skcomplex.systems.mathematics.networks import DavidsenEbelBornholdtSystem
 SYSTEM = 'davidsen_ebel_bornholdt'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
-trajectory = DavidsenEbelBornholdtSystem(random_state=0).prepare().simulate(until=10000, dt=100.0, observers=[observer])
+trajectory = (
+    DavidsenEbelBornholdtSystem(random_state=0).prepare().simulate(observers=[observer], horizon=np.arange(101) * 100.0)
+)
 
 
 def graphs(turnover, until=10000):
     """Return the networks of the steady state, every 200 steps after the first fifth of the run."""
-    run = DavidsenEbelBornholdtSystem(turnover=turnover, random_state=0).prepare().simulate(until=until)
+    run = DavidsenEbelBornholdtSystem(turnover=turnover, random_state=0).prepare().simulate(horizon=until)
     found = []
     for frame in range(until // 5, until + 1, 200):
         network = run.get_network(frame)

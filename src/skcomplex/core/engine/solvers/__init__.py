@@ -16,6 +16,7 @@ from ._gradient_flow import GradientFlowSolver
 from ._kinetics import KineticSolver
 from ._lammps import LammpsSolver
 from ._lattice import LatticeSolver
+from ._linear_sde import ExactLinearSDESolver
 from ._maps import IterationSolver
 from ._mesa import AgentView, MesaSolver, SystemView
 from ._metropolis import MetropolisSolver
@@ -36,6 +37,7 @@ __all__: list[str] = [
     'AgentView',
     'BaseSolver',
     'CoSimulationSolver',
+    'ExactLinearSDESolver',
     'ExternalSolver',
     'FractionalEulerMaruyamaSolver',
     'FractionalSolver',

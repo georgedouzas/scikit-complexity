@@ -19,7 +19,7 @@ from skcomplex.systems.biology.neuroscience import IntegrateAndFireSystem
 SYSTEM = 'integrate_and_fire'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=4)
-trajectory = IntegrateAndFireSystem(I=2.0).prepare().simulate(observers=[observer])
+trajectory = IntegrateAndFireSystem(I=2.0).prepare().simulate(horizon=np.arange(1001) * 0.1, observers=[observer])
 
 # %%
 # The firing-rate curve
@@ -31,7 +31,7 @@ trajectory = IntegrateAndFireSystem(I=2.0).prepare().simulate(observers=[observe
 currents = np.linspace(1.0, 5.0, 17)
 rates = []
 for current in currents:
-    events = IntegrateAndFireSystem(I=current, until=200).prepare().simulate().events
+    events = IntegrateAndFireSystem(I=current).prepare().simulate(horizon=np.arange(2001) * 0.1).events
     rates.append(1000 * sum(event.label == 'spike' for event in events) / 200)
 grid = np.linspace(1.51, 5.0, 200)
 fig, ax = plt.subplots(figsize=(7, 4))

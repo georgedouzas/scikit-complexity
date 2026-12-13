@@ -9,7 +9,7 @@ from sage.all__sagemath_symbolics import SR
 
 from ...components.laws import BaseLaw, UpdateLaw
 from ...errors import ValidationError
-from ..enums import ReadKind
+from .._enums import ReadKind
 from ..problems._kernel_scope import KernelScope
 from ..problems._topology_kernel import TopologyKernel
 from ._base import BasePass
@@ -69,11 +69,7 @@ class TowardsPass(BasePass):
         scopes: list[tuple[KernelScope, list[BaseLaw]]],
         declarations: _Declarations,
     ) -> list[tuple[KernelScope, list[BaseLaw]]]:
-        """Return the scopes of the nodes of every request with a weight or a score.
-
-        Each comes with the law to lower. A weight reads the nodes as members, and the parameters of the interaction
-        that holds the request, such as `s.alpha`, as single values.
-        """
+        """Return the scopes of the nodes of every request with a weight or a score."""
         towards: list[tuple[KernelScope, list[BaseLaw]]] = []
         for scope, laws in scopes:
             for law in laws:

@@ -249,17 +249,21 @@ class InsiderSabotageSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames, or `None` for the default of the form of the problem.
-
         observables:
             The observables recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -309,10 +313,11 @@ class InsiderSabotageSystem(BaseSystem):
         skill_variance: float = 0.0005,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 365,
-        dt: float | None = None,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -321,10 +326,11 @@ class InsiderSabotageSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -441,7 +447,7 @@ class InsiderSabotageSystem(BaseSystem):
         return float(system.get_parameter('alpha_unseen') * (system.get_parameter('lambda_unseen') - agent.stress))
 
     @staticmethod
-    def _learn(agent: EmployeeView, system: SystemViewProtocol) -> float:
+    def _get_skill_growth(agent: EmployeeView, system: SystemViewProtocol) -> float:
         """Return the growth of the skill of an employee in a day."""
         growth, variance = system.get_parameter('skill_growth'), system.get_parameter('skill_variance')
         return float(system.random_state.normal(growth, np.sqrt(variance)))
@@ -467,7 +473,7 @@ class InsiderSabotageSystem(BaseSystem):
         agent.mean_feeling = agent.mean_feeling + float(self._average(agent, system))
         agent.expectation = float(self._expect(agent, system))
         agent.stress = agent.stress + float(self._get_stress(agent, system))
-        agent.skill = agent.skill + float(self._learn(agent, system))
+        agent.skill = agent.skill + float(self._get_skill_growth(agent, system))
 
     def _build_system(self) -> System:
         """Return the components built from the model parameters."""

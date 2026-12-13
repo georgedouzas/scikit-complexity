@@ -21,7 +21,7 @@ N_MASSES = 15
 
 system = SpringChainSystem(n_masses=N_MASSES, pluck=0.05)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=2)
-trajectory = system.prepare().simulate(until=4, dt=0.02, observers=[observer])
+trajectory = system.prepare().simulate(observers=[observer], horizon=np.arange(201) * 0.02)
 
 # %%
 # Normal modes

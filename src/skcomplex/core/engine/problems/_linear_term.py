@@ -50,7 +50,7 @@ class LinearTerm:
 
     Examples:
         >>> from skcomplex.systems.physics.heat import HeatDiffusionSystem
-        >>> term = HeatDiffusionSystem(until=0).prepare().simulate().problem.linear[0]
+        >>> term = HeatDiffusionSystem().prepare().simulate(horizon=0).problem.linear[0]
         >>> term.chain, str(term.coefficient)
         ((('laplacian', 0),), 'coefficient_conduction')
     """

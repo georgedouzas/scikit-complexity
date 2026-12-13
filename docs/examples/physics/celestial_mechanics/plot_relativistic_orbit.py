@@ -19,8 +19,8 @@ from skcomplex.systems.physics.celestial_mechanics import RelativisticOrbitSyste
 SYSTEM = 'relativistic_orbit'
 
 system = RelativisticOrbitSystem()
-observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=10)
-trajectory = system.prepare().simulate(observers=[observer])
+observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
+trajectory = system.prepare().simulate(horizon=np.arange(241) * 0.25, observers=[observer])
 
 # %%
 # Precessing orbit
@@ -30,7 +30,7 @@ trajectory = system.prepare().simulate(observers=[observer])
 
 fig, ax = plt.subplots(figsize=(6, 6))
 for epsilon in [0.0, 0.05]:
-    run = RelativisticOrbitSystem(epsilon=epsilon).prepare().simulate()
+    run = RelativisticOrbitSystem(epsilon=epsilon).prepare().simulate(horizon=np.arange(3001) * 0.02)
     angle = np.asarray(run.times)
     radius = 1 / np.ravel(run.get_values('planet.u'))
     ax.plot(radius * np.cos(angle), radius * np.sin(angle), label=f'epsilon = {epsilon}')

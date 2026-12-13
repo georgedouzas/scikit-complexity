@@ -26,7 +26,7 @@ SYSTEM = 'discrete_velocity_boltzmann'
 
 system = DiscreteVelocityBoltzmannSystem(kappa=0.2)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-simulation = system.prepare().simulate(until=3, dt=0.015, observers=[observer])
+simulation = system.prepare().simulate(observers=[observer], horizon=np.arange(201) * 0.015)
 
 # %%
 # Conserved mass and relaxing current
@@ -35,7 +35,7 @@ simulation = system.prepare().simulate(until=3, dt=0.015, observers=[observer])
 # initial value to round-off, while the total current `c sum(f_plus - f_minus)`, which collisions do not conserve,
 # should decay towards zero as the gas relaxes to the equilibrium `f_plus = f_minus`, over a longer run.
 
-trajectory = DiscreteVelocityBoltzmannSystem().prepare().simulate(until=10, dt=0.05)
+trajectory = DiscreteVelocityBoltzmannSystem().prepare().simulate(horizon=np.arange(201) * 0.05)
 right, left = trajectory.get_values('gas.f_plus'), trajectory.get_values('gas.f_minus')
 mass = (right + left).sum(axis=1)
 current = (right - left).sum(axis=1)

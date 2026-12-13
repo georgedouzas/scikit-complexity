@@ -21,7 +21,7 @@ SYSTEM = 'pid_inverted_pendulum'
 
 system = PidInvertedPendulumSystem()
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(101) * 0.05, observers=[observer])
 
 # %%
 # The closed loop near upright

@@ -41,22 +41,13 @@ class RecorderObserver(BaseObserver):
         >>> from skcomplex.core.engine.runtime import RecorderObserver
         >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
         >>> recorder = RecorderObserver()
-        >>> _ = LogisticGrowthSystem(until=2, dt=1).prepare().simulate(observers=[recorder])
+        >>> _ = LogisticGrowthSystem().prepare().simulate([1.0, 2.0], observers=[recorder])
         >>> [frame.time for frame in recorder.frames_]
         [0.0, 1.0, 2.0]
     """
 
     def _prepare(self, context: BaseProblem | None) -> None:
-        """Keep the problem and forget earlier frames.
-
-        Args:
-            context:
-                The compiled problem the run advances.
-
-        Raises:
-            ValidationError:
-                No problem is passed.
-        """
+        """Keep the problem and forget earlier frames."""
         if context is None:
             error_msg = 'A recorder prepares on a compiled problem. Pass the problem to `prepare`.'
             raise ValidationError(error_msg)
@@ -69,10 +60,7 @@ class RecorderObserver(BaseObserver):
             self.frames_.append(frame)
 
     def _get_relaid(self, frame: Frame) -> Frame:
-        """Return a frame laid out like the last frame.
-
-        A frame from before a group grew holds fewer rows, and the rows it lacks are free, as unused rows are.
-        """
+        """Return a frame laid out like the last frame."""
         problem = self.frames_[-1].problem
         if frame.problem is problem:
             return frame
@@ -85,10 +73,7 @@ class RecorderObserver(BaseObserver):
         return replace(frame, state=state, parameters=parameters, problem=problem)
 
     def _get_parameters(self, frames: list[Frame], problem: BaseProblem) -> npt.NDArray[np.float64]:
-        """Return the parameters of the frames.
-
-        They are a read-only view of one row when every frame shares the same array.
-        """
+        """Return the parameters of the frames."""
         shape = (len(frames), problem.parameters.size)
         if frames and all(frame.parameters is frames[0].parameters for frame in frames):
             return np.broadcast_to(np.asarray(frames[0].parameters, dtype=float), shape)

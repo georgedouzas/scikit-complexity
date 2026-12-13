@@ -12,7 +12,7 @@ from ...components.laws import NoiseLaw
 from ...components.spaces import LatticeSpace
 from ...errors import ValidationError
 from ...types import Indices
-from ..enums import ReadKind
+from .._enums import ReadKind
 from ..problems._field_element import FieldElement
 from ..problems._law_kernel import _NoiseProcess, _Output
 from ..problems._reference import Reference
@@ -59,10 +59,7 @@ class ConservedNoisePass(BasePass):
 
     @staticmethod
     def _get_conserved_outputs(scopes: Laws, declarations: _Declarations) -> dict[int, list[_Output]]:
-        """Return the outputs of every conserved noise law, by law identity.
-
-        There is one process per link of its field.
-        """
+        """Return the outputs of every conserved noise law, by law identity."""
         places = FieldLowering._get_field_entries(declarations)
         outputs = {}
         for scope, laws in scopes:
@@ -80,10 +77,7 @@ class ConservedNoisePass(BasePass):
 
     @staticmethod
     def _get_amplitude(owner: str, law: NoiseLaw, references: Mapping[Expression, Reference]) -> Expression:
-        """Return the amplitude of a conserved noise.
-
-        An amplitude that reads a state or is not symbolic raises an error.
-        """
+        """Return the amplitude of a conserved noise."""
         if not isinstance(law.value, Expression | int | float):
             error_msg = (
                 f'The conserved noise law of {owner} has the value {law.value!r}. Give a number or an expression.'
@@ -101,10 +95,7 @@ class ConservedNoisePass(BasePass):
 
     @staticmethod
     def _check_place(owner: str, reference: Reference, place: object) -> tuple[FieldElement, LatticeSpace]:
-        """Return the field a conserved noise drives and its lattice.
-
-        An error is raised when there is none.
-        """
+        """Return the field a conserved noise drives and its lattice."""
         if (
             not isinstance(place, FieldElement)
             or not isinstance(place.space, LatticeSpace)
@@ -122,23 +113,7 @@ class ConservedNoisePass(BasePass):
 
     @staticmethod
     def _link_tables(dimensions: tuple[int, ...], periodic: bool) -> list[tuple[Indices, Indices]]:
-        """Return the links of every site along every dimension of a lattice.
-
-        The links are numbered `k n + i` for site `i`. The link `(i, k)` joins site `i` to its next neighbour along
-        dimension `k`. Without periodic edges, the links that leave the lattice carry no process.
-
-        Args:
-            dimensions:
-                The number of sites along every dimension.
-
-            periodic:
-                Whether opposite edges are joined.
-
-        Returns:
-            tables:
-                For every dimension, the link to the next neighbour and the link from the previous neighbour of every
-                site in member order, or -1 where the link carries no process.
-        """
+        """Return the links of every site along every dimension of a lattice."""
         size = int(np.prod(dimensions))
         sites = np.arange(size, dtype=np.intp).reshape(dimensions)
         tables = []
@@ -160,37 +135,7 @@ class ConservedNoisePass(BasePass):
         places: Mapping[str, FieldElement],
         references: Mapping[Expression, Reference],
     ) -> list[_Output]:
-        """Return the outputs of a conserved noise law.
-
-        They are the divergence of a random flux on the links of a lattice. Every target component gets one process per
-        link. Site `i` takes `a / h` times the increment of the link from its previous neighbour and `-a / h` times the
-        increment of the link to its next neighbour along every dimension.
-
-        Args:
-            owner:
-                The path of the component that returned the law.
-
-            law:
-                The conserved noise law.
-
-            targets:
-                The target components of the law.
-
-            places:
-                The fields by the name of each of their entries.
-
-            references:
-                A mapping from every symbol the law may use to the component it stands for.
-
-        Returns:
-            outputs:
-                Two outputs per dimension and target component, with the link process of every site.
-
-        Raises:
-            ValidationError:
-                A target is not a state of a finite-difference field on a square lattice, or the amplitude reads a
-                state.
-        """
+        """Return the outputs of a conserved noise law."""
         amplitude = ConservedNoisePass._get_amplitude(owner, law, references)
         outputs = []
         for reference in targets:
@@ -226,10 +171,7 @@ class ConservedNoisePass(BasePass):
 
     @staticmethod
     def _get_conserved_issue(record: _CensusRecord, components: Mapping[str, object]) -> Issue | None:
-        """Return the issue of a conserved noise law outside a lattice field.
-
-        The law drives a state outside a finite-difference lattice field.
-        """
+        """Return the issue of a conserved noise law outside a lattice field."""
         outside = [
             name
             for name, _ in record.driven
@@ -247,10 +189,7 @@ class ConservedNoisePass(BasePass):
 
     @staticmethod
     def _get_conserved_issues(compilation: Compilation) -> list[Issue]:
-        """Return the conserved noise laws that drive a state outside a lattice field.
-
-        The field must be a finite-difference field on a lattice.
-        """
+        """Return the conserved noise laws that drive a state outside a lattice field."""
         components = {node.path: node.component for node in Compilation._get_required(compilation.nodes, 'nodes')}
         records = Compilation._get_required(compilation.census, 'census').records
         found = [

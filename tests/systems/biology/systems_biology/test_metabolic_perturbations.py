@@ -8,7 +8,7 @@ from skcomplex.systems.biology.systems_biology import MetabolicPerturbationsSyst
 
 def test_essential_gene_stops_growth():
     """Test that knocking out `gapA` leaves no growth."""
-    trajectory = MetabolicPerturbationsSystem(genes=('b1779',)).prepare().simulate()
+    trajectory = MetabolicPerturbationsSystem(genes=('b1779',)).prepare().simulate(horizon=0)
     assert float(trajectory.get_values('cell.objective_0')[0]) == pytest.approx(0.0, abs=1e-6)
 
 

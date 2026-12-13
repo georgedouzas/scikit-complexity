@@ -21,6 +21,7 @@ from skcomplex.systems.physics.cosmology import (
     OppenheimerSnyderCollapseSystem,
 )
 
+from ....conftest import _horizon
 from ..conftest import _run, _series
 
 ACCURATE = ScipyODESolver(method='DOP853', rtol=1e-10, atol=1e-12)
@@ -43,8 +44,9 @@ def test_scale_factor_follows_the_analytic_friedmann_solutions(kwargs, exact):
 
 
 def test_mixed_universe_keeps_the_friedmann_constraint_and_accelerates_late():
-    """Test that matter, radiation, vacuum, and curvature keep `(a'/a)² = H0² Σ Ω a^-n` and accelerate at late
-    times.
+    """Test that a mixed universe keeps the Friedmann constraint and accelerates late.
+
+    Matter, radiation, vacuum, and curvature keep `(a'/a)² = H0² Σ Ω a^-n`.
     """
     trajectory = _run(
         FLRWCosmologySystem(a=0.3, omega_matter=0.3, omega_radiation=0.01, omega_lambda=0.8),
@@ -132,7 +134,7 @@ def test_dust_universe_follows_the_einstein_de_sitter_solution():
         source=lambda s: diagonal_matrix(SR, [-s.target.rho / s.target.a**3, 0, 0, 0]),
     )
     system = System(elements=[universe], interactions=[einstein], solver=ACCURATE).prepare()
-    trajectory = system.simulate(until=2.0, dt=0.1)
+    trajectory = system.simulate(horizon=_horizon(2, 0.1))
     expected = (1.5 * np.asarray(trajectory.times) + 1) ** (2 / 3)
     assert np.ravel(trajectory.get_values('universe.a')) == pytest.approx(expected, rel=1e-8)
 
@@ -153,7 +155,7 @@ def test_warped_plane_reduces_to_the_wave_equation_of_a_field():
     space = LatticeSpace((n_sites,), spacing=spacing, boundary='periodic', discretization='spectral')
     plane = Element('plane', values={'u': 2 + 0.1 * np.sin(positions), "u'": 0.0}, space=space)
     system = System(elements=[plane], interactions=[einstein], solver=ACCURATE).prepare()
-    trajectory = system.simulate(until=1.0, dt=0.1)
+    trajectory = system.simulate(horizon=_horizon(1, 0.1))
     expected = 2 + 0.1 * np.sin(positions) * np.cos(1.0)
     assert np.asarray(trajectory.get_values('plane.u'))[-1] == pytest.approx(expected, abs=1e-6)
 
@@ -197,6 +199,7 @@ def test_einstein_interaction_rejects_equations_that_do_not_reduce(components, a
         einstein.prepare(namespace)
 
 
+@pytest.mark.slow
 def test_einstein_interaction_rejects_coordinates_the_ansatz_keeps():
     """Test that a covariant component that keeps the radius is rejected, unlike its mixed counterpart."""
     namespace = SimpleNamespace(target=SimpleNamespace(a=SR.var('a')), t=SR.var('t'))

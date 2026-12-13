@@ -66,7 +66,7 @@ def test_act_changes_a_parameter_only_above_the_target():
         interactions=[CountInteraction('count'), ControllerInteraction('controller')],
     )
     observables = [Observable('total', group='counters', variable='level', kind='sum')]
-    trajectory = system.set_params(random_state=0, observables=observables).prepare().simulate(until=10)
+    trajectory = system.set_params(random_state=0, observables=observables).prepare().simulate(horizon=10)
     totals = trajectory.get_values('controller.total')[1:]
     changes = np.diff(trajectory.get_values('controller.rate'))
     np.testing.assert_array_equal(changes, (totals > 5.0).astype(float))
@@ -82,7 +82,7 @@ def test_act_raises_for_an_undeclared_report():
         ],
     )
     with pytest.raises(SimulationError, match='declare'):
-        system.prepare().simulate(until=1)
+        system.prepare().simulate(horizon=1)
 
 
 def test_act_raises_without_a_rule():
@@ -92,4 +92,4 @@ def test_act_raises_without_a_rule():
         interactions=[CountInteraction('count', target='participants'), PolicyRuleInteraction('reader')],
     )
     with pytest.raises(ValidationError, match='no rule'):
-        system.prepare().simulate(until=1)
+        system.prepare().simulate(horizon=1)

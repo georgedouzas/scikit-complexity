@@ -11,6 +11,7 @@ less.
 # with the default blueprint, whose primary view is the time series of the mRNA and protein counts.
 
 import matplotlib.pyplot as plt
+import numpy as np
 
 from skcomplex.core.analysis import distribution
 from skcomplex.core.engine.viz import RerunObserver
@@ -19,7 +20,12 @@ from skcomplex.systems.biology.systems_biology import NegativeAutoregulationSyst
 SYSTEM = 'negative_autoregulation'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = NegativeAutoregulationSystem().set_params(random_state=0).prepare().simulate(observers=[observer])
+trajectory = (
+    NegativeAutoregulationSystem()
+    .set_params(random_state=0)
+    .prepare()
+    .simulate(horizon=np.arange(201), observers=[observer])
+)
 
 # %%
 # Feedback reduces the noise
@@ -29,7 +35,7 @@ trajectory = NegativeAutoregulationSystem().set_params(random_state=0).prepare()
 
 fig, ax = plt.subplots(figsize=(8, 4))
 for label, K in [('with feedback', 50.0), ('without feedback', 1e9)]:
-    trajectory = NegativeAutoregulationSystem(K=K, until=1000).set_params(random_state=1).prepare().simulate()
+    trajectory = NegativeAutoregulationSystem(K=K).set_params(random_state=1).prepare().simulate(horizon=1000)
     protein = trajectory.get_values('gene.p')[trajectory.times > 100]
     fano = distribution(protein, kind='dispersion-index').index[0]
     ax.plot(

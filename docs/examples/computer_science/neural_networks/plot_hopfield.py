@@ -42,7 +42,9 @@ blueprint = rrb.Blueprint(
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
 trajectory = (
-    HopfieldSystem(patterns=patterns, noise=0.3, random_state=0).prepare().simulate(until=4, dt=1, observers=[observer])
+    HopfieldSystem(patterns=patterns, noise=0.3, random_state=0)
+    .prepare()
+    .simulate(observers=[observer], horizon=np.arange(5.0))
 )
 frames = [spins(trajectory, frame).reshape(10, 10) for frame in range(5)] + [patterns[0].reshape(10, 10)]
 tiles = [np.pad(frame, 1) for frame in frames]
@@ -67,7 +69,7 @@ final = [
             spins(
                 HopfieldSystem(n_neurons=N, n_patterns=p, noise=0.1, random_state=seed)
                 .prepare()
-                .simulate(until=4, dt=1),
+                .simulate(horizon=np.arange(5.0)),
                 -1,
             )
             @ np.random.default_rng(seed).choice([-1.0, 1.0], size=(p, N))[0]

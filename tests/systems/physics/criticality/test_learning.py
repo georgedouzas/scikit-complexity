@@ -11,7 +11,7 @@ def test_sk_game_freezes_at_low_temperature():
     for temperature in (0.05, 3.0):
         system = SKGameSystem(n_agents=128, temperature=temperature, random_state=0).prepare()
         couplings = system.system_.interactions[0].couplings
-        actions = np.asarray(system.simulate(until=150, dt=1).get_values('agents.sigma'))[-50:]
+        actions = np.asarray(system.simulate(horizon=np.arange(151.0)).get_values('agents.sigma'))[-50:]
         reward = np.einsum('ti,ij,tj->t', actions, couplings, actions).mean() / actions.shape[1]
         outcomes.append((reward, (actions[1:] != actions[:-1]).mean()))
     (frozen_reward, frozen_flips), (noisy_reward, noisy_flips) = outcomes

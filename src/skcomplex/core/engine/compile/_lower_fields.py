@@ -12,7 +12,7 @@ from ...components.laws import BaseLaw, RateLaw
 from ...components.laws.utils import laplacian
 from ...components.laws.utils._phase import COORDINATE_PREFIX
 from ...components.spaces import BaseNeighborhood, CellComplexSpace, LatticeSpace
-from ..enums import LinearOperatorKind, ReadKind
+from .._enums import LinearOperatorKind, ReadKind
 from ..problems._diffusive_limit import DiffusiveLimit
 from ..problems._field_element import FieldElement
 from ..problems._kernel_scope import KernelScope
@@ -106,11 +106,7 @@ class LowerFieldsPass(BasePass):
         volume_limits: list[DiffusiveLimit],
         linear: list[LinearTerm],
     ) -> list[BaseLaw]:
-        """Return laws whose differential operators are lowered.
-
-        The stable steps and the linear terms of rates are noted. The scope is replaced by a copy with the references of
-        the neighbour reads and derived values in the compilation.
-        """
+        """Return laws whose differential operators are lowered."""
         places = FieldLowering._get_field_entries(Compilation._get_required(compilation.layout, 'layout'))
         laws = [LowerFieldsPass._get_with_laplacians(scope, law, places) for law in laws]
         linear += LowerFieldsPass._get_linear_terms_of(scope, laws, places)
@@ -127,14 +123,7 @@ class LowerFieldsPass(BasePass):
 
     @staticmethod
     def _get_with_laplacians(scope: KernelScope, law: BaseLaw, places: Mapping[str, FieldElement]) -> BaseLaw:
-        """Return a rate whose diffusive neighbour sums are Laplacians.
-
-        The sums are those on a spectral lattice or a mesh.
-
-        A sum over the nearest neighbours of a constant times the difference `u_j - u_i` of a state is the Laplacian of
-        the state times the squared spacing of a spectral lattice, read in Fourier space, and the finite element
-        Laplacian on a mesh, as `D * neighbors(s.other.u - s.u)` is `D * laplacian(u)` on the edges of a mesh.
-        """
+        """Return a rate whose diffusive neighbour sums are Laplacians."""
         if not isinstance(law, RateLaw) or not isinstance(law.value, Expression):
             return law
         replacements = {}
@@ -153,12 +142,7 @@ class LowerFieldsPass(BasePass):
         reduction: _NeighborReduction,
         places: Mapping[str, FieldElement],
     ) -> tuple[Expression, Expression, float] | None:
-        """Return the coefficient, the state, and the scale of a diffusive neighbour sum.
-
-        The sum is one on a spectral field or a mesh.
-
-        It is `None` for another reduction, such as one over farther neighbours or one of a function of both ends.
-        """
+        """Return the coefficient, the state, and the scale of a diffusive neighbour sum."""
         argument = SR(reduction.argument)
         others = [item for item in argument.variables() if LowerFieldsPass._get_source(scope, item) is ReadKind.OTHER]
         if reduction.kind != 'sum' or reduction.weight is not None or len(others) != 1:
@@ -193,13 +177,7 @@ class LowerFieldsPass(BasePass):
 
     @staticmethod
     def _get_scale(place: FieldElement, over: object) -> float | None:
-        """Return the factor from the Laplacian of a field to its neighbour differences.
-
-        The differences are summed over the neighbours.
-
-        It is the squared spacing of a spectral lattice with one spacing summed over its nearest sites, 1 on a mesh
-        summed over its edges, and `None` for other fields and neighbourhoods.
-        """
+        """Return the factor from the Laplacian of a field to its neighbour differences."""
         space = place.space
         if place.discretization == 'finite-element' and isinstance(space, CellComplexSpace) and space._is_mesh():
             return 1.0 if over is None else None
@@ -254,10 +232,7 @@ class LowerFieldsPass(BasePass):
         operands: list[Expression],
         states: Mapping[Expression, Reference],
     ) -> Terms | None:
-        """Return the linear terms of an operator applied to a linear expression.
-
-        It is `None` otherwise.
-        """
+        """Return the linear terms of an operator applied to a linear expression."""
         inner = LowerFieldsPass._get_linear(operands[0], states)
         if inner is None or (name == 'inverse_helmholtz' and not SR(operands[1]).is_zero()):
             return None
@@ -266,10 +241,7 @@ class LowerFieldsPass(BasePass):
 
     @staticmethod
     def _get_linear(expression: object, states: Mapping[Expression, Reference]) -> Terms | None:
-        """Return the linear terms of an expression in field states.
-
-        It is `None` when the expression is not linear.
-        """
+        """Return the linear terms of an expression in field states."""
         value = SR(expression)
         if not any(item in states for item in value.variables()):
             return []
@@ -291,28 +263,7 @@ class LowerFieldsPass(BasePass):
         references: Mapping[Expression, Reference],
         fields: Mapping[str, FieldElement],
     ) -> list[LinearTerm]:
-        """Return the linear terms with constant coefficients of the rate of a field state.
-
-        Additive terms that are not linear in the field's states, or whose coefficients depend on states, are left out,
-        and solvers treat them as the nonlinear remainder.
-
-        Args:
-            value:
-                The rate as written, with its operators.
-
-            target:
-                The component the rate belongs to.
-
-            references:
-                The references of the symbols of the rate's component.
-
-            fields:
-                The field of every member entry by entry name.
-
-        Returns:
-            terms:
-                The linear terms.
-        """
+        """Return the linear terms with constant coefficients of the rate of a field state."""
         if not isinstance(value, Expression):
             return []
         states = {

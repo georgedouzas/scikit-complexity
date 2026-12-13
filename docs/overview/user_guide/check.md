@@ -13,7 +13,7 @@ from the records of 1900, 30.0 thousand hares and 4.0 thousand lynx.
 ```python
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 
-system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80, until=20).prepare()
+system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80).prepare()
 [(component.label, type(component).__name__) for component in (*system.system_.elements, *system.system_.interactions)]
 ```
 
@@ -117,8 +117,8 @@ def hunting_laws(s):
 births = Interaction('births', roles={'target': 'hares'}, laws=births_laws)
 hunting = Interaction('hunting', roles={'prey': 'hares', 'predator': 'lynx'}, laws=hunting_laws)
 lynx = Element('lynx', values={'x': 4.0})
-pair = System(elements=[hares, lynx], interactions=[births, hunting], until=1).prepare()
-round(float(pair.simulate().get_values('hares.x')[-1]), 1)
+pair = System(elements=[hares, lynx], interactions=[births, hunting]).prepare()
+round(float(pair.simulate(horizon=1).get_values('hares.x')[-1]), 1)
 ```
 
 The two populations with births and hunting run without an error. The lynx keep 4.0 thousand without terms of their
@@ -187,7 +187,7 @@ Model parameters, states, and run parameters are named, and a wrong name fails a
 birth rate of the prey `r`, not `alpha` as in the build tutorial, and its states `prey.x` and `predators.x`.
 
 ```python continuation
-from skcomplex.core.errors import ParameterError, ValidationError
+from skcomplex.core.errors import ValidationError
 
 messages = []
 try:
@@ -195,21 +195,21 @@ try:
 except ValueError as error:
     messages.append(str(error).split('. ')[-1])
 try:
-    system.prepare().simulate(initial_state={'hares.x': 10.0})
+    system.prepare({'hares.x': 10.0}).simulate(horizon=20)
 except ValidationError as error:
     messages.append(str(error))
 try:
-    system.prepare().simulate(schedule={'predation.alpha': lambda t: 0.0})
-except ParameterError as error:
+    system.prepare().simulate(horizon=20, data={'predation.alpha': ([5.0], [0.0])})
+except ValidationError as error:
     messages.append(str(error))
 messages
 ```
 
 - `set_params` raises a `ValueError`, as scikit-learn does, and lists the valid parameters: `K`, `a`, `b`, `backend`,
   `d`, `label`, `predators`, `prey`, `r`, and `solver`.
-- An `initial_state` with a wrong name raises a `ValidationError` that suggests `prey.x` and `predators.x`.
-- A `schedule` names the parameters of the built components by their path, and a wrong one raises a `ParameterError`
-  that lists `growth.r`, `predation.a`, `predation.b`, and `death.d`.
+- Data name the variables of the system by their path, start values such as `prey.x` and drive data such as
+  `predation.a`. A wrong name, in the data of `prepare` or of `simulate`, raises a `ValidationError` that lists the
+  variables of the system and shows how `bindings` maps a name of the data to one of them.
 
 ## The solver
 
@@ -219,17 +219,18 @@ not fit the tags of the system with a [TagError][skcomplex.core.errors.TagError]
 `check_compatible`, before it lowers anything.
 
 ```python continuation
+import numpy as np
+
 from skcomplex.core.engine.solvers import IterationSolver, RungeKuttaSolver
 from skcomplex.core.errors import TagError
 
 fits = tags.law_forms <= RungeKuttaSolver().get_tags().solver_tags.law_forms
 try:
-    system.set_params(solver=IterationSolver(), until=20).prepare().simulate()
+    system.set_params(solver=IterationSolver()).prepare().simulate(horizon=20)
 except TagError as error:
     message = str(error)
-fits, message, system.set_params(solver=RungeKuttaSolver(), until=20, dt=1.0).prepare().simulate().get_values(
-    'prey.x'
-).round(1)[:6].tolist()
+rk4 = system.set_params(solver=RungeKuttaSolver()).prepare().simulate(horizon=np.arange(21.0))
+fits, message, rk4.get_values('prey.x').round(1)[:6].tolist()
 ```
 
 `RungeKuttaSolver`, the classical Runge-Kutta method of order four, integrates the rates of the model, and its run matches the

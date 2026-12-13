@@ -13,8 +13,8 @@ from ...components.laws.utils import shift_member
 from ...components.spaces import LatticeSpace, Neighborhood
 from ...components.spaces._lattice import BOUNDARIES
 from ...errors import ValidationError
+from .._enums import ReadKind
 from .._utils import domain_of, symbol, vector
-from ..enums import ReadKind
 from ..problems._draw_recorder import _Draw
 from ..problems._kernel_scope import KernelScope
 from ..problems._law_kernel import LATTICE_BOUNDARIES, MODES
@@ -67,16 +67,7 @@ class MemberLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         self.scope = scope
 
     def _prepare(self, context: Compilation | None) -> None:
-        """Read the time of the compilation and start with no offset reads.
-
-        Args:
-            context:
-                The compilation.
-
-        Raises:
-            ValidationError:
-                The compilation has no layout yet.
-        """
+        """Read the time of the compilation and start with no offset reads."""
         super()._prepare(context)
         layout = self.compilation_.layout
         if layout is None:
@@ -84,6 +75,7 @@ class MemberLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
             raise ValidationError(error_msg)
         self.time_ = layout.time
         self.shifted_ = {}
+        self._reads: dict[tuple[Expression, int, str, float], Expression] = {}
 
     def _apply(self, inputs: list[BaseLaw] | None) -> None:
         """Set laws whose member offset reads are lowered to neighbour reads.
@@ -116,19 +108,13 @@ class MemberLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         self.lowered_ = result
 
     def _is_single(self, item: Expression) -> bool:
-        """Check whether a symbol is the time or a single element or interaction parameter.
-
-        Such a symbol is alike for all members.
-        """
+        """Check whether a symbol is the time or a single element or interaction parameter."""
         reference = self.scope.references.get(item)
         single = reference is not None and reference.source is ReadKind.SINGLE and not reference.is_state
         return item == self.time_ or single
 
     def _shift_draws(self, expression: Expression, offset: int, boundary: str, fill: float) -> Expression:
-        """Return an expression with every draw wrapped in a member offset read.
-
-        The lowering of draws reads the wrapped draws.
-        """
+        """Return an expression with every draw wrapped in a member offset read."""
         draws = _Draw._get_all_in(expression)
         if draws and BasePass._get_calls_of(expression, SHIFT):
             error_msg = (
@@ -139,10 +125,7 @@ class MemberLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         return expression.subs(calls) if calls else expression
 
     def _get_member(self, item: Expression) -> tuple[Expression, int, str | None, float]:
-        """Return the member symbol a symbol reads, with its offset, boundary, and fill.
-
-        They are the ones it is already read at.
-        """
+        """Return the member symbol a symbol reads, with its offset, boundary, and fill."""
         if item in self.shifted_:
             return self.shifted_[item]
         reference = self.scope.references.get(item)
@@ -156,16 +139,12 @@ class MemberLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         return item, 0, None, 0.0
 
     def _read(self, base: Expression, offset: int, boundary: str, fill: float) -> Expression:
-        """Return the symbol that reads a member symbol at an offset.
-
-        Its reference is registered the first time.
-        """
+        """Return the symbol that reads a member symbol at an offset."""
         if not offset:
             return base
         key = (base, offset, boundary, fill)
-        for item, value in self.shifted_.items():
-            if value == key:
-                return item
+        if key in self._reads:
+            return self._reads[key]
         reference = self.scope.references[base]
         target = symbol(f'{base}__shift{len(self.shifted_)}', domain_of(base))
         read = self._get_neighbor_read(reference.entry.rows, offset, boundary, fill)
@@ -175,36 +154,11 @@ class MemberLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
             Reference(reference.entry, reference.is_state, reference.column, ReadKind.NEIGHBOR, read),
         )
         self.shifted_[target] = key
+        self._reads[key] = target
         return target
 
     def _shift(self, expression: Expression, offset: int, boundary: str, fill: float) -> Expression:
-        """Return an expression read at the member at an offset of every member.
-
-        The offset runs along the group order.
-
-        Args:
-            expression:
-                The expression of member symbols, possibly already read at an offset.
-
-            offset:
-                The number of members along the group order.
-
-            boundary:
-                `'periodic'`, `'reflecting'`, or `'fixed'`.
-
-            fill:
-                The value read past the ends of a fixed boundary.
-
-        Returns:
-            shifted:
-                The expression in symbols that read the offset members.
-
-        Raises:
-            ValidationError:
-                The expression reads a single element, two groups, or nests reads with different boundaries. An
-                expression of the values of single elements and interactions alone, such as a parameter of a single
-                element, reads no member at an offset.
-        """
+        """Return an expression read at the member at an offset of every member."""
         expression = self._shift_draws(SR(expression), offset, boundary, fill)
         members = {item: self._get_member(item) for item in expression.variables() if not self._is_single(item)}
         values = [item for item in expression.variables() if item != self.time_]
@@ -229,18 +183,7 @@ class MemberLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         return expression.subs(replacements)
 
     def _lower(self, value: object) -> object:
-        """Return a law value with every member offset read replaced.
-
-        The replacements are symbols that read the offset members.
-
-        Args:
-            value:
-                The value of a law.
-
-        Returns:
-            lowered:
-                The value with neighbour reads.
-        """
+        """Return a law value with every member offset read replaced."""
         if isinstance(value, FreeModuleElement):
             return vector(self._lower(item) for item in value)
         if not isinstance(value, Expression) or not BasePass._get_calls_of(value, SHIFT):
@@ -253,10 +196,7 @@ class MemberLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
 
     @staticmethod
     def _get_neighbor_read(rows: int, offset: int, boundary: str, fill: float) -> _NeighborRead:
-        """Return the read of the member at an offset of every member of a group.
-
-        The group has `rows` members.
-        """
+        """Return the read of the member at an offset of every member of a group."""
         lattice = LatticeSpace((rows,), boundary=boundary, fill=fill).prepare()
         table = lattice._get_index_table(Neighborhood('lattice', {'offsets': ((offset,),)}))[:, 0]
         ghost = fill if boundary == 'fixed' else None
@@ -265,17 +205,7 @@ class MemberLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
 
     @staticmethod
     def _shift_arguments(call: Expression) -> tuple[Expression, int, str, float]:
-        """Return the expression, offset, boundary, and fill of a member offset read.
-
-        Args:
-            call:
-                A call returned by `shift_member`.
-
-        Returns:
-            arguments:
-                The expression of member symbols, the number of members along the group order, the boundary, and the
-                value read past the ends of a fixed boundary.
-        """
+        """Return the expression, offset, boundary, and fill of a member offset read."""
         expression, offset, boundary, fill = call.operands()
         return expression, int(offset), BOUNDARIES[int(boundary)].value, float(fill)
 

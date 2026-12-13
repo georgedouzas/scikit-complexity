@@ -24,7 +24,7 @@ SYSTEM = 'scaled_brownian_motion'
 system = ScaledBrownianMotionSystem(n_particles=8, alpha=0.5, random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
 solver = SDESolver(dt=0.01)
-trajectory = system.set_params(solver=solver).prepare().simulate(dt=0.05, observers=[observer])
+trajectory = system.set_params(solver=solver).prepare().simulate(horizon=np.arange(201) * 0.05, observers=[observer])
 
 # %%
 # Anomalous mean squared displacement
@@ -36,7 +36,7 @@ trajectory = system.set_params(solver=solver).prepare().simulate(dt=0.05, observ
 fig, ax = plt.subplots(figsize=(7, 4))
 for alpha, color in ((0.5, 'tab:blue'), (1.5, 'tab:orange')):
     walkers = ScaledBrownianMotionSystem(n_particles=2000, alpha=alpha, solver=solver, random_state=1).prepare()
-    run = walkers.simulate(dt=0.05)
+    run = walkers.simulate(horizon=np.arange(201) * 0.05)
     times = run.times[1:]
     squared = np.mean(run.get_values('walkers.x')[1:] ** 2, axis=1)
     ax.loglog(times, squared, 'o', markersize=3, color=color, label=f'simulation, alpha = {alpha}')

@@ -11,6 +11,7 @@ that has flowed through it, and the voltage oscillates with irregular, never-rep
 # view.
 
 import matplotlib.pyplot as plt
+import numpy as np
 
 from skcomplex.core.analysis import lyapunov
 from skcomplex.core.engine.viz import RerunObserver
@@ -20,7 +21,7 @@ SYSTEM = 'memristor_oscillator'
 
 system = MemristorOscillatorSystem()
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=8)
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(2001) * 0.1, observers=[observer])
 
 # %%
 # A chaotic attractor

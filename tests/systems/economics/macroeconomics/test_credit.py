@@ -40,5 +40,5 @@ def test_balance_sheets_hold_the_parameters_of_firms_and_banks():
     system = CreditNetworksSystem(n_firms=20, n_banks=4, random_state=0).prepare().system_
     assert system.get_params()['sheets__leverage'] == 1.0
     system.set_params(sheets__leverage=0.0)
-    trajectory = _run_observed(system, 5, observables=CreditNetworksSystem().prepare().observables_)
+    trajectory = _run_observed(system, 5, observables=CreditNetworksSystem(random_state=0).prepare().observables_)
     assert trajectory.get_agents('firms', 5).values['loan'].sum() == 0.0

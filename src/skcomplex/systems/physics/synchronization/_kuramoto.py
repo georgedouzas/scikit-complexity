@@ -39,6 +39,7 @@ from ..common.oscillators import (
 
 REDUCTIONS = ('sum', 'mean')
 GRAPHS = ('watts_strogatz', 'erdos_renyi', 'barabasi_albert')
+FREQUENCIES = ('normal', 'lorentzian', 'uniform', 'given')
 MIN_OSCILLATORS = 2
 
 
@@ -84,8 +85,8 @@ class KuramotoCouplingInteraction(Interaction):
         >>> from skcomplex.systems.physics.synchronization import KuramotoCouplingInteraction
         >>> phases = PhaseOscillatorElement('phases', theta=[0.0, 1.0, 2.0, 3.0], n_members=4)
         >>> coupling = KuramotoCouplingInteraction('coupling', target='phases', K=2.0, reduce='mean')
-        >>> system = System(elements=[phases], interactions=[coupling], until=20.0, dt=1.0).prepare()
-        >>> theta = system.simulate().get_values('phases.theta')
+        >>> system = System(elements=[phases], interactions=[coupling]).prepare()
+        >>> theta = system.simulate(horizon=np.arange(21.0)).get_values('phases.theta')
         >>> round(float(np.ptp(theta[-1])), 6)
         0.0
     """
@@ -293,11 +294,16 @@ class KuramotoSystem(BaseSystem):
 
     Oscillator `i` follows `theta_i' = omega_i + (K / N) sum_j sin(theta_j(t - tau) - theta_i)` over every other
     oscillator `j`, or `theta_i' = omega_i + (K / <k>) sum_j A_ij sin(theta_j(t - tau) - theta_i)` over its
-    neighbours on a network of mean degree `<k>`. The natural frequencies are drawn from a normal distribution of mean
-    `omega` and width `sigma`, and the phases uniformly from the circle. Without delay and network, every oscillator
-    reads the group means of `cos theta` and `sin theta`, so the coupling costs time linear in the number of
-    oscillators. Above the critical coupling `K_c = 2 sigma sqrt(2 / pi)` a synchronized cluster forms, and the order
-    parameter `r`, the modulus of the mean of `exp(i theta)`, grows from about `1 / sqrt(N)` towards 1. Small-world
+    neighbours on a network of mean degree `<k>`. The natural frequencies are drawn around `omega` from a normal,
+    a Lorentzian, or a uniform distribution of width `sigma`, or given one per oscillator, and the phases uniformly
+    from the circle. Without delay and network, every oscillator reads the group means of `cos theta` and `sin theta`,
+    so the coupling costs time linear in the number of oscillators. Above the critical coupling `K_c = 2 / (pi g(0))`
+    of the density `g` of the frequencies a synchronized cluster forms, and the order parameter `r`, the modulus of
+    the mean of `exp(i theta)`, grows from about `1 / sqrt(N)` towards 1. The critical coupling is
+    `2 sigma sqrt(2 / pi)` for normal, `2 sigma` for Lorentzian, and `4 sigma / pi` for uniform frequencies. The
+    Lorentzian draws have far tails that make the steps of an adaptive solver small, and evenly spaced quantiles,
+    `omega + sigma * np.tan(np.pi * ((np.arange(n) + 0.5) / n - 0.5))`, given as the values of `'given'`, avoid
+    them. Small-world
     shortcuts of a network lower the coupling it needs. A delay shifts the frequency of the locked state, which solves
     `Omega = omega - K' sin(Omega tau)` near the in-phase state.
 
@@ -313,10 +319,19 @@ class KuramotoSystem(BaseSystem):
             The coupling strength.
 
         sigma:
-            The standard deviation of the natural frequencies.
+            The width of the natural frequencies, the standard deviation of normal frequencies, the half width at half
+            maximum of Lorentzian ones, and the half width of the interval of uniform ones.
 
         omega:
-            The mean natural frequency.
+            The centre of the natural frequencies.
+
+        frequencies:
+            The distribution of the natural frequencies, `'normal'`, `'lorentzian'`, or `'uniform'`, or `'given'` for
+            the values of `frequencies_params`.
+
+        frequencies_params:
+            The settings of `frequencies`, `{'values': ...}` with one frequency per oscillator for `'given'`, or `None`
+            for the distributions, which read `omega` and `sigma`.
 
         graph:
             The generator of the network, `'watts_strogatz'`, `'erdos_renyi'`, or `'barabasi_albert'`, or `None` for
@@ -337,17 +352,21 @@ class KuramotoSystem(BaseSystem):
         random_state:
             The seed or the generator of the network, the frequencies, and the phases, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem, or none for the order parameter.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -365,7 +384,8 @@ class KuramotoSystem(BaseSystem):
 
     Raises:
         ValidationError:
-            The number of oscillators, the graph, the degree, or the delay is invalid, named in the message.
+            The number of oscillators, the frequencies, the graph, the degree, or the delay is invalid, named in the
+            message.
 
     References:
         - Kuramoto 1984
@@ -385,6 +405,12 @@ class KuramotoSystem(BaseSystem):
         40
         >>> len(KuramotoSystem(n_oscillators=3, tau=1.0).prepare().system_.interactions)
         9
+        >>> import numpy as np
+        >>> n, sigma = 4, 0.5
+        >>> quantiles = sigma * np.tan(np.pi * ((np.arange(n) + 0.5) / n - 0.5))
+        >>> system = KuramotoSystem(n_oscillators=n, frequencies='given', frequencies_params={'values': quantiles})
+        >>> system.prepare().system_.interactions[0].omega.round(3).tolist()
+        [-1.207, -0.207, 0.207, 1.207]
     """
 
     _topics = ('synchronization', 'oscillators', 'phase', 'mean field', 'network', 'delay')
@@ -396,16 +422,19 @@ class KuramotoSystem(BaseSystem):
         K: float = 4.0,
         sigma: float = 1.0,
         omega: float = 0.0,
+        frequencies: str = 'normal',
+        frequencies_params: Mapping[str, object] | None = None,
         graph: str | None = None,
         degree: int = 6,
         rewiring: float = 0.1,
         tau: float = 0.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 50.0,
-        dt: float | None = 0.5,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -414,10 +443,11 @@ class KuramotoSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -427,6 +457,8 @@ class KuramotoSystem(BaseSystem):
         self.K = K
         self.sigma = sigma
         self.omega = omega
+        self.frequencies = frequencies
+        self.frequencies_params = frequencies_params
         self.graph = graph
         self.degree = degree
         self.rewiring = rewiring
@@ -454,18 +486,57 @@ class KuramotoSystem(BaseSystem):
         phases = np.array([float(np.ravel(np.asarray(values[f'{label}.theta'], dtype=float))[0]) for label in labels])
         return float(np.abs(np.exp(1j * phases).mean()))
 
+    def _check_frequencies(self, owner: str) -> None:
+        """Raise an error for a distribution of the frequencies that is no option, or settings it does not take."""
+        if not isinstance(self.frequencies, str) or self.frequencies not in FREQUENCIES:
+            error_msg = (
+                f'The frequencies of {owner} is {self.frequencies!r}. Use one of {", ".join(map(repr, FREQUENCIES))}, '
+                "and give the values of 'given' in frequencies_params."
+            )
+            raise ValidationError(error_msg)
+        params = self.frequencies_params
+        if self.frequencies != 'given':
+            if params is not None:
+                error_msg = f'The frequencies_params of {owner} is {params!r}. Give None for {self.frequencies!r}.'
+                raise ValidationError(error_msg)
+            return
+        if not isinstance(params, Mapping) or set(params) != {'values'}:
+            error_msg = f"The frequencies_params of {owner} is {params!r}. Give {{'values': ...}} for 'given'."
+            raise ValidationError(error_msg)
+        values = params['values']
+        count = len(values) if isinstance(values, Sequence | np.ndarray) else 1
+        if count != self.n_oscillators:
+            error_msg = (
+                f"The frequencies_params of {owner} holds {count} values for 'given'. Give one per oscillator, "
+                f'n_oscillators={self.n_oscillators}.'
+            )
+            raise ValidationError(error_msg)
+
+    def _get_frequencies(self, states: np.random.Generator) -> npt.NDArray[np.float64]:
+        """Return the natural frequencies, drawn from their distribution or given."""
+        size = self.n_oscillators
+        if self.frequencies == 'lorentzian':
+            return self.omega + self.sigma * states.standard_cauchy(size)
+        if self.frequencies == 'uniform':
+            return states.uniform(self.omega - self.sigma, self.omega + self.sigma, size)
+        if self.frequencies == 'given' and self.frequencies_params is not None:
+            return np.asarray(self.frequencies_params['values'], dtype=float)
+        return states.normal(self.omega, self.sigma, size)
+
     def _check(self) -> None:
         """Raise an error for a model parameter the system cannot take.
 
         Raises:
             ValidationError:
-                The number of oscillators, the graph, the degree, or the delay is invalid, named in the message.
+                The number of oscillators, the frequencies, the graph, the degree, or the delay is invalid, named in
+                the message.
         """
         super()._check()
         owner = self._get_owner()
         if not isinstance(self.n_oscillators, int) or self.n_oscillators < MIN_OSCILLATORS:
             error_msg = f'The n_oscillators of {owner} is {self.n_oscillators!r}. Give at least 2 oscillators.'
             raise ValidationError(error_msg)
+        self._check_frequencies(owner)
         if self.graph is not None and self.graph not in GRAPHS:
             error_msg = f'The graph of {owner} is {self.graph!r}. Use None or one of {", ".join(map(repr, GRAPHS))}.'
             raise ValidationError(error_msg)
@@ -517,7 +588,7 @@ class KuramotoSystem(BaseSystem):
             else KuramotoSystem._get_graph(self.graph, self.n_oscillators, self.degree, self.rewiring, structure)
         )
         phases = states.uniform(0, 2 * math.pi, self.n_oscillators)
-        omegas = states.normal(self.omega, self.sigma, self.n_oscillators)
+        omegas = self._get_frequencies(states)
         if self.tau > 0:
             system = self._get_delayed(phases, omegas, graph)
             labels = [element.label for element in system.elements]
@@ -638,17 +709,21 @@ class KuramotoSakaguchiChimeraSystem(BaseSystem):
         random_state:
             The seed or the generator of the initial phases.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -685,13 +760,14 @@ class KuramotoSakaguchiChimeraSystem(BaseSystem):
         spread: float = 0.1,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 100.0,
-        dt: float | None = 1.0,
         observables: Sequence[Observable] = (
             *order_parameter('first_order', 'first'),
             *order_parameter('second_order', 'second'),
         ),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -700,10 +776,11 @@ class KuramotoSakaguchiChimeraSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -773,17 +850,21 @@ class NonlocalRingChimeraSystem(BaseSystem):
         random_state:
             The seed or the generator of the initial phases.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -821,10 +902,11 @@ class NonlocalRingChimeraSystem(BaseSystem):
         omega: float = 0.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 100.0,
-        dt: float | None = 1.0,
         observables: Sequence[Observable] = tuple(order_parameter('order', 'ring')),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -833,10 +915,11 @@ class NonlocalRingChimeraSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,
@@ -900,17 +983,21 @@ class OttAntonsenSystem(BaseSystem):
         random_state:
             The seed or the generator of the random numbers, or `None` for fresh entropy.
 
-        until:
-            The end time of a run.
-
-        dt:
-            The time between frames.
-
         observables:
             The observables compiled with the problem and recorded at every frame.
 
         invariants:
             The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
 
         solver:
             The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
@@ -947,10 +1034,11 @@ class OttAntonsenSystem(BaseSystem):
         omega: float = 0.0,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
-        until: float | None = 30.0,
-        dt: float | None = 0.1,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
         solver: BaseSolver | str = 'auto',
         solver_params: Mapping[str, object] | None = None,
         backend: BaseBackend | str = 'auto',
@@ -959,10 +1047,11 @@ class OttAntonsenSystem(BaseSystem):
         super().__init__(
             label,
             random_state=random_state,
-            until=until,
-            dt=dt,
             observables=observables,
             invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
             solver=solver,
             solver_params=solver_params,
             backend=backend,

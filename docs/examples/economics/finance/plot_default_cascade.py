@@ -20,16 +20,16 @@ from skcomplex.systems.economics.finance import DefaultCascadeSystem
 SYSTEM = 'default_cascade'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-DefaultCascadeSystem(random_state=0).prepare().simulate(observers=[observer])
+DefaultCascadeSystem(random_state=0).prepare().simulate(horizon=30, observers=[observer])
 
 # %%
 # The window of contagion
 # -----------------------
-# Shocking one bank in each of ten networks per mean degree, the share of runs with a cascade above 5 percent of the
+# Shocking one bank in each of five networks per mean degree, the share of runs with a cascade above 5 percent of the
 # banks and the mean extent of the cascades should be near zero below a degree of 1, large between about 2 and 6, and
 # near zero again for dense networks, as in Fig. 1 of Gai and Kapadia (2010). A recovery rate of 0.5 shrinks the window.
 
-degrees = [0.5, 1.0, 2.0, 3.0, 4.0, 6.0, 8.0, 10.0, 12.0]
+degrees = [0.5, 1.0, 2.0, 3.0, 4.0, 6.0, 8.0, 12.0]
 fig, axis = plt.subplots(figsize=(6, 4))
 for recovery in (0.0, 0.5):
     extents = np.array(
@@ -37,10 +37,10 @@ for recovery in (0.0, 0.5):
             [
                 DefaultCascadeSystem(degree=degree, recovery=recovery, shocked=(seed,), random_state=seed)
                 .prepare()
-                .simulate()
+                .simulate(horizon=30)
                 .get_values('cascade.defaults')[-1]
                 / 250
-                for seed in range(10)
+                for seed in range(5)
             ]
             for degree in degrees
         ],

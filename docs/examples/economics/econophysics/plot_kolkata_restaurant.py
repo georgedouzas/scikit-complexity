@@ -33,8 +33,8 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
-system = KolkataRestaurantSystem(n_agents=200, strategy='crowd_avoiding', random_state=0, until=EVENINGS)
-trajectory = system.prepare().simulate(observers=[observer])
+system = KolkataRestaurantSystem(n_agents=200, strategy='crowd_avoiding', random_state=0)
+trajectory = system.prepare().simulate(observers=[observer], horizon=EVENINGS)
 
 # %%
 # Utilization of the two strategies
@@ -43,7 +43,7 @@ trajectory = system.prepare().simulate(observers=[observer])
 # `1 - 1/e ~ 0.632` of the restaurants. Ghosh, Chatterjee, Mitra, and Chakrabarti found about 0.8 for the stochastic
 # crowd avoiding strategy, reached within a few evenings.
 
-random = KolkataRestaurantSystem(n_agents=200, strategy='random', random_state=0, until=EVENINGS).prepare().simulate()
+random = KolkataRestaurantSystem(n_agents=200, strategy='random', random_state=0).prepare().simulate(horizon=EVENINGS)
 fig, ax = plt.subplots(figsize=(7, 4))
 times = trajectory.times
 for label, run in [('random', random), ('crowd avoiding', trajectory)]:

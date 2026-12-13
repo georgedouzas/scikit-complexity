@@ -59,8 +59,7 @@ which solver fits.
 The default rates of `SIRSystem` describe a slow epidemic, so the first run shows how far they are from the school.
 
 ```python continuation
-
-trajectory = school.set_params(until=13, dt=1.0).prepare().simulate()
+trajectory = school.prepare().simulate(horizon=np.arange(14.0))
 trajectory.get_values('I.x').round().tolist()[::4]
 ```
 
@@ -98,7 +97,7 @@ Applied to the fitted run and to the data, it compares when the school had more 
 ```python continuation
 from skcomplex.core.analysis import events
 
-fitted_run = fit.system.set_params(until=13, dt=1.0).prepare().simulate()
+fitted_run = fit.system.prepare().simulate(horizon=np.arange(14.0))
 simulated = events(fitted_run, kind_params={'threshold': 100.0}, variables=['I.x'])
 observed = events(in_bed, kind_params={'threshold': 100.0})
 (simulated.starts.tolist(), simulated.durations.tolist()), (observed.starts.tolist(), observed.durations.tolist())
@@ -203,12 +202,14 @@ and the decline fixes `gamma`. A real study takes `method_params={'n_starts': 5}
 A scenario changes the system before or during a run. Isolating the sick boys from the others lowers the rate of
 infection, which the study models as halving `beta` from a given day. The system takes the fitted rates, rounded.
 [compare_scenarios][skcomplex.core.experiments.compare_scenarios] runs every scenario of the dict of their
-settings by name on it. The `schedule` of a scenario changes the parameter
-`beta` of the interaction `infection` at the given day. `scoring` names what every run gives: a path gives its last
+settings by name on it. The `data` of a scenario drive the parameter `beta` of the interaction `infection`, which
+takes the given value from the given day on. `scoring` names what every run gives: a path gives its last
 value, and a function of the trajectory gives what it returns, here the highest number of boys in bed and the whole
 series of the infected. The result is a dict of arrays with one entry per run, as `cross_validate` returns.
 
 ```python
+import numpy as np
+
 from skcomplex.core.experiments import compare_scenarios
 from skcomplex.systems.biology.epidemiology import SIRSystem
 
@@ -224,11 +225,11 @@ def infected(trajectory):
 fitted = SIRSystem(susceptible=760.0, infected=3.0, recovered=0.0, beta=0.00223, gamma=0.447)
 scenarios = {
     'baseline': {},
-    'isolation from day 4': {'schedule': [(4.0, 'infection.beta', 0.00223 / 2)]},
-    'isolation from day 2': {'schedule': [(2.0, 'infection.beta', 0.00223 / 2)]},
+    'isolation from day 4': {'data': {'infection.beta': ([4.0], [0.00223 / 2])}},
+    'isolation from day 2': {'data': {'infection.beta': ([2.0], [0.00223 / 2])}},
 }
 scoring = {'peak': peak_in_bed, 'recovered': 'R.x', 'infected': infected}
-outcomes = compare_scenarios(fitted, scenarios, until=30, dt=1.0, scoring=scoring)
+outcomes = compare_scenarios(fitted, scenarios, scoring=scoring, horizon=np.arange(31.0))
 names, peaks, recovered = outcomes['scenario'], outcomes['score_peak'], outcomes['score_recovered']
 [(str(name), round(peak), round(total)) for name, peak, total in zip(names, peaks, recovered)]
 ```

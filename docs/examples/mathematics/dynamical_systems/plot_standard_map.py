@@ -25,7 +25,7 @@ SYSTEM = 'standard_map'
 def orbits(K, starts, until):
     """Return the angle and the unwrapped momentum of the orbits from several starting points."""
     system = StandardMapSystem(K=K).prepare()
-    runs = [system.simulate(until=until, initial_state={'map.theta': theta, 'map.p': p}) for theta, p in starts]
+    runs = [system.prepare({'map.theta': theta, 'map.p': p}).simulate(horizon=until) for theta, p in starts]
     return np.array([run.get_values('map.theta') for run in runs]), np.array([run.get_values('map.p') for run in runs])
 
 
@@ -48,7 +48,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=4)
-trajectory = StandardMapSystem().prepare().simulate(observers=[observer])
+trajectory = StandardMapSystem().prepare().simulate(horizon=np.arange(1001), observers=[observer])
 rng = np.random.default_rng(0)
 starts = np.column_stack([np.linspace(0.1, 2 * np.pi - 0.1, 40), np.linspace(0.05, 2 * np.pi - 0.05, 40)])
 theta, p = orbits(1.2, starts, until=400)

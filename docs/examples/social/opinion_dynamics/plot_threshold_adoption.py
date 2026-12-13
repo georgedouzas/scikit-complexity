@@ -30,7 +30,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
-trajectory = ThresholdAdoptionSystem(reach=9.0, random_state=0).prepare().simulate(until=STEPS, observers=[observer])
+trajectory = ThresholdAdoptionSystem(reach=9.0, random_state=0).prepare().simulate(observers=[observer], horizon=STEPS)
 
 # %%
 # Percolation of the social circles
@@ -58,7 +58,7 @@ for rule, color in (('infection', 'C0'), ('influence', 'C1')):
                 [
                     ThresholdAdoptionSystem(reach=reach, rule=rule, random_state=seed)
                     .prepare()
-                    .simulate(until=STEPS)
+                    .simulate(horizon=STEPS)
                     .get_agents('people', STEPS)
                     .values['adopted']
                     .mean()

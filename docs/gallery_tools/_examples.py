@@ -30,7 +30,7 @@ EXAMPLE_PREFIX = 'plot_'
 CLASS_WORDS = re.compile(r'(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])')
 STEPWISE_DT = 1.0
 CONTINUOUS_DT = 0.01
-DEFAULT_UNTIL = 10.0
+SCAFFOLD_HORIZON = 10
 TIME_TOLERANCE = 1e-9
 LINE_LENGTH = 120
 README = 'README.md'
@@ -46,7 +46,7 @@ from {module} import {class_name}
 SYSTEM = '{name}'
 
 observer = RerunObserver(SYSTEM, save_path=f'{{SYSTEM}}.rrd', blueprint='default', interval={interval})
-trajectory = {class_name}({parameters}).prepare().simulate(observers=[observer])
+trajectory = {class_name}({parameters}).prepare().simulate(horizon={horizon}, observers=[observer])
 '''
 
 
@@ -284,19 +284,13 @@ def gallery_interval(until: float, dt: float, max_frames: int) -> int:
 
 
 def _settings_of(system: type[BaseSystem]) -> tuple[float, float]:
-    """Return the simulated time and the time between frames of a system class.
+    """Return the simulated time and the time between frames of the scaffolded run of a system class.
 
-    They are the defaults of its parameters `until` and `dt`, the tuned run of the system.
+    The scaffold runs to `SCAFFOLD_HORIZON`, one step apart for a discrete system and at the default spacing otherwise,
+    until a curator states the horizon the example needs.
     """
-    built = system()
-    until = DEFAULT_UNTIL if built.until is None else built.until
-    dt = built.dt
-    if dt is None:
-        dt = STEPWISE_DT if 'discrete' in built.get_tags().system_tags.time else CONTINUOUS_DT
-    if not isinstance(until, int | float) or not isinstance(dt, int | float):
-        error_msg = f'The tuned run of {system.__name__} takes numbers as `until` and `dt`, not {until!r} and {dt!r}.'
-        raise GalleryError(error_msg)
-    return float(until), float(dt)
+    discrete = 'discrete' in system().get_tags().system_tags.time
+    return float(SCAFFOLD_HORIZON), STEPWISE_DT if discrete else CONTINUOUS_DT
 
 
 def _description_of(system: type[BaseSystem]) -> str:
@@ -330,7 +324,7 @@ def scaffold_example(name: str, system: type[BaseSystem], title: str, budget: Bu
         >>> from gallery_tools import scaffold_example
         >>> from skcomplex.systems.mathematics.dynamical_systems import LorenzSystem
         >>> print(scaffold_example('lorenz', LorenzSystem, 'Lorenz').splitlines()[-1])
-        trajectory = LorenzSystem().prepare().simulate(observers=[observer])
+        trajectory = LorenzSystem(random_state=0).prepare().simulate(horizon=10, observers=[observer])
     """
     budget = budget or Budget()
     interval = gallery_interval(*_settings_of(system), budget.max_frames)
@@ -343,6 +337,7 @@ def scaffold_example(name: str, system: type[BaseSystem], title: str, budget: Bu
         class_name=system.__name__,
         name=name,
         interval=interval,
+        horizon=SCAFFOLD_HORIZON,
         parameters='random_state=0' if seeded else '',
     )
 

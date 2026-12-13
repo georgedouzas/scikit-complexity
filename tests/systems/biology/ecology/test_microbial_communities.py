@@ -26,7 +26,7 @@ def test_generalized_lotka_volterra_reaches_coexistence():
 def test_generalized_lotka_volterra_keeps_the_trajectory_of_the_constant_matrix():
     """Test that the matrix parameter gives the trajectory of the rate `x_i (b_i + sum_j a_ij x_j)` of NumPy."""
     b, a = np.array(COMMUNITY_GROWTH), np.array(COMMUNITY_INTERACTIONS)
-    trajectory = GeneralizedLotkaVolterraSystem().prepare().simulate()
+    trajectory = GeneralizedLotkaVolterraSystem().prepare().simulate(horizon=np.arange(301) * 0.1)
     expected = solve_ivp(
         lambda t, x: x * (b + a @ x),
         (0.0, 30.0),
@@ -44,6 +44,6 @@ def test_generalized_lotka_volterra_matrix_swept_by_an_experiment():
     second = first.copy()
     second[0, 1] = 0.3
     bounds = {'glv.a': [first, second]}
-    result = sweep(GeneralizedLotkaVolterraSystem().prepare().system_, bounds, until=30.0, scoring={'x': 'species.x'})
+    result = sweep(GeneralizedLotkaVolterraSystem().prepare().system_, bounds, scoring={'x': 'species.x'}, horizon=30.0)
     final = result['score_x']
     assert not np.allclose(final[0], final[1])

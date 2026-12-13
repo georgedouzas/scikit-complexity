@@ -12,6 +12,7 @@ clears the tumour.
 # default blueprint, whose primary view is the time series of the effector cells, the tumour, and IL-2.
 
 import matplotlib.pyplot as plt
+import numpy as np
 
 from skcomplex.core.engine.solvers import ScipyODESolver
 from skcomplex.core.engine.viz import RerunObserver
@@ -22,7 +23,10 @@ SYSTEM = 'kirschner_panetta'
 solver = ScipyODESolver(method='LSODA', rtol=1e-8, atol=1e-10)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
 trajectory = (
-    KirschnerPanettaSystem(alpha_a=0.02).set_params(solver=solver).prepare().simulate(dt=5.0, observers=[observer])
+    KirschnerPanettaSystem(alpha_a=0.02)
+    .set_params(solver=solver)
+    .prepare()
+    .simulate(horizon=np.arange(201) * 5.0, observers=[observer])
 )
 
 # %%
@@ -33,7 +37,12 @@ trajectory = (
 # factors, `u1 = u2 = 1.1`, the tumour should fall below one cell and stay there.
 
 untreated = trajectory
-treated = KirschnerPanettaSystem(alpha_a=0.02, u1=1.1, u2=1.1).set_params(solver=solver).prepare().simulate(dt=5.0)
+treated = (
+    KirschnerPanettaSystem(alpha_a=0.02, u1=1.1, u2=1.1)
+    .set_params(solver=solver)
+    .prepare()
+    .simulate(horizon=np.arange(201) * 5.0)
+)
 fig, (cycles, therapy) = plt.subplots(1, 2, figsize=(10, 4))
 cycles.semilogy(untreated.times, untreated.get_values('site.A'), label='tumour')
 cycles.semilogy(untreated.times, untreated.get_values('site.E'), label='effector cells')

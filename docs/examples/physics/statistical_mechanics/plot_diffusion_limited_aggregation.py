@@ -22,7 +22,7 @@ SYSTEM = 'diffusion_limited_aggregation'
 
 system = DiffusionLimitedAggregationSystem(n_walkers=800, shape=101, random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(until=2990, dt=10, observers=[observer])
+trajectory = system.prepare().simulate(observers=[observer], horizon=np.arange(300) * 10.0)
 
 # %%
 # Fractal dimension from the mass-radius relation

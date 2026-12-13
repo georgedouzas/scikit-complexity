@@ -36,7 +36,7 @@ class BaseKernel(BaseConfig[object, RunState]):
         >>> from skcomplex.core.engine.problems import BaseKernel
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.physics.common.quantum import QubitElement
-        >>> problem = System(elements=[QubitElement('a')], until=0).prepare().simulate().problem
+        >>> problem = System(elements=[QubitElement('a')]).prepare().simulate(horizon=0).problem
         >>> isinstance(problem.generator[0], BaseKernel)
         True
     """
@@ -44,27 +44,11 @@ class BaseKernel(BaseConfig[object, RunState]):
     values_: object
 
     def _prepare(self, context: object | None) -> None:
-        """Derive nothing from the context, since a kernel prepares nothing.
-
-        A kernel that derives facts sets them.
-        """
+        """Derive nothing from the context, since a kernel prepares nothing."""
 
     @staticmethod
     def _get_state_of(inputs: RunState | None) -> RunState:
-        """Return the state a kernel runs at, raising an error when none is passed.
-
-        Args:
-            inputs:
-                The state, or `None`.
-
-        Returns:
-            state:
-                The state.
-
-        Raises:
-            ValidationError:
-                No state is passed.
-        """
+        """Return the state a kernel runs at, raising an error when none is passed."""
         if inputs is None:
             error_msg = 'A kernel runs at a state. Pass a `RunState` to `apply`.'
             raise ValidationError(error_msg)
@@ -72,22 +56,7 @@ class BaseKernel(BaseConfig[object, RunState]):
 
     @staticmethod
     def _get_generator_of(state: RunState) -> np.random.Generator:
-        """Return the random number generator of a state.
-
-        An error is raised when the state has none.
-
-        Args:
-            state:
-                The state.
-
-        Returns:
-            rng:
-                The random number generator.
-
-        Raises:
-            ValidationError:
-                The state has no random number generator.
-        """
+        """Return the random number generator of a state."""
         if state.random_state is None:
             error_msg = 'The kernel draws random numbers. Pass a state with a random number generator.'
             raise ValidationError(error_msg)
@@ -121,27 +90,11 @@ class BaseSearch(BaseConfig[None, RunState]):
     pairs_: object
 
     def _prepare(self, context: None) -> None:
-        """Derive nothing from the context, since a search prepares nothing.
-
-        A search that derives facts sets them.
-        """
+        """Derive nothing from the context, since a search prepares nothing."""
 
     @staticmethod
     def _get_state_of(inputs: RunState | None) -> RunState:
-        """Return the state a search runs at, raising an error when none is passed.
-
-        Args:
-            inputs:
-                The state, or `None`.
-
-        Returns:
-            state:
-                The state.
-
-        Raises:
-            ValidationError:
-                No state is passed.
-        """
+        """Return the state a search runs at, raising an error when none is passed."""
         if inputs is None:
             error_msg = 'A search runs at a state. Pass a `RunState` to `apply`.'
             raise ValidationError(error_msg)
@@ -191,7 +144,7 @@ class BaseRecord:
     Examples:
         >>> from skcomplex.core.engine.problems import BaseRecord
         >>> from skcomplex.systems.physics.soft_matter import ContinuousTimeRandomWalkSystem
-        >>> trajectory = ContinuousTimeRandomWalkSystem(n_walkers=3, random_state=0, until=10).prepare().simulate()
+        >>> trajectory = ContinuousTimeRandomWalkSystem(n_walkers=3, random_state=0).prepare().simulate(horizon=10)
         >>> isinstance(trajectory.events[0], BaseRecord), trajectory.events[0].label
         (True, 'jumps')
     """

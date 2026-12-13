@@ -19,7 +19,11 @@ from skcomplex.systems.mathematics.stochastic_processes import PoissonProcessSys
 SYSTEM = 'poisson_process'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = PoissonProcessSystem(n_processes=6, random_state=0).prepare().simulate(dt=0.2, observers=[observer])
+trajectory = (
+    PoissonProcessSystem(n_processes=6, random_state=0)
+    .prepare()
+    .simulate(horizon=np.arange(251) * 0.2, observers=[observer])
+)
 
 # %%
 # Poisson counts
@@ -28,7 +32,7 @@ trajectory = PoissonProcessSystem(n_processes=6, random_state=0).prepare().simul
 # the variance over the mean, should be 1 at every time, within the few percent of sampling
 # error of 2000 counters, the signature of independent events.
 
-counts = PoissonProcessSystem(n_processes=2000, random_state=1).prepare().simulate()
+counts = PoissonProcessSystem(n_processes=2000, random_state=1).prepare().simulate(horizon=np.arange(51))
 values = counts.get_values('counters.count')
 fig, (distribution_axes, fano) = plt.subplots(1, 2, figsize=(11, 4))
 grid = np.arange(25, 80)

@@ -19,7 +19,7 @@ from skcomplex.systems.biology.ecology import SequentiallyLinearEcosystemSystem
 SYSTEM = 'sequentially_linear_ecosystem'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = SequentiallyLinearEcosystemSystem(random_state=1, until=299).prepare().simulate(observers=[observer])
+trajectory = SequentiallyLinearEcosystemSystem(random_state=1).prepare().simulate(observers=[observer], horizon=299)
 
 # %%
 # Extinctions and the turnover of the network

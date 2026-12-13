@@ -12,7 +12,7 @@ from skcomplex.systems.biology.common.pharmacokinetics import DosingInteraction
 def _run(interaction, until=40.0, dt=0.5):
     """Return the times and the drug of one compartment under one dosing."""
     system = System(elements=[CompartmentElement('patient', x=0.0)], interactions=[interaction])
-    trajectory = system.prepare().simulate(dt=dt, until=until)
+    trajectory = system.prepare().simulate(horizon=np.arange(0.0, until + dt / 2, dt))
     return np.asarray(trajectory.times), np.asarray(trajectory.get_values('patient.x'))
 
 

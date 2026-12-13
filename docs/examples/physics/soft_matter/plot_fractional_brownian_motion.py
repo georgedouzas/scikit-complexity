@@ -24,7 +24,7 @@ SYSTEM = 'fractional_brownian_motion'
 system = FractionalBrownianMotionSystem(n_walkers=500, H=0.3, random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
 solver = FractionalEulerMaruyamaSolver(dt=0.01)
-trajectory = system.set_params(solver=solver).prepare().simulate(observers=[observer])
+trajectory = system.set_params(solver=solver).prepare().simulate(horizon=np.arange(201) * 0.05, observers=[observer])
 
 # %%
 # Scaling and memory

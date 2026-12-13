@@ -20,7 +20,7 @@ SYSTEM = 'daisyworld'
 
 system = DaisyworldSystem()
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(201) * 0.5, observers=[observer])
 
 # %%
 # Temperature regulation across luminosities
@@ -34,7 +34,7 @@ luminosities = np.linspace(0.6, 1.6, 41)
 temperatures, whites, blacks = [], [], []
 for luminosity in luminosities:
     system_system = DaisyworldSystem(L=luminosity, white=0.05, black=0.05)
-    run = system_system.prepare().simulate(until=200, dt=1.0)
+    run = system_system.prepare().simulate(horizon=np.arange(201.0))
     temperatures.append(run.get_values('temperature')[-1] - 273.15)
     whites.append(run.get_values('planet.white')[-1])
     blacks.append(run.get_values('planet.black')[-1])

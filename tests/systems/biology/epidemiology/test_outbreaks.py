@@ -5,6 +5,8 @@ import pytest
 
 from skcomplex.systems.biology.epidemiology import HeterogeneousMeanFieldSIRSystem
 
+from ....conftest import _horizon
+
 
 def _degree_moments(exponent, k_min, k_max):
     """Return the degrees, their probabilities, and the first two moments of a power-law degree distribution."""
@@ -18,7 +20,7 @@ def test_heterogeneous_mean_field_sir_epidemic_threshold(factor, below):
     """Test that the final epidemic size is below 1% below the threshold <k>/<k^2> and above 5% above it."""
     _, _, first, second = _degree_moments(2.5, 3, 100)
     beta = factor * first / second
-    trajectory = HeterogeneousMeanFieldSIRSystem(beta=beta, mu=1.0).prepare().simulate(dt=1.0, until=200)
+    trajectory = HeterogeneousMeanFieldSIRSystem(beta=beta, mu=1.0).prepare().simulate(horizon=np.arange(201.0))
     final_size = trajectory.get_values('recovered')[-1]
     assert trajectory.get_values('infected')[-1] < 1e-6
     assert (final_size < 0.01) if below else (final_size > 0.05)
@@ -29,7 +31,7 @@ def test_heterogeneous_mean_field_sir_early_growth_rate():
     degrees, probabilities, first, second = _degree_moments(2.5, 3, 100)
     beta, mu = 0.13, 1.0
     system = HeterogeneousMeanFieldSIRSystem(beta=beta, mu=mu, infected=1e-9)
-    trajectory = system.prepare().simulate(dt=0.5, until=12)
+    trajectory = system.prepare().simulate(horizon=_horizon(12, 0.5))
     theta = trajectory.get_values('network.i') @ ((degrees - 1) * probabilities) / first
     selected = trajectory.times >= 4
     rate = np.polyfit(trajectory.times[selected], np.log(theta[selected]), 1)[0]

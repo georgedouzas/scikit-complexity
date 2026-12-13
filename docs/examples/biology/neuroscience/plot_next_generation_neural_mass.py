@@ -8,7 +8,7 @@ hippocampus under optogenetic theta stimulation.
 
 # %%
 # The example builds `NextGenerationNeuralMassSystem` with the PING settings of Segneri et al. (2020) and run for 600 ms
-# at a theta frequency of 5 Hz. The observer saves every other millisecond with the default blueprint, whose primary
+# at a theta frequency of 5 Hz. The observer saves every 2.5 ms with the default blueprint, whose primary
 # view is the time series of the rates and potentials.
 
 import matplotlib.pyplot as plt
@@ -20,8 +20,8 @@ from skcomplex.systems.biology.neuroscience import NextGenerationNeuralMassSyste
 
 SYSTEM = 'next_generation_neural_mass'
 
-observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=2)
-trajectory = NextGenerationNeuralMassSystem(dt=1.0, until=600).prepare().simulate(observers=[observer])
+observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
+trajectory = NextGenerationNeuralMassSystem().prepare().simulate(observers=[observer], horizon=np.arange(241) * 2.5)
 
 # %%
 # Theta-nested gamma
@@ -29,7 +29,7 @@ trajectory = NextGenerationNeuralMassSystem(dt=1.0, until=600).prepare().simulat
 # The spectrum of the mean potential should peak at the theta frequency and again in the gamma band near 40 Hz, while
 # the rate shows gamma bursts in every theta cycle.
 
-fine = NextGenerationNeuralMassSystem(until=2000).prepare().simulate()
+fine = NextGenerationNeuralMassSystem().prepare().simulate(horizon=np.arange(4001) * 0.5)
 potential = fine.get_values('excitatory.v')[400:]
 frequencies, power = welch(potential - potential.mean(), fs=2000.0, nperseg=2048)
 fig, (series, spectrum) = plt.subplots(1, 2, figsize=(11, 4.5))

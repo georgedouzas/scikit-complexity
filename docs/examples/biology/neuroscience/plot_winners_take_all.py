@@ -11,6 +11,7 @@ unit with the largest input wins and settles at an activity equal to its input, 
 # activities.
 
 import matplotlib.pyplot as plt
+import numpy as np
 
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.biology.neuroscience import WinnersTakeAllSystem
@@ -19,7 +20,9 @@ SYSTEM = 'winners_take_all'
 
 inputs = (1.0, 1.1, 0.9, 1.05, 0.95)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = WinnersTakeAllSystem(inputs=inputs, beta=2.0).prepare().simulate(observers=[observer])
+trajectory = (
+    WinnersTakeAllSystem(inputs=inputs, beta=2.0).prepare().simulate(horizon=np.arange(201) * 0.2, observers=[observer])
+)
 
 # %%
 # One winner or several
@@ -29,7 +32,7 @@ trajectory = WinnersTakeAllSystem(inputs=inputs, beta=2.0).prepare().simulate(ob
 
 fig, axes = plt.subplots(1, 2, figsize=(10, 4), sharey=True)
 for ax, beta in zip(axes, [2.0, 0.5], strict=True):
-    trajectory = WinnersTakeAllSystem(inputs=inputs, beta=beta).prepare().simulate()
+    trajectory = WinnersTakeAllSystem(inputs=inputs, beta=beta).prepare().simulate(horizon=np.arange(201) * 0.2)
     for unit, value in enumerate(inputs):
         ax.plot(trajectory.times, trajectory.get_values(f'unit_{unit}.x'), label=f'input {value}')
     ax.set_xlabel('time')

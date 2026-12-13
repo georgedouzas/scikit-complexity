@@ -46,10 +46,8 @@ class EvaporationInteraction(Interaction):
         >>> system = System(
         ...     elements=[Element('scent', values={'level': 8.0})],
         ...     interactions=[evaporation],
-        ...     until=2.0,
-        ...     dt=0.01,
         ... )
-        >>> trajectory = system.prepare().simulate()
+        >>> trajectory = system.prepare().simulate(horizon=2.0)
         >>> round(float(trajectory.get_values('scent.level')[-1]), 3)
         2.943
     """

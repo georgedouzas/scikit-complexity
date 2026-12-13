@@ -30,7 +30,7 @@ blueprint = rrb.Blueprint(
     collapse_panels=True,
 )
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint, interval=1)
-trajectory = ShiftingTheBurdenSystem().prepare().simulate(observers=[observer])
+trajectory = ShiftingTheBurdenSystem().prepare().simulate(horizon=np.arange(121) * 0.5, observers=[observer])
 
 # %%
 # With and without the quick fix
@@ -43,7 +43,7 @@ trajectory = ShiftingTheBurdenSystem().prepare().simulate(observers=[observer])
 polarities = loops(ShiftingTheBurdenSystem()).polarities
 summary = ', '.join(f'{polarities.count(kind)} {kind}' for kind in ('reinforcing', 'balancing'))
 
-unaided = ShiftingTheBurdenSystem(fix_rate=0.0).prepare().simulate()
+unaided = ShiftingTheBurdenSystem(fix_rate=0.0).prepare().simulate(horizon=np.arange(121) * 0.5)
 times = np.asarray(trajectory.times)
 fig, (fixed, alone) = plt.subplots(1, 2, figsize=(10, 4), sharey=True)
 for axis, scenario, title in ((fixed, trajectory, 'With the quick fix'), (alone, unaided, 'Without the quick fix')):

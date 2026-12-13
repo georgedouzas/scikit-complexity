@@ -11,6 +11,8 @@ Here a deer population is a subclass of [`Element`](../core_components/elements.
 `rate * n` through a [`RateLaw`](../core_components/laws.md#ratelaw).
 
 ```python
+import numpy as np
+
 from typing import Annotated
 
 from sage.all__sagemath_symbolics import oo
@@ -78,7 +80,7 @@ herd.states_, herd.parameters_, message
 ```
 
 The count `deer.n` is the state, since the births change it, and the rate `birth.rate` is a parameter. A negative rate
-raises "birth.rate = -1.0 is not in its domain [0, +oo)." Parameters stay symbols, so the `schedule` of `simulate` can
+raises "birth.rate = -1.0 is not in its domain [0, +oo)." Parameters stay symbols, so drive data of `simulate` can
 change them during a run without compiling again.
 
 ## Constructor settings
@@ -140,8 +142,6 @@ data = {'a': 1.0, 'b': 2.0}
 decay = System(
     elements=[Element('decay', values=data)],
     interactions=[Decay('decay_rate', target='decay')],
-    until=1.0,
-    dt=0.1,
 )
 faster = clone(decay).set_params(decay_rate__k=1.0)
 decay.get_params()['decay_rate__k'], faster.get_params()['decay_rate__k']
@@ -151,7 +151,7 @@ The system keeps the rate 0.5, and its clone takes the rate 1.0 under the nested
 like any other.
 
 ```python continuation
-round(float(decay.prepare().simulate().get_values('decay.b')[-1]), 3)
+round(float(decay.prepare().simulate(horizon=np.arange(11) * 0.1).get_values('decay.b')[-1]), 3)
 ```
 
 The value `b` falls from 2.0 to 1.213 at time 1, which is `2 exp(-0.5)`. Values given as data follow these rules.
@@ -195,6 +195,8 @@ A law can also be a Python function of time and the current values, which covers
 values are keyed by dotted name. Here a cull removes one deer a year while the herd holds more than 50.
 
 ```python
+import numpy as np
+
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
@@ -214,9 +216,8 @@ class Cull(Interaction):
 
 
 culled = System(
-    elements=[Element('deer', values={'n': 60.0})], interactions=[Cull('cull', target='deer')], until=20, dt=1.0
-)
-round(float(culled.prepare().simulate().get_values('deer.n')[-1]))
+    elements=[Element('deer', values={'n': 60.0})], interactions=[Cull('cull', target='deer')])
+round(float(culled.prepare().simulate(horizon=np.arange(21.0)).get_values('deer.n')[-1]))
 ```
 
 The herd falls from 60 to 50 and stays there, since the cull stops at 50.
@@ -260,10 +261,8 @@ tanks = System(
     elements=[Element('a', values={'level': 1.0})],
     interactions=[Fill('fill', target='a')],
     systems=[plant],
-    until=2,
-    dt=0.01,
 )
-trajectory = tanks.prepare().simulate()
+trajectory = tanks.prepare().simulate(horizon=2)
 len(trajectory.events), trajectory.get_values('a.level')[-1] == trajectory.get_values('plant/b.level')[-1]
 ```
 
@@ -315,9 +314,8 @@ def walk(seed):
         elements=[Element('a', values={'level': 1.0})],
         interactions=[Walk('walk', target='a')],
         random_state=seed,
-        until=5,
     )
-    return system.prepare().simulate().get_values('a.level')
+    return system.prepare().simulate(horizon=5).get_values('a.level')
 
 
 np.array_equal(walk(1), walk(1))
@@ -348,8 +346,8 @@ class Herd(Interaction):
 shapes = []
 for median in (False, True):
     herd = Element('herd', values={'level': [1.0, 2.0, 4.0]}, n_members=3)
-    system = System(elements=[herd], interactions=[Herd('herding', target='herd', median=median)], until=1, dt=0.01)
-    shapes.append(system.prepare().simulate().get_values('herd.level').shape)
+    system = System(elements=[herd], interactions=[Herd('herding', target='herd', median=median)])
+    shapes.append(system.prepare().simulate(horizon=1).get_values('herd.level').shape)
 shapes
 ```
 
@@ -373,9 +371,8 @@ doubler = System(
     elements=[Element('a', values={'level': 1.0})],
     interactions=[Double('double', target='a')],
     random_state=0,
-    until=10,
 )
-doubling = doubler.prepare().simulate()
+doubling = doubler.prepare().simulate(horizon=10)
 float(np.log2(doubling.get_values('a.level')[-1])).is_integer()
 ```
 
@@ -389,7 +386,7 @@ def total_level(t, values):
 
 observables = [Observable('sum', function=total_level)]
 tank = System(elements=[Element('a', values={'level': 1.0})], interactions=[Fill('fill', target='a')])
-observed = tank.set_params(observables=observables, until=1, dt=0.5).prepare().simulate()
+observed = tank.set_params(observables=observables).prepare().simulate(horizon=np.arange(3) * 0.5)
 observed.get_values('sum').shape
 ```
 
@@ -526,10 +523,8 @@ class Rotation(Interaction):
 phase = System(
     elements=[Element('osc', values={'z': 1.0 + 0j})],
     interactions=[Rotation('rotation', target='osc')],
-    until=10,
-    dt=0.5,
 )
-z = phase.prepare().simulate().get_values('osc.z')
+z = phase.prepare().simulate(horizon=np.arange(21) * 0.5).get_values('osc.z')
 z.dtype == np.complex128, bool(np.allclose(np.abs(z), 1.0, atol=1e-4))
 ```
 
@@ -589,7 +584,7 @@ pendulum.equations_
 
 The equations read `"bob.theta'"` for `bob.theta` and `'-gravity.g*sin(bob.theta)/gravity.l'` for `bob.theta'`.
 
-- A derivative is named with primes, such as `"theta'"` and `"theta''"`, in the values, in `initial_state`, and in
+- A derivative is named with primes, such as `"theta'"` and `"theta''"`, in the values, in start data, and in
   trajectories. Its starting value defaults to zero, so `values={"theta'": 0.5}` starts the pendulum with an angular
   velocity.
 - Rate and noise laws on the same derivative add up. So separate interactions supply separate forces, voltages, or
@@ -612,8 +607,8 @@ fibonacci = Interaction(
     roles={'target': 'fib'},
     laws=lambda s: [UpdateLaw(s.target.x, s.target.x + s.target.x(t=s.t - 1))],
 )
-numbers = System(elements=[Element('fib', values={'x': 1, 'x[-1]': 0})], interactions=[fibonacci], until=6).prepare()
-numbers.simulate().get_values('fib.x').tolist()
+numbers = System(elements=[Element('fib', values={'x': 1, 'x[-1]': 0})], interactions=[fibonacci]).prepare()
+numbers.simulate(horizon=6).get_values('fib.x').tolist()
 ```
 
 The recurrence gives 1, 1, 2, 3, 5, 8, and 13.

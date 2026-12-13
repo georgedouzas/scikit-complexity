@@ -28,7 +28,7 @@ network, cell = system.interactions[0], system.elements[0]
 fixed = {f'{bound}_{name}': result.fluxes[name] for name in TRUE for bound in ('lower', 'upper')}
 estimated = System(elements=[type(cell)(cell.label, values=network.get_values() | fixed)], interactions=[network])
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', primary='tca/graph')
-estimated.prepare().simulate(until=0.0, observers=[observer])
+estimated.prepare().simulate(observers=[observer], horizon=0.0)
 
 # %%
 # Estimated fluxes against the true ones
@@ -66,7 +66,7 @@ plt.show()
 # The simulated distributions of glutamate at the estimate should lie on the measured ones in both experiments.
 
 fig, axes = plt.subplots(1, 2, figsize=(10, 4), sharey=True)
-measured = {item.experiment: item.distribution for item in labelling.keywords['measurements']}
+measured = {experiment: distribution for experiment, _, distribution, _ in labelling.keywords['measurements']}
 for ax, (experiment, labels) in zip(axes, result.distributions.items(), strict=True):
     atoms = np.arange(labels['Glu'].size)
     ax.bar(atoms - 0.2, measured[experiment], width=0.4, label='measured')

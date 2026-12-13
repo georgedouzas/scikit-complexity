@@ -24,7 +24,7 @@ def test_reaction_network_rate_equations_reach_the_equilibrium_of_product_propen
     trajectory = (
         ReactionNetworkSystem(species={'A': 100.0, 'D': 0.0}, reactions=DIMERIZATION)
         .prepare()
-        .simulate(until=200.0, dt=1.0)
+        .simulate(horizon=np.arange(201.0))
     )
     monomers, dimers = trajectory.get_values('A.x'), trajectory.get_values('D.x')
     np.testing.assert_allclose(monomers + 2 * dimers, 100.0, rtol=1e-6)
@@ -34,7 +34,9 @@ def test_reaction_network_rate_equations_reach_the_equilibrium_of_product_propen
 def test_reaction_network_takes_sources_and_sinks_as_empty_sides():
     """Test that a reaction without reactants is a source and one without products a sink."""
     reactions = {'birth': ({}, {'X': 1}, 2.0), 'death': ({'X': 1}, {}, 0.5)}
-    trajectory = ReactionNetworkSystem(species={'X': 0.0}, reactions=reactions).prepare().simulate(until=40.0, dt=1.0)
+    trajectory = (
+        ReactionNetworkSystem(species={'X': 0.0}, reactions=reactions).prepare().simulate(horizon=np.arange(41.0))
+    )
     assert trajectory.get_values('X.x')[-1] == pytest.approx(4.0, rel=1e-3)
 
 
@@ -42,7 +44,7 @@ def test_reaction_network_jumps_move_whole_units():
     """Test that the mode `'jump'` gives integer amounts of a stochastic system that conserve the total."""
     system = ReactionNetworkSystem(species={'A': 100.0, 'D': 0.0}, reactions=DIMERIZATION, mode='jump', random_state=0)
     assert system.get_tags().system_tags.randomness == 'stochastic'
-    states = system.prepare().simulate(until=20.0, dt=1.0).states
+    states = system.prepare().simulate(horizon=np.arange(21.0)).states
     np.testing.assert_array_equal(states, np.round(states))
     np.testing.assert_allclose(states @ np.array([1.0, 2.0]), 100.0)
 

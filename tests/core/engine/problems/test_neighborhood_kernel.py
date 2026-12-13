@@ -155,7 +155,7 @@ def test_radius_reductions_read_the_values_on_the_axes_as_positions(backend, bou
         ],
     )
     system = System(elements=[walkers], interactions=[tally], space=space, backend=backend, random_state=0)
-    trajectory = system.prepare().simulate(until=1)
+    trajectory = system.prepare().simulate(horizon=1)
     assert trajectory.get_values('walkers.count')[-1].tolist() == counts
     assert trajectory.get_values('walkers.shift')[-1] == pytest.approx(shifts)
 

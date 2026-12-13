@@ -45,7 +45,7 @@ class NonnegativeElement(Element):
     Examples:
         >>> from skcomplex.core.systems import System
         >>> from skcomplex.systems.general.elements import NonnegativeElement
-        >>> System(elements=[NonnegativeElement('A', x=990)], until=2).prepare().simulate().get_values('A.x').tolist()
+        >>> System(elements=[NonnegativeElement('A', x=990)]).prepare().simulate(horizon=2).get_values('A.x').tolist()
         [990.0]
         >>> System(elements=[NonnegativeElement('A', x=-1.0)]).prepare()
         Traceback (most recent call last):

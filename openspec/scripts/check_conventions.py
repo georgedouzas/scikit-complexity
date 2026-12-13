@@ -69,6 +69,7 @@ FAMILY_PAGES = {
     'systems.md': 'skcomplex.core.systems',
 }
 GALLERY = Path('docs') / 'examples'
+API_LINK = re.compile(r'\]\[(skcomplex(?:\.\w+)+)\]')
 OWN_RECEIVERS = ('self', 'cls', 'super()')
 DOCTESTS = doctest.DocTestParser()
 LAYOUT_PACKAGES = ('skcomplex.core.',)
@@ -124,6 +125,7 @@ FIELD_TERMS = (
     'Worker',
 )
 RUN_SETTINGS = ('until', 'dt', 'observables', 'invariants')
+HORIZON_SETTINGS = ('until', 'dt')
 MOLECULAR_TERMS = ('rna', 'protein', 'genotype', 'hydrophobicity', 'residue', 'nucleotide')
 ALLOWED_MAGIC_READS = frozenset(
     [
@@ -169,6 +171,10 @@ SOLVERS = Path('core') / 'engine' / 'solvers'
 GUARDED_PACKAGES = ('skcomplex.core', 'skcomplex.systems')
 CORE_DEPTH = 3
 HOOK_PACKAGES = ('skcomplex.core.components', 'skcomplex.core.systems')
+CLOCK_READS = frozenset({'perf_counter', 'perf_counter_ns', 'time', 'time_ns', 'monotonic', 'monotonic_ns'})
+TIMED_MARKERS = frozenset({'slow', 'benchmark'})
+COLLECTING_METHODS = frozenset({'append', 'extend', 'add'})
+GETATTR_ARGUMENTS = 2
 HOOK = 'hook'
 CORE = 'skcomplex.core'
 SOLVER_ROOTS = ('BaseSolver', 'AgentView', 'SystemView')
@@ -623,6 +629,8 @@ VERBS = frozenset(
         'switches',
         'tag',
         'take',
+        # `to_dataset` converts a result, as `to_numpy` of NumPy and pandas does.
+        'to',
         'trade',
         'transfer',
         'translate',
@@ -960,6 +968,101 @@ def _imported_modules(path: Path, package: str) -> list[tuple[int, str]]:
     return found
 
 
+def check_api_reference_matches_public_names(root: Path) -> list[str]:
+    """Return every public module without an `__all__`, export it does not bind, and API link to no public name.
+
+    The API reference documents exactly the `__all__` of each public module, so a module without one, or a link of a
+    page or a docstring to a name that no `__all__` exports, would let the reference and the public surface drift.
+    """
+    source = root / 'src'
+    exports = _public_exports(source)
+    found = [
+        f'{path.relative_to(root)}:1: {fault}' for path in _public_modules(source) for fault in _export_faults(path)
+    ]
+    pages = [*sorted((root / 'docs').rglob('*.md')), (root / README), *sorted(source.rglob('*.py'))]
+    for page in pages:
+        for line, target in _api_links(page.read_text(encoding='utf-8')):
+            if not _is_public_target(target, exports):
+                found.append(f'{page.relative_to(root)}:{line}: links {target}, which no __all__ exports')
+    return found
+
+
+def _public_modules(source: Path) -> list[Path]:
+    """Return the modules of the sources that the API reference documents, those with no private part in their path."""
+    return [
+        path
+        for path in sorted(source.rglob('*.py'))
+        if not any(part.startswith('_') for part in path.relative_to(source).parts[:-1])
+        and (path.name == '__init__.py' or not path.name.startswith('_'))
+    ]
+
+
+def _module_name(path: Path, source: Path) -> str:
+    """Return the dotted name of a module of the sources."""
+    parts = path.relative_to(source).with_suffix('').parts
+    return '.'.join(parts[:-1] if parts[-1] == '__init__' else parts)
+
+
+def _read_exports(tree: ast.Module) -> list[str] | None:
+    """Return the names that the `__all__` of a module lists, or `None` when it has none."""
+    for node in tree.body:
+        if isinstance(node, ast.AnnAssign | ast.Assign) and node.value is not None:
+            targets = [node.target] if isinstance(node, ast.AnnAssign) else node.targets
+            if any(isinstance(target, ast.Name) and target.id == '__all__' for target in targets):
+                return list(ast.literal_eval(node.value))
+    return None
+
+
+def _bound_names(tree: ast.Module) -> set[str]:
+    """Return the names that the top level of a module binds, by definition, assignment, or import."""
+    names = set()
+    for node in tree.body:
+        if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef):
+            names.add(node.name)
+        elif isinstance(node, ast.TypeAlias):
+            names.add(ast.unparse(node.name))
+        elif isinstance(node, ast.Assign | ast.AnnAssign):
+            targets = [node.target] if isinstance(node, ast.AnnAssign) else node.targets
+            names.update(name.id for target in targets for name in ast.walk(target) if isinstance(name, ast.Name))
+        elif isinstance(node, ast.Import | ast.ImportFrom):
+            names.update((alias.asname or alias.name).split('.')[0] for alias in node.names)
+    return names
+
+
+def _export_faults(path: Path) -> list[str]:
+    """Return the faults of the `__all__` of a public module: a missing `__all__`, or an export it does not bind."""
+    tree = ast.parse(path.read_text(encoding='utf-8'))
+    exported = _read_exports(tree)
+    if exported is None:
+        return ['a public module without an __all__']
+    bound = _bound_names(tree)
+    return [f'exports {name}, which it does not bind' for name in exported if name not in bound]
+
+
+def _public_exports(source: Path) -> dict[str, set[str]]:
+    """Return the names that the `__all__` of every public module of the sources lists, by dotted module name."""
+    return {
+        _module_name(path, source): set(_read_exports(ast.parse(path.read_text(encoding='utf-8'))) or [])
+        for path in _public_modules(source)
+    }
+
+
+def _api_links(text: str) -> list[tuple[int, str]]:
+    """Return every link of a text to an object of the library, such as `[stability][skcomplex.core.analysis.x]`."""
+    return [(text.count('\n', 0, match.start()) + 1, match.group(1)) for match in API_LINK.finditer(text)]
+
+
+def _is_public_target(target: str, exports: dict[str, set[str]]) -> bool:
+    """Return whether a dotted name is a public module, or a name its `__all__` exports with public attributes."""
+    parts = target.split('.')
+    for end in range(len(parts), 0, -1):
+        module = '.'.join(parts[:end])
+        if module in exports:
+            rest = parts[end:]
+            return not rest or (rest[0] in exports[module] and not any(part.startswith('_') for part in rest[1:]))
+    return False
+
+
 def check_core_never_imports_the_systems(root: Path) -> list[str]:
     """Return every import of `skcomplex.systems` by a module under `src/skcomplex/core`."""
     source = root / 'src'
@@ -1119,8 +1222,8 @@ def _foreign_private_reads(source: Path, packages: tuple[str, ...]) -> list[tupl
             if ast.unparse(node.value) in (*OWN_RECEIVERS, 'type(self)'):
                 continue
             receiver = _receiver_name(node.value)
-            bound = receiver in bindings and receiver in classes
-            owners = {classes[receiver]} if bound else defined.get(node.attr, set())
+            bound = receiver is not None and receiver in bindings and receiver in classes
+            owners = {classes[receiver]} if bound and receiver is not None else defined.get(node.attr, set())
             if owners and HOOK not in owners and own not in owners:
                 found.append((path, node.lineno, f'{ast.unparse(node.value)}.{node.attr}'))
     return found
@@ -1181,7 +1284,11 @@ def _computed_reads(path: Path) -> list[tuple[int, str]]:
             if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == 'getattr'
         ]
         for node in calls:
-            if len(node.args) < 2 or isinstance(node.args[1], ast.Constant) or not isinstance(node.args[0], ast.Name):
+            if (
+                len(node.args) < GETATTR_ARGUMENTS
+                or isinstance(node.args[1], ast.Constant)
+                or not isinstance(node.args[0], ast.Name)
+            ):
                 continue
             receiver = node.args[0].id
             if receiver in COMPONENT_RECEIVERS or (receiver == 'self' and component):
@@ -1401,12 +1508,6 @@ def _constant_gaps(path: Path) -> list[str]:
         if index + 1 < len(body) and _is_docstring(body[index + 1]):
             found.append(f'{path}:{body[index + 1].lineno}: attribute docstring of {name}')
     return found
-
-
-def _module_name(path: Path, source: Path) -> str:
-    """Return the dotted name of a module of the sources."""
-    parts = path.relative_to(source).with_suffix('').parts
-    return '.'.join(parts[:-1] if parts[-1] == '__init__' else parts)
 
 
 def _imported_bindings(tree: ast.Module, module: str, is_package: bool) -> dict[str, str]:
@@ -1722,7 +1823,7 @@ def _reserved_values(module: ModuleType) -> list[str]:
 
 
 def check_elements_keep_reserved_names_for_settings(root: Path) -> list[str]:
-    """Return every element class of the systems whose constructor takes `n_members`, `space`, or `values` as a value."""
+    """Return every element class of the systems whose constructor takes `n_members`, `space`, or `values`."""
     del root
     return [line for module in _library_modules(('skcomplex.systems',)) for line in _reserved_values(module)]
 
@@ -2077,7 +2178,7 @@ def check_no_spec_exists(root: Path) -> list[str]:
 
 
 def check_enums_and_protocols_live_in_their_modules(root: Path) -> list[str]:
-    """Return every enum outside an `enums` module and every protocol outside a `types` module, the systems aside."""
+    """Return every enum outside an `enums` module and every protocol outside a `types` module, public or private."""
 
     def skipped(name: str) -> bool:
         """Return whether a module is a system module."""
@@ -2086,8 +2187,8 @@ def check_enums_and_protocols_live_in_their_modules(root: Path) -> list[str]:
     def misplaced(value: type, module: str) -> bool:
         """Return whether an enum or a protocol is defined outside the module of its kind."""
         if issubclass(value, enum.Enum):
-            return not module.endswith('.enums')
-        return getattr(value, '_is_protocol', False) and not module.endswith('.types')
+            return not module.endswith(('.enums', '._enums'))
+        return getattr(value, '_is_protocol', False) and not module.endswith(('.types', '._types'))
 
     return [
         f'{_locate(value, root)}: {module.__name__}.{value.__qualname__}'
@@ -2323,6 +2424,147 @@ def check_systems_take_run_settings_as_parameters(root: Path) -> list[str]:
     ]
 
 
+def _horizon_faults(path: Path) -> list[tuple[int, str, str]]:
+    """Return every system class of a module that takes a run setting or leaves its default horizon unstated.
+
+    A system takes no `until` or `dt` in its constructor, since `simulate` takes the horizon, and a system that sets
+    the class attribute `_horizon` states it in a sentence of its docstring that names `simulate()`.
+    """
+    found = []
+    for node in _read_tree(path).body:
+        if not isinstance(node, ast.ClassDef) or not node.name.endswith('System'):
+            continue
+        for item in node.body:
+            if isinstance(item, ast.FunctionDef) and item.name == '__init__':
+                arguments = [*item.args.args, *item.args.kwonlyargs]
+                found += [
+                    (item.lineno, node.name, f'takes the run setting {argument.arg}')
+                    for argument in arguments
+                    if argument.arg in HORIZON_SETTINGS
+                ]
+        horizons = [
+            item
+            for item in node.body
+            if isinstance(item, ast.Assign)
+            and any(getattr(target, 'id', None) == '_horizon' for target in item.targets)
+        ]
+        if horizons and '`simulate()`' not in (ast.get_docstring(node) or ''):
+            found.append((horizons[0].lineno, node.name, 'sets _horizon without stating it with `simulate()`'))
+    return found
+
+
+def check_systems_state_default_horizon(root: Path) -> list[str]:
+    """Return every ready-made system that takes `until` or `dt`, or sets `_horizon` without stating it."""
+    return [
+        f'{path.relative_to(root)}:{line}: {name} {fault}'
+        for path in sorted((root / SOURCE / 'systems').rglob('*.py'))
+        for line, name, fault in _horizon_faults(path)
+    ]
+
+
+def _chain_class(node: ast.expr, classes: dict[str, str]) -> str | None:
+    """Return the class that a chain of calls such as `LorenzSystem().prepare()` starts from, through bound names."""
+    while isinstance(node, ast.Call | ast.Attribute):
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
+            return node.func.id
+        node = node.func if isinstance(node, ast.Call) else node.value
+    return classes.get(node.id) if isinstance(node, ast.Name) else None
+
+
+def _bare_horizons(path: Path) -> list[tuple[int, str, float]]:
+    """Return every `simulate` call of an example that gives a bare number horizon, with its line, class, and end."""
+    tree = _read_tree(path)
+    numbers = _module_numbers(tree)
+    statements = sorted(
+        (node for node in ast.walk(tree) if isinstance(node, ast.Assign) and len(node.targets) == 1),
+        key=lambda node: node.lineno,
+    )
+    calls = sorted(
+        (
+            node
+            for node in ast.walk(tree)
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == 'simulate'
+        ),
+        key=lambda node: node.lineno,
+    )
+    found = []
+    for call in calls:
+        classes: dict[str, str] = {}
+        for statement in statements:
+            target = statement.targets[0]
+            if statement.lineno <= call.lineno and isinstance(target, ast.Name):
+                bound = _chain_class(statement.value, classes)
+                if bound is not None:
+                    classes[target.id] = bound
+        keywords = {keyword.arg: keyword.value for keyword in call.keywords if keyword.arg}
+        horizon = keywords.get('horizon', call.args[0] if call.args else None)
+        end = None if horizon is None else _number(horizon, numbers)
+        name = _chain_class(call.func.value, classes) if isinstance(call.func, ast.Attribute) else None
+        if end is not None and name is not None:
+            found.append((call.lineno, name, end))
+    return found
+
+
+def _module_numbers(tree: ast.Module) -> dict[str, float]:
+    """Return the numbers that the module level of an example binds to names, single or unpacked from a tuple."""
+    numbers: dict[str, float] = {}
+    for node in tree.body:
+        if not (isinstance(node, ast.Assign) and len(node.targets) == 1):
+            continue
+        target, value = node.targets[0], node.value
+        pairs = (
+            list(zip(target.elts, value.elts, strict=True))
+            if isinstance(target, ast.Tuple) and isinstance(value, ast.Tuple) and len(target.elts) == len(value.elts)
+            else [(target, value)]
+        )
+        for name, item in pairs:
+            number = _number(item, numbers)
+            if isinstance(name, ast.Name) and number is not None:
+                numbers[name.id] = number
+    return numbers
+
+
+def _number(node: ast.expr, numbers: dict[str, float]) -> float | None:
+    """Return the value of a number, a bound name, or arithmetic of them, or `None` for any other expression."""
+    if isinstance(node, ast.Constant) and isinstance(node.value, int | float) and not isinstance(node.value, bool):
+        return float(node.value)
+    if isinstance(node, ast.Name):
+        return numbers.get(node.id)
+    if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub):
+        operand = _number(node.operand, numbers)
+        return None if operand is None else -operand
+    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add | ast.Sub | ast.Mult | ast.Div):
+        left, right = _number(node.left, numbers), _number(node.right, numbers)
+        if left is None or right is None or (isinstance(node.op, ast.Div) and right == 0):
+            return None
+        operations = {ast.Add: left + right, ast.Sub: left - right, ast.Mult: left * right}
+        return operations.get(type(node.op), left / right if right else None)
+    return None
+
+
+def _default_horizons(path: Path) -> list[tuple[int, str]]:
+    """Return the line and the name of every class of a module that sets `_horizon`."""
+    return [
+        (item.lineno, node.name)
+        for node in ast.walk(_read_tree(path))
+        if isinstance(node, ast.ClassDef)
+        for item in node.body
+        if (isinstance(item, ast.Assign) and any(getattr(target, 'id', None) == '_horizon' for target in item.targets))
+        or (isinstance(item, ast.AnnAssign) and getattr(item.target, 'id', None) == '_horizon')
+    ]
+
+
+def check_systems_keep_no_default_horizon(root: Path) -> list[str]:
+    """Return every class of the source or the gallery that keeps a default horizon in `_horizon`."""
+    return [
+        f'{path.relative_to(root)}:{line}: {name} keeps a default horizon in `_horizon`, so a run would end at a time '
+        'its call does not state; the call passes `horizon`'
+        for folder in (SOURCE, GALLERY)
+        for path in sorted((root / folder).rglob('*.py'))
+        for line, name in _default_horizons(path)
+    ]
+
+
 def _system_builds(path: Path) -> list[tuple[int, str, str]]:
     """Return every system class of a module that defines `prepare` or sets `system_`, with its line and the fault.
 
@@ -2552,6 +2794,242 @@ def check_concept_packages_hold_only_their_concept(root: Path) -> list[str]:
     return [
         f'{path.relative_to(root)}:{line}: {name} is not the concept of its package'
         for path, line, name in _concept_findings(source)
+    ]
+
+
+def _reads_own_random_state(node: ast.ClassDef) -> bool:
+    """Return whether the code of a class reads `self.random_state`."""
+    return any(
+        isinstance(item, ast.Attribute)
+        and item.attr == 'random_state'
+        and isinstance(item.value, ast.Name)
+        and item.value.id == 'self'
+        for item in ast.walk(node)
+    )
+
+
+def _drawing_systems(systems: Path) -> set[str]:
+    """Return the names of the ready-made system classes that draw from their `random_state`, or derive from one."""
+    classes = {
+        node.name: node
+        for path in sorted(systems.rglob('*.py'))
+        for node in _read_tree(path).body
+        if isinstance(node, ast.ClassDef) and node.name.endswith('System')
+    }
+    drawing = {name for name, node in classes.items() if _reads_own_random_state(node)}
+    grown = True
+    while grown:
+        derived = {name for name, node in classes.items() if {_base_name(base) for base in node.bases} & drawing}
+        grown = not derived <= drawing
+        drawing |= derived
+    return drawing
+
+
+def _is_simulating(node: ast.FunctionDef) -> bool:
+    """Return whether a function calls `simulate`, or a run helper of the tests, whose name begins with `_run`."""
+    return any(
+        isinstance(item, ast.Call)
+        and (
+            (isinstance(item.func, ast.Attribute) and item.func.attr == 'simulate')
+            or (isinstance(item.func, ast.Name) and item.func.id.startswith('_run'))
+        )
+        for item in ast.walk(node)
+    )
+
+
+def _seeding_dicts(function: ast.FunctionDef) -> set[str]:
+    """Return the names that a function binds to a dict display with the key `random_state`."""
+    return {
+        target.id
+        for statement in ast.walk(function)
+        if isinstance(statement, ast.Assign)
+        and isinstance(statement.value, ast.Dict)
+        and any(isinstance(key, ast.Constant) and key.value == 'random_state' for key in statement.value.keys)
+        for target in statement.targets
+        if isinstance(target, ast.Name)
+    }
+
+
+def _names_seed(call: ast.Call, dicts: set[str]) -> bool:
+    """Return whether a call names the keyword `random_state`, or unpacks a dict of a seed by its name."""
+    return any(
+        keyword.arg == 'random_state'
+        or (keyword.arg is None and isinstance(keyword.value, ast.Name) and keyword.value.id in dicts)
+        for keyword in call.keywords
+    )
+
+
+def _seeded_arguments(function: ast.FunctionDef) -> set[int]:
+    """Return the ids of the calls that a function passes to a call naming `random_state`, which seeds them."""
+    return {
+        id(argument)
+        for call in ast.walk(function)
+        if isinstance(call, ast.Call) and _names_seed(call, set())
+        for argument in [*call.args, *(keyword.value for keyword in call.keywords)]
+    }
+
+
+def _unseeded_simulations(path: Path, drawing: set[str]) -> list[tuple[int, str, str]]:
+    """Return every system that draws and that a simulating function of a test module builds without a seed.
+
+    A function simulates when it calls `simulate` or a run helper. A system is seeded when its call names the keyword
+    `random_state`, when it unpacks a dict of the function that holds the key `random_state`, or when it is passed to
+    a call that names it, as `calibrate` seeds the system it takes. Each finding holds the line of the call, the
+    function, and the system.
+    """
+    tree = _read_tree(path)
+    bodies: list[list[ast.stmt]] = [tree.body, *(node.body for node in tree.body if isinstance(node, ast.ClassDef))]
+    functions = [node for body in bodies for node in body if isinstance(node, ast.FunctionDef)]
+    return [
+        (call.lineno, function.name, name)
+        for function in functions
+        if _is_simulating(function)
+        for seeded, dicts in [(_seeded_arguments(function), _seeding_dicts(function))]
+        for call in ast.walk(function)
+        if isinstance(call, ast.Call)
+        and (name := _base_name(call.func)) in drawing
+        and not _names_seed(call, dicts)
+        and id(call) not in seeded
+    ]
+
+
+def check_tests_seed_the_systems_they_simulate(root: Path) -> list[str]:
+    """Return every test that simulates a ready-made system that draws from its `random_state`, with no seed."""
+    drawing = _drawing_systems(root / SOURCE / 'systems')
+    return [
+        f'{path.relative_to(root)}:{line}: {function} simulates {name} without a random_state'
+        for path in sorted((root / TESTS).rglob('*.py'))
+        for line, function, name in _unseeded_simulations(path, drawing)
+    ]
+
+
+def _reads_clock(node: ast.AST, names: set[str], helpers: set[str]) -> bool:
+    """Check whether an expression reads the wall clock, a name that holds a reading, or a helper that returns one."""
+    for child in ast.walk(node):
+        if isinstance(child, ast.Name) and isinstance(child.ctx, ast.Load) and child.id in names:
+            return True
+        if not isinstance(child, ast.Call):
+            continue
+        function = child.func
+        if isinstance(function, ast.Name) and (function.id in helpers or function.id in CLOCK_READS - {'time'}):
+            return True
+        if (
+            isinstance(function, ast.Attribute)
+            and isinstance(function.value, ast.Name)
+            and function.value.id == 'time'
+            and function.attr in CLOCK_READS
+        ):
+            return True
+    return False
+
+
+def _clock_targets(node: ast.AST, names: set[str], helpers: set[str]) -> list[ast.expr]:
+    """Return the targets that a statement or call stores a reading of the wall clock in."""
+    if isinstance(node, ast.Assign) and _reads_clock(node.value, names, helpers):
+        return list(node.targets)
+    if isinstance(node, ast.AugAssign | ast.AnnAssign) and node.value and _reads_clock(node.value, names, helpers):
+        return [node.target]
+    if isinstance(node, ast.For) and _reads_clock(node.iter, names, helpers):
+        return [node.target]
+    if (
+        isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Attribute)
+        and node.func.attr in COLLECTING_METHODS
+        and any(_reads_clock(argument, names, helpers) for argument in node.args)
+    ):
+        return [node.func.value]
+    return []
+
+
+def _clock_names(function: ast.FunctionDef, helpers: set[str]) -> set[str]:
+    """Return the names of a function that hold a reading of the wall clock, directly or through other names."""
+    names: set[str] = set()
+    while True:
+        found = {
+            name.id
+            for node in ast.walk(function)
+            for target in _clock_targets(node, names, helpers)
+            for name in ast.walk(target)
+            if isinstance(name, ast.Name)
+        }
+        if found <= names:
+            return names
+        names |= found
+
+
+def _clock_helpers(tree: ast.Module) -> set[str]:
+    """Return the functions of a module that return a reading of the wall clock, such as an elapsed time."""
+    functions = [node for node in ast.walk(tree) if isinstance(node, ast.FunctionDef)]
+    helpers: set[str] = set()
+    while True:
+        found = {
+            function.name
+            for function in functions
+            for names in [_clock_names(function, helpers)]
+            if any(
+                isinstance(node, ast.Return) and node.value and _reads_clock(node.value, names, helpers)
+                for node in ast.walk(function)
+            )
+        }
+        if found <= helpers:
+            return helpers
+        helpers |= found
+
+
+def _marker_names(nodes: list[ast.expr]) -> set[str]:
+    """Return the names of the pytest markers among decorators or the values of `pytestmark`."""
+    names = set()
+    for node in nodes:
+        for child in ast.walk(node):
+            if (
+                isinstance(child, ast.Attribute)
+                and isinstance(child.value, ast.Attribute)
+                and child.value.attr == 'mark'
+            ):
+                names.add(child.attr)
+    return names
+
+
+def _timed_assertions(path: Path) -> list[tuple[int, str]]:
+    """Return the line and the name of every test without the slow or benchmark marker that asserts on wall time.
+
+    A test asserts on wall time when an assertion reads the clock, a name that holds a reading, or a helper of the
+    module that returns one, such as an elapsed time.
+    """
+    tree = _read_tree(path)
+    helpers = _clock_helpers(tree)
+    module_markers = _marker_names(
+        [
+            node.value
+            for node in tree.body
+            if isinstance(node, ast.Assign) and any(_base_name(target) == 'pytestmark' for target in node.targets)
+        ],
+    )
+    bodies: list[list[ast.stmt]] = [tree.body, *(node.body for node in tree.body if isinstance(node, ast.ClassDef))]
+    tests = [
+        node for body in bodies for node in body if isinstance(node, ast.FunctionDef) and node.name.startswith('test')
+    ]
+    found = []
+    for test in tests:
+        if (module_markers | _marker_names(test.decorator_list)) & TIMED_MARKERS:
+            continue
+        names = _clock_names(test, helpers)
+        lines = [
+            node.lineno
+            for node in ast.walk(test)
+            if isinstance(node, ast.Assert) and _reads_clock(node.test, names, helpers)
+        ]
+        if lines:
+            found.append((min(lines), test.name))
+    return found
+
+
+def check_tests_assert_wall_time_only_when_marked(root: Path) -> list[str]:
+    """Return every test without the slow or benchmark marker that asserts on wall time."""
+    return [
+        f'{path.relative_to(root)}:{line}: {name} asserts on wall time, so mark it benchmark or drop the limit'
+        for path in sorted((root / TESTS).rglob('*.py'))
+        for line, name in _timed_assertions(path)
     ]
 
 
@@ -2955,6 +3433,32 @@ def check_run_setting_attributes_are_named(folder: Path) -> list[str]:
     return _expected('_run_setting_attributes', _run_setting_attributes(path), expected)
 
 
+def check_default_horizons_are_named(folder: Path) -> list[str]:
+    """Return a finding unless a class that sets `_horizon` is named, and a class without one is not."""
+    path = _write_module(
+        folder,
+        'planted',
+        """
+        from typing import ClassVar
+
+        import numpy as np
+
+
+        class RosslerSystem:
+            _horizon = np.arange(4001) * 0.05
+
+
+        class LorenzSystem:
+            _horizon: ClassVar[float] = 100.0
+
+
+        class SandpileSystem:
+            horizon = 100
+        """,
+    )
+    return _expected('_default_horizons', _default_horizons(path), [(8, 'RosslerSystem'), (12, 'LorenzSystem')])
+
+
 def check_system_builds_are_named(folder: Path) -> list[str]:
     """Return a finding unless a system class that writes `prepare` or sets `system_` is named, and no other."""
     path = _write_module(
@@ -2981,6 +3485,106 @@ def check_system_builds_are_named(folder: Path) -> list[str]:
     )
     expected = [(3, 'TankSystem', 'defines prepare'), (7, 'TankSystem', 'sets system_ in _prepare')]
     return _expected('_system_builds', _system_builds(path), expected)
+
+
+def check_unseeded_simulations_are_named(folder: Path) -> list[str]:
+    """Return a finding unless a test that simulates a drawing system with no seed is named, and no other test."""
+    systems = folder / SOURCE / 'systems'
+    systems.mkdir(parents=True)
+    _write_module(
+        systems,
+        '_dice',
+        """
+        class DiceSystem:
+            def _build_system(self):
+                return check_random_state(self.random_state)
+
+
+        class LoadedDiceSystem(DiceSystem):
+            pass
+
+
+        class CoinSystem:
+            def _build_system(self):
+                return None
+        """,
+    )
+    (folder / TESTS).mkdir()
+    _write_module(
+        folder / TESTS,
+        'test_dice',
+        """
+        def _roll(seed):
+            return DiceSystem(random_state=seed).prepare().simulate()
+
+
+        def test_dice_roll():
+            DiceSystem(sides=6).prepare().simulate()
+
+
+        def test_dice_structure():
+            assert DiceSystem().prepare().system_
+
+
+        def test_dice_runs():
+            _run(LoadedDiceSystem(), 1.0, 0.1)
+            CoinSystem().prepare().simulate()
+            calibrate(DiceSystem(), random_state=0)
+            common = {'sides': 6, 'random_state': 1}
+            DiceSystem(**common).prepare().simulate()
+        """,
+    )
+    expected = [
+        'tests/test_dice.py:7: test_dice_roll simulates DiceSystem without a random_state',
+        'tests/test_dice.py:15: test_dice_runs simulates LoadedDiceSystem without a random_state',
+    ]
+    return _expected(
+        'check_tests_seed_the_systems_they_simulate',
+        check_tests_seed_the_systems_they_simulate(folder),
+        expected,
+    )
+
+
+def check_timed_assertions_are_named(folder: Path) -> list[str]:
+    """Return a finding unless unmarked tests that assert on wall time are named, and marked or untimed tests not."""
+    _write_module(
+        folder,
+        'test_timing',
+        """
+        import time
+
+        import pytest
+
+
+        def _elapsed(run):
+            start = time.perf_counter()
+            run()
+            return time.perf_counter() - start
+
+
+        def test_limit():
+            start = time.perf_counter()
+            assert time.perf_counter() - start < 30
+
+
+        def test_helper():
+            durations = []
+            durations.append(_elapsed(print))
+            assert durations[0] < 1
+
+
+        @pytest.mark.benchmark
+        def test_benchmark():
+            assert _elapsed(print) < 1
+
+
+        def test_fake_clock(wall_clock):
+            time.sleep(0.5)
+            assert wall_clock[0] == 0.5
+        """,
+    )
+    expected = [(15, 'test_limit'), (21, 'test_helper')]
+    return _expected('_timed_assertions', _timed_assertions(folder / 'test_timing.py'), expected)
 
 
 def check_part_names_are_named(folder: Path) -> list[str]:
@@ -3062,10 +3666,36 @@ def check_layout_faults_are_named(folder: Path) -> list[str]:
     return _expected('_layout_faults', found, expected)
 
 
+def check_api_reference_faults_are_named(folder: Path) -> list[str]:
+    """Return a finding unless a missing `__all__`, an unbound export, and a link to a private name are named."""
+    package = folder / 'src' / 'skcomplex'
+    package.mkdir(parents=True)
+    (package / '__init__.py').write_text("from ._thing import Thing\n\n__all__ = ['Thing', 'Missing']\n")
+    (package / '_thing.py').write_text('class Thing:\n    pass\n')
+    (package / 'types.py').write_text('type Pair = tuple[int, int]\n')
+    (folder / 'docs').mkdir()
+    (folder / 'docs' / 'page.md').write_text('[a][skcomplex.Thing.run]\n\n[b][skcomplex._thing.Thing]\n')
+    (folder / README).write_text('[c][skcomplex.types]\n')
+    expected = [
+        'src/skcomplex/__init__.py:1: exports Missing, which it does not bind',
+        'src/skcomplex/types.py:1: a public module without an __all__',
+        'docs/page.md:3: links skcomplex._thing.Thing, which no __all__ exports',
+    ]
+    return _expected(
+        'check_api_reference_matches_public_names',
+        check_api_reference_matches_public_names(folder),
+        expected,
+    )
+
+
 SELF_CHECKS = (
+    check_api_reference_faults_are_named,
     check_layout_faults_are_named,
     check_run_setting_attributes_are_named,
     check_system_builds_are_named,
+    check_default_horizons_are_named,
+    check_unseeded_simulations_are_named,
+    check_timed_assertions_are_named,
     check_misplaced_constants_are_named,
     check_constant_gaps_are_named,
     check_unowned_functions_are_named,
@@ -3083,6 +3713,7 @@ SELF_CHECKS = (
     check_learned_defaults_are_named,
 )
 CHECKS = (
+    check_api_reference_matches_public_names,
     check_tests_mirror_the_sources,
     check_no_source_hides_a_finding,
     check_documents_import_systems_from_their_subfield,
@@ -3131,7 +3762,11 @@ CHECKS = (
     check_components_prepare_and_never_apply,
     check_systems_prepare_and_simulate,
     check_systems_take_run_settings_as_parameters,
+    check_systems_state_default_horizon,
+    check_systems_keep_no_default_horizon,
     check_systems_build_only_in_build_system,
+    check_tests_seed_the_systems_they_simulate,
+    check_tests_assert_wall_time_only_when_marked,
 )
 
 

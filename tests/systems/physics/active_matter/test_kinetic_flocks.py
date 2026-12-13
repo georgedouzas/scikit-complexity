@@ -8,6 +8,8 @@ import pytest
 
 from skcomplex.systems.physics.active_matter import BertinDrozGregoireSystem
 
+from ....conftest import _horizon
+
 
 def polarization_change(density: float, transition: float) -> float:
     """Return the ratio of the final and initial polarization moments of a homogeneous flock."""
@@ -19,12 +21,13 @@ def polarization_change(density: float, transition: float) -> float:
         interaction_range=0.5,
         noise=0.5,
     )
-    trajectory = system.prepare().simulate(until=2.0, dt=2.0)
+    trajectory = system.prepare().simulate(horizon=_horizon(2, 2))
     values = np.asarray(trajectory.get_values('flock.x'))
     theta = 2 * np.pi * (np.arange(angles) + 0.5) / angles
     return float((values[-1] @ np.cos(theta)) / (values[0] @ np.cos(theta)))
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize(('factor', 'grows'), [(0.8, False), (1.2, True)])
 def test_flocking_onset_at_the_transition_density(factor: float, grows: bool) -> None:
     """Decay the polarization 20 percent below the transition density and grow it 20 percent above."""

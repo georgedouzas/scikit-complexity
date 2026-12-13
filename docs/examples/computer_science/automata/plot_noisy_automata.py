@@ -23,7 +23,7 @@ trajectory = (
     NoisyAutomataSystem(rule=18, noise=0.01, n_cells=200, random_state=0)
     .set_params(random_state=0)
     .prepare()
-    .simulate(until=200, observers=[observer])
+    .simulate(observers=[observer], horizon=200)
 )
 
 # %%
@@ -39,7 +39,7 @@ for noise in (0.0, 0.001, 0.01):
         NoisyAutomataSystem(rule=18, noise=noise, n_cells=2000, random_state=0)
         .set_params(random_state=0)
         .prepare()
-        .simulate(until=1000)
+        .simulate(horizon=1000)
     )
     alive = run.get_lattice('cells.alive')
     defects = (alive[:, :-1] * alive[:, 1:]).mean(axis=1)

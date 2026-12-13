@@ -21,7 +21,7 @@ SYSTEM = 'landau_relaxation'
 
 system = LandauRelaxationSystem(temperature=0.5)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(201) * 0.1, observers=[observer])
 
 # %%
 # Critical slowing down
@@ -34,7 +34,11 @@ trajectory = system.prepare().simulate(observers=[observer])
 def relaxation_time(temperature):
     """Return the relaxation time from the late exponential decay of the distance to the minimum."""
     until = 10 / abs(temperature - 1)
-    run = LandauRelaxationSystem(temperature=temperature).prepare().simulate(until=until, dt=until / 400)
+    run = (
+        LandauRelaxationSystem(temperature=temperature)
+        .prepare()
+        .simulate(horizon=np.arange(0.0, until + until / 400 / 2, until / 400))
+    )
     phi = run.get_values('magnet.phi')
     target = np.sqrt(max(1 - temperature, 0))
     distance = np.abs(phi - target)

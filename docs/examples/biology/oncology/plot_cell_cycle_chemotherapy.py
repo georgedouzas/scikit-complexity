@@ -19,7 +19,9 @@ from skcomplex.systems.biology.oncology import CellCycleChemotherapySystem
 SYSTEM = 'cell_cycle_chemotherapy'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = CellCycleChemotherapySystem(u1=0.6, u2=0.3).prepare().simulate(observers=[observer])
+trajectory = (
+    CellCycleChemotherapySystem(u1=0.6, u2=0.3).prepare().simulate(horizon=np.arange(201) * 0.5, observers=[observer])
+)
 
 # %%
 # The kill threshold
@@ -32,7 +34,7 @@ l1, l2, l3, u2 = 0.197, 0.395, 0.107, 0.3
 kills = np.linspace(0.0, 0.8, 9)
 rates, eigenvalues = [], []
 for u1 in kills:
-    trajectory = CellCycleChemotherapySystem(u1=u1, u2=u2, dt=2.0, until=300).prepare().simulate()
+    trajectory = CellCycleChemotherapySystem(u1=u1, u2=u2).prepare().simulate(horizon=np.arange(151) * 2.0)
     total = np.log(
         trajectory.get_values('tumour.A1') + trajectory.get_values('tumour.A2') + trajectory.get_values('tumour.A3'),
     )

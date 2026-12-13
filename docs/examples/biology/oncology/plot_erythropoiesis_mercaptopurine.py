@@ -19,7 +19,9 @@ from skcomplex.systems.biology.oncology import ErythropoiesisMercaptopurineSyste
 SYSTEM = 'erythropoiesis_mercaptopurine'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=2)
-trajectory = ErythropoiesisMercaptopurineSystem(U=500.0).prepare().simulate(observers=[observer])
+trajectory = (
+    ErythropoiesisMercaptopurineSystem(U=500.0).prepare().simulate(horizon=np.arange(301) * 10, observers=[observer])
+)
 
 # %%
 # Volume and cell counts at steady state
@@ -31,7 +33,7 @@ trajectory = ErythropoiesisMercaptopurineSystem(U=500.0).prepare().simulate(obse
 levels = np.array([0.0, 158.0, 300.0, 500.0, 750.0, 1000.0])
 volumes, cells = [], []
 for level in levels:
-    trajectory = ErythropoiesisMercaptopurineSystem(U=level, dt=20.0, until=8000).prepare().simulate()
+    trajectory = ErythropoiesisMercaptopurineSystem(U=level).prepare().simulate(horizon=np.arange(401) * 20.0)
     volumes.append(trajectory.get_values('patient.MCV')[-1])
     cells.append(trajectory.get_values('patient.L')[-1])
 fig, (course, steady) = plt.subplots(1, 2, figsize=(10, 4))

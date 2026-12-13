@@ -21,7 +21,7 @@ SYSTEM = 'simon_yule'
 
 system = SimonYuleSystem(random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
-trajectory = system.prepare().simulate(until=100, dt=1, observers=[observer])
+trajectory = system.prepare().simulate(observers=[observer], horizon=np.arange(101.0))
 
 # %%
 # Zipf's law and vocabulary growth

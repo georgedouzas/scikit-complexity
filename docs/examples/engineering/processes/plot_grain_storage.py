@@ -14,6 +14,7 @@ they settle.
 # two stocks and the three flows.
 
 import matplotlib.pyplot as plt
+import numpy as np
 
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.engineering.processes import GrainStorageSystem
@@ -21,7 +22,7 @@ from skcomplex.systems.engineering.processes import GrainStorageSystem
 SYSTEM = 'grain_storage'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=4)
-trajectory = GrainStorageSystem().prepare().simulate(observers=[observer])
+trajectory = GrainStorageSystem().prepare().simulate(horizon=np.arange(401) * 0.25, observers=[observer])
 
 # %%
 # Oscillation from the supply line

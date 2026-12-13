@@ -34,10 +34,7 @@ observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint,
 trajectory = (
     HiddenMarkovSourceSystem(transition=TRANSITION, emission=EMISSION, random_state=0)
     .prepare()
-    .simulate(
-        until=299,
-        observers=[observer],
-    )
+    .simulate(observers=[observer], horizon=299)
 )
 
 # %%
@@ -48,7 +45,9 @@ trajectory = (
 # stationary distribution `(0.8, 0.2)` of the hidden chain.
 
 long = (
-    HiddenMarkovSourceSystem(transition=TRANSITION, emission=EMISSION, random_state=1).prepare().simulate(until=100000)
+    HiddenMarkovSourceSystem(transition=TRANSITION, emission=EMISSION, random_state=1)
+    .prepare()
+    .simulate(horizon=100000)
 )
 hidden, symbol = long.get_values('source.hidden')[1:], long.get_values('source.symbol')[1:]
 measured = np.array([[np.mean(symbol[hidden == i] == j) for j in (0, 1)] for i in (0, 1)])

@@ -18,8 +18,8 @@ from skcomplex.systems.economics.innovation import CccModelSystem
 
 SYSTEM = 'ccc_model'
 
-observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = CccModelSystem(random_state=0).prepare().simulate(observers=[observer])
+observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=4)
+trajectory = CccModelSystem(random_state=0).prepare().simulate(horizon=1000, observers=[observer])
 
 # %%
 # Punctuated equilibria

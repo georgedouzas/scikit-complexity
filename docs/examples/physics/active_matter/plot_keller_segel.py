@@ -23,7 +23,7 @@ SYSTEM = 'keller_segel'
 
 system = KellerSegelSystem(random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(43) * 0.25, observers=[observer])
 
 # %%
 # Linear instability and conservation

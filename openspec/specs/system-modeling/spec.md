@@ -110,27 +110,6 @@ raise no warning from the branch it does not choose.
 - **WHEN** the NumPy backend evaluates `where(x > 0, 1 / x, 0)` at `x = 0` and `x = 2` with warnings turned into errors
 - **THEN** it returns 0 and 0.5 and raises nothing
 
-### Requirement: Components are defined without subclassing
-`Element(label, values={...})` SHALL define an element from data, and
-`Interaction(label, roles={...}, params={...}, laws=callable)` SHALL define an interaction from a function that returns
-its laws, and both SHALL behave like subclassed components in members, cloning, and parameters. The laws of a one-off
-interaction SHALL read every entry of `params` as a parameter `s.<name>`, as the laws of a subclass read its arguments,
-and a system SHALL list the entry as `<interaction label>__<name>` in `get_params` and `set_params`.
-
-#### Scenario: One-off growth system
-- **WHEN** a user builds an element from data with a value `n` and an interaction with one role and a rate law, without
-  writing a class
-- **THEN** the system prepares and simulates exactly like the same system written with classes
-
-#### Scenario: Defined types form groups
-- **WHEN** a user creates an element from data with `n_members=100`
-- **THEN** it prepares once for its 100 members, and its parameters appear in the nested parameters of the system
-
-#### Scenario: Model parameters of a one-off interaction
-- **WHEN** a user builds `Interaction('growth', roles={'target': 'fish'}, params={'r': 0.5}, laws=...)` whose law reads
-  `s.r`, and calls `set_params(growth__r=1.0)` on its system
-- **THEN** the rate law holds the parameter `growth.r`, and the next run grows the fish at the rate 1.0
-
 ### Requirement: States take discrete and periodic domains
 States SHALL accept boolean, finite-alphabet, and angle domains besides the real and integer domains, and angle states
 SHALL stay within one turn after every step.
@@ -146,12 +125,12 @@ SHALL stay within one turn after every step.
 
 ### Requirement: States declare an order with initial derivatives
 The order of a state SHALL be the highest derivative its laws give or read, and the compiler SHALL add the derivatives
-of orders 1 to `k - 1` as states named with primes. Their initial values SHALL come from the initial state and default
+of orders 1 to `k - 1` as states named with primes. Their initial values SHALL come from the start data and default
 to zero, and they SHALL appear in trajectories by name and be readable in laws with `derivative`.
 
 #### Scenario: Initial angular velocity
-- **WHEN** a pendulum interaction gives `theta.diff(t, 2)` and a run starts with `initial_state={"bob.theta'": 0.5}`
-  and `theta=0.1`
+- **WHEN** a pendulum interaction gives `theta.diff(t, 2)` and the system is prepared with the data
+  `{"bob.theta'": 0.5}` and `theta=0.1`
 - **THEN** the run starts with angle 0.1 and angular velocity 0.5, and the trajectory returns both `bob.theta` and
   `bob.theta'`
 
@@ -284,7 +263,8 @@ that names the state and the increment when an increment holds a symbol.
 ### Requirement: Observables pickle
 An observable SHALL raise a named validation error when it is created with an expression or a reduction that cannot
 be pickled, naming the observable and asking for a module-level function or a symbolic expression. Every system built
-from valid observables SHALL pickle.
+from valid observables SHALL pickle before it is prepared. A prepared system holds generated code, so it SHALL cross to
+another process as an unprepared clone with the same parameters.
 
 #### Scenario: Lambda observable
 - **WHEN** a user creates an observable `total` whose expression is a lambda
@@ -631,9 +611,9 @@ checks SHALL be an argument of the run.
 - **THEN** the trajectory holds `leverage`, and the system has no quantity among its components
 
 ### Requirement: Runs check invariants
-`system.simulate(invariants={name: tolerance})` on a prepared system SHALL check, at every frame, that each named observable stays within its
-tolerance of its first value, and SHALL raise `ConservationError` naming the observable and the first frame that
-breaks it.
+A system built with `invariants={name: tolerance}` SHALL check, at every frame of every run, that each named observable
+stays within its tolerance of its first value, and SHALL raise `ConservationError` naming the observable and the first
+frame that breaks it. `invariants` SHALL be a constructor parameter of the system, not an argument of `simulate`.
 
 #### Scenario: Violated invariant
 - **WHEN** a law creates wealth from nothing in a system whose run declares the observable `total_wealth` invariant
@@ -734,7 +714,7 @@ as `x(t=t - k)`, and delays as `x(t=t - tau)`. The library SHALL define no funct
 of a state SHALL be the highest derivative or lag its laws use.
 
 #### Scenario: A pushed particle
-- **WHEN** a user simulates a particle under gravity with `initial_state={"ball.x'": 1.5}`
+- **WHEN** a user prepares a particle under gravity with the data `{"ball.x'": 1.5}` and simulates it
 - **THEN** the run starts with the velocity 1.5, and `trajectory.get_values("ball.x'")` returns the velocity
 
 #### Scenario: A difference equation with two lags
@@ -850,7 +830,7 @@ Laws SHALL be frozen values, and systems SHALL also have `simulate`.
 - **THEN** the engine prepares a clone per binding, and the user's interaction has no `laws_`
 
 #### Scenario: A system is prepared and simulated
-- **WHEN** a user calls `system.prepare().simulate(until=10)`
+- **WHEN** a user calls `system.prepare().simulate(horizon=10)`
 - **THEN** the call returns a trajectory up to time 10
 
 ### Requirement: A system is parts, a space, a solver, and a backend
@@ -975,3 +955,47 @@ NOT read them with `getattr` by a computed name.
 #### Scenario: Convention check
 - **WHEN** the convention checks run over the library
 - **THEN** they report every `getattr` with a computed name on a component of the library
+
+### Requirement: Elements and interactions are defined from data
+`Element(label, values={...})` SHALL define an element from data, and
+`Interaction(label, roles={...}, params={...}, laws=callable)` SHALL define an interaction from a function that returns
+its laws, and both SHALL behave like subclassed components in members, cloning, and parameters.
+
+#### Scenario: One-off growth system
+- **WHEN** a user builds an element from data with a value `n` and an interaction with one role and a rate law, without
+  writing a class
+- **THEN** the system prepares and simulates exactly like the same system written with classes
+
+#### Scenario: Defined types form groups
+- **WHEN** a user creates an element from data with `n_members=100`
+- **THEN** it prepares once for its 100 members, and its parameters appear in the nested parameters of the system
+
+### Requirement: One-off interactions read their params as parameters
+The laws of a one-off interaction SHALL read every entry of `params` as a parameter `s.<name>`, as the laws of a
+subclass read its arguments, and a system SHALL list the entry as `<interaction label>__<name>` in `get_params` and
+`set_params`.
+
+#### Scenario: Model parameters of a one-off interaction
+- **WHEN** a user builds `Interaction('growth', roles={'target': 'fish'}, params={'r': 0.5}, laws=...)` whose law reads
+  `s.r`, and calls `set_params(growth__r=1.0)` on its system
+- **THEN** the rate law holds the parameter `growth.r`, and the next run grows the fish at the rate 1.0
+
+### Requirement: Interactions read their declarations again when an attribute is replaced
+An interaction SHALL keep the variables it declares from data between reads, and SHALL read them again once one of its
+attributes is set to another object, as `set_params` does.
+
+#### Scenario: Roles replaced
+- **WHEN** an interaction that declares variables from its `roles` is given new `roles` through `set_params`
+- **THEN** its declarations follow the new roles
+
+#### Scenario: Growing network
+- **WHEN** a run grows its network many times without changing its interactions
+- **THEN** each interaction reads its declarations once, and each growth validates the system once
+
+### Requirement: Numba reductions search the same neighbours once
+The Numba backend SHALL run a metric neighbour search once per evaluation of its reductions, and every later reduction
+over the same members and neighbourhood SHALL reuse its neighbours, with the same results as separate searches.
+
+#### Scenario: Components of a vector force
+- **WHEN** a system sums a vector over the neighbours within a radius, one reduction per component
+- **THEN** the generated code searches those neighbours once, and the trajectory equals that of the NumPy backend

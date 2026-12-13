@@ -20,7 +20,7 @@ def test_neutral_births_and_deaths_change_counts_by_one():
         ],
         random_state=0,
     )
-    counts = system.prepare().simulate(until=10.0, dt=1.0).get_values('species.x')
+    counts = system.prepare().simulate(horizon=np.arange(11.0)).get_values('species.x')
     assert np.array_equal(counts, np.round(counts))
     assert counts.min() >= 0
 
@@ -32,4 +32,4 @@ def test_neutral_deaths_alone_empty_the_species():
         interactions=[NeutralDeathInteraction('death', target='species', d0=1.0, d1=1.0)],
         random_state=0,
     )
-    assert system.prepare().simulate(until=50.0).get_values('species.x')[-1] == 0
+    assert system.prepare().simulate(horizon=50.0).get_values('species.x')[-1] == 0

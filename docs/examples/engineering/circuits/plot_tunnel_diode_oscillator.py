@@ -19,7 +19,7 @@ SYSTEM = 'tunnel_diode_oscillator'
 
 system = TunnelDiodeOscillatorSystem()
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=4)
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(1001) * 0.05, observers=[observer])
 
 # %%
 # One limit cycle
@@ -29,7 +29,7 @@ trajectory = system.prepare().simulate(observers=[observer])
 
 fig, ax = plt.subplots(figsize=(6, 5))
 for V0, i0 in [(0.1, 0.0), (2.0, 1.0), (-1.5, -1.5), (0.0, 2.5)]:
-    run = TunnelDiodeOscillatorSystem(V=V0, i=i0).prepare().simulate()
+    run = TunnelDiodeOscillatorSystem(V=V0, i=i0).prepare().simulate(horizon=np.arange(1001) * 0.05)
     ax.plot(run.get_values('circuit.V'), run.get_values('circuit.i'), linewidth=0.8)
     ax.plot(V0, i0, 'o', color='gray', markersize=4)
 amplitude = np.abs(trajectory.get_values('circuit.V')[trajectory.times > 30]).max()

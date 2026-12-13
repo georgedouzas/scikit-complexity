@@ -19,8 +19,10 @@ from skcomplex.systems.engineering.circuits import MemristiveMixedModeOscillator
 
 SYSTEM = 'memristive_mixed_mode_oscillator'
 
-observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=10)
-trajectory = MemristiveMixedModeOscillatorSystem().prepare().simulate(observers=[observer])
+observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=30)
+trajectory = (
+    MemristiveMixedModeOscillatorSystem().prepare().simulate(horizon=np.arange(7501) * 0.02, observers=[observer])
+)
 
 # %%
 # Large and small oscillations

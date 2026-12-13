@@ -15,6 +15,8 @@ from skcomplex.systems.physics.active_matter import (
     PolarGelFlowInteraction,
 )
 
+from ....conftest import _horizon
+
 
 def test_corotational_transport_of_a_tensor_is_a_square_matrix():
     """Test that the corotational transport of a symmetric tensor keeps its shape."""
@@ -54,7 +56,7 @@ def test_corotational_turns_a_vector_with_half_the_vorticity():
 
 def _run_gel(system, until, dt):
     """Return the trajectory of a gel, with its velocity as the observables `u_x` and `u_y`."""
-    return system.set_params(random_state=0).prepare().simulate(until=until, dt=dt)
+    return system.set_params(random_state=0).prepare().simulate(horizon=np.arange(0.0, until + dt / 2, dt))
 
 
 def _kinetic_energy(trajectory):
@@ -79,7 +81,7 @@ def test_molecular_field_is_the_negative_derivative_of_the_energy():
 @pytest.mark.slow
 def test_dry_active_nematics_conserves_the_density():
     """The total density stays constant within 1e-10 relative error over 100 time units."""
-    trajectory = DryActiveNematicsSystem(shape=(32, 32)).prepare().simulate(until=100.0, dt=20.0)
+    trajectory = DryActiveNematicsSystem(shape=(32, 32), random_state=0).prepare().simulate(horizon=_horizon(100, 20))
     totals = np.asarray(trajectory.get_values('nematic.rho')).sum(axis=1)
     assert np.max(np.abs(totals - totals[0])) < 1e-10 * totals[0]
     assert np.abs(np.asarray(trajectory.get_values('nematic.Q'))).max() > 0.1
@@ -89,8 +91,16 @@ def test_dry_active_nematics_conserves_the_density():
 def test_active_gels_passive_nematic_relaxes_to_the_scalar_order():
     """A uniform passive nematic has no flow, and its scalar order relaxes to `sqrt(-2 a / c)`."""
     a, c = -0.5, 2.0
-    system = ActiveGelsSystem(shape=(8, 8), a=a, c=c, zeta=0.0, perturbation=0.0, solver=RungeKuttaSolver(dt=0.05))
-    trajectory = system.prepare().simulate(until=30.0, dt=10.0, initial_state={'gel.Q': np.tile([0.2, 0.0], (64, 1))})
+    system = ActiveGelsSystem(
+        shape=(8, 8),
+        a=a,
+        c=c,
+        zeta=0.0,
+        perturbation=0.0,
+        solver=RungeKuttaSolver(dt=0.05),
+        random_state=0,
+    )
+    trajectory = system.prepare({'gel.Q': np.tile([0.2, 0.0], (64, 1))}).simulate(horizon=_horizon(30, 10))
     assert np.abs(np.asarray(trajectory.get_values('u_x'))).max() < 1e-8
     assert np.abs(np.asarray(trajectory.get_values('u_y'))).max() < 1e-8
     frames = np.asarray(trajectory.get_lattice('gel.Q'))
@@ -98,6 +108,7 @@ def test_active_gels_passive_nematic_relaxes_to_the_scalar_order():
     assert np.abs(order[-1] - np.sqrt(-2 * a / c)).max() < 1e-6
 
 
+@pytest.mark.slow
 def test_active_gels_polar_defaults_differ_from_the_nematic():
     """The turbulent defaults belong to the nematic, and the polar gel keeps a small lattice and a coarse step."""
     polar = ActiveGelsSystem(order='polar').prepare().system_
@@ -113,9 +124,9 @@ def test_active_gels_polar_defaults_differ_from_the_nematic():
 @pytest.mark.slow
 def test_active_gels_extensile_nematic_turbulence_conserves_the_charge():
     """Well above the bend threshold defects appear in pairs, the charge stays 0, and the kinetic energy settles."""
-    system = ActiveGelsSystem()
-    gel = system._get_gel()
-    assert gel.zeta > 10 * 2 * gel.K * (2 * np.pi / 10.0) ** 2
+    system = ActiveGelsSystem(random_state=0)
+    constants = system._get_constants()
+    assert constants['zeta'] > 10 * 2 * constants['K'] * (2 * np.pi / 10.0) ** 2
     trajectory = _run_gel(system, until=0.5, dt=0.025)
     axes = alignment(np.asarray(trajectory.get_lattice('gel.Q')), kind='principal-axis').axes
     angles = np.arctan2(axes[..., 1], axes[..., 0])
@@ -153,7 +164,7 @@ def _polar_film(zeta):
     )
     rows = np.tile(np.arange(sites) * 2 * width / sites, 4)
     start = np.column_stack([np.ones(4 * sites), 0.01 * np.sin(np.pi * rows / width)])
-    trajectory = system.prepare().simulate(until=1000.0, dt=50.0, initial_state={'gel.p': start})
+    trajectory = system.prepare({'gel.p': start}).simulate(horizon=_horizon(1000, 50))
     return _kinetic_energy(trajectory)
 
 

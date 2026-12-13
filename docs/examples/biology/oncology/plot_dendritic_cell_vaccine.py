@@ -11,6 +11,7 @@ without vaccine, and the tumour regrows once the injections stop.
 # blueprint, whose primary view is the time series of the T cells, the tumour, the dendritic cells, and IL-2.
 
 import matplotlib.pyplot as plt
+import numpy as np
 
 from skcomplex.core.engine.solvers import ScipyODESolver
 from skcomplex.core.engine.viz import RerunObserver
@@ -20,7 +21,12 @@ SYSTEM = 'dendritic_cell_vaccine'
 
 solver = ScipyODESolver(method='LSODA', rtol=1e-8, atol=1e-10)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = DendriticCellVaccineSystem().set_params(solver=solver).prepare().simulate(dt=12.0, observers=[observer])
+trajectory = (
+    DendriticCellVaccineSystem()
+    .set_params(solver=solver)
+    .prepare()
+    .simulate(horizon=np.arange(241) * 12.0, observers=[observer])
+)
 
 # %%
 # Vaccinated and unvaccinated tumours
@@ -29,7 +35,9 @@ trajectory = DendriticCellVaccineSystem().set_params(solver=solver).prepare().si
 # `1 - c1 s2 / (d2 r3) = 0.9`. With the vaccine it should fall below 0.05 during the injections.
 
 vaccinated = trajectory
-unvaccinated = DendriticCellVaccineSystem(dose=0.0).set_params(solver=solver).prepare().simulate(dt=12.0)
+unvaccinated = (
+    DendriticCellVaccineSystem(dose=0.0).set_params(solver=solver).prepare().simulate(horizon=np.arange(241) * 12.0)
+)
 days = vaccinated.times / 24
 fig, (tumour, cells) = plt.subplots(1, 2, figsize=(10, 4))
 tumour.plot(days, unvaccinated.get_values('site.A'), label='no vaccine')

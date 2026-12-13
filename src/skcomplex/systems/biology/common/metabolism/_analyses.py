@@ -546,7 +546,7 @@ def _compiled_network(
         if floor is None
         else [ObjectiveFloorInteraction('kept', cell=cell.label, weights=network.objective, floor=floor)]
     )
-    problem = System(elements=[cell], interactions=[interaction, *kept]).prepare().simulate(until=0.0).problem
+    problem = System(elements=[cell], interactions=[interaction, *kept]).prepare().simulate(horizon=0.0).problem
     if not isinstance(problem, Problem):
         error_msg = f'The network compiles to a {type(problem).__name__}, not a linear program.'
         raise AnalysisError(error_msg)

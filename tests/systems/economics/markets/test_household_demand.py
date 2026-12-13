@@ -17,8 +17,9 @@ def _totals(demand):
 
 
 def test_household_demand_cobb_douglas_keeps_expenditure_and_hurts_the_poorest():
-    """Test unit elasticity, constant expenditure, the budget share of food, and the larger utility loss of the
-    poor.
+    """Test unit elasticity, constant expenditure, and the budget share of food.
+
+    The poorest households also have the larger utility loss.
     """
     trajectory = _totals('cobb-douglas')
     demand, expenditure = trajectory.get_values('total_demand'), trajectory.get_values('total_expenditure')

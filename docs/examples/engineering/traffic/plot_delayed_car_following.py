@@ -21,7 +21,7 @@ SYSTEM = 'delayed_car_following'
 
 speeds = rrb.TimeSeriesView(
     origin='/',
-    contents=[f'/car_{car}/v' for car in range(8)],
+    contents=[f"/car_{car}/x\\'" for car in range(8)],
     name='speeds',
     axis_x=rrb.TimeAxis(
         view_range=rrb.TimeRange(start=rrb.TimeRangeBoundary.infinite(), end=rrb.TimeRangeBoundary.infinite()),
@@ -35,7 +35,7 @@ blueprint = rrb.Blueprint(
 )
 system = DelayedCarFollowingSystem()
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint)
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(121) * 0.5, observers=[observer])
 
 # %%
 # Growth along the chain
@@ -46,7 +46,7 @@ trajectory = system.prepare().simulate(observers=[observer])
 
 fig, ax = plt.subplots(figsize=(6, 4.5))
 for delay, label in [(1.0, 'T = 1, unstable chain'), (0.2, 'T = 0.2, stable chain')]:
-    run = DelayedCarFollowingSystem(T=delay).prepare().simulate(until=120)
+    run = DelayedCarFollowingSystem(T=delay).prepare().simulate(horizon=np.arange(241) * 0.5)
     late = run.times > 60
     amplitudes = [np.ptp(run.get_values(f"car_{car}.x'")[late]) / 2 for car in range(8)]
     ax.semilogy(range(8), amplitudes, 'o-', label=label)

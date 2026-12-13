@@ -27,7 +27,7 @@ def _clusters(opinions, gap):
 def test_hegselmann_krause_freezes_into_clusters_of_the_confidence(confidence, clusters):
     """Test that the opinions settle into about `1 / (2 ε)` clusters that stop moving."""
     system = HegselmannKrauseSystem(n_agents=300, confidence=confidence, random_state=0).prepare().system_
-    opinions = system.set_params(random_state=0).prepare().simulate(until=40).get_values('people.opinion')
+    opinions = system.set_params(random_state=0).prepare().simulate(horizon=40).get_values('people.opinion')
     found = np.unique(np.round(opinions[-1], 6))
     assert abs(found.size - clusters) <= 1
     assert np.allclose(opinions[-1], opinions[-2], atol=1e-12)
@@ -62,7 +62,7 @@ def test_confidence_coupling_takes_the_mean_of_the_trusted_neighbours():
         elements=[people],
         interactions=[ConfidenceCouplingInteraction('compromise', target='people', confidence=0.2)],
     )
-    values = system.prepare().simulate(until=1).get_values('people.opinion')[-1]
+    values = system.prepare().simulate(horizon=1).get_values('people.opinion')[-1]
     close = np.abs(opinions[None, :] - opinions[:, None]) < 0.2
     np.testing.assert_allclose(values, (close * opinions).sum(1) / close.sum(1), atol=1e-12)
 
@@ -77,7 +77,7 @@ def test_deffuant_large_steepness_matches_the_threshold():
 def test_deffuant_records_one_outcome_per_encounter_with_its_probability():
     """Test that a recorded run holds one Bernoulli outcome per encounter with its compromise probability."""
     trajectory = (
-        DeffuantSystem(n_agents=50, steepness=20.0, random_state=0).prepare().simulate(until=10, record_draws=True)
+        DeffuantSystem(n_agents=50, steepness=20.0, random_state=0).prepare().simulate(record_draws=True, horizon=10)
     )
     record = trajectory.draws.draws['meetings.outcome']
     assert record.distribution == 'bernoulli'
@@ -90,12 +90,12 @@ def test_deffuant_records_one_outcome_per_encounter_with_its_probability():
 def test_deffuant_replay_keeps_the_opinions():
     """Test that replaying a recorded run with another confidence keeps the recorded opinions."""
     recorded = (
-        DeffuantSystem(n_agents=50, steepness=20.0, random_state=0).prepare().simulate(until=10, record_draws=True)
+        DeffuantSystem(n_agents=50, steepness=20.0, random_state=0).prepare().simulate(record_draws=True, horizon=10)
     )
     replayed = (
         DeffuantSystem(n_agents=50, confidence=0.3, steepness=20.0, random_state=0)
         .prepare()
-        .simulate(until=10, replay=recorded)
+        .simulate(replay=recorded, horizon=10)
     )
     np.testing.assert_array_equal(_values(replayed, 'people', 'opinion'), _values(recorded, 'people', 'opinion'))
     assert replayed.log_probability != pytest.approx(recorded.log_probability)
@@ -110,9 +110,13 @@ def test_bounded_confidence_interactions_hold_the_confidence():
     """Test that the coupling and the encounters hold the confidence, and a tiny confidence freezes the opinions."""
     coupling = HegselmannKrauseSystem(n_agents=30, random_state=0).prepare().system_
     assert coupling.get_params()['compromise__confidence'] == 0.15
-    opinions = coupling.set_params(compromise__confidence=1e-9).prepare().simulate(until=3).get_values('people.opinion')
+    opinions = (
+        coupling.set_params(compromise__confidence=1e-9).prepare().simulate(horizon=3).get_values('people.opinion')
+    )
     assert np.allclose(opinions[-1], opinions[0])
     encounters = DeffuantSystem(n_agents=30, random_state=0).prepare().system_
     assert encounters.get_params()['meetings__convergence'] == 0.5
-    opinions = encounters.set_params(meetings__confidence=0.0).prepare().simulate(until=3).get_values('people.opinion')
+    opinions = (
+        encounters.set_params(meetings__confidence=0.0).prepare().simulate(horizon=3).get_values('people.opinion')
+    )
     assert np.allclose(opinions[-1], opinions[0])

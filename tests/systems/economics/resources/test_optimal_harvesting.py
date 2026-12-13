@@ -8,7 +8,7 @@ from skcomplex.systems.economics.resources import OptimalHarvestingSystem
 
 def test_optimal_harvesting_holds_the_singular_level():
     """Test that the optimal effort takes its bounds at both ends and holds the stock steady in between."""
-    trajectory = OptimalHarvestingSystem().prepare().simulate()
+    trajectory = OptimalHarvestingSystem().prepare().simulate(horizon=np.arange(101) * 0.2)
     effort, stock = trajectory.get_values('resource.effort'), trajectory.get_values('resource.x')
     assert effort[0] == pytest.approx(1.0, abs=1e-6)
     assert effort[-1] == pytest.approx(1.0, abs=1e-6)

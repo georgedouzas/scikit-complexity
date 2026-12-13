@@ -23,7 +23,7 @@ SYSTEM = 'oppenheimer_snyder_collapse'
 solver = ScipyODESolver(method='DOP853', rtol=1e-10, atol=1e-12)
 system = OppenheimerSnyderCollapseSystem(n_shells=16, radius=10.0, mass=1.0, solver=solver)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=4)
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(346) * 0.1, observers=[observer])
 
 # %%
 # The cycloid of every shell

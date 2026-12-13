@@ -25,7 +25,7 @@ KM = 0.015
 blueprint = rrb.Blueprint(rrb.TimeSeriesView(origin='culture', name='culture'), collapse_panels=True)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint=blueprint)
 solver = CoSimulationSolver(sync_dt=FRAME, solvers={'culture': RungeKuttaSolver(dt=0.005)})
-trajectory = DynamicFBASystem(solver=solver).prepare().simulate(dt=FRAME, observers=[observer])
+trajectory = DynamicFBASystem(solver=solver).prepare().simulate(horizon=np.arange(201) * FRAME, observers=[observer])
 
 # %%
 # One exponential phase and a plateau

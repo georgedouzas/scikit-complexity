@@ -21,7 +21,7 @@ SYSTEM = 'metabolic_perturbations'
 GROWTH = 'cell.v_Biomass_Ecoli_core'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
-knocked_out = MetabolicPerturbationsSystem(genes=('b4025',)).prepare().simulate(observers=[observer])
+knocked_out = MetabolicPerturbationsSystem(genes=('b4025',)).prepare().simulate(horizon=0, observers=[observer])
 
 # %%
 # Single deletions

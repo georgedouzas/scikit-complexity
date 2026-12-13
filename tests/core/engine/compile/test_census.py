@@ -136,7 +136,7 @@ def _get_dispatch(s):
 def test_linear_objective_with_its_constraints_is_solved_as_a_linear_program():
     """Test that a linear objective with linear inequalities sets its targets to the optimum of a linear program."""
     system = _get_plant(_get_dispatch, cap=5.0)
-    trajectory = system.simulate(until=0.0)
+    trajectory = system.simulate(horizon=0.0)
     assert [float(trajectory.get_values(name)[0]) for name in ('plant.v', 'plant.w')] == [3.0, 2.0]
     assert float(trajectory.get_values('plant.objective_0')[0]) == -8.0
     assert system.parameters_ == ('plant.cap',)
@@ -150,7 +150,7 @@ def test_linear_program_records_the_duals_of_its_constraints():
         bounds = [ConstraintLaw(v >= 0), ConstraintLaw(w >= 0), ConstraintLaw(v <= 3)]
         return [ObjectiveLaw(-(2 * v + w), [v, w], duals=True), ConstraintLaw(v + w <= s.target.cap), *bounds]
 
-    trajectory = _get_plant(laws, cap=5.0).simulate(until=0.0)
+    trajectory = _get_plant(laws, cap=5.0).simulate(horizon=0.0)
     duals = [float(trajectory.get_values(f'plant.dual_{index}')[0]) for index in range(4)]
     assert duals == pytest.approx([-1.0, 0.0, 0.0, -1.0])
 
@@ -160,7 +160,7 @@ def test_linear_program_is_solved_at_every_time_of_a_run():
     plant = Element('plant', values={'v': 0.0, 'w': 0.0, 'cap': 1.0})
     grow = Interaction('grow', roles={'target': 'plant'}, laws=lambda s: [RateLaw(s.target.cap.diff(s.t), 1.0)])
     program = Interaction('lp', roles={'target': 'plant'}, laws=_get_dispatch)
-    trajectory = System(elements=[plant], interactions=[program, grow]).prepare().simulate(until=2.0, dt=1.0)
+    trajectory = System(elements=[plant], interactions=[program, grow]).prepare().simulate(horizon=np.arange(3.0))
     assert trajectory.get_values('plant.v').tolist() == pytest.approx([1.0, 2.0, 3.0])
     assert trajectory.get_values('plant.w').tolist() == pytest.approx([0.0, 0.0, 0.0])
 
@@ -173,7 +173,7 @@ def test_sequence_of_objectives_is_minimised_in_order():
         bounds = [ConstraintLaw(v >= 0), ConstraintLaw(w >= 0), ConstraintLaw(w <= 3), ConstraintLaw(v + w <= 4)]
         return [ObjectiveLaw([-(v + w), abs(v)], [v, w]), *bounds]
 
-    trajectory = _get_plant(laws).simulate(until=0.0)
+    trajectory = _get_plant(laws).simulate(horizon=0.0)
     assert [float(trajectory.get_values(name)[0]) for name in ('plant.v', 'plant.w')] == pytest.approx([1.0, 3.0])
     assert float(trajectory.get_values('plant.objective_1')[0]) == pytest.approx(1.0)
 
@@ -186,14 +186,14 @@ def test_objective_is_sought_only_where_it_is_active():
         active = s.target.switch > 0
         return [ObjectiveLaw(-v, [v], active=active, infeasible='zero'), ConstraintLaw(v <= 2), ConstraintLaw(v >= 1)]
 
-    assert float(_get_plant(laws, switch=1.0).simulate(until=0.0).get_values('plant.v')[0]) == 2.0
-    assert float(_get_plant(laws, switch=0.0).simulate(until=0.0).get_values('plant.v')[0]) == 0.0
+    assert float(_get_plant(laws, switch=1.0).simulate(horizon=0.0).get_values('plant.v')[0]) == 2.0
+    assert float(_get_plant(laws, switch=0.0).simulate(horizon=0.0).get_values('plant.v')[0]) == 0.0
 
     def infeasible(s):
         v = s.target.v
         return [ObjectiveLaw(-v, [v], infeasible='zero'), ConstraintLaw(v <= 1), ConstraintLaw(v >= 2)]
 
-    assert float(_get_plant(infeasible).simulate(until=0.0).get_values('plant.v')[0]) == 0.0
+    assert float(_get_plant(infeasible).simulate(horizon=0.0).get_values('plant.v')[0]) == 0.0
 
 
 def test_inequality_of_another_interaction_joins_the_program_of_its_target():
@@ -205,7 +205,7 @@ def test_inequality_of_another_interaction_joins_the_program_of_its_target():
         roles={'target': 'plant'},
         laws=lambda s: [ConstraintLaw(s.target.v <= 1, target=s.target.v)],
     )
-    trajectory = System(elements=[plant], interactions=[program, limit]).prepare().simulate(until=0.0)
+    trajectory = System(elements=[plant], interactions=[program, limit]).prepare().simulate(horizon=0.0)
     assert [float(trajectory.get_values(name)[0]) for name in ('plant.v', 'plant.w')] == [1.0, 4.0]
 
 
@@ -219,7 +219,7 @@ def test_inequality_outside_a_program_names_its_target():
 def test_nonlinear_objective_stays_a_minimum():
     """Test that an objective that is not linear in its targets is minimised, not solved as a linear program."""
     system = _get_plant(lambda s: [ObjectiveLaw((s.target.v - 2) ** 2, s.target.v)])
-    assert float(system.simulate(until=0.0).get_values('plant.v')[0]) == pytest.approx(2.0, abs=1e-6)
+    assert float(system.simulate(horizon=0.0).get_values('plant.v')[0]) == pytest.approx(2.0, abs=1e-6)
 
 
 def test_nonlinear_sequence_of_objectives_is_refused():
@@ -239,7 +239,7 @@ def test_update_law_beside_rate_laws_corrects_the_state_after_each_step():
     walker = Element('walker', values={'x': 0.1})
     wall = Interaction('wall', roles={'target': 'walker'}, laws=_reflected)
     system = System(elements=[walker], interactions=[wall], random_state=1).prepare()
-    positions = np.ravel(system.simulate(until=20.0).get_values('walker.x'))
+    positions = np.ravel(system.simulate(horizon=20.0).get_values('walker.x'))
     assert system.form_ == 'stochastic differential equations'
     assert positions.min() >= 0.0
 
@@ -273,7 +273,7 @@ def test_update_law_of_a_discrete_child_stays_a_map():
     double = Interaction('double', roles={'target': 'count'}, laws=lambda s: [UpdateLaw(s.target.n, 2 * s.target.n)])
     child = System('counter', elements=[Element('count', values={'n': 1.0})], interactions=[double])
     system = System(elements=[Element('tank', values={'v': 1.0})], interactions=[decay], systems=[child]).prepare()
-    counts = np.ravel(system.simulate(until=3.0).get_values('counter/count.n'))
+    counts = np.ravel(system.simulate(horizon=3.0).get_values('counter/count.n'))
     assert counts[-1] == 8.0
 
 
@@ -303,5 +303,5 @@ def test_census_corrects_after_each_step_an_input_of_an_element_that_equations_m
         laws=lambda s: [UpdateLaw(s.target.force, -s.target.x)],
     )
     system = System(elements=[mass], interactions=[motion, feedback], solver=RungeKuttaSolver(dt=0.01))
-    trajectory = system.prepare().simulate(until=1.0)
+    trajectory = system.prepare().simulate(horizon=1.0)
     assert abs(trajectory.get_values('mass.x')[-1] - np.cos(1.0)) < 1e-2

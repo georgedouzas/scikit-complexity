@@ -31,7 +31,7 @@ def order_parameters(positions, phases):
 
 system = SwarmalatorsSystem(J=1.0, K=0.0, random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(101), observers=[observer])
 
 # %%
 # Order parameters of the static states
@@ -47,7 +47,7 @@ history = np.array([order_parameters(position, phase) for position, phase in zip
 couplings = [-1.0, -0.5, -0.1, 0.0, 0.5, 1.0]
 final = []
 for K in couplings:
-    run = SwarmalatorsSystem(n_units=60, J=1.0, K=K).prepare().simulate(until=60)
+    run = SwarmalatorsSystem(n_units=60, J=1.0, K=K).prepare().simulate(horizon=np.arange(61.0))
     final.append(
         order_parameters(
             np.asarray(run.get_values('units.x'))[-1],
