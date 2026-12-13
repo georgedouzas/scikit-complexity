@@ -2,6 +2,7 @@
 
 import networkx as nx
 import numpy as np
+import pytest
 
 from skcomplex.core.engine.runtime import TrajectoryResult
 from skcomplex.systems.mathematics.networks import NodeMergingSystem
@@ -16,6 +17,7 @@ def _graph(trajectory: TrajectoryResult, frame: int) -> nx.Graph:
     return graph
 
 
+@pytest.mark.slow
 def test_node_merging_builds_hubs_at_a_fixed_size():
     """Test that merging keeps the size and lets the largest degree exceed ten times the mean and a random graph."""
     trajectory = NodeMergingSystem(n_nodes=500, random_state=0).prepare().simulate(horizon=10000)

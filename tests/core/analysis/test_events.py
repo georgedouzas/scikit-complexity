@@ -110,6 +110,7 @@ def test_unknown_kind_ignored_setting_and_missing_window():
         _events('detect', np.zeros((5, 2)))
 
 
+@pytest.mark.slow
 def test_excursions_of_critical_branching():
     """Test that critical Galton-Watson excursions have size exponent 3/2 and duration exponent 2."""
     found = _events('excursions', _galton_watson(np.random.default_rng(0), 100_000))

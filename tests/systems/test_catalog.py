@@ -28,11 +28,29 @@ from skcomplex.systems.physics.active_matter import ActiveGelsSystem
 from skcomplex.systems.physics.statistical_mechanics import IdealGasSystem
 from skcomplex.systems.social.opinion_dynamics import AxelrodSystem
 
-from ..conftest import _horizon
+from ..conftest import _horizon, _system_params
 
 CONFORMANCE_FRAMES = 10
 CONFORMANCE_SPACING = 0.05
-SLOW = {'ActiveGelsSystem', 'CocoaSystem', 'HigherOrderRandomLotkaVolterraSystem', 'HyperbolicChemotaxisSystem'}
+SLOW = {
+    'ActiveGelsSystem',
+    'CocoaSystem',
+    'CometsSystem',
+    'CommunityFBASystem',
+    'DynamicMultispeciesFBASystem',
+    'GrigorchukAutomatonSystem',
+    'HigherOrderRandomLotkaVolterraSystem',
+    'HyperbolicChemotaxisSystem',
+    'InterdependentNetworkCascadeSystem',
+    'KerrFrameDraggingSystem',
+    'KochCurveSystem',
+    'KoopmanModelPredictiveControlSystem',
+    'LifeInATreeSystem',
+    'NetworkSuperpositionSystem',
+    'SmallWorldLifeSystem',
+    'SpatialTriadicPercolationSystem',
+    'WilhiteTradeNetworksSystem',
+}
 FIELDS = [
     'biology',
     'chemistry',
@@ -206,11 +224,7 @@ def test_system_class_matches_components():
     assert np.array_equal(first, second)
 
 
-@pytest.mark.parametrize(
-    'system',
-    [pytest.param(system, marks=pytest.mark.slow) if name in SLOW else system for name, system in all_systems()],
-    ids=lambda system: system.__name__,
-)
+@pytest.mark.parametrize('system', _system_params(SLOW))
 def test_system_conforms(system: type[BaseSystem], tmp_path: Path):
     """Test that a ready-made system is built, validated, compiled, simulated, logged, and cloned generically."""
     built = system()
@@ -229,13 +243,13 @@ def test_system_conforms(system: type[BaseSystem], tmp_path: Path):
     assert copy.prepare().simulate(0).problem.states.names == problem.states.names
 
 
-@pytest.mark.parametrize('system', [system for _, system in all_systems()], ids=lambda system: system.__name__)
+@pytest.mark.parametrize('system', _system_params(SLOW, sample=False))
 def test_system_gives_its_tags_before_prepare(system: type[BaseSystem]):
     """Test that every ready-made system gives its tags without being prepared."""
     assert isinstance(system().get_tags(), Tags)
 
 
-@pytest.mark.parametrize('system', [system for _, system in all_systems()], ids=lambda system: system.__name__)
+@pytest.mark.parametrize('system', _system_params(SLOW))
 def test_jacobian_pattern_holds_finite_differences(system: type[BaseSystem]):
     """Test that the Jacobian pattern of every ODE system holds finite differences.
 

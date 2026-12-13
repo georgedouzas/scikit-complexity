@@ -1,6 +1,7 @@
 """Test the `_system_b` module of `skcomplex.systems.physics.active_matter`."""
 
 import numpy as np
+import pytest
 
 from skcomplex.core.components.spaces import LatticeSpace
 from skcomplex.core.systems import System
@@ -34,6 +35,7 @@ def test_active_system_b_keeps_the_mean_and_phase_separates():
     assert phi[-1].min() < -0.9
 
 
+@pytest.mark.slow
 def test_active_system_b_reverses_ostwald_ripening():
     """Test that the small bubble dissolves into the large one without zeta and grows at its expense with zeta = 4."""
     (small_start, small_end), (large_start, large_end) = _bubble_areas(0.0)

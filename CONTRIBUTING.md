@@ -50,6 +50,17 @@ dynamically, such as a function a framework calls by convention, is reported as 
 The tests of a module `src/skcomplex/<package>/_<module>.py` live in `tests/<package>/test_<module>.py`, and every test
 file mirrors a module this way. `pdm checks conventions` checks it.
 
+A plain `pytest -n 3` runs the default suite: every test except those marked `slow`, `benchmark`, or `network`, plus
+the docstring examples, the README, and the user guide. Its budget is 25 minutes on an idle machine with 8 CPUs and 3
+workers. It took 19 minutes on 2026-12-13. Keep it within the budget:
+
+- Mark a test that takes more than 10 seconds `slow`. `--slow` runs it, and so does `pdm tests`.
+- A test over every ready-made system takes its parameters from `_system_params` of `tests/conftest.py`, which runs one
+  system of each subfield by default and the rest with `--slow`.
+- A test asserts no wall-clock limit unless it is marked `benchmark`, which runs only with `--benchmarks` on an idle
+  machine. A pacing test reads the `wall_clock` fixture, and a guard against a run that never ends takes a
+  `pytest.mark.timeout`. `pdm checks conventions` rejects a timing assertion elsewhere.
+
 ### Changelog
 
 - `pdm changelog`: preview the changelog. It prints the unreleased commits under "Unreleased", with the breaking

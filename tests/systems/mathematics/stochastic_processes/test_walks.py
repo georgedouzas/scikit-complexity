@@ -126,6 +126,7 @@ def test_discrete_random_walk_reflects_at_a_floor():
     assert (positions[-1] == 0).mean() == pytest.approx(1 - 0.4 / 0.6, abs=0.03)
 
 
+@pytest.mark.benchmark
 def test_discrete_random_walk_runs_many_long_paths_fast():
     """Test that a thousand walkers over ten thousand steps run in seconds."""
     start = time.perf_counter()

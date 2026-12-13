@@ -14,6 +14,7 @@ def _final_wealth(until, **options):
     return trajectory.get_agents('traders', until).values['wealth']
 
 
+@pytest.mark.slow
 def test_kinetic_exchange_stationary_distributions():
     """Without saving wealth is exponential, with saving it is Gamma of shape `1 + 3 lambda / (1 - lambda)`."""
     exponential = _final_wealth(150)
@@ -27,6 +28,7 @@ def test_kinetic_exchange_stationary_distributions():
     assert np.mean(gamma < 0.1) < 0.01
 
 
+@pytest.mark.slow
 def test_kinetic_exchange_debt_shifts_exponential():
     """With a debt limit the wealth is exponential shifted to minus the limit, with temperature `<w> + d`."""
     wealth = _final_wealth(300, debt=1.0, amount=0.25)

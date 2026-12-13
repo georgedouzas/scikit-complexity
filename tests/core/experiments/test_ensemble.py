@@ -58,6 +58,7 @@ def test_scores_of_stochastic_sir_replicates():
     assert len(set(result['score_peak'].tolist())) > 1
 
 
+@pytest.mark.slow
 def test_ensemble_of_ornstein_uhlenbeck_replicates():
     """Test that the ensemble of 200 Ornstein-Uhlenbeck replicates gives one series per replicate with its seed."""
     process = Interaction('process', roles={'target': 'ou'}, laws=_ornstein_uhlenbeck)

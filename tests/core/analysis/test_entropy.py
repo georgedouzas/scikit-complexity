@@ -114,6 +114,7 @@ def test_permutation_entropy_of_fields_of_two_domains():
     assert pattern < hot - 0.1
 
 
+@pytest.mark.slow
 def test_lempel_ziv_complexity():
     """Test the LZ76 phrase counts of fixed sequences and the normalised complexity of random bits."""
     kaspar = [int(bit) for bit in '0001101001000101']

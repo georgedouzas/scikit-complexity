@@ -78,6 +78,7 @@ def _bits(shape=(1, 20), objective=None, intensity=INFINITE, **settings):
     return System(elements=[bits], interactions=[sampling])
 
 
+@pytest.mark.slow
 def test_row_score_never_grows_and_reaches_zero_at_infinite_intensity():
     """Test that the number of ones never grows and reaches 0 before time 2000 in more than 99 of 100 seeds."""
     reached = 0

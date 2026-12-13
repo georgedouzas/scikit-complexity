@@ -81,6 +81,7 @@ def _cost(amount: float) -> Callable[[AgentViewProtocol, SystemViewProtocol], No
     return pay
 
 
+@pytest.mark.slow
 def test_move_gaussian_steps_spread_as_diffusion():
     """Test that 10,000 Gaussian walkers of variance `2 D` per step have the mean squared displacement `4 D t`."""
     D, until, size = 0.5, 20, 1000.0

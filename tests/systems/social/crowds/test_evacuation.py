@@ -1,6 +1,7 @@
 """Test the `_evacuation` module of `skcomplex.systems.social.crowds`."""
 
 import numpy as np
+import pytest
 
 from skcomplex.core.engine.solvers import KineticSolver
 from skcomplex.systems.social.crowds import EvacuationSystem
@@ -18,6 +19,7 @@ def test_evacuation_empties_the_building():
     np.testing.assert_allclose(np.asarray(trajectory.get_values('crowd.x')).sum(axis=1), 1.0, rtol=1e-9)
 
 
+@pytest.mark.slow
 def test_evacuation_runs_with_particles():
     """Test that the particle solver evacuates the building like the gain and loss equations."""
     equations = EvacuationSystem().prepare().simulate(horizon=_horizon(6, 3))

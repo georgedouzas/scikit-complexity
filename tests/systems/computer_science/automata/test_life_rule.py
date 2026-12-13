@@ -3,10 +3,12 @@
 import time
 
 import numpy as np
+import pytest
 
 from skcomplex.systems.computer_science.automata import GameOfLifeSystem, LifeRuleInteraction
 
 
+@pytest.mark.benchmark
 def test_life_rule_runs_a_large_board_in_real_time():
     """Test that a 1000 x 1000 Game of Life runs as one fused lookup at more than 30 steps per second."""
     system = GameOfLifeSystem(shape=(1000, 1000), random_state=0).prepare()

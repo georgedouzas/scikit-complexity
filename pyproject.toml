@@ -217,6 +217,7 @@ tests = [
     "pytest>=8.2.2",
     "pytest-cov>=5.0.0",
     "pytest-randomly>=3.15.0",
+    "pytest-timeout>=2.3.1",
     "pytest-xdist>=3.6.1",
     "quantecon>=0.10",
     "pytest-markdown-docs>=0.9.2",
@@ -781,6 +782,8 @@ python_files = ["test_*.py"]
 addopts = "--doctest-modules --markdown-docs"
 testpaths = ["tests", "src/skcomplex", "README.md", "docs/overview/user_guide"]
 doctest_optionflags = ["ELLIPSIS"]
+# A signal timeout resets SIGALRM after its test, which kills the cysignals alarms of the elementary modes.
+timeout_method = "thread"
 
 [tool.coverage.run]
 branch = true

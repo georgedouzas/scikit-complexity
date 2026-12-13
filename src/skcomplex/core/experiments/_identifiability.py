@@ -307,9 +307,9 @@ def identifiability(
     Examples:
         >>> from skcomplex.core.experiments import identifiability
         >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
-        >>> trajectory = LogisticGrowthSystem(r=0.5).prepare().simulate(horizon=list(range(21)))
-        >>> data = {'population.x': (trajectory.times, trajectory.get_values('population.x'))}
-        >>> identifiability(LogisticGrowthSystem(), data, {'r': (0.1, 2.0), 'K': (50.0, 500.0)}).verdicts
+        >>> run = LogisticGrowthSystem(r=0.5).prepare().simulate(horizon=list(range(21)))
+        >>> data, bounds = {'population.x': (run.times, run.get_values('population.x'))}, dict(r=(0.1, 2), K=(50, 500))
+        >>> identifiability(LogisticGrowthSystem(), data, bounds, method_params={'n_starts': 1}).verdicts
         {'r': 'identifiable', 'K': 'identifiable'}
     """
     with set_verbosity(verbose):

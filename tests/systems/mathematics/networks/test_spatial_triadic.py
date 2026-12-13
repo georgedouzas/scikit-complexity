@@ -47,6 +47,7 @@ def test_spatial_triadic_percolation_regulates_links_by_their_signed_regulators(
     assert after.astype(bool).tolist() == expected
 
 
+@pytest.mark.slow
 def test_spatial_triadic_percolation_forms_blinking_patterns():
     """Test that the giant component keeps changing, blinks between steps, and is local in space."""
     system = SpatialTriadicPercolationSystem(side=4.0, random_state=0).prepare().system_

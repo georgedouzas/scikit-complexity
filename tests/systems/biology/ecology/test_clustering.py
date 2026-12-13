@@ -43,6 +43,7 @@ def test_neutral_clustering_variance_grows_linearly_without_hops():
     )
 
 
+@pytest.mark.slow
 def test_neutral_clustering_hops_slow_but_keep_the_clustering():
     """Test that hops on a ring give the variance of the exact moment equations, which grows below 2 alpha n t."""
     sites, until = 64, 20.0

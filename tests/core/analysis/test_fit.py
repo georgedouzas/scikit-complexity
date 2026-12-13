@@ -162,6 +162,7 @@ def test_named_law_boltzmann_law_on_two_domains():
     assert economy.parameters['scale'] == pytest.approx(1, rel=0.02)
 
 
+@pytest.mark.slow
 def test_maxwell_law_of_the_speeds_of_an_ideal_gas():
     """Test that the speeds of a three-dimensional ideal gas follow the Maxwell law of its kinetic temperature."""
     trajectory = IdealGasSystem(n_dim=3, random_state=0).prepare().simulate(horizon=1.0)

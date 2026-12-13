@@ -29,10 +29,20 @@ from skcomplex.systems.economics.resources import HarvestingSystem
 from skcomplex.systems.engineering.mechatronics import QuarterCarSystem
 from skcomplex.systems.physics.waves import LatticeGaugeFieldsSystem
 
-from ....conftest import GrowthInteraction, HoldingElement, _horizon, _total, _two_populations
+from ....conftest import GrowthInteraction, HoldingElement, _horizon, _system_params, _total, _two_populations
 from .conftest import phase_system
 
 FIELD_WEIGHTS = np.ones((4, 4)) - np.eye(4)
+SLOW_OBSERVED = {
+    'BaumslagSolitarAutomatonSystem',
+    'CocoaSystem',
+    'GrigorchukAutomatonSystem',
+    'HypergraphKuramotoSystem',
+    'KoopmanModelPredictiveControlSystem',
+    'LamplighterAutomatonSystem',
+    'LifeInATreeSystem',
+    'SpatialTriadicPercolationSystem',
+}
 
 
 def _rule(label, laws):
@@ -227,7 +237,7 @@ def _decaying_group(*observables, until=0.0):
     )
 
 
-@pytest.mark.parametrize('system_class', [system for _, system in all_systems()], ids=lambda system: system.__name__)
+@pytest.mark.parametrize('system_class', _system_params(SLOW_OBSERVED))
 def test_reductions_agree_with_observables(system_class):
     """Test that laws reading a system's observables at a state read the values the observable evaluator records."""
     observed, observables, paths = _observed(system_class)

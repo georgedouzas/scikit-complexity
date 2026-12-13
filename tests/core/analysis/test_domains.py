@@ -56,6 +56,7 @@ def _glauber_quench(rng: np.random.Generator, side: int, sweeps: int, every: int
     return times, frames
 
 
+@pytest.mark.slow
 def test_domain_growth_two_coarsening_laws():
     """Test that a Glauber Ising quench grows as t^(1/2) within 0.1 and a Cahn-Hilliard mixture as t^(1/3)."""
     times, frames = _glauber_quench(np.random.default_rng(0), 256, 400, 10)

@@ -75,6 +75,7 @@ def test_run_reports_the_energy_and_angular_momentum_of_kepler_conserved():
     assert bool((analysis.rates['px'] - expected).simplify_full() == 0)
 
 
+@pytest.mark.slow
 def test_run_reports_the_jacobi_integral_of_a_lagrangian_system_conserved():
     """Test that the Jacobi integral of the Euler-Lagrange restricted three-body problem has a zero Lie derivative."""
     expressions = [Observable('jacobi', _jacobi), Observable('x', lambda s: s.body.x)]

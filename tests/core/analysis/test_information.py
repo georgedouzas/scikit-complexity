@@ -181,6 +181,7 @@ def test_transfer_entropy_linear_gaussian():
     assert information[1, 0] < 0.01
 
 
+@pytest.mark.slow
 def test_transfer_entropy_directed_coupling_of_two_domains():
     """Test that symbolized logistic maps and continuous Rössler oscillators coupled one way show the direction."""
     size = 20_000

@@ -85,6 +85,7 @@ def test_contact_network_epidemic_spreads_along_a_path_from_the_chosen_node():
         assert (row[count:] == 0).all()
 
 
+@pytest.mark.slow
 def test_contact_network_sir_final_size_follows_the_transmissibility():
     """Test that large SIR outbreaks remove the share `S` that solves `S = 1 - exp(-5 T S)` with `T = 1 / 3`."""
     graph = nx.gnp_random_graph(1000, 5 / 999, seed=0)

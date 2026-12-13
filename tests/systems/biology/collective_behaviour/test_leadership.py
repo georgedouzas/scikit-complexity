@@ -3,6 +3,7 @@
 import math
 
 import numpy as np
+import pytest
 
 from skcomplex.core.components.spaces import ContinuousSpace
 from skcomplex.core.engine.solvers import MesaSolver
@@ -28,6 +29,7 @@ def _accuracy(informed):
     return float(np.mean(cosines))
 
 
+@pytest.mark.slow
 def test_couzin_leadership_informed_minority_leads():
     """Test that an informed minority turns the shoal toward its direction, more accurately when it is larger."""
     naive, few, many = _accuracy(0.0), _accuracy(0.1), _accuracy(0.3)

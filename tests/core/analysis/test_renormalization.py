@@ -54,6 +54,7 @@ def test_run_laplacian_merges_at_a_given_time():
     assert analysis.graphs[1].number_of_nodes() == 2
 
 
+@pytest.mark.slow
 def test_run_laplacian_acts_on_vectors_above_a_few_thousand_nodes():
     """Test that the sparse exponential of a large cycle at a short time keeps every node on its own."""
     analysis = renormalization(nx.cycle_graph(3001), kind_params={'time': 1e-2}, n_steps=1)

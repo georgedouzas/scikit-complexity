@@ -128,6 +128,7 @@ def test_box_counting_rejects_thin_grids():
         _scaling('box-counting', grid, scales=[2, 4, 8])
 
 
+@pytest.mark.slow
 def test_correlation_dimension_of_attractors_and_agents():
     """Test the correlation dimensions of the Lorenz and Hénon attractors and of uniform agents in a square."""
     lorenz = _lorenz_states(28.0, 0.05, 1000.0)[:20_000]

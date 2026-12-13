@@ -100,6 +100,7 @@ def _alternating(size):
     return {'state': values, 'payoff': values}
 
 
+@pytest.mark.slow
 def test_voters_on_a_ring_reach_consensus_with_the_initial_fraction_as_probability():
     """Test that voters on a ring of 50 always reach consensus, winning with the probability of their fraction."""
     initial = (np.arange(SIZE) < FRACTION * SIZE).astype(float)
@@ -134,6 +135,7 @@ def test_best_copies_the_neighbour_of_largest_payoff_up_to_a_local_maximum():
     assert final.tolist() == [strategies[summit(node)] for node in graph]
 
 
+@pytest.mark.slow
 def test_voters_in_discrete_time_reach_consensus_with_the_initial_fraction_as_probability():
     """Test that voters on a ring of 20 imitating with probability one half per step reach consensus."""
     initial = (np.arange(DISCRETE_SIZE) < FRACTION * DISCRETE_SIZE).astype(float)

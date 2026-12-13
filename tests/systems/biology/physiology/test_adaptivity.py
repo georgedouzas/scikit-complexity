@@ -1,5 +1,7 @@
 """Test the `_adaptivity` module of `skcomplex.systems.biology.physiology`."""
 
+import pytest
+
 from skcomplex.systems.biology.physiology import (
     AdaptiveResponseCostsSystem,
 )
@@ -7,6 +9,7 @@ from skcomplex.systems.biology.physiology import (
 from ....conftest import _horizon
 
 
+@pytest.mark.slow
 def test_adaptive_response_costs_fall_with_adaptivity():
     """Test that adaptive response costs less than stimulus-response, avoiding repairs, and anticipation less still."""
     totals, repairs = {}, {}

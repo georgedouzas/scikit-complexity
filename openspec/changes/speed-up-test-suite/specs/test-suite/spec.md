@@ -51,8 +51,8 @@ docs record, measured on an idle machine with the worker count the docs name.
 
 #### Scenario: Budget recorded
 - **WHEN** a contributor reads the contributing docs
-- **THEN** they state the budget of the default run and the worker count it assumes, with a first target of under ten
-  minutes with `-n 3`
+- **THEN** they state the budget of the default run and the worker count it assumes, measured with every test over 10
+  seconds marked `slow`
 
 #### Scenario: Budget met
 - **WHEN** the default run executes on an idle machine with the documented worker count

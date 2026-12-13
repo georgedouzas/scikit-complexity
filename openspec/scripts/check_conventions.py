@@ -171,6 +171,10 @@ SOLVERS = Path('core') / 'engine' / 'solvers'
 GUARDED_PACKAGES = ('skcomplex.core', 'skcomplex.systems')
 CORE_DEPTH = 3
 HOOK_PACKAGES = ('skcomplex.core.components', 'skcomplex.core.systems')
+CLOCK_READS = frozenset({'perf_counter', 'perf_counter_ns', 'time', 'time_ns', 'monotonic', 'monotonic_ns'})
+TIMED_MARKERS = frozenset({'slow', 'benchmark'})
+COLLECTING_METHODS = frozenset({'append', 'extend', 'add'})
+GETATTR_ARGUMENTS = 2
 HOOK = 'hook'
 CORE = 'skcomplex.core'
 SOLVER_ROOTS = ('BaseSolver', 'AgentView', 'SystemView')
@@ -1218,8 +1222,8 @@ def _foreign_private_reads(source: Path, packages: tuple[str, ...]) -> list[tupl
             if ast.unparse(node.value) in (*OWN_RECEIVERS, 'type(self)'):
                 continue
             receiver = _receiver_name(node.value)
-            bound = receiver in bindings and receiver in classes
-            owners = {classes[receiver]} if bound else defined.get(node.attr, set())
+            bound = receiver is not None and receiver in bindings and receiver in classes
+            owners = {classes[receiver]} if bound and receiver is not None else defined.get(node.attr, set())
             if owners and HOOK not in owners and own not in owners:
                 found.append((path, node.lineno, f'{ast.unparse(node.value)}.{node.attr}'))
     return found
@@ -1280,7 +1284,11 @@ def _computed_reads(path: Path) -> list[tuple[int, str]]:
             if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == 'getattr'
         ]
         for node in calls:
-            if len(node.args) < 2 or isinstance(node.args[1], ast.Constant) or not isinstance(node.args[0], ast.Name):
+            if (
+                len(node.args) < GETATTR_ARGUMENTS
+                or isinstance(node.args[1], ast.Constant)
+                or not isinstance(node.args[0], ast.Name)
+            ):
                 continue
             receiver = node.args[0].id
             if receiver in COMPONENT_RECEIVERS or (receiver == 'self' and component):
@@ -1500,12 +1508,6 @@ def _constant_gaps(path: Path) -> list[str]:
         if index + 1 < len(body) and _is_docstring(body[index + 1]):
             found.append(f'{path}:{body[index + 1].lineno}: attribute docstring of {name}')
     return found
-
-
-def _module_name(path: Path, source: Path) -> str:
-    """Return the dotted name of a module of the sources."""
-    parts = path.relative_to(source).with_suffix('').parts
-    return '.'.join(parts[:-1] if parts[-1] == '__init__' else parts)
 
 
 def _imported_bindings(tree: ast.Module, module: str, is_package: bool) -> dict[str, str]:
@@ -1821,7 +1823,7 @@ def _reserved_values(module: ModuleType) -> list[str]:
 
 
 def check_elements_keep_reserved_names_for_settings(root: Path) -> list[str]:
-    """Return every element class of the systems whose constructor takes `n_members`, `space`, or `values` as a value."""
+    """Return every element class of the systems whose constructor takes `n_members`, `space`, or `values`."""
     del root
     return [line for module in _library_modules(('skcomplex.systems',)) for line in _reserved_values(module)]
 
@@ -2901,6 +2903,136 @@ def check_tests_seed_the_systems_they_simulate(root: Path) -> list[str]:
     ]
 
 
+def _reads_clock(node: ast.AST, names: set[str], helpers: set[str]) -> bool:
+    """Check whether an expression reads the wall clock, a name that holds a reading, or a helper that returns one."""
+    for child in ast.walk(node):
+        if isinstance(child, ast.Name) and isinstance(child.ctx, ast.Load) and child.id in names:
+            return True
+        if not isinstance(child, ast.Call):
+            continue
+        function = child.func
+        if isinstance(function, ast.Name) and (function.id in helpers or function.id in CLOCK_READS - {'time'}):
+            return True
+        if (
+            isinstance(function, ast.Attribute)
+            and isinstance(function.value, ast.Name)
+            and function.value.id == 'time'
+            and function.attr in CLOCK_READS
+        ):
+            return True
+    return False
+
+
+def _clock_targets(node: ast.AST, names: set[str], helpers: set[str]) -> list[ast.expr]:
+    """Return the targets that a statement or call stores a reading of the wall clock in."""
+    if isinstance(node, ast.Assign) and _reads_clock(node.value, names, helpers):
+        return list(node.targets)
+    if isinstance(node, ast.AugAssign | ast.AnnAssign) and node.value and _reads_clock(node.value, names, helpers):
+        return [node.target]
+    if isinstance(node, ast.For) and _reads_clock(node.iter, names, helpers):
+        return [node.target]
+    if (
+        isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Attribute)
+        and node.func.attr in COLLECTING_METHODS
+        and any(_reads_clock(argument, names, helpers) for argument in node.args)
+    ):
+        return [node.func.value]
+    return []
+
+
+def _clock_names(function: ast.FunctionDef, helpers: set[str]) -> set[str]:
+    """Return the names of a function that hold a reading of the wall clock, directly or through other names."""
+    names: set[str] = set()
+    while True:
+        found = {
+            name.id
+            for node in ast.walk(function)
+            for target in _clock_targets(node, names, helpers)
+            for name in ast.walk(target)
+            if isinstance(name, ast.Name)
+        }
+        if found <= names:
+            return names
+        names |= found
+
+
+def _clock_helpers(tree: ast.Module) -> set[str]:
+    """Return the functions of a module that return a reading of the wall clock, such as an elapsed time."""
+    functions = [node for node in ast.walk(tree) if isinstance(node, ast.FunctionDef)]
+    helpers: set[str] = set()
+    while True:
+        found = {
+            function.name
+            for function in functions
+            for names in [_clock_names(function, helpers)]
+            if any(
+                isinstance(node, ast.Return) and node.value and _reads_clock(node.value, names, helpers)
+                for node in ast.walk(function)
+            )
+        }
+        if found <= helpers:
+            return helpers
+        helpers |= found
+
+
+def _marker_names(nodes: list[ast.expr]) -> set[str]:
+    """Return the names of the pytest markers among decorators or the values of `pytestmark`."""
+    names = set()
+    for node in nodes:
+        for child in ast.walk(node):
+            if (
+                isinstance(child, ast.Attribute)
+                and isinstance(child.value, ast.Attribute)
+                and child.value.attr == 'mark'
+            ):
+                names.add(child.attr)
+    return names
+
+
+def _timed_assertions(path: Path) -> list[tuple[int, str]]:
+    """Return the line and the name of every test without the slow or benchmark marker that asserts on wall time.
+
+    A test asserts on wall time when an assertion reads the clock, a name that holds a reading, or a helper of the
+    module that returns one, such as an elapsed time.
+    """
+    tree = _read_tree(path)
+    helpers = _clock_helpers(tree)
+    module_markers = _marker_names(
+        [
+            node.value
+            for node in tree.body
+            if isinstance(node, ast.Assign) and any(_base_name(target) == 'pytestmark' for target in node.targets)
+        ],
+    )
+    bodies: list[list[ast.stmt]] = [tree.body, *(node.body for node in tree.body if isinstance(node, ast.ClassDef))]
+    tests = [
+        node for body in bodies for node in body if isinstance(node, ast.FunctionDef) and node.name.startswith('test')
+    ]
+    found = []
+    for test in tests:
+        if (module_markers | _marker_names(test.decorator_list)) & TIMED_MARKERS:
+            continue
+        names = _clock_names(test, helpers)
+        lines = [
+            node.lineno
+            for node in ast.walk(test)
+            if isinstance(node, ast.Assert) and _reads_clock(node.test, names, helpers)
+        ]
+        if lines:
+            found.append((min(lines), test.name))
+    return found
+
+
+def check_tests_assert_wall_time_only_when_marked(root: Path) -> list[str]:
+    """Return every test without the slow or benchmark marker that asserts on wall time."""
+    return [
+        f'{path.relative_to(root)}:{line}: {name} asserts on wall time, so mark it benchmark or drop the limit'
+        for path in sorted((root / TESTS).rglob('*.py'))
+        for line, name in _timed_assertions(path)
+    ]
+
+
 def check_tests_mirror_the_sources(root: Path) -> list[str]:
     """Return every test file that mirrors no module, as `tests/<package>/test_<module>.py` does `_<module>.py`."""
     return [
@@ -3413,6 +3545,48 @@ def check_unseeded_simulations_are_named(folder: Path) -> list[str]:
     )
 
 
+def check_timed_assertions_are_named(folder: Path) -> list[str]:
+    """Return a finding unless unmarked tests that assert on wall time are named, and marked or untimed tests not."""
+    _write_module(
+        folder,
+        'test_timing',
+        """
+        import time
+
+        import pytest
+
+
+        def _elapsed(run):
+            start = time.perf_counter()
+            run()
+            return time.perf_counter() - start
+
+
+        def test_limit():
+            start = time.perf_counter()
+            assert time.perf_counter() - start < 30
+
+
+        def test_helper():
+            durations = []
+            durations.append(_elapsed(print))
+            assert durations[0] < 1
+
+
+        @pytest.mark.benchmark
+        def test_benchmark():
+            assert _elapsed(print) < 1
+
+
+        def test_fake_clock(wall_clock):
+            time.sleep(0.5)
+            assert wall_clock[0] == 0.5
+        """,
+    )
+    expected = [(15, 'test_limit'), (21, 'test_helper')]
+    return _expected('_timed_assertions', _timed_assertions(folder / 'test_timing.py'), expected)
+
+
 def check_part_names_are_named(folder: Path) -> list[str]:
     """Return a finding unless a class and a docstring that call a component a part are named, and kept meanings not."""
     path = _write_module(
@@ -3521,6 +3695,7 @@ SELF_CHECKS = (
     check_system_builds_are_named,
     check_default_horizons_are_named,
     check_unseeded_simulations_are_named,
+    check_timed_assertions_are_named,
     check_misplaced_constants_are_named,
     check_constant_gaps_are_named,
     check_unowned_functions_are_named,
@@ -3591,6 +3766,7 @@ CHECKS = (
     check_systems_keep_no_default_horizon,
     check_systems_build_only_in_build_system,
     check_tests_seed_the_systems_they_simulate,
+    check_tests_assert_wall_time_only_when_marked,
 )
 
 

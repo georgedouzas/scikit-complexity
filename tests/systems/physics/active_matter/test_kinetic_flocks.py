@@ -27,6 +27,7 @@ def polarization_change(density: float, transition: float) -> float:
     return float((values[-1] @ np.cos(theta)) / (values[0] @ np.cos(theta)))
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize(('factor', 'grows'), [(0.8, False), (1.2, True)])
 def test_flocking_onset_at_the_transition_density(factor: float, grows: bool) -> None:
     """Decay the polarization 20 percent below the transition density and grow it 20 percent above."""

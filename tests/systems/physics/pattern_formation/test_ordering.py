@@ -60,6 +60,7 @@ def test_allen_cahn_does_not_conserve_the_order_parameter():
     np.testing.assert_allclose(phi[-1], 1.0, atol=1e-3)
 
 
+@pytest.mark.slow
 def test_cahn_hilliard_conserves_the_mean_and_coarsens_as_t_one_third():
     """Test that System B keeps the mean of the order parameter and its domains grow as t^(1/3)."""
     system = CahnHilliardSystem(shape=(64, 64), length=64.0, mean=0.1, random_state=0)

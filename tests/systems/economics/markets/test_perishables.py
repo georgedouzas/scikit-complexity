@@ -17,6 +17,7 @@ def _asymmetry_at_mean_field(temperature, control):
     return brentq(drift, 1e-6, 1 - 1e-12)
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize('ratio', [0.5, 2.0])
 def test_perishable_goods_duopoly_symmetry_breaking(ratio):
     """Test that one shop takes most customers below T_c = R / (1 + R)^2 and that both shops share them above it."""

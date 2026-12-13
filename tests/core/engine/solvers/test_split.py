@@ -226,6 +226,7 @@ def test_decaying_turbulence_loses_energy():
     assert enstrophy[-1] / enstrophy[0] < energy[-1] / energy[0]
 
 
+@pytest.mark.slow
 def test_convection_onset():
     """Test that perturbations decay at Rayleigh number 500 and grow into steady rolls at 1000."""
     amplitudes = {}

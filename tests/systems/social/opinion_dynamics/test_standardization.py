@@ -30,6 +30,7 @@ def test_standardized_agents_match_the_exact_equilibrium():
     assert q[200:].mean() == pytest.approx(np.sum(probabilities * marked / size), abs=0.04)
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize(('temperature', 'ordered'), [(0.5, True), (1.3, False)])
 def test_standardized_agents_order_below_t_m(temperature, ordered):
     """Test that standardized agents magnetize below T_M = J, to the root of m = tanh(J m / T), and not above."""

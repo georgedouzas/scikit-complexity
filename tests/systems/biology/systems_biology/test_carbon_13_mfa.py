@@ -304,6 +304,7 @@ def profiled():
     return _estimated(measurements, tracers, intervals='profile')
 
 
+@pytest.mark.slow
 def test_estimation_of_noisy_data_has_intervals_that_hold_the_truth(profiled):
     """Test that every profile interval of a net flux holds its true value, and that the test accepts the fit."""
     assert profiled.accepted

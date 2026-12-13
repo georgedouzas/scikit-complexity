@@ -22,6 +22,7 @@ def test_metaphoria_hunter_gatherers_thrive_where_money_dies_out():
     assert monetary[-1] < gatherers[-1] / 4
 
 
+@pytest.mark.slow
 def test_metaphoria_monetary_money_is_stock_flow_consistent():
     """With abundant food the monetary economy lives with starvation, and all money held is matched by loans."""
     trajectory = _metaphoria(100, {'bank_balance': 1e-6}, economy='monetary', max_food=50.0, max_resistance=0.0)

@@ -132,6 +132,7 @@ def test_run_converges_at_fourth_order(backend):
     assert 14 < ratio < 18
 
 
+@pytest.mark.slow
 def test_run_bounds_the_energy_of_a_long_run():
     """Test that the energy of the oscillator drifts by less than 1e-6 over a thousand periods."""
     system = _oscillator().set_params(solver=SymplecticSolver(order=4, dt=0.05)).prepare()

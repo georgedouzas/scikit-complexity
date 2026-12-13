@@ -151,6 +151,7 @@ def _printed_law(order: str) -> str:
     return '\n'.join(str(ExpressionPrinter(dialect).prepare().apply([law, 3 * law]).code_) for dialect in dialects)
 
 
+@pytest.mark.slow
 def test_printed_code_is_the_same_in_every_process(monkeypatch):
     """Test that two processes print a law alike, whatever their hash seed and the order they create its symbols in.
 

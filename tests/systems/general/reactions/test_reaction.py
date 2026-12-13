@@ -67,6 +67,7 @@ def _states(mode, random_state=None):
     return np.column_stack([trajectory.get_values(f'{name}.x') for name in ('S', 'I', 'R')])
 
 
+@pytest.mark.slow
 def test_reaction_jump_means_agree_with_the_rate_solution():
     """Test that the means of the jumps stay within 2 percent of the rate solution, and both keep the units."""
     rate = _states('rate')

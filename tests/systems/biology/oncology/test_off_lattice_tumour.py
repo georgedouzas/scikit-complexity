@@ -1,6 +1,7 @@
 """Test the `_off_lattice_tumour` module of `skcomplex.systems.biology.oncology`."""
 
 import numpy as np
+import pytest
 from scipy.spatial.distance import pdist
 
 from skcomplex.systems.biology.oncology import OffLatticeTumourGrowthSystem
@@ -8,6 +9,7 @@ from skcomplex.systems.biology.oncology import OffLatticeTumourGrowthSystem
 from ....conftest import _horizon
 
 
+@pytest.mark.slow
 def test_tumour_grows_faster_after_the_switch():
     """Test that the tumour area grows faster per day after day 10, when `g_age` drops from 20 to 5 hours."""
     system = OffLatticeTumourGrowthSystem(g_age1=20.0, g_age2=5.0, tau=10.0, random_state=0)

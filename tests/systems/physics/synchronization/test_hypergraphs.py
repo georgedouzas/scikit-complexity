@@ -32,6 +32,7 @@ def test_hypergraph_kuramoto_drift_matches_the_simplex_coupling():
     assert np.allclose(problem.states.read(drift, 'oscillators.theta'), expected, atol=1e-12)
 
 
+@pytest.mark.slow
 def test_hypergraph_kuramoto_shows_hysteresis_in_the_three_body_coupling():
     """Test that strong triangle coupling keeps incoherent and synchronized phases, and weak coupling loses sync."""
     synchronized = np.zeros(40)

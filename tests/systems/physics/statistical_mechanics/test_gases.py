@@ -16,6 +16,7 @@ def _wall_pressure_times_area(trajectory, size):
     return impulse / (2 * N_DIM * size * trajectory.times[-1]) * size**2
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize(('kT', 'size'), [(1.0, 1.0), (2.0, 3.0)])
 def test_ideal_gas_obeys_ideal_gas_law(kT, size):
     """Test that pressure times area equals N times kT within 2 percent."""

@@ -94,6 +94,7 @@ def test_load_network_downloads_a_bigg_system():
     assert len(load_network('iNJ661', 'cell').reactions) == 1025
 
 
+@pytest.mark.slow
 def test_default_install_stays_importable():
     """Test that the systems import and list without the extra, and that the toy network runs."""
     code = HIDE_EXTRA + (
@@ -118,6 +119,7 @@ def test_default_install_stays_importable():
     assert process.exitcode == 0
 
 
+@pytest.mark.slow
 def test_network_loads_after_gap_has_run():
     """Test that reading a network in a process that has already run GAP does not crash it."""
     code = (

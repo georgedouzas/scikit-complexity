@@ -217,6 +217,7 @@ def test_neighbor_sum_ignores_padding():
     assert np.allclose(change, expected, rtol=0, atol=1e-12)
 
 
+@pytest.mark.slow
 def test_ising_on_grid_graph_has_transition():
     """Test that the ensemble magnetisation on the periodic 64 x 64 grid graph falls below one half from 2.2 to 2.4."""
     graph = nx.grid_2d_graph(64, 64, periodic=True)

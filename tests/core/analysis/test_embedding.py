@@ -159,6 +159,7 @@ def test_embedding_rejects_exclusion():
         _embedding('cross-mapping', _coupled_logistic(200), delay=1, exclusion=5)
 
 
+@pytest.mark.slow
 def test_embedding_without_kedm():
     """Test that prediction and cross mapping raise an error naming kEDM and its platforms when it is missing."""
     process = multiprocessing.get_context('spawn').Process(target=exec, args=(WITHOUT_KEDM,))

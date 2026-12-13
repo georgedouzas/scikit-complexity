@@ -1,7 +1,6 @@
 """Test the `_base` module of `skcomplex.core.engine.runtime`."""
 
 import inspect
-import time
 
 import numpy as np
 
@@ -66,11 +65,11 @@ def test_observer_verbs_return_the_observer():
     assert observer.ended_
 
 
-def test_clock_prepare_marks_the_start():
+def test_clock_prepare_marks_the_start(wall_clock):
     """Test that preparing a clock marks the wall time of the start and no lag."""
-    before = time.perf_counter()
+    wall_clock[0] = 5.0
     clock = BaseClock().prepare()
-    assert before <= clock.started_ <= time.perf_counter()
+    assert clock.started_ == 5.0
     assert clock.max_lag_ == 0.0
     assert clock.apply(1.0) is clock
 

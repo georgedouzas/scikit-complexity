@@ -32,6 +32,7 @@ def test_metabolic_exponent_approaches_three_quarters_from_below():
     assert 0.65 < exponents[-1] < 0.75
 
 
+@pytest.mark.benchmark
 def test_run_time_grows_with_the_vessels():
     """Test that one more level, twice the vessels, takes less than four times as long."""
     durations = {}

@@ -108,6 +108,7 @@ def test_active_gels_passive_nematic_relaxes_to_the_scalar_order():
     assert np.abs(order[-1] - np.sqrt(-2 * a / c)).max() < 1e-6
 
 
+@pytest.mark.slow
 def test_active_gels_polar_defaults_differ_from_the_nematic():
     """The turbulent defaults belong to the nematic, and the polar gel keeps a small lattice and a coarse step."""
     polar = ActiveGelsSystem(order='polar').prepare().system_

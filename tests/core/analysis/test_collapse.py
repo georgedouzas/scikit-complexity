@@ -46,6 +46,7 @@ def _trap_renewals(rng: np.random.Generator, walkers: int, horizon: float) -> li
     return jumps
 
 
+@pytest.mark.slow
 def test_scaling_collapse_same_on_two_transitions(ising_magnetizations):
     """Test that the Ising susceptibility and the spanning probability collapse better than with wrong exponents."""
     susceptibilities = _susceptibilities(ising_magnetizations)

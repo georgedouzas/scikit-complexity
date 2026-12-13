@@ -232,6 +232,7 @@ def test_transitivity_against_average_clustering():
     assert np.isnan(found.reciprocity[0])
 
 
+@pytest.mark.slow
 def test_sampled_paths_of_a_large_graph():
     """Test that sampled sources estimate the mean path length within 2 percent and bound the diameter from below."""
     graph = ConfigurationModelSystem(n_nodes=1000, exponent=2.5, random_state=0).prepare().system_.space.graph

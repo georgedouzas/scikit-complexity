@@ -121,6 +121,7 @@ def test_correlation_function_of_smoothed_noise():
         _correlation('function', np.ones((4, 4)))
 
 
+@pytest.mark.slow
 def test_correlation_length_ising_lattice_above_its_critical_temperature():
     """Test that 128 by 128 Ising lattices at temperatures 2.5 and 3 give the exact length within 15 percent."""
     for temperature in (2.5, 3.0):

@@ -8,6 +8,7 @@ from skcomplex.systems.economics.markets import ToyTraderSystem
 from ..conftest import _agents, _run
 
 
+@pytest.mark.slow
 def test_toy_trader_price_depends_on_market_sight_with_fixed_supply_and_demand():
     """Test that money and toys are conserved and that the price falls with a short sight and rises with a long one."""
     near = _run(ToyTraderSystem(sight=1.0, random_state=0), 300)

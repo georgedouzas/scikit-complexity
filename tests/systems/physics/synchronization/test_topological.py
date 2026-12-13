@@ -1,6 +1,7 @@
 """Test the `_topological` module of `skcomplex.systems.physics.synchronization`."""
 
 import numpy as np
+import pytest
 
 from skcomplex.systems.physics.synchronization import TopologicalKuramotoSystem
 
@@ -17,6 +18,7 @@ def _final_order(coupling):
     return float(np.mean(trajectory.get_values('link_order')[-20:]))
 
 
+@pytest.mark.slow
 def test_link_synchronization_grows_with_coupling():
     """Test that the order of the link phases well above the transition exceeds that at zero coupling by 0.3."""
     assert _final_order(8.0) - _final_order(0.0) >= SYNCHRONIZATION_GAP
@@ -67,6 +69,7 @@ def test_nodes_links_triangles_rates_follow_eq_8_of_the_review():
     assert np.allclose(rates[8:], np.ravel(expected))
 
 
+@pytest.mark.slow
 def test_nodes_links_triangles_system_stays_incoherent_where_the_nodes_links_system_synchronizes():
     """Test that at a weak coupling the nodes synchronize in the Nodes-Links system but not with the triangles."""
     orders = {}

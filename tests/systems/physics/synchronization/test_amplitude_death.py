@@ -17,6 +17,7 @@ def _decay_rate(times, values, start):
     return np.polyfit(times[selected], np.log(values[selected]), 1)[0]
 
 
+@pytest.mark.slow
 def test_oscillator_death_follows_lorentzian_threshold():
     """Test that oscillations die at the rate `ω0 - 1` above the critical width 1 and persist below it."""
     dying = (

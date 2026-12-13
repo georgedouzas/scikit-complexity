@@ -259,6 +259,7 @@ def test_renewal_stepper_reproduces_runs_with_one_seed():
     assert all(np.array_equal(a.times, b.times) for a, b in zip(first.events, second.events, strict=True))
 
 
+@pytest.mark.slow
 def test_renewal_stepper_counts_exponential_renewals():
     """Test that exponential waits of mean 1 give 1000 renewals by time 1000 within 2 standard errors over 100 runs."""
     problem = _renewal_system('c').prepare()._problem

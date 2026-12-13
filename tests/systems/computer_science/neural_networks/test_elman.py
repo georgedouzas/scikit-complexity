@@ -1,11 +1,13 @@
 """Test the `_elman` module of `skcomplex.systems.computer_science.neural_networks`."""
 
 import numpy as np
+import pytest
 import xarray as xr
 
 from skcomplex.systems.computer_science.neural_networks import ElmanNetworkSystem
 
 
+@pytest.mark.slow
 def test_elman_network_learns_the_temporal_xor():
     """Test that 200 epochs on the default stream predict the XOR bits and leave the random bits unpredictable."""
     system = ElmanNetworkSystem(random_state=0).prepare()
@@ -18,6 +20,7 @@ def test_elman_network_learns_the_temporal_xor():
     assert loss[-1] < loss[0]
 
 
+@pytest.mark.slow
 def test_elman_network_with_elman_original_rule():
     """Test that a truncation of one step, Elman's original rule, still predicts the XOR bits better."""
     trajectory = ElmanNetworkSystem(truncation=1, random_state=0).prepare().simulate(horizon=500)

@@ -61,6 +61,7 @@ def test_henon_heiles_conserves_energy():
     np.testing.assert_allclose(trajectory.get_values('star.energy'), energy)
 
 
+@pytest.mark.slow
 def test_henon_heiles_stays_bounded_below_the_escape_energy():
     """Test that the star started at the energy 1/12 stays bounded to time 1000 within its energy tolerance."""
     y, py = 0.0, 0.0

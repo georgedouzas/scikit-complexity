@@ -140,6 +140,7 @@ def _run_lengths(series, symbol):
     return edges[1::2] - edges[::2]
 
 
+@pytest.mark.slow
 def test_compiler_draws_uniform_values():
     """Test that a uniform draw has mean 0.5 and no lag-1 autocorrelation over 100000 steps."""
     x = _run(_uniform(), 100000).get_values('a.x')[1:]
@@ -210,6 +211,7 @@ def test_compiler_rejects_draws_in_rate_laws():
         system.prepare()
 
 
+@pytest.mark.slow
 def test_transition_reaches_the_stationary_distribution():
     """Test that a two-symbol chain spends the stationary fraction of steps in its first symbol."""
     x = _codes(_run(_chain(), 100000).get_values('c.x'))
@@ -217,6 +219,7 @@ def test_transition_reaches_the_stationary_distribution():
     assert np.mean(x == 0) == pytest.approx(stationary[0], abs=0.01)
 
 
+@pytest.mark.slow
 def test_transition_follows_a_live_matrix_change():
     """Test that the run lengths of the first symbol fall from mean 10 to mean 2 after a live change."""
     data = {'chain.stay': (np.array([0.0, 50000.0]), np.array([0.9, 0.5]))}
@@ -231,6 +234,7 @@ def test_emission_aligns_with_the_hidden_state():
     assert np.array_equal(_codes(trajectory.get_values('s.h')), _codes(trajectory.get_values('s.o')))
 
 
+@pytest.mark.slow
 def test_emission_draws_from_the_selected_row():
     """Test that the observed frequencies given each hidden state match the emission rows."""
     trajectory = _run(_hidden(), 100000)

@@ -3,6 +3,7 @@
 import jax
 import jax.numpy as jnp
 import numpy as np
+import pytest
 
 from skcomplex.core.engine.backends import JaxBackend
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
@@ -31,6 +32,7 @@ def _total_infections(system):
     return infections
 
 
+@pytest.mark.slow
 def test_gradient_of_the_infections_agrees_with_finite_differences():
     """Test that the gradient of the total infections in the betas agrees with central finite differences."""
     with jax.enable_x64(True):
@@ -60,6 +62,7 @@ def test_system_holds_the_tag_differentiable():
     assert DifferentiableCovidAbmSystem(n_households=5, random_state=0).get_tags().system_tags.differentiable
 
 
+@pytest.mark.slow
 def test_variational_calibration_recovers_the_three_betas():
     """Test that variational calibration of the mean daily infections recovers the three betas within 0.15."""
     times = np.arange(31.0)

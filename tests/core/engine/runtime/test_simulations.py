@@ -234,6 +234,7 @@ def test_group_parameter_with_wrong_shape_raises_error():
         _pushed_gas(3).prepare().simulate(_horizon(0.1, 0.1), {'inertia.mass': ([0.0], [[1.0, 2.0]])})
 
 
+@pytest.mark.slow
 def test_reflecting_box_keeps_members_inside_ode_run():
     """Test that no member crosses a wall of a reflecting box in an ODE system."""
     trajectory = IdealGasSystem(n_molecules=500, kT=4.0, random_state=1).prepare().simulate(_horizon(2, 0.01))
@@ -295,13 +296,12 @@ def test_simulation_wrong_solver_raises_error():
         Simulation(_compiled(_growth()), solver=GillespieSolver()).prepare().apply(1)
 
 
-def test_simulation_real_time_paces_frames():
-    """Test that a real-time run takes at least its simulated duration."""
+def test_simulation_real_time_paces_frames(wall_clock):
+    """Test that a real-time run sleeps for its simulated duration."""
     clock = RealTimeClock(speed=1.0)
-    start = time.perf_counter()
     _growth().prepare().simulate(_horizon(0.5, 0.1), clock=clock)
-    assert time.perf_counter() - start >= 0.5
-    assert clock.max_lag_ >= 0.0
+    assert wall_clock[0] == pytest.approx(0.5)
+    assert clock.max_lag_ == 0.0
 
 
 def test_simulation_drive_unknown_parameter_raises_error():

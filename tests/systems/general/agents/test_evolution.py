@@ -145,6 +145,7 @@ def test_evolution_interaction_overlapping_replacements_raise_fitness(replacemen
     assert _strategies(trajectory, 50).sum(axis=1).mean() > initial.sum(axis=1).mean() + 4
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize('replacement', ['moran', 'death-birth'])
 def test_evolution_interaction_neutral_fixation_has_the_initial_fraction_as_probability(replacement):
     """Test that a neutral type fixes under Moran or death-birth replacement with the probability of its fraction."""

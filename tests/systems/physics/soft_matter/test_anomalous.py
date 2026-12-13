@@ -44,6 +44,7 @@ def test_levy_walk_superdiffuses():
     assert _exponent(trajectory, 'walkers.x', 100) == pytest.approx(1.5, abs=0.1)
 
 
+@pytest.mark.slow
 def test_annealed_transient_time_motion_subdiffuses():
     """Test that 10000 walkers with sigma 0.5 and gamma 1 spread as t^(sigma / gamma) at long times."""
     system = AnnealedTransientTimeMotionSystem(n_walkers=10000, sigma=0.5, gamma=1.0, n_dim=1, random_state=0)
@@ -52,6 +53,7 @@ def test_annealed_transient_time_motion_subdiffuses():
     assert _exponent(trajectory, 'walkers.x', 100) == pytest.approx(0.5, abs=0.1)
 
 
+@pytest.mark.slow
 def test_fractional_brownian_motion_has_its_hurst_index():
     """Test that 1000 walkers with H = 0.3 spread as t^0.6, with increments of Hurst exponent 0.3."""
     system = FractionalBrownianMotionSystem(

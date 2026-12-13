@@ -54,6 +54,7 @@ def _run(space, heights, threshold, until, seed=0, **arguments):
     return system.prepare().simulate(horizon=np.arange(0.0, until + until / 2, until))
 
 
+@pytest.mark.slow
 def test_sandpile_avalanches_follow_a_power_law_over_two_decades():
     """Test that the avalanche sizes of a 50 by 50 sandpile lie on a power law from 1 to 300 firings."""
     heights = np.random.default_rng(0).integers(0, 4, size=(SIDE, SIDE)).astype(float)

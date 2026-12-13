@@ -115,6 +115,7 @@ def test_interest_rate_rule():
     assert np.isnan(inflation[0])
 
 
+@pytest.mark.slow
 def test_digital_market_closes_shops_and_lowers_prices():
     """Test that shopping online leaves fewer shops, a larger leader, and lower prices than shopping in person."""
     local = ShopsSystem(online=0.0, random_state=0).prepare().simulate(horizon=100)

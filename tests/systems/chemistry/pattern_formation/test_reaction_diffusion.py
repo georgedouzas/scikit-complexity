@@ -33,6 +33,7 @@ def _turing_wavelength(a, b, du, dv):
     return 2 * np.pi / wavenumbers[np.argmax(growth)]
 
 
+@pytest.mark.slow
 def test_turing_spots_have_predicted_wavelength():
     """Test that the Schnakenberg system forms a stationary pattern with the wavelength of the linear prediction."""
     values = (

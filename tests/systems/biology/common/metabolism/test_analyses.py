@@ -81,6 +81,7 @@ def test_cobra_adjustment_grows_below_the_optimum_of_the_knock_out(kind, linear)
     assert 0 < analysis.growth < optimum
 
 
+@pytest.mark.slow
 def test_cobra_finds_synthetic_lethal_reactions():
     """Test that double deletions of reactions find lethal pairs, neither lethal alone."""
     pairs = cobra_measures(_core_system(), kind='synthetic-lethals', target='reaction').pairs

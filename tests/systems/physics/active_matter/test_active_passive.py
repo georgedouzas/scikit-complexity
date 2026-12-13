@@ -143,12 +143,14 @@ def test_active_passive_flocking_runs_only_the_second_population():
     assert np.all(trajectory.get_values('passive_distance') > 0.0)
 
 
+@pytest.mark.slow
 def test_active_passive_flocking_gathers_active_agents_with_flocking_on():
     """Test that the settings of figure 10.7 bring the active agents closer together, as a mean over seeds."""
     active, passive = np.mean([_distances(1.0, seed) for seed in range(4)], axis=0)
     assert active < passive - 0.015
 
 
+@pytest.mark.slow
 def test_active_passive_flocking_does_not_gather_active_agents_with_flocking_off():
     """Test that without the flocking force the two mean distances stay within 0.01, as a mean over seeds."""
     active, passive = np.mean([_distances(0.0, seed) for seed in range(4)], axis=0)

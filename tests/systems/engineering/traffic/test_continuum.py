@@ -39,6 +39,7 @@ def test_kerner_konhauser_forms_a_cluster():
     assert density.sum(axis=1)[-1] == pytest.approx(density.sum(axis=1)[0])
 
 
+@pytest.mark.slow
 def test_gkt_traffic_forms_stop_and_go_waves_at_unstable_densities():
     """Test that a perturbation decays in light traffic and grows into clusters with upstream-moving fronts."""
     light = np.asarray(

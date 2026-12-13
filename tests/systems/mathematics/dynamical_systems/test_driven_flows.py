@@ -10,6 +10,7 @@ from skcomplex.systems.mathematics.dynamical_systems import (
 from ....conftest import _horizon
 
 
+@pytest.mark.slow
 def test_ou_driven_rossler_control_has_the_stationary_variance():
     """Test that the control is an Ornstein-Uhlenbeck process of stationary variance.
 

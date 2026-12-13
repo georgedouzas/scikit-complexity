@@ -90,6 +90,7 @@ def test_limit_cycle_is_not_chaotic():
     assert exponents[0] == pytest.approx(0.0, abs=0.01)
 
 
+@pytest.mark.benchmark
 def test_sweep_of_a_map_reuses_its_compiled_tangent_dynamics():
     """Test that ten spectra of the logistic map after a first call take under a second and match fresh values."""
     _spectrum(LogisticMapSystem(r=3.9), kind_params={'until': 2000})

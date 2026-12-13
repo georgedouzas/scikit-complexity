@@ -97,6 +97,7 @@ def test_kuramoto_in_linear_time():
     np.testing.assert_allclose(rates, expected, atol=1e-12)
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize(('factor', 'synchronized'), [(0.5, False), (2.0, True)])
 def test_kuramoto_transition(factor, synchronized):
     """Test that 2000 oscillators stay incoherent at half the critical coupling and synchronize at twice it."""

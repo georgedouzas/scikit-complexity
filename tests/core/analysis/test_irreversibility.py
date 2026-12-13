@@ -149,6 +149,7 @@ def _walker_currents(forward, backward, duration, paths, seed):
     return np.asarray(currents)
 
 
+@pytest.mark.slow
 def test_uncertainty_relation_of_a_biased_random_walk():
     """Test that the current of a biased walk on a ring has a precision product of at least 2 within its error."""
     forward, backward, duration = 2.0, 1.0, 10.0

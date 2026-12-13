@@ -477,6 +477,7 @@ def test_kuramoto_synchronizes_above_the_critical_coupling():
     assert strong[-1] > 10 * strong[0]
 
 
+@pytest.mark.slow
 def test_kuramoto_agrees_across_backends():
     """Test that the Kuramoto run on a complete graph gives the same phases on NumPy and Numba."""
     runs = [_kuramoto(3 * CRITICAL, backend).prepare().simulate(horizon=_horizon(2, 0.5)) for backend in BACKENDS]

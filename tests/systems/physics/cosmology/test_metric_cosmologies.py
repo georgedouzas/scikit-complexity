@@ -199,6 +199,7 @@ def test_einstein_interaction_rejects_equations_that_do_not_reduce(components, a
         einstein.prepare(namespace)
 
 
+@pytest.mark.slow
 def test_einstein_interaction_rejects_coordinates_the_ansatz_keeps():
     """Test that a covariant component that keeps the radius is rejected, unlike its mixed counterpart."""
     namespace = SimpleNamespace(target=SimpleNamespace(a=SR.var('a')), t=SR.var('t'))

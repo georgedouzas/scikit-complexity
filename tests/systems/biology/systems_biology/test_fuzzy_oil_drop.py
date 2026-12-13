@@ -84,6 +84,7 @@ def test_analysis_reads_the_replay_of_a_trajectory():
     assert values == pytest.approx(trajectory.get_values('RD'), abs=1e-12)
 
 
+@pytest.mark.slow
 def test_folding_lowers_the_relative_distance_and_compacts_the_chain():
     """Test that `RD` never grows at temperature zero, and that the radius of gyration falls from an extended start."""
     system = FuzzyOilDropSystem(dynamics='folding').prepare().system_
@@ -179,6 +180,7 @@ def test_sequences_stream_as_an_image_of_four_colors(tmp_path):
     assert len(colors) == 4
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize(
     ('system', 'name'),
     [
@@ -191,6 +193,7 @@ def test_protein_system_without_the_extra_names_it(system, name):
     assert _exit_code_of(SYSTEM_WITHOUT_EXTRA.format(system=system, name=name)) == 0
 
 
+@pytest.mark.slow
 def test_default_install_lists_every_system_without_the_extras():
     """Test that importing the package and listing its systems without the extras imports none of the extras."""
     code = HIDE + """

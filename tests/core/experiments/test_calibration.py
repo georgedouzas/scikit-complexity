@@ -179,6 +179,7 @@ def test_global_fit_is_reproducible_and_beats_the_midpoints():
     assert best < objective.get_loss([4.25, 1.3], 'squares')
 
 
+@pytest.mark.slow
 def test_event_likelihood_recovers_the_confidence_of_deffuant():
     """Test that the event likelihood of a recorded Deffuant run recovers the confidence within 0.02."""
     recorded = (
@@ -197,6 +198,7 @@ def test_event_likelihood_recovers_the_confidence_of_deffuant():
     assert result.covariance is None
 
 
+@pytest.mark.slow
 def test_event_likelihood_recovers_the_rates_of_a_gillespie_run():
     """Test that the event likelihood of one Gillespie run of 1000 people recovers beta and gamma within 10%."""
     recorded = SIRSystem(mode='jump', random_state=0).prepare().simulate(record_draws=True, horizon=100)
@@ -329,6 +331,7 @@ def test_abc_smc_covers_the_rates_of_a_stochastic_epidemic():
     assert set(result.predictive) == {'q05', 'q50', 'q95', 'coverage'}
 
 
+@pytest.mark.slow
 def test_abc_smc_compares_summary_statistics():
     """Test that ABC-SMC compares the summaries of the series, here the three final counts."""
     truth = (
@@ -374,6 +377,7 @@ def test_variational_calibration_needs_a_differentiable_system():
         calibrate(SIRSystem(mode='jump'), data, {'beta': (0.0001, 0.001)}, method='variational')
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize('loss', ['likelihood', 'squares'])
 def test_variational_calibration_recovers_the_logistic_parameters(loss):
     """Test that variational calibration through the JAX run recovers r and K."""

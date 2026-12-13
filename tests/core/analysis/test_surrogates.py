@@ -176,6 +176,7 @@ def test_surrogate_test_iaaft_rejects_logistic_map():
     assert test.p_value == pytest.approx(0.01)
 
 
+@pytest.mark.slow
 def test_surrogate_test_iaaft_keeps_linear_process():
     """Test that IAAFT surrogates do not reject linear dynamics for AR(1) series."""
     for seed in range(20):

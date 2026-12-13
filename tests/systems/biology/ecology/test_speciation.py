@@ -6,6 +6,7 @@ import pytest
 from skcomplex.systems.biology.ecology import NeutralBiodiversitySystem
 
 
+@pytest.mark.slow
 def test_neutral_biodiversity_species_number_matches_ewens_sum():
     """Test that the mean number of species matches S_N = sum_n theta / (theta + n) within 5%."""
     size, nu = 100, 0.02

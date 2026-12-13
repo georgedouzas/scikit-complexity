@@ -18,6 +18,7 @@ def _prevalence(**settings) -> np.ndarray:
     )
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize('backend', [NumpyBackend(), NumbaBackend()], ids=['numpy', 'numba'])
 def test_hypergraph_exposure_sis_infects_with_the_probability_of_the_doses(backend):
     """Test that the share of runs in which a participant is infected after a step follows its doses."""

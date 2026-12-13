@@ -1353,6 +1353,7 @@ def test_region_placement_is_reproducible():
     assert not np.array_equal(start(0), start(1))
 
 
+@pytest.mark.slow
 def test_placement_is_uniform_in_a_concave_polygon_with_a_hole():
     """Test that 20000 agents lie in an L with a hole, with the share of each unit square equal to its area share."""
     polygon, hole = _concave_polygon()

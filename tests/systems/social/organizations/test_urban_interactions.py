@@ -26,6 +26,7 @@ def _fit(internal: float) -> ScalingResult:
     return scaling(samples, kind='allometric', kind_params={'n_resamples': 300}, random_state=0)
 
 
+@pytest.mark.slow
 def test_urban_scaling_interactions_meetings_are_superlinear_with_internal_links():
     """Test that the exponent of the meetings is above 1 at the rate of internal links that this system assumes."""
     fit = _fit(0.002)
@@ -33,6 +34,7 @@ def test_urban_scaling_interactions_meetings_are_superlinear_with_internal_links
     assert fit.exponent == pytest.approx(1.14, abs=0.05)
 
 
+@pytest.mark.slow
 def test_urban_scaling_interactions_meetings_are_linear_without_internal_links():
     """Test that the exponent of the meetings is near 1 without internal links, whose rate makes it superlinear."""
     assert _fit(0.0).exponent == pytest.approx(1.0, abs=0.05)

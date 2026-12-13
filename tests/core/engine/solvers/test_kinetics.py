@@ -156,6 +156,7 @@ def _mean_error(system, particles, solution, replicates):
     return float(np.mean(result['score_error']))
 
 
+@pytest.mark.slow
 def test_particles_converge_to_the_ode_solution():
     """Test that the mean error of the particles falls roughly as one over the square root of their number."""
     system = _system()

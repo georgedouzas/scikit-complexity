@@ -23,6 +23,7 @@ def test_an_attack_on_the_largest_load_collapses_a_scale_free_network_at_a_low_t
     assert np.mean(failed) > 0.9
 
 
+@pytest.mark.slow
 def test_a_larger_tolerance_keeps_more_of_the_network():
     """Test that the largest component after a load attack grows with the tolerance."""
     shares = [np.mean([_giant(seed, tolerance=tolerance) for seed in range(3)]) for tolerance in (0.1, 0.5, 1.0)]

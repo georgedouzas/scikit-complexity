@@ -3,10 +3,12 @@
 import math
 
 import numpy as np
+import pytest
 
 from skcomplex.systems.physics.synchronization import AdaptiveKuramotoSystem
 
 
+@pytest.mark.slow
 def test_adaptive_kuramoto_splits_identical_oscillators_into_frequency_clusters():
     """Test that identical adaptive oscillators form several clusters, each of one mean frequency (Fig.
 

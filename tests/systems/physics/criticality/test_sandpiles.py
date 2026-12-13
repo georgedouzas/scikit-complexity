@@ -21,6 +21,7 @@ def test_fixed_energy_sandpile_conserves_grains_and_crosses_its_absorbing_transi
     assert (activity.min() > 0.05) if active else (activity.max() == 0)
 
 
+@pytest.mark.slow
 def test_zhang_sandpile_relaxes_below_the_threshold_with_avalanches_of_many_sizes():
     """Test that every site ends below the threshold and that avalanches range from single sites to large ones."""
     trajectory = ZhangSandpileSystem(random_state=0).prepare().simulate(horizon=np.arange(101) * 100)
@@ -32,6 +33,7 @@ def test_zhang_sandpile_relaxes_below_the_threshold_with_avalanches_of_many_size
     assert sizes.max() > 100
 
 
+@pytest.mark.slow
 def test_self_organized_branching_tunes_itself_to_the_critical_probability():
     """Test that the branching probability organizes itself to `p_c = 1 / 2` from below and from above."""
     for start in (0.3, 0.7):
@@ -55,6 +57,7 @@ def test_self_organized_branching_records_avalanche_profiles():
         assert sum(event.profile) == event.size
 
 
+@pytest.mark.slow
 def test_self_organized_branching_balances_its_dissipation():
     """Test that the avalanches of the second half of a run dissipate one unit of energy on average."""
     trajectory = SelfOrganizedBranchingSystem(p=0.3, random_state=0).prepare().simulate(horizon=100_000)

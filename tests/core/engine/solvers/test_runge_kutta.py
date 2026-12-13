@@ -2,7 +2,6 @@
 
 import dataclasses
 import math
-import time
 import warnings
 from typing import Annotated
 
@@ -27,6 +26,8 @@ from skcomplex.core.systems import System
 from skcomplex.systems.engineering.control import PendulumSwingUpSystem
 
 from ....conftest import _horizon
+
+HANG_TIMEOUT = 300
 
 
 class AmountElement(Element):
@@ -99,13 +100,12 @@ def test_run_steps_over_a_signal():
     assert np.allclose(trajectory.get_values('tank.x'), [0.0, 0.0, 0.0, 0.0, 0.0, 0.5, 1.0, 1.5, 2.0])
 
 
+@pytest.mark.timeout(HANG_TIMEOUT)
 def test_fixed_step_integrators_step_over_switches_of_the_drift():
     """Test that RK4 steps over the swing-up controller switch instead of firing its hidden event forever."""
     system = PendulumSwingUpSystem(solver=RungeKuttaSolver(dt=0.01))
     assert any(event.hidden for event in PassCompiler().prepare(system.prepare().system_).apply().problem_.events)
-    start = time.perf_counter()
     trajectory = system.prepare().simulate(horizon=_horizon(75, 0.1))
-    assert time.perf_counter() - start < 30
     assert trajectory.times[-1] == pytest.approx(75)
 
 

@@ -1,7 +1,8 @@
 """Configuration for the pytest test suite."""
 
 import math
-from collections.abc import Mapping, Sequence
+import time
+from collections.abc import Collection, Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, ClassVar
 
@@ -19,6 +20,7 @@ from skcomplex.core.components.spaces import BaseSpace
 from skcomplex.core.engine.runtime import TrajectoryResult
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role, WienerProcess
+from skcomplex.systems import all_systems
 
 QUEUE_LENGTH = 2
 
@@ -50,6 +52,43 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
         for item in items:
             if marker in item.keywords:
                 item.add_marker(pytest.mark.skip(reason=reason))
+
+
+def _system_params(slow: Collection[str] = (), *, sample: bool = True) -> list[object]:
+    """Return a test parameter per ready-made system, with the slow ones marked.
+
+    A system is slow when it is named in `slow` or, with `sample`, when it is not the first system by name of its
+    subfield, so a test over every system runs one system of each subfield by default and the rest with `--slow`.
+    """
+    systems = all_systems()
+    first = {}
+    for name, system in sorted(systems):
+        first.setdefault(system.get_field(), name)
+    sampled = set(first.values())
+    return [
+        pytest.param(
+            system,
+            id=name,
+            marks=pytest.mark.slow if name in slow or (sample and name not in sampled) else (),
+        )
+        for name, system in systems
+    ]
+
+
+@pytest.fixture
+def wall_clock(monkeypatch: pytest.MonkeyPatch) -> list[float]:
+    """Return the wall time of a fake clock as a list of one value, which only sleeping advances.
+
+    A test of pacing then checks how long a run sleeps, whatever the load of the machine.
+    """
+    now = [0.0]
+
+    def sleep(seconds: float) -> None:
+        now[0] += seconds
+
+    monkeypatch.setattr(time, 'perf_counter', lambda: now[0])
+    monkeypatch.setattr(time, 'sleep', sleep)
+    return now
 
 
 class BodyElement(Element):

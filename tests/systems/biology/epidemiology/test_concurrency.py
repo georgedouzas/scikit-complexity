@@ -1,6 +1,7 @@
 """Test the `_concurrency` module of `skcomplex.systems.biology.epidemiology`."""
 
 import numpy as np
+import pytest
 
 from skcomplex.systems.biology.epidemiology import PairFormationSISSystem, WattsMayConcurrencySystem
 
@@ -23,6 +24,7 @@ def test_watts_may_exposed_wait_the_exposed_period():
     np.testing.assert_allclose(trajectory.get_values('population.I'), 0.01, rtol=1e-6)
 
 
+@pytest.mark.slow
 def test_pair_formation_concurrency_raises_the_prevalence():
     """Test that concurrent partners at the same contact rate keep more people infected than serial monogamy."""
 

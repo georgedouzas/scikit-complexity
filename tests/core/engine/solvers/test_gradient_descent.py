@@ -332,6 +332,7 @@ def test_learning_rate_schedule():
     assert values[[49, 50, 100, 150]].tolist() == pytest.approx([0.05, 0.025, 0.0125, 0.00625])
 
 
+@pytest.mark.slow
 def test_gradient_against_finite_differences():
     """Test that the gradient of the loss of an Elman network agrees with central finite differences."""
     system, data = _elman(n_bits=30)
@@ -355,6 +356,7 @@ def test_full_and_truncated_gradients():
     np.testing.assert_allclose(full['net/readout.W'], truncated['net/readout.W'], atol=1e-12)
 
 
+@pytest.mark.slow
 def test_gradient_through_an_ode():
     """Test that the gradient of the squared error of a Lotka-Volterra system agrees with finite differences."""
     gradient = _gradient(*_fitting(), rate=1e-6)
@@ -396,6 +398,7 @@ def _node_error(member):
     return (member.x - member.target) ** 2
 
 
+@pytest.mark.slow
 def test_tensor_trains():
     """Test that the gradient of an adaptive tensor of order 3 read through a contraction agrees with differences."""
     rng = np.random.default_rng(0)

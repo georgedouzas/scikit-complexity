@@ -50,6 +50,7 @@ def test_crackling_noise_finds_the_excursions():
     np.testing.assert_array_equal(crackling.durations, excursions.durations)
 
 
+@pytest.mark.slow
 def test_crackling_noise_branching_process_scaling():
     """Test that the mean size grows as the squared duration, agrees with the laws, and the shapes collapse."""
     found = events(_galton_watson(np.random.default_rng(1), 100_000), kind='excursions')

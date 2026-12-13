@@ -103,6 +103,7 @@ def test_random_boolean_network_follows_a_table_set_after_the_build():
     assert states[-1].tolist() == [1.0] * 6
 
 
+@pytest.mark.benchmark
 def test_random_boolean_network_runs_a_large_network_in_seconds():
     """Test that a network of 10_000 nodes with four inputs each runs 50 steps in seconds on one state of nodes."""
     start = time.perf_counter()
