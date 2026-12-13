@@ -89,6 +89,14 @@ def _scripts_of(gallery: GalleryBase) -> list[GalleryScript]:
     return scripts
 
 
+def _make_folders(gallery: GalleryBase) -> None:
+    """Make the folders a gallery and its subsections write their pages and images to."""
+    for folder in (gallery.generated_dir, gallery.images_dir, gallery.thumb_dir):
+        folder.mkdir(parents=True, exist_ok=True)
+    for subsection in getattr(gallery, 'subsections', ()):
+        _make_folders(subsection)
+
+
 def _all_scripts(
     gallery_conf: dict[str, Any],
     mkdocs_conf: Mapping[str, Any],
@@ -141,6 +149,8 @@ def _start_worker(config_file: str, threads: int) -> None:
     plugin = config.plugins[GALLERY_PLUGIN]
     plugin.on_config(config)
     information, scripts = _all_scripts(plugin.config, config)
+    for gallery in information.galleries:
+        _make_folders(gallery)
     WORKER['information'] = information
     WORKER['scripts'] = {Path(script.src_py_file): script for script in scripts}
 
@@ -188,4 +198,9 @@ def run_stale(config_file: Path, scripts: list[Path], jobs: int) -> None:
     )
     for script, error in errors:
         if error is not None:
-            LOGGER.warning('The worker of %s failed, so the build runs it again: %r', script.name, error)
+            LOGGER.warning(
+                'The worker of %s failed, so the build runs it again: %r',
+                script.name,
+                error,
+                exc_info=error,
+            )
