@@ -37,6 +37,8 @@ ORDER = ('proposal.md', 'tasks.md', 'design.md')
 CHANGES = Path('openspec/changes')
 METADATA = '.openspec.yaml'
 LABEL = 'enhancement'
+SYSTEMS = frozenset({'model-catalog', 'model-library'})
+DOCUMENTATION = frozenset({'user-documentation'})
 
 
 def get_files(folder: Path) -> list[Path]:
@@ -78,6 +80,13 @@ def get_status(folder: Path) -> tuple[int, int]:
     text = tasks.read_text() if tasks.exists() else ''
     done = len(re.findall(r'(?m)^\s*- \[[xX]\]', text))
     return done, done + len(re.findall(r'(?m)^\s*- \[ \]', text))
+
+
+def get_labels(folder: Path) -> list[str]:
+    """Return the part labels of a change: systems for ready-made systems, core for the rest."""
+    capabilities = {path.name for path in (folder / 'specs').iterdir() if path.is_dir()}
+    labels = ['core'] if capabilities - SYSTEMS - DOCUMENTATION else []
+    return [*labels, 'systems'] if capabilities & SYSTEMS else labels
 
 
 def render(folder: Path) -> list[str]:
@@ -163,17 +172,23 @@ def port(issue: str) -> Path:
 def post(folder: Path, issue: str | None, title: str | None) -> str:
     """Create the issue of a change, or update the body and comments of an issue, and return its address.
 
-    Only the comments that hold files of the change are updated or removed, so other comments stay.
+    Only the comments that hold files of the change are updated or removed, so other comments stay. The issue is
+    labelled `core`, `systems`, or both, from the capabilities the change touches.
     """
     parts = render(folder)
+    labels = get_labels(folder)
     if issue is None:
         if not title:
             error_msg = 'Give a plain title that says what the change does, with --title.'
             raise SystemExit(error_msg)
-        address = run_gh('issue', 'create', '--title', title, '--label', LABEL, '--body', parts[0]).strip()
+        label = ','.join([LABEL, *labels])
+        address = run_gh('issue', 'create', '--title', title, '--label', label, '--body', parts[0]).strip()
         issue = address.rsplit('/', 1)[-1]
     else:
-        run_gh('issue', 'edit', issue, '--body', parts[0])
+        stale = sorted({'core', 'systems'} - set(labels))
+        run_gh('issue', 'edit', issue, '--body', parts[0], *(f'--add-label={label}' for label in labels))
+        if stale:
+            run_gh('issue', 'edit', issue, '--remove-label', ','.join(stale))
         address = issue
     repository = run_gh('repo', 'view', '--json', 'nameWithOwner', '--jq', '.nameWithOwner').strip()
     listing = json.loads(run_gh('api', f'repos/{repository}/issues/{issue}/comments'))
