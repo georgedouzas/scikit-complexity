@@ -17,7 +17,9 @@ SYSTEM = 'game_of_life'
 
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
 trajectory = (
-    GameOfLifeSystem(shape=(100, 100), density=0.3, random_state=0).prepare().simulate(until=200, observers=[observer])
+    GameOfLifeSystem(shape=(100, 100), density=0.3, random_state=0)
+    .prepare()
+    .simulate(observers=[observer], horizon=200)
 )
 
 # %%

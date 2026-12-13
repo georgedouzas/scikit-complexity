@@ -11,6 +11,7 @@ other at irregular times: the double-scroll chaotic attractor.
 # one time series view.
 
 import matplotlib.pyplot as plt
+import numpy as np
 
 from skcomplex.core.analysis import lyapunov
 from skcomplex.core.engine.viz import RerunObserver
@@ -20,7 +21,7 @@ SYSTEM = 'chua'
 
 system = ChuaSystem()
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=8)
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(2001) * 0.05, observers=[observer])
 
 # %%
 # The double scroll
@@ -29,7 +30,7 @@ trajectory = system.prepare().simulate(observers=[observer])
 # the largest Lyapunov exponent of the flow should be positive.
 
 settled = trajectory.times > 10
-exponents = lyapunov(system, n_exponents=1, until=300.0, dt=0.01).exponents
+exponents = lyapunov(system, kind_params={'n_exponents': 1, 'until': 300.0, 'dt': 0.01}).exponents
 fig, ax = plt.subplots(figsize=(6, 5))
 ax.plot(trajectory.get_values('circuit.x')[settled], trajectory.get_values('circuit.z')[settled], linewidth=0.5)
 ax.set_xlabel('voltage x')

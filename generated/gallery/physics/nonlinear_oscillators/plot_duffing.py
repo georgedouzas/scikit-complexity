@@ -13,6 +13,7 @@ A forced, damped particle in a double-well potential never settles: it hops irre
 import math
 
 import matplotlib.pyplot as plt
+import numpy as np
 
 from skcomplex.core.analysis import section
 from skcomplex.core.engine.viz import RerunObserver
@@ -22,7 +23,7 @@ SYSTEM = 'duffing'
 
 system = DuffingSystem()
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=16)
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(4001) * 0.05, observers=[observer])
 
 # %%
 # Stroboscopic section
@@ -34,9 +35,7 @@ trajectory = system.prepare().simulate(observers=[observer])
 points = section(
     DuffingSystem(),
     kind='stroboscopic',
-    period=2 * math.pi / 1.2,
-    n_points=3000,
-    transient=50,
+    kind_params={'period': 2 * math.pi / 1.2, 'n_points': 3000, 'n_transient': 50},
 )
 fig, ax = plt.subplots(figsize=(6, 4))
 ax.plot(points.values['duffing.x'], points.values["duffing.x'"], ',', color='black', alpha=0.6)

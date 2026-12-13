@@ -22,7 +22,7 @@ WINDOW = (-1.6, 1.6, -1.2, 1.2)
 
 system = JuliaSystem(c=-0.8 + 0.156j, shape=(240, 320), window=WINDOW)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=5)
-trajectory = system.prepare().simulate(observers=[observer])
+trajectory = system.prepare().simulate(horizon=np.arange(101), observers=[observer])
 
 # %%
 # Symmetry of the escape times

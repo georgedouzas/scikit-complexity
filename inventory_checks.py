@@ -27,6 +27,7 @@ STATUSES = re.compile(r'implemented|(pending|blocked) [a-z0-9-]+')
 PRIORITIES = ('core', 'example')
 TAGGED = {'time': TimeTag, 'space': SpaceTag, 'laws': LawTag, 'domains': DomainTag}
 CLASS_WORDS = re.compile(r'(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])')
+PREPARED: dict[str, BaseSystem] = {}
 
 type Entry = tuple[str, str, dict[str, Any]]
 
@@ -53,7 +54,7 @@ def _systems() -> dict[str, type[BaseSystem]]:
     """Return the class of every ready-made system by its inventory name.
 
     The inventory name is its class name without `System` in snake case. An acronym stays one word, so `GrayScottSystem`
-    is `gray_scott` and `BrusselatorODESystem` is `brusselator_ode`.
+    is `gray_scott` and `FisherKPPSystem` is `fisher_kpp`.
     """
     return {CLASS_WORDS.sub('_', name.removesuffix('System')).lower(): cls for name, cls in all_systems()}
 
@@ -96,7 +97,7 @@ def _shape_problems(entries: list[Entry], keys: dict[str, str]) -> list[str]:
 
 def _catalog_problems(entries: list[Entry], systems: dict[str, type[BaseSystem]]) -> list[str]:
     """Return the disagreements between the inventory entries and the system classes."""
-    registered = {name: cls.field for name, cls in systems.items()}
+    registered = {name: cls.get_field() for name, cls in systems.items()}
     problems = []
     recorded = {name for name, _, _ in entries}
     for name, path, entry in entries:
@@ -174,6 +175,26 @@ def _priority_problems(entries: list[Entry], primitives: dict[str, Any]) -> list
     return problems
 
 
+def prepared_system(system_class: type[BaseSystem]) -> BaseSystem:
+    """Return the system a class builds with its default parameters, prepared once per build.
+
+    Preparing compiles a system, and for some trains it, so the inventory and the system pages share one prepared
+    system of each class.
+
+    Args:
+        system_class:
+            The class of a system.
+
+    Returns:
+        system:
+            The prepared system.
+    """
+    key = f'{system_class.__module__}.{system_class.__qualname__}'
+    if key not in PREPARED:
+        PREPARED[key] = system_class().prepare()
+    return PREPARED[key]
+
+
 def _tag_problems(name: str, entry: dict[str, Any], system_class: type[BaseSystem] | None) -> list[str]:
     """Return the problems of the categories an entry writes.
 
@@ -199,11 +220,13 @@ def _tag_problems(name: str, entry: dict[str, Any], system_class: type[BaseSyste
     if system_class is None:
         return problems
     try:
-        tags = system_class().get_tags()
+        tags = prepared_system(system_class).get_tags().system_tags
     except SkcomplexError as error:
         return [*problems, f'{name} has a system class whose tags cannot be derived: {error}']
-    if tags.laws is None:
-        error_msg = f'{name} has a system class whose components do not show their law kinds, so list their law_classes'
+    if tags is None or tags.laws is None:
+        error_msg = (
+            f'{name} has a system class whose components do not show their law kinds, so list their _law_classes'
+        )
         problems.append(error_msg)
     return problems
 
