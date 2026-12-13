@@ -96,10 +96,7 @@ class DeclaredElement(Element):
         return self.variables or {}
 
     def _get_declared(self) -> Mapping[str, tuple[object, Declaration]]:
-        """Return the declared variables.
-
-        They are read once per set of arguments, since compiling reads them often.
-        """
+        """Return the declared variables."""
         arguments = list(self.get_params(deep=False).values())
         known = self._declared
         if known is not None and all(new is old for new, old in zip(arguments, known[0], strict=True)):
@@ -114,11 +111,7 @@ class DeclaredElement(Element):
         return {name: declarations[name] for name in self._get_declared()}
 
     def _get_companions(self) -> dict[str, tuple[str, int]]:
-        """Return the state and the initial value position of every companion, by name.
-
-        A declared state of order `k` has the companions `<name>_d1` to `<name>_d<k-1>`, and one with `m` lags has the
-        companions `<name>_lag1` to `<name>_lag<m>`.
-        """
+        """Return the state and the initial value position of every companion, by name."""
         companions: dict[str, tuple[str, int]] = {}
         for name, fields in self._get_declared_fields().items():
             if fields['kind'] != 'state':
@@ -130,11 +123,7 @@ class DeclaredElement(Element):
         return companions
 
     def _get_initial(self, name: str) -> list[object]:
-        """Return the initial values of the companions of a declared state.
-
-        A missing initial value of a derivative is zero and one of a lag is the value of the state, as the compiler
-        reads them.
-        """
+        """Return the initial values of the companions of a declared state."""
         value, fields = self._get_declared()[name][0], self._get_declared_fields()[name]
         if fields['kind'] != 'state':
             return []
@@ -145,17 +134,7 @@ class DeclaredElement(Element):
         return initial + [missing] * (max(derivatives, lags) - len(initial))
 
     def _prepare(self, context: BaseSpace | None = None) -> None:
-        """Raise an error for a name a law cannot read or a constructor argument takes.
-
-        Args:
-            context:
-                The space the element inherits from its system, which an element does not read.
-
-        Raises:
-            ValidationError:
-                A name is not an identifier or is an argument of the constructor, or a variable is declared with a
-                declaration of a role, which only interactions take.
-        """
+        """Raise an error for a name a law cannot read or a constructor argument takes."""
         super()._prepare(context)
         arguments = type(self)._get_constructor_names()
         for name, fields in self._get_declared_fields().items():

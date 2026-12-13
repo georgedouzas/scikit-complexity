@@ -2,8 +2,8 @@
 
 ### Requirement: The engine holds no dead code
 No private class, function, or method of `skcomplex.core.engine` SHALL be without a caller in the sources, and a private
-helper with a single caller SHALL be folded into that caller unless the fold would break a rule on function size or
-nesting.
+helper with a single plain call in the same module SHALL be folded into that caller, unless the fold would break a
+rule on function size or nesting, change the control flow, or hide a named step of a long caller.
 
 #### Scenario: Dead code search
 - **WHEN** a reviewer runs the dead code search over `src/skcomplex/core/engine` and checks each finding with a caller
@@ -11,8 +11,13 @@ nesting.
 - **THEN** no private engine name is unused
 
 #### Scenario: A single-caller helper
-- **WHEN** a private engine helper has exactly one caller and folding it in keeps that caller within the size rules
+- **WHEN** a private engine helper has exactly one plain call in its module, and folding it in keeps that caller within
+  the size rules, its control flow, and its named steps
 - **THEN** the helper does not exist and its body lives in the caller
+
+#### Scenario: A private docstring
+- **WHEN** a reviewer reads the docstring of a private engine function that is not an abstract hook or its override
+- **THEN** it holds the summary line alone
 
 ### Requirement: One engine path does each piece of work
 Compile passes, problem records, and solver paths that do the same work for different forms SHALL be one pass, one
@@ -35,8 +40,8 @@ A change that removes, merges, or moves engine code SHALL leave every public nam
 unchanged, and the existing tests SHALL pass with no change except the removal of tests of removed private code. A
 package move, split, or new package SHALL need the user's approval first.
 
-#### Scenario: The full suite after shrinking
-- **WHEN** the full suite runs with `--slow` after the engine is shrunk
+#### Scenario: The tests after shrinking
+- **WHEN** the engine tests, the catalog tests, and the engine docstring examples run after the engine is shrunk
 - **THEN** every test passes, and the only tests removed are tests of private code that no longer exists
 
 #### Scenario: Public names unchanged

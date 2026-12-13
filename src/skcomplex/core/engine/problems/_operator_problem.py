@@ -96,40 +96,11 @@ class OperatorProblem(BaseProblem):
         )
 
     def _get_state_of(self, x: Array) -> npt.NDArray[np.complex128]:
-        """Return the complex state of an operator problem from a state vector.
-
-        The complex state is a vector or a density matrix.
-
-        Args:
-            x:
-                The state vector.
-
-        Returns:
-            state:
-                The pure state of shape `(dimension,)` or the density matrix of shape `(dimension, dimension)`.
-        """
+        """Return the complex state of an operator problem from a state vector."""
         return np.asarray(self.states.read(x, self.states.names[0]))
 
     def _expect(self, terms: Iterable[OperatorKernel], t: float, x: Array, p: Array) -> float | complex:
-        """Return the expectation value of an operator at a state of an operator problem.
-
-        Args:
-            terms:
-                The terms of the operator.
-
-            t:
-                The time.
-
-            x:
-                The state vector.
-
-            p:
-                The parameter vector.
-
-        Returns:
-            value:
-                `<psi|O|psi>` or `Tr(rho O)`, a float when its imaginary part vanishes.
-        """
+        """Return the expectation value of an operator at a state of an operator problem."""
         state = self._get_state_of(x)
         total = 0j
         for term in terms:

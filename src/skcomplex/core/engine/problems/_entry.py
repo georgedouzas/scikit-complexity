@@ -82,10 +82,7 @@ class Entry:
     tensor: TensorEntries | None = None
 
     def _get_parts(self, names: list[str]) -> list[str]:
-        """Return names with the suffixes of the real and imaginary parts.
-
-        The suffixes are added for a complex variable.
-        """
+        """Return names with the suffixes of the real and imaginary parts."""
         if not self.is_complex:
             return names
         return [f'{name}.{part}' for name in names for part in PART_NAMES]
@@ -257,63 +254,21 @@ class Entry:
 
     @staticmethod
     def _wrap_angle(values: npt.ArrayLike) -> npt.NDArray[np.float64]:
-        """Return angles in `(-pi, pi]`.
-
-        An angle of `-pi` moves to `pi`, and angles already inside are left exactly as they are.
-
-        Args:
-            values:
-                An angle or an array of angles in radians.
-
-        Returns:
-            angles:
-                The wrapped angles.
-        """
+        """Return angles in `(-pi, pi]`."""
         angles = np.asarray(values, dtype=float)
         inside = (angles > -np.pi) & (angles <= np.pi)
         return np.where(inside, angles, np.pi - np.mod(np.pi - angles, 2 * np.pi))
 
     @staticmethod
     def _get_labels_of(domain: object) -> tuple[object, ...] | None:
-        """Return the labels of a finite domain stored as indices.
-
-        It returns `None` for a numeric or a boolean domain. A finite set of numbers, such as the spins
-        `FiniteEnumeratedSet([-1, 1])`, stores its values as they are.
-
-        Args:
-            domain:
-                The Sage set of the values.
-
-        Returns:
-            labels:
-                The labels in order, or `None`.
-        """
+        """Return the labels of a finite domain stored as indices."""
         if not isinstance(domain, FiniteEnumeratedSet) or SystemTags._get_domain_kind(domain) != DomainKind.CATEGORICAL:
             return None
         return tuple(domain)
 
     @staticmethod
-    def _get_cell_domain(domain: object) -> object:
-        """Return the Sage set of one component.
-
-        It is the alphabet of a subshift or a power series, or the domain itself.
-        """
-        return domain.alphabet if isinstance(domain, Subshift | PowerSeries) else domain
-
-    @staticmethod
     def _get_sage_assumption(domain: object) -> str:
-        """Return the Sage domain of the symbols of a Sage set.
-
-        The domain is real, positive, integer, or complex.
-
-        Args:
-            domain:
-                The Sage set of the values.
-
-        Returns:
-            assumption:
-                The Sage domain of the symbols.
-        """
+        """Return the Sage domain of the symbols of a Sage set."""
         kind = SystemTags._get_domain_kind(domain)
         if kind == DomainKind.COMPLEX:
             return 'complex'
@@ -325,25 +280,7 @@ class Entry:
 
     @staticmethod
     def _encode(domain: object, value: object, period: object = None) -> npt.NDArray[np.generic]:
-        """Return a value as the stored numbers of a state vector.
-
-        Labels become their indices, booleans 0 and 1, angles their values in `(-pi, pi]`, and a complex domain keeps
-        complex numbers. A real domain takes the real part of a complex number.
-
-        Args:
-            domain:
-                The Sage set of the values.
-
-            value:
-                A value or an array of values.
-
-            period:
-                The period the values wrap around, or `None`.
-
-        Returns:
-            array:
-                The stored numbers.
-        """
+        """Return a value as the stored numbers of a state vector."""
         labels = Entry._get_labels_of(domain)
         if labels is not None:
             array = np.asarray(value, dtype=object)
@@ -357,21 +294,7 @@ class Entry:
 
     @staticmethod
     def _decode(domain: object, values: npt.ArrayLike) -> npt.NDArray[np.generic]:
-        """Return stored numbers as values of a Sage set.
-
-        They are labels for a categorical domain and booleans for a boolean one.
-
-        Args:
-            domain:
-                The Sage set of the values.
-
-            values:
-                The stored numbers.
-
-        Returns:
-            values:
-                The values.
-        """
+        """Return stored numbers as values of a Sage set."""
         labels = Entry._get_labels_of(domain)
         if labels is not None:
             indices = np.rint(np.asarray(values)).astype(int)
@@ -382,24 +305,7 @@ class Entry:
 
     @staticmethod
     def _contains_numbers(domain: object, value: object) -> bool | None:
-        """Check at once that real numbers belong to the real line or to intervals.
-
-        The check is the one Sage makes for each number, against the real line or a union of intervals. A large array,
-        such as a tensor parameter of an experiment, is checked in one pass instead of one Sage call per component. Not
-        a number belongs to neither, and infinities belong to the real line alone.
-
-        Args:
-            domain:
-                The Sage set of the values.
-
-            value:
-                A value or an array of values.
-
-        Returns:
-            is_contained:
-                Whether every component belongs to the set, or `None` when the values are not real numbers or the set
-                is neither the real line nor a union of intervals.
-        """
+        """Check at once that real numbers belong to the real line or to intervals."""
         array = np.asarray(value)
         if array.dtype.kind not in 'biuf' or not (domain is RR or isinstance(domain, RealSet)):
             return None
@@ -416,20 +322,8 @@ class Entry:
 
     @staticmethod
     def _contains(domain: object, value: object) -> bool:
-        """Check that every component of a value belongs to a Sage set.
-
-        Args:
-            domain:
-                The Sage set of the values.
-
-            value:
-                A value or an array of values.
-
-        Returns:
-            is_contained:
-                Whether every component belongs to the set.
-        """
-        domain = Entry._get_cell_domain(domain)
+        """Check that every component of a value belongs to a Sage set."""
+        domain = domain.alphabet if isinstance(domain, Subshift | PowerSeries) else domain
         numbers = Entry._contains_numbers(domain, value)
         if numbers is not None:
             return numbers

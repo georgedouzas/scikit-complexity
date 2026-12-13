@@ -305,10 +305,7 @@ class RuleKernel(BaseKernel):
         return scipy.sparse.csr_matrix((ones, (rows[real], columns[real])), shape=(size, size))
 
     def _get_table_of(self, x: Array, sites: Indices | None) -> Indices:
-        """Return the neighbour table of some sites.
-
-        When translated, it is read at the values of the first read state.
-        """
+        """Return the neighbour table of some sites."""
         if self.translations is None:
             return self.table if sites is None else self.table[sites]
         size = self.translations.shape[0]
@@ -319,10 +316,7 @@ class RuleKernel(BaseKernel):
         return np.where(named[:, None], table, size)
 
     def _gather(self, x: Array, p: Array, state: _LatticeState, table: Indices) -> list[Array]:
-        """Return the values of a state or a parameter per member at every neighbour.
-
-        The components of every member lie on a last axis.
-        """
+        """Return the values of a state or a parameter per member at every neighbour."""
         values = (p if state.parameter else x)[state.sites].reshape(-1, state.components)
         padded = np.vstack([values, np.full((1, state.components), self.space.fill)])[table]
         return [
@@ -330,10 +324,7 @@ class RuleKernel(BaseKernel):
         ]
 
     def _get_next(self, t: float, x: Array, p: Array, sites: Indices | None, rng: np.random.Generator) -> list[Array]:
-        """Return the next values of the targets at some sites.
-
-        They are read from the current state. A function rule receives the keywords of every rule of an `UpdateLaw`.
-        """
+        """Return the next values of the targets at some sites."""
         space = self.space
         table = self._get_table_of(x, sites)
         if self.lookup is not None:
@@ -390,10 +381,7 @@ class RuleKernel(BaseKernel):
         ]
 
     def _assign(self, x: Array, values: list[Array], sites: Indices | None) -> None:
-        """Write the next values of the targets at some sites.
-
-        The components of every member are written together.
-        """
+        """Write the next values of the targets at some sites."""
         for state, value in zip(self.targets, values, strict=True):
             if sites is None:
                 x[state.sites] = np.ravel(value)
@@ -403,10 +391,7 @@ class RuleKernel(BaseKernel):
                 x[indices.ravel()] = np.ravel(value)
 
     def _run_near(self, inputs: RunState, active: npt.NDArray[np.bool_]) -> None:
-        """Update the state in place, synchronously, near the active sites.
-
-        The update covers the active sites and the sites that read one of them.
-        """
+        """Update the state in place, synchronously, near the active sites."""
         x, p, rng = inputs.x, inputs.p, self._get_generator_of(inputs)
         readers = active | (self.reading @ active.astype(np.float64) > 0)
         sites = np.flatnonzero(readers)

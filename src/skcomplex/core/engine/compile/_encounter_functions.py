@@ -58,10 +58,7 @@ class EncounterFunctionsPass(BasePass):
         encounters: tuple[EncounterKernel, ...],
         size: int,
     ) -> _ProblemFunctions:
-        """Add the gain and loss rates of encounter laws to the drift.
-
-        The drift then runs outside compiled steppers.
-        """
+        """Add the gain and loss rates of encounter laws to the drift."""
         if not encounters:
             return functions
 

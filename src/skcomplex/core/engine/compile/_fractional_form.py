@@ -78,24 +78,7 @@ class FractionalFormPass(BasePass):
         scope: str = '',
         inherited: str | None = None,
     ) -> dict[str, str | None]:
-        """Return the class of the declared time of every system of a tree by path.
-
-        A nested system without a time of its own inherits the time of its parent.
-
-        Args:
-            system:
-                The root of the tree.
-
-            scope:
-                The path of the system.
-
-            inherited:
-                The time of the parent system.
-
-        Returns:
-            times:
-                The time class of every system by path, such as continuous time, or `None` for a system without one.
-        """
+        """Return the class of the declared time of every system of a tree by path."""
         time = system.time if system.time is not None else inherited
         times = {scope: time}
         for child in system.systems:
@@ -105,16 +88,7 @@ class FractionalFormPass(BasePass):
 
     @staticmethod
     def _get_fractional_states(nodes: list[_Node]) -> list[_FractionalState]:
-        """Return every state of a fractional order of the elements and groups of a system.
-
-        Args:
-            nodes:
-                The nodes of the system.
-
-        Returns:
-            states:
-                The states of a fractional order, in tree order.
-        """
+        """Return every state of a fractional order of the elements and groups of a system."""
         found = []
         for node in nodes:
             if node.interaction:
@@ -126,10 +100,7 @@ class FractionalFormPass(BasePass):
 
     @staticmethod
     def _get_owned_fractional(compilation: Compilation) -> list[_FractionalState]:
-        """Return the fractional states of the owners that the layout declares.
-
-        Agents are left out.
-        """
+        """Return the fractional states of the owners that the layout declares."""
         declared = {entry.name for entry in Compilation._get_required(compilation.layout, 'layout').states}
         owners = compilation.owners
         return [
@@ -165,10 +136,7 @@ class FractionalFormPass(BasePass):
 
     @staticmethod
     def _get_law_issues(states: list[_FractionalState], records: list[_CensusRecord]) -> list[Issue]:
-        """Return the laws on fractional states that take the problem off its forms.
-
-        The class of the law takes the problem off the ODE and fractional forms.
-        """
+        """Return the laws on fractional states that take the problem off its forms."""
         names = {item.name for item in states}
         ode = set().union(*(kinds for kinds, form in FORMS.items() if form == FormKind.ODE))
         others = tuple(set().union(*(kinds for kinds, form in FORMS.items() if form != FormKind.ODE)) - ode)
@@ -188,18 +156,7 @@ class FractionalFormPass(BasePass):
 
     @staticmethod
     def _get_order_issues(compilation: Compilation) -> list[Issue]:
-        """Return the fractional states with a bad order, time, or support.
-
-        The order is outside `(0, 1)`, the time is not continuous, or there is no support.
-
-        Args:
-            compilation:
-                The compilation state after planning.
-
-        Returns:
-            issues:
-                The issues.
-        """
+        """Return the fractional states with a bad order, time, or support."""
         states = FractionalFormPass._get_fractional_states(Compilation._get_required(compilation.nodes, 'nodes'))
         if not states:
             return []

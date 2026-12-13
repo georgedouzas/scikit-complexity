@@ -81,10 +81,7 @@ class NumbaPrinter(BasePrinter[_ReductionSchedule, Sequence[tuple[str, str, list
         self.parallel = parallel
 
     def _prepare(self, context: _ReductionSchedule | None) -> None:
-        """Start an empty source and print the function that fuses the reductions.
-
-        Without reductions it prints no function.
-        """
+        """Start an empty source and print the function that fuses the reductions."""
         self.code_ = []
         self.slots_: dict[str, int] = {}
         self.functions_: dict[str, object] = {}
@@ -124,12 +121,7 @@ class NumbaPrinter(BasePrinter[_ReductionSchedule, Sequence[tuple[str, str, list
             self._add_entry_function(label, names, mode, size, reduced=reduced)
 
     def _is_parallel(self, kernel: LawKernel, members: int) -> bool:
-        """Check whether a kernel runs in parallel threads.
-
-        It does over groups of at least `members` members. A pair kernel searches neighbours for every member and pays
-        for threads from 1000 members. A member kernel does a few operations per member, so starting the threads costs
-        more than they save below 200000 members, as in the Laplacian of a reaction diffusion field.
-        """
+        """Check whether a kernel runs in parallel threads."""
         if not self.parallel:
             return False
         rows = [
@@ -140,36 +132,11 @@ class NumbaPrinter(BasePrinter[_ReductionSchedule, Sequence[tuple[str, str, list
         return max(rows, default=0) >= members
 
     def _get_slot(self, entry: Entry) -> int:
-        """Return the layout slot of an entry.
-
-        Its start is `L[2 * slot]` and its rows `L[2 * slot + 1]`.
-
-        Args:
-            entry:
-                The entry.
-
-        Returns:
-            slot:
-                The slot.
-        """
+        """Return the layout slot of an entry."""
         return self.slots_.setdefault(entry.name, len(self.slots_))
 
     def _get_data_slot(self, name: str, values: np.ndarray) -> int:
-        """Return the layout slot of integer data appended to the layout.
-
-        Its offset is `L[2 * slot]`.
-
-        Args:
-            name:
-                The name of the data, unique in the source.
-
-            values:
-                The integers.
-
-        Returns:
-            slot:
-                The slot.
-        """
+        """Return the layout slot of integer data appended to the layout."""
         self.data_[name] = np.asarray(values, dtype=np.int64)
         return self.slots_.setdefault(name, len(self.slots_))
 
@@ -197,16 +164,7 @@ class NumbaPrinter(BasePrinter[_ReductionSchedule, Sequence[tuple[str, str, list
         return np.concatenate([layout, *(self.data_[name] for name in self.slots_ if name in self.data_)])
 
     def _get_function_name(self, function: object) -> str:
-        """Return the global name of a compiled function called from the generated source.
-
-        Args:
-            function:
-                The Numba-compiled function.
-
-        Returns:
-            name:
-                The global name.
-        """
+        """Return the global name of a compiled function called from the generated source."""
         for name, known in self.functions_.items():
             if known is function:
                 return name
@@ -221,29 +179,20 @@ class NumbaPrinter(BasePrinter[_ReductionSchedule, Sequence[tuple[str, str, list
 
     @staticmethod
     def _is_shared(reference: Reference) -> bool:
-        """Check whether a reference holds one value for every evaluation index.
-
-        Such a reference is a single element or a reduction.
-        """
+        """Check whether a reference holds one value for every evaluation index."""
         return reference.source is ReadKind.SINGLE or (
             reference.source is ReadKind.REDUCED and reference.entry.members is None
         )
 
     @staticmethod
     def _hoist_layout(lines: list[str]) -> list[str]:
-        """Return function lines with every layout lookup `_L<k>_` read once.
-
-        The lookups are read after the signature.
-        """
+        """Return function lines with every layout lookup `_L<k>_` read once."""
         used = sorted({int(index) for line in lines for index in re.findall(r'_L(\d+)_', line)})
         reads = [f'{INDENT}_L{index}_ = L[{index}]' for index in used]
         return [*lines[:2], *reads, *lines[2:]]
 
     def _get_index(self, reference: Reference, member: str | None) -> str:
-        """Return the flat index of a reference.
-
-        The reference is to a member variable or to a single element.
-        """
+        """Return the flat index of a reference."""
         start = f'_L{2 * self._get_slot(reference.entry)}_'
         if member is None:
             return f'{start} + {reference.column}'
@@ -254,25 +203,7 @@ class NumbaPrinter(BasePrinter[_ReductionSchedule, Sequence[tuple[str, str, list
         printer: ExpressionPrinter,
         expressions: list[Expression],
     ) -> tuple[list[tuple[str, str]], list[str]]:
-        """Return the repeated subexpressions and the codes of expressions of a printer.
-
-        The repeated subexpressions are given as assignments.
-
-        Args:
-            printer:
-                The prepared printer of code, not of a compiled function.
-
-            expressions:
-                The expressions.
-
-        Returns:
-            printed:
-                The assignments and the code of every expression.
-
-        Raises:
-            TypeError:
-                The printer keeps a compiled function instead of code.
-        """
+        """Return the repeated subexpressions and the codes of expressions of a printer."""
         printed = printer.apply(expressions).code_
         if not isinstance(printed, tuple):
             error_msg = f'The printer keeps assignments and codes, not a {type(printed).__name__}.'
@@ -282,20 +213,7 @@ class NumbaPrinter(BasePrinter[_ReductionSchedule, Sequence[tuple[str, str, list
 
     @staticmethod
     def _get_target_of(output: _Output) -> Reference:
-        """Return the target of an output a kernel writes.
-
-        Args:
-            output:
-                The output.
-
-        Returns:
-            target:
-                The target reference.
-
-        Raises:
-            ValidationError:
-                The output has no target.
-        """
+        """Return the target of an output a kernel writes."""
         if output.target is None:
             error_msg = 'A kernel output that the Numba printer writes needs a target.'
             raise ValidationError(error_msg)
@@ -303,20 +221,7 @@ class NumbaPrinter(BasePrinter[_ReductionSchedule, Sequence[tuple[str, str, list
 
     @staticmethod
     def _get_pair_search_of(kernel: LawKernel) -> NeighborSearch:
-        """Return the pair search of a pair kernel.
-
-        Args:
-            kernel:
-                The pair kernel.
-
-        Returns:
-            search:
-                The pair search.
-
-        Raises:
-            TypeError:
-                The kernel holds no pair search.
-        """
+        """Return the pair search of a pair kernel."""
         if kernel.pairs is None or kernel.pairs.method != 'pairs':
             error_msg = f'A pair kernel holds a pair search, not a {type(kernel.pairs).__name__}.'
             raise TypeError(error_msg)
@@ -326,16 +231,7 @@ class NumbaPrinter(BasePrinter[_ReductionSchedule, Sequence[tuple[str, str, list
     def _get_by_end(
         outputs: Sequence[tuple[int, _Output]],
     ) -> tuple[list[tuple[int, _Output]], list[tuple[int, _Output]]]:
-        """Return the outputs that target the first members of pairs and the second ones.
-
-        Args:
-            outputs:
-                The outputs, with their indices.
-
-        Returns:
-            ends:
-                The outputs of the first members and of the second members.
-        """
+        """Return the outputs that target the first members of pairs and the second ones."""
         firsts = [item for item in outputs if NumbaPrinter._get_target_of(item[1]).source is ReadKind.FIRST]
         seconds = [item for item in outputs if NumbaPrinter._get_target_of(item[1]).source is ReadKind.SECOND]
         return firsts, seconds
@@ -346,10 +242,7 @@ class NumbaPrinter(BasePrinter[_ReductionSchedule, Sequence[tuple[str, str, list
         read: Callable[[Expression], str],
         depth: int,
     ) -> tuple[list[str], list[str]]:
-        """Return the lines that read symbols and compute outputs.
-
-        It also returns the code of every output value.
-        """
+        """Return the lines that read symbols and compute outputs."""
         pad = INDENT * depth
         expressions = [output.expression for output in outputs if output.expression is not None]
         arguments = [argument for output in outputs if output.expression is None for argument in output.arguments or ()]
@@ -375,10 +268,7 @@ class NumbaPrinter(BasePrinter[_ReductionSchedule, Sequence[tuple[str, str, list
         return lines, values
 
     def _get_single_reads(self, kernel: LawKernel, outputs: Sequence[_Output]) -> list[str]:
-        """Return the lines that read every single-element symbol of outputs once.
-
-        They come before the member loops.
-        """
+        """Return the lines that read every single-element symbol of outputs once."""
         expressions = [output.expression for output in outputs if output.expression is not None]
         arguments = [argument for output in outputs for argument in output.arguments or ()]
         symbols = sorted(symbols_of(expressions + arguments), key=str)
@@ -389,10 +279,7 @@ class NumbaPrinter(BasePrinter[_ReductionSchedule, Sequence[tuple[str, str, list
         ]
 
     def _get_edge_rows(self, search: NeighborSearch) -> tuple[str, list[str]]:
-        """Return the edge count code and the lines that read the ends of the edge `_m_`.
-
-        The ends are `_a_` and `_b_`.
-        """
+        """Return the edge count code and the lines that read the ends of the edge `_m_`."""
         pad = INDENT * 2
         if search.source is not None and search.target is not None:
             first, second = self._get_slot(search.source), self._get_slot(search.target)
@@ -409,10 +296,7 @@ class NumbaPrinter(BasePrinter[_ReductionSchedule, Sequence[tuple[str, str, list
 
     @staticmethod
     def _is_gathered(reference: Reference) -> bool:
-        """Check whether a reference reads a group through a gather table of members.
-
-        Such a reference reads no value outside the table.
-        """
+        """Check whether a reference reads a group through a gather table of members."""
         return (
             reference.source is ReadKind.NEIGHBOR
             and reference.shifted.sizes is None
@@ -420,12 +304,7 @@ class NumbaPrinter(BasePrinter[_ReductionSchedule, Sequence[tuple[str, str, list
         )
 
     def _get_gathered_member(self, reference: Reference) -> str:
-        """Return the code of the member a gathered reference reads at the row `_m_`.
-
-        It reads it from its table in the layout. A table whose members change during a run holds positions in a
-        parameter entry, which holds the members, and a table of the positions in an order drawn at every step reads the
-        member at its position in the order, whose data the layout holds after the tables.
-        """
+        """Return the code of the member a gathered reference reads at the row `_m_`."""
         read = reference.shifted
         digest = hashlib.sha256(np.asarray(read.table, dtype=np.int64).tobytes()).hexdigest()[:16]
         slot = self._get_data_slot(f'__gather_{digest}', read.table)
@@ -440,10 +319,7 @@ class NumbaPrinter(BasePrinter[_ReductionSchedule, Sequence[tuple[str, str, list
         return f'L[_L{2 * order}_ + {row}]'
 
     def _get_output_count(self, kernel: LawKernel) -> str:
-        """Return the code of the number of values a member kernel writes.
-
-        It is its outputs times its rows.
-        """
+        """Return the code of the number of values a member kernel writes."""
         if kernel.pairs is not None and kernel.pairs.method == 'edges':
             rows, _ = self._get_edge_rows(kernel.pairs)
             return f'{len(kernel.outputs)} * L[{rows[2:-1]}]'
@@ -464,10 +340,7 @@ class NumbaPrinter(BasePrinter[_ReductionSchedule, Sequence[tuple[str, str, list
         second_positions: str,
         depth: int,
     ) -> list[str]:
-        """Return the lines that add the outputs of one pair orientation to accumulators.
-
-        They are added within the cutoff.
-        """
+        """Return the lines that add the outputs of one pair orientation to accumulators."""
         pairs = self._get_pair_search_of(kernel)
         assert pairs.first is not None
         assert pairs.second is not None
@@ -503,13 +376,7 @@ class NumbaPrinter(BasePrinter[_ReductionSchedule, Sequence[tuple[str, str, list
         loop: str,
         same: bool,
     ) -> list[str]:
-        """Return the lines of one loop over members and neighbours.
-
-        The loop accumulates pair outputs. The loop over `_a_` runs over the first members and computes the outputs of
-        first members with `first=_a_` and `second=_n_`. The outputs of second members are computed with `first=_n_` and
-        `second` the loop member, either in the same loop for pairs inside one group or in a loop over `_b_` for two
-        groups.
-        """
+        """Return the lines of one loop over members and neighbours."""
         cells = 'a' if same or loop == '_b_' else 'b'
         own = 'a' if loop == '_a_' else 'b'
         second_positions = 'positions_a' if same else 'positions_b'
@@ -577,10 +444,7 @@ class NumbaPrinter(BasePrinter[_ReductionSchedule, Sequence[tuple[str, str, list
 
     @staticmethod
     def _get_written(output: _Output, index: str, value: str, mode: str) -> str:
-        """Return the line that writes the value of an output.
-
-        It adds or assigns the value, or adds the change of a combined output.
-        """
+        """Return the line that writes the value of an output."""
         if mode == 'add':
             return f'{INDENT * 2}out[{index}] += {value}'
         if output.combined:
@@ -588,10 +452,7 @@ class NumbaPrinter(BasePrinter[_ReductionSchedule, Sequence[tuple[str, str, list
         return f'{INDENT * 2}out[{index}] = {value}'
 
     def _get_reduced(self, output: _Output, index: str, value: str) -> str:
-        """Return the line that adds the share of the row `_m_` of an output to its member.
-
-        The output is one that reduces over rows.
-        """
+        """Return the line that adds the share of the row `_m_` of an output to its member."""
         counts = np.asarray(output.counts, dtype=np.int64)
         digest = hashlib.sha256(counts.tobytes()).hexdigest()[:16]
         count = f'L[_L{2 * self._get_data_slot(f"__counts_{digest}", counts)}_ + _m_]'
@@ -600,10 +461,7 @@ class NumbaPrinter(BasePrinter[_ReductionSchedule, Sequence[tuple[str, str, list
         return f'{INDENT * 2}out[{index}] += (({value}) - x[{index}]) / {count}'
 
     def _get_member_written(self, output: _Output, value: str, mode: str) -> str:
-        """Return the line that writes an output value of a member kernel.
-
-        It writes it for the row `_m_`.
-        """
+        """Return the line that writes an output value of a member kernel."""
         target = self._get_target_of(output)
         member = '_m_' if target.source is ReadKind.MEMBER else None
         member = self._get_gathered_member(target) if NumbaPrinter._is_gathered(target) else member
@@ -612,10 +470,7 @@ class NumbaPrinter(BasePrinter[_ReductionSchedule, Sequence[tuple[str, str, list
         return NumbaPrinter._get_written(output, self._get_index(target, member), value, mode)
 
     def _get_member_kernel(self, kernel: LawKernel, name: str, mode: str, parallel: bool) -> None:
-        """Add the source of a kernel evaluated once per member.
-
-        The kernel adds, assigns, or concatenates outputs.
-        """
+        """Add the source of a kernel evaluated once per member."""
         member_entry = next(
             (reference.entry for reference in kernel.references.values() if reference.source is ReadKind.MEMBER),
             None,
@@ -674,10 +529,7 @@ class NumbaPrinter(BasePrinter[_ReductionSchedule, Sequence[tuple[str, str, list
         self.code_ += ['', '', *NumbaPrinter._hoist_layout(lines)]
 
     def _add_pair_kernel(self, kernel: LawKernel, name: str, parallel: bool) -> None:
-        """Add the source of a pair kernel that sums pair outputs over neighbours.
-
-        The neighbours are found in the bounded cell grids.
-        """
+        """Add the source of a pair kernel that sums pair outputs over neighbours."""
         pairs = self._get_pair_search_of(kernel)
         assert pairs.first is not None
         assert pairs.second is not None
@@ -720,10 +572,7 @@ class NumbaPrinter(BasePrinter[_ReductionSchedule, Sequence[tuple[str, str, list
         self.code_ += ['', '', text]
 
     def _get_edge_kernel(self, kernel: LawKernel, name: str, mode: str) -> None:
-        """Add the source of a kernel evaluated once per edge.
-
-        Its laws read the ends and the edge member.
-        """
+        """Add the source of a kernel evaluated once per edge."""
         search = kernel.pairs
         assert search is not None
         assert search.method == 'edges'
@@ -773,10 +622,7 @@ class NumbaPrinter(BasePrinter[_ReductionSchedule, Sequence[tuple[str, str, list
         *,
         reduced: bool,
     ) -> None:
-        """Add a top-level function that evaluates the reductions and runs kernels.
-
-        The kernels run into a new output vector.
-        """
+        """Add a top-level function that evaluates the reductions and runs kernels."""
         start = {'add': 'np.zeros(x.size)', 'assign': 'x.copy()', 'concatenate': f'np.empty({size_expression})'}[mode]
         lines = [
             '@njit(cache=CACHE)',
@@ -790,10 +636,7 @@ class NumbaPrinter(BasePrinter[_ReductionSchedule, Sequence[tuple[str, str, list
         self.code_ += ['', '', *lines]
 
     def _get_reduction_read(self, name: str, read: _Read, index: int) -> str:
-        """Return the line that reads one symbol of a reduction.
-
-        It reads it for the member `_m_`, or once for a shared value.
-        """
+        """Return the line that reads one symbol of a reduction."""
         vector = 'x' if read.is_state else 'p'
         if read.entry is None:
             array = f'_set{index}_{name}_'
@@ -803,12 +646,6 @@ class NumbaPrinter(BasePrinter[_ReductionSchedule, Sequence[tuple[str, str, list
         if read.per_member:
             return f'{name} = {vector}[{start} + _m_ * {read.stride} + {read.column}]'
         return f'{name} = {vector}[{start} + {read.column}]'
-
-    def _get_reduction_rows(self, reduction: ReductionKernel) -> str:
-        """Return the code of the number of members a reduction reduces over."""
-        if reduction.members is not None:
-            return f'_L{2 * self._get_slot(reduction.members) + 1}_'
-        return str(reduction.size)
 
     def _get_reduction_loop(
         self,
@@ -844,10 +681,7 @@ class NumbaPrinter(BasePrinter[_ReductionSchedule, Sequence[tuple[str, str, list
         index: int,
         count: str,
     ) -> list[str]:
-        """Return the lines of a reduction weighted by a shaped parameter.
-
-        The reduction is a product with its row-major block.
-        """
+        """Return the lines of a reduction weighted by a shaped parameter."""
         entry = weights.entry if weights.entry is not None else reduction.entry
         readers, size = entry.shape
         vector = 'x' if weights.is_state else 'p'
@@ -867,10 +701,7 @@ class NumbaPrinter(BasePrinter[_ReductionSchedule, Sequence[tuple[str, str, list
         ]
 
     def _log_sum_exp_lines(self, reduction: ReductionKernel, index: int, start: str) -> list[str]:
-        """Return the lines of a log-sum-exp reduction.
-
-        It is a sum of exponentials shifted by the largest value.
-        """
+        """Return the lines of a log-sum-exp reduction."""
         acc, cnt, top = f'_acc{index}_', f'_cnt{index}_', f'_top{index}_'
         largest = [
             f'if _c_ and ({cnt} == 0.0 or _a_ > {top}):',
@@ -889,7 +720,9 @@ class NumbaPrinter(BasePrinter[_ReductionSchedule, Sequence[tuple[str, str, list
         """Return the lines that compute one reduction into the extended parameter vector."""
         start = f'_L{2 * self._get_slot(reduction.entry)}_'
         acc, cnt = f'_acc{index}_', f'_cnt{index}_'
-        lines = [f'{INDENT}_n{index}_ = {self._get_reduction_rows(reduction)}']
+        members = reduction.members
+        rows = f'_L{2 * self._get_slot(members) + 1}_' if members is not None else str(reduction.size)
+        lines = [f'{INDENT}_n{index}_ = {rows}']
         lines += [
             f'{INDENT}{self._get_reduction_read(str(item), read, index)}'
             for item, read in reduction.reads.items()
@@ -943,28 +776,7 @@ class NumbaPrinter(BasePrinter[_ReductionSchedule, Sequence[tuple[str, str, list
         index: int,
         searches: dict[str, int],
     ) -> list[str]:
-        """Return the lines that find the neighbours of every member.
-
-        They reuse an earlier search of the same members.
-
-        A metric search reads only the state, which no reduction changes, so the same search finds the same neighbours
-        within one call of `_reduce`. The reductions of the components of a vector, for example, search once. The
-        searches maps the code of every metric search, with its index left out, to the index of its rows.
-
-        Args:
-            reduction:
-                The neighbourhood reduction.
-
-            index:
-                The index of the reduction.
-
-            searches:
-                The earlier metric searches of the function, updated with this one.
-
-        Returns:
-            lines:
-                The lines that give the rows `_ip<k>_` and neighbours `_ix<k>_`.
-        """
+        """Return the lines that find the neighbours of every member."""
         lines = self._search_lines(reduction, index)
         if reduction.search.method != 'metric':
             return lines
@@ -976,10 +788,7 @@ class NumbaPrinter(BasePrinter[_ReductionSchedule, Sequence[tuple[str, str, list
         return [f'{INDENT}_ip{index}_, _ix{index}_ = _ip{earlier}_, _ix{earlier}_']
 
     def _search_lines(self, reduction: NeighborhoodKernel, index: int) -> list[str]:
-        """Return the lines that find the neighbours of every member.
-
-        They give rows `_ip<k>_` and neighbours `_ix<k>_`.
-        """
+        """Return the lines that find the neighbours of every member."""
         search = reduction.search
         if search.method == 'static':
             assert search.indptr is not None
@@ -1060,10 +869,7 @@ class NumbaPrinter(BasePrinter[_ReductionSchedule, Sequence[tuple[str, str, list
         return [*lines, f'{INDENT}_ip{index}_, _ix{index}_ = {call}']
 
     def _get_pair_read_code(self, reduction: NeighborhoodKernel, item: Expression, index: int) -> str:
-        """Return the code of one symbol of a neighbourhood reduction.
-
-        It is the code for the reader `_i_` and the neighbour `_j_`.
-        """
+        """Return the code of one symbol of a neighbourhood reduction."""
         pair = reduction.reads[item]
         read = pair.read
         vector = 'x' if read.is_state else 'p'
@@ -1097,10 +903,7 @@ class NumbaPrinter(BasePrinter[_ReductionSchedule, Sequence[tuple[str, str, list
         assignments: Sequence[tuple[str, str]],
         active: str,
     ) -> list[str]:
-        """Return the lines that collect the active pairs of every member.
-
-        They also write the values of their components.
-        """
+        """Return the lines that collect the active pairs of every member."""
         sides = {item: reduction.reads[item].side for item in reduction.symbols}
         readers = [item for item in reduction.symbols if sides[item] == 'reader']
         others = [item for item in reduction.symbols if sides[item] in {'other', 'edge', 'pair'}]
@@ -1126,10 +929,7 @@ class NumbaPrinter(BasePrinter[_ReductionSchedule, Sequence[tuple[str, str, list
         ]
 
     def _get_coefficient_code(self, reduction: NeighborhoodKernel, index: int) -> str:
-        """Return the factor of the pair `_e_` of a neighbourhood reduction.
-
-        It is read from the layout when it is an integer.
-        """
+        """Return the factor of the pair `_e_` of a neighbourhood reduction."""
         coefficients = reduction.coefficients
         if coefficients is None:
             return ''
@@ -1145,11 +945,7 @@ class NumbaPrinter(BasePrinter[_ReductionSchedule, Sequence[tuple[str, str, list
         index: int,
         searches: dict[str, int] | None = None,
     ) -> list[str]:
-        """Return the lines that compute a neighbourhood reduction of every member.
-
-        They write it into the extended parameters. A search an earlier reduction already ran is reused, as
-        `searches` records.
-        """
+        """Return the lines that compute a neighbourhood reduction of every member."""
         lines = self._get_shared_search_lines(reduction, index, {} if searches is None else searches)
         sides = {item: reduction.reads[item].side for item in reduction.symbols}
         shared = [item for item in reduction.symbols if sides[item] == 'shared']
@@ -1192,7 +988,9 @@ class NumbaPrinter(BasePrinter[_ReductionSchedule, Sequence[tuple[str, str, list
             }[kind]
         target = f'_L{2 * self._get_slot(reduction.entry)}_'
         loops = (
-            self._set_loops(reduction, index) if reduction.hyperedge is not None else self._get_neighbour_loop(index)
+            self._set_loops(reduction, index)
+            if reduction.hyperedge is not None
+            else [f'for _e_ in range(_ip{index}_[_i_], _ip{index}_[_i_ + 1]):', f'{INDENT}_j_ = _ix{index}_[_e_]']
         )
         depth = INDENT * (len(loops) // 2 + 2)
         lines += [
@@ -1213,20 +1011,8 @@ class NumbaPrinter(BasePrinter[_ReductionSchedule, Sequence[tuple[str, str, list
         return lines
 
     @staticmethod
-    def _get_neighbour_loop(index: int) -> list[str]:
-        """Return the lines of the loop over the neighbours `_j_` of the member `_i_`.
-
-        The neighbour is the pair `_e_`.
-        """
-        return [f'for _e_ in range(_ip{index}_[_i_], _ip{index}_[_i_ + 1]):', f'{INDENT}_j_ = _ix{index}_[_e_]']
-
-    @staticmethod
     def _set_loops(reduction: NeighborhoodKernel, index: int) -> list[str]:
-        """Return the lines of the nested loops over the neighbour sets of member `_i_`.
-
-        The neighbours of a set are `_j0_`, `_j1_`, and so on, in increasing neighbour order, so every set is visited
-        once and reduced as it is visited.
-        """
+        """Return the lines of the nested loops over the neighbour sets of member `_i_`."""
         assert reduction.hyperedge is not None
         lines = []
         start = f'_ip{index}_[_i_]'
@@ -1240,10 +1026,7 @@ class NumbaPrinter(BasePrinter[_ReductionSchedule, Sequence[tuple[str, str, list
         return lines
 
     def _reduce_function(self, reductions: _ReductionSchedule, parallel: bool) -> None:
-        """Add the function that returns the parameter vector extended with reductions.
-
-        It is extended with every reduction. The reductions are evaluated in dependency order.
-        """
+        """Add the function that returns the parameter vector extended with reductions."""
         extents = [
             f'_L{2 * self._get_slot(item.entry)}_ + _L{2 * self._get_slot(item.entry) + 1}_ * {item.entry.columns}'
             for item in reductions.steps

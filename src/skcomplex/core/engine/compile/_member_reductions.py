@@ -76,12 +76,7 @@ class _MemberReductions(BaseConfig[None, object]):
         self.parameters = parameters
 
     def _prepare(self, context: None) -> None:
-        """Start with the reads given and no reduction found.
-
-        Args:
-            context:
-                Nothing: the lowering serves its observable.
-        """
+        """Start with the reads given and no reduction found."""
         self.reads_, self.found_ = dict(self.reads), {}
 
     def _apply(self, inputs: object | None) -> None:
@@ -94,16 +89,7 @@ class _MemberReductions(BaseConfig[None, object]):
         self.expression_ = self._get_lowered(inputs)
 
     def _get_lowered(self, expression: object) -> object:
-        """Return an expression with every reduction replaced by its value placeholder.
-
-        Args:
-            expression:
-                The expression, or any other value, which is returned unchanged.
-
-        Returns:
-            lowered:
-                The expression with placeholders.
-        """
+        """Return an expression with every reduction replaced by its value placeholder."""
         if not isinstance(expression, Expression):
             return expression
         placeholders = {item.call: self._get_placeholder(item) for item in _Reduction._get_all_in(expression)}

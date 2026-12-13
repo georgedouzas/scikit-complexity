@@ -43,12 +43,7 @@ class JacobianPass(BasePass):
         self.form = form
 
     def _check(self) -> None:
-        """Raise an error for an unknown form.
-
-        Raises:
-            ValidationError:
-                The form is not one of the choices.
-        """
+        """Raise an error for an unknown form."""
         super()._check()
         if self.form not in FORMS:
             error_msg = f'The form of JacobianPass is {self.form!r}. Choose one of {", ".join(map(repr, FORMS))}.'
@@ -100,10 +95,7 @@ class JacobianPass(BasePass):
         )
 
     def _drop_for_encounters(self) -> None:
-        """Drop the Jacobian of a problem with encounter laws or nonlocal fluxes.
-
-        Nonlocal fluxes are fluxes that read nonlocal values.
-        """
+        """Drop the Jacobian of a problem with encounter laws or nonlocal fluxes."""
         compilation = self.compilation_
         nonlocal_fluxes = any(read is not None for volume in compilation.volumes or () for read in volume.reads)
         if compilation.encounters or nonlocal_fluxes:

@@ -36,10 +36,7 @@ class BaseObserver(BaseConfig[BaseProblem, Frame]):
     """
 
     def _prepare(self, context: BaseProblem | None) -> None:
-        """Prepare for a run of the compiled problem.
-
-        By default, prepare nothing.
-        """
+        """Prepare for a run of the compiled problem."""
 
     def _apply(self, inputs: Frame | None) -> None:
         """React to a frame, or to the end of the run without one.

@@ -85,10 +85,7 @@ class CompileEncountersPass(BasePass):
 
     @staticmethod
     def _get_nonzero(table: npt.NDArray[np.generic]) -> tuple[Indices, ...]:
-        """Return the indices of the nonzero entries of a table.
-
-        The entries are numbers or Sage expressions.
-        """
+        """Return the indices of the nonzero entries of a table."""
         if table.dtype != object:
             return tuple(np.asarray(item, dtype=np.intp) for item in np.nonzero(table))
         mask = np.vectorize(lambda entry: not (SR(entry).is_numeric() and SR(entry) == 0), otypes=[bool])(table)
@@ -100,10 +97,7 @@ class CompileEncountersPass(BasePass):
         references: Mapping[Expression, Reference],
         owner: str,
     ) -> Indices:
-        """Return the flat state indices of the density an encounter symbol stands for.
-
-        There is one index per activity.
-        """
+        """Return the flat state indices of the density an encounter symbol stands for."""
         reference = references.get(item) if item is not None else None
         if reference is None or not reference.is_state or reference.source is not ReadKind.MEMBER:
             error_msg = (
@@ -119,10 +113,7 @@ class CompileEncountersPass(BasePass):
         references: Mapping[Expression, Reference],
         owner: str,
     ) -> dict[Expression, int]:
-        """Return the flat parameter index of every symbol of a table.
-
-        It first checks that each symbol is a parameter.
-        """
+        """Return the flat parameter index of every symbol of a table."""
         if table.dtype != object:
             return {}
         indices = {}
@@ -139,10 +130,7 @@ class CompileEncountersPass(BasePass):
 
     @staticmethod
     def _get_rate_of_classes(rate: object, space: PhaseSpace | None, sizes: tuple[int, int, int]) -> object:
-        """Return a rate that reads class coordinates as its table `eta[h, k]`.
-
-        It is taken at the classes of the candidate.
-        """
+        """Return a rate that reads class coordinates as its table `eta[h, k]`."""
         names = [str(item) for item in SR(rate).variables()] if isinstance(rate, Expression) else []
         coordinates = [item for item in names if item.startswith(COORDINATE_PREFIX)]
         if space is None or not coordinates:
@@ -159,10 +147,7 @@ class CompileEncountersPass(BasePass):
         owner: str,
         space: PhaseSpace | None = None,
     ) -> npt.NDArray[np.generic]:
-        """Return the rate table of a law after checking its shape.
-
-        It must have one row per candidate and one column per field.
-        """
+        """Return the rate table of a law after checking its shape."""
         rate = CompileEncountersPass._get_kinetic_table(
             CompileEncountersPass._get_rate_of_classes(law.rate, space, sizes),
         )
@@ -176,10 +161,7 @@ class CompileEncountersPass(BasePass):
 
     @staticmethod
     def _get_outcome_table(law: _BilinearLaw, sizes: tuple[int, int, int], owner: str) -> npt.NDArray[np.generic]:
-        """Return the outcome table of a law.
-
-        Without one, it is the identity on the activity of the candidate.
-        """
+        """Return the outcome table of a law."""
         value = law.outcomes
         if value is None:
             if sizes[0] != sizes[2]:
@@ -211,37 +193,7 @@ class CompileEncountersPass(BasePass):
         fused: bool = False,
         phases: Mapping[str, PhaseSpace] | None = None,
     ) -> EncounterKernel:
-        """Return an encounter law lowered to sparse contractions over densities.
-
-        The densities are those its roles bind.
-
-        Args:
-            law:
-                The bilinear law.
-
-            owner:
-                The path of the component that returns the law.
-
-            references:
-                The references of the symbols of the component's namespace.
-
-            time:
-                The time symbol.
-
-            fused:
-                Whether the gain runs in one fused loop compiled with Numba.
-
-            phases:
-                The phase space of every entry of a field on one, whose encounters run at every position.
-
-        Returns:
-            encounter:
-                The compiled law.
-
-        Raises:
-            ValidationError:
-                A density is not a state of a group, a table has the wrong shape, or a table reads a state.
-        """
+        """Return an encounter law lowered to sparse contractions over densities."""
         first, second = law.first, law.second
         candidate = CompileEncountersPass._get_group_indices(first, references, owner)
         linear = second is None
@@ -289,25 +241,7 @@ class CompileEncountersPass(BasePass):
         fused: bool = False,
         phases: Mapping[str, PhaseSpace] | None = None,
     ) -> tuple[EncounterKernel, ...]:
-        """Return the encounter laws of every component, lowered in declaration order.
-
-        Args:
-            components:
-                The path, the references of the namespace, and the laws of every component.
-
-            time:
-                The time symbol.
-
-            fused:
-                Whether the gains run in fused loops compiled with Numba.
-
-            phases:
-                The phase space of every entry of a field on one.
-
-        Returns:
-            encounters:
-                The compiled laws.
-        """
+        """Return the encounter laws of every component, lowered in declaration order."""
         return tuple(
             CompileEncountersPass._compile_encounter(law, owner, references, time, fused=fused, phases=phases)
             for owner, references, laws in components
@@ -317,18 +251,7 @@ class CompileEncountersPass(BasePass):
 
     @staticmethod
     def _get_kinetic_table(value: object) -> npt.NDArray[np.generic]:
-        """Return a rate or outcome table of an encounter law as an array.
-
-        The array holds floats or Sage expressions.
-
-        Args:
-            value:
-                The table, a number, a Sage expression, or a nested sequence of them.
-
-        Returns:
-            table:
-                A float array when every entry is a number, otherwise an object array of Sage expressions.
-        """
+        """Return a rate or outcome table of an encounter law as an array."""
         array = np.asarray(value, dtype=object)
         try:
             return np.asarray(array, dtype=float)

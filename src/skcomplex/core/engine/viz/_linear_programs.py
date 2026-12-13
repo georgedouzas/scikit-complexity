@@ -97,16 +97,7 @@ class LinearProgramVisual(BaseVisual):
         raise ValidationError(error_msg)
 
     def _prepare(self, context: BaseProblem | None) -> None:
-        """Keep the element and its program, lay out the graph, and set the views.
-
-        Args:
-            context:
-                The compiled problem.
-
-        Raises:
-            ValidationError:
-                No linear program sets a state of the element.
-        """
+        """Keep the element and its program, lay out the graph, and set the views."""
         self.kernel_ = self._get_kernel_of(context)
         program = self.kernel_.program
         self.names_ = tuple(program.names if self.variables is None else self.variables)
@@ -119,10 +110,7 @@ class LinearProgramVisual(BaseVisual):
         return len(self.kernel_.program.names) <= GRAPH_LIMIT if self.graph is None else bool(self.graph)
 
     def _get_edges(self) -> list[tuple[str, str, int]]:
-        """Return an edge per nonzero coefficient.
-
-        An edge holds its row, its variable, and the column of the variable.
-        """
+        """Return an edge per nonzero coefficient."""
         program = self.kernel_.program
         matrix = program.matrix.tocoo()
         return [
@@ -136,10 +124,7 @@ class LinearProgramVisual(BaseVisual):
         return f'row_{row}'
 
     def _get_layout_graph(self) -> dict[str, npt.NDArray[np.float64]]:
-        """Return the position of every node from a seeded spring layout.
-
-        It is scaled so nodes lie the spacing apart.
-        """
+        """Return the position of every node from a seeded spring layout."""
         program = self.kernel_.program
         graph = nx.Graph()
         graph.add_nodes_from(self._get_row_name(row) for row in range(len(program.constraints)))
@@ -150,10 +135,7 @@ class LinearProgramVisual(BaseVisual):
         return {name: np.asarray(position, dtype=float) for name, position in layout.items()}
 
     def _get_graph_bounds(self) -> rrb.VisualBounds2D:
-        """Return the bounds of the laid out graph with a margin.
-
-        A graph view does not fit its nodes itself.
-        """
+        """Return the bounds of the laid out graph with a margin."""
         positions = np.stack(list(self.positions_.values()))
         low, high = positions.min(axis=0) - NODE_SPACING, positions.max(axis=0) + NODE_SPACING
         return rrb.VisualBounds2D(x_range=(low[0], high[0]), y_range=(low[1], high[1]))
@@ -179,10 +161,7 @@ class LinearProgramVisual(BaseVisual):
         recording.log(f'{path}/graph', edges, static=True)
 
     def _log_widths(self, recording: rr.RecordingStream, path: str, values: npt.NDArray[np.float64]) -> None:
-        """Log the edges as lines of widths proportional to the values of their variables.
-
-        The widths are proportional to the absolute values.
-        """
+        """Log the edges as lines of widths proportional to the values of their variables."""
         edges = self._get_edges()
         if not edges:
             return
@@ -226,21 +205,7 @@ class LinearProgramVisual(BaseVisual):
         element: CompiledElement | _CompiledAgents,
         problem: BaseProblem,
     ) -> list[rrb.View]:
-        """Return the bar chart, the series of the objective values, and the graph views.
-
-        There are two graph views when there is a graph.
-
-        Args:
-            element:
-                The compiled element, with its path.
-
-            problem:
-                The compiled problem the element belongs to.
-
-        Returns:
-            views:
-                The views, the bar chart first.
-        """
+        """Return the bar chart, the series of the objective values, and the graph views."""
         path = element.path
         views: list[rrb.View] = [
             rrb.BarChartView(origin=f'{path}/variables', name=f'{path} variables'),

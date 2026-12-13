@@ -103,16 +103,7 @@ class SplitSolver(Solver):
         )
 
     def _prepare(self, context: Problem | None) -> None:
-        """Prepare the stepper and check that the problem has linear terms to treat apart.
-
-        Args:
-            context:
-                The compiled problem.
-
-        Raises:
-            SolverError:
-                The problem is not an ODE, has no linear terms of fields, or has delays or events.
-        """
+        """Prepare the stepper and check that the problem has linear terms to treat apart."""
         super()._prepare(context)
         problem = self.problem_
         if not problem.linear:
@@ -138,10 +129,7 @@ class SplitSolver(Solver):
         return abs(t - time) <= tolerance and abs(h - step) <= tolerance and np.array_equal(x, state)
 
     def _forget(self) -> None:
-        """Forget the previous remainder, which only `'imex2'` reads.
-
-        The next step then starts the scheme again.
-        """
+        """Forget the previous remainder, which only `'imex2'` reads."""
         self._previous: Array | None = None
 
     def _build_operator(self, p: Array) -> None:
@@ -162,12 +150,7 @@ class SplitSolver(Solver):
             self._check_built()
 
     def _check_built(self) -> None:
-        """Forget what the old linear part gave, and check the new one for `'etdrk4'`.
-
-        Raises:
-            SolverError:
-                The method `'etdrk4'` finds a linear part outside spectral fields.
-        """
+        """Forget what the old linear part gave, and check the new one for `'etdrk4'`."""
         if self.method == 'imex2':
             self._forget()
         if self.method == 'etdrk4' and self.sparse_ is not None:
@@ -183,16 +166,7 @@ class SplitSolver(Solver):
         return self._get_drift()(t, x, p) - self._get_linear(x)
 
     def _get_linear(self, x: Array) -> Array:
-        """Return the linear part of the rates at a state vector.
-
-        Args:
-            x:
-                The state vector.
-
-        Returns:
-            values:
-                The linear part of the rates.
-        """
+        """Return the linear part of the rates at a state vector."""
         out = np.zeros(self.problem_.states.size)
         if self.sparse_ is not None:
             out += self.sparse_ @ x
@@ -201,21 +175,7 @@ class SplitSolver(Solver):
         return out
 
     def _solve_linear(self, factor: float, rhs: Array) -> Array:
-        """Return the solution `y` of `(I - factor L) y = rhs`.
-
-        `L` is the linear part of the rates.
-
-        Args:
-            factor:
-                The factor of the linear part, such as the step for implicit Euler.
-
-            rhs:
-                The right-hand side.
-
-        Returns:
-            solution:
-                The solution.
-        """
+        """Return the solution `y` of `(I - factor L) y = rhs`."""
         if factor not in self._inverses:
             sparse = None
             if self.sparse_ is not None:
@@ -231,32 +191,12 @@ class SplitSolver(Solver):
 
     @staticmethod
     def _apply_block(block: SpectralBlock, operator: ComplexArray, x: Array, out: Array) -> None:
-        """Write a matrix of every Fourier mode of a spectral block applied to its states.
-
-        The states are those of the block.
-
-        Args:
-            block:
-                The spectral block.
-
-            operator:
-                One matrix per Fourier mode.
-
-            x:
-                The state vector the block reads.
-
-            out:
-                The vector the block writes its states into.
-        """
+        """Write a matrix of every Fourier mode of a spectral block applied to its states."""
         dimensions, rows, _ = block
         modes = np.stack([np.fft.rfftn(np.reshape(x[item], dimensions)) for item in rows], axis=-1)
         applied = np.einsum('...ij,...j->...i', operator, modes)
         for index, item in enumerate(rows):
             out[item] = np.fft.irfftn(applied[..., index], s=dimensions, axes=range(len(dimensions))).ravel()
-
-    def _step_imex_euler(self, t: float, x: Array, p: Array, h: float) -> Array:
-        """Return the state after one implicit-explicit Euler step."""
-        return self._solve_linear(h, x + h * self._get_remainder(t, x, p))
 
     def _step_imex2(self, t: float, x: Array, p: Array, h: float) -> Array:
         """Return the state after one Crank-Nicolson Adams-Bashforth step."""
@@ -273,8 +213,10 @@ class SplitSolver(Solver):
         average = (start + self._get_remainder(t + h, predicted, p)) / 2
         return self._solve_linear(h / 2, explicit + h * average)
 
-    def _get_matrices(self, h: float) -> list[list[ComplexArray]]:
-        """Return the six ETDRK4 matrices of every block for a step."""
+    def _map(self, index: int, h: float, x: Array) -> Array:
+        """Return one of the six ETDRK4 maps applied to a state vector."""
+        scalars = [1.0, 1.0, h / 2, h / 6, h / 6, h / 6]
+        out = scalars[index] * x
         if h not in self._coefficients:
             blocks = []
             for _, _, matrix in self.blocks_:
@@ -284,16 +226,7 @@ class SplitSolver(Solver):
                     [np.einsum('...ij,...j,...jk->...ik', vectors, item, inverse) for item in self._get_phi(values, h)],
                 )
             self._coefficients[h] = blocks
-        return self._coefficients[h]
-
-    def _map(self, index: int, h: float, x: Array) -> Array:
-        """Return one of the six ETDRK4 maps applied to a state vector.
-
-        Outside blocks, the map takes its L = 0 limit.
-        """
-        scalars = [1.0, 1.0, h / 2, h / 6, h / 6, h / 6]
-        out = scalars[index] * x
-        for block, matrices in zip(self.blocks_, self._get_matrices(h), strict=True):
+        for block, matrices in zip(self.blocks_, self._coefficients[h], strict=True):
             self._apply_block(block, matrices[index], x, out)
         return out
 
@@ -317,7 +250,7 @@ class SplitSolver(Solver):
             return self._step_crank_nicolson(t, x, p, h)
         if self.method == 'etdrk4':
             return self._step_etdrk4(t, x, p, h)
-        return self._step_imex_euler(t, x, p, h)
+        return self._solve_linear(h, x + h * self._get_remainder(t, x, p))
 
     def _advance(self, t: float, x: Array, p: Array, until: float) -> Array:
         """Integrate from time `t` to time `until` in equal steps no longer than `dt`.
@@ -358,10 +291,7 @@ class SplitSolver(Solver):
 
     @staticmethod
     def _get_lattice_operator(name: str, axis: int, place: FieldElement, reference: Reference) -> csr_matrix:
-        """Return the stencil matrix of a finite-difference operator on a field state.
-
-        Its boundary values are left out.
-        """
+        """Return the stencil matrix of a finite-difference operator on a field state."""
         space = place.space
         size = place.n_members_
         kind, _ = place._get_boundary(reference.entry.name.rpartition('.')[2])
@@ -397,10 +327,7 @@ class SplitSolver(Solver):
 
     @staticmethod
     def _get_term_matrix(term: LinearTerm, coefficient: float | Array) -> csr_matrix:
-        """Return the sparse matrix of a linear term of a field.
-
-        The field is a finite-difference or finite element field.
-        """
+        """Return the sparse matrix of a linear term of a field."""
         place = term.place
         matrix = identity(place.n_members_, format='csr')
         for name, axis in reversed(term.chain):
@@ -417,10 +344,7 @@ class SplitSolver(Solver):
         triplets: list[tuple[Reference, Reference, csr_matrix]],
         problem: Problem,
     ) -> csr_matrix | None:
-        """Return the sparse matrix of linear terms over the whole state vector.
-
-        Rows of fixed nodes are left out.
-        """
+        """Return the sparse matrix of linear terms over the whole state vector."""
         if not triplets:
             return None
         size = problem.states.size
@@ -442,10 +366,7 @@ class SplitSolver(Solver):
 
     @staticmethod
     def _get_spectral_block(terms: list[tuple[LinearTerm, complex]]) -> SpectralBlock:
-        """Return the Fourier block of the linear terms of one spectral field.
-
-        The terms are those of the states of the field.
-        """
+        """Return the Fourier block of the linear terms of one spectral field."""
         place = terms[0][0].place
         states: dict[tuple[str, int], Reference] = {}
         for term, _ in terms:
@@ -477,10 +398,7 @@ class SplitSolver(Solver):
 
     @staticmethod
     def _get_coefficient(term: LinearTerm, p: Array) -> float | Array:
-        """Return the value of a linear term's coefficient.
-
-        It is a number or one value per member.
-        """
+        """Return the value of a linear term's coefficient."""
         symbols = sorted(term.references, key=str)
         values = []
         for item in symbols:
@@ -500,12 +418,7 @@ class SplitSolver(Solver):
 
     @staticmethod
     def _get_phi(z: ComplexArray, h: float) -> list[ComplexArray]:
-        """Return `e^z`, `e^(z/2)`, and the coefficients `Q`, `f1`, `f2`, `f3` of ETDRK4.
-
-        They are computed by contour integrals. The integrals average over a full circle of radius 1 around every
-        eigenvalue, which avoids the cancellation of the formulas near zero for complex eigenvalues as well as real
-        ones.
-        """
+        """Return `e^z`, `e^(z/2)`, and the coefficients `Q`, `f1`, `f2`, `f3` of ETDRK4."""
         roots = np.exp(2j * np.pi * (np.arange(1, CONTOUR_POINTS + 1) - 0.5) / CONTOUR_POINTS)
         points = z[..., None] + roots
         exponential = np.exp(points)

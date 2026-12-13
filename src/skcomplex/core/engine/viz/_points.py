@@ -108,10 +108,7 @@ class PointsVisual(BaseVisual):
         self.recording = recording
 
     def _prepare(self, context: BaseProblem | None) -> None:
-        """Keep the element, forget what earlier runs left, and set the views.
-
-        What earlier runs left is the trail, the bounds, and the color range.
-        """
+        """Keep the element, forget what earlier runs left, and set the views."""
         self.history_: deque[npt.NDArray[np.float64]] = deque(maxlen=max(self.trail, 1))
         self.bounds_: tuple[npt.NDArray[np.float64], npt.NDArray[np.float64]] | None = None
         self.span_: tuple[float, float] | None = None
@@ -123,10 +120,7 @@ class PointsVisual(BaseVisual):
         frame: Frame,
         count: int,
     ) -> npt.NDArray[np.uint8] | None:
-        """Return the colors of the points over the given range or a widened one.
-
-        Without a given range, the range widens to every value so far.
-        """
+        """Return the colors of the points over the given range or a widened one."""
         if self.color_by is None:
             return None
         values = np.asarray(frame.get_value(self._get_path(self.color_by)), dtype=float).reshape(count, -1)
@@ -137,10 +131,7 @@ class PointsVisual(BaseVisual):
         return BaseVisual._get_colors_of(magnitudes, *self.span_)
 
     def _get_extent_radius(self, points: npt.NDArray[np.float64]) -> float:
-        """Return a share of the extent of every position logged so far.
-
-        It keeps the bounds of the positions.
-        """
+        """Return a share of the extent of every position logged so far."""
         low, high = points.min(axis=0), points.max(axis=0)
         if self.bounds_ is not None:
             low, high = np.minimum(low, self.bounds_[0]), np.maximum(high, self.bounds_[1])
@@ -149,10 +140,7 @@ class PointsVisual(BaseVisual):
         return BaseVisual._get_radius_of(extent, len(points))
 
     def _get_crowd(self, frame: Frame, points: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
-        """Return the positions of every element drawn by a similar points visual.
-
-        The visual is one of the same position state and dimension.
-        """
+        """Return the positions of every element drawn by a similar points visual."""
         positions = [
             np.atleast_2d(np.asarray(frame.get_value(other.states[self.position]), dtype=float))
             for other in frame.problem.elements
@@ -164,10 +152,7 @@ class PointsVisual(BaseVisual):
         return np.vstack(same) if same else points
 
     def _get_radius(self, points: npt.NDArray[np.float64]) -> float:
-        """Return the given radius, or a share of the extent of the positions so far.
-
-        The extent is that of every position logged so far.
-        """
+        """Return the given radius, or a share of the extent of the positions so far."""
         extent_radius = self._get_extent_radius(points)
         return extent_radius if self.radius is None else float(self.radius)
 
@@ -178,10 +163,7 @@ class PointsVisual(BaseVisual):
         points: npt.NDArray[np.float64],
         colors: npt.NDArray[np.uint8] | None,
     ) -> None:
-        """Log the recent positions of each point as one line strip per point.
-
-        It logs them for small groups only.
-        """
+        """Log the recent positions of each point as one line strip per point."""
         if not self.trail or len(points) > MAX_TRAIL_POINTS:
             return
         if self.history_ and self.history_[-1].shape != points.shape:
@@ -201,10 +183,7 @@ class PointsVisual(BaseVisual):
         points: npt.NDArray[np.float64],
         colors: npt.NDArray[np.uint8] | None,
     ) -> None:
-        """Log one line strip through the points in member order.
-
-        It has the mean color of the points.
-        """
+        """Log one line strip through the points in member order."""
         if not self.strip:
             return
         color = None if colors is None else colors.mean(axis=0).astype(np.uint8)
@@ -271,34 +250,7 @@ class PointsVisual(BaseVisual):
         element: CompiledElement | _CompiledAgents,
         problem: BaseProblem,
     ) -> list[rrb.View]:
-        """Return a spatial view of the positions and a time series view of other states.
-
-        The spatial view is chosen by the dimension of the positions.
-
-        Args:
-            element:
-                The compiled element, with its path and the dotted names of its states.
-
-            problem:
-                The compiled problem the element belongs to.
-
-        Returns:
-            views:
-                A 3D or 2D spatial view with the element path as origin, or a time series view of the position in other
-                dimensions, followed by a time series view of the other logged states, if any.
-
-        Examples:
-            >>> from skcomplex.core.components.elements import Element
-            >>> from skcomplex.core.components.spaces import ContinuousSpace
-            >>> from skcomplex.core.systems import System
-            >>> from skcomplex.core.engine.viz import PointsVisual
-            >>> gas = Element('gas', values={'x': [[0.0, 0.0, 0.0]] * 10}, n_members=10, space=ContinuousSpace(n_dim=3))
-            >>> problem = System(elements=[gas]).prepare().simulate(horizon=0).problem
-            >>> visual = PointsVisual(position='x', states=(), path=problem.elements[0].path)
-            >>> views = visual.prepare(problem).views_
-            >>> [type(view).__name__ for view in views]
-            ['Spatial3DView']
-        """
+        """Return a spatial view of the positions and a time series view of other states."""
         if not isinstance(element, CompiledElement):
             return []
         dimension = self._get_dimension(element, problem)

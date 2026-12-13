@@ -298,18 +298,7 @@ class ExpressionPrinter(BasePrinter[Sequence[Expression], Sequence[Expression]])
         self.compiled = compiled
 
     def _prepare(self, context: Sequence[Expression] | None) -> None:
-        """Set the dialect, the symbols the code reads, and the code name of every symbol.
-
-        It first raises an error for an unknown dialect or a compiled printer it cannot make.
-
-        Args:
-            context:
-                The symbols the code reads, or `None`.
-
-        Raises:
-            ValidationError:
-                The dialect is unknown, or a compiled printer is not a NumPy or JAX printer with a time symbol.
-        """
+        """Set the dialect, the symbols the code reads, and the code name of every symbol."""
         if self.dialect not in DIALECTS:
             error_msg = f'The dialect {self.dialect!r} is unknown. Use one of {", ".join(DIALECTS)}.'
             raise ValidationError(error_msg)
@@ -351,10 +340,7 @@ class ExpressionPrinter(BasePrinter[Sequence[Expression], Sequence[Expression]])
             self._nodes, self._interned = {}, {}
 
     def _print_all(self, expressions: list[Expression]) -> None:
-        """Set the assignments and the code of expressions.
-
-        A compiled printer sets its NumPy function instead.
-        """
+        """Set the assignments and the code of expressions."""
         counts = self._get_subexpressions(expressions)
         assignments: list[tuple[str, str]] = []
 
@@ -381,20 +367,7 @@ class ExpressionPrinter(BasePrinter[Sequence[Expression], Sequence[Expression]])
     def _get_function_of(
         printed: tuple[list[tuple[str, str]], list[str]] | Callable[..., list[npt.ArrayLike]],
     ) -> Callable[..., list[npt.ArrayLike]]:
-        """Return the NumPy function a compiled printer kept in `code_`.
-
-        Args:
-            printed:
-                The `code_` of a compiled printer.
-
-        Returns:
-            function:
-                The function `f(t, *symbols)`.
-
-        Raises:
-            TypeError:
-                The printer was not compiled, so it kept code instead of a function.
-        """
+        """Return the NumPy function a compiled printer kept in `code_`."""
         if isinstance(printed, tuple):
             error_msg = f'A compiled printer returns a function, not a {type(printed).__name__}.'
             raise TypeError(error_msg)
@@ -402,30 +375,14 @@ class ExpressionPrinter(BasePrinter[Sequence[Expression], Sequence[Expression]])
 
     @staticmethod
     def _get_values_of(computed: object) -> list[npt.ArrayLike]:
-        """Return the values of the expressions that a compiled printer computed.
-
-        Args:
-            computed:
-                What the function returned.
-
-        Returns:
-            values:
-                One array or number per expression.
-
-        Raises:
-            TypeError:
-                The function did not return a list.
-        """
+        """Return the values of the expressions that a compiled printer computed."""
         if not isinstance(computed, list):
             error_msg = f'The function of a compiled printer returns a list, not a {type(computed).__name__}.'
             raise TypeError(error_msg)
         return computed
 
     def _get_function(self, assignments: list[tuple[str, str]], codes: list[str]) -> Callable[..., list[npt.ArrayLike]]:
-        """Return the NumPy or JAX function `f(t, *symbols)` of the printed assignments.
-
-        The function runs the printed assignments and returns the codes.
-        """
+        """Return the NumPy or JAX function `f(t, *symbols)` of the printed assignments."""
         body = [*(f'{name} = {code}' for name, code in assignments), f'return [{", ".join(codes)}]']
         conditions = any(CONDITION in code for _, code in assignments) or any(CONDITION in code for code in codes)
         if self.dialect == 'numpy' and conditions:
@@ -474,10 +431,7 @@ class ExpressionPrinter(BasePrinter[Sequence[Expression], Sequence[Expression]])
         return (templates[name].format(*codes), ATOM)
 
     def _get_product(self, item: Expression) -> tuple[str, int]:
-        """Return the code of a product.
-
-        Factors of negative powers go in its denominator.
-        """
+        """Return the code of a product."""
         coefficient: Number = 1
         numerator: list[str] = []
         denominator: list[str] = []
@@ -519,10 +473,7 @@ class ExpressionPrinter(BasePrinter[Sequence[Expression], Sequence[Expression]])
         return (code, POWER)
 
     def _get_total(self, item: Expression) -> tuple[str, int]:
-        """Return the code of a sum.
-
-        Its terms come in canonical order, with the negated ones last.
-        """
+        """Return the code of a sum."""
         terms = [self._print(term) for term in self._get_operands(item)]
         terms.sort(key=lambda term: term[1] == NEGATION and term[0].startswith('-'))
         code = self._wrap(terms[0], SUM)
@@ -564,12 +515,7 @@ class ExpressionPrinter(BasePrinter[Sequence[Expression], Sequence[Expression]])
         return self._get_template(name, self._get_children(item))
 
     def _get_canonical(self, item: Expression) -> str:
-        """Return the canonical form of an expression.
-
-        It is the printed form of the expression with the operands of sums and products sorted. Sage prints the operands
-        of sums and products in an order that depends on the process, such as on the order the symbols were created in,
-        while the canonical form depends only on the expression.
-        """
+        """Return the canonical form of an expression."""
         if item.operator() is None:
             return str(item)
         key = self._get_key(item)
@@ -583,10 +529,7 @@ class ExpressionPrinter(BasePrinter[Sequence[Expression], Sequence[Expression]])
         return self.canonical_[key]
 
     def _get_operands(self, item: Expression) -> list[Expression]:
-        """Return the operands of an expression.
-
-        Those of a sum or a product come in canonical order, with numbers last.
-        """
+        """Return the operands of an expression."""
         operands = list(self._get_children(item))
         if self._is_sum(item) or self._is_product(item):
             operands.sort(key=lambda operand: (bool(operand.is_numeric()), self._get_canonical(operand)))
@@ -604,10 +547,7 @@ class ExpressionPrinter(BasePrinter[Sequence[Expression], Sequence[Expression]])
 
     @staticmethod
     def _is_negative(value: Number) -> bool:
-        """Check whether a number is real and negative.
-
-        Complex numbers are thus never negated.
-        """
+        """Check whether a number is real and negative."""
         number = None if isinstance(value, complex) else ExpressionPrinter._get_real(value)
         return number is not None and number < 0
 
@@ -626,23 +566,14 @@ class ExpressionPrinter(BasePrinter[Sequence[Expression], Sequence[Expression]])
 
     @staticmethod
     def _is_reciprocal(item: Expression) -> bool:
-        """Check whether an expression is a power with a negative number as exponent.
-
-        Such a power is printed as a denominator.
-        """
+        """Check whether an expression is a power with a negative number as exponent."""
         if item.operator() is not operator.pow:
             return False
         exponent = item.operands()[1]
         return bool(exponent.is_numeric() and exponent.pyobject() < 0)
 
     def _get_children(self, item: Expression) -> tuple[Expression, ...]:
-        """Return the operands of an expression.
-
-        They are the same objects on every call during a run.
-
-        Sage makes new operand objects on every call. Keeping them lets the keys of subexpressions be found by
-        identity, so that the key of a subexpression is computed once per run.
-        """
+        """Return the operands of an expression."""
         node = self._nodes.get(id(item))
         if node is not None:
             return node[1]
@@ -651,13 +582,7 @@ class ExpressionPrinter(BasePrinter[Sequence[Expression], Sequence[Expression]])
         return children
 
     def _get_key(self, item: Expression) -> PrintedKey:
-        """Return the key of an expression in tables.
-
-        The key equals the keys of structurally identical expressions. Sage's `==` builds a relation whose truth Maxima
-        may be asked to prove, and printing every subexpression takes time in its size, so the key numbers the distinct
-        structures instead: a symbol or number by its structural hash and printed form, and a compound expression by its
-        structural hash, its operator, and the keys of its operands.
-        """
+        """Return the key of an expression in tables."""
         node = self._nodes.get(id(item))
         if node is not None:
             return node[2]

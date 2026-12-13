@@ -144,10 +144,7 @@ class CensusPass(BasePass):
         law: object,
         declarations: _Declarations,
     ) -> tuple[tuple[ProcessKey | None, ...], tuple[tuple[str, int], ...], tuple[frozenset[tuple[str, int]], ...]]:
-        """Return the processes, driven states, and read states of a noise law.
-
-        They are given for every target component of the law.
-        """
+        """Return the processes, driven states, and read states of a noise law."""
         if not isinstance(law, NoiseLaw):
             return (), (), ()
         targets = components_of(law._get_targets()[0])
@@ -196,21 +193,14 @@ class CensusPass(BasePass):
 
     @staticmethod
     def _get_equation_targets(scope: KernelScope, law: BaseLaw) -> tuple[Entry, ...]:
-        """Return the entry of the state an equation names as its target.
-
-        It is none for any other law or target.
-        """
+        """Return the entry of the state an equation names as its target."""
         target = law.target if isinstance(law, ConstraintLaw) else None
         reference = scope.references.get(target) if isinstance(target, Expression) else None
         return (reference.entry,) if reference is not None and reference.is_state else ()
 
     @staticmethod
     def _get_cell_degrees(scope: KernelScope, declarations: _Declarations) -> dict[str, int]:
-        """Return the cell degree of every symbol of a scope reading a cell complex group.
-
-        The scope reads the group by member. A law that runs once per edge reads both ends and the edge, so it holds no
-        degree of its own.
-        """
+        """Return the cell degree of every symbol of a scope reading a cell complex group."""
         if scope.pairs is not None:
             return {}
         degrees = {}
@@ -232,11 +222,7 @@ class CensusPass(BasePass):
         solver: object = None,
         holder: str = '',
     ) -> list[_CensusRecord]:
-        """Return the census records of the laws of one component.
-
-        A linear program has as many members as the rows its laws settle, such as the members of two groups it reads row
-        by row. The moves of the solver name states relative to `holder`, the path of the system that holds it.
-        """
+        """Return the census records of the laws of one component."""
         records = []
         scopes, _ = ScopesPass._get_scopes_of(block, elements, declarations, observer)
         for scope in scopes:
@@ -275,10 +261,7 @@ class CensusPass(BasePass):
 
     @staticmethod
     def _get_differentiated(scope: KernelScope, law: BaseLaw) -> frozenset[str]:
-        """Return the elements and groups whose states an equation differentiates.
-
-        It is empty for any other law.
-        """
+        """Return the elements and groups whose states an equation differentiates."""
         if not isinstance(law, ConstraintLaw):
             return frozenset()
         found = set()
@@ -298,29 +281,7 @@ class CensusPass(BasePass):
         trained: frozenset[str] = frozenset(),
         solver: object = None,
     ) -> _Census:
-        """Return the census of the laws of a system.
-
-        The errors of the components that fail are included. The census declares every component and collects its laws
-        as compilation does, without lowering them, and keeps going past a failing component, so validation reports
-        every problem at once.
-
-        Args:
-            system:
-                The system, with the observables of the run.
-
-            nodes:
-                The nodes of the system.
-
-            trained:
-                The dotted paths of the parameters a training trains, which are adaptive.
-
-            solver:
-                The solver of the compilation, whose moves turn objectives of members into sweeps, or `None`.
-
-        Returns:
-            census:
-                The census.
-        """
+        """Return the census of the laws of a system."""
         declarations = _Declarations(time=symbol('t'))
         errors: list[tuple[str, SkcomplexError]] = []
         blocks = []
@@ -366,12 +327,7 @@ class CensusPass(BasePass):
         held: tuple[object, str],
         holder: str = '',
     ) -> dict[str, tuple[object, str]]:
-        """Return the solver of every system of a tree, with the path of its holder.
-
-        The result maps the path of every system to its solver and the path of the system that gives it. A nested system
-        keeps its own solver, as it keeps its own time, and one without a solver takes `held`, the solver of the system
-        that holds it. The root takes its own solver when the compilation is given none.
-        """
+        """Return the solver of every system of a tree, with the path of its holder."""
         own = system.solver
         if own is not None and (holder or held[0] is None):
             held = (own, holder)
@@ -382,37 +338,13 @@ class CensusPass(BasePass):
 
     @staticmethod
     def _get_flowing(records: Sequence[_CensusRecord]) -> frozenset[str]:
-        """Return the paths of the elements and groups that flow.
-
-        Rate or noise laws change their states, or equations read derivatives of them, as the equations of motion of a
-        cart and its pendulum do.
-        """
+        """Return the paths of the elements and groups that flow."""
         rates = {record.owner for record in records if KernelsPass._get_kind_of(record.law) in (RateLaw, NoiseLaw)}
         return frozenset(rates.union(*(record.differentiated for record in records)))
 
     @staticmethod
     def _get_corrected(law: BaseLaw, owner: str, flowing: frozenset[str]) -> BaseLaw:
-        """Return an update law of an element that flows as a correction after each step.
-
-        A value corrected after every step of the solver, such as a wall reflecting `x` to `abs(x)` with
-        `UpdateLaw(x, abs(x))` or a controller setting the input of a plant, is an update law of an element whose states
-        rate or noise laws change. An update law of an element that only steps, such as a counter, or one that adds to
-        other updates, reads neighbours, or runs in an order or a phase, stays an update law.
-
-        Args:
-            law:
-                The law.
-
-            owner:
-                The path of the element or group whose state the law changes.
-
-            flowing:
-                The paths of the elements and groups whose states rate or noise laws change.
-
-        Returns:
-            law:
-                The law, or the correction it states.
-        """
+        """Return an update law of an element that flows as a correction after each step."""
         if not isinstance(law, UpdateLaw) or not isinstance(law.target, Expression | FreeModuleElement):
             return law
         plain = not law.increment and law.source is None and law._get_sequence() is None and law.phase is None
@@ -422,20 +354,14 @@ class CensusPass(BasePass):
 
     @staticmethod
     def _get_renewal_group(scope: KernelScope, law: _RenewalLaw) -> str:
-        """Return the path of the element or group whose states a renewal law resets.
-
-        Without one, it is the component of the law.
-        """
+        """Return the path of the element or group whose states a renewal law resets."""
         targets = [item for target in (law.reset or {}) for item in components_of(target)]
         reference = scope.references.get(targets[0]) if targets else None
         return scope.owner if reference is None else reference.entry.name.rpartition('.')[0]
 
     @staticmethod
     def _get_special_owner(scope: KernelScope, law: BaseLaw, agents: set[str]) -> str | None:
-        """Return the owner of a renewal, a rule, a matching, or a topology request.
-
-        It is `None` for another law.
-        """
+        """Return the owner of a renewal, a rule, a matching, or a topology request."""
         if isinstance(law, JumpLaw) and law.waiting is not None:
             return CensusPass._get_renewal_group(scope, _RenewalLaw(law.waiting, law.reset))
         if isinstance(law, _RenewalLaw):
@@ -455,11 +381,7 @@ class CensusPass(BasePass):
 
     @staticmethod
     def _get_changed_target(scope: KernelScope, law: BaseLaw) -> object:
-        """Return the target of a law, or the first state a jump changes.
-
-        A jump changes the state of a member it reads at an offset, such as `shift_member(n, 1)`, of the group of its
-        other states, so the first state read at no offset comes first.
-        """
+        """Return the target of a law, or the first state a jump changes."""
         if isinstance(law, JumpLaw):
             changed = list(law._get_changes())
             direct = [item for item in changed if not CensusPass._is_offset(item)]
@@ -471,31 +393,7 @@ class CensusPass(BasePass):
 
     @staticmethod
     def _get_law_owner(scope: KernelScope, law: BaseLaw, agents: set[str]) -> str:
-        """Return the path of the element or group a law belongs to.
-
-        A renewal belongs to the group whose states it resets, a rule or a matching to the first agent group among its
-        roles, a topology request to the group it changes, and a lattice law to the element or group whose sites it
-        updates. Flows, Monte Carlo samples, equations, and events belong to their component, and any other law to the
-        element or group whose state it changes.
-
-        Args:
-            scope:
-                The kernel scope of the law's component.
-
-            law:
-                The law.
-
-            agents:
-                The paths of the agent elements and groups.
-
-        Returns:
-            owner:
-                The path of the owner.
-
-        Raises:
-            ValidationError:
-                The law changes no state of its component, or targets a symbol that is not a state.
-        """
+        """Return the path of the element or group a law belongs to."""
         owner = CensusPass._get_special_owner(scope, law, agents)
         if owner is not None:
             return owner
@@ -507,10 +405,7 @@ class CensusPass(BasePass):
 
     @staticmethod
     def _get_expressions_of(law: BaseLaw) -> list[Expression]:
-        """Return the symbolic components of the targets and values of a law.
-
-        The laws it holds are included.
-        """
+        """Return the symbolic components of the targets and values of a law."""
         found: list[Expression] = []
         for value in (*law._get_targets(), *law._get_values()):
             if isinstance(value, BaseLaw):
@@ -521,10 +416,7 @@ class CensusPass(BasePass):
 
     @staticmethod
     def _get_outside_reductions(expression: Expression) -> Expression:
-        """Return an expression with every reduction replaced by one placeholder.
-
-        Neighbourhood reductions are replaced too.
-        """
+        """Return an expression with every reduction replaced by one placeholder."""
         calls = [item.call for item in _Reduction._get_all_in(expression)] + [
             item.call for item in _NeighborReduction._get_all_in(expression)
         ]
@@ -536,23 +428,7 @@ class CensusPass(BasePass):
 
     @staticmethod
     def _get_end_of(edges: KernelScope, law: BaseLaw) -> str | None:
-        """Return the end of an edge whose member alone a law reads.
-
-        It is `None` for a law of the edge. A law of one end reads no member of the edge group and, outside its
-        reductions, the symbols of one end only, and targets states of that end. Inside its reductions, the other end
-        stands for the other members.
-
-        Args:
-            edges:
-                The scope of the edges.
-
-            law:
-                The law.
-
-        Returns:
-            end:
-                `'source'`, `'target'`, or `None`.
-        """
+        """Return the end of an edge whose member alone a law reads."""
         request = TopologyKernel._request_of(law)
         if request is not None and request.kind in EDGE_REQUESTS:
             return None
@@ -596,10 +472,7 @@ class CensusPass(BasePass):
 
     @staticmethod
     def _get_substituted(value: object, mapping: Mapping[Expression, Expression]) -> object:
-        """Return a value of a law with symbols replaced.
-
-        The replacement goes through vectors, mappings, sequences, calls, and laws.
-        """
+        """Return a value of a law with symbols replaced."""
         if isinstance(value, BaseLaw):
             parameters = value._get_fields()
             return BasePass._get_replaced(
@@ -616,24 +489,7 @@ class CensusPass(BasePass):
 
     @staticmethod
     def _get_end_law(edges: KernelScope, law: BaseLaw, end: str) -> BaseLaw:
-        """Return a law of one end of an edge written for the member.
-
-        The other end stands for other members.
-
-        Args:
-            edges:
-                The scope of the edges.
-
-            law:
-                The law, which reads one end outside its reductions.
-
-            end:
-                `'source'` or `'target'`.
-
-        Returns:
-            law:
-                The checked law in the symbols of the member and of the other member.
-        """
+        """Return a law of one end of an edge written for the member."""
         own = ReadKind.FIRST if end == 'source' else ReadKind.SECOND
         mapping = {}
         for item, reference in edges.references.items():
@@ -648,10 +504,7 @@ class CensusPass(BasePass):
 
     @staticmethod
     def _get_own_end(edges: KernelScope, law: BaseLaw) -> str | None:
-        """Return the end of an edge whose state a rate law per edge targets.
-
-        It is `None` for another law.
-        """
+        """Return the end of an edge whose state a rate law per edge targets."""
         if not isinstance(law, RateLaw) or not isinstance(law.value, Expression):
             return None
         target = law._get_targets()[0]
@@ -662,10 +515,7 @@ class CensusPass(BasePass):
 
     @staticmethod
     def _get_ends_of(edges: KernelScope) -> dict[Expression, tuple[Expression, bool]]:
-        """Return the symbol of the member and whether it is a state.
-
-        They are given by the symbol of the other member.
-        """
+        """Return the symbol of the member and whether it is a state."""
         found = {}
         for item, reference in edges.references.items():
             if reference.source in {ReadKind.FIRST, ReadKind.SECOND}:
@@ -675,21 +525,7 @@ class CensusPass(BasePass):
 
     @staticmethod
     def _get_difference(edges: KernelScope, value: Expression) -> tuple[Expression, Expression] | None:
-        """Return the coefficient and state of a rate that scales the ends' difference.
-
-        The rate is a constant times the difference. The coefficient reads no state and nothing of the other member.
-
-        Args:
-            edges:
-                The scope of the edges.
-
-            value:
-                The rate of the member, in the symbols of the member and of the other member.
-
-        Returns:
-            difference:
-                The coefficient and the symbol of the state of the member, or `None`.
-        """
+        """Return the coefficient and state of a rate that scales the ends' difference."""
         ends = CensusPass._get_ends_of(edges)
         states = {member for member, is_state in ends.values() if is_state}
         found = [item for item in value.variables() if item in ends]
@@ -705,11 +541,7 @@ class CensusPass(BasePass):
 
     @staticmethod
     def _get_squared_spacing(place: FieldElement) -> float | None:
-        """Return the factor that turns a field Laplacian into a sum over neighbours.
-
-        The sum is of the differences over its neighbours. It is the squared spacing of a lattice with one spacing,
-        `None` for a lattice with several, and 1 elsewhere.
-        """
+        """Return the factor that turns a field Laplacian into a sum over neighbours."""
         space = place.space
         if not isinstance(space, LatticeSpace):
             return 1.0
@@ -718,29 +550,7 @@ class CensusPass(BasePass):
 
     @staticmethod
     def _get_shifted_law(edges: KernelScope, law: RateLaw, end: str, space: LatticeSpace) -> RateLaw:
-        """Return a rate per edge of a lattice field as a sum of shifted reads.
-
-        The sum runs over the axes, and the reads are of the other end. The target of an edge is one site ahead of its
-        source along an axis, so the other end of a rate of the target is one site behind, and that of a rate of the
-        source one site ahead.
-
-        Args:
-            edges:
-                The scope of the edges.
-
-            law:
-                The rate in the symbols of the member and of the other member.
-
-            end:
-                `'source'` or `'target'`, the end the rate belongs to.
-
-            space:
-                The lattice.
-
-        Returns:
-            law:
-                The rate of the member.
-        """
+        """Return a rate per edge of a lattice field as a sum of shifted reads."""
         value = SR(law.value)
         ends = {
             other: member for other, (member, _) in CensusPass._get_ends_of(edges).items() if other in value.variables()
@@ -755,23 +565,7 @@ class CensusPass(BasePass):
 
     @staticmethod
     def _get_field_laws(edges: KernelScope, laws: list[BaseLaw]) -> tuple[list[BaseLaw], list[BaseLaw]]:
-        """Return the rates per edge of a field lowered to member laws, and the rest.
-
-        The rest are the laws that stay per edge. Two rates of both ends that are the same constant times the difference
-        of the ends lower to the field's Laplacian times its squared spacing. Other rates on a lattice lower to
-        whole-site shifted reads.
-
-        Args:
-            edges:
-                The scope of the edges, whose `place` is the field.
-
-            laws:
-                The laws per edge.
-
-        Returns:
-            laws:
-                The laws of the member, and the laws that stay per edge.
-        """
+        """Return the rates per edge of a field lowered to member laws, and the rest."""
         place = edges.place
         if place is None:
             return [], laws
@@ -814,44 +608,18 @@ class CensusPass(BasePass):
         return lowered, [law for index, law in enumerate(laws) if index not in taken]
 
     @staticmethod
-    def _get_targets_second(scope: KernelScope, law: BaseLaw) -> bool:
-        """Check whether a hyperedge interaction law targets the member of its group.
-
-        The group is on hyperedges or edges.
-        """
-        path = scope.roles.get('hyperedge', scope.roles.get('edge'))
-        targets = [item for item in law._get_targets() if isinstance(item, Expression | FreeModuleElement)]
-        return any(
-            reference.entry.name.rpartition('.')[0] == path
-            for target in targets
-            for reference in scope._get_target_references(target)
-        )
-
-    @staticmethod
     def _get_hyperedge_laws(scope: KernelScope, laws: list[BaseLaw]) -> list[BaseLaw]:
-        """Return the laws of one kind of a hyperedge interaction.
-
-        Their reductions over the members are written out. The scope of the focal member keeps the laws of the nodes,
-        and the scope of the hyperedge the laws that target the member of the group on hyperedges or edges.
-
-        Args:
-            scope:
-                The scope of the hyperedge interaction for one kind of laws and one size.
-
-            laws:
-                The declared laws.
-
-        Returns:
-            laws:
-                The laws of the scope, checked.
-
-        Raises:
-            TypeError:
-                A law is no longer a law once its reductions are written out.
-        """
+        """Return the laws of one kind of a hyperedge interaction."""
+        path = scope.roles.get('hyperedge', scope.roles.get('edge'))
         kept = []
         for law in laws:
-            if CensusPass._get_targets_second(scope, law) != (scope.hyperedge == HYPEREDGE_LAWS):
+            targets = [item for item in law._get_targets() if isinstance(item, Expression | FreeModuleElement)]
+            second = any(
+                reference.entry.name.rpartition('.')[0] == path
+                for target in targets
+                for reference in scope._get_target_references(target)
+            )
+            if second != (scope.hyperedge == HYPEREDGE_LAWS):
                 continue
             expansions = HyperedgeTables._get_expansions(scope, CensusPass._get_expressions_of(law))
             expanded = CensusPass._get_substituted(law, expansions) if expansions else law
@@ -863,10 +631,7 @@ class CensusPass(BasePass):
 
     @staticmethod
     def _get_opaque_calls(expression: Expression) -> dict[Expression, Expression]:
-        """Return a symbol per outermost call of an unknown function or library operator.
-
-        Such a call has no value at numbers.
-        """
+        """Return a symbol per outermost call of an unknown function or library operator."""
         if isinstance(expression.operator(), SymbolicFunction) or is_library_operator(expression.operator()):
             return {expression: SR.symbol(f'_call_{abs(hash(str(expression)))}')}
         found: dict[Expression, Expression] = {}
@@ -876,10 +641,7 @@ class CensusPass(BasePass):
 
     @staticmethod
     def _breaks_symmetry(residual: Expression) -> bool:
-        """Check whether an expression a symmetry needs to be 0 is not 0.
-
-        It is evaluated at random values of its symbols.
-        """
+        """Check whether an expression a symmetry needs to be 0 is not 0."""
         opaque = residual.subs(CensusPass._get_opaque_calls(residual))
         symbols = opaque.variables()
         generator = np.random.default_rng(len(symbols))
@@ -892,10 +654,7 @@ class CensusPass(BasePass):
 
     @staticmethod
     def _check_tensor_rate(law: RateLaw, name: str, tensor: TensorEntries, value: Matrix) -> None:
-        """Raise an error for a matrix rate with inconsistent dependent entries.
-
-        Its dependent entries are not the ones its independent entries give.
-        """
+        """Raise an error for a matrix rate with inconsistent dependent entries."""
         expected = tensor.get_matrix_of(value[row, column] for row, column in tensor.indices)
         size = tensor.n_dim
         for row in range(size):
@@ -916,10 +675,7 @@ class CensusPass(BasePass):
 
     @staticmethod
     def _get_array_update(law: BaseLaw) -> BaseLaw:
-        """Return the array update of an update law of a whole array, or the law itself.
-
-        Such a law, such as `UpdateLaw(s.target.height, drop)`, gives a NumPy function of the whole array its state.
-        """
+        """Return the array update of an update law of a whole array, or the law itself."""
         function = law.value if isinstance(law, UpdateLaw) else None
         if not isinstance(law, UpdateLaw) or not law.arrays or not callable(function):
             return law
@@ -927,11 +683,7 @@ class CensusPass(BasePass):
 
     @staticmethod
     def _get_relaxation(law: BaseLaw) -> BaseLaw:
-        """Return the relaxation law of an update law of a relaxation, or the law itself.
-
-        A rule of the relaxation that is an update law with a neighbourhood runs as the local rule it stands for, and a
-        drive or a rule that updates a whole array by a function as an array update.
-        """
+        """Return the relaxation law of an update law of a relaxation, or the law itself."""
         relaxation = relaxation_of(law.value) if isinstance(law, UpdateLaw) else None
         if relaxation is None or not isinstance(law, UpdateLaw):
             return CensusPass._get_array_update(law)
@@ -954,28 +706,7 @@ class CensusPass(BasePass):
 
     @staticmethod
     def _get_component_rates(scope: KernelScope, law: BaseLaw) -> list[BaseLaw]:
-        """Return a rate law on a tensor or vector state as one rate per component.
-
-        The vector rate is a field operator rate.
-
-        Args:
-            scope:
-                The kernel scope of the component.
-
-            law:
-                The law as the component returns it.
-
-        Returns:
-            laws:
-                The rate of every independent component, or any other law as it is.
-
-        Raises:
-            TensorShapeError:
-                The target is not the matrix of a tensor state, or the rate does not have its shape.
-
-            TensorSymmetryError:
-                The rate breaks the symmetry of the state.
-        """
+        """Return a rate law on a tensor or vector state as one rate per component."""
         if not isinstance(law, RateLaw):
             return [law]
         if isinstance(law.target, FreeModuleElement) and isinstance(law.value, FreeModuleElement):
@@ -1009,10 +740,7 @@ class CensusPass(BasePass):
 
     @staticmethod
     def _get_role_of(namespace: SimpleNamespace, holder: SimpleNamespace) -> str | None:
-        """Return the name in a namespace that holds a namespace or a copy of it.
-
-        It holds it directly or inside, and the result is `None` otherwise.
-        """
+        """Return the name in a namespace that holds a namespace or a copy of it."""
         for name, value in vars(namespace).items():
             for item in value if isinstance(value, tuple) else (value,):
                 if not isinstance(item, SimpleNamespace):
@@ -1023,29 +751,7 @@ class CensusPass(BasePass):
 
     @staticmethod
     def _get_returned_laws(scope: KernelScope, component: BaseComponent) -> Sequence[BaseLaw]:
-        """Return the laws a component returns.
-
-        A read of a state a role does not have raises an error of the role.
-
-        Args:
-            scope:
-                The kernel scope of the component.
-
-            component:
-                The object whose `laws` method describes the component.
-
-        Returns:
-            laws:
-                What the component returns.
-
-        Raises:
-            RoleElementError:
-                An interaction reads a name that the element bound to a role does not have.
-
-            LabelError:
-                An interaction reads `s.<label>` of no interaction of its system, or a parameter another interaction
-                does not have.
-        """
+        """Return the laws a component returns."""
         try:
             return BasePass.get_laws_of(component, scope.namespace) if isinstance(component, BaseInteraction) else []
         except AttributeError as error:
@@ -1085,31 +791,7 @@ class CensusPass(BasePass):
         solver: object = None,
         holder: str = '',
     ) -> list[BaseLaw]:
-        """Return the laws a component returns for its namespace.
-
-        It first checks their classes against its binding.
-
-        Args:
-            scope:
-                The kernel scope of the component.
-
-            component:
-                The object whose `laws` method describes the component.
-
-            solver:
-                The solver of the compilation, whose moves turn objectives of members into sweeps, or `None`.
-
-            holder:
-                The path of the system that holds the solver, which the names of its moves are relative to.
-
-        Returns:
-            laws:
-                The laws as declared.
-
-        Raises:
-            ValidationError:
-                `laws` returns something other than declarable laws, or laws its binding does not take.
-        """
+        """Return the laws a component returns for its namespace."""
         returned = CensusPass._get_returned_laws(scope, component)
         laws = [law for law in returned if isinstance(law, BaseLaw)]
         if not isinstance(returned, list | tuple) or len(laws) < len(returned):
@@ -1185,39 +867,14 @@ class CensusPass(BasePass):
 
     @staticmethod
     def _get_checked_sides(law: BaseLaw) -> BaseLaw:
-        """Return a law, checking it first when it is an equation or an objective.
-
-        Linear programs read the sides of both before the other checks run.
-        """
+        """Return a law, checking it first when it is an equation or an objective."""
         if isinstance(law, ConstraintLaw | ObjectiveLaw):
             law._check()
         return law
 
     @staticmethod
     def _get_programs(laws: Sequence[BaseLaw], owner: str) -> list[BaseLaw]:
-        """Return the laws of a component, its linear objectives as linear programs.
-
-        An objective without controls that is linear in its targets, or a sum of their absolute values, is minimised
-        as a linear program, under the constraints of the component that read its targets, such as the balances and the
-        bounds of the fluxes of a metabolic network. A sequence of values is minimised in order, each minimum held
-        while the next one is sought, as the smallest total flux at the greatest growth. An inequality of another
-        component is a constraint of the program of the value its `target` names, such as the uptake a medium allows.
-
-        Args:
-            laws:
-                The laws of the component.
-
-            owner:
-                The path of the component, which errors name.
-
-        Returns:
-            laws:
-                The laws, with the linear objectives and their constraints as linear programs.
-
-        Raises:
-            ValidationError:
-                A sequence of values is not linear in the targets, or an inequality outside a program names no target.
-        """
+        """Return the laws of a component, its linear objectives as linear programs."""
         programs = {
             id(law): law
             for law in laws
@@ -1287,13 +944,7 @@ class CensusPass(BasePass):
 
     @staticmethod
     def _get_sampled(scope: KernelScope, law: BaseLaw, solver: object, holder: str = '') -> BaseLaw:
-        """Return the objective of members a Metropolis solver moves, as a sweep.
-
-        The objective is the local objective of a member, such as its energy over the temperature, and the moves, the
-        rule, the schedule, and the neighbourhood are the settings of the solver, so the sweep accepts a move with the
-        weight `exp(-change)` of the objective. The moves name states relative to `holder`, the path of the system that
-        holds the solver.
-        """
+        """Return the objective of members a Metropolis solver moves, as a sweep."""
         metropolis = getattr(solver, 'metropolis', solver)
         moves = getattr(metropolis, 'moves', None)
         if not isinstance(law, ObjectiveLaw) or not moves or not isinstance(law.targets, Expression):
@@ -1319,12 +970,7 @@ class CensusPass(BasePass):
 
     @staticmethod
     def _get_mean_jumps(law: BaseLaw, solver: object) -> list[BaseLaw]:
-        """Return a jump as the rate laws of its mean under an ODE solver, else as it is.
-
-        A jump that adds `changes` at the rate `r`, such as `JumpLaw(k * a, {a: -1, b: 1})`, moves every state by its
-        change times `r` on average, so an ODE solver runs `RateLaw(a, -k * a)` and `RateLaw(b, k * a)`. A labelled jump
-        whose changes are `-1` and `+1` is a flow of that label.
-        """
+        """Return a jump as the rate laws of its mean under an ODE solver, else as it is."""
         held = solver.get_tags().solver_tags if isinstance(solver, BaseConfig) else None
         ode = held is not None and held.form == FormKind.ODE
         if not ode or not isinstance(law, JumpLaw) or law.waiting is not None or not isinstance(law.rate, Expression):

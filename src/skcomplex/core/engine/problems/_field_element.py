@@ -144,10 +144,7 @@ class FieldElement(GroupElement):
         return _FiniteVolumeScheme(limiter, self.scheme, speed)
 
     def _get_tensor_of(self, state: str) -> TensorEntries | None:
-        """Return the independent components of a tensor state of the element.
-
-        The result is `None` for any other state.
-        """
+        """Return the independent components of a tensor state of the element."""
         fields = self._get_member_declarations().get(state)
         if fields is None or fields['kind'] != 'state' or fields['tensor'] is None:
             return None
@@ -156,23 +153,7 @@ class FieldElement(GroupElement):
         return tensor
 
     def _get_boundary(self, state: str, column: int = 0) -> tuple[str, object]:
-        """Return the boundary condition of a state and the value read outside fixed edges.
-
-        A state without a boundary condition of its own takes the edges of the space: periodic edges stay periodic,
-        reflecting edges and the edges of a mesh have zero flux, and fixed edges read the fill value of the lattice.
-
-        Args:
-            state:
-                The name of the state.
-
-            column:
-                The independent component of a tensor state, whose fixed value a matrix gives.
-
-        Returns:
-            boundary:
-                `'periodic'`, `'zero-flux'`, or `'fixed'`, and the value read outside fixed edges, a number or a
-                function of the node coordinates.
-        """
+        """Return the boundary condition of a state and the value read outside fixed edges."""
         default = {
             'periodic': 'periodic',
             'reflecting': 'zero-flux',
@@ -193,22 +174,7 @@ class FieldElement(GroupElement):
         return str(condition), 0.0
 
     def _prepare(self, context: BaseSpace | None = None) -> None:
-        """Set `n_members_`, `values_`, and `default_visual_`.
-
-        It first raises an error for an unknown discretization or boundary condition.
-
-        The default visual is the `_visual` of the member class, or else an image on a lattice and a colored mesh on a
-        mesh.
-
-        Args:
-            context:
-                The space the field inherits from its system, unused since a field has a space of its own.
-
-        Raises:
-            ValidationError:
-                The discretization or a boundary condition is unknown, or the matrix of a tensor state does not have
-                its symmetry.
-        """
+        """Set `n_members_`, `values_`, and `default_visual_`."""
         super()._prepare(context)
         if self.discretization not in DISCRETIZATIONS:
             error_msg = f'Unknown discretization {self.discretization!r} of {self.label}. Use one of {DISCRETIZATIONS}.'

@@ -41,25 +41,7 @@ class _Phase:
 
     @staticmethod
     def _get_phases_of(owner: str, phases: Mapping[str, Mapping[str, object]] | None) -> list['_Phase']:
-        """Return the phases of a solver in order, from their settings by name.
-
-        Args:
-            owner:
-                The name of the solver in messages.
-
-            phases:
-                The settings of every phase by name, such as `{'trade': {'repeat': 3}}`, or `None` for none.
-
-        Returns:
-            phases:
-                The phases in the order of the dict.
-
-        Raises:
-            ValidationError:
-                The phases are no dict, a name is no string, the settings of a phase are no dict or have an unknown
-                key, or a phase has an unknown activation, runs no round, a negative number of visits, or a period
-                below one.
-        """
+        """Return the phases of a solver in order, from their settings by name."""
         if phases is None:
             return []
         if not isinstance(phases, Mapping):

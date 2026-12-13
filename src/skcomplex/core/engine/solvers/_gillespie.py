@@ -51,41 +51,13 @@ class GillespieSolver(Solver):
         )
 
     def _prepare(self, context: Problem | None) -> None:
-        """Prepare the stepper for a problem.
-
-        Args:
-            context:
-                The compiled problem.
-
-        Raises:
-            SolverError:
-                The problem has another form, delays, or events.
-        """
+        """Prepare the stepper for a problem."""
         super()._prepare(context)
         problem = self.problem_
         BaseSolver._reject_hybrid(problem, type(self).__name__)
 
     def _get_rates(self, t: float, state: Array, p: Array) -> Array:
-        """Return the propensities at a state, after checking them.
-
-        Args:
-            t:
-                The time.
-
-            state:
-                The state vector.
-
-            p:
-                The parameter vector.
-
-        Returns:
-            rates:
-                The propensity of every jump law.
-
-        Raises:
-            SolverError:
-                A propensity is negative or not finite.
-        """
+        """Return the propensities at a state, after checking them."""
         propensities = self.problem_.propensities
         rates = np.zeros(0) if propensities is None else propensities(t, state, p)
         if np.any(rates < 0) or not np.all(np.isfinite(rates)):
@@ -110,11 +82,7 @@ class GillespieSolver(Solver):
         return self._get_bounded(t, state, p)
 
     def _replay(self, t: float, x: Array, p: Array, until: float, recorder: DrawRecorder) -> Array:
-        """Fire the recorded laws at their recorded times from time `t` until `until`.
-
-        The log-probability of the path is the sum of the log propensities of the firings minus the integral of the
-        total propensity, which is exact while the propensities stay constant between firings.
-        """
+        """Fire the recorded laws at their recorded times from time `t` until `until`."""
         state = x.copy()
         log_probability = 0.0
         with np.errstate(divide='ignore'):

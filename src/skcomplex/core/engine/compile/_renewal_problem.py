@@ -76,10 +76,7 @@ class RenewalProblemPass(BasePass):
         time: Expression,
         owners: frozenset[str] | None,
     ) -> tuple[RenewalKernel, ...]:
-        """Return the renewal laws of the components a problem holds.
-
-        They are compiled for their members.
-        """
+        """Return the renewal laws of the components a problem holds."""
         return tuple(
             RenewalProblemPass._compile_renewal(
                 item.scope.owner,
@@ -97,10 +94,7 @@ class RenewalProblemPass(BasePass):
 
     @staticmethod
     def _get_declared(owner: str, found: list[_Draw]) -> dict[str, _Draw]:
-        """Return the draws of a renewal law by name.
-
-        It first checks that each name has one declaration.
-        """
+        """Return the draws of a renewal law by name."""
         declared: dict[str, _Draw] = {}
         for item in found:
             known = declared.setdefault(item.name, item)
@@ -118,10 +112,7 @@ class RenewalProblemPass(BasePass):
 
     @staticmethod
     def _get_lowest_value(owner: str, description: str, waiting: Expression) -> float:
-        """Return the lowest value a waiting time that is a single draw can take.
-
-        It is 0 when the value is not known.
-        """
+        """Return the lowest value a waiting time that is a single draw can take."""
         operator = waiting.operator()
         if operator is None or getattr(operator, 'name', lambda: '')() not in DRAWS:
             return 0.0
@@ -154,10 +145,7 @@ class RenewalProblemPass(BasePass):
         slots: dict[Expression, str],
         time: Expression,
     ) -> MemberFunction:
-        """Return the function of renewing members that evaluates expressions.
-
-        It first checks the symbols they read.
-        """
+        """Return the function of renewing members that evaluates expressions."""
         arguments = sorted(symbols_of(list(expressions)) - {time}, key=str)
         readers: list[Reference | str] = []
         for item in arguments:
@@ -207,10 +195,7 @@ class RenewalProblemPass(BasePass):
         references: Mapping[Expression, Reference],
         rows: int,
     ) -> tuple[Indices, tuple[str, ...]]:
-        """Return the flat indices and names of the states of every renewed member.
-
-        The members are those of the group a renewal law renews.
-        """
+        """Return the flat indices and names of the states of every renewed member."""
         columns: dict[int, tuple[Indices, str]] = {}
         for reference in references.values():
             owned = reference.entry.name.rpartition('.')[0] == group
@@ -234,10 +219,7 @@ class RenewalProblemPass(BasePass):
         references: Mapping[Expression, Reference],
         rows: int,
     ) -> Indices:
-        """Return the flat indices every reset component writes.
-
-        There is one row per component and one column per member.
-        """
+        """Return the flat indices every reset component writes."""
         places = []
         for item in targets:
             reference = references.get(item)
@@ -262,10 +244,7 @@ class RenewalProblemPass(BasePass):
         references: Mapping[Expression, Reference],
         sampler: object,
     ) -> dict[str, Reference]:
-        """Return the scalar states and parameters of the renewing members by name.
-
-        They serve a function of the wait.
-        """
+        """Return the scalar states and parameters of the renewing members by name."""
         if sampler is None:
             return {}
         return {
@@ -288,42 +267,7 @@ class RenewalProblemPass(BasePass):
         group: str,
         counts: Indices,
     ) -> RenewalKernel:
-        """Return a renewal law compiled for the members of its component.
-
-        Args:
-            owner:
-                The path of the component the law belongs to.
-
-            law:
-                The renewal law.
-
-            references:
-                The references of the symbols of the component.
-
-            time:
-                The time symbol.
-
-            rows:
-                The number of members that renew on their own clocks.
-
-            label:
-                The name of the law.
-
-            group:
-                The path of the element or group whose states the law renews.
-
-            counts:
-                The flat index of the hidden renewal count of every member.
-
-        Returns:
-            renewal:
-                The compiled renewal law.
-
-        Raises:
-            ValidationError:
-                The waiting time can be negative, the law reads a reduction or a symbol of another component, resets a
-                symbol that is not a state of the renewing members, or gives one draw name two declarations.
-        """
+        """Return a renewal law compiled for the members of its component."""
         description = f'renewal law {label}'
         reset = law.reset or {}
         targets = [item for target in reset for item in components_of(target)]

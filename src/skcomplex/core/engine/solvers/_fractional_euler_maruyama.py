@@ -84,16 +84,7 @@ class FractionalEulerMaruyamaSolver(Solver):
         self.max_increments = max_increments
 
     def _prepare(self, context: Problem | None) -> None:
-        """Prepare the stepper for a problem.
-
-        Args:
-            context:
-                The compiled problem.
-
-        Raises:
-            SolverError:
-                The problem has another form, delays, events, or renewal laws.
-        """
+        """Prepare the stepper for a problem."""
         super()._prepare(context)
         problem = self.problem_
         if problem.delays or problem.events:
@@ -113,10 +104,7 @@ class FractionalEulerMaruyamaSolver(Solver):
         return hurst
 
     def _draw(self, t: float, p: Array) -> npt.NDArray[np.float64]:
-        """Draw the scaled increments of every fractional noise row.
-
-        They are drawn from a time up to the horizon.
-        """
+        """Draw the scaled increments of every fractional noise row."""
         horizon = self.horizon_
         if horizon is None or not math.isfinite(horizon):
             error_msg = (
@@ -150,10 +138,7 @@ class FractionalEulerMaruyamaSolver(Solver):
         return increments
 
     def _get_grid_index(self, time: float) -> int:
-        """Return the index of a time on the grid of the drawn increments.
-
-        The time is checked to lie on the grid.
-        """
+        """Return the index of a time on the grid of the drawn increments."""
         position = (time - self._origin) / self.dt
         index = round(position)
         if abs(position - index) > GRID_TOLERANCE * max(1.0, abs(position)):
@@ -166,12 +151,7 @@ class FractionalEulerMaruyamaSolver(Solver):
         return int(index)
 
     def _check(self) -> None:
-        """Raise an error for an internal step that is not positive.
-
-        Raises:
-            ValidationError:
-                The step dt is not positive.
-        """
+        """Raise an error for an internal step that is not positive."""
         super()._check()
         if not self.dt > 0:
             error_msg = f'The dt of {type(self).__name__} is {self.dt!r}. Give a positive step.'
@@ -234,46 +214,13 @@ class FractionalEulerMaruyamaSolver(Solver):
         return state
 
     @staticmethod
-    def _get_autocovariance(n: int, hurst: float) -> Array:
-        """Return the autocovariance of unit fractional Gaussian noise at lags 0 to `n`."""
-        lags = np.arange(n + 1, dtype=float)
-        exponent = 2 * hurst
-        return 0.5 * (np.abs(lags + 1) ** exponent - 2 * lags**exponent + np.abs(lags - 1) ** exponent)
-
-    @staticmethod
     def _get_fractional_gaussian_noise(n: int, hurst: float, size: int, rng: np.random.Generator) -> Array:
-        """Return paths of unit fractional Gaussian noise.
-
-        They are the increments of fractional Brownian motion on a unit grid. The paths come from the circulant
-        embedding of Davies and Harte, whose only costly step is an FFT of `scipy.fft`. When the embedding has a
-        negative eigenvalue, the paths come from the Cholesky factor of the covariance instead.
-
-        Args:
-            n:
-                The number of increments of every path.
-
-            hurst:
-                The Hurst index, between 0 and 1.
-
-            size:
-                The number of independent paths.
-
-            rng:
-                The random number generator.
-
-        Returns:
-            noise:
-                One row per increment and one column per path, with unit variance and the covariance
-                `(|k + 1|^(2H) - 2 |k|^(2H) + |k - 1|^(2H)) / 2` between increments `k` apart.
-
-        Raises:
-            ValidationError:
-                The Hurst index is not between 0 and 1, or the number of increments is not positive.
-        """
+        """Return paths of unit fractional Gaussian noise."""
         if not 0 < hurst < 1 or n < 1:
             error_msg = f'Fractional Gaussian noise takes a Hurst index in (0, 1) and n >= 1, but got {hurst} and {n}.'
             raise ValidationError(error_msg)
-        covariance = FractionalEulerMaruyamaSolver._get_autocovariance(n, hurst)
+        lags, exponent = np.arange(n + 1, dtype=float), 2 * hurst
+        covariance = 0.5 * (np.abs(lags + 1) ** exponent - 2 * lags**exponent + np.abs(lags - 1) ** exponent)
         row = np.concatenate([covariance, covariance[-2:0:-1]])
         eigenvalues = scipy.fft.fft(row).real
         if np.min(eigenvalues) < -EIGENVALUE_TOLERANCE * np.max(eigenvalues):

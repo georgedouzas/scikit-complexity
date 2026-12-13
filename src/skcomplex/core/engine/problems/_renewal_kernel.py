@@ -186,10 +186,7 @@ class RenewalKernel(BaseKernel):
         *,
         drawn: Drawn,
     ) -> list[Array]:
-        """Return the value of every expression of a member function.
-
-        There is a value for every renewing member.
-        """
+        """Return the value of every expression of a member function."""
         compiled, readers = function
         arguments = []
         for reader in readers:
@@ -212,10 +209,7 @@ class RenewalKernel(BaseKernel):
         drawn: Drawn,
         rng: np.random.Generator,
     ) -> None:
-        """Draw a value of every sampler for every renewing member.
-
-        The values go into the drawn values, in order.
-        """
+        """Draw a value of every sampler for every renewing member."""
         for draw, arguments in samplers:
             values = self._evaluate(arguments, times, x, p, fired, drawn=drawn) if draw.arguments else []
             drawn[draw.name] = DrawKernel._sample_draw(draw, values, fired.size, rng)
@@ -242,10 +236,7 @@ class RenewalKernel(BaseKernel):
         drawn: Drawn,
         rng: np.random.Generator,
     ) -> Array:
-        """Return the next renewal times of members from their states.
-
-        The draws of the waiting time are drawn first.
-        """
+        """Return the next renewal times of members from their states."""
         self._sample(self.after, times, x, p, fired, drawn=drawn, rng=rng)
         waiting = (
             self._evaluate(self.waiting, times, x, p, fired, drawn=drawn)[0]
@@ -281,36 +272,7 @@ class RenewalKernel(BaseKernel):
         p: Array,
         rng: np.random.Generator,
     ) -> tuple[Array, Array, _RenewalRecord]:
-        """Renew members at their times.
-
-        Renewing draws, resets their states, counts the renewal, and draws the next times.
-
-        Args:
-            times:
-                The renewal time of every renewing member.
-
-            fired:
-                The renewing members.
-
-            x:
-                The state vector.
-
-            p:
-                The parameter vector.
-
-            rng:
-                The random number generator.
-
-        Returns:
-            state:
-                The state vector after the resets.
-
-            following:
-                The next renewal time of every renewing member.
-
-            record:
-                The record of the renewals.
-        """
+        """Renew members at their times."""
         drawn: Drawn = {}
         self._sample(self.before, times, x, p, fired, drawn=drawn, rng=rng)
         state = x.copy()

@@ -48,23 +48,14 @@ class SplitRequestsPass(BasePass):
         collected: BlockLaws = []
         apart = Compilation._get_required(compilation.apart, 'apart')
         for scope, laws, block in Compilation._get_required(compilation.collected, 'collected'):
-            kept, updates = self._split_requests(laws)
+            updates: list[BaseLaw] = [
+                law for law in laws if isinstance(law, UpdateLaw) and TopologyKernel._request_of(law) is not None
+            ]
+            kept = [law for law in laws if not any(law is item for item in updates)]
             collected.append((scope, kept, block))
             if updates:
                 apart.append((scope, updates))
         compilation.collected = collected
-
-    @staticmethod
-    def _split_requests(laws: list[BaseLaw]) -> tuple[list[BaseLaw], list[BaseLaw]]:
-        """Return the laws of a scope without its topology request updates, and those.
-
-        They are the update laws that request topology changes.
-        """
-        updates: list[BaseLaw] = [
-            law for law in laws if isinstance(law, UpdateLaw) and TopologyKernel._request_of(law) is not None
-        ]
-        kept = [law for law in laws if not any(law is item for item in updates)]
-        return kept, updates
 
 
 class MaskRequestsPass(BasePass):
@@ -105,10 +96,7 @@ class MaskRequestsPass(BasePass):
 
     @staticmethod
     def _get_masked_requests(scope: KernelScope, laws: list[BaseLaw], declarations: _Declarations) -> list[BaseLaw]:
-        """Return update laws that request topology changes, masked on free rows.
-
-        Their probabilities vanish on free rows.
-        """
+        """Return update laws that request topology changes, masked on free rows."""
         mask = MaskRequestsPass._mask_of(scope, declarations)
         if mask is None:
             return laws
@@ -128,21 +116,7 @@ class MaskRequestsPass(BasePass):
 
     @staticmethod
     def _get_activity_symbol(scope: KernelScope, group: str | None) -> Expression | None:
-        """Return the symbol of the activity of the rows of a capacity group.
-
-        The scope reads it per member, and it is `None` otherwise.
-
-        Args:
-            scope:
-                The kernel scope.
-
-            group:
-                The path of the group, or `None`.
-
-        Returns:
-            activity:
-                The symbol, or `None`.
-        """
+        """Return the symbol of the activity of the rows of a capacity group."""
         name = f'{group}.{ACTIVE}'
         return next(
             (
@@ -155,21 +129,7 @@ class MaskRequestsPass(BasePass):
 
     @staticmethod
     def _mask_of(scope: KernelScope, declarations: _Declarations) -> Expression | None:
-        """Return the activity of the rows a scope runs on.
-
-        The rows are the edges of a changing layer or the members of a capacity group.
-
-        Args:
-            scope:
-                The kernel scope.
-
-            declarations:
-                The declarations of the components.
-
-        Returns:
-            mask:
-                The symbol of the activity, or `None` for a scope that runs on no capacity rows.
-        """
+        """Return the activity of the rows a scope runs on."""
         if scope.pairs is not None and scope.pairs.method == 'edges' and scope.pairs.source is not None:
             name = scope.pairs.source.name.rpartition('.')[0]
             return MaskRequestsPass._get_activity_symbol(scope, name)
@@ -179,19 +139,7 @@ class MaskRequestsPass(BasePass):
 
     @staticmethod
     def _get_masked_value(value: object, mask: Expression) -> object:
-        """Return a law value that vanishes on the free rows of a capacity layout.
-
-        Args:
-            value:
-                The law value.
-
-            mask:
-                The activity of the rows.
-
-        Returns:
-            value:
-                The masked value, or the value itself when it is neither symbolic nor a number.
-        """
+        """Return a law value that vanishes on the free rows of a capacity layout."""
         if isinstance(value, FreeModuleElement):
             return vector(SR(item) * mask for item in value)
         if isinstance(value, Expression | int | float):
@@ -237,10 +185,7 @@ class RequestJumpsPass(BasePass):
     def _set_request_jumps_apart(
         scopes: Laws,
     ) -> tuple[Laws, dict[int, tuple[KernelScope, _TopologyRequest]]]:
-        """Return laws whose topology request jumps change no state, with the requests.
-
-        Each such jump requests topology changes, and its request is returned.
-        """
+        """Return laws whose topology request jumps change no state, with the requests."""
         requests: dict[int, tuple[KernelScope, _TopologyRequest]] = {}
         result: Laws = []
         for scope, laws in scopes:

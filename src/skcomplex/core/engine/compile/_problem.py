@@ -77,10 +77,7 @@ class ProblemPass(BasePass):
 
     @staticmethod
     def _get_companions(blocks: list[_Block]) -> dict[str, tuple[str, str, int]]:
-        """Return every companion state by name.
-
-        It comes with its kind, the name of its state, and its index.
-        """
+        """Return every companion state by name."""
         companions = {}
         for block in blocks:
             if block.node.interaction or block.node.is_agent:
@@ -100,10 +97,7 @@ class ProblemPass(BasePass):
 
     @staticmethod
     def _get_compiled_elements(blocks: list[_Block]) -> tuple[CompiledElement, ...]:
-        """Return the elements and groups that are not agents with their names.
-
-        The names are the dotted names of their states and parameters.
-        """
+        """Return the elements and groups that are not agents with their names."""
         return tuple(
             CompiledElement(
                 path=block.node.path,
@@ -136,10 +130,7 @@ class ProblemPass(BasePass):
 
     @staticmethod
     def _get_lattice_shape(node: _Node) -> tuple[int, ...] | None:
-        """Return the number of sites along every dimension of the lattice of an element.
-
-        It is `None` off a lattice.
-        """
+        """Return the number of sites along every dimension of the lattice of an element."""
         space = node.get_own_space()
         return space.shape_ if isinstance(space, LatticeSpace) else None
 
@@ -167,10 +158,7 @@ class ProblemPass(BasePass):
 
     @staticmethod
     def _get_unknowns_of(compilation: Compilation, form: FormKind) -> Indices:
-        """Return the positions of the states the residuals of a static problem target.
-
-        It is none for other forms.
-        """
+        """Return the positions of the states the residuals of a static problem target."""
         rates = (
             Compilation._get_required(compilation.kernels, 'kernels').kernels[RateLaw]
             if form == FormKind.STATIC
@@ -188,10 +176,7 @@ class ProblemPass(BasePass):
 
     @staticmethod
     def _get_terminal_of(compilation: Compilation) -> Expression | None:
-        """Return the sum of the terminal costs of the objective laws with controls.
-
-        It is `None` without such laws.
-        """
+        """Return the sum of the terminal costs of the objective laws with controls."""
         records = Compilation._get_required(compilation.census, 'census').records
         values = [
             SR(record.law.terminal)
@@ -214,10 +199,7 @@ class ProblemPass(BasePass):
 
     @staticmethod
     def _get_problem_of(compilation: Compilation) -> Problem:
-        """Return the problem of the general parts of a compilation.
-
-        Passes of formalisms add to it.
-        """
+        """Return the problem of the general parts of a compilation."""
         declarations = Compilation._get_required(compilation.layout, 'layout')
         blocks = list(declarations.blocks.values())
         form = Compilation._get_required(compilation.form, 'form')
@@ -284,18 +266,12 @@ class ProblemPass(BasePass):
 
     @staticmethod
     def _get_same_zeros(first: Expression, second: Expression) -> bool:
-        """Check that two conditions are the same expression or opposite ones.
-
-        Such conditions switch at the same states.
-        """
+        """Check that two conditions are the same expression or opposite ones."""
         return bool(first.is_trivially_equal(second) or (first + second).expand().is_trivially_equal(SR(0)))
 
     @staticmethod
     def _get_linear_root(expression: Expression, time: Expression) -> float | None:
-        """Return where a linear expression of time is zero, or `None`.
-
-        The expression has numeric coefficients.
-        """
+        """Return where a linear expression of time is zero, or `None`."""
         slope = expression.diff(time)
         if (
             not slope.is_numeric()
@@ -319,10 +295,7 @@ class ProblemPass(BasePass):
         function: ScalarsFunction,
         reductions: _ReductionSchedule,
     ) -> Callable[[float, Array, Array], float]:
-        """Return a function that gives the single value of a scalar function.
-
-        It reads the reductions at its state.
-        """
+        """Return a function that gives the single value of a scalar function."""
         if not reductions.steps:
             return ProblemPass._get_first_value(function)
 
@@ -336,10 +309,7 @@ class ProblemPass(BasePass):
         references: Mapping[Expression, Reference],
         owner: str,
     ) -> dict[Expression, tuple[bool, int]]:
-        """Return the vector and flat index of every single component symbol.
-
-        The symbols are those in a namespace.
-        """
+        """Return the vector and flat index of every single component symbol."""
         del owner
         return {
             item: (reference.is_state, reference.entry.start + reference.column)
@@ -349,10 +319,7 @@ class ProblemPass(BasePass):
 
     @staticmethod
     def _reset_indices(reference: Reference) -> npt.NDArray[np.intp]:
-        """Return the flat indices a reset writes.
-
-        The reset is of the state of a single element or of every group member.
-        """
+        """Return the flat indices a reset writes."""
         if reference.entry.members is not None and reference.source in {ReadKind.MEMBER, ReadKind.REDUCED}:
             return reference.flat_indices.astype(np.intp)
         return np.asarray([reference.entry.start + reference.column], dtype=np.intp)
@@ -364,10 +331,7 @@ class ProblemPass(BasePass):
         time: Expression,
         owner: str,
     ) -> ScalarsFunction:
-        """Return a function that evaluates scalar expressions.
-
-        It takes time, the state vector, and the parameter vector.
-        """
+        """Return a function that evaluates scalar expressions."""
         values = [SR(expression) for expression in expressions]
         arguments = sorted(symbols_of(values) - {time}, key=str)
         unknown = [item for item in arguments if item not in sources]
@@ -394,10 +358,7 @@ class ProblemPass(BasePass):
 
     @staticmethod
     def _reset_places(scope: KernelScope, targets: Sequence[Expression]) -> list[npt.NDArray[np.intp]]:
-        """Return the flat indices every target of a reset writes.
-
-        It first checks that each target is a state.
-        """
+        """Return the flat indices every target of a reset writes."""
         places = []
         for item in targets:
             reference = scope.references.get(item)
@@ -422,11 +383,7 @@ class ProblemPass(BasePass):
         *,
         members: bool = False,
     ) -> Callable[..., Array] | None:
-        """Return a function that sets the states an event resets.
-
-        All are set from the state before the event. The reset of an event of the members of a group takes the member as
-        a fourth argument, and sets the states of that member alone.
-        """
+        """Return a function that sets the states an event resets."""
         reset = event.reset or {}
         targets = [item for target in reset for item in components_of(target)]
         if not targets:
@@ -521,10 +478,7 @@ class ProblemPass(BasePass):
 
     @staticmethod
     def _get_state_conditions_of(expressions: Iterable[object], time: Expression) -> list[Expression]:
-        """Return the expressions whose sign switches a law.
-
-        They come from conditions and steps that read more than time.
-        """
+        """Return the expressions whose sign switches a law."""
         found: list[Expression] = []
         stack = [SR(expression) for expression in expressions]
         while stack:
@@ -548,10 +502,7 @@ class ProblemPass(BasePass):
 
     @staticmethod
     def _get_breakpoints_of(expressions: Iterable[object], time: Expression) -> _Breakpoints:
-        """Return the times where conditions on time in expressions change.
-
-        Examples are step, pulse, and series inputs.
-        """
+        """Return the times where conditions on time in expressions change."""
         fixed: set[float] = set()
         periodic: set[tuple[float, float]] = set()
         unresolved = False
@@ -591,22 +542,7 @@ class ProblemPass(BasePass):
         events: list[tuple[KernelScope, EventLaw]],
         time: Expression,
     ) -> _Breakpoints:
-        """Return the breakpoints of time-dependent inputs in every law and event guard.
-
-        Args:
-            scopes:
-                The laws of every kernel scope.
-
-            events:
-                The events with the kernel scopes of their components.
-
-            time:
-                The time symbol.
-
-        Returns:
-            breakpoints:
-                The breakpoints.
-        """
+        """Return the breakpoints of time-dependent inputs in every law and event guard."""
         expressions: list[object] = []
         for _, laws in scopes:
             for law in laws:
@@ -619,19 +555,7 @@ class ProblemPass(BasePass):
 
     @staticmethod
     def _compile_delays(delays: Sequence[_DelayedState], time: Expression) -> tuple[_Delay, ...]:
-        """Return the delays of a system with their delay functions compiled.
-
-        Args:
-            delays:
-                The delayed states with their hidden parameters.
-
-            time:
-                The time symbol.
-
-        Returns:
-            delays:
-                The compiled delays.
-        """
+        """Return the delays of a system with their delay functions compiled."""
         compiled = []
         for item in delays:
             scope, hidden = item.scope, item.entry
@@ -661,10 +585,7 @@ class ProblemPass(BasePass):
         reductions: _ReductionSchedule,
         time: Expression,
     ) -> Callable[[float, Array, Array], object]:
-        """Return the function of time and both vectors of a symbolic guard or reset.
-
-        The guard or reset sits next to a function.
-        """
+        """Return the function of time and both vectors of a symbolic guard or reset."""
         expression = SR(value)
         arguments = sorted(symbols_of([expression]) - {time}, key=str)
         function = ExpressionPrinter(time=time, compiled=True).prepare(arguments).apply([expression]).code_
@@ -692,10 +613,7 @@ class ProblemPass(BasePass):
         reductions: _ReductionSchedule,
         declarations: _Declarations,
     ) -> Callable[[float, Array, Array], object]:
-        """Return the function of time and both vectors of one guard or reset value.
-
-        The value is one of an event.
-        """
+        """Return the function of time and both vectors of one guard or reset value."""
         if not BaseLaw._is_function(value):
             return ProblemPass._get_symbolic_value(scope, value, reductions, declarations.time)
         if isinstance(value, Call) and (value.arguments or value.random or value.vectorized):
@@ -726,10 +644,7 @@ class ProblemPass(BasePass):
         reductions: _ReductionSchedule,
         declarations: _Declarations,
     ) -> EventKernel:
-        """Return an event whose guard or reset is a function.
-
-        Over a group, there is one guard value per member.
-        """
+        """Return an event whose guard or reset is a function."""
         guard = ProblemPass._get_value_function(scope, event.guard, reductions, declarations)
         reset = event.reset or {}
         targets = list(reset)
@@ -767,27 +682,7 @@ class ProblemPass(BasePass):
         reductions: _ReductionSchedule,
         declarations: _Declarations,
     ) -> tuple[EventKernel, ...]:
-        """Return the events of a system compiled into guard and reset functions.
-
-        The functions are of the state vector.
-
-        Args:
-            events:
-                The events with the kernel scopes of their components.
-
-            time:
-                The time symbol.
-
-            reductions:
-                The reductions the guards and resets read.
-
-            declarations:
-                The layout of the variables that functions of guards and resets read.
-
-        Returns:
-            events:
-                The compiled events.
-        """
+        """Return the events of a system compiled into guard and reset functions."""
         compiled = []
         counts = Counter(scope.owner for scope, _ in events)
         positions: Counter[str] = Counter()
@@ -829,24 +724,7 @@ class ProblemPass(BasePass):
         time: Expression,
         reductions: _ReductionSchedule,
     ) -> tuple[EventKernel, ...]:
-        """Return one hidden event per single component condition that switches a flow.
-
-        The condition is on the states of single components and switches a law of a flow.
-
-        Args:
-            scopes:
-                The laws of every kernel scope.
-
-            time:
-                The time symbol.
-
-            reductions:
-                The reductions the conditions read.
-
-        Returns:
-            events:
-                The hidden events.
-        """
+        """Return one hidden event per single component condition that switches a flow."""
         compiled = []
         for scope, laws in scopes:
             sources = ProblemPass._get_flat_sources(scope.references, scope.owner)
@@ -890,10 +768,7 @@ class ProblemPass(BasePass):
 
     @staticmethod
     def _get_visual_of(node: _Node) -> Visual:
-        """Return the visual of an element or a group.
-
-        It is the drawing its class gives, or that a group or a field works out from its member class and space.
-        """
+        """Return the visual of an element or a group."""
         element = node.as_element
         prepared = 'default_visual_' in vars(element)
         default: Visual = (element if prepared else element.prepare(node.space)).default_visual_

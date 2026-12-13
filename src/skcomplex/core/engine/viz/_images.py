@@ -112,10 +112,7 @@ class ImageVisual(BaseVisual):
         super()._prepare(context)
 
     def _get_phase_space_of(self, element: CompiledElement) -> PhaseSpace:
-        """Return the phase space of a group.
-
-        It raises an error for a group on another space.
-        """
+        """Return the phase space of a group."""
         space = element.element.space
         if not isinstance(space, PhaseSpace):
             error_msg = f'ImageVisual logs slices and moments of a phase space, but {element.path} lives on {space!r}.'
@@ -123,10 +120,7 @@ class ImageVisual(BaseVisual):
         return space
 
     def _get_plane_of(self, space: PhaseSpace) -> dict[str | int, int]:
-        """Return the fixed index of every axis of a plane through a phase space.
-
-        They are given by the index of the axis.
-        """
+        """Return the fixed index of every axis of a plane through a phase space."""
         plane = {
             space.class_axes_[axis] if isinstance(axis, str) and axis in space.class_axes_ else axis: index
             for axis, index in (self.slices or {}).items()
@@ -147,10 +141,7 @@ class ImageVisual(BaseVisual):
         return values[tuple(index)]
 
     def _get_moment_of(self, values: npt.NDArray[np.float64], space: PhaseSpace, order: int) -> npt.NDArray[np.float64]:
-        """Return a moment of the values of a state over the class axes of a phase space.
-
-        The moment is a field over position.
-        """
+        """Return a moment of the values of a state over the class axes of a phase space."""
         axes = tuple(space.class_axes_.values())
         grids = np.meshgrid(*space.coordinates_.values(), indexing='ij')
         weights = sum(grid**2 for grid in grids) ** (order / 2) * np.prod([space.spacings_[axis] for axis in axes])
@@ -163,10 +154,7 @@ class ImageVisual(BaseVisual):
         path: str,
         values: npt.NDArray[np.float64],
     ) -> None:
-        """Log the moments of a state over the class axes.
-
-        They are logged as a bar series or an image over position.
-        """
+        """Log the moments of a state over the class axes."""
         space = self._get_phase_space_of(element)
         for order in self.moments or ():
             moment = self._get_moment_of(values, space, order)
@@ -176,28 +164,19 @@ class ImageVisual(BaseVisual):
                 self._log_image(recording, f'{path}/moment_{order}', moment, cyclic=False)
 
     def _get_history_of(self, sites: int) -> int:
-        """Return the number of rows of the space-time image of a one-dimensional lattice.
-
-        It depends on the number of sites.
-        """
+        """Return the number of rows of the space-time image of a one-dimensional lattice."""
         if self.history is not None:
             return self.history
         return int(np.clip(sites, MIN_HISTORY, MAX_HISTORY))
 
     def _get_range(self, values: npt.NDArray[np.float64]) -> tuple[float, float]:
-        """Return the values of the two ends of the color scale.
-
-        They are the given ones or the extremes of the values.
-        """
+        """Return the values of the two ends of the color scale."""
         low = float(values.min()) if self.low is None else float(self.low)
         high = float(values.max()) if self.high is None else float(self.high)
         return low, high
 
     def _log_space_time(self, recording: rr.RecordingStream, path: str, values: npt.NDArray[np.float64]) -> None:
-        """Log the recent rows of a one-dimensional lattice as a space-time image.
-
-        The image is a depth image with a color map.
-        """
+        """Log the recent rows of a one-dimensional lattice as a space-time image."""
         rows = self._get_history_of(len(values))
         if not rows:
             return
@@ -219,10 +198,7 @@ class ImageVisual(BaseVisual):
         *,
         cyclic: bool,
     ) -> None:
-        """Log lattice values as an image, or as a tensor in 3D and more.
-
-        The image is colored by value or by a cyclic palette.
-        """
+        """Log lattice values as an image, or as a tensor in 3D and more."""
         if values.ndim > IMAGE_RANK:
             recording.log(path, rr.Tensor(values))
             return
@@ -292,37 +268,7 @@ class ImageVisual(BaseVisual):
         element: CompiledElement | _CompiledAgents,
         problem: BaseProblem,
     ) -> list[rrb.View]:
-        """Return one 2D spatial view per chosen state.
-
-        A lattice of three or more dimensions gets a tensor view. A one-dimensional lattice gets the 2D spatial views of
-        its space-time images first, named `<state> history`.
-
-        Args:
-            element:
-                The compiled lattice group, with its path and the dotted names of its states.
-
-            problem:
-                The compiled problem, with the lattice shape of every state.
-
-        Returns:
-            views:
-                One view per chosen state with `<path>/<state>` as origin, two for a complex state with its modulus
-                and phase as origins, after one view per state with `<path>/space_time/<state>` as origin in one
-                dimension.
-
-        Examples:
-            >>> from skcomplex.core.engine.viz import ImageVisual
-            >>> from skcomplex.systems.chemistry.pattern_formation import GrayScottSystem
-            >>> problem = GrayScottSystem(shape=(16, 16)).prepare().simulate(horizon=0).problem
-            >>> views = ImageVisual(path=problem.elements[0].path).prepare(problem).views_
-            >>> [str(view.origin) for view in views]
-            ['cells/u', 'cells/v']
-            >>> from skcomplex.systems.computer_science.automata import ElementaryAutomatonSystem
-            >>> problem = ElementaryAutomatonSystem().prepare().simulate(horizon=0).problem
-            >>> views = ImageVisual(path=problem.elements[0].path).prepare(problem).views_
-            >>> [str(view.origin) for view in views]
-            ['cells/space_time/alive', 'cells/alive']
-        """
+        """Return one 2D spatial view per chosen state."""
         if not isinstance(element, CompiledElement):
             return []
         if self.slices is not None:
@@ -358,35 +304,14 @@ class ImageVisual(BaseVisual):
         return [*histories, *views]
 
     def _is_drawn(self, problem: BaseProblem, state: str, name: str) -> bool:
-        """Check whether a state of the group is drawn.
-
-        A chosen state with one value per site is drawn, and so is a vector state of a row of sites, as an image of the
-        sites by the components.
-
-        Args:
-            problem:
-                The compiled problem, with the lattice shape of every state.
-
-            state:
-                The name of the state in the group.
-
-            name:
-                The dotted name of the state.
-
-        Returns:
-            drawn:
-                Whether the state is drawn.
-        """
+        """Check whether a state of the group is drawn."""
         if self.states is not None and state not in self.states:
             return False
         member_shape = problem.states.get_entry(name).member_shape
         return not member_shape or (len(member_shape) == 1 and len(problem.get_lattice_shape(name) or ()) == 1)
 
     def _get_moment_views(self, element: CompiledElement, path: str) -> list[rrb.View]:
-        """Return the view of every logged moment.
-
-        It is a bar chart over one position axis and else a 2D spatial view.
-        """
+        """Return the view of every logged moment."""
         if not self.moments:
             return []
         rank = len(self._get_phase_space_of(element).position_axes_)
@@ -395,10 +320,7 @@ class ImageVisual(BaseVisual):
 
     @staticmethod
     def _get_levels_of(values: npt.NDArray[np.float64], low: float, high: float) -> npt.NDArray[np.uint8]:
-        """Return the values as levels from 1 to 255 of a color map.
-
-        The level 0 is left for no data.
-        """
+        """Return the values as levels from 1 to 255 of a color map."""
         if high <= low:
             return np.ones(values.shape, dtype=np.uint8)
         return (1 + np.clip((values - low) * (254.0 / (high - low)), 0.0, 254.0)).astype(np.uint8)

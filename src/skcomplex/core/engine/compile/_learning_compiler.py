@@ -119,10 +119,7 @@ class _LearningCompiler(BaseCompiler):
 
     @staticmethod
     def _get_training(solver: BaseConfig[LearningProblem, object]) -> _Training:
-        """Return the settings of the training in the parameters of a solver.
-
-        The defaults of `OPTIMIZERS` fill the settings of the optimizer that are not given.
-        """
+        """Return the settings of the training in the parameters of a solver."""
         params = solver.get_params(deep=False)
         optimizer = OptimizerKind(params['optimizer'])
         settings = {**OPTIMIZERS[optimizer], **(params['optimizer_params'] or {})}
@@ -190,12 +187,7 @@ class _LearningCompiler(BaseCompiler):
         return []
 
     def _get_phased_step(self, compiler: BaseCompiler) -> TracedFunction:
-        """Return the pure JAX function of the inner problem.
-
-        It runs the phases of a step of a discrete map in order. A phase runs in the steps `k`, counted from one, for
-        which `k - offset` is a multiple of its period, and reads the states the phases before it set, as the update of
-        the problem does.
-        """
+        """Return the pure JAX function of the inner problem."""
         compilation = getattr(compiler, 'compilation_', None)
         lowered = compilation.kernels if isinstance(compilation, Compilation) else None
         phases = FunctionsPass._get_phases_of(compilation, lowered) if compilation is not None and lowered else None
@@ -226,21 +218,9 @@ class _LearningCompiler(BaseCompiler):
 
         return phased
 
-    @staticmethod
-    def _get_adaptive_names(problem: Problem, training: _Training) -> set[str]:
-        """Return the names of the adaptive parameters of a problem.
-
-        They are the adaptive parameters of its elements and the parameters the training names, which the compilation
-        makes adaptive states.
-        """
-        return set(problem.adaptive_parameters) | (set(training.trained) & set(problem.states.names))
-
     def _get_trained_issues(self, problem: Problem, training: _Training) -> list[Issue]:
-        """Return the trained paths that are not adaptive parameters of the nested system.
-
-        This includes the paths that are not parameters at all.
-        """
-        adaptive = self._get_adaptive_names(problem, training)
+        """Return the trained paths that are not adaptive parameters of the nested system."""
+        adaptive = set(problem.adaptive_parameters) | (set(training.trained) & set(problem.states.names))
         parameters = sorted(adaptive | set(problem.parameters.names))
         issues = []
         for path in training.trained:
@@ -261,10 +241,7 @@ class _LearningCompiler(BaseCompiler):
 
     @staticmethod
     def _get_scalar_reads(problem: Problem) -> dict[Expression, TracedRead]:
-        """Return the readers of the symbols of the single elements and interactions.
-
-        They are the elements and interactions of a problem.
-        """
+        """Return the readers of the symbols of the single elements and interactions."""
         reads: dict[Expression, TracedRead] = {}
         for is_state, layout in ((True, problem.states), (False, problem.parameters)):
             for entry in layout.entries:
@@ -275,10 +252,7 @@ class _LearningCompiler(BaseCompiler):
 
     @staticmethod
     def _get_member_reads(problem: Problem, names: Mapping[str, str]) -> dict[Expression, TracedRead]:
-        """Return the readers of the scalar variables of the members of a group.
-
-        Each reader returns one array of members.
-        """
+        """Return the readers of the scalar variables of the members of a group."""
         reads: dict[Expression, TracedRead] = {}
         for name in names.values():
             entry = ObservableEvaluator._get_entry_of(problem, name)
@@ -313,10 +287,7 @@ class _LearningCompiler(BaseCompiler):
 
     @staticmethod
     def _get_evaluated(observable: Observable, namespace: SimpleNamespace) -> object:
-        """Return the expression of an observable in a namespace.
-
-        It raises an error that names the variable it misses.
-        """
+        """Return the expression of an observable in a namespace."""
         if not callable(observable.expression):
             return observable.expression
         try:
@@ -326,10 +297,7 @@ class _LearningCompiler(BaseCompiler):
             raise ValidationError(error_msg) from error
 
     def _measure_of(self, problem: Problem, observable: Observable) -> TracedFunction:
-        """Return the pure JAX function of an observable of the nested system.
-
-        The function is a value of its states and parameters.
-        """
+        """Return the pure JAX function of an observable of the nested system."""
         if observable.group is None:
             namespace = problem.get_namespace()
             expression = self._get_evaluated(observable, namespace)
@@ -365,10 +333,7 @@ class _LearningCompiler(BaseCompiler):
         return reduced
 
     def _measure_issues(self, problem: Problem, training: _Training) -> list[Issue]:
-        """Lower the loss and metrics into `measures_` and return the failing observables.
-
-        They are the observables that read missing variables.
-        """
+        """Lower the loss and metrics into `measures_` and return the failing observables."""
         self.measures_ = {}
         issues = []
         for label, observable in (('loss', training.loss), *((item.label, item) for item in training.metrics)):
@@ -380,18 +345,7 @@ class _LearningCompiler(BaseCompiler):
         return issues
 
     def _get_issues(self, system: CompositeSystem) -> list[Issue]:
-        """Return the issues of a system that trains.
-
-        It compiles the nested system as far as it can.
-
-        Args:
-            system:
-                The system, with the observables of the run.
-
-        Returns:
-            issues:
-                The issues, in the order they were found.
-        """
+        """Return the issues of a system that trains."""
         self.training_, self.inner_ = None, None
         if not self._is_learning(self.solver):
             message = f'The solver of the system {system.label} does not train. Use GradientDescentSolver.'
@@ -420,10 +374,7 @@ class _LearningCompiler(BaseCompiler):
         problem: Problem,
         training: _Training,
     ) -> tuple[Layout, Layout, tuple[str, ...]]:
-        """Return the layouts of the trained parameters and hyperparameters.
-
-        It also returns the trained inner names.
-        """
+        """Return the layouts of the trained parameters and hyperparameters."""
         trained = tuple(name for name in problem.states.names if name in set(training.trained))
         states, start = [], 0
         for name in trained:

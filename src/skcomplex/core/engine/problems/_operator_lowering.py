@@ -125,45 +125,13 @@ class _Operator:
         return _Operator({key: value for key, value in terms.items() if not value.is_trivial_zero()})
 
     def _convert_to_operator(self, other: object, operation: str) -> '_Operator':
-        """Return an operator, or a scalar as a multiple of the identity.
-
-        Args:
-            other:
-                The operand.
-
-            operation:
-                The name of the operation, for the error message.
-
-        Returns:
-            operator:
-                The operand as an operator.
-
-        Raises:
-            ValidationError:
-                The operand is neither an operator nor a scalar.
-        """
+        """Return an operator, or a scalar as a multiple of the identity."""
         if isinstance(other, _Operator):
             return other
         return _Operator({(): self._get_scalar(other, operation)})
 
     def _get_scalar(self, other: object, operation: str) -> Expression:
-        """Return a scalar as a Sage expression.
-
-        Args:
-            other:
-                The operand.
-
-            operation:
-                The name of the operation, for the error message.
-
-        Returns:
-            coefficient:
-                The operand as a Sage expression.
-
-        Raises:
-            ValidationError:
-                The operand is not a number or a symbolic expression.
-        """
+        """Return a scalar as a Sage expression."""
         coefficient = self._get_coefficient(other)
         if coefficient is None:
             error_msg = (
@@ -302,10 +270,7 @@ class _Operator:
 
     @staticmethod
     def _get_coefficient(value: object) -> Expression | None:
-        """Return a number or a symbolic expression as a Sage expression.
-
-        It returns `None` for any other value.
-        """
+        """Return a number or a symbolic expression as a Sage expression."""
         if isinstance(value, np.ndarray | _Operator | str):
             return None
         if isinstance(value, np.generic):
@@ -558,23 +523,7 @@ class OperatorLowering(BaseConfig[None, tuple[object, str]]):
         self.kernels_ = tuple(terms)
 
     def _get_operator(self, expression: object, owner: str) -> _Operator:
-        """Return the operator of a Sage expression of local operators of the subsystems.
-
-        Args:
-            expression:
-                The expression, built with `local_operator`, `operator_product`, and `dagger`.
-
-            owner:
-                The description of the law or observable, for error messages.
-
-        Returns:
-            operator:
-                The operator.
-
-        Raises:
-            ValidationError:
-                The expression is not an operator of the subsystems.
-        """
+        """Return the operator of a Sage expression of local operators of the subsystems."""
         subsystems = {item.symbol: (item.key, item.operators) for item in self.subsystems.values()}
         try:
             return self._get_operator_of(expression, subsystems)
@@ -583,23 +532,7 @@ class OperatorLowering(BaseConfig[None, tuple[object, str]]):
             raise ValidationError(error_msg) from error
 
     def _get_matrix(self, key: tuple[tuple[str, _LocalOperator], ...], owner: str) -> sp.csr_array:
-        """Return the matrix of a product of local operators on the whole space.
-
-        Args:
-            key:
-                The factors of the product, each the key of a subsystem and a local operator.
-
-            owner:
-                The description of the law or observable, for error messages.
-
-        Returns:
-            matrix:
-                The sparse matrix.
-
-        Raises:
-            ValidationError:
-                A factor acts on a subsystem that is not part of the system.
-        """
+        """Return the matrix of a product of local operators on the whole space."""
         products: dict[int, sp.csr_array] = {}
         for name, local in key:
             if name not in self.subsystems:
@@ -624,25 +557,7 @@ class OperatorLowering(BaseConfig[None, tuple[object, str]]):
         return sp.csr_array(functools.reduce(lambda left, right: sp.kron(left, right, format='csr'), blocks))
 
     def _get_function(self, coefficient: Expression, owner: str) -> Callable[[float, Array], complex]:
-        """Return the function of a coefficient.
-
-        The coefficient is first checked to read parameters and time only.
-
-        Args:
-            coefficient:
-                The symbolic coefficient.
-
-            owner:
-                The description of the law or observable, for error messages.
-
-        Returns:
-            function:
-                The function `c(t, p)`.
-
-        Raises:
-            ValidationError:
-                The coefficient uses a symbol that is neither a parameter nor time.
-        """
+        """Return the function of a coefficient."""
         variables = sorted(set(coefficient.variables()) - {self.time}, key=str)
         unknown = [item for item in variables if item not in self.arguments]
         if unknown:
@@ -662,29 +577,11 @@ class OperatorLowering(BaseConfig[None, tuple[object, str]]):
 
     @staticmethod
     def _get_terms_of(result: object) -> tuple[OperatorKernel, ...]:
-        """Return the terms that `apply` of an operator lowering returned.
-
-        Args:
-            result:
-                What `apply` returned.
-
-        Returns:
-            terms:
-                The terms of the operator.
-
-        Raises:
-            TypeError:
-                The result is not a tuple of term kernels.
-        """
+        """Return the terms that `apply` of an operator lowering returned."""
         if not isinstance(result, tuple) or not all(isinstance(item, OperatorKernel) for item in result):
             error_msg = f'An operator lowering returns a tuple of term kernels, not a {type(result).__name__}.'
             raise TypeError(error_msg)
         return result
-
-    @staticmethod
-    def _get_acted_on(operator: _Operator) -> set[str]:
-        """Return the keys of the subsystems any term of an operator acts on."""
-        return {subsystem for key in operator.terms for subsystem, _ in key}
 
     @staticmethod
     def _get_local_of(
@@ -706,11 +603,12 @@ class OperatorLowering(BaseConfig[None, tuple[object, str]]):
 
     @staticmethod
     def _get_product_of(factors: list[_Operator], expression: Expression) -> _Operator:
-        """Return the product of the factors of a Sage product.
-
-        The factors commute only on distinct subsystems.
-        """
-        acting = [OperatorLowering._get_acted_on(factor) for factor in factors if any(key for key in factor.terms)]
+        """Return the product of the factors of a Sage product."""
+        acting = [
+            {subsystem for key in factor.terms for subsystem, _ in key}
+            for factor in factors
+            if any(key for key in factor.terms)
+        ]
         if sum(len(item) for item in acting) != len(set().union(*acting)):
             error_msg = (
                 f'{expression} multiplies operators that act on the same subsystem with `*`, which commutes. Write the '
@@ -724,27 +622,7 @@ class OperatorLowering(BaseConfig[None, tuple[object, str]]):
         expression: object,
         subsystems: Mapping[Expression, tuple[str, Mapping[str, _LocalOperator]]],
     ) -> _Operator:
-        """Return the operator of a Sage expression.
-
-        The expression is built of local operators, products, and adjoints.
-
-        Args:
-            expression:
-                A Sage expression built with `local_operator`, `operator_product`, and `dagger`, or a number or a scalar
-                expression, which stands for that multiple of the identity.
-
-            subsystems:
-                A mapping from the state symbol of every subsystem to its key and its local operators by name.
-
-        Returns:
-            operator:
-                The operator.
-
-        Raises:
-            ValidationError:
-                A local operator acts on an unknown subsystem or names an unknown operator, or a Sage product multiplies
-                operators of the same subsystem.
-        """
+        """Return the operator of a Sage expression."""
         value = SR(expression)
         if not has_operator(value):
             return _Operator({(): value})

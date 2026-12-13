@@ -105,10 +105,7 @@ class KernelsPass(BasePass):
 
     @staticmethod
     def _get_outputs_of(value: object, targets: Sequence[Reference | None], owner: str) -> list[_Output]:
-        """Return the outputs of one law value for its target components.
-
-        The law and component are the owner.
-        """
+        """Return the outputs of one law value for its target components."""
         if isinstance(value, Call):
             value._check()
             return KernelsPass._call_outputs(value, targets, owner)
@@ -125,10 +122,7 @@ class KernelsPass(BasePass):
 
     @staticmethod
     def _combines(laws: Sequence[BaseLaw]) -> bool:
-        """Check whether update laws of one state combine.
-
-        They combine when each is an increment or a move from its own source value.
-        """
+        """Check whether update laws of one state combine."""
         if not all(isinstance(law, UpdateLaw) and law._get_sequence() is None for law in laws):
             return False
         updates = [law for law in laws if isinstance(law, UpdateLaw)]
@@ -146,12 +140,7 @@ class KernelsPass(BasePass):
         *,
         once: bool,
     ) -> set[int]:
-        """Raise an error for an update or boundary law that cannot share its targets.
-
-        It sums over members or sets a component it cannot share. Returns the positions of the targets that an earlier
-        law sets, whose changes this law adds to. A law of one member of a group meets the laws of every member, and a
-        law of every member the laws of each one.
-        """
+        """Raise an error for an update or boundary law that cannot share its targets."""
         kind = law._get_name()
         combined = set()
         for position, target in enumerate(targets):
@@ -182,12 +171,7 @@ class KernelsPass(BasePass):
 
     @staticmethod
     def _get_assignment_keys(target: Reference) -> tuple[tuple[object, ...], ...]:
-        """Return the keys of the laws an assignment of a target meets and holds.
-
-        It meets the first two and holds all but the first. The laws of every member of a group are held under the
-        component, and the laws of one member under the component and the member and under the laws of single members,
-        so each meets the other.
-        """
+        """Return the keys of the laws an assignment of a target meets and holds."""
         name = target.entry.name
         if target.source is ReadKind.MEMBER or target.entry.members is None:
             return ((name, target.column, 'one'), (name, target.column))
@@ -196,10 +180,7 @@ class KernelsPass(BasePass):
 
     @staticmethod
     def _is_once(scope: KernelScope, law: BaseLaw) -> bool:
-        """Check whether a group interaction law sets single elements once.
-
-        It sets them from reductions alone, so it runs once.
-        """
+        """Check whether a group interaction law sets single elements once."""
         if (
             scope.rows <= 1
             or scope.pairs is not None
@@ -216,10 +197,7 @@ class KernelsPass(BasePass):
 
     @staticmethod
     def _get_single_references(scope: KernelScope) -> dict[Expression, Reference]:
-        """Return the references of a scope without its group members.
-
-        They serve laws that run once.
-        """
+        """Return the references of a scope without its group members."""
         return {
             item: reference
             for item, reference in scope.references.items()
@@ -234,11 +212,7 @@ class KernelsPass(BasePass):
         declarations: _Declarations,
         lowered: dict[int, list[_Output]],
     ) -> list[_Output]:
-        """Return the outputs of a law for its target components.
-
-        A noise law adds its named Wiener process. A law that a pass of a formalism lowered takes the outputs of that
-        pass.
-        """
+        """Return the outputs of a law for its target components."""
         if id(law) in lowered:
             return lowered[id(law)]
         if isinstance(law, NoiseLaw) and law.conserved:
@@ -262,10 +236,7 @@ class KernelsPass(BasePass):
         declarations: _Declarations,
         lowered_outputs: dict[int, list[_Output]],
     ) -> LoweredKernels:
-        """Return the kernels of every law kind, with the law of every output.
-
-        The update laws of each phase are kept apart.
-        """
+        """Return the kernels of every law kind, with the law of every output."""
         states, parameters = Layout(tuple(declarations.states)), Layout(tuple(declarations.parameters))
         kernels: defaultdict[type, list[LawKernel]] = defaultdict(list)
         jump_changes: dict[int, list[tuple[Reference, object]]] = {}
@@ -338,10 +309,7 @@ class KernelsPass(BasePass):
 
     @staticmethod
     def _get_covariance_factor(covariance: object) -> npt.NDArray[np.float64]:
-        """Return a factor `L` with `L L^T = C` of a covariance.
-
-        It is found by Cholesky or, for a singular covariance, by eigenvalues.
-        """
+        """Return a factor `L` with `L L^T = C` of a covariance."""
         matrix = np.asarray(covariance, dtype=float)
         try:
             return np.linalg.cholesky(matrix)
@@ -354,10 +322,7 @@ class KernelsPass(BasePass):
         key: ProcessKey | None,
         wieners: Mapping[str, _WienerProcess],
     ) -> _NoiseProcess | None:
-        """Return the named Wiener process of a process key.
-
-        It holds the covariance factor of Wiener processes.
-        """
+        """Return the named Wiener process of a process key."""
         if key is None:
             return None
         kind, owner, item = key
@@ -369,19 +334,7 @@ class KernelsPass(BasePass):
 
     @staticmethod
     def _get_kind_of(law: BaseLaw) -> type[BaseLaw]:
-        """Return the class of a law that decides its form.
-
-        Every noise law counts as a noise law, every rate law and the term of a flow as a rate law, and the increment
-        of a flow in discrete time as an update law.
-
-        Args:
-            law:
-                The law.
-
-        Returns:
-            kind:
-                The class.
-        """
+        """Return the class of a law that decides its form."""
         if isinstance(law, _FlowTermLaw):
             return UpdateLaw if law.increment else RateLaw
         if isinstance(law, _OrderedRateLaw):
@@ -435,29 +388,7 @@ class KernelsPass(BasePass):
 
     @staticmethod
     def _get_symbolic_components(value: object, size: int, owner: str) -> list[Expression] | None:
-        """Return the symbolic components of a law value.
-
-        It is `None` when the value is a callable.
-
-        Args:
-            value:
-                The law value.
-
-            size:
-                The number of components of the law target. A scalar value is broadcast to every component.
-
-            owner:
-                The law and the path of the component that returned it, such as `RateLaw law of hunt`, used in error
-                messages.
-
-        Returns:
-            components:
-                The symbolic components, or `None` for a callable.
-
-        Raises:
-            ValidationError:
-                The value is a SymPy expression, is of an unknown type, or has the wrong size.
-        """
+        """Return the symbolic components of a law value."""
         components = KernelsPass._convert_to_components(value, owner)
         if components is None:
             return None

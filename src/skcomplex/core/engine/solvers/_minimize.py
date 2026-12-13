@@ -155,16 +155,7 @@ class MinimizeSolver(Solver):
         return self._get_completed(solution, p)
 
     def _prepare(self, context: Problem | None) -> None:
-        """Prepare the solver for a problem and minimise its objective.
-
-        Args:
-            context:
-                The compiled problem.
-
-        Raises:
-            SolverError:
-                The problem has another form or no objective, or its minimisation does not converge.
-        """
+        """Prepare the solver for a problem and minimise its objective."""
         super()._prepare(context)
         self.initial_state_ = self._get_minimum(self.problem_.initial_state, self.problem_.initial_parameters)
 

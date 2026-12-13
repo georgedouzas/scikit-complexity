@@ -88,14 +88,7 @@ class TransferLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], lis
     claimed_: set[tuple[str, int]]
 
     def _prepare(self, context: Compilation | None) -> None:
-        """Read the quantity of every tagged state of the compilation.
-
-        No flow is expanded yet.
-
-        Args:
-            context:
-                The compilation.
-        """
+        """Read the quantity of every tagged state of the compilation."""
         super()._prepare(context)
         state = self.compilation_.transfer
         if state is None:
@@ -126,18 +119,7 @@ class TransferLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], lis
         self.lowered_ = [(scope, self._expand(scope, list(laws))) for scope, laws in inputs or []]
 
     def _get_declarations(self) -> _Declarations:
-        """Return the layout of the compilation.
-
-        An error is raised before the layout pass has run.
-
-        Returns:
-            declarations:
-                The layout of the compilation.
-
-        Raises:
-            ValidationError:
-                The compilation has no layout yet.
-        """
+        """Return the layout of the compilation."""
         layout = self.compilation_.layout
         if layout is None:
             error_msg = 'The compilation has no layout yet. Run the layout pass before rewriting flows.'
@@ -145,10 +127,7 @@ class TransferLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], lis
         return layout
 
     def _get_state(self) -> _TransferState:
-        """Return the state of the lowering.
-
-        The compilation keeps it for the pass that lowers the flows.
-        """
+        """Return the state of the lowering."""
         return _TransferState(
             self.quantities_,
             self.born_,
@@ -159,14 +138,7 @@ class TransferLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], lis
         )
 
     def _replace_scopes(self, scopes: Mapping[int, KernelScope]) -> None:
-        """Replace the kernel scopes the lowering holds by new ones.
-
-        An example is scopes whose rows are settled.
-
-        Args:
-            scopes:
-                The new scope of every replaced scope, by the identity of the replaced scope.
-        """
+        """Replace the kernel scopes the lowering holds by new ones."""
         state = self._get_state().get_replaced(scopes)
         self.born_, self.flows_, self.records_ = dict(state.born), list(state.flows), list(state.records)
         self.terms_ = list(state.terms)
@@ -191,22 +163,7 @@ class TransferLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], lis
 
     @staticmethod
     def _get_expected(amount: Expression) -> Expression:
-        """Return an amount with every draw replaced by its mean.
-
-        It is the amount that a flow that draws records.
-
-        Args:
-            amount:
-                The amount of the flow.
-
-        Returns:
-            amount:
-                The amount with every draw replaced by its mean.
-
-        Raises:
-            ValidationError:
-                The amount draws from a distribution of `scipy.stats`, whose mean the record does not know.
-        """
+        """Return an amount with every draw replaced by its mean."""
         found = _Draw._get_all_in(amount)
         while found:
             draw = next(item for item in found if not _Draw._get_all_in(list(item.arguments)))
@@ -225,26 +182,7 @@ class TransferLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], lis
         return amount
 
     def _expand(self, scope: KernelScope, laws: list[BaseLaw]) -> list[BaseLaw]:
-        """Return the laws of a component with flows expanded into laws of the other kinds.
-
-        Args:
-            scope:
-                The kernel scope of the component.
-
-            laws:
-                The laws of the component.
-
-        Returns:
-            laws:
-                The expanded laws.
-
-        Raises:
-            LabelError:
-                Two flows reported under one component share a label.
-
-            ConservationError:
-                A flow connects holders of different quantities.
-        """
+        """Return the laws of a component with flows expanded into laws of the other kinds."""
         expanded: list[BaseLaw] = []
         labelled: dict[str, list[_FlowTermLaw]] = defaultdict(list)
         for law in laws:
@@ -265,22 +203,7 @@ class TransferLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], lis
 
     @staticmethod
     def _check_flow_term(law: _FlowTermLaw, scope: KernelScope) -> None:
-        """Raise an error for a flow whose stock is no real scalar state.
-
-        A stock is a real scalar state of one element or of every member of a group, and the amount of its flow is a
-        number or an expression.
-
-        Args:
-            law:
-                The term of the flow.
-
-            scope:
-                The kernel scope that holds the term.
-
-        Raises:
-            ValidationError:
-                The stock is no state, a vector, or complex, or the amount is a function.
-        """
+        """Raise an error for a flow whose stock is no real scalar state."""
         reference = scope.references.get(law._get_targets()[0])
         is_scalar = (
             reference is not None
@@ -296,30 +219,7 @@ class TransferLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], lis
             raise ValidationError(error_msg)
 
     def _record_flow(self, scope: KernelScope, label: str, terms: list[_FlowTermLaw]) -> None:
-        """Record the terms of the flows of a scope that share a label as one flow.
-
-        The term with the sign `-1` is on the stock the flow leaves and the term with the sign `+1` on the stock it
-        enters. A flow from outside the system has only the term on the stock it enters, and a flow out of it only the
-        term on the stock it leaves. The flow is reported under the element of its stocks, or under the component when
-        its stocks belong to several elements, and a flow that draws reports its mean.
-
-        Args:
-            scope:
-                The kernel scope that holds the terms.
-
-            label:
-                The label the terms share.
-
-            terms:
-                The terms of the flow, one or two.
-
-        Raises:
-            ValidationError:
-                Two flows of one label leave or enter stocks, or move different amounts.
-
-            ConservationError:
-                The stocks hold different quantities.
-        """
+        """Record the terms of the flows of a scope that share a label as one flow."""
         names = [scope.references[term._get_targets()[0]].entry.name for term in terms]
         signs = [term.sign for term in terms]
         if len(set(signs)) < len(signs):
@@ -389,10 +289,7 @@ class TransferLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], lis
                 raise ConservationError(error_msg)
 
     def _rewrite_to_updates(self, scopes: list[tuple[KernelScope, list[BaseLaw]]]) -> None:
-        """Rewrite the rate laws of flows of a discrete system as update increments.
-
-        The increments are those of the update laws of their states.
-        """
+        """Rewrite the rate laws of flows of a discrete system as update increments."""
         increments: dict[tuple[object, ...], list[tuple[KernelScope, Expression, Expression]]] = defaultdict(list)
         for scope, laws in scopes:
             born = [law for law in laws if id(law) in self.born_ and isinstance(law, RateLaw)]
@@ -431,11 +328,7 @@ class TransferLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], lis
         declarations: _Declarations,
         discrete: bool,
     ) -> tuple[_Declarations, dict[str, str]]:
-        """Add a hidden state per quantity that accumulates its net inflow.
-
-        The inflow comes from the environment. Returns the declarations with the hidden states, and the name of the
-        hidden state of every quantity.
-        """
+        """Add a hidden state per quantity that accumulates its net inflow."""
         boundary: dict[str, list[_Born]] = defaultdict(list)
         for born in self.flows_:
             if born.sign and born.flow.quantity is not None:
@@ -458,12 +351,8 @@ class TransferLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], lis
                 laws_of[id(items[0].scope)].append(UpdateLaw(accumulator, accumulator + total))
                 continue
             for born in items:
-                self._add_boundary(laws_of[id(born.scope)], born, accumulator)
+                laws_of[id(born.scope)].append(RateLaw(accumulator, born.sign * born.amount))
         return declarations, names
-
-    def _add_boundary(self, laws: list[BaseLaw], born: _Born, accumulator: Expression) -> None:
-        """Add the inflow of a boundary flow to the accumulator of its quantity as a rate."""
-        laws.append(RateLaw(accumulator, born.sign * born.amount))
 
     def _expand_delays(
         self,
@@ -472,11 +361,7 @@ class TransferLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], lis
         declarations: _Declarations,
         discrete: bool,
     ) -> _Declarations:
-        """Replace the delays and smoothings in a scope's laws by hidden states.
-
-        The delays and smoothings of its rate laws and records become hidden states with their own laws. Returns the
-        declarations with the hidden states.
-        """
+        """Replace the delays and smoothings in a scope's laws by hidden states."""
         records = [record for record in self.records_ if record.scope is scope]
         counter = 0
         while True:
@@ -520,27 +405,7 @@ class TransferLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], lis
             counter += 1
 
     def _lower_flows(self, scopes: list[tuple[KernelScope, list[BaseLaw]]]) -> TransferNetwork:
-        """Check the conserved quantities and lower flows and delays in place.
-
-        The flows and delays are lowered into the laws of every scope. Every scope that reads a hidden state, or a
-        symbol of a flow it updates, is replaced by a copy with its reference in the compilation.
-
-        Args:
-            scopes:
-                The kernel scopes with their expanded laws, which the lowering changes in place, extending the layout of
-                the compilation with hidden states.
-
-        Returns:
-            transfer_network:
-                The quantities, flows, records, and loop terms of the system.
-
-        Raises:
-            ConservationError:
-                A law outside flows changes a state tagged with a quantity.
-
-            ValidationError:
-                A delay reads a group or belongs to a discrete system.
-        """
+        """Check the conserved quantities and lower flows and delays in place."""
         declarations = self._get_declarations()
         for scope, laws in scopes:
             for law in laws:
@@ -584,10 +449,7 @@ class TransferLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], lis
         initial: Array,
         shape: tuple[int, ...],
     ) -> tuple[_Declarations, Entry]:
-        """Return the declarations with a real hidden state added, and its entry.
-
-        The state is added after every state declared so far.
-        """
+        """Return the declarations with a real hidden state added, and its entry."""
         entry = Entry(name, declarations.ends[True], shape, RR)
         states, initial_states = (*declarations.states, entry), (*declarations.initial_states, initial)
         return replace(declarations, states=states, initial_states=initial_states), entry
@@ -601,10 +463,7 @@ class TransferLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], lis
 
     @staticmethod
     def _get_substituted_law(law: BaseLaw, mapping: Mapping[Expression, Expression]) -> BaseLaw:
-        """Return a law with symbols replaced by expressions.
-
-        An example is the calls of delays replaced by their hidden states.
-        """
+        """Return a law with symbols replaced by expressions."""
         if not mapping:
             return law
         if isinstance(law, RateLaw | NoiseLaw | UpdateLaw | _BoundaryLaw):
@@ -627,10 +486,7 @@ class TransferLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], lis
 
     @staticmethod
     def _get_delay_parts(kind: str) -> tuple[bool, int]:
-        """Return whether a delay function conserves its input, and its order.
-
-        The name must be known to be a delay.
-        """
+        """Return whether a delay function conserves its input, and its order."""
         parts = delay_parts(kind)
         if parts is None:
             error_msg = f'{kind} is not a delay function.'
@@ -652,10 +508,7 @@ class TransferLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], lis
         key: tuple[object, ...],
         scopes: list[tuple[KernelScope, list[BaseLaw]]],
     ) -> tuple[list[BaseLaw] | None, int]:
-        """Return the laws holding the update law of a state component, and its index.
-
-        Both are `None` when there is no such law.
-        """
+        """Return the laws holding the update law of a state component, and its index."""
         for scope, laws in scopes:
             for index, law in enumerate(laws):
                 if not isinstance(law, UpdateLaw) or not isinstance(law._get_targets()[0], Expression):
@@ -671,10 +524,7 @@ class TransferLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], lis
         return None, 0
 
     def _merge_references(self, host: KernelScope, scope: KernelScope, value: Expression) -> None:
-        """Add the references of an expression's symbols from one scope to another.
-
-        The other scope lowers the expression.
-        """
+        """Add the references of an expression's symbols from one scope to another."""
         for item in symbols_of([value]):
             reference = self._get_reference_of(item, scope)
             if reference is None:
@@ -689,20 +539,14 @@ class TransferLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], lis
             self._add_reference(host, item, reference)
 
     def _claim_label(self, owner: str, label: str, set_index: int) -> None:
-        """Add the label of a flow reported under a component.
-
-        A label the component already reports raises an error.
-        """
+        """Add the label of a flow reported under a component."""
         if (f'{owner}.{label}', set_index) in self.claimed_:
             error_msg = f'{owner} reports two flows labelled {label!r}. Rename one.'
             raise LabelError(error_msg)
         self.claimed_.add((f'{owner}.{label}', set_index))
 
     def _get_initial(self, item: Expression, scope: KernelScope, declarations: _Declarations) -> float:
-        """Return the value of an expression of a scope's single symbols initially.
-
-        The value is taken at the initial state and time zero.
-        """
+        """Return the value of an expression of a scope's single symbols initially."""
         states = np.concatenate([np.zeros(0), *declarations.initial_states])
         parameters = np.concatenate([np.zeros(0), *declarations.initial_parameters])
         values: dict[Expression, float] = {declarations.time: 0.0}
@@ -725,10 +569,7 @@ class TransferLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], lis
 
     @staticmethod
     def _get_delay_calls(expression: object) -> list[Expression]:
-        """Return the calls of delay functions in an expression.
-
-        The inputs of the calls hold no other delay.
-        """
+        """Return the calls of delay functions in an expression."""
         if not isinstance(expression, Expression):
             return []
         found, stack = [], [expression]

@@ -115,12 +115,7 @@ class MetropolisSolver(Solver):
         )
 
     def _check(self) -> None:
-        """Raise an error for a temperature or a step that is not positive.
-
-        Raises:
-            ValidationError:
-                The temperature or the step is not positive.
-        """
+        """Raise an error for a temperature or a step that is not positive."""
         super()._check()
         for name, value in {'temperature': self.temperature, 'step': self.step}.items():
             if not value > 0:
@@ -128,12 +123,7 @@ class MetropolisSolver(Solver):
                 raise ValidationError(error_msg)
 
     def _prepare(self, context: Problem | None) -> None:
-        """Prepare the solver for a problem, reading the objective.
-
-        Args:
-            context:
-                The compiled problem.
-        """
+        """Prepare the solver for a problem, reading the objective."""
         super()._prepare(context)
         self.evaluate_ = self._get_objective_function(self.problem_)
 

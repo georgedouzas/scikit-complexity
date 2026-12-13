@@ -133,10 +133,7 @@ class EquationBlocksLowering(BaseLowering[Laws, Sequence[tuple[KernelScope, list
 
     @staticmethod
     def _get_matching(relations: Sequence[_Relation], unknowns: Mapping[Expression, Expression]) -> dict[int, int]:
-        """Return a maximum matching of relations to unknowns.
-
-        It gives the position of the unknown of every relation.
-        """
+        """Return a maximum matching of relations to unknowns."""
         positions = {item: position for position, item in enumerate(unknowns)}
         graph = nx.Graph()
         graph.add_nodes_from(('relation', position) for position in range(len(relations)))
@@ -156,10 +153,7 @@ class EquationBlocksLowering(BaseLowering[Laws, Sequence[tuple[KernelScope, list
         unknowns: Mapping[Expression, Expression],
         matching: Mapping[int, int],
     ) -> list[int]:
-        """Return the unmatched relations and those their unknowns are matched to.
-
-        The matching is followed through.
-        """
+        """Return the unmatched relations and those their unknowns are matched to."""
         names = list(unknowns)
         owners = {unknown: position for position, unknown in matching.items()}
         found = [position for position in range(len(relations)) if position not in matching]
@@ -185,27 +179,7 @@ class EquationBlocksLowering(BaseLowering[Laws, Sequence[tuple[KernelScope, list
         references: Mapping[Expression, Reference],
         label: str,
     ) -> list[Issue]:
-        """Return the issue of relations and unknowns that no matching pairs.
-
-        The issue names the states they constrain.
-
-        Args:
-            relations:
-                The relations of the system, with those of one target added into one.
-
-            unknowns:
-                The state each unknown stands for.
-
-            references:
-                The references of the symbols of the system.
-
-            label:
-                The label of the system, the path of an issue without an equation to name.
-
-        Returns:
-            issues:
-                The issue, or none for a system whose relations and unknowns all match.
-        """
+        """Return the issue of relations and unknowns that no matching pairs."""
         matching = EquationBlocksLowering._get_matching(relations, unknowns)
         names = list(unknowns)
         free = [unknowns[names[position]] for position in range(len(names)) if position not in matching.values()]
@@ -241,10 +215,7 @@ class EquationBlocksLowering(BaseLowering[Laws, Sequence[tuple[KernelScope, list
         unknowns: Mapping[Expression, Expression],
         matching: Mapping[int, int],
     ) -> list[list[int]]:
-        """Return the positions of the relations of every block.
-
-        Each block comes after the blocks it reads.
-        """
+        """Return the positions of the relations of every block."""
         positions = {item: position for position, item in enumerate(unknowns)}
         owners = {unknown: position for position, unknown in matching.items()}
         graph = nx.DiGraph()
@@ -271,10 +242,7 @@ class EquationBlocksLowering(BaseLowering[Laws, Sequence[tuple[KernelScope, list
         self,
         scopes: Sequence[tuple[KernelScope, list[BaseLaw | _Relation]]],
     ) -> dict[Expression, float]:
-        """Return the initial value of every algebraic unknown.
-
-        It is the starting guess of a nonlinear solve.
-        """
+        """Return the initial value of every algebraic unknown."""
         layout = Compilation._get_required(self.compilation_.layout, 'layout')
         initial = np.concatenate([np.zeros(0), *layout.initial_states])
         references = {key: value for scope, _ in scopes for key, value in scope.references.items()}
@@ -289,10 +257,7 @@ class EquationBlocksLowering(BaseLowering[Laws, Sequence[tuple[KernelScope, list
         block: list[Expression],
         residuals: list[Expression],
     ) -> dict[Expression, Expression] | None:
-        """Return the symbolic solution of a block linear in up to six unknowns.
-
-        It is `None` for any other block.
-        """
+        """Return the symbolic solution of a block linear in up to six unknowns."""
         coefficients = [[residual.diff(item) for item in block] for residual in residuals]
         names = set(block)
         if len(block) > SYMBOLIC_UNKNOWNS or any(
@@ -308,15 +273,6 @@ class EquationBlocksLowering(BaseLowering[Laws, Sequence[tuple[KernelScope, list
         zero = dict.fromkeys(block, 0)
         right = vector(-residual.subs(zero) for residual in residuals)
         return dict(zip(block, system.solve_right(right, check=False), strict=True))
-
-    def _get_numeric_block(self, block: list[Expression], residuals: list[Expression]) -> _NumericBlock:
-        """Return the numeric solve of a block.
-
-        It is linear when its coefficients hold none of its unknowns.
-        """
-        names = set(block)
-        linear = not any(names & set(residual.diff(item).variables()) for residual in residuals for item in block)
-        return _NumericBlock(tuple(block), tuple(residuals), linear)
 
     def _get_linear_solution(
         self,
@@ -349,10 +305,7 @@ class EquationBlocksLowering(BaseLowering[Laws, Sequence[tuple[KernelScope, list
         arguments: Sequence[Expression],
         time: Expression,
     ) -> _BlockSolution:
-        """Return the function that solves a nonlinear block.
-
-        It starts from the values of its last evaluation, or one away.
-        """
+        """Return the function that solves a nonlinear block."""
         size = len(block.unknowns)
         names = [*arguments, *block.unknowns]
         residual = self._get_printed(block.residuals, names, time)
@@ -384,10 +337,7 @@ class EquationBlocksLowering(BaseLowering[Laws, Sequence[tuple[KernelScope, list
         return solve
 
     def _get_chained_solution(self, blocks: Sequence[_NumericBlock], time: Expression) -> None:
-        """Set `arguments_` and `solve_`.
-
-        `solve_` is the function of the arguments that returns the numeric unknowns.
-        """
+        """Set `arguments_` and `solve_`."""
         solved = {item for block in blocks for item in block.unknowns}
         self.arguments_ = sorted(
             symbols_of([item for block in blocks for item in block.residuals]) - solved - {time},
@@ -428,17 +378,11 @@ class EquationBlocksLowering(BaseLowering[Laws, Sequence[tuple[KernelScope, list
         return Call(evaluate, (*chained, *own))
 
     def _get_value_of(self, value: Expression, time: Expression) -> Expression | Call:
-        """Return a value that reads the numeric unknowns as a call.
-
-        Any other value is returned as it is.
-        """
+        """Return a value that reads the numeric unknowns as a call."""
         return self._get_numeric_value([value], time) if set(self.numeric_) & set(value.variables()) else value
 
     def _get_substituted_vector(self, value: FreeModuleElement, time: Expression) -> object:
-        """Return a vector value reading the solutions.
-
-        It is a call when it reads the numeric unknowns.
-        """
+        """Return a vector value reading the solutions."""
         items = [SR(item) for item in value]
         if not any(set(self.algebraic_) & set(item.variables()) for item in items):
             return value
@@ -448,10 +392,7 @@ class EquationBlocksLowering(BaseLowering[Laws, Sequence[tuple[KernelScope, list
         return vector(replaced)
 
     def _get_substituted(self, value: object, time: Expression, owner: str) -> object:
-        """Return the value of a law or a jump, reading the solutions.
-
-        The law is a rate, noise, update, or boundary law.
-        """
+        """Return the value of a law or a jump, reading the solutions."""
         if isinstance(value, FreeModuleElement):
             return self._get_substituted_vector(value, time)
         if isinstance(value, Call) and value.arguments:
@@ -461,10 +402,7 @@ class EquationBlocksLowering(BaseLowering[Laws, Sequence[tuple[KernelScope, list
         return value
 
     def _get_symbolic_only(self, value: Expression, owner: str) -> Expression:
-        """Return a value with the symbolic solutions.
-
-        A value that a numeric solve determines raises an error.
-        """
+        """Return a value with the symbolic solutions."""
         replaced = value.subs(self.algebraic_) if set(self.algebraic_) & set(value.variables()) else value
         if set(self.numeric_) & set(replaced.variables()):
             names = ', '.join(sorted(str(item) for item in set(self.numeric_) & set(replaced.variables())))
@@ -476,10 +414,7 @@ class EquationBlocksLowering(BaseLowering[Laws, Sequence[tuple[KernelScope, list
         return replaced
 
     def _copy_with_solutions(self, law: BaseLaw, owner: str, time: Expression) -> BaseLaw:
-        """Return a law whose values read the solutions of the algebraic states.
-
-        It is the law itself when it reads none.
-        """
+        """Return a law whose values read the solutions of the algebraic states."""
         if isinstance(law, KERNEL_FREE_LAWS):
             return law
         if isinstance(law, JumpLaw):
@@ -493,10 +428,7 @@ class EquationBlocksLowering(BaseLowering[Laws, Sequence[tuple[KernelScope, list
         return law
 
     def _copy_with_event_solutions(self, law: EventLaw | _RenewalLaw, owner: str) -> BaseLaw:
-        """Return an event or renewal that reads the symbolic solutions.
-
-        Its guard, waiting time, and reset read them.
-        """
+        """Return an event or renewal that reads the symbolic solutions."""
         name = 'waiting' if isinstance(law, _RenewalLaw) else 'guard'
         value = getattr(law, name)
         changes: dict[str, object] = {}
@@ -516,10 +448,7 @@ class EquationBlocksLowering(BaseLowering[Laws, Sequence[tuple[KernelScope, list
         references: Mapping[Expression, Reference],
         time: Expression,
     ) -> tuple[KernelScope, list[BaseLaw]]:
-        """Return a scope and its laws read through the solutions.
-
-        The scope has the references of the symbols they now read.
-        """
+        """Return a scope and its laws read through the solutions."""
         kept = [self._copy_with_solutions(law, scope.owner, time) for law in laws]
         if all(new is old for new, old in zip(kept, laws, strict=True)):
             return scope, kept
@@ -531,10 +460,7 @@ class EquationBlocksLowering(BaseLowering[Laws, Sequence[tuple[KernelScope, list
         blocks: Sequence[Sequence[int]],
         matching: Mapping[int, int],
     ) -> tuple[dict[Expression, Expression], list[_NumericBlock]]:
-        """Return the solution of every unknown and the numeric blocks.
-
-        The solutions are in known symbols and numeric unknowns.
-        """
+        """Return the solution of every unknown and the numeric blocks."""
         names = list(self.unknowns)
         solutions: dict[Expression, Expression] = {}
         numeric: list[_NumericBlock] = []
@@ -544,18 +470,16 @@ class EquationBlocksLowering(BaseLowering[Laws, Sequence[tuple[KernelScope, list
             residuals = [item.subs(solutions) if solutions else item for item in residuals]
             solved = self._get_solved_linear(unknowns, residuals)
             if solved is None:
-                numeric.append(self._get_numeric_block(unknowns, residuals))
+                found = set(unknowns)
+                linear = not any(found & set(item.diff(name).variables()) for item in residuals for name in unknowns)
+                numeric.append(_NumericBlock(tuple(unknowns), tuple(residuals), linear))
             else:
                 solutions.update(solved)
         return solutions, numeric
 
     @staticmethod
     def _get_member_groups(relations: Sequence[_Relation]) -> tuple[str | None, tuple[str, ...]]:
-        """Return the group and the aligned groups that the solved laws run over.
-
-        A constraint of an interaction on a group, such as `y == a x^2` for every point of a group, holds for every
-        member, so its solution reads the values of each member in its own row.
-        """
+        """Return the group and the aligned groups that the solved laws run over."""
         groups = list(dict.fromkeys(relation.scope.group for relation in relations if relation.scope.group is not None))
         aligned = dict.fromkeys(item for relation in relations for item in relation.scope.aligned)
         if not groups:

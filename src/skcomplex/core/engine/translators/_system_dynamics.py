@@ -104,18 +104,7 @@ class SystemDynamicsTranslator(BaseConfig[None, None]):
         self.name = name
 
     def _prepare(self, context: None) -> None:
-        """Read the abstract system of the file with the translator of PySD for its format.
-
-        It first raises an error for a path of an unknown format, or a name that is no identifier.
-
-        Args:
-            context:
-                Nothing, since the translator reads its file alone.
-
-        Raises:
-            ValidationError:
-                The path names no file of a known format, or the name is not an identifier.
-        """
+        """Read the abstract system of the file with the translator of PySD for its format."""
         path = Path(self.path)
         if path.suffix.lower() not in {VENSIM_SUFFIX, *XMILE_SUFFIXES}:
             error_msg = (
@@ -147,10 +136,7 @@ class SystemDynamicsTranslator(BaseConfig[None, None]):
         return any(isinstance(component.ast, IntegStructure) for component in element.components)
 
     def _read_range(self, elements: Sequence[AbstractElement], problems: list[str]) -> str:
-        """Return the one range the stocks are subscripted over, and collect any other.
-
-        It returns the empty string for none.
-        """
+        """Return the one range the stocks are subscripted over, and collect any other."""
         subscripts = {
             element.name: element.components[0].subscripts[0] for element in elements if self._is_stock(element)
         }
@@ -167,10 +153,7 @@ class SystemDynamicsTranslator(BaseConfig[None, None]):
 
     @staticmethod
     def _read_constant(element: AbstractElement, members: tuple[str, ...]) -> tuple[float, ...] | None:
-        """Return the value or values of a variable that holds only numbers.
-
-        There is one value per member when it has several. It returns `None` otherwise.
-        """
+        """Return the value or values of a variable that holds only numbers."""
         values: list[float] = []
         for component in element.components:
             ast = component.ast
@@ -186,10 +169,7 @@ class SystemDynamicsTranslator(BaseConfig[None, None]):
 
     @staticmethod
     def _read_lookup(element: AbstractElement, lookups: dict[str, LookupsStructure], problems: list[str]) -> None:
-        """Keep the table of a lookup, and collect a lookup that cannot translate.
-
-        Only a table of one kind translates.
-        """
+        """Keep the table of a lookup, and collect a lookup that cannot translate."""
         ast = element.components[0].ast
         if len(element.components) > 1 or not isinstance(ast, LookupsStructure):
             problems.append(f'{element.name}: a lookup that is not one table of numbers')
@@ -207,10 +187,7 @@ class SystemDynamicsTranslator(BaseConfig[None, None]):
             stocks[_SystemVariables.get_name(element.name)] = element.components[0].ast
 
     def _read_variables(self, problems: list[str]) -> _SystemVariables:
-        """Return the variables of the main section sorted by what they become.
-
-        It collects what cannot become any.
-        """
+        """Return the variables of the main section sorted by what they become."""
         main = next(section for section in self.system_.sections if section.type == MAIN_SECTION)
         problems += [f'{section.name}: a macro' for section in self.system_.sections if section.type != MAIN_SECTION]
         elements = [item for item in main.elements if not isinstance(item, AbstractControlElement)]
@@ -251,10 +228,7 @@ class SystemDynamicsTranslator(BaseConfig[None, None]):
         )
 
     def _check_subscripts(self, variables: _SystemVariables, problems: list[str]) -> None:
-        """Collect the variables subscripted over another range than that of the stocks.
-
-        This includes variables subscripted over more than one range.
-        """
+        """Collect the variables subscripted over another range than that of the stocks."""
         for section in self.system_.sections:
             for element in section.elements:
                 for component in element.components:
@@ -288,10 +262,7 @@ class SystemDynamicsTranslator(BaseConfig[None, None]):
         expressions: _ExpressionWriter,
         problems: list[str],
     ) -> _RunSettings:
-        """Return the run settings of the control section.
-
-        Its length runs from its start.
-        """
+        """Return the run settings of the control section."""
         values = {}
         for name in CONTROL_NAMES:
             value = expressions.evaluate(variables.controls[name], 0)
@@ -303,16 +274,7 @@ class SystemDynamicsTranslator(BaseConfig[None, None]):
 
     @staticmethod
     def _check_settings(settings: _RunSettings) -> None:
-        """Raise an error for a run length, time step, or saving interval not positive.
-
-        Args:
-            settings:
-                The run settings of the file.
-
-        Raises:
-            ValidationError:
-                The length of the run, the time step, or the saving interval is not positive.
-        """
+        """Raise an error for a run length, time step, or saving interval not positive."""
         for name in ('until', 'dt', 'save_every'):
             value = getattr(settings, name)
             if not value > 0:

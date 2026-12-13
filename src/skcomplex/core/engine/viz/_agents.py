@@ -99,35 +99,14 @@ class AgentsVisual(BaseVisual):
         self.recording = recording
 
     def _prepare(self, context: BaseProblem | None) -> None:
-        """Keep the agents, forget what earlier runs left, and set the views.
-
-        What earlier runs left is the styled series and the color range. It then raises an error for a value to color
-        by that is neither a state of the agents nor a parameter.
-
-        Args:
-            context:
-                The compiled problem.
-
-        Raises:
-            ValidationError:
-                The value to color by names neither a state of the agents nor a parameter of the problem.
-        """
+        """Keep the agents, forget what earlier runs left, and set the views."""
         self.styled_: set[str] = set()
         self.span_: tuple[float, float] | None = None
         super()._prepare(context)
         self._check_color_by(context)
 
     def _check_color_by(self, problem: BaseProblem | None) -> None:
-        """Raise an error for a value to color by that is no state nor parameter.
-
-        Args:
-            problem:
-                The compiled problem, or `None` for none.
-
-        Raises:
-            ValidationError:
-                The value to color by names neither a state of the agents nor a parameter of the problem.
-        """
+        """Raise an error for a value to color by that is no state nor parameter."""
         if self.color_by is None or problem is None or not isinstance(self.element_, _CompiledAgents):
             return
         states = [Layout.get_display_name(state) for state in self.element_.states]
@@ -141,26 +120,7 @@ class AgentsVisual(BaseVisual):
         raise ValidationError(error_msg)
 
     def _get_color_values(self, snapshot: AgentSnapshotResult, frame: Frame) -> npt.NDArray[np.float64]:
-        """Return the value of every agent that colors it.
-
-        A state gives the value of the agent. A parameter per member gives the value at the place of the agent among
-        the members its group starts with, and a parameter of one value gives it to every agent.
-
-        Args:
-            snapshot:
-                The agents of the frame.
-
-            frame:
-                The frame.
-
-        Returns:
-            values:
-                The value of every agent that colors it.
-
-        Raises:
-            ValidationError:
-                A parameter per member colors an agent that its group does not start with.
-        """
+        """Return the value of every agent that colors it."""
         name = str(self.color_by)
         if name in snapshot.values:
             return np.asarray(snapshot.values[name], dtype=float)
@@ -177,10 +137,7 @@ class AgentsVisual(BaseVisual):
         return values[members]
 
     def _get_agent_colors(self, snapshot: AgentSnapshotResult, frame: Frame) -> npt.NDArray[np.uint8] | None:
-        """Return one color per agent over the given range or a widened one.
-
-        Without a given range, the range widens to every value so far.
-        """
+        """Return one color per agent over the given range or a widened one."""
         if self.color_by is None or not len(snapshot.ids):
             return None
         values = self._get_color_values(snapshot, frame)
@@ -190,10 +147,7 @@ class AgentsVisual(BaseVisual):
         return BaseVisual._get_colors_of(values, *self.span_)
 
     def _get_radius(self, space: BaseSpace | None, positions: npt.NDArray[np.float64]) -> float:
-        """Return the radius of the agents.
-
-        It is the given radius, a radius in cells on grids and networks, or a share of the side of other spaces.
-        """
+        """Return the radius of the agents."""
         if self.radius is not None:
             return float(self.radius)
         if space is None or isinstance(space, LatticeSpace | NetworkSpace):
@@ -204,10 +158,7 @@ class AgentsVisual(BaseVisual):
         return BaseVisual._get_radius_of(extent, len(positions))
 
     def _log_regions(self, recording: rr.RecordingStream, path: str, space: ContinuousSpace) -> None:
-        """Log every layer of regions of a space once.
-
-        They are logged as static outlines with the vertical axis up.
-        """
+        """Log every layer of regions of a space once."""
         for layer, index in space.regions_.items():
             entity = f'{path}/regions/{layer}'
             if entity in self.styled_:
@@ -225,24 +176,7 @@ class AgentsVisual(BaseVisual):
         space: BaseSpace | None,
         frame: Frame,
     ) -> None:
-        """Log the agents of a group at one frame.
-
-        Args:
-            recording:
-                The Rerun recording.
-
-            path:
-                The path of the agent group.
-
-            snapshot:
-                The agents alive at the frame.
-
-            space:
-                The space the agents live in, or `None`.
-
-            frame:
-                The frame, which gives the parameters that color the agents.
-        """
+        """Log the agents of a group at one frame."""
         colors, labels = self._get_agent_colors(snapshot, frame), [str(agent) for agent in snapshot.ids]
         if isinstance(space, ContinuousSpace):
             self._log_regions(recording, path, space)
@@ -291,10 +225,7 @@ class AgentsVisual(BaseVisual):
 
     @staticmethod
     def _get_continuous_view(path: str, space: ContinuousSpace) -> rrb.View:
-        """Return a 3D view of a box of three sides, or a 2D view of a box of two sides.
-
-        The 2D view is bounded by the box.
-        """
+        """Return a 3D view of a box of three sides, or a 2D view of a box of two sides."""
         if space.n_dim_ == THREE_DIMENSIONS:
             return rrb.Spatial3DView(origin=path, name=path)
         width, height = space.extent_[:2]
@@ -310,29 +241,7 @@ class AgentsVisual(BaseVisual):
         element: CompiledElement | _CompiledAgents,
         problem: BaseProblem,
     ) -> list[rrb.View]:
-        """Return the view of the agents.
-
-        It is a graph view of the whole network, or a 2D or 3D spatial view for agents in a space, or none without one.
-
-        Args:
-            element:
-                The compiled agents, with their path.
-
-            problem:
-                The compiled problem, with the space the agents live in.
-
-        Returns:
-            views:
-                One view with the path of the agents as origin, or none for agents without a location or a
-                position state.
-
-        Examples:
-            >>> from skcomplex.core.engine.viz import AgentsVisual
-            >>> from skcomplex.systems.social.opinion_dynamics import VoterSystem
-            >>> problem = VoterSystem(random_state=0).prepare().simulate(horizon=0).problem
-            >>> type(AgentsVisual(path=problem.agents[0].path).prepare(problem).views_[0]).__name__
-            'GraphView'
-        """
+        """Return the view of the agents."""
         if self.position is not None and isinstance(element, _CompiledAgents):
             if np.ndim(np.asarray(element.values[self.position])) < POSITION_RANK:
                 origin = f'{element.path}/{self.position}'

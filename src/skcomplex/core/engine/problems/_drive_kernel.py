@@ -79,10 +79,7 @@ class DriveKernel(BaseKernel):
         return (self.target,)
 
     def _get_keywords(self, t: float, x: Array, p: Array, random: np.random.Generator | None) -> dict[str, object]:
-        """Return the keywords the functions receive.
-
-        Parameters of one value per site come in lattice shape.
-        """
+        """Return the keywords the functions receive."""
         shape = self.target.shape
         parameters = {
             name: np.reshape(value, shape) if np.size(value) == self.target.size and np.ndim(value) else value

@@ -154,22 +154,7 @@ class CascadeKernel(BaseKernel):
         self.values_ = self._relax(self._get_state_of(inputs))
 
     def _relax(self, state: RunState) -> CascadeRecord | None:
-        """Apply the drive, then relax until stable, and return the record of a cascade.
-
-        A record is returned only for a cascade that changed the lattice.
-
-        Args:
-            state:
-                The state.
-
-        Returns:
-            record:
-                The record of the cascade, or `None` when the lattice did not change.
-
-        Raises:
-            SolverError:
-                The lattice is not stable after the largest number of iterations.
-        """
+        """Apply the drive, then relax until stable, and return the record of a cascade."""
         x, time = state.x, state.t
         for law in self.drive:
             law.apply(state)

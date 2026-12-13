@@ -90,29 +90,11 @@ class SDESolver(Solver):
         )
 
     def _check(self) -> None:
-        """Raise an error for an unknown method or an internal step that is not positive.
-
-        Raises:
-            ValidationError:
-                The method is unknown, or the step dt is not positive.
-        """
+        """Raise an error for an unknown method or an internal step that is not positive."""
         super()._check()
         if not self.dt > 0:
             error_msg = f'The dt of {type(self).__name__} is {self.dt!r}. Give a positive step.'
             raise ValidationError(error_msg)
-
-    def _increment_euler_maruyama(
-        self,
-        time: float,
-        state: Array,
-        p: Array,
-        step: float | Array,
-        noise: Array,
-    ) -> Array:
-        """Return the state after one Euler-Maruyama step with given Wiener increments."""
-        following = state + self._get_drift()(time, state, p) * step
-        np.add.at(following, self.problem_.noise_rows, self._get_diffusion()(time, state, p) * noise)
-        return following
 
     def _increment_heun(
         self,
@@ -124,10 +106,7 @@ class SDESolver(Solver):
         noise: Array,
         end: float,
     ) -> Array:
-        """Return the state after one Heun step with given Wiener increments.
-
-        The corrector drift is taken at the end.
-        """
+        """Return the state after one Heun step with given Wiener increments."""
         problem, field = self.problem_, self._get_drift()
         drift = field(time, state, p)
         diffusion = np.zeros_like(state)
@@ -158,53 +137,17 @@ class SDESolver(Solver):
         noise: Array,
         end: float,
     ) -> Array:
-        """Return the state after one step of the method with given Wiener increments.
-
-        The state is taken before the boundary laws.
-
-        Args:
-            time:
-                The time at the start of the step.
-
-            state:
-                The state at the start of the step.
-
-            p:
-                The parameter vector.
-
-            step:
-                The step length, or one step length per state component.
-
-            noise:
-                The Wiener increments, one per noise amplitude.
-
-            end:
-                The time at the end of the step, capped before the next breakpoint.
-
-        Returns:
-            state:
-                The state at the end of the step.
-        """
+        """Return the state after one step of the method with given Wiener increments."""
         if self.method == 'heun':
             return self._increment_heun(time, state, p, step=step, noise=noise, end=end)
         if self.method == 'milstein':
             return self._increment_milstein(time, state, p, step, noise)
-        return self._increment_euler_maruyama(time, state, p, step, noise)
+        following = state + self._get_drift()(time, state, p) * step
+        np.add.at(following, self.problem_.noise_rows, self._get_diffusion()(time, state, p) * noise)
+        return following
 
     def _draw_increments(self, scale: float) -> Array:
-        """Return the Wiener increment every noise amplitude of the problem multiplies.
-
-        It is drawn for one step. The increments of the processes are normal with the standard deviation `scale`,
-        correlated within every block by its covariance factor. Amplitudes that share a process take its increment.
-
-        Args:
-            scale:
-                The square root of the step.
-
-        Returns:
-            increments:
-                One increment per noise amplitude, in the order of `noise_rows`.
-        """
+        """Return the Wiener increment every noise amplitude of the problem multiplies."""
         problem = self.problem_
         increments = self.random_state_.normal(0.0, scale, size=problem.n_processes)
         for block in problem.noise_blocks:
@@ -213,19 +156,13 @@ class SDESolver(Solver):
         return increments[problem.noise_columns]
 
     def _step(self, time: float, state: Array, p: Array, lengths: Array) -> Array:
-        """Return the state after one Euler-Maruyama step and the boundary laws.
-
-        There is one step length per state.
-        """
+        """Return the state after one Euler-Maruyama step and the boundary laws."""
         noise = self._draw_increments(1.0) * np.sqrt(lengths[self.problem_.noise_rows])
         end = time + float(np.max(lengths))
         return self._get_bounded(end, self._increment(time, state, p, step=lengths, noise=noise, end=end), p)
 
     def _advance_hybrid(self, t: float, x: Array, p: Array, until: float) -> Array:
-        """Integrate with fixed steps.
-
-        Delays are read and events located by linear interpolation of every step.
-        """
+        """Integrate with fixed steps."""
         problem = self.problem_
         history = self.history_ = _History._open_history(problem, self.history_, t, x)
 

@@ -90,12 +90,7 @@ class SymplecticSolver(Solver):
         )
 
     def _check(self) -> None:
-        """Raise an error for an order other than 2 or 4, or a step that is not positive.
-
-        Raises:
-            ValidationError:
-                The order is not 2 or 4, or the step dt is not positive.
-        """
+        """Raise an error for an order other than 2 or 4, or a step that is not positive."""
         super()._check()
         name = type(self).__name__
         if self.order not in ORDERS:
@@ -106,16 +101,7 @@ class SymplecticSolver(Solver):
             raise ValidationError(error_msg)
 
     def _prepare(self, context: Problem | None) -> None:
-        """Prepare the stepper and split the states into two blocks.
-
-        Args:
-            context:
-                The compiled problem.
-
-        Raises:
-            SolverError:
-                The problem has delays or events, or its states admit no split.
-        """
+        """Prepare the stepper and split the states into two blocks."""
         super()._prepare(context)
         problem = self.problem_
         BaseSolver._reject_hybrid(problem, type(self).__name__)
@@ -125,10 +111,7 @@ class SymplecticSolver(Solver):
             self.first_, self.second_ = self._split(problem)
 
     def _get_reads(self, problem: Problem) -> list[set[int]]:
-        """Return the state components the rate of every component reads.
-
-        They come from the Jacobian and the own equations.
-        """
+        """Return the state components the rate of every component reads."""
         size = problem.initial_state.size
         jacobian = problem.jacobian
         pattern = None if jacobian is None else jacobian.get_pattern()
@@ -162,10 +145,7 @@ class SymplecticSolver(Solver):
         return names
 
     def _get_color(self, reads: list[set[int]]) -> list[int]:
-        """Return the block of every component, alternating along the reads.
-
-        Unread components go to the first block.
-        """
+        """Return the block of every component, alternating along the reads."""
         neighbors: list[set[int]] = [set(items) for items in reads]
         for index, items in enumerate(reads):
             for item in items:
@@ -185,10 +165,7 @@ class SymplecticSolver(Solver):
         return colors
 
     def _split(self, problem: Problem) -> tuple[npt.NDArray[np.int64], npt.NDArray[np.int64]]:
-        """Return the flat indices of the block that drifts and of the block that kicks.
-
-        An error is raised when the states cannot be split.
-        """
+        """Return the flat indices of the block that drifts and of the block that kicks."""
         reads = self._get_reads(problem)
         colors = self._get_color(reads)
         conflicts = [{item for item in items if colors[item] == colors[index]} for index, items in enumerate(reads)]
@@ -207,10 +184,7 @@ class SymplecticSolver(Solver):
         return np.array(first, dtype=np.int64), np.array(second, dtype=np.int64)
 
     def _get_stage(self, time: float, state: Array, p: Array, rates: Array, substep: float) -> tuple[Array, Array]:
-        """Return the state and rates after one velocity Verlet step of a length.
-
-        The step starts from the rates at its start.
-        """
+        """Return the state and rates after one velocity Verlet step of a length."""
         drift = self._get_drift()
         state[self.second_] += substep / 2 * rates[self.second_]
         rates = drift(time, state, p)
@@ -285,10 +259,7 @@ class SymplecticSolver(Solver):
 
     @staticmethod
     def _get_position_pairs(problem: Problem) -> tuple[npt.NDArray[np.int64], npt.NDArray[np.int64]]:
-        """Return the flat indices of the position components and of their velocities.
-
-        They come in matching order.
-        """
+        """Return the flat indices of the position components and of their velocities."""
         indices: dict[Expression, npt.NDArray[np.int64]] = {}
         for entry in problem.states.entries:
             for column, item in enumerate(components_of(problem.symbols[entry.name])):

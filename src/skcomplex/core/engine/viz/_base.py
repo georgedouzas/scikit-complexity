@@ -133,29 +133,13 @@ class BaseVisual(BaseConfig[BaseProblem, Frame]):
         self.recording = recording
 
     def _check_path(self) -> None:
-        """Raise an error unless the path is a string.
-
-        Raises:
-            ValidationError:
-                The path is not a string.
-        """
+        """Raise an error unless the path is a string."""
         if not isinstance(self.path, str):
             error_msg = f'path = {self.path!r} must be the entity path of the element or agent group to draw.'
             raise ValidationError(error_msg)
 
     def _prepare(self, context: BaseProblem | None) -> None:
-        """Find the element at the path, keep the recording and space, and set the views.
-
-        It first raises an error unless the path is a string. The space kept is that of the agents.
-
-        Args:
-            context:
-                The compiled problem.
-
-        Raises:
-            ValidationError:
-                No problem is passed, or no element or agent group of the problem has the path of the visual.
-        """
+        """Find the element at the path, keep the recording and space, and set the views."""
         self._check_path()
         if context is None:
             error_msg = 'A visual prepares on a compiled problem. Pass the problem to `prepare`.'
@@ -242,10 +226,7 @@ class BaseVisual(BaseConfig[BaseProblem, Frame]):
         element: CompiledElement | _CompiledAgents,
         problem: BaseProblem,
     ) -> list[rrb.View]:
-        """Return the Rerun views that show what the visual logs for an element.
-
-        By default there are none.
-        """
+        """Return the Rerun views that show what the visual logs for an element."""
         return []
 
     def _log(self, recording: rr.RecordingStream, element: CompiledElement, frame: Frame) -> None:
@@ -263,30 +244,11 @@ class BaseVisual(BaseConfig[BaseProblem, Frame]):
         space: BaseSpace | None,
         frame: Frame,
     ) -> None:
-        """Log the agents of a group at one frame.
-
-        The frame gives the parameters at that frame. By default, log nothing.
-        """
+        """Log the agents of a group at one frame."""
 
     @staticmethod
     def _get_parameter_names(element: CompiledElement | _CompiledAgents, problem: BaseProblem) -> dict[str, str]:
-        """Return the dotted names of the parameters a visual of an element reads.
-
-        They are the parameters of the interactions whose roles bind the element, then the parameters of the element,
-        which hide a parameter of an interaction of the same name. A name that two interactions give to different
-        parameters is left out, since it names neither.
-
-        Args:
-            element:
-                The compiled element or agents.
-
-            problem:
-                The compiled problem.
-
-        Returns:
-            names:
-                The dotted names, such as `{'l': 'swing.l'}`, by short name.
-        """
+        """Return the dotted names of the parameters a visual of an element reads."""
         found: dict[str, set[str]] = {}
         for interaction in problem.interactions:
             bound = [
@@ -307,58 +269,43 @@ class BaseVisual(BaseConfig[BaseProblem, Frame]):
         low: float | None,
         high: float | None,
     ) -> npt.NDArray[np.uint8]:
-        """Return the colors of values over the given range.
-
-        A missing end of the range is the extreme of the values.
-        """
+        """Return the colors of values over the given range."""
         low = float(values.min()) if low is None else float(low)
         high = float(values.max()) if high is None else float(high)
         return self._get_palette_colors(values, low, high)
 
     def _get_layout(self, space: NetworkSpace) -> dict[str, npt.NDArray[np.float64]]:
         """Return the positions of the nodes of a network, computed once per network."""
-        if id(space.graph) not in self.layouts_:
-            self.layouts_[id(space.graph)] = self._get_network_layout(space.graph)
-        return self.layouts_[id(space.graph)]
+        graph = space.graph
+        if id(graph) not in self.layouts_:
+            scale = NODE_SPACING * float(np.sqrt(max(graph.number_of_nodes(), 1))) / 2
+            given = nx.get_node_attributes(graph, 'pos')
+            if given and len(given) == graph.number_of_nodes():
+                layout = nx.rescale_layout_dict(
+                    {node: np.asarray(position, dtype=float) for node, position in given.items()},
+                )
+            else:
+                layout = nx.spring_layout(graph, seed=LAYOUT_SEED)
+            self.layouts_[id(graph)] = {
+                str(node): np.asarray(position, dtype=float) * scale for node, position in layout.items()
+            }
+        return self.layouts_[id(graph)]
 
     @staticmethod
     def _get_phase_colors(phases: npt.NDArray[np.float64]) -> npt.NDArray[np.uint8]:
-        """Return the colors of phases in `(-pi, pi]` from a cyclic palette.
-
-        `-pi` and `pi` thus share one color.
-        """
+        """Return the colors of phases in `(-pi, pi]` from a cyclic palette."""
         levels = np.mod(phases + np.pi, 2 * np.pi) * (255.0 / (2 * np.pi))
         return PHASE_PALETTE[np.clip(levels, 0.0, 255.0).astype(np.uint8)]
 
     @staticmethod
     def _get_widened(span: tuple[float, float] | None, values: npt.NDArray[np.float64]) -> tuple[float, float]:
-        """Return a color range widened to cover values.
-
-        Without a range yet, it starts from their extremes.
-        """
+        """Return a color range widened to cover values."""
         low, high = float(np.min(values)), float(np.max(values))
         return (low, high) if span is None else (min(span[0], low), max(span[1], high))
 
     @staticmethod
     def _get_colors_of(values: npt.NDArray[np.float64], low: float, high: float) -> npt.NDArray[np.uint8]:
-        """Return one color per value on a scale from blue at `low` to yellow at `high`.
-
-        The colors are bright enough to see on black.
-
-        Args:
-            values:
-                The values.
-
-            low:
-                The value of the darkest color.
-
-            high:
-                The value of the brightest color.
-
-        Returns:
-            colors:
-                One RGB color per value.
-        """
+        """Return one color per value on a scale from blue at `low` to yellow at `high`."""
         fractions = np.clip((values - low) / (high - low), 0.0, 1.0) if high > low else np.zeros_like(values)
         fractions = POINT_FLOOR + (1.0 - POINT_FLOOR) * fractions
         anchors = np.linspace(0.0, 1.0, len(COLOR_SCALE))
@@ -367,79 +314,25 @@ class BaseVisual(BaseConfig[BaseProblem, Frame]):
 
     @staticmethod
     def _get_palette_colors(values: npt.NDArray[np.float64], low: float, high: float) -> npt.NDArray[np.uint8]:
-        """Return the colors of an array of values from a palette of 256 levels.
-
-        It is fast enough for large images.
-
-        Args:
-            values:
-                The values.
-
-            low:
-                The value of the darkest color.
-
-            high:
-                The value of the brightest color.
-
-        Returns:
-            colors:
-                One RGB color per value, the darkest one for every value when the range is empty.
-        """
+        """Return the colors of an array of values from a palette of 256 levels."""
         if high <= low:
             return np.broadcast_to(PALETTE[0], (*values.shape, 3))
         levels = np.clip((values - low) * (255.0 / (high - low)), 0.0, 255.0).astype(np.uint8)
         return PALETTE[levels]
 
     @staticmethod
-    def _get_network_layout(graph: nx.Graph) -> dict[str, npt.NDArray[np.float64]]:
-        """Return fixed positions of the nodes of a network.
-
-        Neighbours lie about a spacing apart. The positions are the `pos` attributes of the nodes when every node has
-        one, and a seeded spring layout otherwise.
-        """
-        scale = NODE_SPACING * float(np.sqrt(max(graph.number_of_nodes(), 1))) / 2
-        given = nx.get_node_attributes(graph, 'pos')
-        if given and len(given) == graph.number_of_nodes():
-            layout = nx.rescale_layout_dict(
-                {node: np.asarray(position, dtype=float) for node, position in given.items()},
-            )
-        else:
-            layout = nx.spring_layout(graph, seed=LAYOUT_SEED)
-        return {str(node): np.asarray(position, dtype=float) * scale for node, position in layout.items()}
-
-    @staticmethod
     def _get_radius_of(extent: float, count: int) -> float:
-        """Return a point radius that is a share of the extent of a view.
-
-        It is smaller for crowds so they do not overlap.
-        """
+        """Return a point radius that is a share of the extent of a view."""
         return POINT_SHARE * (extent if extent > 0 else 1.0) / max(count / CROWD_SIZE, 1.0) ** CROWD_EXPONENT
 
     @staticmethod
     def _get_state_path(path: str, state: str) -> str:
-        """Return the entity path of a state, naming a derivative with primes.
-
-        The derivative `x_d1` of `node_0` is logged under the escaped form of `node_0/x'`, as Rerun writes a prime in an
-        entity path.
-        """
+        """Return the entity path of a state, naming a derivative with primes."""
         return f'{path}/{rr.escape_entity_path_part(Layout.get_display_name(state))}'
 
     @staticmethod
     def _log_scalars(recording: rr.RecordingStream, path: str, value: object) -> None:
-        """Log the components of a value as scalar series.
-
-        The real and imaginary parts of a complex value are logged apart.
-
-        Args:
-            recording:
-                The Rerun recording.
-
-            path:
-                The entity path of the series.
-
-            value:
-                A number or an array of numbers, real or complex.
-        """
+        """Log the components of a value as scalar series."""
         values = np.ravel(np.asarray(value))
         if not np.iscomplexobj(values):
             recording.log(path, rr.Scalars(values))

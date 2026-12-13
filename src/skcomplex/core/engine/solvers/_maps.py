@@ -67,19 +67,7 @@ class IterationSolver(Solver):
         )
 
     def _prepare(self, context: Problem | None) -> None:
-        """Prepare the stepper for a problem.
-
-        Args:
-            context:
-                The compiled problem.
-
-        Raises:
-            ValidationError:
-                A phase is invalid.
-
-            SolverError:
-                The problem has another form, delays, or events.
-        """
+        """Prepare the stepper for a problem."""
         super()._prepare(context)
         _Phase._get_phases_of(type(self).__name__, self.phases)
         problem = self.problem_

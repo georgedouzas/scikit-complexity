@@ -78,19 +78,7 @@ class MatrixVisual(BaseVisual):
         self.color_range = color_range
 
     def _prepare(self, context: BaseProblem | None) -> None:
-        """Find the matrix the visual draws, and the view.
-
-        The matrix is that of the element at the path, or the one named by the path and the variable. It first raises
-        an error unless the path and the variable are strings.
-
-        Args:
-            context:
-                The compiled problem.
-
-        Raises:
-            ValidationError:
-                The path or the variable is not a string, no problem is passed, or it has no matrix of that name.
-        """
+        """Find the matrix the visual draws, and the view."""
         self._check_path()
         if not isinstance(self.variable, str):
             error_msg = f'variable = {self.variable!r} must be the name of a matrix-valued state or parameter.'

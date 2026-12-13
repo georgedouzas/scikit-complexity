@@ -81,10 +81,7 @@ class RootSolver(Solver):
         return np.asarray(self._get_drift()(0.0, state, p), dtype=float)[self.problem_.unknowns]
 
     def _get_kernel(self) -> JacobianKernel:
-        """Return the kernel of the exact Jacobian of the residuals.
-
-        An error is raised for a problem without one.
-        """
+        """Return the kernel of the exact Jacobian of the residuals."""
         kernel = self.problem_.jacobian
         if kernel is None:
             error_msg = f'{type(self).__name__} solves with the exact Jacobian, but the problem has none.'
@@ -120,10 +117,7 @@ class RootSolver(Solver):
         return None
 
     def _get_solved(self, x: Array, p: Array) -> Array:
-        """Return the state vector that solves the equations.
-
-        It starts from an initial state and parameters.
-        """
+        """Return the state vector that solves the equations."""
         problem = self.problem_
         indices = problem.unknowns
         if not indices.size:
@@ -159,16 +153,7 @@ class RootSolver(Solver):
         return solution
 
     def _prepare(self, context: Problem | None) -> None:
-        """Prepare the solver for a problem and solve its equations.
-
-        Args:
-            context:
-                The compiled problem.
-
-        Raises:
-            SolverError:
-                The problem has another form, or its numerical solve does not converge.
-        """
+        """Prepare the solver for a problem and solve its equations."""
         super()._prepare(context)
         self.initial_state_ = self._get_solved(self.problem_.initial_state, self.problem_.initial_parameters)
 

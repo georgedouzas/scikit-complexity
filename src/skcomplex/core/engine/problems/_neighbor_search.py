@@ -211,12 +211,7 @@ class NeighborSearch(BaseSearch):
         self.direction = direction
 
     def _check(self) -> None:
-        """Raise an error for an unknown method.
-
-        Raises:
-            ValidationError:
-                The method is not one of the choices.
-        """
+        """Raise an error for an unknown method."""
         super()._check()
         if self.method not in METHODS:
             error_msg = (
@@ -291,12 +286,7 @@ class NeighborSearch(BaseSearch):
 
     @staticmethod
     def _get_delaunay(positions: Array, periods: tuple[float, ...] | None) -> tuple[Indices, Indices]:
-        """Return the pairs of members joined by an edge of the Delaunay triangulation.
-
-        In a periodic box of the periods the positions are triangulated with their periodic images, and every edge joins
-        the members of its two ends. Too few members, or members in a degenerate position, give every member all the
-        others. The pairs are sorted by reader and then by neighbour, found as unique codes `reader * size + other`.
-        """
+        """Return the pairs of members joined by an edge of the Delaunay triangulation."""
         size, dimension = positions.shape
         if periods is None:
             points, owners = positions, np.arange(size, dtype=np.intp)
@@ -321,10 +311,7 @@ class NeighborSearch(BaseSearch):
 
     @staticmethod
     def _get_rows(readers: Indices, others: Indices, size: int) -> Pairs:
-        """Return the row starts and the neighbours of a list of pairs.
-
-        They are sorted by reader and then by neighbour.
-        """
+        """Return the row starts and the neighbours of a list of pairs."""
         order = np.lexsort((others, readers))
         counts = np.bincount(readers, minlength=size)
         indptr = np.concatenate([np.zeros(1, dtype=np.intp), np.cumsum(counts)]).astype(np.intp)

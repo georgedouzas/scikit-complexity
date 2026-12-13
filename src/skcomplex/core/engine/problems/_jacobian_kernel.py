@@ -162,18 +162,7 @@ class JacobianKernel(BaseKernel):
                 raise ValidationError(error_msg)
 
     def _prepare(self, context: object) -> None:
-        """Check every rate law for an exact Jacobian and compile the partial derivatives.
-
-        The partial derivatives are those of the laws.
-
-        Args:
-            context:
-                The problem the kernel serves, which it does not read.
-
-        Raises:
-            ValidationError:
-                A rate law holds a callable, a pair sum, or a spectral operator, or a field has conservation laws.
-        """
+        """Check every rate law for an exact Jacobian and compile the partial derivatives."""
         del context
         self._check_exact_forms()
         self.kernel_partials_ = []
@@ -193,11 +182,7 @@ class JacobianKernel(BaseKernel):
         expressions: list[Expression],
         by: list[Expression],
     ) -> tuple[tuple[tuple[int, Expression], ...], Callable[..., object] | None]:
-        """Return the nonzero partial derivatives of expressions by symbols.
-
-        They are compiled into one NumPy function of the time and the arguments, which is `None` for no derivative, and
-        come with the index of the expression and the symbol of every derivative.
-        """
+        """Return the nonzero partial derivatives of expressions by symbols."""
         pairs = tuple(
             (index, item)
             for index, expression in enumerate(expressions)
@@ -216,10 +201,7 @@ class JacobianKernel(BaseKernel):
         t: float,
         values: Sequence[object],
     ) -> list[tuple[int, Expression, npt.ArrayLike]]:
-        """Return every derivative with the index of its expression.
-
-        Each comes with the symbol it is taken by.
-        """
+        """Return every derivative with the index of its expression."""
         pairs, function = partials
         if function is None:
             return []
@@ -239,10 +221,7 @@ class JacobianKernel(BaseKernel):
         q: Array,
         gradients: dict[Expression, Sparse],
     ) -> Sparse:
-        """Return the gradient of every reduced member's argument by the state.
-
-        There is one row per member.
-        """
+        """Return the gradient of every reduced member's argument by the state."""
         total = scipy.sparse.csr_array((reduction.size, self.size))
         members = np.arange(reduction.size)
         for _, item, value in self._get_derivatives(
@@ -269,10 +248,7 @@ class JacobianKernel(BaseKernel):
         q: Array,
         gradients: dict[Expression, Sparse],
     ) -> Sparse:
-        """Return the gradient of a reduction by the state.
-
-        For weights, there is one row per reading member.
-        """
+        """Return the gradient of a reduction by the state."""
         argument, condition = reduction.get_values(t, x, q)
         mask = condition.astype(float)
         selected = float(mask.sum())
@@ -296,10 +272,7 @@ class JacobianKernel(BaseKernel):
         return scipy.sparse.csr_array(factors[np.newaxis, :] @ members)
 
     def _get_reduced_rows(self, kernel: LawKernel, reference: Reference, rows: Sparse) -> Sparse:
-        """Return the rows of a reduction's gradient or support for every evaluation index.
-
-        They are the rows read by every evaluation index of a kernel.
-        """
+        """Return the rows of a reduction's gradient or support for every evaluation index."""
         if reference.entry.members is None:
             rows = rows[[min(reference.column, rows.shape[0] - 1)]]
         return rows if rows.shape[0] == kernel.rows else scipy.sparse.vstack([rows] * kernel.rows, format='csr')
@@ -314,10 +287,7 @@ class JacobianKernel(BaseKernel):
         q: Array,
         gradients: dict[Expression, Sparse],
     ) -> Sparse | None:
-        """Return the gradient of a symbol by the state, one row per evaluation index.
-
-        Parameters return `None`.
-        """
+        """Return the gradient of a symbol by the state, one row per evaluation index."""
         reference = kernel.references[item]
         rows = np.arange(kernel.rows)
         if reference.source is ReadKind.REDUCED:
@@ -394,20 +364,14 @@ class JacobianKernel(BaseKernel):
 
     @functools.cached_property
     def _pattern(self) -> Sparse | None:
-        """Boolean structure of the Jacobian, built once.
-
-        It is `None` when it is too dense to state.
-        """
+        """Boolean structure of the Jacobian, built once."""
         try:
             return self._build_pattern()
         except _TooDenseError:
             return None
 
     def _build_pattern(self) -> Sparse:
-        """Return the boolean structure of the Jacobian.
-
-        It raises `_TooDenseError` above the size limit.
-        """
+        """Return the boolean structure of the Jacobian."""
         self._dense = 0
         supports: dict[Expression, Sparse] = {}
         for reduction in self.reductions.steps:
@@ -465,10 +429,7 @@ class JacobianKernel(BaseKernel):
         item: Expression,
         supports: dict[Expression, Sparse],
     ) -> Sparse | None:
-        """Return the states a symbol reads at every evaluation index of a member kernel.
-
-        Parameters return `None`.
-        """
+        """Return the states a symbol reads at every evaluation index of a member kernel."""
         reference = kernel.references.get(item)
         if reference is None:
             return None
@@ -483,10 +444,7 @@ class JacobianKernel(BaseKernel):
         return self._get_state_support(kernel, reference)
 
     def _get_derived_support(self, kernel: LawKernel, item: Expression, supports: dict[Expression, Sparse]) -> Sparse:
-        """Return the states a derived read reads.
-
-        They come through its sparse operator or as a dense block.
-        """
+        """Return the states a derived read reads."""
         read = kernel.references[item].derived
         if read.matrix is None:
             return self._get_dense_rows(kernel.rows, self._get_all_columns(kernel, item, supports))
@@ -565,11 +523,7 @@ class JacobianKernel(BaseKernel):
         return blocks
 
     def _get_neighborhood_support(self, reduction: NeighborhoodKernel, supports: dict[Expression, Sparse]) -> Sparse:
-        """Return the states a reduction over neighbours may depend on, for any member.
-
-        The neighbours can change as the members move, so every member may read every state the reduction reads of any
-        member, the dense block of its group.
-        """
+        """Return the states a reduction over neighbours may depend on, for any member."""
         support = scipy.sparse.csr_array((1, self.size), dtype=bool)
         for item in reduction.symbols:
             read = reduction.reads[item].read
@@ -581,10 +535,7 @@ class JacobianKernel(BaseKernel):
         return support
 
     def _get_reduction_support(self, reduction: ReductionKernel, supports: dict[Expression, Sparse]) -> Sparse:
-        """Return the states a reduction depends on.
-
-        For weights, there is one row per reading member.
-        """
+        """Return the states a reduction depends on."""
         members = np.arange(reduction.size)
         support = scipy.sparse.csr_array((reduction.size, self.size), dtype=bool)
         for item in reduction.symbols:
@@ -612,10 +563,7 @@ class JacobianKernel(BaseKernel):
         size: int,
         height: int | None = None,
     ) -> Sparse:
-        """Return the sparse matrix with the given values at the given rows and columns.
-
-        Duplicates are summed.
-        """
+        """Return the sparse matrix with the given values at the given rows and columns."""
         shape = (int(rows.max(initial=-1)) + 1 if height is None else height, size)
         data = np.broadcast_to(np.asarray(values, dtype=float), rows.shape)
         return scipy.sparse.csr_array((data, (rows, columns)), shape=shape)
@@ -629,22 +577,7 @@ class JacobianKernel(BaseKernel):
 
     @staticmethod
     def _get_target_of(output: _Output) -> Reference:
-        """Return the target component of a rate output.
-
-        An error is raised for an output without one.
-
-        Args:
-            output:
-                The output.
-
-        Returns:
-            target:
-                The target component.
-
-        Raises:
-            ValidationError:
-                The output has no target, as the propensity of a jump.
-        """
+        """Return the target component of a rate output."""
         if output.target is None:
             error_msg = 'A rate output of a Jacobian has no target component.'
             raise ValidationError(error_msg)
@@ -652,10 +585,7 @@ class JacobianKernel(BaseKernel):
 
     @staticmethod
     def _get_output_symbols(output: _Output) -> set[Expression] | None:
-        """Return the symbols an output reads.
-
-        A callable law reads every state and returns `None`.
-        """
+        """Return the symbols an output reads."""
         if output.expression is not None:
             return set(SR(output.expression).variables())
         if output.arguments is not None:
@@ -664,10 +594,7 @@ class JacobianKernel(BaseKernel):
 
     @staticmethod
     def _get_neighbor_columns(reference: Reference) -> tuple[Indices, Indices]:
-        """Return the members that read a neighbour.
-
-        Each comes with the flat index of the neighbour it reads.
-        """
+        """Return the members that read a neighbour."""
         table = np.asarray(reference.shifted.table, dtype=np.intp)
         entry = reference.entry
         members = np.arange(table.size, dtype=np.intp)
@@ -677,10 +604,7 @@ class JacobianKernel(BaseKernel):
 
     @staticmethod
     def _mirror_projections(symmetries: Sequence[_Symmetry], size: int) -> list[Sparse]:
-        """Return the matrices that project the rates of symmetric states.
-
-        They project onto the odd or even parts, axis by axis.
-        """
+        """Return the matrices that project the rates of symmetric states."""
         projections = []
         for symmetry in symmetries:
             indices = symmetry.indices
@@ -698,10 +622,7 @@ class JacobianKernel(BaseKernel):
 
     @staticmethod
     def _is_variable(reference: Reference) -> bool:
-        """Check whether a reference is a state, a reduction, or a derived read.
-
-        Derivatives reach the state through these.
-        """
+        """Check whether a reference is a state, a reduction, or a derived read."""
         return reference.source in {ReadKind.REDUCED, ReadKind.DERIVED} or reference.is_state
 
     @staticmethod

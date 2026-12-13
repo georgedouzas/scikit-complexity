@@ -87,28 +87,7 @@ class ConservationLawsPass(BasePass):
 
     @staticmethod
     def _split(scope: KernelScope, law: BaseLaw, declarations: _Declarations) -> list[BaseLaw]:
-        """Return a rate law as a flux law and a rate law of its sources.
-
-        Any other law, and a rate law that is no conservation law, stays as it is.
-
-        Args:
-            scope:
-                The kernel scope that holds the law.
-
-            law:
-                The law to split.
-
-            declarations:
-                The declarations of the values of the system.
-
-        Returns:
-            laws:
-                The flux law and the rate law of the sources, or a list of the law itself.
-
-        Raises:
-            ValidationError:
-                The rate applies `divergence` to a flux in a way other than a sum with constant factors.
-        """
+        """Return a rate law as a flux law and a rate law of its sources."""
         if not isinstance(law, RateLaw):
             return [law]
         place = ConservationLawsPass._get_field(scope, law, declarations)

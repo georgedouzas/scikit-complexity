@@ -54,33 +54,17 @@ class AgentsPass(BasePass):
         compilation.nodes = [dataclasses.replace(node, agent=node.path in agents) for node in nodes]
 
     @staticmethod
-    def _is_passive(component: object) -> bool:
-        """Check whether a component is a passive group off the parts of the space.
-
-        Its element type has no laws of its own.
-        """
-        return isinstance(component, GroupElement) and component.on is None and probe_laws(component) == []
-
-    @staticmethod
-    def _get_bound_paths(node: _Node) -> set[str]:
-        """Return the paths of the components the roles of an interaction bind.
-
-        The paths have no member indices.
-        """
-        paths = set()
-        for name in declarations_of(node.component, VariableKind.ROLE):
-            for item in bound_labels(binding_of(node.component, name)):
-                paths.add(MEMBER_SUFFIX.sub('', f'{node.scope}{item}'))
-        return paths
-
-    @staticmethod
     def _get_agent_paths(nodes: list[_Node]) -> set[str]:
-        """Return the paths of the rule-running components and the passive groups read.
-
-        The components are elements and groups, and rules read the passive groups.
-        """
+        """Return the paths of the rule-running components and the passive groups read."""
         agents = {node.path for node in nodes if AgentsPass._runs_rules(node.component) and node.active is None}
-        passive = [node for node in nodes if node.path not in agents and AgentsPass._is_passive(node.component)]
+        passive = [
+            node
+            for node in nodes
+            if node.path not in agents
+            and isinstance(node.component, GroupElement)
+            and node.component.on is None
+            and probe_laws(node.component) == []
+        ]
         if not passive:
             return agents
         interactions = [
@@ -90,29 +74,17 @@ class AgentsPass(BasePass):
         if not has_rules:
             return agents
         bound = {
-            path
+            MEMBER_SUFFIX.sub('', f'{node.scope}{item}')
             for node, laws in interactions
             if laws is None or not all(_RuleLaw._is_stated(law) for law in laws)
-            for path in AgentsPass._get_bound_paths(node)
+            for name in declarations_of(node.component, VariableKind.ROLE)
+            for item in bound_labels(binding_of(node.component, name))
         }
         return agents | {node.path for node in passive if node.path not in bound}
 
     @staticmethod
     def _runs_rules(component: object) -> bool:
-        """Check whether a component runs rules of its own.
-
-        It is a variable group, or an element or group with rule laws. Such a component is an agent. The compiler also
-        makes agents of the groups whose element type has no laws of its own in a system with rules, unless an
-        interaction whose laws are not rules binds them.
-
-        Args:
-            component:
-                The element, group, interaction, or system.
-
-        Returns:
-            runs_rules:
-                Whether the component is a variable group, or an element or group whose own laws include an agent rule.
-        """
+        """Check whether a component runs rules of its own."""
         if isinstance(component, GroupElement) and component.variable:
             return True
         if not isinstance(component, BaseElement):

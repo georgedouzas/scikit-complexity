@@ -106,46 +106,20 @@ class ScalarsVisual(BaseVisual):
         element: CompiledElement | _CompiledAgents,
         problem: BaseProblem,
     ) -> list[rrb.View]:
-        """Return one time series view of the states of the element.
-
-        Args:
-            element:
-                The compiled element, with its path.
-
-            problem:
-                The compiled problem the element belongs to.
-
-        Returns:
-            views:
-                A time series view with the element path as origin, or no view for an element without states.
-
-        Examples:
-            >>> from skcomplex.core.engine.viz import ScalarsVisual
-            >>> from skcomplex.systems.biology.ecology import LotkaVolterraSystem
-            >>> problem = LotkaVolterraSystem().prepare().simulate(horizon=0).problem
-            >>> view = ScalarsVisual(path=problem.elements[0].path).prepare(problem).views_[0]
-            >>> type(view).__name__, str(view.origin)
-            ('TimeSeriesView', 'prey')
-        """
+        """Return one time series view of the states of the element."""
         if not element.states:
             return []
         return [rrb.TimeSeriesView(origin=element.path, name=element.path)]
 
     @staticmethod
     def _get_series_index(problem: BaseProblem, path: str, state: str) -> int:
-        """Return the position of a state among the states of every element of a problem.
-
-        The states are in declaration order.
-        """
+        """Return the position of a state among the states of every element of a problem."""
         names = [(element.path, name) for element in problem.elements for name in element.states]
         return names.index((path, state)) if (path, state) in names else 0
 
     @staticmethod
     def _log_series_style(recording: rr.RecordingStream, path: str, value: object, index: int) -> None:
-        """Log static series colors for the components of a value.
-
-        They come from the categorical palette starting at an index.
-        """
+        """Log static series colors for the components of a value."""
         values = np.ravel(np.asarray(value))
         parts = [f'{path}/{part}' for part in PARTS] if np.iscomplexobj(values) else [path]
         for offset, entity in enumerate(parts):

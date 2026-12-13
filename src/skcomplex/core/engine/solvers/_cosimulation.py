@@ -105,11 +105,7 @@ class CoSimulationSolver(Solver):
 
     @staticmethod
     def _is_stepwise(stepper: BaseSolver) -> bool:
-        """Return whether a solver steps a partition of a form not shown as stepping.
-
-        The forms of discrete maps and agents step through the form of the problem, and lattices and Monte Carlo sweeps
-        follow the time between frames, so only the stepping solvers of other forms count, such as training.
-        """
+        """Return whether a solver steps a partition of a form not shown as stepping."""
         held = stepper.get_tags().solver_tags
         shown = (*STEPWISE_FORMS, FormKind.LATTICE, FormKind.MONTE_CARLO)
         return held is not None and held.stepwise and held.form not in shown
@@ -127,12 +123,7 @@ class CoSimulationSolver(Solver):
         self.split = split
 
     def _check(self) -> None:
-        """Raise an error for an unknown coupling scheme or an invalid partition solver.
-
-        Raises:
-            ValidationError:
-                The scheme is unknown, or an option of a solver of a partition is invalid.
-        """
+        """Raise an error for an unknown coupling scheme or an invalid partition solver."""
         super()._check()
         if self.scheme not in SCHEMES:
             error_msg = f'The scheme of CoSimulationSolver is {self.scheme!r}. Use one of {", ".join(SCHEMES)}.'
@@ -141,24 +132,7 @@ class CoSimulationSolver(Solver):
             solver._check()
 
     def _prepare(self, context: Problem | None) -> None:
-        """Partition the problem when asked, and build and seed the partition steppers.
-
-        There is one stepper per partition.
-
-        Args:
-            context:
-                The co-simulation problem, or a problem of one form with `split=True`.
-
-        Raises:
-            ContextError:
-                No problem is passed.
-
-            SolverError:
-                The problem is not a co-simulation and `split` is false.
-
-            TypeError:
-                The compiler of the partitions does not return a problem of the compiler.
-        """
+        """Partition the problem when asked, and build and seed the partition steppers."""
         if context is None:
             error_msg = 'CoSimulationSolver prepares on a compiled problem. Pass the problem to `prepare`.'
             raise ContextError(error_msg)
@@ -210,21 +184,7 @@ class CoSimulationSolver(Solver):
         reduction: _HeldReduction,
         time: Expression,
     ) -> Callable[[float, Sequence[Array], Sequence[object] | Array], float]:
-        """Return the function that computes a held reduction.
-
-        The function takes time, the values of the variables, and the members.
-
-        Args:
-            reduction:
-                The held reduction.
-
-            time:
-                The time symbol.
-
-        Returns:
-            reducer:
-                The function.
-        """
+        """Return the function that computes a held reduction."""
         reduce = reduction.reduce
         if reduction.argument is None:
 
@@ -254,10 +214,7 @@ class CoSimulationSolver(Solver):
         return reduce_expression
 
     def _get_intervals(self, t: float, until: float) -> list[tuple[float, float]]:
-        """Return the synchronisation intervals of a frame.
-
-        `sync_dt` is checked to divide the frame.
-        """
+        """Return the synchronisation intervals of a frame."""
         duration = until - t
         interval = duration if self.sync_dt is None else self.sync_dt
         count = round(duration / interval) if interval > 0 else 0
@@ -315,11 +272,7 @@ class CoSimulationSolver(Solver):
         return None
 
     def _advance_partition(self, partition: Partition, source: Array, p: Array, start: float, end: float) -> Array:
-        """Advance one partition and return its new state vector.
-
-        It starts from the values of a source state vector. A partition whose problem has a layout of its own advances
-        only the entries of the vectors it owns.
-        """
+        """Advance one partition and return its new state vector."""
         if partition.states is not None and partition.parameters is not None:
             own = Partition(partition.name, partition.problem, partition.owned, partition.owners, partition.solver)
             state = source.copy()
@@ -352,10 +305,7 @@ class CoSimulationSolver(Solver):
         return state
 
     def _add_deposits(self, partition: Partition, state: Array) -> None:
-        """Add the amounts that the agents of a partition deposited into fields.
-
-        They are the amounts since the last synchronisation.
-        """
+        """Add the amounts that the agents of a partition deposited into fields."""
         stepper = self.steppers_[partition.name]
         deposits = stepper.deposits_ if isinstance(stepper, MesaSolver) else None
         if deposits is not None and deposits.any():
@@ -406,10 +356,7 @@ class CoSimulationSolver(Solver):
         return state
 
     def _collect(self) -> None:
-        """Set the agents and reporters of every agent partition, merged.
-
-        Without agents, there is no snapshot.
-        """
+        """Set the agents and reporters of every agent partition, merged."""
         groups: dict[str, AgentSnapshotResult] = {}
         reporters: dict[str, float] = {}
         agents: dict[str, list[object]] = {}

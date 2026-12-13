@@ -278,10 +278,7 @@ class OptimalControlSolver(Solver):
         )
 
     def _integrate(self, x0: Array, controls: Array, times: Array, p: Array) -> Array:
-        """Return the steered states on a grid from their initial values.
-
-        They come from Runge-Kutta steps under given controls.
-        """
+        """Return the steered states on a grid from their initial values."""
         control_problem = self.control_problem_
         states = np.zeros((times.size, x0.size))
         states[0] = x0
@@ -303,10 +300,7 @@ class OptimalControlSolver(Solver):
         return states
 
     def _get_cost(self, times: Array, states: Array, controls: Array, p: Array) -> float:
-        """Return the value of the objective, in its own sense.
-
-        It is taken for states and controls on a grid of times.
-        """
+        """Return the value of the objective, in its own sense."""
         running = self.running_(times, states, controls, p)[:, 0]
         terminal = self.terminal_(times[-1], states[-1], controls[-1], p)[0]
         return float(self.control_problem_.sign * (np.trapezoid(running, times) + terminal))
@@ -331,13 +325,7 @@ class OptimalControlSolver(Solver):
         return _ControlSolution(times, full, dict(costates or {}), cost, iterations)
 
     def _check(self) -> None:
-        """Raise an error for an unknown or bad setting of the solver or of its method.
-
-        Raises:
-            ValidationError:
-                The method, a key of `method_params`, the sense, the scheme, or the optimizer is unknown, the grid has
-                fewer than 2 nodes, or the relaxation is not in `(0, 1]`.
-        """
+        """Raise an error for an unknown or bad setting of the solver or of its method."""
         super()._check()
         name = type(self).__name__
         if self.sense not in SENSES:
@@ -370,19 +358,7 @@ class OptimalControlSolver(Solver):
             raise ValidationError(error_msg)
 
     def _prepare(self, context: Problem | None) -> None:
-        """Prepare the solver for a problem and read its optimal control problem.
-
-        It raises an error for a missing objective.
-
-        Args:
-            context:
-                The compiled problem.
-
-        Raises:
-            SolverError:
-                The problem is not an ODE, or has no bounded adaptive parameter or laws the solver cannot differentiate
-                symbolically, or the run has no end. The solver has no objective.
-        """
+        """Prepare the solver for a problem and read its optimal control problem."""
         super()._prepare(context)
         problem = self.problem_
         control_problem = self._get_control_problem(problem)
@@ -445,10 +421,7 @@ class OptimalControlSolver(Solver):
         expressions: Sequence[Expression],
         extra: Sequence[Expression] = (),
     ) -> GridFunction:
-        """Return a function `f(t, x, u, p, *extra)` of expressions.
-
-        The last axes of the result run over symbols and values.
-        """
+        """Return a function `f(t, x, u, p, *extra)` of expressions."""
         arguments = [*control_problem.states, *control_problem.control_symbols, *control_problem.parameters, *extra]
         printer = ExpressionPrinter(time=control_problem.time, compiled=True).prepare(arguments)
         compiled = printer.apply([SR(item) for item in expressions]).code_
@@ -480,10 +453,7 @@ class OptimalControlSolver(Solver):
 
     @staticmethod
     def _check_symbols(control_problem: _ControlProblem) -> None:
-        """Raise an error for a rate or a cost that reads a foreign symbol.
-
-        Only states, controls, parameters, and time may be read.
-        """
+        """Raise an error for a rate or a cost that reads a foreign symbol."""
         expressions = [*control_problem.rates, control_problem.running, control_problem.terminal]
         known = {
             *control_problem.states,
@@ -500,10 +470,7 @@ class OptimalControlSolver(Solver):
             raise SolverError(error_msg)
 
     def _get_control_problem(self, problem: Problem) -> _ControlProblem:
-        """Return the optimal control problem of a compiled problem.
-
-        It holds its bounded controls and the objective.
-        """
+        """Return the optimal control problem of a compiled problem."""
         self._check_supported(problem)
         symbols = self._get_single_symbols(problem)
         if problem.terminal is not None and problem.objective is not None:
@@ -544,18 +511,12 @@ class OptimalControlSolver(Solver):
 
     @staticmethod
     def _get_cost_value(cost: Cost, namespace: SimpleNamespace) -> Expression:
-        """Return the expression of a cost.
-
-        The cost is a function of the namespace of the system or a number.
-        """
+        """Return the expression of a cost."""
         return SR(cost(namespace) if callable(cost) else cost)
 
     @staticmethod
     def _get_single_symbols(problem: Problem) -> list[Expression]:
-        """Return the state symbols in state vector order.
-
-        Every state is checked to be a real element scalar.
-        """
+        """Return the state symbols in state vector order."""
         if any(element.members is not None for element in problem.elements):
             error_msg = 'Optimal control solvers take systems of single elements, but the system has groups.'
             raise SolverError(error_msg)
@@ -567,10 +528,7 @@ class OptimalControlSolver(Solver):
 
     @staticmethod
     def _check_supported(problem: Problem) -> None:
-        """Raise an error for a problem with laws the solver cannot read.
-
-        These are laws with no symbolic vector field or no finite state space.
-        """
+        """Raise an error for a problem with laws the solver cannot read."""
         if problem.form != FormKind.ODE:
             error_msg = (
                 f'Optimal control solvers take ordinary differential equations, but the system is a {problem.form}.'
@@ -585,10 +543,7 @@ class OptimalControlSolver(Solver):
 
     @staticmethod
     def _lower_bounds(problem: Problem, indices: Sequence[int] | npt.NDArray[np.intp]) -> Array:
-        """Return the lower bound of the states at indices.
-
-        It is 0 for nonnegative domains and minus infinity for others.
-        """
+        """Return the lower bound of the states at indices."""
         lower = np.full(problem.states.size, -np.inf)
         for entry in problem.states.entries:
             if entry.domain in NONNEGATIVE_DOMAINS:
@@ -597,25 +552,7 @@ class OptimalControlSolver(Solver):
 
     @staticmethod
     def _get_objective_controls(problem: Problem, symbols: Sequence[Expression]) -> tuple[_Control, ...]:
-        """Return the controls an objective law names, bounded by their allowed values.
-
-        A control without allowed values is unbounded.
-
-        Args:
-            problem:
-                The compiled problem.
-
-            symbols:
-                The symbols of the states.
-
-        Returns:
-            controls:
-                The controls, in the order of the states.
-
-        Raises:
-            SolverError:
-                A control is not a scalar.
-        """
+        """Return the controls an objective law names, bounded by their allowed values."""
         controls = []
         for entry in problem.states.entries:
             if not np.isin(np.arange(entry.start, entry.start + entry.size), problem.objective_targets).any():
@@ -673,10 +610,7 @@ class OptimalControlSolver(Solver):
         return np.concatenate([defects.T.ravel(), x[0] - x0])
 
     def _get_jacobian(self, z: Array, points: Array, coefficients: tuple[Array, Array], p: Array) -> Array:
-        """Return the Jacobian of the defects by the variables.
-
-        It comes from the symbolic Jacobians of the rates.
-        """
+        """Return the Jacobian of the defects by the variables."""
         x, u = self._unpack(z, points.size)
         states, rates = coefficients
         n, m, size = x.shape[1], u.shape[1], points.size
@@ -694,10 +628,7 @@ class OptimalControlSolver(Solver):
         return jacobian
 
     def _get_bounds(self, points: int) -> Bounds:
-        """Return the bounds of the variables.
-
-        They are the lower bounds of the states and the bounds of the controls.
-        """
+        """Return the bounds of the variables."""
         lower, upper = self.control_problem_.bounds
         state_lower = np.tile(self.control_problem_.lower, points)
         state_upper = np.full(state_lower.size, np.inf)
@@ -707,12 +638,7 @@ class OptimalControlSolver(Solver):
         )
 
     def _set_up_collocation(self, control_problem: _ControlProblem) -> None:
-        """Derive the Jacobians of the rates and the gradients of the costs symbolically.
-
-        Args:
-            control_problem:
-                The optimal control problem.
-        """
+        """Derive the Jacobians of the rates and the gradients of the costs symbolically."""
         states, controls = control_problem.states, control_problem.control_symbols
         rates, running = control_problem.rates, control_problem.running
         self._rates_states: GridFunction = self._get_function(
@@ -737,26 +663,7 @@ class OptimalControlSolver(Solver):
         )
 
     def _solve_collocation(self, x0: Array, p: Array, horizon: float) -> _ControlSolution:
-        """Return the optimal solution of the transcribed nonlinear programme.
-
-        Args:
-            x0:
-                The initial state vector.
-
-            p:
-                The parameter vector.
-
-            horizon:
-                The end of the run.
-
-        Returns:
-            solution:
-                The optimal solution at the points of the grid.
-
-        Raises:
-            SolverError:
-                The optimiser does not converge.
-        """
+        """Return the optimal solution of the transcribed nonlinear programme."""
         control_problem = self.control_problem_
         params = self.get_method_params()
         transcribe = self._get_trapezoidal if params['scheme'] == 'trapezoidal' else self._get_hermite_simpson
@@ -795,10 +702,7 @@ class OptimalControlSolver(Solver):
 
     @staticmethod
     def _get_trapezoidal(times: Array) -> tuple[Array, Array, Array, Array]:
-        """Return the points, the defect coefficients, and the weights of trapezoids.
-
-        The defect coefficients are those of states and rates, and the weights are quadrature weights.
-        """
+        """Return the points, the defect coefficients, and the weights of trapezoids."""
         steps = np.diff(times)
         rows = np.arange(steps.size)
         states = np.zeros((steps.size, times.size))
@@ -812,12 +716,7 @@ class OptimalControlSolver(Solver):
 
     @staticmethod
     def _get_hermite_simpson(times: Array) -> tuple[Array, Array, Array, Array]:
-        """Return the points, the defect coefficients, and Simpson's weights.
-
-        The points include the midpoints.
-
-        The defect coefficients are those of states and rates.
-        """
+        """Return the points, the defect coefficients, and Simpson's weights."""
         steps = np.diff(times)
         points = np.empty(2 * times.size - 1)
         points[0::2], points[1::2] = times, times[:-1] + steps / 2
@@ -841,10 +740,7 @@ class OptimalControlSolver(Solver):
         return points, states, rates, weights
 
     def _get_costates(self, times: Array, states: Array, controls: Array, p: Array) -> Array:
-        """Return the costates on a grid.
-
-        They are integrated backward from the horizon by Runge-Kutta steps.
-        """
+        """Return the costates on a grid."""
         costates = np.zeros_like(states)
         costates[-1] = self._final(times[-1], states[-1], controls[-1], p)
         for k in range(times.size - 1, 0, -1):
@@ -860,10 +756,7 @@ class OptimalControlSolver(Solver):
         return costates
 
     def _update_controls(self, times: Array, states: Array, controls: Array, costates: Array, p: Array) -> Array:
-        """Return the controls that minimise the Hamiltonian on a grid.
-
-        They stay within their bounds.
-        """
+        """Return the controls that minimise the Hamiltonian on a grid."""
         lower, upper = self.control_problem_.bounds
         values = self._law(times, states, controls, p, costates)
         if self._bang_bang:
@@ -871,18 +764,7 @@ class OptimalControlSolver(Solver):
         return np.clip(values, lower, upper)
 
     def _set_up_pontryagin(self, control_problem: _ControlProblem) -> None:
-        """Derive the costate equations, the terminal costates, and the control law.
-
-        They are derived symbolically.
-
-        Args:
-            control_problem:
-                The optimal control problem.
-
-        Raises:
-            SolverError:
-                The stationarity condition has no unique explicit solution in the controls.
-        """
+        """Derive the costate equations, the terminal costates, and the control law."""
         costates = [SR.var(f'_costate_{index}') for index in range(len(control_problem.states))]
         hamiltonian = control_problem.running + sum(
             (lam * rate for lam, rate in zip(costates, control_problem.rates, strict=True)),
@@ -890,7 +772,9 @@ class OptimalControlSolver(Solver):
         )
         controls = control_problem.control_symbols
         gradients = [hamiltonian.diff(control) for control in controls]
-        self._bang_bang = self._is_linear(gradients, controls)
+        self._bang_bang = all(
+            gradient.diff(control).is_trivial_zero() for gradient in gradients for control in controls
+        )
         law = gradients if self._bang_bang else self._get_stationary_controls(gradients, controls)
         self._adjoint: GridFunction = self._get_function(
             control_problem,
@@ -904,28 +788,7 @@ class OptimalControlSolver(Solver):
         self._law: GridFunction = self._get_function(control_problem, law, costates)
 
     def _solve_pontryagin(self, x0: Array, p: Array, horizon: float) -> _ControlSolution:
-        """Return the optimal solution by a forward-backward sweep.
-
-        The sweep uses relaxed control updates.
-
-        Args:
-            x0:
-                The initial state vector.
-
-            p:
-                The parameter vector.
-
-            horizon:
-                The end of the run.
-
-        Returns:
-            solution:
-                The optimal solution with its costates.
-
-        Raises:
-            SolverError:
-                The sweep diverges or does not converge within the largest number of sweeps.
-        """
+        """Return the optimal solution by a forward-backward sweep."""
         control_problem = self.control_problem_
         params = self.get_method_params()
         times = np.linspace(0.0, horizon, cast(int, params['nodes']))
@@ -963,19 +826,8 @@ class OptimalControlSolver(Solver):
         raise SolverError(error_msg)
 
     @staticmethod
-    def _is_linear(gradients: list[Expression], controls: list[Expression]) -> bool:
-        """Check whether the Hamiltonian is linear in the controls.
-
-        It is when no gradient of the Hamiltonian by a control depends on any control.
-        """
-        return all(gradient.diff(control).is_trivial_zero() for gradient in gradients for control in controls)
-
-    @staticmethod
     def _get_stationary_controls(gradients: list[Expression], controls: list[Expression]) -> list[Expression]:
-        """Return the controls that make every gradient of the Hamiltonian vanish.
-
-        They are solved symbolically.
-        """
+        """Return the controls that make every gradient of the Hamiltonian vanish."""
         solutions = solve([gradient == 0 for gradient in gradients], *controls, solution_dict=True)
         explicit = [
             solution
@@ -993,10 +845,7 @@ class OptimalControlSolver(Solver):
 
     @staticmethod
     def _get_converged(tolerance: float, pairs: list[tuple[npt.NDArray[np.float64], npt.NDArray[np.float64]]]) -> bool:
-        """Check whether every new array is close to the old one.
-
-        Close means a difference of at most a relative tolerance in the sum norm.
-        """
+        """Check whether every new array is close to the old one."""
         return all(
             np.abs(new - old).sum() <= tolerance * max(np.abs(new).sum(), np.finfo(float).tiny) for new, old in pairs
         )

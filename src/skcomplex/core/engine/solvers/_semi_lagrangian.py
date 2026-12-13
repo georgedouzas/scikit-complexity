@@ -69,16 +69,7 @@ class SemiLagrangianSolver(Solver):
         self.dt = dt
 
     def _prepare(self, context: Problem | None) -> None:
-        """Prepare the solver, raising a named error for a flux that is not a linear drift.
-
-        Args:
-            context:
-                The compiled problem.
-
-        Raises:
-            SolverError:
-                The problem has no flux, a flux is not a linear drift, or a field has partial cells.
-        """
+        """Prepare the solver, raising a named error for a flux that is not a linear drift."""
         super()._prepare(context)
         problem = self.problem_
         if not problem.volumes:
@@ -100,10 +91,7 @@ class SemiLagrangianSolver(Solver):
                 raise SolverError(error_msg)
 
     def _get_shifted_periodic(self, values: Array, displacement: Array, axis: int, spacing: float) -> Array:
-        """Return slices of an axis shifted by a displacement per slice.
-
-        The shift uses the Fourier shift theorem.
-        """
+        """Return slices of an axis shifted by a displacement per slice."""
         length = values.shape[axis]
         waves = 2 * np.pi * np.fft.rfftfreq(length, d=spacing)
         shape = [1] * values.ndim
@@ -115,10 +103,7 @@ class SemiLagrangianSolver(Solver):
         return np.asarray(scipy.fft.irfft(scipy.fft.rfft(values, axis=axis) * modes, n=length, axis=axis))
 
     def _get_shifted_spline(self, values: Array, displacement: Array, axis: int, *, spacing: float, kind: str) -> Array:
-        """Return slices of an axis shifted by a displacement per slice.
-
-        The shift uses a cubic spline, slice by slice.
-        """
+        """Return slices of an axis shifted by a displacement per slice."""
         moved = np.moveaxis(values, axis, -1)
         steps = np.moveaxis(displacement, axis, -1)[..., 0] / spacing
         sites = np.arange(moved.shape[-1], dtype=float)
@@ -142,10 +127,7 @@ class SemiLagrangianSolver(Solver):
         h: float,
         axis: int,
     ) -> Array:
-        """Return the state vector after one field shifts along one axis.
-
-        The states of the field shift for a time.
-        """
+        """Return the state vector after one field shifts along one axis."""
         result = x.copy()
         states = volume._get_states(x)
         drifts = volume.get_drift_of(axis, states, x, p, t)
@@ -163,10 +145,7 @@ class SemiLagrangianSolver(Solver):
         return result
 
     def _sweep(self, x: Array, p: Array, t: float, h: float) -> Array:
-        """Return the state after a symmetric sweep over all the axes of all the fields.
-
-        The sweep lasts a time.
-        """
+        """Return the state after a symmetric sweep over all the axes of all the fields."""
         state = x
         for volume in self.problem_.volumes:
             axes = range(len(volume.dimensions))

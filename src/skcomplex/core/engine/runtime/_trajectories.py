@@ -103,10 +103,7 @@ class TrajectoryResult:
     log_probability: float | None = None
 
     def _get_present(self, name: str, values: AnyArray) -> AnyArray:
-        """Return the values of a variable with NaN where a group holds no member.
-
-        The NaN fill the rows of a variable group that hold no member at a frame.
-        """
+        """Return the values of a variable with NaN where a group holds no member."""
         topology = self.problem.topology
         if topology is None or topology.get_presence(name, self.parameters[0]) is None:
             return values
@@ -120,10 +117,7 @@ class TrajectoryResult:
         return [f'{group}.{state}' for group, snapshot in groups.items() for state in snapshot.values]
 
     def _get_agent_values(self, name: str) -> AnyArray | list[AnyArray]:
-        """Return the values of a state of an agent group at every frame.
-
-        They are one row per frame when the group keeps the same members, and one array per frame otherwise.
-        """
+        """Return the values of a state of an agent group at every frame."""
         group, _, state = name.rpartition('.')
         snapshots = [frame[group] for frame in self.agents]
         values = [np.asarray(snapshot.values[state]) for snapshot in snapshots]
@@ -249,11 +243,7 @@ class TrajectoryResult:
         return list(dict.fromkeys([*(Layout.get_display_name(name) for name in names), *self._get_agent_names()]))
 
     def _get_dataset_dimensions(self, name: str, values: AnyArray) -> tuple[tuple[str, ...], AnyArray]:
-        """Return the dimensions and the values of a variable over time.
-
-        A state of a lattice takes the space axes `x`, `y`, and `z`, the second axis of any other value is `member`,
-        and further axes are numbered after the name.
-        """
+        """Return the dimensions and the values of a variable over time."""
         frames = len(self.times)
         shape = self.problem.get_lattice_shape(Layout.get_internal_name(name))
         if shape is not None and values.ndim == FRAME_ROWS and int(np.prod(shape)) == values.shape[1]:
@@ -366,11 +356,7 @@ class TrajectoryResult:
         return groups[group]
 
     def _get_lattice_pairs(self, nodes: str | None) -> tuple[int, Indices, Indices] | None:
-        """Return the size and the neighbour pairs that the laws of a lattice group read.
-
-        They come from the neighbour tables of the lattice steps and the neighbourhood reductions, or `None` without
-        them.
-        """
+        """Return the size and the neighbour pairs that the laws of a lattice group read."""
         if not isinstance(self.problem, Problem):
             return None
         for step in self.problem.lattice:
@@ -398,11 +384,7 @@ class TrajectoryResult:
         return None
 
     def _get_radius_pairs(self, frame: int, nodes: str | None) -> tuple[int, Indices, Indices] | None:
-        """Return the size and the pairs of members within the radius at a frame.
-
-        The members live in a continuous space, whose periodic edges the distances cross. It is `None` without a
-        reduction over a radius.
-        """
+        """Return the size and the pairs of members within the radius at a frame."""
         if not isinstance(self.problem, Problem):
             return None
         for kernel in self.problem.neighbourhoods:

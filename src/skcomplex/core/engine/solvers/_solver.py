@@ -66,10 +66,7 @@ class _RenewalClock:
         return min((float(np.min(times)) for times in self.following if times.size), default=math.inf)
 
     def _fire_pass(self, limits: list[Array], x: Array, p: Array) -> tuple[Array, bool]:
-        """Fire once every member whose next renewal is due first.
-
-        A member is due when its next renewal is at most its limit and comes first among its laws.
-        """
+        """Fire once every member whose next renewal is due first."""
         state, fired = x, False
         for index, law in enumerate(self.problem.renewals):
             times = self.following[index]
@@ -109,10 +106,7 @@ class _RenewalClock:
         return state
 
     def _get_member_stops(self, end: float, size: int) -> Array:
-        """Return the time every state component advances to.
-
-        It is the next renewal of its member, or the end.
-        """
+        """Return the time every state component advances to."""
         stops = np.full(size, end)
         for law, times in zip(self.problem.renewals, self.following, strict=True):
             if law.states.size:
@@ -218,10 +212,7 @@ class Solver(BaseSolver[Problem]):
     """
 
     def _check_capabilities(self, problem: Problem) -> None:
-        """Raise an error for features of a problem that the stepper lacks.
-
-        The features are renewal laws or fractional noise.
-        """
+        """Raise an error for features of a problem that the stepper lacks."""
         name = type(self).__name__
         tags = self.get_tags().solver_tags
         if problem.renewals and not (tags is not None and tags.renewing):
@@ -239,11 +230,7 @@ class Solver(BaseSolver[Problem]):
             raise SolverError(error_msg)
 
     def _get_objective_function(self, problem: Problem) -> Callable[[Array, Array], tuple[float, Array]]:
-        """Return the function that gives the objective of a static system and its slope.
-
-        It turns the sum of the objective laws, such as the energy `(x - 2)^2` of a ball in a well, into a function
-        that the solvers of objectives minimise, follow down, or sample by their Boltzmann weight.
-        """
+        """Return the function that gives the objective of a static system and its slope."""
         objective = problem.objective
         if not isinstance(objective, Expression):
             error_msg = f'{type(self).__name__} minimises an objective, but the problem has no objective law.'
@@ -277,10 +264,7 @@ class Solver(BaseSolver[Problem]):
         return evaluate
 
     def _get_drift(self) -> VectorFunction:
-        """Return the drift `f(t, x, p)` of the problem.
-
-        An error is raised for a problem without one.
-        """
+        """Return the drift `f(t, x, p)` of the problem."""
         drift = self.problem_.drift
         if drift is None:
             error_msg = f'{type(self).__name__} integrates a drift, but the problem has none.'
@@ -288,10 +272,7 @@ class Solver(BaseSolver[Problem]):
         return drift
 
     def _get_diffusion(self) -> VectorFunction:
-        """Return the diffusion `g(t, x, p)` of the problem.
-
-        An error is raised for a problem without one.
-        """
+        """Return the diffusion `g(t, x, p)` of the problem."""
         diffusion = self.problem_.diffusion
         if diffusion is None:
             error_msg = f'{type(self).__name__} integrates noise, but the problem has no diffusion.'
@@ -299,10 +280,7 @@ class Solver(BaseSolver[Problem]):
         return diffusion
 
     def _get_bounded(self, t: float, x: Array, p: Array) -> Array:
-        """Return a state after the boundary laws of the problem.
-
-        Without boundary laws, the state itself is returned.
-        """
+        """Return a state after the boundary laws of the problem."""
         boundary = self.problem_.boundary
         return x if boundary is None else boundary(t, x, p)
 
@@ -316,11 +294,7 @@ class Solver(BaseSolver[Problem]):
         dt: float,
         step: Callable[[float, Array, Array, Array], Array],
     ) -> Array:
-        """Integrate with fixed steps that stop at renewals and breakpoints.
-
-        The steps stop at the renewals of every member and at the breakpoints of inputs. Members that do not interact
-        take steps on their own clocks, and interacting members split every step at each renewal time inside it.
-        """
+        """Integrate with fixed steps that stop at renewals and breakpoints."""
         problem, clock = self.problem_, self.renewals_
         if problem.delays or problem.events or clock is None:
             error_msg = f'{type(self).__name__} does not combine renewal laws with delays or events in one system.'
@@ -336,10 +310,7 @@ class Solver(BaseSolver[Problem]):
         return state
 
     def _record_activity(self, t: float, x: Array, p: Array, *, first: bool = False) -> None:
-        """Add the events that the activities of a state close to the records of the run.
-
-        The first state is read once per run, at the start of the first advance.
-        """
+        """Add the events that the activities of a state close to the records of the run."""
         for recorder in self.problem_.activities:
             if first and recorder.steps_:
                 continue
@@ -347,10 +318,7 @@ class Solver(BaseSolver[Problem]):
 
     @staticmethod
     def _warm_loops(accelerated: _Accelerated, x: Array, p: Array, drawn: tuple[np.random.Generator, ...]) -> None:
-        """Call every compiled stepper loop of a problem once.
-
-        Each loop thus finishes compiling before a run.
-        """
+        """Call every compiled stepper loop of a problem once."""
         rng = np.random.default_rng(0)
         empty = np.zeros(0, dtype=np.int64)
         if accelerated.rk4 is not None:
@@ -367,10 +335,7 @@ class Solver(BaseSolver[Problem]):
             accelerated.iterate(0.0, x, p, 0.0, *drawn)
 
     def _warm(self, problem: Problem) -> None:
-        """Call every numeric function of the problem once.
-
-        Compiled backends thus finish compiling before a run.
-        """
+        """Call every numeric function of the problem once."""
         x, p = self.initial_state_.copy(), problem.initial_parameters.copy()
         drawn = (np.random.default_rng(0),) if problem.stochastic else ()
         for function in (problem.drift, problem.diffusion, problem.propensities, problem.boundary):
@@ -382,19 +347,7 @@ class Solver(BaseSolver[Problem]):
             self._warm_loops(problem.accelerated, x, p, drawn)
 
     def _prepare(self, context: Problem | None) -> None:
-        """Prepare the stepper for a problem and call its numeric functions once.
-
-        Compiled backends thus compile.
-
-        Args:
-            context:
-                The compiled problem.
-
-        Raises:
-            SolverError:
-                The problem has a form the stepper does not solve, or renewal laws or fractional noise it does not
-                integrate.
-        """
+        """Prepare the stepper for a problem and call its numeric functions once."""
         super()._prepare(context)
         problem = self.problem_
         self._check_capabilities(problem)
@@ -418,10 +371,7 @@ class Solver(BaseSolver[Problem]):
         self._warm(problem)
 
     def _collect(self) -> None:
-        """Set the events recorded since the last run and the time of a terminal event.
-
-        The recorded events are then forgotten.
-        """
+        """Set the events recorded since the last run and the time of a terminal event."""
         locator = self.locator_
         self.events_, locator.records = locator.records, []
         self.stopped_at_ = locator.stopped_at

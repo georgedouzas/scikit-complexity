@@ -5,6 +5,7 @@
 
 import math
 import numbers
+import operator
 from collections import deque
 from collections.abc import Callable, Hashable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
@@ -127,10 +128,7 @@ class SystemView:
         self._roles = dict(roles or {})
 
     def _get_paths(self, name: str) -> list[str]:
-        """Return the paths of the groups a role of the owner binds to.
-
-        A group given by relative or absolute path is resolved too.
-        """
+        """Return the paths of the groups a role of the owner binds to."""
         bound = self._roles.get(name)
         if bound is not None:
             return [bound] if isinstance(bound, str) else list(bound)
@@ -207,23 +205,7 @@ class SystemView:
         return float(stepper.parameters_[indices][0])
 
     def _get_parameter_of(self, label: str, name: str) -> float:
-        """Return the current value of a parameter of another interaction of the system.
-
-        Args:
-            label:
-                The label of the interaction.
-
-            name:
-                The name of the parameter.
-
-        Returns:
-            value:
-                The value.
-
-        Raises:
-            LabelError:
-                No interaction of the system of the owner has the label, or that interaction has no such parameter.
-        """
+        """Return the current value of a parameter of another interaction of the system."""
         entry, indices = self._locate_of(label, name)
         if entry.size != 1:
             error_msg = f'{entry.name} has {entry.size} components. Read one of them as {label}.{name}[i].'
@@ -231,23 +213,7 @@ class SystemView:
         return float(self._stepper.parameters_[indices][0])
 
     def _locate_of(self, label: str, name: str) -> tuple[Entry, slice]:
-        """Return the entry and the slice of a parameter of another interaction.
-
-        Args:
-            label:
-                The label of the interaction.
-
-            name:
-                The name of the parameter.
-
-        Returns:
-            location:
-                The entry of the parameter and the slice of its values.
-
-        Raises:
-            LabelError:
-                No interaction of the system of the owner has the label, or that interaction has no such parameter.
-        """
+        """Return the entry and the slice of a parameter of another interaction."""
         path = self._get_interaction_path(label, name)
         layout = self._stepper.problem_.parameters
         try:
@@ -261,23 +227,7 @@ class SystemView:
             raise LabelError(error_msg) from error
 
     def _get_interaction_path(self, label: str, name: str) -> str:
-        """Return the path of the interaction of a label in the system of the owner.
-
-        Args:
-            label:
-                The label of the interaction.
-
-            name:
-                The name of the parameter read, for the message of an error.
-
-        Returns:
-            path:
-                The path of the interaction.
-
-        Raises:
-            LabelError:
-                No interaction of the system of the owner has the label.
-        """
+        """Return the path of the interaction of a label in the system of the owner."""
         system, _, _ = self._owner.rpartition('/')
         path = f'{system}/{label}' if system else label
         paths = [item.path for item in self._stepper.problem_.interactions]
@@ -291,34 +241,7 @@ class SystemView:
         return path
 
     def _find_member_place(self, label: str, name: str, *, action: str) -> tuple[Entry, slice, str | None]:
-        """Return the entry and slice of a parameter per member, and the group of its rows.
-
-        The group is the one whose starting members own the rows.
-
-        The group is `None` for a parameter of one value or one whose rows follow no role. `_get_member_place` keeps the
-        place for the run, since the layout and the declarations do not change while it runs.
-
-        Args:
-            label:
-                The label of another interaction, or `''` for the owner.
-
-            name:
-                The name of the parameter.
-
-            action:
-                What the rules do with the value, `'read'` or `'set'`, for the messages of errors.
-
-        Returns:
-            place:
-                The entry of the parameter, the slice of its values, and the group of its rows.
-
-        Raises:
-            SimulationError:
-                The owner has no such parameter.
-
-            LabelError:
-                No interaction of the system of the owner has the label, or that interaction has no such parameter.
-        """
+        """Return the entry and slice of a parameter per member, and the group of its rows."""
         problem = self._stepper.problem_
         path = self._get_interaction_path(label, name) if label else self._owner
         if label:
@@ -336,10 +259,7 @@ class SystemView:
         return entry, indices, group if isinstance(group, str) else None
 
     def _get_member_place(self, label: str, name: str, *, action: str) -> tuple[Entry, slice, str | None]:
-        """Return the place `_find_member_place` finds for a parameter per member.
-
-        It is found once per run.
-        """
+        """Return the place `_find_member_place` finds for a parameter per member."""
         key = (self._owner, label, name)
         place = self._stepper._member_places.get(key)
         if place is None:
@@ -354,34 +274,7 @@ class SystemView:
         *,
         action: str = 'read',
     ) -> tuple[Entry, slice, int | None]:
-        """Return the entry, slice, and agent place of a parameter per member.
-
-        The parameter is of the owner or of another interaction. The place is `None` for a parameter of one value.
-
-        Args:
-            label:
-                The label of another interaction, or `''` for the owner.
-
-            name:
-                The name of the parameter.
-
-            agent:
-                The agent.
-
-            action:
-                What the rules do with the value, `'read'` or `'set'`, for the messages of errors.
-
-        Returns:
-            location:
-                The entry of the parameter, the slice of its values, and the place of the agent among its rows.
-
-        Raises:
-            SimulationError:
-                The owner has no such parameter, or the agent is no starting member of the group its role binds.
-
-            LabelError:
-                No interaction of the system of the owner has the label, or that interaction has no such parameter.
-        """
+        """Return the entry, slice, and agent place of a parameter per member."""
         entry, indices, group = self._get_member_place(label, name, action=action)
         if entry.size == 1:
             return entry, indices, None
@@ -399,32 +292,7 @@ class SystemView:
 
     @staticmethod
     def _get_member_index(shown: str, bracket: str, index: str, size: int, *, action: str) -> int:
-        """Return the component `j` of a vector per member named `name[j]`.
-
-        Args:
-            shown:
-                The name of the parameter in messages.
-
-            bracket:
-                The opening bracket of the index, or `''` for none.
-
-            index:
-                The text after the bracket, such as `'3]'`.
-
-            size:
-                The number of components of the vector.
-
-            action:
-                What the rules do with the value, `'read'` or `'set'`, for the message of an error.
-
-        Returns:
-            component:
-                The component.
-
-        Raises:
-            SimulationError:
-                The name has no index, or the index is not below the size of the vector.
-        """
+        """Return the component `j` of a vector per member named `name[j]`."""
         if not bracket or not index.endswith(']') or not index[:-1].isdigit() or int(index[:-1]) >= size:
             error_msg = (
                 f'{shown} holds a vector of {size} components per member. {action.capitalize()} one of them for the '
@@ -434,33 +302,7 @@ class SystemView:
         return int(index[:-1])
 
     def _get_member_read(self, label: str, name: str) -> tuple[Array, Array | None, int, str | None]:
-        """Return how to read a parameter per member for any agent.
-
-        It is kept while the vector of parameters is the same.
-
-        Agent rules read a parameter per member for every agent and its neighbours, so the stepper keeps the rows of
-        the parameter as a view of the vector, which sees every change of a value in place.
-
-        Args:
-            label:
-                The label of another interaction, or `''` for the owner.
-
-            name:
-                The name of the parameter, or `name[j]` for a component of a vector per member.
-
-        Returns:
-            read:
-                The vector of parameters, the view of the rows of the parameter, the column of the value, and the group
-                whose starting members own the rows, `None` for a parameter of one value. The view is `None` when the
-                parameter is read through `_locate_member` alone, for its errors.
-
-        Raises:
-            SimulationError:
-                The owner has no such parameter.
-
-            LabelError:
-                No interaction of the system of the owner has the label, or that interaction has no such parameter.
-        """
+        """Return how to read a parameter per member for any agent."""
         parameters = self._stepper.parameters_
         base, bracket, index = name.partition('[')
         entry, indices, group = self._get_member_place(label, base, action='read')
@@ -476,30 +318,7 @@ class SystemView:
         return parameters, rows, int(index[:-1]), group
 
     def _get_member_value(self, label: str, name: str, agent: AgentViewProtocol) -> float:
-        """Return the value of a parameter per member for one agent.
-
-        The parameter is of the owner or of another interaction. A parameter of one value is the value of every agent,
-        and a vector per member gives the component `name[j]` of the row of the agent.
-
-        Args:
-            label:
-                The label of another interaction, or `''` for the owner.
-
-            name:
-                The name of the parameter, or `name[j]` for a component of a vector per member.
-
-            agent:
-                The agent.
-
-        Returns:
-            value:
-                The value of the agent.
-
-        Raises:
-            SimulationError:
-                The owner has no such parameter, the agent is no starting member of the group its role binds, or a
-                vector per member is read with no index.
-        """
+        """Return the value of a parameter per member for one agent."""
         stepper = self._stepper
         key = (self._owner, label, name)
         read = stepper._member_reads.get(key)
@@ -524,26 +343,7 @@ class SystemView:
         return float(row[self._get_member_index(shown, bracket, index, len(row), action='read')])
 
     def _set_member_value(self, label: str, name: str, value: float, agent: AgentViewProtocol) -> None:
-        """Set the value of a parameter per member for one agent.
-
-        Args:
-            label:
-                The label of another interaction, or `''` for the owner.
-
-            name:
-                The name of the parameter, or `name[j]` for a component of a vector per member.
-
-            value:
-                The new value.
-
-            agent:
-                The agent.
-
-        Raises:
-            SimulationError:
-                The owner has no such parameter, the parameter holds one value for every agent, the agent is no
-                starting member of the group its role binds, or a vector per member is set with no index.
-        """
+        """Set the value of a parameter per member for one agent."""
         name, bracket, index = name.partition('[')
         shown = f'{label}.{name}' if label else name
         entry, indices, member = self._locate_member(label, name, agent, action='set')
@@ -558,11 +358,7 @@ class SystemView:
         self._stepper._set_parameter_values(slice(position, position + 1), value)
 
     def _get_sequence_item(self, name: str) -> float | None:
-        """Return one number of a sequence argument of the owner, or `None`.
-
-        The name is one entry, such as `weights[1]`, of an argument of the interaction that owns the view, a tuple that
-        the system does not compile.
-        """
+        """Return one number of a sequence argument of the owner, or `None`."""
         base, bracket, index = name.partition('[')
         owner = next(
             (item.interaction for item in self._stepper.problem_.interactions if item.path == self._owner),
@@ -845,10 +641,7 @@ class SystemView:
         return polygons[index]
 
     def _get_field_name(self, name: str) -> str:
-        """Return the path of a field state.
-
-        The state is named by its path, or as `<role>.<state>` of a role of the owner.
-        """
+        """Return the path of a field state."""
         role, _, state = name.rpartition('.')
         bound = self._roles.get(role)
         return f'{bound}.{state}' if isinstance(bound, str) else name
@@ -1088,7 +881,8 @@ class SystemView:
         if not layout.has(full):
             error_msg = f'No parameter named {name!r} to set. Available names are: {", ".join(layout.names)}.'
             raise SimulationError(error_msg)
-        self._stepper._set_parameter(full, value)
+        _, indices = layout.locate(full)
+        self._stepper._set_parameter_values(indices, value)
 
 
 class AgentView:
@@ -1170,10 +964,7 @@ class AgentView:
         self._set_state(state, value)
 
     def _set_state(self, name: str, value: object) -> None:
-        """Set a state of the agent by its engine name.
-
-        A simultaneous phase buffers the value until its end.
-        """
+        """Set a state of the agent by its engine name."""
         buffer = self._stepper.buffer_
         if buffer is not None:
             buffer[self._agent, name] = value
@@ -1739,22 +1530,14 @@ class MesaSolver(ExternalSolver):
         self._collect()
 
     def _reset_places(self) -> None:
-        """Forget the places of the parameters and the references the rules have read.
-
-        They are kept for one run.
-        """
+        """Forget the places of the parameters and the references the rules have read."""
         self._member_places: dict[tuple[str, str, str], tuple[Entry, slice, str | None]] = {}
         self._member_reads: dict[tuple[str, str, str], tuple[Array, Array | None, int, str | None]] = {}
         self._parameter_places: dict[tuple[str, str], tuple[Entry, slice]] = {}
         self._references: dict[tuple[str, str], str | None] = {}
 
     def _check(self) -> None:
-        """Raise an error for an activation that is not one of the known orders.
-
-        Raises:
-            ValidationError:
-                The activation is unknown.
-        """
+        """Raise an error for an activation that is not one of the known orders."""
         super()._check()
         if self.activation not in ACTIVATIONS:
             error_msg = (
@@ -1764,16 +1547,7 @@ class MesaSolver(ExternalSolver):
             raise ValidationError(error_msg)
 
     def _get_phases(self, problem: Problem) -> list[_Phase]:
-        """Return the phases of the solver and the system, with the default activation.
-
-        Args:
-            problem:
-                The compiled problem, whose rules give the phases of the system.
-
-        Returns:
-            phases:
-                The phases of a step, in order.
-        """
+        """Return the phases of the solver and the system, with the default activation."""
         declared = [
             *_Phase._get_phases_of('MesaSolver', self.phases),
             *(self._get_declared_phases(problem.system) if problem.system is not None else []),
@@ -1811,18 +1585,12 @@ class MesaSolver(ExternalSolver):
         return agent_class
 
     def _get_agent_rules(self, compiled: _CompiledAgents) -> list[tuple[SystemView, _RuleLaw]]:
-        """Return the rules of an agent with their views.
-
-        Those of its element come first, then its member rules.
-        """
+        """Return the rules of an agent with their views."""
         own = [(self._views[compiled.path], rule) for rule in self._get_rules_of(compiled.rules)]
         return own + self._member_rules.get(compiled.path, [])
 
     def _place(self, agent: mesa.Agent, location: object) -> None:
-        """Place a new agent at a location.
-
-        Without one, it goes to a random place that respects the space's capacity.
-        """
+        """Place a new agent at a location."""
         space = self.problem_.agent_space
         if isinstance(space, ContinuousSpace):
             sides = len(space.extent_)
@@ -1838,22 +1606,7 @@ class MesaSolver(ExternalSolver):
                 agent.cell = cells.all_cells.select_random_cell()
 
     def _get_triangles_of(self, polygon: Polygon) -> tuple[Array, Array]:
-        """Return the corners of the constrained Delaunay triangles of a polygon.
-
-        Their areas are returned too, and both are computed once.
-
-        Args:
-            polygon:
-                The polygon.
-
-        Returns:
-            triangles:
-                The corners of every triangle, of the shape `(n, 3, 2)`, and the areas of the triangles.
-
-        Raises:
-            SpaceError:
-                The polygon is empty or invalid, so it has no triangles to draw a point from.
-        """
+        """Return the corners of the constrained Delaunay triangles of a polygon."""
         known = self._triangulations.get(polygon)
         if known is not None:
             return known
@@ -1866,10 +1619,7 @@ class MesaSolver(ExternalSolver):
         return self._triangulations[polygon]
 
     def _draw_point(self, polygon: Polygon) -> Array:
-        """Return a uniform point of a polygon.
-
-        A triangle is drawn by its area, then a uniform point of the triangle.
-        """
+        """Return a uniform point of a polygon."""
         corners, areas = self._get_triangles_of(polygon)
         rng = self.system_.rng
         first, second, third = corners[int(rng.choice(len(areas), p=areas / areas.sum()))]
@@ -1879,25 +1629,7 @@ class MesaSolver(ExternalSolver):
         return first + along * (second - first) + across * (third - first)
 
     def _get_position_of(self, location: object, space: ContinuousSpace) -> Array:
-        """Return the position a location of a continuous space names.
-
-        A polygon names a point drawn inside it.
-
-        Args:
-            location:
-                The coordinates of a position, or a polygon.
-
-            space:
-                The continuous space.
-
-        Returns:
-            position:
-                The coordinates, one per dimension of the space.
-
-        Raises:
-            SpaceError:
-                The location does not have one coordinate per dimension of the space.
-        """
+        """Return the position a location of a continuous space names."""
         position = self._draw_point(location) if isinstance(location, Polygon) else np.asarray(location, dtype=float)
         if position.shape != (space.n_dim_,):
             error_msg = (
@@ -1908,40 +1640,14 @@ class MesaSolver(ExternalSolver):
         return position
 
     def _get_cell_at(self, location: object) -> object:
-        """Return the Mesa cell of the coordinates of a cell or a network node.
-
-        Args:
-            location:
-                The cell coordinates or the network node.
-
-        Returns:
-            cell:
-                The Mesa cell.
-
-        Raises:
-            SpaceError:
-                The location is a polygon, which only a continuous space holds.
-        """
+        """Return the Mesa cell of the coordinates of a cell or a network node."""
         if isinstance(location, Polygon):
             error_msg = 'A polygon is a location of a continuous space. Give the coordinates of a cell or a node.'
             raise SpaceError(error_msg)
         return self._get_cells()[self._get_cell_key(location)]
 
     def _get_index_of(self, layer: str) -> STRtree:
-        """Return the index of the regions of a layer of the continuous space.
-
-        Args:
-            layer:
-                The name of the layer.
-
-        Returns:
-            index:
-                The index, which holds the polygons of the layer in their order.
-
-        Raises:
-            SimulationError:
-                The space has no such layer.
-        """
+        """Return the index of the regions of a layer of the continuous space."""
         space = self.problem_.agent_space
         layers = space.regions_ if isinstance(space, ContinuousSpace) else {}
         if layer not in layers:
@@ -1950,16 +1656,7 @@ class MesaSolver(ExternalSolver):
         return layers[layer]
 
     def _get_cells(self) -> OrthogonalMooreGrid | OrthogonalVonNeumannGrid | Network:
-        """Return the Mesa grid or network the agents live on.
-
-        Returns:
-            cells:
-                The Mesa grid or network.
-
-        Raises:
-            SimulationError:
-                The agents live in a continuous space or in no space, which has no cells.
-        """
+        """Return the Mesa grid or network the agents live on."""
         space = self.space_
         if not isinstance(space, OrthogonalMooreGrid | OrthogonalVonNeumannGrid | Network):
             error_msg = 'The agents live in no grid or network, which has no cells.'
@@ -1967,25 +1664,7 @@ class MesaSolver(ExternalSolver):
         return space
 
     def _resolve_group(self, group: str, scope: str = '') -> str:
-        """Return the path of a group named relative to the system of a component.
-
-        A group may also be named by its path.
-
-        Args:
-            group:
-                The path of the group relative to the system that holds `scope`, or from the root.
-
-            scope:
-                The path of a group or an interaction whose system relative paths are resolved in.
-
-        Returns:
-            path:
-                The path of the group.
-
-        Raises:
-            SimulationError:
-                No group has that path or label.
-        """
+        """Return the path of a group named relative to the system of a component."""
         prefix = scope.rpartition('/')[0]
         for candidate in (f'{prefix}/{group}' if prefix else group, group):
             if candidate in self._compiled:
@@ -1994,29 +1673,7 @@ class MesaSolver(ExternalSolver):
         raise SimulationError(error_msg)
 
     def _create_agent(self, group: str, location: object, values: Mapping[str, object]) -> mesa.Agent:
-        """Create an agent of a group with initial state values.
-
-        It is placed at a location or a random place.
-
-        Args:
-            group:
-                The path of the group.
-
-            location:
-                The location, a polygon for a uniform point inside it, or `None` for a random place.
-
-            values:
-                The initial values of states, with the element type's defaults for the others.
-
-        Returns:
-            agent:
-                The Mesa agent.
-
-        Raises:
-            SimulationError:
-                The group does not exist, or it is not variable, so its size cannot change. The values lack some that
-                the group gives per member and its element class gives no default of.
-        """
+        """Create an agent of a group with initial state values."""
         compiled = self._compiled[self._resolve_group(group)]
         if not self._populating:
             self._check_variable(compiled, 'create')
@@ -2052,10 +1709,7 @@ class MesaSolver(ExternalSolver):
         return agent
 
     def _populate(self, compiled: _CompiledAgents) -> None:
-        """Create the initial agents of a group.
-
-        They take their per-agent or shared initial values.
-        """
+        """Create the initial agents of a group."""
         space = self.problem_.agent_space
         network_nodes = list(space.graph.nodes) if isinstance(space, NetworkSpace) else []
         group = (
@@ -2075,26 +1729,7 @@ class MesaSolver(ExternalSolver):
             vars(self._create_agent(compiled.path, location, values))['member_'] = index
 
     def _get_reference_of(self, compiled: _CompiledAgents, state: str) -> str | None:
-        """Return the path of the group a reference state of a group names members of.
-
-        It is found once per group and state, since agents read the members they name at every step.
-
-        Args:
-            compiled:
-                The compiled agent group.
-
-            state:
-                The name of the state.
-
-        Returns:
-            path:
-                The path of the referenced group, or `None` when the system has no such group, so the state names no
-                member.
-
-        Raises:
-            KeyError:
-                The state names no member of a group.
-        """
+        """Return the path of the group a reference state of a group names members of."""
         key = (compiled.path, state)
         if key in self._references:
             return self._references[key]
@@ -2113,18 +1748,7 @@ class MesaSolver(ExternalSolver):
         return path
 
     def _resolve_references(self, compiled: _CompiledAgents) -> None:
-        """Turn the initial positions of the reference states of a group into ids.
-
-        The ids are those of the members they name.
-
-        Args:
-            compiled:
-                The compiled agent group.
-
-        Raises:
-            SimulationError:
-                An initial position is beyond the initial members of the referenced group.
-        """
+        """Turn the initial positions of the reference states of a group into ids."""
         declarations = self._get_declarations(compiled)
         for name, declaration in declarations.items():
             if declaration.reference is None:
@@ -2145,63 +1769,24 @@ class MesaSolver(ExternalSolver):
                 setattr(agent, name, float(ids[position]) if position >= 0 else -1.0)
 
     def _clear_links(self, agent: mesa.Agent) -> None:
-        """Set to -1 every value of another agent that names a removed agent.
-
-        A worker whose firm is removed then has no employer, as `employer = -1` says.
-        """
+        """Set to -1 every value of another agent that names a removed agent."""
         for path, name in self._links.get(self._get_compiled_of(agent).path, []):
             for other in self._get_group_agents(path):
                 if float(getattr(other, name)) == agent.unique_id:
                     setattr(other, name, -1.0)
 
     def _get_compiled_of(self, agent: mesa.Agent) -> _CompiledAgents:
-        """Return the group of a Mesa agent created by the stepper.
-
-        Args:
-            agent:
-                The Mesa agent.
-
-        Returns:
-            compiled:
-                The compiled agent group.
-        """
+        """Return the group of a Mesa agent created by the stepper."""
         return self._classes[type(agent)]
 
     def _get_agents_of(self, group: str) -> list[AgentView] | None:
-        """Return the views of the alive agents of a group.
-
-        It returns `None` when the system has no such group.
-        """
+        """Return the views of the alive agents of a group."""
         if group not in self._compiled:
             return None
         return [self._get_view_of(agent) for agent in self._get_group_agents(group)]
 
     def _get_delaunay_neighbors(self, agent: mesa.Agent, group: str, over: Neighborhood) -> list[mesa.Agent]:
-        """Return the agents of a group that share a Delaunay edge with an agent.
-
-        The triangulation is that of the positions of the agents.
-
-        The triangulation is kept for the step while the number of agents of the group stays the same, so it is
-        computed again in a step only after agents are created or removed, and an agent removed in the step is left out.
-
-        Args:
-            agent:
-                The Mesa agent.
-
-            group:
-                The path of the group.
-
-            over:
-                The Delaunay neighbourhood.
-
-        Returns:
-            agents:
-                The neighbouring Mesa agents, with the agent first for a neighbourhood with its centre.
-
-        Raises:
-            SpaceError:
-                The agent space is not continuous.
-        """
+        """Return the agents of a group that share a Delaunay edge with an agent."""
         space = self.space_
         if not isinstance(space, MesaContinuousSpace):
             error_msg = 'Delaunay neighbours triangulate positions, so they need a continuous space.'
@@ -2222,61 +1807,21 @@ class MesaSolver(ExternalSolver):
         return [agent, *found] if over._get_center() else found
 
     def _get_group_agents(self, group: str) -> list[mesa.Agent]:
-        """Return the alive Mesa agents of a group.
-
-        Args:
-            group:
-                The path of the group.
-
-        Returns:
-            agents:
-                The Mesa agents.
-        """
+        """Return the alive Mesa agents of a group."""
         for agent_class, compiled in self._classes.items():
             if compiled.path == group:
                 return list(self.system_.agents_by_type.get(agent_class, []))
         return []
 
     def _count_group_agents(self, group: str) -> int:
-        """Return the number of alive Mesa agents of a group, without listing them.
-
-        Args:
-            group:
-                The path of the group.
-
-        Returns:
-            count:
-                The number of agents.
-        """
+        """Return the number of alive Mesa agents of a group, without listing them."""
         for agent_class, compiled in self._classes.items():
             if compiled.path == group:
                 return len(self.system_.agents_by_type.get(agent_class, ()))
         return 0
 
-    def _push_parameters(self, p: Array) -> None:
-        """Make new parameter values visible to the rules."""
-        self.parameters_ = p.copy()
-
     def _get_composition(self, path: str, state: str) -> dict[Hashable, int]:
-        """Return the counts of the values of a state among the agents of a group.
-
-        They are kept from their first reading.
-
-        Args:
-            path:
-                The path of the group.
-
-            state:
-                The name of the state.
-
-        Returns:
-            counts:
-                The number of agents of the group by value of the state.
-
-        Raises:
-            SimulationError:
-                The agents of the group have no such state.
-        """
+        """Return the counts of the values of a state among the agents of a group."""
         states = self._compiled[path].states
         if state not in states:
             error_msg = f'The agents of {path} have no state {state!r}. Count one of: {", ".join(states)}.'
@@ -2291,10 +1836,7 @@ class MesaSolver(ExternalSolver):
         return counts
 
     def _recount(self, agent: mesa.Agent, change: int, names: Iterable[str] | None = None) -> None:
-        """Add a change to the counts of the values an agent holds.
-
-        The change covers the states named or every counted state.
-        """
+        """Add a change to the counts of the values an agent holds."""
         if not self._compositions:
             return
         path = self._get_compiled_of(agent).path
@@ -2304,10 +1846,7 @@ class MesaSolver(ExternalSolver):
                 counts[value] = counts.get(value, 0) + change
 
     def _write(self, agent: mesa.Agent, name: str, value: object) -> None:
-        """Set a state of an agent and keep the counts of its values.
-
-        A state named after an axis of the space moves the agent there.
-        """
+        """Set a state of an agent and keep the counts of its values."""
         self._recount(agent, -1, (name,))
         setattr(agent, name, value)
         self._recount(agent, 1, (name,))
@@ -2318,11 +1857,7 @@ class MesaSolver(ExternalSolver):
 
     @staticmethod
     def _get_positions_of(compiled: _CompiledAgents, space: BaseSpace | None) -> tuple[str, ...]:
-        """Return the states that place the agents of a group, or none.
-
-        They are named after the axes of its space and inferred as positions, such as `x` and `y` of an agent on a plane
-        or on the cells of a lattice, and only a group that has one for every axis is placed by them.
-        """
+        """Return the states that place the agents of a group, or none."""
         if not isinstance(space, ContinuousSpace | LatticeSpace | NetworkSpace):
             return ()
         axes = space.prepare().axes_
@@ -2335,11 +1870,7 @@ class MesaSolver(ExternalSolver):
         return tuple(axes) if len(placed) == len(axes) else ()
 
     def _get_place_of(self, agent: mesa.Agent, positions: Sequence[str]) -> object:
-        """Return the place the values of an agent named after the axes give.
-
-        On a lattice it is the cell of the rounded coordinates, wrapped around a periodic lattice, and on a network the
-        node the value `node` names.
-        """
+        """Return the place the values of an agent named after the axes give."""
         space = self.problem_.agent_space
         if isinstance(space, NetworkSpace):
             return self._get_cell_key(getattr(agent, positions[0]))
@@ -2351,10 +1882,7 @@ class MesaSolver(ExternalSolver):
         return tuple(int(item) for item in (cell % np.asarray(space.shape_) if space.periodic_ else cell))
 
     def _get_coordinates_of(self, agent: mesa.Agent) -> list[object]:
-        """Return the coordinates of the location of an agent, one per axis of its space.
-
-        On a network the one coordinate is the node itself, such as `3` or `'Paris'`.
-        """
+        """Return the coordinates of the location of an agent, one per axis of its space."""
         location = self._get_location_of(agent)
         if isinstance(self.problem_.agent_space, NetworkSpace):
             return [location]
@@ -2363,10 +1891,7 @@ class MesaSolver(ExternalSolver):
         return np.ravel(np.asarray(location, dtype=float)).tolist()
 
     def _set_positions(self, agent: mesa.Agent, positions: Sequence[str]) -> None:
-        """Set the values of an agent named after the axes to its location.
-
-        The counts of the values are kept.
-        """
+        """Set the values of an agent named after the axes to its location."""
         for name, coordinate in zip(positions, self._get_coordinates_of(agent), strict=True):
             value = getattr(agent, name)
             if value == coordinate:
@@ -2377,10 +1902,7 @@ class MesaSolver(ExternalSolver):
             self._recount(agent, 1, (name,))
 
     def _observe(self) -> None:
-        """Add the scalar values of the observables of the run to their histories.
-
-        They are taken at the end of a step.
-        """
+        """Add the scalar values of the observables of the run to their histories."""
         if not self.problem_.observables:
             return
         if self._evaluator is None:
@@ -2397,10 +1919,7 @@ class MesaSolver(ExternalSolver):
                 history.append(value)
 
     def _run_rules(self) -> None:
-        """Run the phases due in a step.
-
-        Without phases, the agents are activated in random order and the system rules run once.
-        """
+        """Run the phases due in a step."""
         if self._phases is None:
             self.system_.agents.shuffle_do('step')
             for system, rule in self._rules:
@@ -2437,10 +1956,7 @@ class MesaSolver(ExternalSolver):
         return [agents[index] for index in self.system_.rng.permutation(len(agents))]
 
     def _activate(self, agent: mesa.Agent, phase: _Phase) -> None:
-        """Run the rules of an agent in a phase while it lives.
-
-        Those of its element run first, then its member rules.
-        """
+        """Run the rules of an agent in a phase while it lives."""
         view = self._get_view_of(agent)
         for system, rule in self._get_agent_rules(self._get_compiled_of(agent)):
             if getattr(agent, 'removed_', False):
@@ -2449,10 +1965,7 @@ class MesaSolver(ExternalSolver):
                 rule.function(view, system)
 
     def _visit(self, phase: _Phase) -> None:
-        """Activate agents of a phase drawn with replacement.
-
-        There are `visits` times as many as there are agents at its start.
-        """
+        """Activate agents of a phase drawn with replacement."""
         paths = self._get_phase_paths(phase)
         count = int(sum(len(self._get_group_agents(path)) for path in paths) * phase.visits)
         try:
@@ -2466,10 +1979,7 @@ class MesaSolver(ExternalSolver):
             self.visit_ = (0, 0)
 
     def _run_phase(self, phase: _Phase) -> None:
-        """Run the agent rules of a phase under its activation policy.
-
-        Then the system rules of the phase run.
-        """
+        """Run the agent rules of a phase under its activation policy."""
         if phase.activation == 'synchronous':
             self.buffer_ = {}
         try:
@@ -2487,45 +1997,21 @@ class MesaSolver(ExternalSolver):
                 rule.function(system)
 
     def _remember(self) -> None:
-        """Shift the past values of the states with lags of every agent.
-
-        This happens at the end of a step.
-        """
+        """Shift the past values of the states with lags of every agent."""
         for agent in self.system_.agents:
             for name, lags in self._lags[self._get_compiled_of(agent).path].items():
                 for index in range(lags, 1, -1):
                     setattr(agent, f'{name}_lag{index}', getattr(agent, f'{name}_lag{index - 1}'))
                 setattr(agent, f'{name}_lag1', getattr(agent, name))
 
-    def _set_parameter(self, name: str, value: float) -> None:
-        """Set a parameter during a step.
-
-        The rules read it at once and the trajectory records it.
-
-        Args:
-            name:
-                The dotted name of the parameter.
-
-            value:
-                The new value.
-        """
-        _, indices = self.problem_.parameters.locate(name)
-        self._set_parameter_values(indices, value)
-
     def _set_parameter_values(self, indices: slice, value: float) -> None:
-        """Set a slice of the parameters during a step.
-
-        The rules read it at once and the trajectory records it.
-        """
+        """Set a slice of the parameters during a step."""
         self.parameters_[indices] = value
         if self._live is not None:
             self._live[indices] = value
 
     def _set_agent_values(self, name: str, value: object) -> bool:
-        """Set a value of every agent of a group, and return whether the group has it.
-
-        The value is named by its group, such as `savers.rate`, and the rules read it at once.
-        """
+        """Set a value of every agent of a group, and return whether the group has it."""
         path, _, state = name.rpartition('.')
         compiled = self._compiled.get(path)
         if compiled is None or state not in compiled.states:
@@ -2535,20 +2021,7 @@ class MesaSolver(ExternalSolver):
         return True
 
     def _get_observable(self, name: str) -> object:
-        """Return the current value of an observable of the problem.
-
-        Args:
-            name:
-                The path of the observable.
-
-        Returns:
-            value:
-                Its value for the current agents and parameters.
-
-        Raises:
-            SimulationError:
-                The problem has no such observable.
-        """
+        """Return the current value of an observable of the problem."""
         if self._evaluator is None:
             self._evaluator = ObservableEvaluator(self.problem_).prepare()
         values = self._evaluator.evaluate(float(self.system_.time), self._state, self.parameters_, self._get_agents_of)
@@ -2578,7 +2051,7 @@ class MesaSolver(ExternalSolver):
                 The unchanged state vector.
         """
         if not np.array_equal(p, self.parameters_):
-            self._push_parameters(p)
+            self.parameters_ = p.copy()
         self._live, self._state = p, x
         for step in range(math.floor(t + 1e-9), math.floor(until + 1e-9)):
             del step
@@ -2592,7 +2065,7 @@ class MesaSolver(ExternalSolver):
             agents[compiled.path] = self._get_group_agents(compiled.path)
             groups[compiled.path] = self._get_snapshot_of(
                 agents[compiled.path],
-                {name: self._get_attribute(name) for name in compiled.states},
+                {name: operator.attrgetter(name) for name in compiled.states},
                 compiled,
             )
         reporters = {f'{path}.count': float(len(snapshot.ids)) for path, snapshot in groups.items()}
@@ -2616,10 +2089,7 @@ class MesaSolver(ExternalSolver):
 
     @staticmethod
     def _get_rules_of(laws: Iterable[BaseLaw]) -> list[_RuleLaw]:
-        """Return the rules among laws.
-
-        The compiled agents and the system rules hold them alone.
-        """
+        """Return the rules among laws."""
         return [law for law in laws if isinstance(law, _RuleLaw)]
 
     @staticmethod
@@ -2629,10 +2099,7 @@ class MesaSolver(ExternalSolver):
 
     @staticmethod
     def _get_declared_phases(system: CompositeSystem) -> list[_Phase]:
-        """Return the phases declared by a system and its nested systems.
-
-        The first phase of every name is kept.
-        """
+        """Return the phases declared by a system and its nested systems."""
         phases = []
         for nested in system.systems:
             if isinstance(nested.solver, MesaSolver):
@@ -2645,10 +2112,7 @@ class MesaSolver(ExternalSolver):
 
     @staticmethod
     def _get_phase_plan(phases: Sequence[_Phase], problem: Problem) -> list[_Phase] | None:
-        """Return the phases of a step with the default phase.
-
-        It returns `None` when no phase is declared or named.
-        """
+        """Return the phases of a step with the default phase."""
         rules = MesaSolver._get_rules_of(
             [
                 *(rule for compiled in problem.agents for rule in compiled.rules),
@@ -2669,20 +2133,12 @@ class MesaSolver(ExternalSolver):
         return plan
 
     @staticmethod
-    def _get_attribute(name: str) -> Callable[[mesa.Agent], object]:
-        """Return a function that reads an attribute of an agent."""
-        return lambda agent: getattr(agent, name)
-
-    @staticmethod
     def _get_snapshot_of(
         agents: list[mesa.Agent],
         reporters: Mapping[str, Callable[[mesa.Agent], object]],
         compiled: _CompiledAgents,
     ) -> AgentSnapshotResult:
-        """Return the ids, reported values, and locations of agents.
-
-        A state of objects gives one value per agent.
-        """
+        """Return the ids, reported values, and locations of agents."""
         agents = sorted(agents, key=lambda agent: agent.unique_id)
         ids = np.array([agent.unique_id for agent in agents], dtype=np.int64)
         values = {
@@ -2701,13 +2157,7 @@ class MesaSolver(ExternalSolver):
 
     @staticmethod
     def _get_defaults_of(compiled: _CompiledAgents) -> dict[str, object]:
-        """Return the state values a new agent takes when none is given, by name.
-
-        An agent takes the value its group shares, such as the `innovation` of `Element('words', values={'count': 1.0,
-        'innovation': 0.1}, n_members=1)`. For a value its group gives per member, it takes the default of that argument
-        of its element class, such as the `energy` of a subclass of `Element` that takes `energy=5.0`. A plain element
-        has no class default, so such a value has none.
-        """
+        """Return the state values a new agent takes when none is given, by name."""
         element_type = MesaSolver._get_agent_type(compiled)
         if not issubclass(element_type, DeclaredElement):
             return {name: default_of(element_type, name) for name in compiled.states}
@@ -2723,22 +2173,7 @@ class MesaSolver(ExternalSolver):
 
     @staticmethod
     def _check_given(compiled: _CompiledAgents, names: Sequence[str], defaults: Mapping[str, object]) -> None:
-        """Raise an error for the states a new agent is not given and has no default of.
-
-        Args:
-            compiled:
-                The compiled group of the agents.
-
-            names:
-                The names of the states the new agent is not given.
-
-            defaults:
-                The default of every state the element class gives one, by name.
-
-        Raises:
-            SimulationError:
-                The group gives the states one value per member, so it shares none, and the class gives no default.
-        """
+        """Raise an error for the states a new agent is not given and has no default of."""
         lacking = [name for name in names if name not in defaults]
         if lacking:
             error_msg = (
@@ -2750,10 +2185,7 @@ class MesaSolver(ExternalSolver):
 
     @staticmethod
     def _get_state_property(name: str) -> property:
-        """Return the property of a state of agents.
-
-        The property sets the agent at the end of a simultaneous phase.
-        """
+        """Return the property of a state of agents."""
 
         def read(view: AgentView) -> object:
             return getattr(view._agent, name)
@@ -2775,11 +2207,7 @@ class MesaSolver(ExternalSolver):
 
     @staticmethod
     def _get_view_class(compiled: _CompiledAgents) -> type[AgentView]:
-        """Return the class of the views of a group's agents.
-
-        The class has a property per parameter and per state that is not primed. It reads and sets every state by the
-        name users read, such as `x'` for the engine name `x_d1`.
-        """
+        """Return the class of the views of a group's agents."""
         names: dict[str, object] = {
             name: MesaSolver._get_parameter_property(name, entry)
             for name, entry in compiled.parameters.items()
@@ -2797,10 +2225,7 @@ class MesaSolver(ExternalSolver):
 
     @staticmethod
     def _get_counted(value: object) -> Hashable:
-        """Return the key that counts a value of a state.
-
-        It is a float for a number, and an object as it is.
-        """
+        """Return the key that counts a value of a state."""
         if isinstance(value, numbers.Real):
             return float(value)
         if not isinstance(value, Hashable):
@@ -2810,10 +2235,7 @@ class MesaSolver(ExternalSolver):
 
     @staticmethod
     def _get_member_of(compiled: _CompiledAgents, name: str, value: object, index: int) -> object:
-        """Return the initial value of one agent.
-
-        It comes from a list of one object per agent, or from one shared value.
-        """
+        """Return the initial value of one agent."""
         if name not in compiled.objects:
             return MesaSolver._get_member_value(value, index, compiled.n_members)
         return value[index] if isinstance(value, list | np.ndarray) and len(value) == compiled.n_members else value
@@ -2838,21 +2260,14 @@ class MesaSolver(ExternalSolver):
 
     @staticmethod
     def _get_declarations(compiled: _CompiledAgents) -> dict[str, _Variable]:
-        """Return the declared states of the members of a compiled agent element or group.
-
-        A group of plain elements declares them on its members as data, such as the firm a worker names.
-        """
+        """Return the declared states of the members of a compiled agent element or group."""
         element = compiled.element
         declaring = element.get_declaring_element() if isinstance(element, GroupElement) else type(element)
         return declarations_of(declaring, VariableKind.STATE)
 
     @staticmethod
     def _get_declaring(compiled: _CompiledAgents) -> type[BaseElement] | BaseElement:
-        """Return what declares the states of a compiled agent element or group.
-
-        It is the element class, or for an element declared from a plain element, a member with its declarations, such
-        as the quantity `money` of `Annotated[float, Quantity('money')]`.
-        """
+        """Return what declares the states of a compiled agent element or group."""
         return (
             compiled.element.get_declaring_element() if isinstance(compiled.element, GroupElement) else compiled.element
         )
@@ -2864,10 +2279,7 @@ class MesaSolver(ExternalSolver):
 
     @staticmethod
     def _get_cell_key(location: object) -> object:
-        """Return a location as a hashable cell key.
-
-        The key is a tuple of grid coordinates or a network node.
-        """
+        """Return a location as a hashable cell key."""
         if isinstance(location, np.ndarray | list | tuple):
             values = np.asarray(location).tolist()
             return tuple(values) if isinstance(values, list) else values
@@ -2875,10 +2287,7 @@ class MesaSolver(ExternalSolver):
 
     @staticmethod
     def _check_variable(compiled: _CompiledAgents, action: str) -> None:
-        """Raise an error when a rule changes the size of a fixed agent element or group.
-
-        Groups that are not variable have a fixed size.
-        """
+        """Raise an error when a rule changes the size of a fixed agent element or group."""
         if isinstance(compiled.element, GroupElement) and compiled.element.variable:
             return
         error_msg = (
@@ -2889,11 +2298,7 @@ class MesaSolver(ExternalSolver):
 
     @staticmethod
     def _get_location_of(agent: mesa.Agent) -> object:
-        """Return the location of a Mesa agent.
-
-        It is grid coordinates, a network node, a position, or `None`. A position is read as a tuple of floats straight
-        from the array of positions of the space, as rules read the positions of agents often.
-        """
+        """Return the location of a Mesa agent."""
         if isinstance(agent, ContinuousSpaceAgent):
             space = agent.space
             return None if space is None else tuple(space.agent_positions[agent._mesa_index].tolist())
@@ -2907,10 +2312,7 @@ class MesaSolver(ExternalSolver):
 
     @staticmethod
     def _get_view_of(agent: mesa.Agent) -> AgentView:
-        """Return the view of an agent.
-
-        The stepper creates the view with the agent.
-        """
+        """Return the view of an agent."""
         view = vars(agent)['view_']
         if not isinstance(view, AgentView):
             error_msg = f'The agent holds a {type(view).__name__}, not the view the stepper creates with it.'

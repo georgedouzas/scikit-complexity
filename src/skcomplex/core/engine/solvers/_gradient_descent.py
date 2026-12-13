@@ -148,11 +148,7 @@ class GradientDescentSolver(BaseSolver[LearningProblem]):
         )
 
     def _get_optimizer(self) -> tuple[optax.GradientTransformation, dict[str, str]]:
-        """Return the Optax optimizer and the names of its hyperparameters.
-
-        The optimizer reads its hyperparameters from the parameters of the problem. The names map every hyperparameter
-        of the Optax optimizer to the setting that sets it.
-        """
+        """Return the Optax optimizer and the names of its hyperparameters."""
         name = self.optimizer
         names = {'learning_rate': 'learning_rate'}
         if name == OptimizerKind.MOMENTUM:
@@ -174,23 +170,8 @@ class GradientDescentSolver(BaseSolver[LearningProblem]):
         layout = self.problem_.parameters
         return {name: float(p[layout.get_entry(path).start]) for name, path in self.problem_.hyperparameters.items()}
 
-    def _get_inner_indices(self) -> TracedArray:
-        """Return the indices of the trained parameters in the states of the inner problem."""
-        inner = self.problem_.inner
-        if inner is None:
-            error_msg = 'The learning problem holds no inner problem. Compile a system that trains.'
-            raise SolverError(error_msg)
-        indices = [
-            np.arange(entry.start, entry.start + entry.size)
-            for entry in (inner.states.get_entry(name) for name in self.problem_.trained)
-        ]
-        return jnp.asarray(np.concatenate(indices))
-
     def _get_data(self) -> tuple[tuple[slice, ...], tuple[Array, ...], dict[str, Array]]:
-        """Return the parameter slices the dataset sets, its values, and the step weights.
-
-        The values are flattened per step.
-        """
+        """Return the parameter slices the dataset sets, its values, and the step weights."""
         inner = self.problem_.inner
         if inner is None:
             error_msg = 'The learning problem holds no inner problem. Compile a system that trains.'
@@ -207,20 +188,8 @@ class GradientDescentSolver(BaseSolver[LearningProblem]):
         }
         return slices, values, weights
 
-    def _get_inputs_of(self, p: TracedArray, slices: tuple[slice, ...], step: tuple[TracedArray, ...]) -> TracedArray:
-        """Return a parameter vector with the values of the dataset at one inner step.
-
-        The values are written into the vector.
-        """
-        for where, value in zip(slices, step, strict=True):
-            p = p.at[where].set(value)
-        return p
-
     def _get_advanced(self, t: TracedArray, t1: TracedArray, x: TracedArray, p: TracedArray) -> TracedArray:
-        """Return the inner state after one inner step.
-
-        The step is an update or the solution of the ODE over the step.
-        """
+        """Return the inner state after one inner step."""
         function = self.problem_.step
         if function is None:
             error_msg = 'The learning problem holds no JAX function of its inner problem.'
@@ -230,17 +199,15 @@ class GradientDescentSolver(BaseSolver[LearningProblem]):
         return JaxBackend.advance(function, t, t1, x, p, form=form)
 
     def _unroll(self) -> Unroll:
-        """Return the function that gives every measure of one sequence.
-
-        It takes the trained parameters and the values of the sequence. The function returns one row per inner step and
-        one column per measure, the loss first.
-        """
+        """Return the function that gives every measure of one sequence."""
         problem = self.problem_
         inner = problem.inner
         if inner is None:
             error_msg = 'The learning problem holds no inner problem. Compile a system that trains.'
             raise SolverError(error_msg)
-        indices, slices = self._get_inner_indices(), self._get_data()[0]
+        entries = [inner.states.get_entry(name) for name in problem.trained]
+        indices = jnp.asarray(np.concatenate([np.arange(entry.start, entry.start + entry.size) for entry in entries]))
+        slices = self._get_data()[0]
         measures = [problem.measures['loss'], *(problem.measures[item.label] for item in self.metrics)]
         steps = problem.shape[1]
         times = self.problem_.data.get('times')
@@ -255,7 +222,9 @@ class GradientDescentSolver(BaseSolver[LearningProblem]):
                 if truncation is not None:
                     x = jnp.where(k % truncation == 0, jax.lax.stop_gradient(x), x)
                 x = x.at[indices].set(theta)
-                p = self._get_inputs_of(p0, slices, tuple(step))
+                p = p0
+                for where, value in zip(slices, step, strict=True):
+                    p = p.at[where].set(value)
                 following = self._get_advanced(t, t1, x, p)
                 return following, jnp.stack([measure(t1, following, p) for measure in measures])
 
@@ -265,10 +234,7 @@ class GradientDescentSolver(BaseSolver[LearningProblem]):
         return unroll
 
     def _prepare_functions(self) -> None:
-        """Set the compiled functions of the loss, its gradient, and the measures.
-
-        They run over many sequences.
-        """
+        """Set the compiled functions of the loss, its gradient, and the measures."""
         unroll = jax.vmap(self._unroll(), in_axes=(None, 0))
 
         def loss(theta: TracedArray, batch: Batch) -> TracedArray:
@@ -292,10 +258,7 @@ class GradientDescentSolver(BaseSolver[LearningProblem]):
         self._measures = jax.jit(unroll)
 
     def _get_reporters(self, theta: TracedArray, loss: float | None) -> StructureState:
-        """Return the loss and the metrics over the whole dataset.
-
-        When given, the loss of the epoch is used.
-        """
+        """Return the loss and the metrics over the whole dataset."""
         _, values, weights = self._get_data()
         measured = np.asarray(self._measures(theta, tuple(jnp.asarray(item) for item in values)))
         labels = ['loss', *(item.label for item in self.metrics)]
@@ -371,14 +334,7 @@ class GradientDescentSolver(BaseSolver[LearningProblem]):
             raise ValidationError(error_msg)
 
     def _check(self) -> None:
-        """Raise an error for a bad precision, optimizer, count, or observable.
-
-        Raises:
-            ValidationError:
-                The precision, the optimizer, or a setting of it is unknown or out of its domain, the batch size or the
-                truncation is not a positive integer, no nested system or parameter is trained, or the loss or a metric
-                has the wrong type or label.
-        """
+        """Raise an error for a bad precision, optimizer, count, or observable."""
         super()._check()
         if self.precision not in PRECISIONS:
             error_msg = (
@@ -391,21 +347,7 @@ class GradientDescentSolver(BaseSolver[LearningProblem]):
         self._check_observables()
 
     def _prepare(self, context: LearningProblem | None) -> None:
-        """Prepare the solver for a learning problem.
-
-        It gets a new optimizer state and the measures of frame 0.
-
-        Args:
-            context:
-                The learning problem.
-
-        Raises:
-            ContextError:
-                No problem is passed.
-
-            SolverError:
-                The problem is not a learning problem, or it holds no training data.
-        """
+        """Prepare the solver for a learning problem."""
         super()._prepare(context)
         if not isinstance(self.problem_, LearningProblem):
             error_msg = f'GradientDescentSolver solves learning problems, not a {type(self.problem_).__name__}.'
@@ -423,10 +365,7 @@ class GradientDescentSolver(BaseSolver[LearningProblem]):
             self.snapshot_ = self._get_reporters(self.theta_, None)
 
     def _get_epoch(self, values: tuple[Array, ...], weights: Array) -> float:
-        """Run one epoch of shuffled batches and update the trained parameters.
-
-        The mean batch loss is returned.
-        """
+        """Run one epoch of shuffled batches and update the trained parameters."""
         order = self.random_state_.permutation(self.problem_.shape[0])
         losses = []
         for start in range(0, len(order), self.batch_size):

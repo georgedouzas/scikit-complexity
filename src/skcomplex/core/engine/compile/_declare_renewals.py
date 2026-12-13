@@ -8,7 +8,6 @@ import re
 import numpy as np
 from sage.all__sagemath_symbolics import NN
 
-from ...components.laws import BaseLaw
 from .._utils import symbol
 from ..problems import Entry
 from ..problems._kernel_scope import KernelScope
@@ -52,8 +51,11 @@ class DeclareRenewalsPass(BasePass):
         declarations = Compilation._get_required(compilation.layout, 'layout')
         renewals: list[_BoundRenewal] = []
         for scope, laws in Compilation._get_required(compilation.delayed, 'delayed'):
-            declarations, declared = self._get_declared_renewals(scope, laws, declarations)
-            renewals += declared
+            found = [law for law in laws if isinstance(law, _RenewalLaw)]
+            for position, law in enumerate(found):
+                label = law.label or (scope.owner if len(found) == 1 else f'{scope.owner}:{position}')
+                declarations, renewal = DeclareRenewalsPass._declare_renewal(scope, law, declarations, label)
+                renewals.append(renewal)
         compilation.layout, compilation.renewals = declarations, renewals
 
     @staticmethod
@@ -63,11 +65,7 @@ class DeclareRenewalsPass(BasePass):
         declarations: _Declarations,
         label: str,
     ) -> tuple[_Declarations, _BoundRenewal]:
-        """Return the declarations with the hidden state that counts renewals.
-
-        The state counts the renewals of every member of a renewal law. Returns the declarations and the renewal law
-        with its hidden state.
-        """
+        """Return the declarations with the hidden state that counts renewals."""
         group = CensusPass._get_renewal_group(scope, law)
         rows = scope.rows
         sanitized = re.sub(r'[^0-9A-Za-z]', '_', label)
@@ -82,21 +80,3 @@ class DeclareRenewalsPass(BasePass):
             entry,
             symbol(f'renewals_{sanitized}', NN),
         )
-
-    @staticmethod
-    def _get_declared_renewals(
-        scope: KernelScope,
-        laws: list[BaseLaw],
-        declarations: _Declarations,
-    ) -> tuple[_Declarations, list[_BoundRenewal]]:
-        """Return the declarations with the hidden states that count renewals.
-
-        They count the renewals of a scope, and its renewal laws are also returned.
-        """
-        renewals = [law for law in laws if isinstance(law, _RenewalLaw)]
-        declared = []
-        for position, law in enumerate(renewals):
-            label = law.label or (scope.owner if len(renewals) == 1 else f'{scope.owner}:{position}')
-            declarations, renewal = DeclareRenewalsPass._declare_renewal(scope, law, declarations, label)
-            declared.append(renewal)
-        return declarations, declared

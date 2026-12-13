@@ -96,15 +96,7 @@ class ScopesPass(BasePass):
 
     @staticmethod
     def _copy_with_interactions(scope: KernelScope, block: _Block, blocks: Sequence[_Block]) -> KernelScope:
-        """Return a scope of an interaction that reads the other interactions too.
-
-        The laws read a parameter of another interaction as `s.<label>.<name>`, such as `s.feed.k` of a washout that
-        runs at the rate of the feed, so the value lives on one interaction and `set_params` on it reaches every law
-        that reads it. A name of the scope, such as a role or a parameter of the interaction, hides an interaction of
-        the same label. A parameter per member of the group the laws run over is read as the value of the own member,
-        such as `s.inertia.mass` of every particle of a gas that a force pushes. Other parameters per member are not
-        read this way.
-        """
+        """Return a scope of an interaction that reads the other interactions too."""
         names = vars(scope.namespace)
         added: dict[str, SimpleNamespace] = {}
         references = dict(scope.references)
@@ -127,10 +119,7 @@ class ScopesPass(BasePass):
 
     @staticmethod
     def _get_members_of_group(block: _Block, group: str | None) -> list[str]:
-        """Return the parameters per member of an interaction whose role binds a group.
-
-        They are the parameters with one value per member of the group, such as the mass of every particle of a gas.
-        """
+        """Return the parameters per member of an interaction whose role binds a group."""
         if group is None:
             return []
         variables = declarations_of(block.node.component, VariableKind.PARAMETER)
@@ -138,10 +127,7 @@ class ScopesPass(BasePass):
 
     @staticmethod
     def _get_group_of(block: _Block, variable: str) -> str | None:
-        """Return the group a parameter per member has its values for, or `None`.
-
-        It is the group its role binds, such as the sites of a lattice for the stimulus of every site.
-        """
+        """Return the group a parameter per member has its values for, or `None`."""
         component = block.node.component
         declaration = declarations_of(component, VariableKind.PARAMETER).get(variable)
         shape = (declaration.shape if declaration is not None else None) or ()
@@ -154,29 +140,7 @@ class ScopesPass(BasePass):
 
     @staticmethod
     def _copy_with_parameters(block: _Block, elements: dict[str, _Block]) -> dict[str, _Block]:
-        """Return the element blocks with the parameters per member on their groups.
-
-        A parameter per member, such as `a: PerMember('nodes')`, is read on the namespace of every member of the group
-        its role binds, so each read gives the value of its own member: `s.source.a` and `s.target.a` at the two ends of
-        an edge or a pair, `s.target.other.a` inside a reduction over the other members, the slots of a hyperedge, and
-        `s.edge.a` of a group on the edges, such as the weight of every link of a network or the capacity of every
-        line of a power grid.
-
-        Args:
-            block:
-                The block of the interaction.
-
-            elements:
-                The block of every element, by its path.
-
-        Returns:
-            elements:
-                The block of every element, by its path, with the parameters per member on the groups of the roles.
-
-        Raises:
-            LabelError:
-                The group holds a value named like a parameter per member of the interaction.
-        """
+        """Return the element blocks with the parameters per member on their groups."""
         component = block.node.component
         if not isinstance(component, BaseInteraction):
             return elements
@@ -213,24 +177,7 @@ class ScopesPass(BasePass):
         source: ReadKind,
         alias: str = '',
     ) -> tuple[SimpleNamespace, dict[Expression, Reference]]:
-        """Return the namespace of the symbols of a block and their references.
-
-        They serve one way of reading the symbols.
-
-        Args:
-            block:
-                The block.
-
-            source:
-                How the components of the block are read.
-
-            alias:
-                A suffix that gives the symbols of the block distinct names, used for the second member of a pair.
-
-        Returns:
-            namespace:
-                The namespace and the references of its symbols.
-        """
+        """Return the namespace of the symbols of a block and their references."""
         mapping = {item: symbol(f'{item}{alias}', domain_of(item)) for item in block.references}
         references = {
             mapping[item]: Reference(reference.entry, reference.is_state, reference.column, source)
@@ -240,11 +187,7 @@ class ScopesPass(BasePass):
 
     @staticmethod
     def _read_per_member(references: dict[Expression, Reference]) -> dict[Expression, Reference]:
-        """Return the references of the parameters of an interaction, read per member.
-
-        A parameter per member, shaped by one role, is the only parameter of an interaction that has members, and every
-        member of the group the laws run over reads its own value.
-        """
+        """Return the references of the parameters of an interaction, read per member."""
         return {
             item: replace(reference, source=ReadKind.MEMBER) if reference.entry.members is not None else reference
             for item, reference in references.items()
@@ -252,21 +195,7 @@ class ScopesPass(BasePass):
 
     @staticmethod
     def _get_member_namespace(block: _Block, index: int) -> tuple[SimpleNamespace, dict[Expression, Reference]]:
-        """Return the namespace of one member of a group and its symbol references.
-
-        The member is read like a single element.
-
-        Args:
-            block:
-                The block of the group.
-
-            index:
-                The index of the member.
-
-        Returns:
-            namespace:
-                The namespace and the references of its symbols, whose columns count from the group's first component.
-        """
+        """Return the namespace of one member of a group and its symbol references."""
         mapping = {item: symbol(f'{item}__m{index}', domain_of(item)) for item in block.references}
         references = {
             mapping[item]: Reference(
@@ -281,10 +210,7 @@ class ScopesPass(BasePass):
 
     @staticmethod
     def _get_renamed_namespace(block: _Block, mapping: dict[Expression, Expression]) -> SimpleNamespace:
-        """Return the namespace of the variables of a block in renamed symbols.
-
-        Per-entry parameters are tuples.
-        """
+        """Return the namespace of the variables of a block in renamed symbols."""
         symbols: dict[str, object] = {}
         for name, value in block.symbols.items():
             if not isinstance(value, FreeModuleElement):
@@ -299,27 +225,17 @@ class ScopesPass(BasePass):
 
     @staticmethod
     def _get_renamed(value: Expression, mapping: dict[Expression, Expression]) -> Expression:
-        """Return the renamed symbol of a variable, or a renamed complex value.
-
-        A complex value has its real and imaginary symbols renamed. A symbol without a variable, such as the handle of a
-        Wiener process, keeps its name.
-        """
+        """Return the renamed symbol of a variable, or a renamed complex value."""
         return mapping.get(value, value) if value.operator() is None else value.subs(mapping)
 
     @staticmethod
     def _get_group_space(block: _Block) -> BaseSpace | None:
-        """Return the space of a group, its own or the enclosing one.
-
-        The groups of one network share it.
-        """
+        """Return the space of a group, its own or the enclosing one."""
         return block.node.space
 
     @staticmethod
     def _get_space_period(node: _Node) -> float | None:
-        """Return the side of the periodic box of a pair interaction, or `None`.
-
-        The pair interaction measures minimum image distances in the box.
-        """
+        """Return the side of the periodic box of a pair interaction, or `None`."""
         space = node.space
         if not isinstance(space, ContinuousSpace) or not space.periodic_:
             return None
@@ -351,10 +267,7 @@ class ScopesPass(BasePass):
 
     @staticmethod
     def _resolve_path(node: _Node, role: str, label: object, elements: dict[str, _Block]) -> _Block:
-        """Return the block a role of an interaction binds to by label.
-
-        The block is that of an element, a group, or Wiener processes.
-        """
+        """Return the block a role of an interaction binds to by label."""
         name = label.label if isinstance(label, _WienerProcess) else label
         path = f'{node.scope}{name}' if isinstance(name, str) else None
         if path not in elements:
@@ -373,11 +286,7 @@ class ScopesPass(BasePass):
 
     @staticmethod
     def _get_end_names(node: _Node, ends: Sequence[str]) -> tuple[str, ...]:
-        """Return the names the laws of an interaction give edge ends or pair members.
-
-        Each end, such as `'source'`, `'target'`, `'edge'`, `'first'`, or `'second'`, takes the name the interaction's
-        `_get_role` returns for it, the end itself by default.
-        """
+        """Return the names the laws of an interaction give edge ends or pair members."""
         component = node.as_interaction
         return tuple(component._get_role(end) for end in ends)
 
@@ -388,10 +297,7 @@ class ScopesPass(BasePass):
         labels: Sequence[str],
         elements: dict[str, _Block],
     ) -> list[_Block]:
-        """Return the blocks of the single elements a role binds to as an element set.
-
-        The elements are of one type, the class of a plain element for an element declared from one.
-        """
+        """Return the blocks of the single elements a role binds to as an element set."""
         blocks = [ScopesPass._resolve_path(node, role, label, elements) for label in labels]
         grouped = [block.node.path for block in blocks if block.node.members is not None]
         if grouped or not blocks:
@@ -422,10 +328,7 @@ class ScopesPass(BasePass):
         reference: str,
         elements: dict[str, _Block],
     ) -> tuple[_Block, int] | None:
-        """Return the group block and member index of a member reference.
-
-        An example reference is `sites[3]`, and the result is `None` for a path.
-        """
+        """Return the group block and member index of a member reference."""
         match = MEMBER_REFERENCE.match(reference)
         if match is None or f'{node.scope}{reference}' in elements:
             return None
@@ -446,11 +349,7 @@ class ScopesPass(BasePass):
         entry: object,
         elements: dict[str, _Block],
     ) -> tuple[_Block, int | None]:
-        """Return the block of one entry of a variadic role.
-
-        It comes with the member index of a member reference. An entry that names a whole group binds its agents, which
-        agent rules read by the role, with no member index.
-        """
+        """Return the block of one entry of a variadic role."""
         member = ScopesPass._resolve_member(node, role, entry, elements) if isinstance(entry, str) else None
         if member is not None:
             return member
@@ -463,12 +362,7 @@ class ScopesPass(BasePass):
         entries: object,
         elements: dict[str, _Block],
     ) -> list[tuple[_Block, int | None]]:
-        """Return the blocks and member indices of the entries of a variadic role.
-
-        They are in the given order. An entry is an element path or a group member reference, alone or paired with the
-        name of a state, and the entries may be the keys of a mapping, where a state name alone names a state of another
-        role and binds nothing. A role bound to `None` has no entries.
-        """
+        """Return the blocks and member indices of the entries of a variadic role."""
         if entries is None:
             return []
         labels = bound_labels(entries)
@@ -487,11 +381,7 @@ class ScopesPass(BasePass):
         block: _Block,
         index: int | None,
     ) -> tuple[SimpleNamespace, dict[Expression, Reference]]:
-        """Return the namespace of an entry of a variadic role.
-
-        The entry is an element or one member of a group. A whole group, whose agents rules read by the role, gives an
-        empty namespace, since symbolic laws read single elements or members.
-        """
+        """Return the namespace of an entry of a variadic role."""
         if index is None and block.node.members is not None:
             return SimpleNamespace(), {}
         if index is None:
@@ -504,13 +394,7 @@ class ScopesPass(BasePass):
         index: int | None,
         bound: Mapping[str, _Block],
     ) -> tuple[SimpleNamespace, dict[Expression, Reference]]:
-        """Return the namespace of a source of an interaction.
-
-        It is a whole field read across a phase space, or else an entry. A field on a position lattice is read by the
-        target on a phase space with that position, broadcast along its class axes. A field on a phase space is read
-        member by member by a target on a position lattice, whose laws read its moments. A group on a cell complex is
-        read member by member by the exterior calculus of the target.
-        """
+        """Return the namespace of a source of an interaction."""
         if index is None and block.node.members is not None and isinstance(block.node.space, CellComplexSpace):
             return ScopesPass._get_namespace(block, ReadKind.MEMBER)
         place = block.node.component
@@ -529,25 +413,7 @@ class ScopesPass(BasePass):
         block: _Block,
         target: PhaseSpace,
     ) -> tuple[SimpleNamespace, dict[Expression, Reference]]:
-        """Return the namespace of a field over a position lattice on a phase space.
-
-        The field is read at every point of the phase space.
-
-        Args:
-            block:
-                The block of the field.
-
-            target:
-                The phase space that reads it.
-
-        Returns:
-            namespace:
-                The namespace and the references of its symbols, neighbour reads of the site at the same position.
-
-        Raises:
-            ValidationError:
-                The field does not have as many sites as the phase space has positions.
-        """
+        """Return the namespace of a field over a position lattice on a phase space."""
         target.prepare()
         if block.rows != target.position_size_:
             error_msg = (
@@ -562,10 +428,7 @@ class ScopesPass(BasePass):
 
     @staticmethod
     def _get_entry_path(block: _Block, index: int | None) -> str:
-        """Return the path of an entry of a variadic role.
-
-        It comes with the member index of a member reference.
-        """
+        """Return the path of an entry of a variadic role."""
         return block.node.path if index is None else f'{block.node.path}[{index}]'
 
     @staticmethod
@@ -574,11 +437,7 @@ class ScopesPass(BasePass):
         namespace: SimpleNamespace,
         references: dict[Expression, Reference],
     ) -> SimpleNamespace:
-        """Return the namespace of a group's member with `other`.
-
-        `other` is the namespace of a neighbour in reductions over them. A group that declares a variable named `other`
-        keeps it, and its laws reduce over neighbours without it.
-        """
+        """Return the namespace of a group's member with `other`."""
         if block.node.members is None or 'other' in vars(namespace):
             return ScopesPass._copy_with_hyperedges(block, namespace, references)
         other, other_references = ScopesPass._get_namespace(block, ReadKind.OTHER, alias='__other')
@@ -591,11 +450,7 @@ class ScopesPass(BasePass):
         namespace: SimpleNamespace,
         references: dict[Expression, Reference],
     ) -> SimpleNamespace:
-        """Return a namespace with `source`.
-
-        `source` holds the values of the node a topology request starts from. A group that declares a variable named
-        `source` keeps it.
-        """
+        """Return a namespace with `source`."""
         if 'source' in vars(namespace):
             return namespace
         source, source_references = ScopesPass._get_namespace(block, ReadKind.SOURCE, alias='__source')
@@ -608,15 +463,7 @@ class ScopesPass(BasePass):
         namespace: SimpleNamespace,
         references: dict[Expression, Reference],
     ) -> SimpleNamespace:
-        """Return the namespace of a hyperedge member with the slots of one hyperedge.
-
-        The member is a member of a group on a network with hyperedges or in a continuous space.
-
-        The slots are `others`, the other members of a hyperedge around the member in its order, as many as the largest
-        hyperedge has, and `members`, all its members, which only the reductions over the hyperedges around a member
-        read. In a continuous space the hyperedges are sets of current neighbours, of at most the largest size a
-        reduction over them takes. A group that declares a variable named like a slot keeps it.
-        """
+        """Return the namespace of a hyperedge member with the slots of one hyperedge."""
         space = ScopesPass._get_group_space(block)
         if block.node.members is None or {'others', 'members'} & set(vars(namespace)):
             return namespace
@@ -642,10 +489,7 @@ class ScopesPass(BasePass):
         edges: _Block | None,
         changing: _Block,
     ) -> NeighborSearch:
-        """Return the edge rows of a layer whose edges change.
-
-        It first checks that the bound edge group is its group.
-        """
+        """Return the edge rows of a layer whose edges change."""
         if edges is not None and edges is not changing:
             error_msg = (
                 f'Interaction {node.path} binds the edge group {edges.node.path}, but the layer changes through the '
@@ -670,10 +514,7 @@ class ScopesPass(BasePass):
 
     @staticmethod
     def _get_edge_layer(node: _Node, nodes: _Block, edges: _Block | None) -> str | None:
-        """Return the layer an interaction over neighbours runs on.
-
-        It is checked against the layer of its edge group.
-        """
+        """Return the layer an interaction over neighbours runs on."""
         declared = node.component._get_layer() if isinstance(node.component, BaseInteraction) else None
         if edges is None:
             return declared
@@ -698,12 +539,7 @@ class ScopesPass(BasePass):
         node: _Node,
         elements: dict[str, _Block],
     ) -> tuple[_Block, _Block | None, _Block | None]:
-        """Return the node group, edge group, and second node group of an interaction.
-
-        The edge group and the second node group may be absent. The first role bound to a group of nodes binds the
-        members the laws run for, and a second one the other members that their reductions run over. A role bound to
-        `None` binds nothing.
-        """
+        """Return the node group, edge group, and second node group of an interaction."""
         blocks = [
             ScopesPass._resolve_role(node, role, elements)
             for role in declarations_of(node.component, VariableKind.ROLE)
@@ -733,33 +569,7 @@ class ScopesPass(BasePass):
         parts: Sequence[str],
         elements: dict[str, _Block],
     ) -> _Block | None:
-        """Return the group with values on the links an interaction runs along, or `None`.
-
-        The group sits on the first of `parts` that holds one, such as the hyperedges and then the edges, of the network
-        and layer of the interaction's nodes, and its member declares values, such as the sign of every link. Only an
-        interaction that sets its laws in `_prepare` reads such a group without a role.
-
-        Args:
-            node:
-                The node of the interaction.
-
-            nodes:
-                The blocks of the nodes the interaction binds.
-
-            parts:
-                The kinds of links to look on in order, such as `('hyperedges', 'edges')`.
-
-            elements:
-                The block of every element, by its path.
-
-        Returns:
-            group:
-                The block of the group on the links, or `None`.
-
-        Raises:
-            RoleError:
-                Several groups with values sit on the same links.
-        """
+        """Return the group with values on the links an interaction runs along, or `None`."""
         component = node.component
         if not isinstance(component, BaseInteraction) or len(nodes) != 1:
             return None
@@ -791,10 +601,7 @@ class ScopesPass(BasePass):
         edges: _Block | None,
         elements: dict[str, _Block],
     ) -> NeighborSearch:
-        """Return the edges an interaction over neighbours runs on.
-
-        It first checks the sizes of its groups.
-        """
+        """Return the edges an interaction over neighbours runs on."""
         space = ScopesPass._get_group_space(nodes)
         layer = ScopesPass._get_edge_layer(node, nodes, edges)
         changing = next(
@@ -844,29 +651,13 @@ class ScopesPass(BasePass):
         return NeighborSearch('edges', sources=sources, targets=targets, size=int(sources.size)).prepare()
 
     @staticmethod
-    def _get_degrees(nodes: _Block, search: NeighborSearch) -> np.ndarray | None:
-        """Return the number of fixed edges of a layer at every node, or `None`.
-
-        On a directed graph, they are counted both ways. A layer whose edges change has no fixed degrees.
-        """
-        if search.source is not None:
-            return None
-        assert search.sources is not None
-        assert search.targets is not None
-        size = nodes.rows
-        return (np.bincount(search.sources, minlength=size) + np.bincount(search.targets, minlength=size)).astype(float)
-
-    @staticmethod
     def _copy_with_degree(
         namespace: SimpleNamespace,
         references: dict[Expression, Reference],
         name: str,
         reference: Reference,
     ) -> SimpleNamespace:
-        """Return the namespace of an end of an edge with `degree`.
-
-        It is left out when the members declare a variable so named.
-        """
+        """Return the namespace of an end of an edge with `degree`."""
         if 'degree' in vars(namespace):
             return namespace
         item = symbol(name, RR)
@@ -880,32 +671,14 @@ class ScopesPass(BasePass):
         search: NeighborSearch,
         declarations: _Declarations,
     ) -> tuple[_Declarations, dict[str, Reference]]:
-        """Return the declarations with a hidden degree parameter and its references.
-
-        The parameter holds the degree of every node, and the references are by end.
-
-        Args:
-            node:
-                The interaction over neighbours.
-
-            nodes:
-                The block of the group on the nodes.
-
-            search:
-                The edges of the interaction.
-
-            declarations:
-                The declarations to extend.
-
-        Returns:
-            degrees:
-                The declarations, and the reference of the degree of the source under `'source'` and of the target
-                under `'target'`, none for a layer whose edges change. The degree of a node is the number of edges of
-                the layer at it, both ways on a directed graph.
-        """
-        degrees = ScopesPass._get_degrees(nodes, search)
-        if degrees is None:
+        """Return the declarations with a hidden degree parameter and its references."""
+        if search.source is not None:
             return declarations, {}
+        assert search.sources is not None
+        assert search.targets is not None
+        size = nodes.rows
+        edges = np.bincount(search.sources, minlength=size) + np.bincount(search.targets, minlength=size)
+        degrees = edges.astype(float)
         entry = Entry(f'{node.path}._degree', declarations.ends[False], (nodes.rows,), RR, nodes.rows)
         declarations = LayoutPass._copy_with_entry(declarations, entry, degrees, is_state=False)
         references = {
@@ -916,23 +689,7 @@ class ScopesPass(BasePass):
 
     @staticmethod
     def _get_end_scope(edge: KernelScope, nodes: _Block) -> KernelScope:
-        """Return the scope of the laws of a neighbour interaction that read one edge end.
-
-        The interaction is an interaction over neighbours. The scope reads the laws in the namespace of an edge, and
-        evaluates them once per member of the group on the nodes. Every symbol of an end of an edge has a symbol of the
-        member, and one of the other member, which the reductions of the laws read.
-
-        Args:
-            edge:
-                The scope of the edges.
-
-            nodes:
-                The block of the group on the nodes.
-
-        Returns:
-            scope:
-                The scope of the laws of the members.
-        """
+        """Return the scope of the laws of a neighbour interaction that read one edge end."""
         references = {
             item: reference
             for item, reference in edge.references.items()
@@ -958,16 +715,7 @@ class ScopesPass(BasePass):
 
     @staticmethod
     def _get_end_symbols(item: Expression) -> tuple[Expression, Expression]:
-        """Return the member and other member symbols an edge end symbol stands for.
-
-        Args:
-            item:
-                A symbol of the source or the target of an edge.
-
-        Returns:
-            symbols:
-                The symbol of the member, and the symbol of the other member.
-        """
+        """Return the member and other member symbols an edge end symbol stands for."""
         name = str(item).removesuffix(END_SUFFIXES[0]).removesuffix(END_SUFFIXES[1])
         return symbol(name, domain_of(item)), symbol(f'{name}__other', domain_of(item))
 
@@ -982,39 +730,7 @@ class ScopesPass(BasePass):
         others: _Block | None = None,
         place: FieldElement | None = None,
     ) -> KernelScope:
-        """Return the scope of the laws of the members of a neighbour interaction.
-
-        The interaction is over neighbours, and its members have no edges. The laws read one end as the member and,
-        inside their reductions, the other end as the other members, as on a lattice or a network, and the interaction
-        has no laws per edge. With a second group of nodes, the source end reads its members, the other members of the
-        reductions, and the target end the members of the first group.
-
-        Args:
-            block:
-                The block of the interaction.
-
-            nodes:
-                The block of the group the interaction binds.
-
-            parameters:
-                The namespace of the parameters of the interaction.
-
-            references:
-                The references of the parameters, which the references of the ends extend.
-
-            time:
-                The time symbol.
-
-            others:
-                The block of the second group of nodes, or `None` for the group itself.
-
-            place:
-                The field on the nodes, whose ends on a lattice have the degree of the nearest neighbours, or `None`.
-
-        Returns:
-            scope:
-                The scope of the laws of one end.
-        """
+        """Return the scope of the laws of the members of a neighbour interaction."""
         namespaces = {}
         ends = (nodes if others is None else others, nodes)
         names = ScopesPass._get_end_names(block.node, EDGE_NAMES[:2])
@@ -1042,29 +758,7 @@ class ScopesPass(BasePass):
         elements: dict[str, _Block],
         declarations: _Declarations,
     ) -> tuple[list[KernelScope], _Declarations]:
-        """Return the scopes of an interaction over neighbours.
-
-        There is one per edge of its layer and one per node member. Members of a space without edges, such as a
-        continuous space, get the scope of the laws of one end alone.
-
-        Args:
-            block:
-                The block of the interaction.
-
-            elements:
-                The blocks of the elements and groups by path.
-
-            declarations:
-                The declarations, which the degrees of the ends extend.
-
-        Returns:
-            scopes:
-                The scope of the edges, if any, and the scope of the laws of one end, with the extended declarations.
-
-        Raises:
-            LabelError:
-                The interaction declares a parameter named like an end or the member of an edge.
-        """
+        """Return the scopes of an interaction over neighbours."""
         node = block.node
         nodes, edges, others = ScopesPass._get_edge_roles(node, elements)
         parameters, references = ScopesPass._get_namespace(block, ReadKind.SINGLE)
@@ -1140,10 +834,7 @@ class ScopesPass(BasePass):
 
     @staticmethod
     def _get_hyperedge_roles(node: _Node, elements: dict[str, _Block]) -> tuple[_Block, _Block | None]:
-        """Return the node group of a hyperedge interaction and the second role's group.
-
-        The second role may bind no group.
-        """
+        """Return the node group of a hyperedge interaction and the second role's group."""
         blocks = [
             ScopesPass._resolve_role(node, role, elements)
             for role in declarations_of(node.component, VariableKind.ROLE)
@@ -1175,13 +866,7 @@ class ScopesPass(BasePass):
         entry: Entry | None = None,
         order: Indices | None = None,
     ) -> tuple[SimpleNamespace, dict[Expression, Reference]]:
-        """Return the namespace of one slot of a hyperedge.
-
-        Its symbols read a group through a gather table. The slot of the members of the hyperedge has no table, and its
-        symbols, which only reductions over the members read, have no references. A table of positions in the entry of
-        the members of a growing hypergraph reads its members from that entry, and a table of positions in an order
-        drawn at every step reads the members at those positions of the order.
-        """
+        """Return the namespace of one slot of a hyperedge."""
         namespace, references = ScopesPass._get_namespace(block, ReadKind.NEIGHBOR, alias=alias)
         if table is None:
             return namespace, {}
@@ -1198,13 +883,7 @@ class ScopesPass(BasePass):
         growing: _Block | None = None,
         order: Indices | None = None,
     ) -> KernelScope:
-        """Return the scope of the laws of one kind and one size of hyperedge.
-
-        It reads them through the tables of its rows. On a network whose hyperedges are the rows of a variable group,
-        the members read their nodes from the entry of the members of the group, and the scope reads the activity of the
-        hyperedge of every row. The tables of a grouping drawn at every step hold positions in an order, which the scope
-        reads through.
-        """
+        """Return the scope of the laws of one kind and one size of hyperedge."""
         nodes, second = roles
         mode, (focal, others, hyperedges, edges) = tables
         entry = None if growing is None else growing.entries[MEMBERS]
@@ -1242,28 +921,7 @@ class ScopesPass(BasePass):
 
     @staticmethod
     def _get_hyperedge_scopes(block: _Block, elements: dict[str, _Block], time: Expression) -> list[KernelScope]:
-        """Return the scopes of a hyperedge interaction.
-
-        They are the scopes of the laws of the focal member and of the hyperedge per size.
-
-        Args:
-            block:
-                The block of the interaction.
-
-            elements:
-                The blocks of the elements and groups by path.
-
-            time:
-                The time symbol.
-
-        Returns:
-            scopes:
-                Two scopes per size of hyperedge, the laws of the focal member first.
-
-        Raises:
-            LabelError:
-                The interaction declares a parameter named like a slot of a hyperedge.
-        """
+        """Return the scopes of a hyperedge interaction."""
         node = block.node
         roles = ScopesPass._get_hyperedge_roles(node, elements)
         ScopesPass._check_slot_names(block)
@@ -1289,16 +947,7 @@ class ScopesPass(BasePass):
 
     @staticmethod
     def _check_slot_names(block: _Block) -> None:
-        """Raise an error for an interaction parameter named like a hyperedge slot.
-
-        Args:
-            block:
-                The block of the interaction.
-
-        Raises:
-            LabelError:
-                The interaction declares a parameter named like a slot of a hyperedge.
-        """
+        """Raise an error for an interaction parameter named like a hyperedge slot."""
         parameters, _ = ScopesPass._get_namespace(block, ReadKind.SINGLE)
         clashes = sorted(set(vars(parameters)) & set(HYPEREDGE_NAMES))
         if clashes:
@@ -1310,29 +959,7 @@ class ScopesPass(BasePass):
 
     @staticmethod
     def _get_grouping_scopes(block: _Block, elements: dict[str, _Block], time: Expression) -> list[KernelScope]:
-        """Return the scopes of an interaction along groups, one per size of its groups.
-
-        Their rows are the members of a group. Random groups read the members at positions of an order drawn at every
-        step, and neighbourhoods read the members of the groups of the space.
-
-        Args:
-            block:
-                The block of the interaction.
-
-            elements:
-                The blocks of the elements and groups by path.
-
-            time:
-                The time symbol.
-
-        Returns:
-            scopes:
-                One scope per size of group, whose update laws reduce over the groups that hold a member.
-
-        Raises:
-            RoleError:
-                The bound element is not a group, or its groups do not fit its space.
-        """
+        """Return the scopes of an interaction along groups, one per size of its groups."""
         node = block.node
         component = node.as_interaction
         groups = component._get_grouping()
@@ -1371,10 +998,7 @@ class ScopesPass(BasePass):
 
     @staticmethod
     def _get_pair_scope(block: _Block, elements: dict[str, _Block], time: Expression) -> KernelScope:
-        """Return the kernel scope of a pair interaction.
-
-        It is evaluated once per pair within its cutoff.
-        """
+        """Return the kernel scope of a pair interaction."""
         node = block.node
         interaction = node.as_interaction
         names = ScopesPass._get_end_names(node, ('first', 'second'))
@@ -1417,10 +1041,7 @@ class ScopesPass(BasePass):
         time: Expression,
         observer: Observer,
     ) -> list[KernelScope]:
-        """Return the kernel scopes of an interaction.
-
-        There is one per element of its element sets, or else one.
-        """
+        """Return the kernel scopes of an interaction."""
         node = block.node
         declared = declarations_of(node.component, VariableKind.ROLE)
         labels = {
@@ -1519,10 +1140,7 @@ class ScopesPass(BasePass):
 
     @staticmethod
     def _binds_separate(block: _Block, bound: list[str], elements: dict[str, _Block]) -> bool:
-        """Check whether a neighbour interaction binds a role to separate elements.
-
-        The interaction is over neighbours, and the role binds an element set or a single element.
-        """
+        """Check whether a neighbour interaction binds a role to separate elements."""
         node = block.node
         for role in bound:
             label = binding_of(node.component, role)
@@ -1542,13 +1160,7 @@ class ScopesPass(BasePass):
         time: Expression,
         observer: Observer,
     ) -> list[KernelScope]:
-        """Return the scopes of a neighbour interaction that binds separate elements.
-
-        There is one scope per element of a set. The first role binds `namespace.target`. When the second role binds a
-        group, `namespace.source` reads its members, and otherwise it is the tuple of the namespaces of the elements the
-        second role binds, or of the other elements of the set the first role binds. The ends take the names the
-        interaction's `_get_role` returns.
-        """
+        """Return the scopes of a neighbour interaction that binds separate elements."""
         node = block.node
         source_name, target_name = ScopesPass._get_end_names(node, EDGE_NAMES[:2])
         first, second = bound[0], next(iter(bound[1:]), None)
@@ -1580,10 +1192,7 @@ class ScopesPass(BasePass):
         elements: dict[str, _Block],
         references: dict[Expression, Reference],
     ) -> SimpleNamespace:
-        """Return the namespace of one separate element a neighbour interaction reads.
-
-        The reductions of the interaction over neighbours read it.
-        """
+        """Return the namespace of one separate element a neighbour interaction reads."""
         other, other_references = ScopesPass._get_namespace(
             ScopesPass._resolve_path(node, role, label, elements),
             ReadKind.SINGLE,
@@ -1598,27 +1207,7 @@ class ScopesPass(BasePass):
         declarations: _Declarations,
         observer: Observer,
     ) -> tuple[list[KernelScope], _Declarations]:
-        """Return the kernel scopes of a component.
-
-        They come from its intrinsic laws, its edges, its pairs, or its roles.
-
-        Args:
-            block:
-                The block of the component.
-
-            elements:
-                The blocks of the elements and groups by path.
-
-            declarations:
-                The declarations, with the time symbol, which the hidden parameters of the scopes extend.
-
-            observer:
-                The prepared observer of the observables that roles may bind to.
-
-        Returns:
-            scopes:
-                The kernel scopes, with the extended declarations.
-        """
+        """Return the kernel scopes of a component."""
         if not block.node.interaction:
             return [ScopesPass._get_member_scope(block, declarations.time)], declarations
         elements = ScopesPass._copy_with_parameters(block, elements)
@@ -1633,10 +1222,7 @@ class ScopesPass(BasePass):
         declarations: _Declarations,
         observer: Observer,
     ) -> tuple[list[KernelScope], _Declarations]:
-        """Return the kernel scopes of an interaction.
-
-        They come from its edges, its pairs, or its roles.
-        """
+        """Return the kernel scopes of an interaction."""
         time = declarations.time
         component = block.node.component
         bound = [

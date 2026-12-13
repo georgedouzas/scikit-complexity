@@ -103,21 +103,7 @@ class PhaseRingVisual(BaseVisual):
         element: CompiledElement | _CompiledAgents,
         problem: BaseProblem,
     ) -> list[rrb.View]:
-        """Return a 2D view of the phases against the positions.
-
-        It is bounded by one turn of phase.
-
-        Args:
-            element:
-                The compiled element, with its path.
-
-            problem:
-                The compiled problem the element belongs to.
-
-        Returns:
-            views:
-                A 2D spatial view of `<path>/phases`.
-        """
+        """Return a 2D view of the phases against the positions."""
         if not isinstance(element, CompiledElement):
             return []
         count = max(element.members or 1, 1)
@@ -138,8 +124,5 @@ class PhaseRingVisual(BaseVisual):
 
     @staticmethod
     def _get_phase_scale(extent: float) -> float:
-        """Return the height of one radian.
-
-        One turn of phase then spans a share of the extent of the positions.
-        """
+        """Return the height of one radian."""
         return HEIGHT_SHARE * max(extent, 1.0) / (2 * np.pi)

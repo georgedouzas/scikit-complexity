@@ -86,10 +86,7 @@ class CollisionKernel(BaseKernel):
         self.angles = angles
 
     def _split_weight(self, nodes: Array) -> tuple[Array, Array, Array]:
-        """Return the terms of `|x|` and of `|y|` of the weight of the Carleman form.
-
-        The singular values of the weight are returned too.
-        """
+        """Return the terms of `|x|` and of `|y|` of the weight of the Carleman form."""
         first, second = np.meshgrid(nodes, nodes, indexing='ij')
         squared = first**2 + second**2
         values = self.cross_section(np.sqrt(squared), (second**2 - first**2) / squared)
@@ -99,11 +96,7 @@ class CollisionKernel(BaseKernel):
         return left[:, :rank], right[:rank], singular[:rank]
 
     def _prepare(self, context: object | None = None) -> None:
-        """Assemble the Fourier weights of the gain and the loss terms on the padded grid.
-
-        It first raises an error for dimensions or a cross-section that a collision cannot take. An error is raised for
-        dimensions without two velocity axes, or a cross-section that is no function.
-        """
+        """Assemble the Fourier weights of the gain and the loss terms on the padded grid."""
         if len(self.dimensions) < PLANE or len(self.spacings) != PLANE:
             error_msg = f'A collision integral reads two velocity axes, but the shape is {self.dimensions}.'
             raise ValidationError(error_msg)

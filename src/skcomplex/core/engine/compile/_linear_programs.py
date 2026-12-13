@@ -102,31 +102,21 @@ class LinearProgramsPass(BasePass):
         compilation.problem = self._get_solving_problem(problem, kernels)
 
     @staticmethod
-    def _count_values(bound: _BoundLaw, counts: dict[tuple[str, str], int]) -> None:
-        """Count the hidden states of the values a law records."""
-        law = bound.law
-        counts[bound.owner, 'objective'] = counts.get((bound.owner, 'objective'), 0) + len(law.objectives)
-        counts[bound.owner, 'dual'] = counts.get((bound.owner, 'dual'), 0) + (len(law.constraints) if law.duals else 0)
-
-    @staticmethod
     def _get_value_offsets(compilation: Compilation) -> dict[int, tuple[int, int]]:
-        """Return the position of the first objective value and dual of every law.
-
-        The positions are keyed by the identity of the law.
-        """
+        """Return the position of the first objective value and dual of every law."""
         counts: dict[tuple[str, str], int] = {}
         offsets = {}
         for bound in LinearProgramsPass._get_bound_laws(compilation, owned=False):
             offsets[id(bound.law)] = (counts.get((bound.owner, 'objective'), 0), counts.get((bound.owner, 'dual'), 0))
-            LinearProgramsPass._count_values(bound, counts)
+            law = bound.law
+            counts[bound.owner, 'objective'] = counts.get((bound.owner, 'objective'), 0) + len(law.objectives)
+            duals = len(law.constraints) if law.duals else 0
+            counts[bound.owner, 'dual'] = counts.get((bound.owner, 'dual'), 0) + duals
         return offsets
 
     @staticmethod
     def _get_bound_laws(compilation: Compilation, *, owned: bool = True) -> list[_BoundLaw]:
-        """Return the linear program laws with their owners.
-
-        They are the laws of the owners of a compilation, or of the whole system.
-        """
+        """Return the linear program laws with their owners."""
         laws: Laws = Compilation._get_required(compilation.programs, 'programs')
         found = [
             _BoundLaw(scope, law, CensusPass._get_law_owner(scope, law, set()))
@@ -139,10 +129,7 @@ class LinearProgramsPass(BasePass):
 
     @staticmethod
     def _get_key_of(scope: KernelScope, item: Expression) -> _Key | None:
-        """Return what a symbol reads.
-
-        It is the name of its state and its column, or `None` for no state.
-        """
+        """Return what a symbol reads."""
         reference = scope.references.get(item)
         return None if reference is None or not reference.is_state else (reference.entry.name, reference.column)
 
@@ -154,10 +141,7 @@ class LinearProgramsPass(BasePass):
 
     @staticmethod
     def _get_merged(bounds: Sequence[_BoundLaw]) -> list[list[_BoundLaw]]:
-        """Return the laws of every program.
-
-        A program holds the laws whose variables overlap, directly or through another law.
-        """
+        """Return the laws of every program."""
         graph = nx.Graph()
         for position, bound in enumerate(bounds):
             graph.add_node(('law', position))
@@ -169,10 +153,7 @@ class LinearProgramsPass(BasePass):
 
     @staticmethod
     def _get_columns_of(group: Sequence[_BoundLaw]) -> dict[_Key, int]:
-        """Return the column of every variable of a program.
-
-        The columns follow the order the laws declare them.
-        """
+        """Return the column of every variable of a program."""
         keys = [key for bound in group for key in LinearProgramsPass._get_variable_keys(bound)]
         return {key: position for position, key in enumerate(dict.fromkeys(keys))}
 
@@ -182,10 +163,7 @@ class LinearProgramsPass(BasePass):
         expression: Expression,
         columns: Mapping[_Key, int],
     ) -> dict[Expression, int]:
-        """Return the column of every symbol of an expression that reads a variable.
-
-        The variables are those of a program.
-        """
+        """Return the column of every symbol of an expression that reads a variable."""
         found = {}
         for item in expression.variables():
             key = LinearProgramsPass._get_key_of(scope, item)
@@ -195,11 +173,7 @@ class LinearProgramsPass(BasePass):
 
     @staticmethod
     def _get_linear_parts(scope: KernelScope, expression: Expression, columns: Mapping[_Key, int]) -> _LinearSplit:
-        """Return the coefficients of an expression and what is left at zero variables.
-
-        There is a coefficient for every column. The coefficients come from substitutions, since a condition in a bound
-        has no derivative.
-        """
+        """Return the coefficients of an expression and what is left at zero variables."""
         symbols = LinearProgramsPass._get_symbols_in(scope, expression, columns)
         zero = dict.fromkeys(symbols, 0)
         rest = expression.subs(zero)
@@ -208,10 +182,7 @@ class LinearProgramsPass(BasePass):
 
     @staticmethod
     def _get_form_problem(scope: KernelScope, expression: Expression, columns: Mapping[_Key, int]) -> str | None:
-        """Return what makes an expression not linear in the variables, or `None`.
-
-        The coefficients must be free of states.
-        """
+        """Return what makes an expression not linear in the variables, or `None`."""
         parts = LinearProgramsPass._get_linear_parts(scope, expression, columns)
         symbols = LinearProgramsPass._get_symbols_in(scope, expression, columns)
         names = {column: str(item) for item, column in symbols.items()}
@@ -297,19 +268,7 @@ class LinearProgramsPass(BasePass):
 
     @staticmethod
     def _get_issues_of(compilation: Compilation, algebraic: set[str]) -> list[Issue]:
-        """Return the issues of the linear program laws of a system.
-
-        Args:
-            compilation:
-                The compilation, which holds the programs.
-
-            algebraic:
-                The dotted names of the algebraic states of the system.
-
-        Returns:
-            issues:
-                The issues, each with its path and fix.
-        """
+        """Return the issues of the linear program laws of a system."""
         bounds = LinearProgramsPass._get_bound_laws(compilation, owned=False)
         issues = [issue for bound in bounds for issue in LinearProgramsPass._get_variable_issues(bound, algebraic)]
         if issues:
@@ -337,10 +296,7 @@ class LinearProgramsPass(BasePass):
         objective: _LinearObjective,
         columns: Mapping[_Key, int],
     ) -> str | None:
-        """Return what keeps the absolute values of an objective from a split.
-
-        The absolute values split into parts, and the result is `None` when nothing keeps them.
-        """
+        """Return what keeps the absolute values of an objective from a split."""
         expression = SR(objective.expression)
         linear = LinearProgramsPass._copy_without_absolutes(objective)
         for position, call in enumerate(BasePass._get_calls_of(expression, ABSOLUTE)):
@@ -361,10 +317,7 @@ class LinearProgramsPass(BasePass):
         references: Mapping[Expression, Reference],
         time: Expression,
     ) -> tuple[Callable[..., list[npt.ArrayLike]] | None, tuple[Reference, ...]]:
-        """Return the compiled function of the values of a program and its references.
-
-        They are the references it reads.
-        """
+        """Return the compiled function of the values of a program and its references."""
         if not expressions:
             return None, ()
         arguments = sorted(symbols_of(list(expressions)) - {time}, key=str)
@@ -381,18 +334,12 @@ class LinearProgramsPass(BasePass):
         time: Expression,
         offsets: Mapping[int, tuple[int, int]],
     ) -> _LinearProgram:
-        """Return the program of laws that share variables.
-
-        It holds its constant matrix and its compiled values.
-        """
+        """Return the program of laws that share variables."""
         return _Lowering(group, states, time, offsets).get_lowered_program()
 
     @staticmethod
     def _get_solving_problem(problem: Problem, kernels: tuple[LinearProgramKernel, ...]) -> Problem:
-        """Return a problem whose functions solve the programs first.
-
-        There is no compiled shortcut around them.
-        """
+        """Return a problem whose functions solve the programs first."""
 
         def solved(t: float, x: Array, p: Array) -> Array:
             state = x
@@ -456,10 +403,7 @@ class _Lowering:
         return len(self._expressions) - 1
 
     def _set_bound(self, column: int, sense: object, coefficient: float, side: Expression) -> tuple[int, ...]:
-        """Add a relation in one variable with a number coefficient to the bounds.
-
-        It returns the kinds of the bounds.
-        """
+        """Add a relation in one variable with a number coefficient to the bounds."""
         kinds: dict[object, tuple[int, ...]] = {
             operator.eq: (LinearProgramBound.COLUMN_LOWER, LinearProgramBound.COLUMN_UPPER),
             operator.le: (LinearProgramBound.COLUMN_UPPER,) if coefficient > 0 else (LinearProgramBound.COLUMN_LOWER,),
@@ -477,10 +421,7 @@ class _Lowering:
         return kinds[sense]
 
     def _add_row(self, coefficients: Mapping[int, Expression], sense: object, side: Expression, text: str) -> int:
-        """Add a row of a relation in several variables or a parametric coefficient.
-
-        A parametric coefficient reads parameters.
-        """
+        """Add a row of a relation in several variables or a parametric coefficient."""
         row = len(self._row_lower)
         self._constraints.append(text)
         kinds: dict[object, tuple[int, ...]] = {
@@ -503,10 +444,7 @@ class _Lowering:
         return row
 
     def _add_relation(self, bound: _BoundLaw, relation: Expression, position: int) -> None:
-        """Add a relation of a law as a bound or a row, and the place of its dual.
-
-        The dual has a place when the law records it.
-        """
+        """Add a relation of a law as a bound or a row, and the place of its dual."""
         scope = bound.scope
         parts = LinearProgramsPass._get_linear_parts(scope, relation.lhs() - relation.rhs(), self._columns)
         side = -parts.rest
@@ -537,10 +475,7 @@ class _Lowering:
             )
 
     def _add_objective_row(self, bound: _BoundLaw, objective: _LinearObjective, position: int) -> None:
-        """Add the costs of an objective.
-
-        The absolute values of its variables get parts.
-        """
+        """Add the costs of an objective."""
         scope = bound.scope
         expression = SR(objective.expression)
         linear = LinearProgramsPass._copy_without_absolutes(objective)
@@ -648,10 +583,7 @@ class _Lowering:
         )
 
     def _get_names_and_indices(self) -> tuple[tuple[str, ...], tuple[Indices, ...]]:
-        """Return the name and the flat indices of every variable.
-
-        The name of a vector holds the component.
-        """
+        """Return the name and the flat indices of every variable."""
         names, indices = [], []
         for name, column in self._columns:
             entry = self.states.get_entry(name)

@@ -224,26 +224,7 @@ class JaxBackend(BaseBackend):
         draws: DrawKernel | None,
         form: FormKind | str,
     ) -> Callable[[TracedArray, TracedArray], TracedArray] | None:
-        """Return the function that writes the values a key draws after the parameters.
-
-        It is `None` without draws. Uniform values lie in `[1e-12, 1)`, so the logits of relaxed draws stay finite.
-
-        Args:
-            draws:
-                The draw kernel of the map, or `None`.
-
-            form:
-                The form of the function.
-
-        Returns:
-            extend:
-                The function `extend(p, key)` of the extended parameter vector, or `None`.
-
-        Raises:
-            BackendError:
-                The draws hold draws from `scipy.stats` distributions or random orders, or ordinary differential
-                equations draw.
-        """
+        """Return the function that writes the values a key draws after the parameters."""
         if draws is None or not draws.size:
             return None
         if draws.sampled or draws.orders or form != FormKind.DISCRETE:
@@ -283,10 +264,7 @@ class JaxBackend(BaseBackend):
 
     @staticmethod
     def _get_reader(reference: Reference, owner: str) -> TracedRead:
-        """Return the function that reads one symbol of a law kernel.
-
-        It reads it from the state and extended parameter vectors.
-        """
+        """Return the function that reads one symbol of a law kernel."""
         is_state, source = reference.is_state, reference.source
         if source is ReadKind.SINGLE or (source is ReadKind.REDUCED and reference.entry.members is None):
             index = reference.index
@@ -302,10 +280,7 @@ class JaxBackend(BaseBackend):
 
     @staticmethod
     def _get_values_of(kernel: LawKernel) -> TracedValues:
-        """Return the pure function of the values of every output of a law kernel.
-
-        It gives one value per evaluation index.
-        """
+        """Return the pure function of the values of every output of a law kernel."""
         if kernel.pairs is not None or kernel.has_python_functions:
             error_msg = (
                 f'A law of {kernel.owner} runs over pairs or calls a Python function, which the JAX backend does not '
@@ -326,10 +301,7 @@ class JaxBackend(BaseBackend):
 
     @staticmethod
     def _get_target_of(target: Reference | None, owner: str) -> Reference:
-        """Return the target of an output.
-
-        It checks first that the target is a member or single read.
-        """
+        """Return the target of an output."""
         if target is None or target.source not in {ReadKind.MEMBER, ReadKind.SINGLE}:
             error_msg = (
                 f'A law of {owner} writes through a table or to no target, which the JAX backend does not write.'
@@ -362,10 +334,7 @@ class JaxBackend(BaseBackend):
 
     @staticmethod
     def _get_assigning(kernels: list[LawKernel]) -> TracedFunction:
-        """Return the pure function that sets the outputs of kernels on the state.
-
-        It adds the changes of combined outputs.
-        """
+        """Return the pure function that sets the outputs of kernels on the state."""
         parts = []
         for kernel in kernels:
             if any(item.reduce is not None for item in kernel.outputs):
@@ -387,10 +356,7 @@ class JaxBackend(BaseBackend):
 
     @staticmethod
     def _get_reduced(kind: str, argument: TracedArray, condition: TracedArray) -> TracedArray:
-        """Return the reduction of the selected members of a group.
-
-        It is 0 for no member, except for the count.
-        """
+        """Return the reduction of the selected members of a group."""
         count = condition.sum()
         if kind == 'count':
             return count.astype(float)
@@ -413,10 +379,7 @@ class JaxBackend(BaseBackend):
 
     @staticmethod
     def _get_weight_matrix(weights: scipy.sparse.csr_array | _Read) -> Callable[[TracedArray, TracedArray], object]:
-        """Return the function that gives the weight matrix of a reduction.
-
-        The matrix is a shaped parameter or a constant matrix.
-        """
+        """Return the function that gives the weight matrix of a reduction."""
         if isinstance(weights, _Read) and weights.entry is not None:
             is_state, index, shape = weights.is_state, weights.index, weights.entry.shape
             return lambda x, q: (x if is_state else q)[index].reshape(shape)
@@ -425,10 +388,7 @@ class JaxBackend(BaseBackend):
 
     @staticmethod
     def _get_reduction_step(reduction: object) -> TracedFunction:
-        """Return the pure function that writes one reduction into the parameters.
-
-        It writes it into the extended parameter vector.
-        """
+        """Return the pure function that writes one reduction into the parameters."""
         if not isinstance(reduction, ReductionKernel):
             error_msg = (
                 'The laws reduce over neighbourhoods, which the JAX backend does not write. Reduce over groups, or '
@@ -458,10 +418,7 @@ class JaxBackend(BaseBackend):
 
     @staticmethod
     def _get_extending(function: TracedFunction, reductions: _ReductionSchedule | None) -> TracedFunction:
-        """Return a pure function of the parameter vector that evaluates the reductions.
-
-        The reductions are evaluated before the function.
-        """
+        """Return a pure function of the parameter vector that evaluates the reductions."""
         if reductions is None or not reductions.steps:
             return function
         steps = [JaxBackend._get_reduction_step(item) for item in reductions.steps]
@@ -478,10 +435,7 @@ class JaxBackend(BaseBackend):
 
     @staticmethod
     def _get_forward(function: TracedFunction) -> Callable[[float, Array, Array], Array]:
-        """Return the function on NumPy arrays that runs a pure function compiled by JAX.
-
-        It runs in double precision.
-        """
+        """Return the function on NumPy arrays that runs a pure function compiled by JAX."""
         compiled = jax.jit(function)
 
         def forward(t: float, x: Array, p: Array) -> Array:

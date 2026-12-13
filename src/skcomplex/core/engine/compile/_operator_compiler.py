@@ -98,34 +98,14 @@ class OperatorCompiler(BaseCompiler):
         self.max_dimension = max_dimension
 
     def _prepare(self, context: CompositeSystem | None) -> None:
-        """Raise an error for a largest dimension that is not a positive integer.
-
-        Args:
-            context:
-                The system.
-
-        Raises:
-            ValidationError:
-                A setting is invalid.
-        """
+        """Raise an error for a largest dimension that is not a positive integer."""
         if not isinstance(self.max_dimension, int) or isinstance(self.max_dimension, bool) or self.max_dimension < 1:
             error_msg = f'The largest dimension is {self.max_dimension!r}. Give a positive integer.'
             raise ValidationError(error_msg)
         super()._prepare(context)
 
     def _get_issues(self, system: CompositeSystem) -> list[Issue]:
-        """Return the issue of a system the compiler cannot compile or flatten.
-
-        The tree of the system cannot be flattened, or the compiler does not compile it.
-
-        Args:
-            system:
-                The system, with the observables of the run.
-
-        Returns:
-            issues:
-                The issues.
-        """
+        """Return the issue of a system the compiler cannot compile or flatten."""
         if not self._contains_operator(system):
             message = f'The system {system.label} holds no operator element or group for OperatorCompiler to compile.'
             fix = 'Pass the compiler of the system, or none for PassCompiler.'
@@ -166,23 +146,7 @@ class OperatorCompiler(BaseCompiler):
 
     @staticmethod
     def _get_view_of(element: Element) -> _OperatorView:
-        """Return the operator view of an element.
-
-        It holds the name of its state and its Hilbert space.
-
-        Args:
-            element:
-                The element.
-
-        Returns:
-            view:
-                The view.
-
-        Raises:
-            ValidationError:
-                The element takes no Hilbert space, declares no complex state, has a space that misfits, or has a state
-                whose dimension differs from the dimension of its space.
-        """
+        """Return the operator view of an element."""
         space = OperatorCompiler._get_hilbert_of(element)
         if space is None:
             error_msg = f'{type(element).__name__} {element.label!r} takes no Hilbert space.'
@@ -209,20 +173,7 @@ class OperatorCompiler(BaseCompiler):
 
     @staticmethod
     def _check_space(element: BaseElement, space: HilbertSpaceProtocol) -> None:
-        """Raise an error for a dimension, operator, basis state, or display that misfits.
-
-        Args:
-            element:
-                The element that holds the space, which the errors name.
-
-            space:
-                The Hilbert space of the element.
-
-        Raises:
-            ValidationError:
-                The dimension is not a positive integer, an operator is not a square matrix of the dimension, a basis
-                index is out of range, or the display operator is not one of the operators.
-        """
+        """Raise an error for a dimension, operator, basis state, or display that misfits."""
         owner = f'{type(element).__name__} {element.label!r}'
         dimension, operators, basis = space.dimension, space.operators or {}, space.basis or {}
         if isinstance(dimension, bool) or not isinstance(dimension, int | np.integer) or dimension < 1:
@@ -248,19 +199,7 @@ class OperatorCompiler(BaseCompiler):
 
     @staticmethod
     def _get_hilbert_of(element: BaseElement) -> HilbertSpaceProtocol | None:
-        """Return the Hilbert space an element takes.
-
-        For a group, it is that of a member, and it is `None` for a classical element.
-
-        Args:
-            element:
-                An element or a group.
-
-        Returns:
-            space:
-                The element itself when it holds a space, or else the first of its values that is a Hilbert space, or
-                `None`.
-        """
+        """Return the Hilbert space an element takes."""
         member = OperatorCompiler._get_member_of(element)
         if member is None:
             return None
@@ -271,36 +210,12 @@ class OperatorCompiler(BaseCompiler):
 
     @staticmethod
     def _is_operator(element: object) -> bool:
-        """Check whether an element or a group is a subsystem.
-
-        A subsystem takes a Hilbert space.
-
-        Args:
-            element:
-                An element, a group, or any other component.
-
-        Returns:
-            operator:
-                Whether the element, or a member of the group, takes a Hilbert space.
-        """
+        """Check whether an element or a group is a subsystem."""
         return isinstance(element, BaseElement) and OperatorCompiler._get_hilbert_of(element) is not None
 
     @staticmethod
     def _get_hilbert_state(element: object) -> str | None:
-        """Return the name of the complex state of an element or an element class.
-
-        The state is over `CC` or `CC^dimension`, and the result is `None` for none. A plain element class names it
-        with complex allowed values, such as `psi: Annotated[object, CC] = 'up'`, and a plain element may also hold it
-        as its only value besides the Hilbert space.
-
-        Args:
-            element:
-                The element or its class.
-
-        Returns:
-            name:
-                The name of the state.
-        """
+        """Return the name of the complex state of an element or an element class."""
         if isinstance(element, Element) and OperatorCompiler._is_plain(element):
             return OperatorCompiler._get_plain_state(element)
         element_type = element if isinstance(element, type) else type(element)
@@ -328,12 +243,7 @@ class OperatorCompiler(BaseCompiler):
 
     @staticmethod
     def _get_plain_state(element: Element) -> str | None:
-        """Return the name of the state in the Hilbert space of a plain element, or `None`.
-
-        It is the value whose allowed values in `Annotated` are complex, such as `psi: Annotated[object, CC] = 'up'`,
-        or else the only value besides the Hilbert space, such as `psi` of
-        `Element('qubit', values={'psi': 'up', 'hilbert': space})` for an object `space` of `HilbertSpaceProtocol`.
-        """
+        """Return the name of the state in the Hilbert space of a plain element, or `None`."""
         values = {
             name: value
             for name, value in _StateInference._get_values(element).items()
@@ -362,11 +272,7 @@ class OperatorCompiler(BaseCompiler):
 
     @staticmethod
     def _get_plain_member(element: Element, member: int, size: int) -> Element:
-        """Return one member of a plain element with many members.
-
-        A value given as one entry per member, such as the labels `['up', 'down']` of two spins, gives the member its
-        entry, and any other value, such as the Hilbert space, is shared.
-        """
+        """Return one member of a plain element with many members."""
         params = element.get_params(deep=False)
         settings: dict[str, object] = {
             'label': f'{element.label}_{member}',
@@ -387,19 +293,7 @@ class OperatorCompiler(BaseCompiler):
 
     @staticmethod
     def _get_member_of(element: BaseElement) -> Element | None:
-        """Return an element itself, or the first member of a group, or `None`.
-
-        It is `None` for any other component.
-
-        Args:
-            element:
-                An element or a group.
-
-        Returns:
-            member:
-                The element, built with the values of the first member for a group or a plain element with many
-                members.
-        """
+        """Return an element itself, or the first member of a group, or `None`."""
         count = OperatorCompiler._get_count(element)
         if isinstance(element, Element) and count is not None:
             return OperatorCompiler._get_plain_member(element, 0, count)
@@ -419,24 +313,7 @@ class OperatorCompiler(BaseCompiler):
 
     @staticmethod
     def _get_member_value(value: object, member: int, size: int | None) -> object:
-        """Return the value of one member.
-
-        It comes from a per-member sequence or a value shared by every member.
-
-        Args:
-            value:
-                The value of a group, one per member or shared by every member.
-
-            member:
-                The index of the member.
-
-            size:
-                The number of members, or `None` to take the member from any sequence.
-
-        Returns:
-            value:
-                The value of the member.
-        """
+        """Return the value of one member."""
         if (
             isinstance(value, str | HilbertSpaceProtocol)
             or not isinstance(value, Iterable)
@@ -474,10 +351,7 @@ class OperatorCompiler(BaseCompiler):
 
     @staticmethod
     def _check_classical(nodes: list[_Node]) -> None:
-        """Raise an error for an operator system with classical components or states.
-
-        The components are classical elements, or operator elements with states.
-        """
+        """Raise an error for an operator system with classical components or states."""
         classical = [
             node.path
             for node in nodes
@@ -544,10 +418,7 @@ class OperatorCompiler(BaseCompiler):
         members: Mapping[str, tuple[SimpleNamespace, ...]],
         groups: set[str],
     ) -> SimpleNamespace | tuple[SimpleNamespace, ...]:
-        """Return the namespace a role binds to.
-
-        It is one member's for an element and every member's for a group.
-        """
+        """Return the namespace a role binds to."""
         path = f'{node.scope}{label}'
         if path not in members:
             error_msg = f'Interaction {node.path} binds a role to {path}, which is not an operator element or group.'
@@ -555,25 +426,7 @@ class OperatorCompiler(BaseCompiler):
         return members[path] if path in groups else members[path][0]
 
     def _collect_laws(self, generators: Generators, dissipators: Dissipators, owner: str, items: object) -> None:
-        """Add every law a component returns to the generator or the dissipators.
-
-        Args:
-            generators:
-                The owner and the operator of every generator term found so far.
-
-            dissipators:
-                The owner, the collapse operator, and the rate of every dissipator found so far.
-
-            owner:
-                The description of the component that returns the laws.
-
-            items:
-                The laws the component returns.
-
-        Raises:
-            TypeError:
-                The component returns something other than a sequence of laws.
-        """
+        """Add every law a component returns to the generator or the dissipators."""
         if not isinstance(items, Iterable):
             error_msg = f'{owner} returns a {type(items).__name__}, not a list of laws.'
             raise TypeError(error_msg)
@@ -581,27 +434,7 @@ class OperatorCompiler(BaseCompiler):
             self._add_law(law, owner, generators, dissipators)
 
     def _add_law(self, law: BaseLaw, owner: str, generators: Generators, dissipators: Dissipators) -> None:
-        """Add one law to the generator or the dissipators.
-
-        The compiler of a field adds the laws of its elements and passes every other law here.
-
-        Args:
-            law:
-                The law.
-
-            owner:
-                The description of the component that returns the law.
-
-            generators:
-                The owner and the Hermitian operator of every generator term found so far.
-
-            dissipators:
-                The owner, the collapse operator, and the rate of every dissipator found so far.
-
-        Raises:
-            IncompatibleLawsError:
-                The compiler adds no law of this class.
-        """
+        """Add one law to the generator or the dissipators."""
         del generators, dissipators
         error_msg = f'{owner} returns the law {law._get_name()}, which {type(self).__name__} cannot compile.'
         raise IncompatibleLawsError(error_msg)
@@ -617,10 +450,7 @@ class OperatorCompiler(BaseCompiler):
         generators: Generators,
         dissipators: Dissipators,
     ) -> None:
-        """Add the laws of an interaction of a node.
-
-        A neighbour interaction adds them once per pair of neighbours of its group.
-        """
+        """Add the laws of an interaction of a node."""
         parameters = {**OperatorCompiler._get_parameter_symbols(node, symbols, None), 't': symbol('t')}
         if interaction._runs_on_edges():
             role_names = list(declarations_of(interaction, VariableKind.ROLE))
@@ -660,22 +490,7 @@ class OperatorCompiler(BaseCompiler):
 
     @staticmethod
     def _get_terms(lowering: OperatorLowering, operator: Expression, owner: str) -> tuple[OperatorKernel, ...]:
-        """Return the terms an operator lowers to.
-
-        Args:
-            lowering:
-                The lowering of operators.
-
-            operator:
-                The operator.
-
-            owner:
-                The description of its law or observable.
-
-        Returns:
-            terms:
-                The terms.
-        """
+        """Return the terms an operator lowers to."""
         return lowering.apply((operator, owner)).kernels_
 
     @staticmethod
@@ -710,10 +525,7 @@ class OperatorCompiler(BaseCompiler):
         lowering: OperatorLowering,
         p: Array,
     ) -> tuple[tuple[OperatorKernel, ...], ...]:
-        """Return the terms of every collapse operator scaled by the root of its rate.
-
-        The root is the square root.
-        """
+        """Return the terms of every collapse operator scaled by the root of its rate."""
         collapses = []
         for owner, collapse, rate in dissipators:
             value = SR(rate)
@@ -731,10 +543,7 @@ class OperatorCompiler(BaseCompiler):
         product: npt.NDArray[np.complex128],
         ground: Callable[[], npt.NDArray[np.complex128]],
     ) -> npt.NDArray[np.complex128]:
-        """Return the initial state of the whole system.
-
-        It is the product of the states of the elements unless one is given.
-        """
+        """Return the initial state of the whole system."""
         if initial is None:
             return product
         if isinstance(initial, str):
@@ -768,10 +577,7 @@ class OperatorCompiler(BaseCompiler):
         members: Mapping[str, tuple[SimpleNamespace, ...]],
         groups: set[str],
     ) -> dict[str, SimpleNamespace]:
-        """Return the namespace of every system of the tree by path.
-
-        It holds its operator elements and child systems.
-        """
+        """Return the namespace of every system of the tree by path."""
         namespaces: dict[str, SimpleNamespace] = {}
 
         def build(current: CompositeSystem, scope: str) -> SimpleNamespace:
@@ -790,10 +596,7 @@ class OperatorCompiler(BaseCompiler):
 
     @staticmethod
     def _get_subsystems_of(operator_nodes: list[_Node]) -> dict[str, _Subsystem]:
-        """Return the subsystems of the operator elements and groups in tensor order.
-
-        Each comes with its state symbol.
-        """
+        """Return the subsystems of the operator elements and groups in tensor order."""
         subsystems: dict[str, _Subsystem] = {}
         for node in operator_nodes:
             for key, element in OperatorCompiler._get_members_of(node):
@@ -817,11 +620,7 @@ class OperatorCompiler(BaseCompiler):
         subsystems: Mapping[str, _Subsystem],
         symbols: Mapping[str, object],
     ) -> dict[str, tuple[SimpleNamespace, ...]]:
-        """Return the namespaces of every operator element and member, by path.
-
-        The namespace of a member holds the symbol of its state, which names its subsystem in `local_operator`, and the
-        symbols of its parameters.
-        """
+        """Return the namespaces of every operator element and member, by path."""
         members: dict[str, tuple[SimpleNamespace, ...]] = {}
         for node in operator_nodes:
             namespaces = []
@@ -843,10 +642,7 @@ class OperatorCompiler(BaseCompiler):
         p: Array,
         is_open: bool,
     ) -> npt.NDArray[np.complex128]:
-        """Return the initial state as stored.
-
-        It is a vector for a closed pure state and a density matrix otherwise.
-        """
+        """Return the initial state as stored."""
         product = np.ones(1, dtype=complex)
         for item in subsystems.values():
             product = np.kron(product, item.element.get_initial_vector())
@@ -861,10 +657,7 @@ class OperatorCompiler(BaseCompiler):
 
     @staticmethod
     def _get_compiled_element(node: _Node) -> CompiledElement:
-        """Return the compiled element of an operator element or group.
-
-        It has no states in the state vector.
-        """
+        """Return the compiled element of an operator element or group."""
         component = node.as_element
         visual = ProblemPass._get_visual_of(node)
         parameters = {
@@ -874,10 +667,7 @@ class OperatorCompiler(BaseCompiler):
 
     @staticmethod
     def _get_compiled_interaction(node: _Node) -> _CompiledInteraction:
-        """Return the compiled interaction of an operator system.
-
-        It holds the paths its roles bind to.
-        """
+        """Return the compiled interaction of an operator system."""
         component = node.as_interaction
         roles = {
             name: f'{node.scope}{component._get_binding(name)}'
@@ -892,35 +682,7 @@ class OperatorCompiler(BaseCompiler):
         initial: object = None,
         max_dimension: int = DEFAULT_MAX_DIMENSION,
     ) -> OperatorProblem:
-        """Compile a system of operator elements into a problem of the operator form.
-
-        Args:
-            system:
-                The system.
-
-            initial:
-                The initial state of the whole system, a vector, a density matrix, `'ground'` for the lowest eigenstate
-                of the generator at the initial parameters, or `None` for the product of the initial states of the
-                elements.
-
-            max_dimension:
-                The largest dimension of the Hilbert space, the limit of the operator solver.
-
-        Returns:
-            problem:
-                The operator problem.
-
-        Raises:
-            IncompatibleLawsError:
-                The system holds classical elements or laws the compiler does not add.
-
-            HilbertSpaceError:
-                The dimension of the Hilbert space exceeds the limit.
-
-            ValidationError:
-                A coefficient reads a symbol other than parameters and time, the generator is not Hermitian, a rate is
-                negative, or an initial state is not normalised.
-        """
+        """Compile a system of operator elements into a problem of the operator form."""
         time = symbol('t')
         nodes = [OperatorCompiler._get_counted(node) for node in FlattenPass.flatten_system(system)]
         OperatorCompiler._check_classical(nodes)
@@ -991,18 +753,12 @@ class OperatorCompiler(BaseCompiler):
 
     @staticmethod
     def _get_name_of(path: str) -> str:
-        """Return a path, such as `chain[3]`, as a valid part of a symbol name.
-
-        An example is `chain_3`.
-        """
+        """Return a path, such as `chain[3]`, as a valid part of a symbol name."""
         return '_'.join(part for part in re.split(r'\W+', path) if part)
 
     @staticmethod
     def _get_parameters(nodes: list[_Node]) -> tuple[list[Entry], list[Array], dict[str, Expression]]:
-        """Return the parameter entries, initial values, and symbols of every component.
-
-        For groups, they are given per member.
-        """
+        """Return the parameter entries, initial values, and symbols of every component."""
         entries: list[Entry] = []
         values: list[Array] = []
         symbols: dict[str, Expression] = {}
@@ -1037,16 +793,7 @@ class OperatorCompiler(BaseCompiler):
 
     @staticmethod
     def _contains_operator(system: CompositeSystem) -> bool:
-        """Check whether a system tree holds an operator element or group.
-
-        Args:
-            system:
-                The root system.
-
-        Returns:
-            found:
-                Whether any element of the tree is operator.
-        """
+        """Check whether a system tree holds an operator element or group."""
         if any(OperatorCompiler._is_operator(element) for element in system.elements):
             return True
         return any(OperatorCompiler._contains_operator(child) for child in system.systems)

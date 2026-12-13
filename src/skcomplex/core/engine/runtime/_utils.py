@@ -25,18 +25,7 @@ from .types import Horizon
 
 
 def _clone_setting[ConfigT: BaseConfig](setting: ConfigT | None) -> ConfigT | None:
-    """Return an unfitted copy of a solver, a backend, or a compiler.
-
-    A run thus never changes the one it was given.
-
-    Args:
-        setting:
-            The solver, the backend, or the compiler, or `None`.
-
-    Returns:
-        copy:
-            The copy, or `None`.
-    """
+    """Return an unfitted copy of a solver, a backend, or a compiler."""
     return None if setting is None else clone(setting)
 
 
@@ -45,36 +34,7 @@ def _prepare_runners(
     solver: BaseSolver | None,
     backend: BaseBackend | None,
 ) -> tuple[CompositeSystem, BaseSolver | None, BaseBackend | None, BaseCompiler | None]:
-    """Return the composite of a system with copies of its runners.
-
-    The runners are the solver, the backend, and the compiler the system needs. A solver left out comes from the
-    composite, and a Metropolis solver with moves becomes the solver of the sweeps of members that carries them. The
-    compile checks the tags of the solver and the backend against those its laws show, and without a solver the tags of
-    the compiled system choose the default one.
-
-    Args:
-        system:
-            The system.
-
-        solver:
-            The solver, or `None` for the solver of the composite or the default one.
-
-        backend:
-            The backend, or `None` for the default one.
-
-    Returns:
-        composite:
-            The composite of the components of the system.
-
-        solver:
-            The copy of the solver, or `None` for the tags to choose it.
-
-        backend:
-            The copy of the backend, or `None`.
-
-        compiler:
-            The copy of the compiler, or `None` for the pass compiler.
-    """
+    """Return the composite of a system with copies of its runners."""
     stepper = _clone_setting(system.solver if solver is None else solver)
     if isinstance(stepper, MetropolisSolver) and stepper.moves:
         stepper = stepper._get_member_solver()

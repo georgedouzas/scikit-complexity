@@ -96,10 +96,7 @@ class _ExpressionWriter:
         return name
 
     def _add_problem(self, construct: str) -> str:
-        """Collect a construct without a counterpart.
-
-        It returns a source that stands for it.
-        """
+        """Collect a construct without a counterpart."""
         self.problems.append(f'{self.variable_}: {construct}')
         return '0'
 
@@ -120,10 +117,7 @@ class _ExpressionWriter:
         }
 
     def _get_functions(self) -> Mapping[str, Callable[..., str]]:
-        """Return the method that writes every built-in function with a counterpart.
-
-        They are given by the name PySD gives them.
-        """
+        """Return the method that writes every built-in function with a counterpart."""
         return {
             'abs': self._write_abs,
             'elmcount': self._write_element_count,
@@ -176,10 +170,7 @@ class _ExpressionWriter:
         return source
 
     def _write_logic(self, ast: LogicStructure) -> str:
-        """Return the source of a relation, or of a logical combination of conditions.
-
-        The combination is a conjunction, a disjunction, or a negation.
-        """
+        """Return the source of a relation, or of a logical combination of conditions."""
         symbol = ast.operators[0].strip(':').lower()
         if symbol == 'not':
             where = self.add_import(UTILITIES_MODULE, 'where')
@@ -190,13 +181,6 @@ class _ExpressionWriter:
             return f'{name}({", ".join(operands)})'
         first, second = (self._write_operand(argument) for argument in ast.arguments)
         return f'{first} {RELATIONS[symbol]} {second}'
-
-    def _write_condition(self, ast: object) -> str:
-        """Return the source of a condition.
-
-        A value that is not a relation holds when it is not zero.
-        """
-        return self._write(ast) if isinstance(ast, LogicStructure) else f'{self._write_operand(ast)} != 0'
 
     def _write_variable(self, name: str) -> str:
         """Return the source that reads a variable of the system by its snake-case name."""
@@ -210,19 +194,8 @@ class _ExpressionWriter:
             return f's.{name}'
         return self._add_problem(f'the unknown variable {name}')
 
-    def _write_member_read(self, source: str, index: int) -> str:
-        """Return the source of a read of one member.
-
-        It is a reduction over the member of that index.
-        """
-        reduction = self.add_import(UTILITIES_MODULE, 'reduction')
-        return f'{reduction}({source}, where=s.member == {index})'
-
     def _write_reference(self, ast: ReferenceStructure) -> str:
-        """Return the source of a reference.
-
-        The reference is at the reading member, over a range, or at one named member.
-        """
+        """Return the source of a reference."""
         name = _SystemVariables.get_name(ast.reference)
         source = self._write_variable(name)
         subscripts = _SystemVariables.get_subscripts(ast)
@@ -232,7 +205,8 @@ class _ExpressionWriter:
             return self._add_problem(f'{ast.reference} subscripted over more than one range')
         subscript = subscripts[0]
         if subscript in self.variables.members:
-            return self._write_member_read(source, self.variables.members.index(subscript))
+            reduction = self.add_import(UTILITIES_MODULE, 'reduction')
+            return f'{reduction}({source}, where=s.member == {self.variables.members.index(subscript)})'
         if subscript == self.variables.range_name and not self.reducing_:
             return source
         if subscript == f'{self.variables.range_name}!' and self.reducing_:
@@ -272,20 +246,14 @@ class _ExpressionWriter:
         return f'{series}({self._write(ast.argument)}, {self.write_points(ast.lookups)})'
 
     def _has_equal_values(self, first: object, second: object) -> bool:
-        """Check that two expressions are one expression, or have the same initial value.
-
-        The initial value is the value at the start of a run.
-        """
+        """Check that two expressions are one expression, or have the same initial value."""
         if first == second:
             return True
         values = self.evaluate(first, 0), self.evaluate(second, 0)
         return None not in values and values[0] == values[1]
 
     def _write_delay(self, ast: DelayStructure | DelayNStructure) -> str:
-        """Return the source of a material delay.
-
-        It starts in equilibrium with its input.
-        """
+        """Return the source of a material delay."""
         if not self._has_equal_values(ast.initial, ast.input):
             return self._add_problem('a delay whose initial value differs from its input')
         arguments = f'{self._write(ast.input)}, {self._write(ast.delay_time)}'
@@ -295,10 +263,7 @@ class _ExpressionWriter:
         return f'{self.add_import(UTILITIES_MODULE, "distributed_delay")}({arguments}, {int(order)})'
 
     def _write_smooth(self, ast: SmoothStructure | SmoothNStructure) -> str:
-        """Return the source of a smoothing.
-
-        It starts at its input.
-        """
+        """Return the source of a smoothing."""
         if not self._has_equal_values(ast.initial, ast.input):
             return self._add_problem('a smoothing whose initial value differs from its input')
         arguments = f'{self._write(ast.input)}, {self._write(ast.smooth_time)}'
@@ -309,10 +274,7 @@ class _ExpressionWriter:
         return f'{delay}({arguments}, {int(order)}, conserved=False)'
 
     def _write_delay_fixed(self, ast: DelayFixedStructure) -> str:
-        """Return the source of a fixed delay of a stock.
-
-        It reads the stock at the time the delay before, and its first value before the start.
-        """
+        """Return the source of a fixed delay of a stock."""
         if _SystemVariables.get_reference(ast.input) not in self.variables.stocks:
             return self._add_problem('DELAY FIXED of something other than a stock')
         if not self._has_equal_values(ast.initial, ast.input):
@@ -332,7 +294,12 @@ class _ExpressionWriter:
     def _write_if_then_else(self, condition: object, then: object, otherwise: object) -> str:
         """Return the source of a conditional."""
         where = self.add_import(UTILITIES_MODULE, 'where')
-        return f'{where}({self._write_condition(condition)}, {self._write(then)}, {self._write(otherwise)})'
+        test = (
+            self._write(condition)
+            if isinstance(condition, LogicStructure)
+            else f'{self._write_operand(condition)} != 0'
+        )
+        return f'{where}({test}, {self._write(then)}, {self._write(otherwise)})'
 
     def _write_integer(self, value: object) -> str:
         """Return the source of a value without its fractional part."""
@@ -343,10 +310,7 @@ class _ExpressionWriter:
 
     @staticmethod
     def _get_bounded(inner: object, outer: object, function: str) -> tuple[object, float, float] | None:
-        """Return the value and the bounds of a minimum of a maximum, or the reverse.
-
-        The bounds are ordered numbers.
-        """
+        """Return the value and the bounds of a minimum of a maximum, or the reverse."""
         if not isinstance(inner, CallStructure) or _SystemVariables.get_name(inner.function.reference) != function:
             return None
         value, bound = inner.arguments
@@ -356,10 +320,7 @@ class _ExpressionWriter:
         return (value, low, high) if low <= high else None
 
     def _write_extreme(self, name: str, inner_name: str, first: object, second: object) -> str:
-        """Return the source of a minimum or a maximum.
-
-        When it nests the other one, it is a limit between ordered bounds.
-        """
+        """Return the source of a minimum or a maximum."""
         bounded = self._get_bounded(first, second, inner_name) or self._get_bounded(second, first, inner_name)
         if bounded is None:
             function = self.add_import(UTILITIES_MODULE, name)
@@ -475,10 +436,7 @@ class _ExpressionWriter:
         return f'{clip}({self._write_normal(mean, deviation)}, {self._write(low)}, {self._write(high)})'
 
     def _evaluate_reference(self, ast: ReferenceStructure, member: int) -> float | None:
-        """Return the value of a reference at the start of a run for one member.
-
-        It returns `None` when it has none yet.
-        """
+        """Return the value of a reference at the start of a run for one member."""
         name = _SystemVariables.get_name(ast.reference)
         subscripts = _SystemVariables.get_subscripts(ast)
         if subscripts and subscripts[0] in self.variables.members:
@@ -498,10 +456,7 @@ class _ExpressionWriter:
         return None
 
     def _evaluate_arithmetic(self, ast: ArithmeticStructure, member: int) -> float | None:
-        """Return the value of arithmetic at the start of a run for one member.
-
-        It returns `None` when it has none yet.
-        """
+        """Return the value of arithmetic at the start of a run for one member."""
         values = []
         for argument in ast.arguments:
             value = self.evaluate(argument, member)

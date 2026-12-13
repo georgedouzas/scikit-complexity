@@ -81,19 +81,7 @@ class ExternalSolver(Solver):
         raise NotImplementedError
 
     def _prepare(self, context: Problem | None) -> None:
-        """Check that the library supports a problem and build its system.
-
-        Args:
-            context:
-                The compiled problem.
-
-        Raises:
-            ContextError:
-                No problem is passed.
-
-            BackendError:
-                The problem has a form, a complex state, an element, an interaction, or a law the library cannot run.
-        """
+        """Check that the library supports a problem and build its system."""
         if context is None:
             error_msg = f'{type(self).__name__} prepares on a compiled problem. Pass the problem to `prepare`.'
             raise ContextError(error_msg)

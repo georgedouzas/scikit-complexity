@@ -276,21 +276,7 @@ class BaseProblem:
 
     @staticmethod
     def _get_tree(items: Mapping[str, object], **root: object) -> SimpleNamespace:
-        """Return nested namespaces from paths such as `forest/foxes.n` mapped to values.
-
-        Extra values go at the root.
-
-        Args:
-            items:
-                The values, by their path from the root.
-
-            **root:
-                The extra values of the root namespace, such as the time.
-
-        Returns:
-            namespace:
-                The namespace of every element and nested system, with the extra values.
-        """
+        """Return nested namespaces from paths such as `forest/foxes.n` mapped to values."""
         systems: dict[str, dict[str, object]] = {}
         elements: dict[str, dict[str, object]] = {}
         for path, value in items.items():

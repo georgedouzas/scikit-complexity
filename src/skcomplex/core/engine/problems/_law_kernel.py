@@ -277,11 +277,7 @@ class LawKernel(BaseKernel):
 
     @functools.cached_property
     def _plan(self) -> tuple[list[tuple[int, int]], list[Expression]]:
-        """Return the slot of every output among the compiled expressions.
-
-        The expressions are returned too, found once. Outputs that call the same function on the same arguments share
-        one slot.
-        """
+        """Return the slot of every output among the compiled expressions."""
         slots: list[tuple[int, int]] = []
         expressions: list[Expression] = []
         calls: dict[tuple[int, tuple[Expression, ...]], tuple[int, int]] = {}
@@ -312,10 +308,7 @@ class LawKernel(BaseKernel):
 
     @functools.cached_property
     def _function(self) -> Callable[..., object] | None:
-        """NumPy function of the symbolic outputs and the arguments of calls.
-
-        It is `None` without expressions.
-        """
+        """NumPy function of the symbolic outputs and the arguments of calls."""
         expressions = self._plan[1]
         if not expressions:
             return None
@@ -329,18 +322,12 @@ class LawKernel(BaseKernel):
 
     @functools.cached_property
     def _applied(self) -> dict[int, Array]:
-        """Values of the global operators applied in the current evaluation.
-
-        They are cleared when an evaluation starts.
-        """
+        """Values of the global operators applied in the current evaluation."""
         return {}
 
     @functools.cached_property
     def _source_values(self) -> dict[str, Array]:
-        """Values of the node of a topology request in the current evaluation.
-
-        They are replaced when an evaluation starts.
-        """
+        """Values of the node of a topology request in the current evaluation."""
         return {}
 
     @functools.cached_property
@@ -349,18 +336,7 @@ class LawKernel(BaseKernel):
         return [self._get_reader(item) for item in self._arguments]
 
     def _prepare(self, context: object | None) -> None:
-        """Check that the outputs read only declared symbols.
-
-        Neighbour symbols are read only inside a reduction.
-
-        Args:
-            context:
-                What the kernel serves, which it does not read.
-
-        Raises:
-            ValidationError:
-                If an output reads an undeclared symbol, or a neighbour symbol outside a neighbourhood reduction.
-        """
+        """Check that the outputs read only declared symbols."""
         super()._prepare(context)
         used = set(self._arguments)
         unknown = used - set(self.references)
@@ -448,10 +424,7 @@ class LawKernel(BaseKernel):
         pairs: tuple[Indices, Indices] | None,
         t: float,
     ) -> object:
-        """Return the values of a symbol read at neighbouring sites.
-
-        Values derived by a global operator are returned too.
-        """
+        """Return the values of a symbol read at neighbouring sites."""
         if reference.source is ReadKind.NEIGHBOR:
             return reference.shifted.read(reference.get_column_of(x, p), p)
         read = reference.derived
@@ -462,10 +435,7 @@ class LawKernel(BaseKernel):
         return self._applied[id(read)]
 
     def _get_reader(self, symbol: Expression) -> ReadFunction:
-        """Return the function that reads the values of a symbol.
-
-        It reads them for every evaluation index, resolved once.
-        """
+        """Return the function that reads the values of a symbol."""
         if symbol in self._readers:
             return self._readers[symbol]
         reference = self.references[symbol]
@@ -489,10 +459,7 @@ class LawKernel(BaseKernel):
         return read
 
     def _get_source_reader(self, reference: Reference) -> ReadFunction:
-        """Return the function that reads a component of the node of a topology request.
-
-        It is the node the request starts from.
-        """
+        """Return the function that reads a component of the node of a topology request."""
         name, column = reference.entry.name, reference.column
 
         def read(x: Array, p: Array, pairs: OptionalPairs, t: float) -> Array:
@@ -508,10 +475,7 @@ class LawKernel(BaseKernel):
         return read
 
     def _get_member_reader(self, reference: Reference) -> ReadFunction:
-        """Return the function that reads a member symbol.
-
-        It is indexed by the pairs of a pair kernel.
-        """
+        """Return the function that reads a member symbol."""
         is_state, members, source = reference.is_state, reference.members, reference.source
         search = self.pairs if self.pairs is not None and self.pairs.method == 'pairs' else None
         images = search is not None and reference.entry == search.second and is_state
@@ -555,10 +519,7 @@ class LawKernel(BaseKernel):
         return any(self._reads_reduction(item) for item in self.arguments)
 
     def _reads_reduction(self, item: Expression) -> bool:
-        """Check whether a symbol reads a reduction.
-
-        It reads one directly or through the operand of a derived read.
-        """
+        """Check whether a symbol reads a reduction."""
         reference = self.references[item]
         if reference.source is ReadKind.REDUCED:
             return True
@@ -600,20 +561,14 @@ class LawKernel(BaseKernel):
         self.values_ = size, pairs, values
 
     def _get_named_values(self, x: Array, p: Array, *, relative: bool) -> dict[str, object]:
-        """Return the value of every state and parameter.
-
-        Values are keyed by dotted name or by the name in the component.
-        """
+        """Return the value of every state and parameter."""
         values: dict[str, object] = {**self.layout_states.get_values(x), **self.layout_parameters.get_values(p)}
         if not relative:
             return values
         return {name: values[path] for name, path in (self.names or {}).items() if path in values}
 
     def _get_keywords(self, output: _Output) -> dict[str, np.random.Generator]:
-        """Return the keyword arguments of a function.
-
-        The random stream is passed when the function asks for it.
-        """
+        """Return the keyword arguments of a function."""
         if not output.random:
             return {}
         if self.stream is None:
@@ -622,10 +577,7 @@ class LawKernel(BaseKernel):
         return {'random_state': self.stream.generator}
 
     def _call(self, output: _Output, t: float, x: Array, p: Array, *, size: int, arguments: list[Array]) -> Array:
-        """Return the result of a function as an array.
-
-        It has one row per evaluation index and one column per component.
-        """
+        """Return the result of a function as an array."""
         function: Callable[..., object] | None = output.function
         if function is None:
             error_msg = f'The output of {self.owner} computed by a function holds no function.'
@@ -681,29 +633,7 @@ class LawKernel(BaseKernel):
 
     @staticmethod
     def _lower_noise(kernels: list['LawKernel']) -> tuple[Indices, Indices, int, tuple[_WienerBlock, ...]]:
-        """Return the state and the Wiener process of every amplitude of noise kernels.
-
-        The processes they draw are returned too. Processes are numbered in order of first use. An output without a
-        named process takes one new process per evaluation index, so noise without named processes draws one process per
-        amplitude in evaluation order.
-
-        Args:
-            kernels:
-                The noise kernels in evaluation order.
-
-        Returns:
-            rows:
-                One state index per amplitude.
-
-            columns:
-                One process index per amplitude.
-
-            processes:
-                The number of processes.
-
-            blocks:
-                The blocks of correlated processes with their covariance factors.
-        """
+        """Return the state and the Wiener process of every amplitude of noise kernels."""
         rows: list[Indices] = []
         columns: list[Indices] = []
         local: dict[object, Indices] = {}
@@ -745,11 +675,7 @@ class LawKernel(BaseKernel):
         starts: dict[object, int],
         blocks: list[_WienerBlock],
     ) -> Indices:
-        """Return the process of every evaluation index of a noise output.
-
-        New processes are numbered in `counter`. `counter` holds the number of processes so far and the column of the
-        silent process, -1 until one links.
-        """
+        """Return the process of every evaluation index of a noise output."""
         if process is None:
             counter[0] += size
             return np.arange(counter[0] - size, counter[0], dtype=np.intp)
@@ -785,19 +711,7 @@ class LawKernel(BaseKernel):
         kernels: list['LawKernel'],
         changes: Mapping[int, list[tuple[Reference, object]]],
     ) -> tuple[_JumpChannels, ...]:
-        """Return the channels of every jump law of jump kernels.
-
-        Args:
-            kernels:
-                The jump kernels in evaluation order.
-
-            changes:
-                The changes of every jump output, keyed by the output's identity.
-
-        Returns:
-            channels:
-                One set of channels per jump law.
-        """
+        """Return the channels of every jump law of jump kernels."""
         channels, offset = [], 0
         for kernel in kernels:
             for item in kernel.outputs:
@@ -825,28 +739,7 @@ class LawKernel(BaseKernel):
 
     @staticmethod
     def _get_member_indices(reference: Reference, rows: int, pairs: NeighborSearch | None = None) -> Indices:
-        """Return the flat index of a target component for every evaluation index.
-
-        The kernel is a member or edge kernel.
-
-        Args:
-            reference:
-                The target component.
-
-            rows:
-                The number of evaluation indices of the kernel.
-
-            pairs:
-                The edges of an edge kernel, whose ends targets of the source and target roles index, or `None`.
-
-        Returns:
-            indices:
-                One flat index per evaluation index.
-
-        Raises:
-            ValidationError:
-                A target of an end of an edge lies on a network whose edges change.
-        """
+        """Return the flat index of a target component for every evaluation index."""
         if reference.source is ReadKind.MEMBER:
             return reference.flat_indices
         if reference.source in {ReadKind.FIRST, ReadKind.SECOND} and pairs is not None and pairs.method == 'edges':

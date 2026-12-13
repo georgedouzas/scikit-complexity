@@ -62,10 +62,7 @@ class FlattenPass(BasePass):
 
     @staticmethod
     def _get_same_network(first: NetworkSpace, second: NetworkSpace) -> bool:
-        """Check whether two prepared network spaces are alike.
-
-        Like network clones, they have the same nodes, edges, and layers.
-        """
+        """Check whether two prepared network spaces are alike."""
         if list(first.graphs_) != list(second.graphs_):
             return False
         if (first.capacity, first.fill, first.hyperedges_) != (second.capacity, second.fill, second.hyperedges_):
@@ -79,10 +76,7 @@ class FlattenPass(BasePass):
 
     @staticmethod
     def _get_same_process(first: _WienerProcess, second: _WienerProcess) -> bool:
-        """Check whether two Wiener processes of one label match.
-
-        They match when they have the same dimension and covariance.
-        """
+        """Check whether two Wiener processes of one label match."""
         if first.dimension != second.dimension:
             return False
         return bool(
@@ -103,10 +97,7 @@ class FlattenPass(BasePass):
 
     @staticmethod
     def _check_network_lattice(space: NetworkSpace, size: int | None, where: str) -> None:
-        """Raise an error for a lattice group on a network of a wrong size.
-
-        The group has a capacity, or a size other than the number of nodes.
-        """
+        """Raise an error for a lattice group on a network of a wrong size."""
         if space.capacity is not None:
             error_msg = (
                 f'{where} has its sites on a network with capacity {space.capacity}, but sites hold states, not '
@@ -142,10 +133,7 @@ class FlattenPass(BasePass):
         place: BaseSpace | None,
         scope: str,
     ) -> None:
-        """Prepare an element, group, or interaction on its place, checking its arguments.
-
-        Its error is raised with the path of the component.
-        """
+        """Prepare an element, group, or interaction on its place, checking its arguments."""
         try:
             component._prepare_on(place)
         except SkcomplexError as error:
@@ -154,11 +142,7 @@ class FlattenPass(BasePass):
 
     @staticmethod
     def _get_bound_processes(interaction: BaseInteraction, scope: str) -> list[_WienerProcess]:
-        """Return the Wiener processes that the noise roles of an interaction bind.
-
-        Every role is checked first. A noise or optional role bound to `None` binds nothing, so an interaction may leave
-        it unbound.
-        """
+        """Return the Wiener processes that the noise roles of an interaction bind."""
         processes = []
         for name, declaration in declarations_of(interaction, VariableKind.ROLE).items():
             value = binding_of(interaction, name)
@@ -181,10 +165,7 @@ class FlattenPass(BasePass):
 
     @staticmethod
     def _check_processes(system: CompositeSystem, scope: str, labels: set[str]) -> None:
-        """Raise an error for conflicting Wiener processes of one label.
-
-        The processes differ, or another child of a system takes the label.
-        """
+        """Raise an error for conflicting Wiener processes of one label."""
         found: dict[str, _WienerProcess] = {}
         for interaction in system.interactions:
             for process in FlattenPass._get_bound_processes(interaction, scope):
@@ -212,10 +193,7 @@ class FlattenPass(BasePass):
         scope: str,
         place: BaseSpace | None,
     ) -> None:
-        """Raise an error for a child of the wrong type or label.
-
-        An element or interaction is prepared on its place, which checks it.
-        """
+        """Raise an error for a child of the wrong type or label."""
         if not isinstance(child, expected_type):
             names = ' or '.join(
                 kind.__name__ for kind in (expected_type if isinstance(expected_type, tuple) else (expected_type,))
@@ -238,10 +216,7 @@ class FlattenPass(BasePass):
 
     @staticmethod
     def _check_children(system: CompositeSystem, scope: str, places: dict[int, BaseSpace | None]) -> None:
-        """Raise an error for a child of the wrong type or a duplicated label.
-
-        Every element and interaction is prepared on its place, by the identity of the component, which checks it.
-        """
+        """Raise an error for a child of the wrong type or a duplicated label."""
         children: list[tuple[Element | GroupElement | BaseInteraction | CompositeSystem, type | tuple[type, ...]]] = [
             *((element, (Element, GroupElement)) for element in system.elements),
             *((interaction, BaseInteraction) for interaction in system.interactions),
@@ -255,12 +230,7 @@ class FlattenPass(BasePass):
 
     @staticmethod
     def _get_canonical(space: BaseSpace | None, seen: list[BaseSpace]) -> BaseSpace | None:
-        """Return a prepared space, or the first equal network space seen.
-
-        Clones of a network thus share one space. A space is prepared here unless it was prepared before, such as a
-        group space whose ball was enumerated once. A space whose arguments are not valid stays unprepared, and
-        validation reports it from its check.
-        """
+        """Return a prepared space, or the first equal network space seen."""
         if space is None:
             return None
         for known in seen:
@@ -284,10 +254,7 @@ class FlattenPass(BasePass):
 
     @staticmethod
     def _get_sized(element: Element | GroupElement, space: BaseSpace | None) -> Element | GroupElement:
-        """Return a group prepared with its size.
-
-        It is a copy when the size counts the parts of the space it inherits.
-        """
+        """Return a group prepared with its size."""
         if not isinstance(element, GroupElement):
             return element
         if element.n_members is None and element.space is None:
@@ -296,23 +263,7 @@ class FlattenPass(BasePass):
 
     @staticmethod
     def _is_topology_group(component: object, space: BaseSpace | None) -> bool:
-        """Check whether a component is a variable group on a network.
-
-        It is on the sites, edges, or hyperedges of a network, not of agents. Compiled backends run such a group with a
-        capacity layout, whose rows hold the members present and room for new ones, so laws that change the topology of
-        the network add and remove its members.
-
-        Args:
-            component:
-                The element, group, or interaction.
-
-            space:
-                The space of the component.
-
-        Returns:
-            topology_group:
-                Whether the group runs with a capacity layout.
-        """
+        """Check whether a component is a variable group on a network."""
         if not (isinstance(component, GroupElement) and component.variable and component.on in TOPOLOGY_PARTS):
             return False
         if not isinstance(space, NetworkSpace):
@@ -324,10 +275,7 @@ class FlattenPass(BasePass):
         element: Element | GroupElement,
         space: BaseSpace | None,
     ) -> tuple[Element | GroupElement, int | None]:
-        """Return a variable group on a network with its capacity as its size.
-
-        It also returns its initial size, or the element otherwise.
-        """
+        """Return a variable group on a network with its capacity as its size."""
         if not isinstance(element, GroupElement) or not FlattenPass._is_topology_group(element, space):
             return element, None
         group = element
@@ -364,10 +312,7 @@ class FlattenPass(BasePass):
         scope: str = '',
         space: BaseSpace | None = None,
     ) -> dict[str, BaseSpace | None]:
-        """Return the space of every system of a tree by its scope.
-
-        It is the own space of the system or the one it inherits.
-        """
+        """Return the space of every system of a tree by its scope."""
         space = system.space if system.space is not None else space
         spaces = {scope: space}
         for child in system.systems:
@@ -380,32 +325,7 @@ class FlattenPass(BasePass):
         system: CompositeSystem,
         declared: Mapping[str, list[BaseElement]],
     ) -> list[_Node]:
-        """Return the nodes of a flat tree with the declared elements in place.
-
-        Each element is replaced by the elements that declare it, such as a group of agents for an element of one
-        member. The structure of a tree does not depend on what its elements declare, so the tree is flattened once.
-
-        Args:
-            nodes:
-                The nodes of the flattened tree.
-
-            system:
-                The system tree that holds the declared elements, which gives the space of every scope.
-
-            declared:
-                The declared elements by the path of the element they replace.
-
-        Returns:
-            nodes:
-                The nodes, with the nodes of the declared elements in place of those they replace.
-
-        Raises:
-            ValidationError:
-                A declared element does not pass its check, named by its path.
-
-            LabelError:
-                A declared element takes the label of another child of its system.
-        """
+        """Return the nodes of a flat tree with the declared elements in place."""
         if not declared:
             return nodes
         seen = list({id(node.space): node.space for node in nodes if node.space is not None}.values())

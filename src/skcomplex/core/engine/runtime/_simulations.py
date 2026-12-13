@@ -224,18 +224,13 @@ class Simulation(BaseConfig[None, float]):
 
     def _is_stepwise_problem(self, problem: BaseProblem) -> bool:
         """Return whether a problem or its solver advances in whole steps."""
-        partitions = [
-            item for item in self._partition_problems(problem) if not (isinstance(item, Problem) and item.programs)
-        ]
+        partitions = [item for item in problem.partition_problems if not (isinstance(item, Problem) and item.programs)]
         forms = {problem.form, *(item.form for item in partitions)}
         stepwise = any(self._is_stepwise_form(form) for form in forms) or self._is_stepwise(self.stepper_)
         return stepwise or problem.form == FormKind.LEARNING
 
     def _get_spaced_times(self, problem: BaseProblem, end: float, origin: float) -> npt.NDArray[np.float64]:
-        """Return the frame times after `origin` up to an end time, at the default spacing.
-
-        The frames lie at whole multiples of the spacing from the start time, and the last one is the end time.
-        """
+        """Return the frame times after `origin` up to an end time, at the default spacing."""
         dt = 1.0 if self._is_stepwise_problem(problem) else self._get_default_dt(end - self.start_time)
         if not end > origin + TIME_TOLERANCE:
             return np.zeros(0)
@@ -245,30 +240,7 @@ class Simulation(BaseConfig[None, float]):
         return np.minimum(self.start_time + steps * dt, end)
 
     def _get_times(self, problem: BaseProblem, horizon: Horizon, origin: float) -> npt.NDArray[np.float64]:
-        """Return the frame times of a horizon after the time `origin`.
-
-        A number is the end time at the default spacing of the form, and an array gives the frame times, which a
-        discrete, learning, or rewriting form takes only at whole steps from the start time.
-
-        Args:
-            problem:
-                The compiled problem, whose form sets the default spacing.
-
-            horizon:
-                The horizon, an end time or an array of frame times.
-
-            origin:
-                The time after which the frames lie.
-
-        Returns:
-            times:
-                The frame times after `origin`, in increasing order.
-
-        Raises:
-            ValidationError:
-                The horizon is no number or array of numbers, or a frame time of a stepwise form is not a whole step,
-                named in the message.
-        """
+        """Return the frame times of a horizon after the time `origin`."""
         error_msg = f'A horizon is an end time or an array of frame times, not {horizon!r}.'
         try:
             given = np.asarray(horizon, dtype=float)
@@ -292,24 +264,7 @@ class Simulation(BaseConfig[None, float]):
         return times
 
     def _prepare(self, context: None) -> None:
-        """Compile the system and choose the solver.
-
-        It first validates the system against the solver, the backend, and the observables. A compiled problem is not
-        validated.
-
-        It also gathers the clock and the observers of a run.
-
-        Args:
-            context:
-                Nothing: a simulation prepares on its own system.
-
-        Raises:
-            TypeError:
-                The compiler names an object that is not a solver.
-            ValidationError:
-                The system is not a system or a compiled problem, such as a system name, or it cannot be compiled or
-                run, with every problem found.
-        """
+        """Compile the system and choose the solver."""
         if not isinstance(self.system, CompositeSystem | BaseProblem):
             error_msg = (
                 f'A simulation takes a system or a compiled problem, not {self.system!r}. Create a system of the '
@@ -345,12 +300,7 @@ class Simulation(BaseConfig[None, float]):
         self.parameters_ = self.problem_.initial_parameters.copy()
 
     def _start(self, until: float) -> None:
-        """Prepare the solver and the observers for a run from the start time until a time.
-
-        Args:
-            until:
-                The simulated time the run stops at.
-        """
+        """Prepare the solver and the observers for a run from the start time until a time."""
         self.problem_ = dataclasses.replace(self.problem_, random_state=self.random_state, until=until)
         self.stepper_.prepare(self.problem_)
         self.draw_recorder_ = self._draw_recorder()
@@ -364,16 +314,7 @@ class Simulation(BaseConfig[None, float]):
             observer.prepare(self.problem_)
 
     def _draw_recorder(self) -> DrawRecorder | None:
-        """Return the recorder of the draws of a run that records or replays, or `None`.
-
-        Returns:
-            recorder:
-                The prepared recorder, or `None` for a run that neither records nor replays.
-
-        Raises:
-            ValidationError:
-                The replayed trajectory holds no draws.
-        """
+        """Return the recorder of the draws of a run that records or replays, or `None`."""
         if self.replay is None:
             return DrawRecorder().prepare() if self.record_draws else None
         if self.replay.draws is None:
@@ -381,33 +322,16 @@ class Simulation(BaseConfig[None, float]):
             raise ValidationError(error_msg)
         return DrawRecorder(self.replay.draws).prepare()
 
-    def _get_frame_parameters(self) -> npt.NDArray[np.float64]:
-        """Return a copy of the parameters for a frame.
-
-        The copy is shared with the previous frame while they stay the same.
-        """
-        if self._frame_parameters is None or not np.array_equal(self._frame_parameters, self.parameters_):
-            self._frame_parameters = self.parameters_.copy()
-        return self._frame_parameters
-
-    def _get_frame_state(self) -> Array:
-        """Return the state of a frame.
-
-        It is the current state with its algebraic states solved at the current time.
-        """
-        algebraic = self.problem_.algebraic if isinstance(self.problem_, Problem) else None
-        return self.state_ if algebraic is None else algebraic(self.time_, self.state_, self.parameters_)
-
     def _emit(self, step: int) -> None:
-        """Hand the current frame to every observer.
-
-        The events since the previous frame go with it.
-        """
+        """Hand the current frame to every observer."""
         external = self.stepper_.snapshot_
         agents, reporters = (external.groups, external.reporters) if isinstance(external, _AgentState) else ({}, {})
         structures = external.structures if isinstance(external, StructureState) else {}
         reporters = external.reporters if isinstance(external, StructureState) else reporters
-        state = self._get_frame_state()
+        algebraic = self.problem_.algebraic if isinstance(self.problem_, Problem) else None
+        state = self.state_ if algebraic is None else algebraic(self.time_, self.state_, self.parameters_)
+        if self._frame_parameters is None or not np.array_equal(self._frame_parameters, self.parameters_):
+            self._frame_parameters = self.parameters_.copy()
         observables = cast(
             dict[str, npt.ArrayLike],
             self.observables_.evaluate(self.time_, state, self.parameters_, self.stepper_.agents_.get),
@@ -416,7 +340,7 @@ class Simulation(BaseConfig[None, float]):
             step,
             self.time_,
             state.copy(),
-            self._get_frame_parameters(),
+            self._frame_parameters,
             self.problem_,
             agents,
             reporters,
@@ -428,11 +352,7 @@ class Simulation(BaseConfig[None, float]):
             observer.apply(frame)
 
     def _advance_frames(self, times: npt.NDArray[np.float64]) -> None:
-        """Advance frame by frame through the frame times.
-
-        A terminal event stops it earlier. The stepper runs once per frame, and its last run, at the last frame or after
-        a stop, releases what it acquired, such as an external process.
-        """
+        """Advance frame by frame through the frame times."""
         origin, first = self.time_, self._step
         self.clock_.prepare()
         self._apply_drive()
@@ -463,12 +383,7 @@ class Simulation(BaseConfig[None, float]):
                 observer.apply(final=True)
 
     def _run_stepper(self, step: Step, final: bool) -> Array:
-        """Run the stepper for one frame and return the state it reaches.
-
-        A group without a `capacity` that fills during the frame grows as a Python list does: the run goes back to the
-        start of the frame, lays its state, parameters, and random stream out again with twice the rows for the group,
-        and runs the frame again from there, so the frames already emitted stay as they are.
-        """
+        """Run the stepper for one frame and return the state it reaches."""
         if self.problem_.topology is None:
             return self.stepper_.apply(step, final=final).state_
         parameters, stream = self.parameters_.copy(), self.stepper_.random_state_.bit_generator.state
@@ -480,22 +395,7 @@ class Simulation(BaseConfig[None, float]):
         return self._run_stepper(Step(self.time_, self.state_, self.parameters_, step.until), final)
 
     def _grow(self, error: CapacityError, stream: Mapping[str, object]) -> None:
-        """Compile the system with twice the rows of a full group and carry the run on.
-
-        The state and parameters of the current time move to the new layout, with the new rows free as unused rows
-        are, and the stepper continues from the same random stream.
-
-        Args:
-            error:
-                The error of the full group, with its path and number of rows.
-
-            stream:
-                The state of the random stream the run continues from.
-
-        Raises:
-            CapacityError:
-                The group has a capacity of its own, so it does not grow.
-        """
+        """Compile the system with twice the rows of a full group and carry the run on."""
         system = self.problem_.system
         tree = None if system is None else self._get_grown(PassCompiler()._get_declared_system(system), error)
         if tree is None:
@@ -524,10 +424,7 @@ class Simulation(BaseConfig[None, float]):
         self.stepper_.draw_recorder_ = self.draw_recorder_
 
     def _get_grown(self, system: CompositeSystem, error: CapacityError, scope: str = '') -> CompositeSystem | None:
-        """Return a copy of a system tree whose full group has twice its rows, or `None`.
-
-        A group the user gave a `capacity` keeps it, so the result is `None`, as it is for a group not in the tree.
-        """
+        """Return a copy of a system tree whose full group has twice its rows, or `None`."""
         grown = self._grown
         for element in system.elements:
             if f'{scope}{element.label}' != error.path:
@@ -548,30 +445,14 @@ class Simulation(BaseConfig[None, float]):
                 return copy.copy(system).set_params(systems=systems)
         return None
 
-    def _get_driven(self) -> list[tuple[str, npt.ArrayLike]]:
-        """Return every driven name with its value at the current time."""
-        driven = []
+    def _apply_drive(self) -> None:
+        """Set every driven parameter to its value at the last data time up to now."""
+        changes = []
         for name, (times, values) in (self.drive or {}).items():
             index = int(np.searchsorted(np.asarray(times, dtype=float), self.time_ + TIME_TOLERANCE, side='right')) - 1
-            if index >= 0:
-                driven.append((name, np.asarray(values)[index]))
-        return driven
-
-    def _apply_drive(self) -> None:
-        """Set every driven parameter to its value at the last data time up to now.
-
-        A driven value of agents, such as `savers.rate`, is set on every agent of its group.
-
-        Raises:
-            ParameterError:
-                A driven name is not a parameter of the problem, or the driven values would make a transition or
-                emission matrix negative or its rows not sum to 1.
-
-            ValidationError:
-                A driven value has the wrong shape or is outside the domain of its parameter.
-        """
-        changes = []
-        for name, value in self._get_driven():
+            if index < 0:
+                continue
+            value = np.asarray(values)[index]
             if name in self._adaptive:
                 entry, indices = self.problem_.states.locate(name)
                 self.state_[indices] = self._check_value(name, entry, value)
@@ -601,10 +482,7 @@ class Simulation(BaseConfig[None, float]):
                 raise ValidationError(error_msg)
 
     def _check_value(self, name: str, entry: Entry, value: float | npt.ArrayLike) -> Array:
-        """Return a driven value broadcast to its entry.
-
-        Its domain and shape are checked first.
-        """
+        """Return a driven value broadcast to its entry."""
         if entry.contains(value):
             try:
                 return entry.encode(value)
@@ -627,10 +505,7 @@ class Simulation(BaseConfig[None, float]):
             raise SimulationError(error_msg)
 
     def _get_compiler(self) -> BaseCompiler:
-        """Return a copy of the compiler with the settings of the simulation.
-
-        The settings are the backend, the solver, and the observables.
-        """
+        """Return a copy of the compiler with the settings of the simulation."""
         if self.compiler is not None:
             compiler = clone(self.compiler)
         elif isinstance(self.system, CompositeSystem):
@@ -641,22 +516,7 @@ class Simulation(BaseConfig[None, float]):
 
     @staticmethod
     def _get_default_compiler(system: CompositeSystem) -> BaseCompiler | None:
-        """Return the compiler of the library's form that a system holds.
-
-        It returns `None` for the pass compiler.
-
-        Args:
-            system:
-                The system.
-
-        Returns:
-            compiler:
-                The compiler an element of the system names, or `None` for any other system.
-
-        Raises:
-            ValidationError:
-                An element names something that is not a compiler.
-        """
+        """Return the compiler of the library's form that a system holds."""
         named = Simulation._get_named_compiler(system)
         if named is not None:
             if not isinstance(named, BaseCompiler):
@@ -667,11 +527,7 @@ class Simulation(BaseConfig[None, float]):
 
     @staticmethod
     def _get_named_compiler(system: CompositeSystem) -> object:
-        """Return the compiler the first element of a system tree names, or `None`.
-
-        The children of a system with elements of its own are not searched, so a nested system of words beside them is
-        compiled by the pass compiler as a partition of its own.
-        """
+        """Return the compiler the first element of a system tree names, or `None`."""
         for element in system.elements:
             named = element._get_compiler()
             if named is not None:
@@ -684,12 +540,7 @@ class Simulation(BaseConfig[None, float]):
         return None
 
     def _get_learned_tags(self, compiler: BaseCompiler | None) -> Tags:
-        """Return the tags of the system with what its laws and its compiled form show.
-
-        The declared tags of the components come first, with the forms of their laws unknown, since an update law of an
-        agent group compiles to a rule. The census of a system the pass compiler compiled adds the kinds and forms of
-        its laws, its noise, and its randomness, and the compiled problem adds its form.
-        """
+        """Return the tags of the system with what its laws and its compiled form show."""
         source = self.system.system if isinstance(self.system, BaseProblem) else self.system
         declared = source.get_tags().system_tags if isinstance(source, CompositeSystem) else None
         held = replace(declared or SystemTags(laws=None, randomness=None), law_forms=None)
@@ -747,25 +598,7 @@ class Simulation(BaseConfig[None, float]):
 
     @staticmethod
     def _get_default_solver(tags: Tags) -> BaseSolver:
-        """Return the default solver that the tags of a compiled system choose.
-
-        The form chooses it through `DEFAULT_SOLVERS`. A system that runs as partitions takes `CoSimulationSolver`, a
-        stochastic system driven by fractional noise takes `FractionalEulerMaruyamaSolver`, which draws the correlated
-        increments that the default `SDESolver` does not, a static system with objectives takes `MinimizeSolver`, and a
-        system whose objective law steers controls in continuous time takes `OptimalControlSolver`.
-
-        Args:
-            tags:
-                The tags of the compiled system.
-
-        Returns:
-            solver:
-                The default solver.
-
-        Raises:
-            ValidationError:
-                The form of the system has no default solver.
-        """
+        """Return the default solver that the tags of a compiled system choose."""
         held = tags.system_tags or SystemTags()
         form, laws = held.form, held.laws or frozenset()
         if form == FormKind.COUPLED:
@@ -899,19 +732,8 @@ class Simulation(BaseConfig[None, float]):
         )
 
     @staticmethod
-    def _partition_problems(problem: BaseProblem) -> tuple[BaseProblem, ...]:
-        """Return the problems of the partitions of a compiled problem.
-
-        A problem without partitions gives none.
-        """
-        return problem.partition_problems
-
-    @staticmethod
     def _get_default_dt(until: float) -> float:
-        """Return the smallest round time step that keeps a run within 1000 frames.
-
-        The candidates are 0.01, 0.02, 0.05, 0.1, and so on, for a run of a length of time.
-        """
+        """Return the smallest round time step that keeps a run within 1000 frames."""
         if not math.isfinite(until):
             return DEFAULT_DT
         exponent = round(math.log10(DEFAULT_DT))

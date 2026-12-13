@@ -1102,14 +1102,7 @@ class Compilation:
         self.trained = trained
 
     def _replace_scopes(self, replaced: Mapping[int, KernelScope]) -> None:
-        """Replace kernel scopes by their copies in every field that holds them.
-
-        The fields keep their lists, so a pass that loops over a field reads the copies.
-
-        Args:
-            replaced:
-                The copy of every replaced scope, by the identity of the replaced scope.
-        """
+        """Replace kernel scopes by their copies in every field that holds them."""
         if not replaced:
             return
         self._replace_in(self.scopes or [], replaced)
@@ -1145,40 +1138,14 @@ class Compilation:
 
     @staticmethod
     def _replace_in[*Rest](items: list[tuple[KernelScope, *Rest]], replaced: Mapping[int, KernelScope]) -> None:
-        """Replace the kernel scope that leads every item of a field by its copy, in place.
-
-        Args:
-            items:
-                The items of the field, each led by a kernel scope.
-
-            replaced:
-                The copy of every replaced scope, by the identity of the replaced scope.
-        """
+        """Replace the kernel scope that leads every item of a field by its copy, in place."""
         for index, item in enumerate(items):
             scope = item[0]
             items[index] = (replaced.get(id(scope), scope), *item[1:])
 
     @staticmethod
     def _get_required[T](value: T | None, name: str) -> T:
-        """Return the value of a field that a pass has set.
-
-        A field that no pass has set yet raises an error.
-
-        Args:
-            value:
-                The value of the field.
-
-            name:
-                The name of the field.
-
-        Returns:
-            value:
-                The value, which is not `None`.
-
-        Raises:
-            PipelineError:
-                No pass has set the field yet.
-        """
+        """Return the value of a field that a pass has set."""
         if value is None:
             error_msg = f'No pass has set the field {name!r} of the compilation yet. Run the pass that writes it first.'
             raise PipelineError(error_msg)
@@ -1186,11 +1153,7 @@ class Compilation:
 
     @staticmethod
     def _has_motion(layout: _Declarations) -> bool:
-        """Return whether a state of the layout has a derivative, as a moving point does.
-
-        A point given a starting velocity has one. Such a state moves at its derivative without any law, so its system
-        is not static.
-        """
+        """Return whether a state of the layout has a derivative, as a moving point does."""
         return any(
             declaration.derivative_of is not None
             for block in layout.blocks.values()
@@ -1200,11 +1163,7 @@ class Compilation:
 
     @staticmethod
     def _is_balance(law: BaseLaw) -> bool:
-        """Return whether a law is a constraint free of the time and of derivatives.
-
-        Such a constraint, such as the best response `q1 == (a - q2) / 2` of a firm, holds at one moment only, while
-        a source `v == E * sin(t)` or a circuit `L * q.diff(t, 2) + q / C == V` changes with time.
-        """
+        """Return whether a law is a constraint free of the time and of derivatives."""
         if not isinstance(law, ConstraintLaw):
             return False
         relation = SR(law.lhs) - SR(0 if law.rhs is None else law.rhs)

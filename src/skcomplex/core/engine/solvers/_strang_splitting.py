@@ -82,22 +82,14 @@ class StrangSplittingSolver(Solver):
         self.dt = dt
 
     def _get_flux_differences(self, t: float, x: Array, p: Array) -> Array:
-        """Return the rates of the flux differences of the finite-volume fields.
-
-        They are zero for the other states.
-        """
+        """Return the rates of the flux differences of the finite-volume fields."""
         rates = np.zeros(x.size)
         for volume in self.problem_.volumes:
             rates = rates + np.asarray(volume.apply(RunState(t, x, p)).values_, dtype=float)
         return rates
 
     def _check(self) -> None:
-        """Raise an error for an inner solver that cannot advance rate laws or is invalid.
-
-        Raises:
-            ValidationError:
-                The transport or the collision solver does not advance rate laws, or one of its options is invalid.
-        """
+        """Raise an error for an inner solver that cannot advance rate laws or is invalid."""
         super()._check()
         for name, inner in {'transport': self.transport, 'collision': self.collision}.items():
             if inner is None:
@@ -117,18 +109,7 @@ class StrangSplittingSolver(Solver):
         return inner.prepare(problem)
 
     def _prepare(self, context: Problem | None) -> None:
-        """Prepare the two inner solvers on the transport and the collision parts.
-
-        These are the parts of the problem.
-
-        Args:
-            context:
-                The compiled problem.
-
-        Raises:
-            SolverError:
-                The problem has no flux or no source rates.
-        """
+        """Prepare the two inner solvers on the transport and the collision parts."""
         super()._prepare(context)
         problem = self.problem_
         if not problem.volumes or problem.sources is None:

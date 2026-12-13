@@ -87,10 +87,7 @@ class NoisePass(BasePass):
         terms: list[_NoiseTerm],
         wieners: Mapping[str, _WienerProcess],
     ) -> BaseLaw | None:
-        """Return the drift correction `alpha sum C_jl G_kl dG_ij/dx_k` of a noise term.
-
-        The noise term is of a convention, and the result is `None` without a correction.
-        """
+        """Return the drift correction `alpha sum C_jl G_kl dG_ij/dx_k` of a noise term."""
         alpha = NOISE_CONVENTIONS[term.law.convention]
         if not alpha:
             return None
@@ -138,10 +135,7 @@ class NoisePass(BasePass):
         scopes: list[tuple[KernelScope, list[BaseLaw]]],
         declarations: _Declarations,
     ) -> list[tuple[KernelScope, list[BaseLaw]]]:
-        """Return laws with the drift correction of every noise law of a convention.
-
-        The correction follows the law, in the Itô form.
-        """
+        """Return laws with the drift correction of every noise law of a convention."""
         terms = NoisePass._get_noise_terms(scopes, declarations)
         by_law: dict[int, list[_NoiseTerm]] = defaultdict(list)
         for term in terms:
@@ -163,10 +157,7 @@ class NoisePass(BasePass):
         scopes: list[tuple[KernelScope, list[BaseLaw]]],
         declarations: _Declarations,
     ) -> list[_NoiseTerm]:
-        """Return every component of every noise law.
-
-        An independent process stands for itself alone.
-        """
+        """Return every component of every noise law."""
         terms = []
         for scope, laws in scopes:
             for law in laws:
@@ -189,10 +180,7 @@ class NoisePass(BasePass):
 
     @staticmethod
     def _get_process_key(scope: KernelScope, item: object, declarations: _Declarations) -> ProcessKey:
-        """Return the process a label or a handle of a noise law names.
-
-        It is a local label or a Wiener process.
-        """
+        """Return the process a label or a handle of a noise law names."""
         if isinstance(item, str):
             return ('local', scope.owner, item)
         found = declarations.handles.get(item) if isinstance(item, Expression) else None
@@ -206,10 +194,7 @@ class NoisePass(BasePass):
 
     @staticmethod
     def _get_process_keys(scope: KernelScope, law: NoiseLaw, declarations: _Declarations) -> list[ProcessKey | None]:
-        """Return the process of every component of the target of a noise law.
-
-        It is `None` for an independent process.
-        """
+        """Return the process of every component of the target of a noise law."""
         count = len(components_of(law._get_targets()[0]))
         process = law.process
         if process is None:
@@ -227,10 +212,7 @@ class NoisePass(BasePass):
 
     @staticmethod
     def _get_process_covariance(first: object, second: object, wieners: Mapping[str, _WienerProcess]) -> float:
-        """Return the covariance per unit time of the increments of two processes.
-
-        The processes are keys or independent markers.
-        """
+        """Return the covariance per unit time of the increments of two processes."""
         if not (isinstance(first, tuple) and isinstance(second, tuple) and first[0] == 'wiener' == second[0]):
             return 1.0 if first == second else 0.0
         if first[1] != second[1]:

@@ -66,9 +66,9 @@ def test_max_speed_matches_numerical_eigenvalues():
     x[depth : depth + 200] = rng.uniform(0.5, 2.0, 200)
     x[discharge : discharge + 200] = rng.uniform(-1.0, 1.0, 200)
     closed = volume.get_max_speed(x, problem.initial_parameters)
-    assert volume.closed_form is True
+    assert volume.speeds
     numerical = volume.set_params(speeds=()).get_max_speed(x, problem.initial_parameters)
-    assert volume.closed_form is False
+    assert not volume.speeds
     assert closed == pytest.approx(numerical, rel=1e-12)
 
 
@@ -102,7 +102,7 @@ def test_run_keeps_burgers_shock_conservative_and_monotone():
     initial = np.asarray(system.system_.elements[0].u)
     _, volume = _volume(system)
     values = system.simulate(horizon=_horizon(2, 2)).states[-1]
-    assert volume.closed_form is True
+    assert volume.speeds
     assert values.sum() == pytest.approx(initial.sum(), rel=1e-12)
     assert initial.min() - 1e-12 <= values.min() <= values.max() <= initial.max() + 1e-12
 
@@ -118,7 +118,7 @@ def test_run_falls_back_to_numerical_eigenvalues_without_closed_form():
     system = System(elements=[field], interactions=[flux], solver=RungeKuttaSolver(method='ssprk', dt=0.01))
     _, volume = _volume(system)
     trajectory = system.simulate(horizon=_horizon(0.5, 0.5))
-    assert volume.closed_form is False
+    assert not volume.speeds
     for index in range(N_STATES):
         total = values[f'u{index}'].sum()
         assert trajectory.get_values(f'line.u{index}')[-1].sum() == pytest.approx(total, rel=1e-12)

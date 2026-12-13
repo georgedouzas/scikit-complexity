@@ -118,10 +118,7 @@ class PlanPass(BasePass):
         lowered: Mapping[str, set[type[BaseLaw]]],
         solvers: list[object],
     ) -> Issue:
-        """Return the issue of a system whose own laws fit no solver or form.
-
-        No solver runs them or no form takes them, by law kind or class.
-        """
+        """Return the issue of a system whose own laws fit no solver or form."""
         fix = 'Move the components of each law kind into their own nested system, so they run as coupled partitions.'
         if not PlanPass._get_solved(set().union(*declared.values()), solvers):
             message = f'No solver runs the laws of this system together ({PlanPass._get_listed(declared)}).'
@@ -131,16 +128,7 @@ class PlanPass(BasePass):
 
     @staticmethod
     def _get_unregistered_issues(kinds: Mapping[str, set[type[BaseLaw]]]) -> list[Issue]:
-        """Return the issues of the law classes that no form takes and that need one.
-
-        Args:
-            kinds:
-                The law classes of every component, by path.
-
-        Returns:
-            issues:
-                One issue for every component and law class that has no form.
-        """
+        """Return the issues of the law classes that no form takes and that need one."""
         registered = set().union(*FORMS)
         fix = 'Write the law with a class the core provides, such as `RateLaw` or `UpdateLaw`.'
         return [
@@ -164,29 +152,11 @@ class PlanPass(BasePass):
     ) -> bool:
         """Check whether laws compile to one form and one solver of the owners runs them."""
         kinds = set().union(*declared.values())
-        return PlanPass._fits_form(lowered.values()) and PlanPass._get_solved(kinds, owners.solvers)
-
-    @staticmethod
-    def _fits_form(owners: Iterable[set[type[BaseLaw]]]) -> bool:
-        """Check whether the law classes of components compile to one form.
-
-        Args:
-            owners:
-                The law classes of every component.
-
-        Returns:
-            fits:
-                Whether a form takes the law classes.
-        """
-        return FormPass._get_form_kinds(owners) in FORMS
+        return FormPass._get_form_kinds(lowered.values()) in FORMS and PlanPass._get_solved(kinds, owners.solvers)
 
     @staticmethod
     def _get_solved(kinds: set[type[BaseLaw]], solvers: list[object]) -> bool:
-        """Check whether the solver of a single form passed runs every law kind of a set.
-
-        It is also true when none is passed. Co-simulation is left out, since it runs partitions that each need a solver
-        of their own.
-        """
+        """Check whether the solver of a single form passed runs every law kind of a set."""
         forms = {BaseCompiler._get_law_form(kind) for kind in kinds}
         tags = [BaseCompiler._get_solver_tags(solver) for solver in solvers]
         single = [item for item in tags if item.form != FormKind.COUPLED]
@@ -198,10 +168,7 @@ class PlanPass(BasePass):
         owners: _Owners,
         scope: str = '',
     ) -> tuple[list[_PlannedPartition], list[Issue]]:
-        """Return the partitions of a system tree and the issues of unfit subsystems.
-
-        A subsystem is unfit when its own laws fit no form.
-        """
+        """Return the partitions of a system tree and the issues of unfit subsystems."""
         name = scope.rstrip('/') or system.label
         declared, lowered = owners.get_under(scope, nested=True)
         if PlanPass._fits(owners, declared, lowered):
@@ -224,11 +191,7 @@ class PlanPass(BasePass):
         kinds: Mapping[str, set[type[BaseLaw]]],
         solvers: Iterable[object] | None = None,
     ) -> tuple[tuple[_PlannedPartition, ...], tuple[Issue, ...]]:
-        """Return the partitions of a system.
-
-        They are the subsystems whose laws compile to one form that one solver runs, with the issues of the law mixes
-        that no form or solver takes.
-        """
+        """Return the partitions of a system."""
         declared: dict[str, set[type[BaseLaw]]] = {}
         for record in census.records:
             declared.setdefault(record.owner, set()).add(KernelsPass._get_kind_of(record.law))

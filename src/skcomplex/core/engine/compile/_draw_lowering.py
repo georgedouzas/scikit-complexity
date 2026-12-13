@@ -110,18 +110,7 @@ class DrawLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], list[tu
     relaxes_: bool
 
     def _prepare(self, context: Compilation | None) -> None:
-        """Read where the parameters end and the time symbol of the compilation.
-
-        No draws are known yet.
-
-        Args:
-            context:
-                The compilation.
-
-        Raises:
-            ValidationError:
-                The compilation has no layout yet.
-        """
+        """Read where the parameters end and the time symbol of the compilation."""
         super()._prepare(context)
         declarations = self.compilation_.layout
         if declarations is None:
@@ -150,11 +139,7 @@ class DrawLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], list[tu
         self._allocate(DrawLowering._get_orders_of([scope for scope, _ in self.lowered_]))
 
     def _get_slots(self, scope: KernelScope, laws: list[BaseLaw]) -> dict[str, Expression]:
-        """Return the value symbol of every draw of a component.
-
-        It first checks that each name has one declaration. A draw read at a member offset is the draw of another
-        member, so its arguments may read that member.
-        """
+        """Return the value symbol of every draw of a component."""
         owner = scope.owner
         declared: dict[str, _Draw] = {}
         for law in laws:
@@ -200,26 +185,7 @@ class DrawLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], list[tu
         return slots
 
     def _lower(self, scope: KernelScope, laws: list[BaseLaw]) -> list[BaseLaw]:
-        """Return the laws of a component with its draws replaced by drawn values.
-
-        Every draw of its update laws is replaced.
-
-        Args:
-            scope:
-                The kernel scope of the component, with one value of every draw per evaluation row, which receives
-                the references of the drawn values when the lowering applies them.
-
-            laws:
-                The laws of the component.
-
-        Returns:
-            laws:
-                The lowered laws.
-
-        Raises:
-            ValidationError:
-                One draw name has two declarations in the component.
-        """
+        """Return the laws of a component with its draws replaced by drawn values."""
         slots = self._get_slots(scope, laws)
         if not slots:
             return laws
@@ -248,24 +214,7 @@ class DrawLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], list[tu
         return [call for call in BasePass._get_calls_of(expression, SHIFT) if _Draw._get_all_in(call.operands()[0])]
 
     def _get_unshifted(self, scope: KernelScope, expression: Expression, slots: Mapping[str, Expression]) -> Expression:
-        """Return an expression with every draw at a member offset replaced.
-
-        The replacement is the value the offset member draws.
-
-        Args:
-            scope:
-                The kernel scope of the component.
-
-            expression:
-                The expression.
-
-            slots:
-                The value symbol of every draw of the component.
-
-        Returns:
-            expression:
-                The expression with the offset reads of draws replaced.
-        """
+        """Return an expression with every draw at a member offset replaced."""
         replacements = {}
         for call in self._get_shifted_draws(expression):
             drawn, offset, boundary, fill = MemberLowering._shift_arguments(call)
@@ -277,10 +226,7 @@ class DrawLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], list[tu
 
     @staticmethod
     def _get_orders_of(scopes: list[KernelScope]) -> tuple[Indices, ...]:
-        """Return the distinct orders drawn at every step.
-
-        The gather tables of kernel scopes read through these orders.
-        """
+        """Return the distinct orders drawn at every step."""
         orders: dict[int, Indices] = {}
         for scope in scopes:
             for reference in scope.references.values():
@@ -290,12 +236,7 @@ class DrawLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], list[tu
         return tuple(orders.values())
 
     def _allocate(self, orders: tuple[Indices, ...]) -> None:
-        """Place the drawn values after the parameters.
-
-        They are placed by component path, draw name, and member index. The reference of every drawn value is noted for
-        the scope of its component, and the draws taken at every step are kept in `draws_` with the orders drawn at
-        every step, which stays `None` when no update law draws and no table reads through an order.
-        """
+        """Place the drawn values after the parameters."""
         if not self.requests_ and not orders:
             return
         start, flags = self.offset_, []
@@ -336,10 +277,7 @@ class DrawLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], list[tu
         ).prepare()
 
     def _get_named(self, request: _Request, start: int) -> _NamedDraw:
-        """Return a draw of a request as runs record and replay it.
-
-        Its arguments are evaluated from the states and parameters of the member.
-        """
+        """Return a draw of a request as runs record and replay it."""
         draw = request.declared or request.draw
         if draw is None:
             error_msg = f'The draw {request.name!r} of {request.owner} declares no distribution.'
@@ -353,11 +291,7 @@ class DrawLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], list[tu
         request: _Request,
         draw: _Draw,
     ) -> Callable[[float, Array, Array], list[npt.ArrayLike]] | None:
-        """Return the function of the values of the arguments of a draw.
-
-        It is `None` when they read a symbol that is not a state or a parameter of the member, or reduce over other
-        members, such as the mean of a group.
-        """
+        """Return the function of the values of the arguments of a draw."""
         time = self.time_
         arguments = [DrawLowering._get_lowered(SR(item), request.slots) for item in draw.arguments]
         if any(_Reduction._get_all_in(item) for item in arguments):
@@ -383,24 +317,7 @@ class DrawLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], list[tu
 
     @staticmethod
     def _get_entry_name(request: _Request, names: dict[str, int]) -> str:
-        """Return the name of the entry of the drawn values of a request.
-
-        The name is unique among the entries of the draws. A component with several kernel scopes, such as a hyperedge
-        interaction with one scope per size of hyperedge, draws one name in every scope, so the entries after the first
-        of a name end with their number. Backends that place entries by name, as Numba does, would otherwise read the
-        values of every scope from one entry.
-
-        Args:
-            request:
-                The request of the drawn values.
-
-            names:
-                The number of entries already named after every component path and draw name, which the call updates.
-
-        Returns:
-            name:
-                The name of the entry.
-        """
+        """Return the name of the entry of the drawn values of a request."""
         name = f'{request.owner}.{request.name}~draw'
         count = names.get(name, 0)
         names[name] = count + 1
@@ -414,13 +331,7 @@ class DrawLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], list[tu
         *,
         relaxes: bool = False,
     ) -> Expression:
-        """Return the expression of a draw in terms of a uniform or normal value.
-
-        The value is uniform or standard normal, or else the sampled value of the draw. A relaxed draw gives its
-        relaxation when `relaxes` is true, and a hard one `exact + (relaxed - stop_gradient(relaxed))`. The difference
-        is held in a choice of the uniform value, which is never negative, so Sage keeps it apart from the exact value
-        and it evaluates to exactly 0.
-        """
+        """Return the expression of a draw in terms of a uniform or normal value."""
         if draw.sampled:
             return slot
         if draw.distribution in {DrawKind.UNIFORM, DrawKind.NORM}:
@@ -443,16 +354,7 @@ class DrawLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], list[tu
 
     @staticmethod
     def _get_relaxation(draw: _Draw, arguments: list[Expression], slot: Expression) -> Expression:
-        """Return the continuous relaxation of a Bernoulli or categorical draw.
-
-        The draw is of a uniform value.
-
-        A Bernoulli draw of probability `p` gives `sigmoid((logit p - logit u) / T)`, the binary concrete relaxation of
-        the threshold `u < p` (Maddison et al. 2017). A categorical draw gives `sum_k sigmoid((u - c_k / W) / T)` over
-        the cumulative weights `c_k` before the last and the total weight `W`, the relaxation of its inverse
-        distribution function. Both tend to the exact draw as the temperature `T` tends to 0. The probability is clipped
-        into `[1e-12, 1 - 1e-12]`, so its logit and its gradient stay finite.
-        """
+        """Return the continuous relaxation of a Bernoulli or categorical draw."""
         temperature = SR(draw.temperature)
         if draw.distribution == DrawKind.BERNOULLI:
             p = clip(arguments[0], RELAXATION_FLOOR, 1 - RELAXATION_FLOOR)
@@ -466,10 +368,7 @@ class DrawLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], list[tu
 
     @staticmethod
     def _get_lowered(expression: Expression, slots: Mapping[str, Expression], *, relaxes: bool = False) -> Expression:
-        """Return an expression with every draw replaced by its value expression.
-
-        The innermost draws are replaced first, relaxed draws by their relaxation when `relaxes` is true.
-        """
+        """Return an expression with every draw replaced by its value expression."""
         found = _Draw._get_all_in(expression)
         while found:
             draw = next(item for item in found if not _Draw._get_all_in(list(item.arguments)))
@@ -479,10 +378,7 @@ class DrawLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], list[tu
         return expression
 
     def _get_sampler(self, request: _Request) -> Callable[[float, Array, Array, np.random.Generator], Array]:
-        """Return the function that samples a draw for every row of a request.
-
-        It samples from a `scipy.stats` distribution.
-        """
+        """Return the function that samples a draw for every row of a request."""
         draw = request.draw
         if draw is None:
             error_msg = f'The draw {request.name!r} of {request.owner} takes no distribution to sample from.'
@@ -510,37 +406,12 @@ class DrawLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], list[tu
 
     @staticmethod
     def _is_symbolic(value: object) -> bool:
-        """Check whether a law value is symbolic.
-
-        A value that is not symbolic is a call or a Python function.
-        """
+        """Check whether a law value is symbolic."""
         return isinstance(value, Expression | FreeModuleElement) or not (isinstance(value, Call) or callable(value))
 
     @staticmethod
     def _get_distribution_of(owner: str, description: str, draw: _Draw) -> stats.rv_continuous | stats.rv_discrete:
-        """Return the `scipy.stats` distribution of a draw.
-
-        It first checks the name and the keywords of the draw.
-
-        Args:
-            owner:
-                The path of the component the draw belongs to.
-
-            description:
-                The description of the law that holds the draw.
-
-            draw:
-                The draw, sampled from its distribution of `scipy.stats`.
-
-        Returns:
-            distribution:
-                The distribution of `scipy.stats`.
-
-        Raises:
-            ValidationError:
-                SciPy has no distribution of that name, or the draw gives a keyword the distribution does not accept or
-                leaves out one of its shape parameters.
-        """
+        """Return the `scipy.stats` distribution of a draw."""
         name = str(draw.distribution)
         if name not in DISTRIBUTIONS:
             closest = ', '.join(difflib.get_close_matches(name, DISTRIBUTIONS, n=3)) or 'none'

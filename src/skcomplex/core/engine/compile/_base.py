@@ -152,20 +152,7 @@ class BaseCompiler(BaseConfig[CompositeSystem, Mapping[str, object]]):
         self.observables = observables
 
     def _prepare(self, context: CompositeSystem | None) -> None:
-        """Attach the observables to a system and set the issues it finds.
-
-        It first raises an error for a wrong backend or observable. The backend must be a backend and every observable
-        an `Observable`. A `System` or a ready-made system of the catalog compiles the composite of its
-        components.
-
-        Args:
-            context:
-                The system.
-
-        Raises:
-            ValidationError:
-                The context is not a system. A setting has the wrong type.
-        """
+        """Attach the observables to a system and set the issues it finds."""
         if self.backend is not None and not isinstance(self.backend, BaseBackend):
             error_msg = f'The backend is a {type(self.backend).__name__}. Pass a backend instance or `None`.'
             raise ValidationError(error_msg)
@@ -193,11 +180,7 @@ class BaseCompiler(BaseConfig[CompositeSystem, Mapping[str, object]]):
         self.report_ = _ValidationReport(tuple(roles or self._get_issues(self.system_)))
 
     def _get_domain_issues(self, system: CompositeSystem, scope: str = '') -> list[Issue]:
-        """Return the issue of a role bound to a value of a domain it does not accept.
-
-        The values of plain elements have their domains only once the laws show which are states, so a role such as
-        `Annotated[Role, 'boolean']` is checked on the declared system, whatever kind of law the interaction sets.
-        """
+        """Return the issue of a role bound to a value of a domain it does not accept."""
         try:
             system._check_roles()
         except RoleElementError as error:
@@ -213,34 +196,13 @@ class BaseCompiler(BaseConfig[CompositeSystem, Mapping[str, object]]):
         self.system_ = system
 
     def _get_declared_system(self, system: CompositeSystem) -> CompositeSystem:
-        """Return the system that `prepare` declares, without looking for its issues.
-
-        A run that grows a group compiles again a system it has validated already, so it needs only the declarations,
-        not the issues, whose search costs about as much as the compilation.
-
-        Args:
-            system:
-                The system, with the observables of the compiler attached.
-
-        Returns:
-            system:
-                The system with declarations for its plain elements, as `system_` holds it after `prepare`.
-        """
+        """Return the system that `prepare` declares, without looking for its issues."""
         system = system.prepare().system_ if system._nests_classes() else system
         self._set_declared_system(self._copy_with_observables(system, self.observables))
         return self.system_
 
     def _get_issues(self, system: CompositeSystem) -> list[Issue]:
-        """Return the issues of a system that the compiler finds before compiling it.
-
-        Args:
-            system:
-                The system, with the observables of the run.
-
-        Returns:
-            issues:
-                The issues, in the order they were found.
-        """
+        """Return the issues of a system that the compiler finds before compiling it."""
         return []
 
     def _compile(self, initial_state: Mapping[str, object]) -> BaseProblem:
@@ -261,19 +223,7 @@ class BaseCompiler(BaseConfig[CompositeSystem, Mapping[str, object]]):
         raise NotImplementedError
 
     def _get_solver(self, problem: BaseProblem) -> object:
-        """Return the solver of a compiled problem.
-
-        It is `None` for the default solver of its form. A compiler of a form the engine does not know, such as one
-        defined in a system package, names its solver here.
-
-        Args:
-            problem:
-                The compiled problem.
-
-        Returns:
-            solver:
-                `None` here.
-        """
+        """Return the solver of a compiled problem."""
         del problem
         return None
 
@@ -301,12 +251,7 @@ class BaseCompiler(BaseConfig[CompositeSystem, Mapping[str, object]]):
         self.solver_ = self.solver if self.solver is not None else self._get_solver(self.problem_)
 
     def _check_report(self) -> None:
-        """Emit the warnings of the report and raise one error that lists its errors.
-
-        Raises:
-            ValidationError:
-                The report holds an error, of the class of its errors when they share one.
-        """
+        """Emit the warnings of the report and raise one error that lists its errors."""
         for issue in self.report_.warnings:
             warnings.warn(issue.text, ValidationWarning, stacklevel=3)
         if self.report_.errors:
@@ -317,20 +262,7 @@ class BaseCompiler(BaseConfig[CompositeSystem, Mapping[str, object]]):
 
     @staticmethod
     def _get_solver_tags(solver: object) -> SolverTags:
-        """Return the solver tags of a solver.
-
-        Args:
-            solver:
-                The solver.
-
-        Returns:
-            tags:
-                What the solver runs and how it steps.
-
-        Raises:
-            ValidationError:
-                The object is not a solver of the engine.
-        """
+        """Return the solver tags of a solver."""
         tags = solver.get_tags() if isinstance(solver, BaseConfig) else None
         if tags is None or tags.solver_tags is None:
             error_msg = f'{type(solver).__name__} is not a solver of the engine, which names what it runs in its tags.'
@@ -339,20 +271,7 @@ class BaseCompiler(BaseConfig[CompositeSystem, Mapping[str, object]]):
 
     @staticmethod
     def _get_backend_tags(backend: object) -> BackendTags:
-        """Return the backend tags of a backend.
-
-        Args:
-            backend:
-                The backend.
-
-        Returns:
-            tags:
-                What the backend runs and can do.
-
-        Raises:
-            ValidationError:
-                The object is not a backend of the engine.
-        """
+        """Return the backend tags of a backend."""
         tags = backend.get_tags() if isinstance(backend, BaseConfig) else None
         if tags is None or tags.backend_tags is None:
             error_msg = (
@@ -369,40 +288,19 @@ class BaseCompiler(BaseConfig[CompositeSystem, Mapping[str, object]]):
 
     @staticmethod
     def _resolve_backend(backend: BaseBackend | None, members: int) -> BaseBackend:
-        """Return the backend passed, or the one that suits the size of a system.
-
-        The second applies when no backend is passed. Without a backend, `NumbaBackend` runs systems whose groups hold
-        at least 1000 members in total, and `NumpyBackend` the others.
-
-        Args:
-            backend:
-                The backend instance, or `None`.
-
-            members:
-                The total number of members of the system's groups.
-
-        Returns:
-            backend:
-                The backend passed, or a new backend, which checks its settings when it is prepared.
-        """
+        """Return the backend passed, or the one that suits the size of a system."""
         if backend is not None:
             return backend
         return NumbaBackend() if members >= AUTO_MEMBERS else NumpyBackend()
 
     @staticmethod
     def _get_element_value(element: str, expression: Callable[[object], object], namespace: SimpleNamespace) -> object:
-        """Return the value of an expression of an element's namespace and the time.
-
-        The value is read from the system of the element.
-        """
+        """Return the value of an expression of an element's namespace and the time."""
         return expression(SimpleNamespace(**vars(getattr(namespace, element)), t=namespace.t))
 
     @staticmethod
     def _get_of_root(observable: Observable) -> Observable:
-        """Return an observable of an element as an observable of the root system.
-
-        The observable of the root system is labelled `<element>.<label>`.
-        """
+        """Return an observable of an element as an observable of the root system."""
         if observable.element is None or not callable(observable.expression):
             return observable
         expression = functools.partial(BaseCompiler._get_element_value, observable.element, observable.expression)
@@ -415,21 +313,7 @@ class BaseCompiler(BaseConfig[CompositeSystem, Mapping[str, object]]):
 
     @staticmethod
     def _get_observables_of(system: CompositeSystem, scope: str = '') -> Iterator[tuple[str, Observable]]:
-        """Yield every observable of a system tree.
-
-        Each comes with the path of the system that declares it.
-
-        Args:
-            system:
-                The root system.
-
-            scope:
-                The path of the system, empty for the root.
-
-        Yields:
-            observable:
-                The path of the declaring system and the observable.
-        """
+        """Yield every observable of a system tree."""
         for observable in system.observables:
             yield scope, observable
         for child in system.systems:
@@ -449,10 +333,7 @@ class BaseCompiler(BaseConfig[CompositeSystem, Mapping[str, object]]):
         by_scope: dict[str, list[Observable]],
         scope: str,
     ) -> CompositeSystem:
-        """Return a copy of a system that holds the observables of its scope.
-
-        The copy has its nested systems attached.
-        """
+        """Return a copy of a system that holds the observables of its scope."""
         copied = copy.copy(system)
         copied.systems = [
             BaseCompiler._get_attached(child, by_scope, f'{scope}/{child.label}' if scope else child.label)
@@ -463,25 +344,7 @@ class BaseCompiler(BaseConfig[CompositeSystem, Mapping[str, object]]):
 
     @staticmethod
     def _copy_with_observables(system: CompositeSystem, observables: Sequence[Observable]) -> CompositeSystem:
-        """Return a copy of a system tree with observables in the systems they name.
-
-        Every observable is declared in the system its label names.
-
-        Args:
-            system:
-                The system.
-
-            observables:
-                The observables, labelled by their path from the root.
-
-        Returns:
-            system:
-                The system tree with the observables, or the system itself without observables.
-
-        Raises:
-            ValidationError:
-                An observable names a nested system that does not exist.
-        """
+        """Return a copy of a system tree with observables in the systems they name."""
         by_scope: dict[str, list[Observable]] = {}
         for observable in observables:
             observable._check()
@@ -502,27 +365,7 @@ class BaseCompiler(BaseConfig[CompositeSystem, Mapping[str, object]]):
 
     @staticmethod
     def _get_issue_of(error: SkcomplexError, path: str, code: str, fix: str) -> Issue:
-        """Return the issue of an error.
-
-        The issue holds the code and fix of the error class, or the ones given.
-
-        Args:
-            error:
-                The error.
-
-            path:
-                The path of the component or system it is in.
-
-            code:
-                The code of the issue when the class of the error has none.
-
-            fix:
-                The fix of the issue when the class of the error has none.
-
-        Returns:
-            issue:
-                The issue.
-        """
+        """Return the issue of an error."""
         code, fix = FIXES.get(type(error), (code, fix))
         return Issue(code, path, str(error), fix, error=type(error))
 
@@ -555,30 +398,15 @@ class BasePass(BaseConfig[Compilation, None]):
     compilation_: Compilation
 
     def _get_reads(self) -> tuple[str, ...]:
-        """Return the fields of the compilation the pass reads.
-
-        By default, none.
-        """
+        """Return the fields of the compilation the pass reads."""
         return ()
 
     def _get_writes(self) -> tuple[str, ...]:
-        """Return the fields of the compilation the pass writes.
-
-        By default, none.
-        """
+        """Return the fields of the compilation the pass writes."""
         return ()
 
     def _prepare(self, context: Compilation | None) -> None:
-        """Take the compilation the pass reads and writes.
-
-        Args:
-            context:
-                The compilation.
-
-        Raises:
-            ValidationError:
-                The context is not a compilation.
-        """
+        """Take the compilation the pass reads and writes."""
         if not isinstance(context, Compilation):
             error_msg = f'A pass prepares on a compilation, not on a {type(context).__name__}.'
             raise ValidationError(error_msg)
@@ -601,19 +429,7 @@ class BasePass(BaseConfig[Compilation, None]):
 
     @staticmethod
     def _get_replaced[L: BaseLaw](law: L, **changes: object) -> L:
-        """Return a new law of the class of a law, with some of its arguments changed.
-
-        Args:
-            law:
-                The law.
-
-            **changes:
-                The new values of arguments, by name.
-
-        Returns:
-            law:
-                The new law, which the compiler reads without checking it again.
-        """
+        """Return a new law of the class of a law, with some of its arguments changed."""
         return dataclasses.replace(law, **changes)
 
     @staticmethod
@@ -651,38 +467,13 @@ class BasePass(BaseConfig[Compilation, None]):
 
     @staticmethod
     def _get_checked_law[L: BaseLaw](law: L) -> L:
-        """Return a law once its fields are checked.
-
-        Args:
-            law:
-                The law.
-
-        Returns:
-            law:
-                The same law.
-
-        Raises:
-            ValidationError:
-                A field of the law is invalid, named in the message.
-        """
+        """Return a law once its fields are checked."""
         law._check()
         return law
 
     @staticmethod
     def _get_calls_of(expression: Expression, name: str) -> list[Expression]:
-        """Return the calls of a symbolic function by name inside an expression.
-
-        Args:
-            expression:
-                The expression.
-
-            name:
-                The name of the function.
-
-        Returns:
-            calls:
-                The calls, nested calls included.
-        """
+        """Return the calls of a symbolic function by name inside an expression."""
         found, stack = [], [expression]
         while stack:
             item = stack.pop()
@@ -733,16 +524,7 @@ class BaseLowering[LoweredT, InputT](BaseConfig[Compilation, InputT]):
     lowered_: LoweredT
 
     def _prepare(self, context: Compilation | None) -> None:
-        """Take the compilation the lowering serves, with no reference added yet.
-
-        Args:
-            context:
-                The compilation.
-
-        Raises:
-            ValidationError:
-                The context is not a compilation.
-        """
+        """Take the compilation the lowering serves, with no reference added yet."""
         if not isinstance(context, Compilation):
             error_msg = f'A lowering prepares on a compilation, not on a {type(context).__name__}.'
             raise ValidationError(error_msg)
@@ -750,25 +532,16 @@ class BaseLowering[LoweredT, InputT](BaseConfig[Compilation, InputT]):
         self.added_ = {}
 
     def _add_reference(self, scope: KernelScope, item: Expression, reference: Reference) -> None:
-        """Note the reference of a symbol the lowering adds to a scope.
-
-        `_apply_references` gives the scope the references noted.
-        """
+        """Note the reference of a symbol the lowering adds to a scope."""
         self.added_.setdefault(id(scope), (scope, {}))[1][item] = reference
 
     def _get_reference_of(self, item: object, scope: KernelScope) -> Reference | None:
-        """Return the reference of a symbol of a scope, or `None`.
-
-        The references the lowering added are included.
-        """
+        """Return the reference of a symbol of a scope, or `None`."""
         _, added = self.added_.get(id(scope), (scope, {}))
         return added[item] if item in added else scope.references.get(item)
 
     def _apply_references(self) -> None:
-        """Replace every scope the lowering added references to by a copy with them.
-
-        The copies replace the scopes in the compilation.
-        """
+        """Replace every scope the lowering added references to by a copy with them."""
         replaced = {
             key: dataclasses.replace(scope, references={**scope.references, **added})
             for key, (scope, added) in self.added_.items()
@@ -778,12 +551,7 @@ class BaseLowering[LoweredT, InputT](BaseConfig[Compilation, InputT]):
         self.compilation_._replace_scopes(replaced)
 
     def _replace_scopes(self, scopes: Mapping[int, KernelScope]) -> None:
-        """Replace the kernel scopes the lowering holds, none here.
-
-        Args:
-            scopes:
-                The new scope of every replaced scope, by the identity of the replaced scope.
-        """
+        """Replace the kernel scopes the lowering holds, none here."""
         del scopes
 
     def _apply(self, inputs: InputT | None) -> None:

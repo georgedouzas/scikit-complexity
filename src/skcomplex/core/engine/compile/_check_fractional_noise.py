@@ -64,10 +64,7 @@ class CheckFractionalNoisePass(BasePass):
         declarations: _Declarations,
         description: str,
     ) -> None:
-        """Raise an error for a bad Hurst index of a noise law.
-
-        The index must be a number or a parameter in `(0, 1)`.
-        """
+        """Raise an error for a bad Hurst index of a noise law."""
         hurst = SR(law.hurst)
         if hurst.is_numeric():
             values = np.asarray([float(hurst)])
@@ -89,10 +86,7 @@ class CheckFractionalNoisePass(BasePass):
 
     @staticmethod
     def _get_checked_fractional(scope: KernelScope, laws: list[BaseLaw], declarations: _Declarations) -> list[BaseLaw]:
-        """Return laws with every noise law of Hurst index 1/2 as a noise law without one.
-
-        The others are checked first.
-        """
+        """Return laws with every noise law of Hurst index 1/2 as a noise law without one."""
         result: list[BaseLaw] = []
         for law in laws:
             if not isinstance(law, NoiseLaw) or law.hurst is None:

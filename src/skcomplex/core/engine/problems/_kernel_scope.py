@@ -151,11 +151,7 @@ class KernelScope:
         return references
 
     def _get_relative_names(self, names: Iterable[str]) -> dict[str, str]:
-        """Return the dotted name of every variable by its name in the component.
-
-        A variable of the component takes its own name, and a variable of the element bound to a role, or of its
-        elements, takes the role and its name, such as `target.x`.
-        """
+        """Return the dotted name of every variable by its name in the component."""
         prefixes = {self.owner: ''}
         for role, paths in self.roles.items():
             if isinstance(paths, str):
@@ -170,9 +166,6 @@ class KernelScope:
         }
 
     def _get_state_name(self, target: Expression) -> str:
-        """Return the dotted name of the state a target symbol of the namespace stands for.
-
-        Other symbols return themselves.
-        """
+        """Return the dotted name of the state a target symbol of the namespace stands for."""
         reference = self.references.get(target)
         return reference.entry.name if reference is not None else str(target)

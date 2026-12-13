@@ -6,7 +6,6 @@
 import numpy as np
 
 from ...errors import ConservationError, SimulationError, ValidationError
-from ...types import Array
 from ..problems import BaseProblem, Frame
 from ..problems._transfer_network import TransferNetwork
 from ._base import BaseObserver
@@ -62,27 +61,8 @@ class ConservationObserver(BaseObserver):
         self.rtol = rtol
         self.atol = atol
 
-    def _get_totals(self, state: Array) -> dict[str, float]:
-        """Return the total of every quantity minus its accumulated inflow.
-
-        The inflow is the one from the environment.
-        """
-        layout = self.problem_.states
-        totals = {}
-        for quantity, names in self.transfer_network_.quantities.items():
-            total = sum(float(np.sum(layout.read(state, name))) for name in names)
-            self.totals_[quantity] = total
-            boundary = self.transfer_network_.boundary.get(quantity)
-            totals[quantity] = total - (float(np.sum(layout.read(state, boundary))) if boundary is not None else 0.0)
-        return totals
-
     def _check(self) -> None:
-        """Raise an error unless both tolerances are nonnegative numbers.
-
-        Raises:
-            ValidationError:
-                The relative or the absolute tolerance is no nonnegative number.
-        """
+        """Raise an error unless both tolerances are nonnegative numbers."""
         super()._check()
         for name, value in (('rtol', self.rtol), ('atol', self.atol)):
             if isinstance(value, bool) or not isinstance(value, int | float) or not value >= 0:
@@ -90,16 +70,7 @@ class ConservationObserver(BaseObserver):
                 raise ValidationError(error_msg)
 
     def _prepare(self, context: BaseProblem | None) -> None:
-        """Keep the quantities of the problem.
-
-        Args:
-            context:
-                The compiled problem the run advances.
-
-        Raises:
-            SimulationError:
-                No problem is passed, or the problem has no transfer network, such as a partitioned problem.
-        """
+        """Keep the quantities of the problem."""
         if context is None:
             error_msg = 'The conservation monitor prepares on a compiled problem. Pass the problem to `prepare`.'
             raise SimulationError(error_msg)
@@ -127,7 +98,14 @@ class ConservationObserver(BaseObserver):
         """
         if frame is None:
             return
-        balances = self._get_totals(frame.state)
+        layout = self.problem_.states
+        balances = {}
+        for quantity, names in self.transfer_network_.quantities.items():
+            total = sum(float(np.sum(layout.read(frame.state, name))) for name in names)
+            self.totals_[quantity] = total
+            boundary = self.transfer_network_.boundary.get(quantity)
+            inflow = float(np.sum(layout.read(frame.state, boundary))) if boundary is not None else 0.0
+            balances[quantity] = total - inflow
         if self.initial_ is None:
             self.initial_ = balances
         for quantity, balance in balances.items():

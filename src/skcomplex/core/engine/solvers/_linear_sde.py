@@ -122,12 +122,7 @@ class ExactLinearSDESolver(Solver):
         )
 
     def _prepare(self, context: Problem | None) -> None:
-        """Prepare the solver for a problem and forget the transitions of earlier problems.
-
-        Args:
-            context:
-                The compiled problem.
-        """
+        """Prepare the solver for a problem and forget the transitions of earlier problems."""
         super()._prepare(context)
         self.blocks_: dict[bytes, list[_LinearBlocks]] = {}
         self.transitions_: dict[tuple[bytes, float], list[_BlockTransition]] = {}
@@ -144,10 +139,7 @@ class ExactLinearSDESolver(Solver):
         return scipy.sparse.csr_array(jacobian.apply(RunState(t, x, p)).values_)
 
     def _get_matrix(self, t: float, x: Array, p: Array) -> scipy.sparse.csr_array:
-        """Return the matrix `A` of the drift, exact or by differences of unit steps.
-
-        Differences are exact for an affine drift, which the probes check after, so one step per state suffices.
-        """
+        """Return the matrix `A` of the drift, exact or by differences of unit steps."""
         exact = self._get_exact_matrix(t, x, p)
         if exact is not None:
             return exact
@@ -193,30 +185,7 @@ class ExactLinearSDESolver(Solver):
         raise SolverError(error_msg)
 
     def _check_affine(self, t: float, until: float, x: Array, p: Array, matrix: scipy.sparse.csr_array) -> None:
-        """Raise an error when the drift is not affine or the noise is not constant.
-
-        The drift must be `A x + c` and the noise amplitudes constant at seeded probe states and times.
-
-        Args:
-            t:
-                The start time of the first step.
-
-            until:
-                The end time of the first step, which bounds the probe times.
-
-            x:
-                The state at the start, around which the probe states lie.
-
-            p:
-                The parameter vector.
-
-            matrix:
-                The matrix `A` of the drift.
-
-        Raises:
-            SolverError:
-                The drift is not affine in the state with constant coefficients, or a noise amplitude changes.
-        """
+        """Raise an error when the drift is not affine or the noise is not constant."""
         problem, drift = self.problem_, self._get_drift()
         rng = np.random.default_rng(0)
         offset = drift(t, np.zeros_like(x), p)
@@ -241,10 +210,7 @@ class ExactLinearSDESolver(Solver):
         position: npt.NDArray[np.intp],
         shape: tuple[int, ...],
     ) -> Array:
-        """Return the dense blocks of a sparse matrix for the coupled sets of one size.
-
-        There is one block per set. A set lies at `slot` of its label, and a state at its `position` within its set.
-        """
+        """Return the dense blocks of a sparse matrix for the coupled sets of one size."""
         count, size = shape
         stacked = np.zeros((count, size, size))
         entries = scipy.sparse.coo_array(matrix)
@@ -255,10 +221,7 @@ class ExactLinearSDESolver(Solver):
         return stacked
 
     def _get_blocks(self, t: float, until: float, x: Array, p: Array) -> list[_LinearBlocks]:
-        """Return the uncoupled blocks of the linear SDE, grouped by size.
-
-        It checks first that the SDE is linear.
-        """
+        """Return the uncoupled blocks of the linear SDE, grouped by size."""
         key = p.tobytes()
         if key in self.blocks_:
             return self.blocks_[key]
@@ -293,12 +256,7 @@ class ExactLinearSDESolver(Solver):
 
     @staticmethod
     def _get_transition(blocks: _LinearBlocks, step: float) -> _BlockTransition:
-        """Return the exact transition of stacked blocks over one step.
-
-        Blocks of equal coefficients share one computation. The mean comes from the exponential of the augmented matrix
-        `[[A, c], [0, 0]] h`, and the covariance from the block exponential `[[-A, Q], [0, A^T]] h` of Van Loan, as
-        `F22^T F12`, factored by `eigh` with negative rounding clipped to 0.
-        """
+        """Return the exact transition of stacked blocks over one step."""
         count, size = blocks.indices.shape
         rows = np.concatenate(
             [blocks.drift.reshape(count, -1), blocks.offset, blocks.covariance.reshape(count, -1)],

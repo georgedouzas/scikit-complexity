@@ -81,22 +81,7 @@ class OperatorKernel(BaseKernel):
 
     @staticmethod
     def _get_coefficient_of(value: object) -> complex:
-        """Return the value a lowered coefficient function computed.
-
-        The value is returned as a complex coefficient.
-
-        Args:
-            value:
-                The computed value.
-
-        Returns:
-            coefficient:
-                The complex coefficient.
-
-        Raises:
-            TypeError:
-                The value is not a number.
-        """
+        """Return the value a lowered coefficient function computed."""
         if not isinstance(value, int | float | complex | np.number):
             error_msg = f'A coefficient function computes a number, not a {type(value).__name__}.'
             raise TypeError(error_msg)
@@ -104,19 +89,7 @@ class OperatorKernel(BaseKernel):
 
     @staticmethod
     def _sum_matrices(matrices: Iterable[sp.csr_array], size: int) -> sp.csr_array:
-        """Return the sum of sparse matrices, the zero matrix without any.
-
-        Args:
-            matrices:
-                The matrices on the whole space.
-
-            size:
-                The dimension of the whole space.
-
-        Returns:
-            total:
-                The sum.
-        """
+        """Return the sum of sparse matrices, the zero matrix without any."""
         total = sp.csr_array((size, size), dtype=complex)
         for matrix in matrices:
             total = total + matrix

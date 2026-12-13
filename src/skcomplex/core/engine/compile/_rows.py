@@ -82,11 +82,7 @@ class RowsPass(BasePass):
 
     @staticmethod
     def _get_stepped_flows(compilation: Compilation, laws: list[list[BaseLaw]]) -> set[int]:
-        """Return the identities of the rate laws of flows that move once per step.
-
-        They move their amounts once per step and may draw. The flows of a system that declares discrete time, or that
-        holds update laws or flows of increments, become updates.
-        """
+        """Return the identities of the rate laws of flows that move once per step."""
         born = compilation.transfer.born if compilation.transfer is not None else {}
         declared = compilation.system.time == 'discrete'
         if not declared and not any(
@@ -99,13 +95,7 @@ class RowsPass(BasePass):
 
     @staticmethod
     def _get_broadcast(scope: KernelScope, laws: list[BaseLaw], declarations: _Declarations) -> KernelScope:
-        """Return a scope that reads a field over position at every class of a phase space.
-
-        The phase space is that of the field its laws change.
-
-        A drift of a phase-space field by a force over its position lattice, such as `s.force.x * s.target.x`, reads the
-        force of the position of every class. A scope without such a field is returned itself.
-        """
+        """Return a scope that reads a field over position at every class of a phase space."""
         targets = {
             reference.entry.name.rpartition('.')[0]
             for law in laws
@@ -137,10 +127,7 @@ class RowsPass(BasePass):
 
     @staticmethod
     def _check_aligned(scope: KernelScope, groups: list[str]) -> None:
-        """Raise an error for groups of unequal size an interaction reads member-wise.
-
-        The groups an interaction reads member by member must have one size.
-        """
+        """Raise an error for groups of unequal size an interaction reads member-wise."""
         sizes = {group: scope.groups[group] for group in groups}
         if len(set(sizes.values())) <= 1:
             return
@@ -154,12 +141,7 @@ class RowsPass(BasePass):
 
     @staticmethod
     def _get_outside_reductions(value: object) -> set[Expression]:
-        """Return the symbols of a law value that occur outside its reductions.
-
-        A call of the exterior calculus, such as `exterior_derivative(s.source.u)`, reads the cells of another degree
-        through the incidences of the complex, and an integral over class axes, such as the moment of a phase-space
-        field, reads every class of a position, so both count as reductions.
-        """
+        """Return the symbols of a law value that occur outside its reductions."""
         expressions = [item for item in components_of(value) if isinstance(item, Expression)]
         found = [reduction.call for item in expressions for reduction in _Reduction._get_all_in(item)]
         found += [call for item in expressions for call in cell_operations_in(item)]
@@ -179,11 +161,7 @@ class RowsPass(BasePass):
 
     @staticmethod
     def _get_read_values(law: BaseLaw) -> list[object]:
-        """Return the values of a law whose symbols settle the rows of its scope.
-
-        A jump law gives its rate, and a linear program its constraints, its objectives, and the condition under which
-        it is solved.
-        """
+        """Return the values of a law whose symbols settle the rows of its scope."""
         if isinstance(law, JumpLaw):
             return [law.rate]
         if isinstance(law, _LinearProgramLaw):
@@ -192,14 +170,7 @@ class RowsPass(BasePass):
 
     @staticmethod
     def _get_settled(scope: KernelScope, laws: list[BaseLaw]) -> KernelScope:
-        """Return a scope with the groups it is evaluated over.
-
-        They are set from the member symbols its laws read. Only the symbols outside reductions count.
-
-        Laws without reductions keep the group their one group role binds to, so a single element bound next to it
-        receives the sum over the members. Groups of one size that laws read outside reductions are read member by
-        member, row `i` of each together.
-        """
+        """Return a scope with the groups it is evaluated over."""
         values = [value for law in laws for value in RowsPass._get_read_values(law)]
         if not scope.groups or (len(scope.groups) == 1 and not any(_Reduction._get_all_in(value) for value in values)):
             return scope
@@ -221,24 +192,7 @@ class RowsPass(BasePass):
 
     @staticmethod
     def _check_draw_placement(owner: str, laws: list[BaseLaw]) -> None:
-        """Raise an error for a misplaced or unknown random draw.
-
-        A draw is misplaced in a law other than an update or a renewal law.
-
-        Args:
-            owner:
-                The path of the component the laws belong to.
-
-            laws:
-                The laws of the component.
-
-        Raises:
-            IncompatibleLawsError:
-                A rate, noise, jump, boundary, equation, or event law holds a draw.
-
-            ValidationError:
-                A draw names a distribution that `scipy.stats` does not provide, or keywords it does not take.
-        """
+        """Raise an error for a misplaced or unknown random draw."""
         for law in laws:
             if not isinstance(
                 law,
