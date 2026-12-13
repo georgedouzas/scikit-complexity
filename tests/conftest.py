@@ -61,7 +61,7 @@ def _system_params(slow: Collection[str] = (), *, sample: bool = True) -> list[o
     subfield, so a test over every system runs one system of each subfield by default and the rest with `--slow`.
     """
     systems = all_systems()
-    first = {}
+    first: dict[str, str] = {}
     for name, system in sorted(systems):
         first.setdefault(system.get_field(), name)
     sampled = set(first.values())
