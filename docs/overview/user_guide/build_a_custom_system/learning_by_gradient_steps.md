@@ -14,7 +14,7 @@ both. The outer system `fitting` holds the nested system and the solver `Gradien
 the nested system and the trained rate by its path `unit.a` and minimise the squared error. `prepare` takes the observed
 series as training data, and `simulate` runs 300 epochs.
 
-```python
+```python fixture:extra_jax
 import numpy as np
 import xarray as xr
 
@@ -113,7 +113,7 @@ chosen by `('matrix', {})`.
 The solver checks its settings when the system is prepared. The optimizer is one of `'sgd'`, `'momentum'`,
 `'rmsprop'`, and `'adam'`, and any other raises a `ValidationError`.
 
-```python continuation
+```python continuation fixture:extra_jax
 from skcomplex.core.errors import ValidationError
 
 try:

@@ -104,6 +104,7 @@ class CommunityFBASystem(BaseSystem):
     """
 
     _topics = ('community flux balance', 'SteadyCom', 'cross-feeding', 'linear program', 'metabolism', 'static')
+    _extras = ('metabolism',)
 
     def __init__(
         self,

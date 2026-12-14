@@ -6,7 +6,6 @@ from typing import Annotated
 
 import numpy as np
 import pytest
-from sage.all__sagemath_gap import PermutationGroup
 from sage.all__sagemath_symbolics import var
 
 from skcomplex.core.analysis import loops, symbolic
@@ -665,16 +664,18 @@ def test_run_rejects_invalid_inputs_and_rules():
         _run(LIFE, graph, LatticeSpace(3), [0, 1, 0])
 
 
-def test_run_outer_rule_on_a_memory_set_reads_the_identity_first():
+@pytest.mark.extra('algebra')
+def test_run_outer_rule_on_a_memory_set_reads_the_identity_first(gap):
     """Test that an outer totalistic rule on a group space reads the site itself before its memory."""
-    space = CayleySpace(PermutationGroup([[(1, 2, 3)]]))
+    space = CayleySpace(gap.PermutationGroup([[(1, 2, 3)]]))
     rule = OuterTotalisticRule({(1, 0): 1, (0, 1): 1})
     assert sorted(_run(rule, MemoryNeighborhood(('a',)), space, [1, 0, 0]).tolist()) == [0, 1, 1]
 
 
-def test_run_translated_memory_reads_the_product_of_a_site_and_its_value():
+@pytest.mark.extra('algebra')
+def test_run_translated_memory_reads_the_product_of_a_site_and_its_value(gap):
     """Test that `x(g · x(g))` reads the product of every site and its value, row by row of configurations."""
-    space = CayleySpace(PermutationGroup([[(1, 2)], [(1, 2, 3)]])).prepare()
+    space = CayleySpace(gap.PermutationGroup([[(1, 2)], [(1, 2, 3)]])).prepare()
     products = space._get_translation_table(StateTranslationNeighborhood())[:, :, 0]
     configurations = np.random.default_rng(0).integers(0, space.size_, (4, space.size_))
     images = _run(lambda value: value, StateTranslationNeighborhood(), space, configurations)
@@ -683,9 +684,10 @@ def test_run_translated_memory_reads_the_product_of_a_site_and_its_value():
         np.testing.assert_array_equal(image, configuration[products[sites, configuration]])
 
 
-def test_run_translated_memory_reads_the_fill_outside_a_ball_or_for_no_element():
+@pytest.mark.extra('algebra')
+def test_run_translated_memory_reads_the_fill_outside_a_ball_or_for_no_element(gap):
     """Test that a product outside a ball, or a value that names no site, reads the fill value."""
-    space = CayleySpace(PermutationGroup([[(1, 2, 3, 4, 5, 6)]]), ball=1, fill=-1).prepare()
+    space = CayleySpace(gap.PermutationGroup([[(1, 2, 3, 4, 5, 6)]]), ball=1, fill=-1).prepare()
     image = _run(lambda value: value, StateTranslationNeighborhood(), space, [1, 1, -1])
     assert image.tolist() == [1, -1, -1]
 

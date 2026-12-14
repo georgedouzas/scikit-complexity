@@ -1,12 +1,12 @@
 """Test fields, differential operators, boundary conditions, stability limits, and coupling with agents."""
 
+import importlib
 import warnings
 
 import networkx as nx
 import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import exp, pi, sin, sqrt
-from skfem import MeshTri
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
@@ -271,11 +271,12 @@ def test_inverse_helmholtz_on_a_network_has_zero_mean():
     assert np.abs(curvature - (field - field.mean())).max() < 1e-12
 
 
+@pytest.mark.extra('fields')
 def test_inverse_helmholtz_converges_on_an_l_shaped_mesh():
     """Test that a screened inversion on an L-shaped mesh with fixed zero edges converges at second order."""
     errors = []
     for refinements in (3, 4):
-        mesh = MeshTri.init_lshaped().refined(refinements)
+        mesh = importlib.import_module('skfem').MeshTri.init_lshaped().refined(refinements)
         solution = np.sin(np.pi * mesh.p[0]) * np.sin(np.pi * mesh.p[1])
         rate = _rate(
             lambda s: inverse_helmholtz(s.u, 1),

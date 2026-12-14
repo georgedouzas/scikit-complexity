@@ -25,12 +25,13 @@ the object they exercise.
 
 #### Scenario: Core run
 - **WHEN** a contributor runs `pytest tests/core/engine/solvers` in the core install
-- **THEN** the tests of `MesaSolver` are skipped with the reason `needs the extra 'agents'`, and the tests of
-  `RungeKuttaSolver` run
+- **THEN** the tests of `LammpsSolver` are skipped with the reason `needs the extra 'particles'`, and the tests of
+  `RungeKuttaSolver` and `MesaSolver` run
 
 #### Scenario: Run of one extra
-- **WHEN** a contributor runs `pytest --extra agents` with the `agents` extra installed
-- **THEN** only the tests marked `agents` run, the doctests of `MesaSolver` and the agent systems among them
+- **WHEN** a contributor runs `pytest --extra quantum` with the `quantum` extra installed
+- **THEN** only the tests marked `quantum` run, the doctests of the operator compiler and the quantum systems among
+  them
 
 #### Scenario: System test of an extra
 - **WHEN** a test over every system runs in the core install

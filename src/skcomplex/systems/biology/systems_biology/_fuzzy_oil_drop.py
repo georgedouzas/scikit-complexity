@@ -578,6 +578,7 @@ class FuzzyOilDropSystem(BaseSystem):
     """
 
     _topics = ('protein', 'hydrophobicity', 'divergence entropy', 'structures', 'monte carlo')
+    _extras = ('structures',)
 
     @staticmethod
     @lru_cache(maxsize=4)

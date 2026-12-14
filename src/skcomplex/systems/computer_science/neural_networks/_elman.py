@@ -359,6 +359,7 @@ class ElmanNetworkSystem(BaseSystem):
     _stream: Array
 
     _topics = ('neural network', 'recurrent network', 'learning', 'backpropagation through time', 'discrete map')
+    _extras = ('jax',)
 
     def __init__(
         self,

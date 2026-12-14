@@ -3,6 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+import dataclasses
 import itertools
 from collections.abc import Mapping, Sequence
 from typing import ClassVar
@@ -11,11 +12,12 @@ import networkx as nx
 import numpy as np
 import numpy.typing as npt
 import scipy.sparse
-import skfem
 import xgi
 from sklearn.base import clone
 
+from ..._tags import Tags
 from ...errors import SpaceError, ValidationError
+from ...extras import load_extra
 from ...types import Array, Indices
 from ._base import BaseSpace
 from ._lattice import LatticeSpace
@@ -83,7 +85,7 @@ class CellComplexSpace(NetworkSpace):
 
         mesh_:
             The scikit-fem mesh of the points and cells, a `MeshTri` in 2D or a `MeshTet` in 3D, or `None` for a
-            complex that derives from a space.
+            complex that derives from a space. A mesh needs the extra `fields`.
 
         cells_:
             The node indices of every triangle or tetrahedron of a mesh, one column per cell, and empty for a complex
@@ -141,6 +143,14 @@ class CellComplexSpace(NetworkSpace):
     """
 
     _space_tag: ClassVar[str] = 'cell complex'
+
+    def _get_tags(self) -> Tags:
+        """Return the tags of the network, with the extra `fields` for a mesh.
+
+        Scikit-fem builds a mesh, so a complex of points and cells needs the extra.
+        """
+        tags = super()._get_tags()
+        return dataclasses.replace(tags, extras=frozenset({'fields'})) if self._is_mesh() else tags
 
     def __init__(
         self,
@@ -687,10 +697,11 @@ class CellComplexSpace(NetworkSpace):
         cells = np.asarray(self.cells)
         self._check_points(points)
         self._check_cells(cells, points)
+        skfem = load_extra('skfem', 'fields', f'The mesh of {self._get_owner()}')
         kind = skfem.MeshTri if points.shape[0] == LOWEST_DIMENSION else skfem.MeshTet
         mesh = kind(points, cells.astype(np.int64))
         self.space_: LatticeSpace | NetworkSpace | None = None
-        self.mesh_: skfem.Mesh | None = mesh
+        self.mesh_: object = mesh
         self.cells_: Indices = cells.astype(np.intp)
         self.boundary_nodes_: Indices = np.asarray(mesh.boundary_nodes(), dtype=np.intp)
         corners = np.sort(self.cells_, axis=0)

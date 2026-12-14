@@ -93,7 +93,7 @@ posterior method of `calibrate` runs it on at most 200 posterior draws. With the
 adds the observation noise that its residuals imply. The result holds the 5%, 50%, and 95% quantiles of the simulated
 values at every data time, and the share of observed points inside the band from 5% to 95%.
 
-```python continuation
+```python continuation fixture:extra_inference
 settings = {'n_samples': 100, 'n_chains': 1}
 posterior = calibrate(system, data, bounds, method='mcmc', loss='likelihood', method_params=settings, random_state=0)
 band = posterior.predictive
@@ -115,7 +115,7 @@ its samples, the check of simulation-based calibration (Talts et al. 2018). Ever
 sampler, so this example checks only the growth rate `r`, with the other rates fixed, on three data sets. It needs the
 times of the data but not the records, so its block starts afresh.
 
-```python
+```python fixture:extra_inference
 import numpy as np
 
 from skcomplex.core.experiments import posterior_coverage
@@ -183,7 +183,7 @@ above the threshold of a chi-square test at level 0.95. A rate is identifiable w
 inside its bounds. A profile costs many fits, so this example profiles two rates. The first three hare counts, from
 1900 to 1902, come before the lynx rise.
 
-```python continuation
+```python continuation fixture:extra_inference
 early = {'prey.x': (times[:3], hares[:3])}
 rates = {'b': (0.01, 0.05), 'd': (0.5, 1.2)}
 profile = identifiability(system, early, rates, method_params={'n_starts': 1}, random_state=0)

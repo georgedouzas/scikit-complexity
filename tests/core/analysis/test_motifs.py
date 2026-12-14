@@ -30,6 +30,7 @@ def _feed_forward_graph(rng: np.random.Generator) -> nx.DiGraph:
     return graph
 
 
+@pytest.mark.extra('analysis')
 def test_motif_zscores_feed_forward_loop():
     """Test that planted feed-forward loops score above 3 against edge switches and the same seed repeats."""
     graph = _feed_forward_graph(np.random.default_rng(3))
@@ -41,6 +42,7 @@ def test_motif_zscores_feed_forward_loop():
     assert configuration.z_scores[0]['030T'] > 3
 
 
+@pytest.mark.extra('analysis')
 def test_motif_counts_of_three_nodes_match_the_triadic_census():
     """Test that directed triads match the triadic census and undirected ones the triangles and wedges."""
     directed = nx.gnm_random_graph(40, 120, seed=1, directed=True)
@@ -52,6 +54,7 @@ def test_motif_counts_of_three_nodes_match_the_triadic_census():
     assert _motifs('counts', undirected).counts == [{'path': wedges - 3 * triangles, 'triangle': triangles}]
 
 
+@pytest.mark.extra('analysis')
 def test_motif_counts_of_four_nodes_sum_to_the_connected_sets():
     """Test that the four-node motifs of a random graph add up to its connected sets of four nodes."""
     graph = nx.gnm_random_graph(15, 30, seed=2)
@@ -59,6 +62,7 @@ def test_motif_counts_of_four_nodes_sum_to_the_connected_sets():
     assert sum(_motifs('counts', graph, size=4).counts[0].values()) == connected
 
 
+@pytest.mark.extra('analysis')
 def test_motif_counts_of_four_nodes():
     """Test the four-node motifs of a clique, a path, a star, and a directed cycle."""
     assert _motifs('counts', nx.complete_graph(4), size=4).counts == [{'clique': 1}]

@@ -5,22 +5,25 @@
 
 from __future__ import annotations
 
+import dataclasses
+import operator
 import re
 from collections.abc import Hashable, Sequence
 from pathlib import Path
+from types import ModuleType
 from typing import ClassVar
 
 import numpy as np
 import numpy.typing as npt
 import rerun as rr
 import rerun.blueprint as rrb
-from sage.all__sagemath_gap import libgap
-from sage.libs.gap.element import GapElement
 
+from .....core import Tags
 from .....core.components.spaces import BaseNeighborhood, BaseSpace
 from .....core.engine.problems import BaseProblem, CompiledElement, Frame
 from .....core.engine.viz import BaseVisual
 from .....core.errors import SpaceError, SpaceTooLargeError, ValidationError
+from .....core.extras import load_extra
 
 MAX_SITES = 100_000
 MAX_PRODUCTS = 10_000_000
@@ -34,6 +37,7 @@ TOKEN = re.compile(r'^([A-Za-z_]\w*)(?:\^(-?\d+))?$')
 NODE_SHARE = 0.15
 NODE_SPACING = 40.0
 UPWARD = np.array([1.0, -1.0])
+_extras = ('algebra',)
 
 
 class MemoryNeighborhood(BaseNeighborhood):
@@ -296,7 +300,8 @@ class CayleySpace(BaseSpace):
     are the elements in a ball of words of length up to `ball`, numbered by word length and then by order of discovery,
     so a ball is a prefix of every larger ball. Without a ball the group must be finite, and the sites are all its
     elements. The group is a Sage `PermutationGroup` or `MatrixGroup`, or a GAP group from `libgap`, such as a free
-    group, a finitely presented group, which KBMAG solves by Knuth-Bendix completion, or an automaton group.
+    group, a finitely presented group, which KBMAG solves by Knuth-Bendix completion, or an automaton group. GAP comes
+    with the extra `algebra`.
 
     A cell at the site `g` reads the site `g s` for every element `s` of a memory set, and a neighbour outside the ball
     reads the value `fill`. A `StateTranslationNeighborhood` reads the site `g x(g) s`, where `x(g)` is the group
@@ -357,6 +362,10 @@ class CayleySpace(BaseSpace):
 
     _space_tag: ClassVar[str] = 'lattice'
 
+    def _get_tags(self) -> Tags:
+        """Return the tags of the space, with the extra `algebra`, whose GAP enumerates the group."""
+        return dataclasses.replace(super()._get_tags(), extras=frozenset({'algebra'}))
+
     def __init__(
         self,
         group: object,
@@ -372,13 +381,24 @@ class CayleySpace(BaseSpace):
         self.fill = fill
         self.max_sites = max_sites
 
-    def _get_gap_group(self) -> GapElement:
+    @staticmethod
+    def _load_gap() -> ModuleType:
+        """Return the GAP module of Sage, whose `libgap` the extra `algebra` installs."""
+        return load_extra('sage.all__sagemath_gap', 'algebra', 'CayleySpace')
+
+    @staticmethod
+    def _is_gap_element(value: object) -> bool:
+        """Return whether a value is an element of GAP, such as a GAP group."""
+        return isinstance(value, load_extra('sage.libs.gap.element', 'algebra', 'CayleySpace').GapElement)
+
+    def _get_gap_group(self) -> object:
         """Return the group as a GAP group, with the AutomGrp and KBMAG packages loaded."""
+        libgap = self._load_gap().libgap
         libgap.LoadPackage('automgrp')
         libgap.LoadPackage('kbmag')
-        return self.group if isinstance(self.group, GapElement) else libgap(self.group)
+        return self.group if self._is_gap_element(self.group) else libgap(self.group)
 
-    def _get_rewriting(self, group: GapElement) -> GapElement:
+    def _get_rewriting(self, group: object) -> object:
         """Return a confluent rewriting system of a finitely presented group.
 
         It uses the shortlex or recursive ordering.
@@ -395,6 +415,7 @@ class CayleySpace(BaseSpace):
             SpaceError:
                 Knuth-Bendix completion finds no confluent rewriting system.
         """
+        libgap = self._load_gap().libgap
         limit = libgap.eval('function(system, name, value) system!.options.(name) := value; end')
         for ordering in ORDERINGS:
             system = libgap.KBMAGRewritingSystem(group)
@@ -409,28 +430,30 @@ class CayleySpace(BaseSpace):
         )
         raise SpaceError(error_msg)
 
-    def _get_level(self, group: GapElement) -> int:
+    def _get_level(self, group: object) -> int:
         """Return the level of the tree of an automaton group whose action keys elements.
 
         It returns 0 for other groups.
         """
+        libgap = self._load_gap().libgap
         if not libgap.IsTreeAutomorphismGroup(group):
             return 0
         degree = int(libgap.DegreeOfTree(group))
         return max(1, int(np.log(LEVEL_POINTS) / np.log(degree)))
 
-    def _get_key(self, element: GapElement | npt.NDArray[np.intp]) -> str | bytes:
+    def _get_key(self, element: object) -> str | bytes:
         """Return the key of an element.
 
         It is its canonical text, or for an automaton its action on a level of the tree.
         """
-        return element.tobytes() if self.level_ else str(element)
+        return np.asarray(element).tobytes() if self.level_ else str(element)
 
-    def _get_letters(self, group: GapElement) -> list[GapElement | npt.NDArray[np.intp]]:
+    def _get_letters(self, group: object) -> list[object]:
         """Return every generator and its inverse.
 
         For an automaton group they are permutations of the points of a level.
         """
+        libgap = self._load_gap().libgap
         letters = [generator**sign for generator in libgap.GeneratorsOfGroup(group) for sign in (1, -1)]
         if not self.level_:
             return letters
@@ -440,16 +463,12 @@ class CayleySpace(BaseSpace):
             for letter in letters
         ]
 
-    def _multiply(
-        self,
-        element: GapElement | npt.NDArray[np.intp],
-        letter: GapElement | npt.NDArray[np.intp],
-    ) -> GapElement | npt.NDArray[np.intp]:
+    def _multiply(self, element: object, letter: object) -> object:
         """Return the product of an element and a letter.
 
         For an automaton it composes the actions on the level.
         """
-        return letter[element] if self.level_ else element * letter
+        return np.asarray(letter)[np.asarray(element)] if self.level_ else operator.mul(element, letter)
 
     def _parse_word(self, text: str) -> list[int]:
         """Return a word written as `a*b^-1*a^2` as signed generator numbers.
@@ -493,8 +512,8 @@ class CayleySpace(BaseSpace):
     def _add_site(
         self,
         sites: dict[str | bytes, int],
-        elements: list[GapElement | npt.NDArray[np.intp]],
-        element: GapElement | npt.NDArray[np.intp],
+        elements: list[object],
+        element: object,
     ) -> int:
         """Return the new site of an element, after adding it to the known ones.
 
@@ -526,16 +545,17 @@ class CayleySpace(BaseSpace):
         sites[self._get_key(element)] = len(elements) - 1
         return len(elements) - 1
 
-    def _enumerate(self, group: GapElement) -> tuple[list[list[int]], list[list[int]], list[int]]:
+    def _enumerate(self, group: object) -> tuple[list[list[int]], list[list[int]], list[int]]:
         """Return the word and the neighbours by letter of every site, and the ball sizes.
 
         They come from a breadth-first search.
         """
+        libgap = self._load_gap().libgap
         rewriting = self._get_rewriting(group) if libgap.IsFpGroup(group) else None
         words_group = libgap.FreeGroupOfFpGroup(group) if rewriting is not None else group
         letters = self._get_letters(words_group)
-        identity = np.arange(len(letters[0])) if self.level_ else libgap.One(words_group)
-        elements: list[GapElement | npt.NDArray[np.intp]] = [identity]
+        identity = np.arange(np.asarray(letters[0]).size) if self.level_ else libgap.One(words_group)
+        elements: list[object] = [identity]
         words: list[list[int]] = [[]]
         rows = [[-1] * len(letters)]
         sites = {self._get_key(identity): 0}
@@ -576,16 +596,20 @@ class CayleySpace(BaseSpace):
                 Nothing, since a space is prepared alone.
 
         Raises:
+            MissingExtraError:
+                The extra `algebra` is not installed.
+
             ValidationError:
                 The group is neither a Sage nor a GAP group, or the ball has a negative radius.
         """
         super()._prepare(context)
-        if not isinstance(self.group, GapElement) and not hasattr(self.group, '_libgap_'):
+        if not self._is_gap_element(self.group) and not hasattr(self.group, '_libgap_'):
             error_msg = f'A Cayley space takes a Sage or GAP group, but it was given {type(self.group).__name__}.'
             raise ValidationError(error_msg)
         if self.ball is not None and (isinstance(self.ball, bool) or not isinstance(self.ball, int) or self.ball < 0):
             error_msg = f'The radius of a ball is a nonnegative integer, but it is {self.ball!r}.'
             raise ValidationError(error_msg)
+        libgap = self._load_gap().libgap
         libgap.ChangeDirectoryCurrent(str(Path.cwd()))
         group = self._get_gap_group()
         names = [str(generator) for generator in libgap.GeneratorsOfGroup(group)]

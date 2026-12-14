@@ -335,7 +335,7 @@ of the series, which is twenty years for the records.
 
 Two more series analyses describe the shape of the cycle.
 
-```python continuation
+```python continuation fixture:extra_analysis
 from skcomplex.core.analysis import embedding, entropy, recurrence
 
 prey = system.prepare().simulate(horizon=np.arange(1001) * 0.1).get_values('prey.x')
@@ -355,7 +355,7 @@ delayed.delay, delayed.dimension, round(recurrence(delayed.points).determinism, 
 its curves, axis labels, title, and measured values. The gallery draws it for every example that names no analysis of
 its own.
 
-```python continuation
+```python continuation fixture:extra_analysis
 from skcomplex.core.analysis import signatures
 
 [(item.kind.value, item.title, item.xscale, list(item.values)) for item in signatures(trajectory).signatures]
@@ -378,7 +378,7 @@ Learning one is an experiment, [`identify`][skcomplex.core.experiments.identify]
 estimator and scores it. Its method `'sindy'`, the sparse identification of nonlinear dynamics, fits the rates of every
 variable as a sparse sum of candidate terms, here the monomials of the hares and the lynx up to degree 2.
 
-```python continuation
+```python continuation fixture:extra_analysis fixture:extra_learning
 from skcomplex.core.experiments import identify
 
 learned = identify(trajectory, method_params={'threshold': 0.01}, variables=['prey.x', 'predators.x'])
@@ -390,7 +390,7 @@ of the hares are 0.549 for `prey_x` and -0.028 for the product, and those of the
 and 0.024 for the product. The fit recovers the four rates of the model, and every other term is zero. The yearly
 records are short and noisy, so the same fit is rougher.
 
-```python continuation
+```python continuation fixture:extra_analysis fixture:extra_learning
 pelts = {'hares': (np.arange(21.0), hares), 'lynx': (np.arange(21.0), lynx)}
 rough = identify(pelts, method_params={'threshold': 0.005})
 rough['coefficients'].round(3).tolist(), round(rough['score_r2'], 2)
@@ -404,7 +404,7 @@ fit. Twenty yearly points cannot pin down six terms per variable. The tutorial o
 
 Two more methods learn other forms. A decaying spiral shows them, since it is linear.
 
-```python
+```python fixture:extra_learning
 import numpy as np
 
 from skcomplex.core.experiments import identify
@@ -434,7 +434,7 @@ frame.
 A map, such as the logistic map, has no rates. The setting `discrete` of `'sindy'` fits the next sample of every
 variable as a sparse sum of monomials of the current one.
 
-```python continuation
+```python continuation fixture:extra_learning
 logistic = [0.3]
 for _ in range(299):
     logistic.append(3.7 * logistic[-1] * (1 - logistic[-1]))
@@ -518,7 +518,7 @@ An ensemble of runs is one row per run and one column per common time, as `Exper
 Heavy tails, where large values are far more frequent than under a normal law, and series that come in bursts call for
 their own measures.
 
-```python
+```python fixture:extra_analysis
 import numpy as np
 
 from skcomplex.core.analysis import distribution, events, fit_law
@@ -545,7 +545,7 @@ value holding everything. The series `0, 2, 3, 0, 0, 1, 0` holds two bursts, of 
 
 The memory, the diffusion, the entropy, and the flow of information of series each have a measure.
 
-```python
+```python fixture:extra_analysis
 import numpy as np
 
 from skcomplex.core.analysis import entropy, information, scaling
@@ -586,7 +586,7 @@ phase. The second series copies the first with a lag of one, so 1.0 bit flows fr
 Two series that follow a common driver one step late seem to pass information to each other, until the driver is
 named as a condition.
 
-```python continuation
+```python continuation fixture:extra_analysis
 import math
 
 rng = np.random.default_rng(3)
@@ -611,7 +611,7 @@ Sugihara and May (1990), and `'cross-mapping'` estimates every series from the e
 convergent cross mapping of Sugihara et al. (2012). Both come from kEDM. Here a logistic map `x` drives a logistic
 map `y`.
 
-```python continuation
+```python continuation fixture:extra_analysis
 from skcomplex.core.analysis import embedding
 
 coupled = np.empty((1000, 2))
@@ -666,7 +666,7 @@ graphs and of the networks of trajectories.
 
 Some measures say how regular, complex, or informative a series is, and how information flows between series.
 
-```python
+```python fixture:extra_analysis
 import math
 
 import numpy as np
@@ -718,7 +718,7 @@ gives this entropy in nats. The Shannon entropy is the class `(1, 1)`, and the T
 kind `'entropy-class'` of `scaling` reads the exponents from how the logarithm of the phase-space volume `W` grows with
 the size `N`.
 
-```python continuation
+```python continuation fixture:extra_analysis
 from skcomplex.core.analysis import scaling
 
 dyadic = [0.5, 0.25, 0.125, 0.125]
@@ -747,7 +747,7 @@ The kind fits a line. As `N` grows, the ratio `W / (N W')`, which the result hol
 the ratios against `1 / ln W` shows whether the sizes are large enough for the line. It uses the Agg backend of
 matplotlib, which draws to memory and opens no window.
 
-```python continuation
+```python continuation fixture:extra_analysis
 import matplotlib
 
 matplotlib.use('Agg')
@@ -774,7 +774,7 @@ sequence, with the Rényi `order`. The Rényi rates of a Markov chain differ wit
 `log2(lambda) / (1 - alpha)` for the largest eigenvalue `lambda` of the matrix of `P_ij^alpha`. The rate of order 0 is
 the topological entropy, which counts the allowed words, and the rate of order 2 is the collision entropy rate.
 
-```python continuation
+```python continuation fixture:extra_analysis
 transition = np.array([[0.9, 0.1], [0.4, 0.6]])
 chain = [0]
 draws = rng.random(200_000)
@@ -804,7 +804,7 @@ frequency of the most common word alone, so it is noisy.
 Many variables may share information redundantly, when each tells the same, or synergistically, when only their
 combination tells it. The measures of many variables take one row per sample and one column per variable.
 
-```python continuation
+```python continuation fixture:extra_analysis
 from functools import partial
 
 from skcomplex.core.analysis import partial_information, surrogate_test
@@ -861,7 +861,7 @@ for `'gaussian'` and `'knn'`.
 IAAFT surrogates test a series for nonlinearity. The logistic map runs forward differently from backward, and its mean
 cubed increment measures that asymmetry, which no linear Gaussian process has.
 
-```python continuation
+```python continuation fixture:extra_analysis
 from types import SimpleNamespace
 
 logistic = [0.3]
@@ -883,7 +883,7 @@ p-value is 0.01, the smallest that 99 surrogates allow, and the series is nonlin
 A macro feature, such as the parity of several bits, may have a life of its own, predicting its own future beyond what
 the bits predict.
 
-```python continuation
+```python continuation fixture:extra_analysis
 from skcomplex.core.analysis import emergence, epsilon_machine
 
 parity = rng.integers(0, 2, (5000, 4))
@@ -918,7 +918,7 @@ process, whose runs of 0 between two 1s have even lengths, has such a past, the 
 parity. Its machine has two causal states and a statistical complexity of `H(1/3)`, 0.918 bits, for every longest
 history from 2 on.
 
-```python continuation
+```python continuation fixture:extra_analysis
 hidden = [0]
 for _ in range(20_000):
     hidden.append({0: int(rng.random() < 0.5), 1: 2, 2: int(rng.random() < 0.5)}[hidden[-1]])
@@ -1195,7 +1195,7 @@ The flock has one polar order per frame, 6 frames in five time units. Uniform ra
 A process near criticality, the edge between dying out and blowing up, comes in avalanches whose sizes follow power
 laws.
 
-```python
+```python fixture:extra_analysis
 import numpy as np
 
 from skcomplex.core.analysis import events
@@ -1227,7 +1227,7 @@ mean number of events each event causes, which the estimate recovers. A ratio of
 
 The structure of a network, its communities, its motifs, and its shape at coarser scales each have a measure.
 
-```python
+```python fixture:extra_analysis
 import networkx as nx
 
 from skcomplex.core.analysis import motifs, network_measures

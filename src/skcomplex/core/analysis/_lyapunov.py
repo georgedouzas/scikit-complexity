@@ -7,9 +7,6 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
-import jax
-import jax.numpy as jnp
-import nolds
 import numba
 import numpy as np
 import numpy.typing as npt
@@ -22,12 +19,13 @@ from ..engine.problems import BaseProblem, CompositeSystem, Problem
 from ..engine.problems._expression_printer import ExpressionPrinter
 from ..engine.problems._source_loader import SourceLoader
 from ..engine.runtime import TrajectoryResult
-from ..engine.types import TracedArray, TracedFunction
 from ..enums import FormKind
 from ..errors import AnalysisError, SkcomplexError
+from ..extras import has_extra, load_extra
 from ..types import Array, VectorFunction
 from ._base import _composite, _get_kind_params, _read_series, _read_system, _validate_source
 from ._stability import _Dynamics
+from ._utils import load_module
 from .types import DataSource, TangentFunction
 
 KINDS: dict[str, dict[str, object]] = {
@@ -166,7 +164,11 @@ class LyapunovResult:
 
 
 @carry_tags(
-    Tags('analysis', analysis_tags=AnalysisTags('system', kinds={'largest': 'series'}, randomness='deterministic')),
+    Tags(
+        'analysis',
+        analysis_tags=AnalysisTags('system', kinds={'largest': 'series'}, randomness='deterministic'),
+        extras=frozenset({'analysis'}),
+    ),
 )
 def lyapunov(
     source: DataSource,
@@ -195,19 +197,20 @@ def lyapunov(
             `sign(u)`, and the compiled functions take the parameters as an argument, so a sweep over parameter values
             compiles them once. A group of more than 64 members and a field whose laws apply operators, such as a
             spectral Laplacian, have no written out Jacobian, and their tangent vectors follow the forward derivatives
-            of JAX when the system has a JAX form, or else central differences of the compiled drift or update, run
-            in Python. Tangent vectors are made orthonormal again by QR after every step, as in the algorithm
-            of Benettin, and the exponents are the average logarithmic growth of the diagonal of `R`. The Kaplan-Yorke
-            dimension and the Kolmogorov-Sinai entropy, by the identity of Pesin the sum of the positive exponents,
-            follow from the spectrum, and an array of exponents passes through as the spectrum. `'largest'` gives the
-            estimate of Rosenstein of the largest exponent of every series, from the divergence of neighbours of its
-            delay embedding. `'master-stability'` gives the master stability function of Pecora and Carroll (1998),
-            the largest exponent of the tangent dynamics `J_g - alpha J_h` along the orbit of one uncoupled copy of a
-            flow or a map from its initial state, for every `alpha` of `alphas`, with `J_g` the Jacobian of the system
-            and `J_h` that of the coupling. In a network of identical copies coupled by `sigma` times a Laplacian,
-            `alpha` runs over `sigma` times its nonzero eigenvalues, and synchrony is stable where every exponent is
-            negative. The compiled tangent dynamics take `alpha` as a parameter, so a sweep over `alphas` compiles them
-            once. Exponents near zero need long runs, since their error falls as one over the square root of `until`.
+            of JAX when the system has a JAX form and the extra `jax` is installed, or else central differences of the
+            compiled drift or update, run in Python. Tangent vectors are made orthonormal again by QR after every step,
+            as in the algorithm of Benettin, and the exponents are the average logarithmic growth of the diagonal of
+            `R`. The Kaplan-Yorke dimension and the Kolmogorov-Sinai entropy, by the identity of Pesin the sum of the
+            positive exponents, follow from the spectrum, and an array of exponents passes through as the spectrum.
+            `'largest'` gives the estimate of Rosenstein of the largest exponent of every series, from the divergence of
+            neighbours of its delay embedding. `'master-stability'` gives the master stability function of Pecora and
+            Carroll (1998), the largest exponent of the tangent dynamics `J_g - alpha J_h` along the orbit of one
+            uncoupled copy of a flow or a map from its initial state, for every `alpha` of `alphas`, with `J_g` the
+            Jacobian of the system and `J_h` that of the coupling. In a network of identical copies coupled by `sigma`
+            times a Laplacian, `alpha` runs over `sigma` times its nonzero eigenvalues, and synchrony is stable where
+            every exponent is negative. The compiled tangent dynamics take `alpha` as a parameter, so a sweep over
+            `alphas` compiles them once. Exponents near zero need long runs, since their error falls as one over the
+            square root of `until`.
 
         kind_params:
             The settings of the kind, or `None` for their defaults, which `KINDS` lists for every kind. The spectrum
@@ -261,6 +264,7 @@ def lyapunov(
         raise AnalysisError(error_msg)
     if kind == 'largest':
         series = _read_series(source, variables)
+        nolds = load_module('nolds', 'lyapunov')
         largest = np.asarray(
             [
                 nolds.lyap_r(
@@ -357,8 +361,8 @@ def _get_symbolic_functions(dynamics: _Dynamics) -> tuple[VectorFunction, Tangen
 def _get_numeric_functions(problem: Problem) -> tuple[VectorFunction, TangentFunction]:
     """Return the compiled drift or update of a problem and its tangent dynamics.
 
-    The tangent is the derivative along each tangent vector that JAX gives when the system has a JAX form, and else the
-    central difference of the compiled function along each tangent vector.
+    The tangent is the derivative along each tangent vector that JAX gives when the system has a JAX form and the extra
+    `jax` is installed, and else the central difference of the compiled function along each tangent vector.
     """
     f = problem.update if problem.form == FormKind.DISCRETE else problem.drift
     if f is None:
@@ -376,12 +380,12 @@ def _get_numeric_functions(problem: Problem) -> tuple[VectorFunction, TangentFun
     return f, tangent
 
 
-def _get_traced(problem: Problem) -> TracedFunction | None:
+def _get_traced(problem: Problem) -> Callable[..., object] | None:
     """Return the pure JAX function of the drift or the update of a problem.
 
-    It is `None` when the system has no JAX form.
+    It is `None` when the system has no JAX form or the extra `jax` is not installed.
     """
-    if problem.system is None:
+    if problem.system is None or not has_extra('jax'):
         return None
     backend = JaxBackend()
     try:
@@ -394,13 +398,15 @@ def _get_traced(problem: Problem) -> TracedFunction | None:
     return backend.traced_
 
 
-def _get_jax_tangent(traced: TracedFunction) -> TangentFunction:
+def _get_jax_tangent(traced: Callable[..., object]) -> TangentFunction:
     """Return the tangent dynamics from the forward derivatives of a pure JAX function.
 
     They run in double precision.
     """
+    jax = load_extra('jax', 'jax', 'lyapunov')
+    jnp = load_extra('jax.numpy', 'jax', 'lyapunov')
 
-    def push(t: TracedArray, x: TracedArray, p: TracedArray, q: TracedArray) -> TracedArray:
+    def push(t: object, x: object, p: object, q: object) -> object:
         along = jax.vmap(lambda vector: jax.jvp(lambda y: traced(t, y, p), (x,), (vector,))[1], in_axes=1, out_axes=1)
         return along(q)
 

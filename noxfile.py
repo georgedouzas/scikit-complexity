@@ -17,7 +17,13 @@ PYTHON_VERSIONS: list[str] = ['3.12', '3.13', '3.14']
 DOCS_PYTHON: str = '3.13'
 FILES: list[str] = ['src', 'tests', 'docs', 'noxfile.py']
 CONVENTIONS: str = 'openspec/scripts/check_conventions.py'
-EXTRAS: list[str] = ['-G', 'structures', '-G', 'rna', '-G', 'metabolism', '-G', 'relativity', '-G', 'trajectories']
+# Every extra of the package but `all`, which gathers them.
+EXTRAS: list[str] = [
+    extra
+    for extra in tomllib.loads(Path('pyproject.toml').read_text())['project']['optional-dependencies']
+    if extra != 'all'
+]
+ALL_EXTRAS: list[str] = ['-G', 'all']
 QUICK_TESTS: list[str] = [
     'tests/core/components/elements',
     'tests/core/components/spaces',
@@ -25,7 +31,6 @@ QUICK_TESTS: list[str] = [
     'tests/core/engine/compile',
     'tests/core/engine/problems',
     'tests/core/engine/runtime',
-    'tests/core/engine/solvers/test_lammps.py',
     'tests/core/engine/solvers/test_scipy_ode.py',
     'tests/core/engine/viz',
     'tests/core/experiments',
@@ -113,7 +118,7 @@ def docs(session: nox.Session) -> None:
         session: The nox session.
     """
     arg = check_cli(session, ['serve', 'build'], default='serve')
-    session.run('pdm', 'install', '-dG', 'docs', *EXTRAS, external=True)
+    session.run('pdm', 'install', '-dG', 'docs', *ALL_EXTRAS, external=True)
     # mkdocs-gallery imports MkDocs' deprecated `warning_filter` when the plugin loads, before any hook can filter it.
     env = {'PYTHONWARNINGS': "ignore:warning_filter doesn't do anything:DeprecationWarning", 'PYTHONPATH': 'docs'}
     session.run('properdocs', arg, env=env)
@@ -131,7 +136,7 @@ def gallery(session: nox.Session) -> None:
     parser.add_argument('--jobs', type=int, default=max(1, (os.cpu_count() or 2) // 2))
     parser.add_argument('--sample', action='store_true', help='run three fast systems per field only')
     arguments = parser.parse_args(session.posargs)
-    session.run('pdm', 'install', '-dG', 'docs', '-dG', 'gallery', *EXTRAS, external=True)
+    session.run('pdm', 'install', '-dG', 'docs', '-dG', 'gallery', *ALL_EXTRAS, external=True)
     if arguments.backend == 'web':
         session.run('pdm', 'run', 'python', '-m', 'playwright', 'install', 'chromium', external=True)
     selection = [] if arguments.sample else ['--all']
@@ -192,8 +197,9 @@ def checks(session: nox.Session, file: str) -> None:
         session.run('pydoclint', file)
     if arg in ['dependencies', 'all']:
         requirements_path = (Path(session.create_tmp()) / 'requirements.txt').as_posix()
-        # The runtime dependencies are the default group, so only the development groups leave it out.
-        args_groups = [['--prod']] + [['-dG', group, '--no-default'] for group in ['tests', 'docs', 'maintenance']]
+        # The runtime dependencies are the default group and the extras, so only the development groups leave them out.
+        args_groups = [['--prod', *ALL_EXTRAS]]
+        args_groups += [['-dG', group, '--no-default'] for group in ['tests', 'docs', 'maintenance']]
         requirements_types = zip(FILES, args_groups, strict=True)
         args = [
             'pdm',
@@ -217,7 +223,7 @@ def checks(session: nox.Session, file: str) -> None:
         # The checks import the package, so they run in the project environment, which keeps its runtime dependencies
         # away from the type checker of this one.
         env = {'PDM_IGNORE_ACTIVE_VENV': '1'}
-        session.run('pdm', 'install', '--prod', *EXTRAS, env=env, external=True)
+        session.run('pdm', 'install', '--prod', *ALL_EXTRAS, env=env, external=True)
         session.run('pdm', 'run', 'python', CONVENTIONS, env=env, external=True)
     if arg in ['specs', 'all'] and file == 'src' and session.python == PYTHON_VERSIONS[0]:
         session.run('openspec', 'validate', '--specs', '--strict', external=True)
@@ -230,18 +236,19 @@ def quick_tests(session: nox.Session) -> None:
     Arguments:
         session: The nox session.
     """
-    session.run('pdm', 'install', '-dG', 'tests', *EXTRAS, external=True)
+    # The core alone, so the tests of the extras report as skipped; `--clean` removes the extras of an earlier run.
+    session.run('pdm', 'sync', '--clean', '-dG', 'tests', external=True)
     session.run('pytest', '-n', 'auto', *QUICK_TESTS)
 
 
 @nox.session(python=PYTHON_VERSIONS)
 def tests(session: nox.Session) -> None:
-    """Run tests and coverage.
+    """Run the tests in the core install, with the tests of the extras skipped, and coverage.
 
     Arguments:
         session: The nox session.
     """
-    session.run('pdm', 'install', '-dG', 'tests', *EXTRAS, external=True)
+    session.run('pdm', 'sync', '--clean', '-dG', 'tests', external=True)
     env = {'COVERAGE_FILE': f'.coverage.{session.python}'}
     options = ['-n', 'auto', '--cov=src', '--cov=tests', '--cov-append']
     if session.posargs:
@@ -254,6 +261,22 @@ def tests(session: nox.Session) -> None:
     session.run('coverage', 'report')
     session.run('coverage', 'html')
     session.run('coverage', 'xml')
+
+
+@nox.session(python=PYTHON_VERSIONS[-1])
+@nox.parametrize('extra', EXTRAS)
+def extras(session: nox.Session, extra: str) -> None:
+    """Run the tests of an extra in the core install with that extra, and coverage.
+
+    Arguments:
+        session: The nox session.
+        extra: The extra whose tests run.
+    """
+    session.run('pdm', 'sync', '--clean', '-dG', 'tests', '-G', extra, external=True)
+    env = {'COVERAGE_FILE': f'.coverage.{extra}'}
+    options = ['-n', 'auto', '--cov=src', '--cov=tests', '--slow', '--extra', extra]
+    session.run('pytest', *options, 'tests', 'src/skcomplex', 'docs/overview/user_guide', *session.posargs, env=env)
+    session.run('coverage', 'report', env=env)
 
 
 def install_changelog(session: nox.Session) -> None:

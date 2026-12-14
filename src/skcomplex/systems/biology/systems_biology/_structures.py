@@ -25,6 +25,7 @@ POLYMER = ' '
 FULL_NAME = 4
 SUFFIX_PDB = '.pdb'
 SUFFIXES_MMCIF = ('.cif', '.mmcif')
+_extras = ('structures',)
 
 
 def _read_systems(handle: TextIO | str, *, is_pdb: bool) -> Structure:

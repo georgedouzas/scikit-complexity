@@ -113,7 +113,7 @@ draws them with the tree-structured Parzen estimator of Optuna, which learns fro
 candidates lie. Every method takes its settings in `method_params`, as a solver takes those of its method. The setting
 `n_trials` of `'global'` sets the number of evaluations, and `random_state` the seed.
 
-```python continuation
+```python continuation fixture:extra_inference
 searched = calibrate(system, data, bounds, method='global', method_params={'n_trials': 100}, random_state=0)
 estimates = searched.estimates
 bool(abs(estimates['r'] - 0.55) < 0.05), bool(abs(estimates['d'] - 0.80) < 0.1), searched.scores['r2'] > 0.9
@@ -138,7 +138,7 @@ the mean of the hares of the model equals `d / b` and the mean of the lynx `r / 
 on all four rates. Every run here costs about 20 milliseconds, so this example fits only `r` and `d`, with `a` and `b`
 fixed at their values in the system.
 
-```python
+```python fixture:extra_inference
 import numpy as np
 
 from skcomplex.core.experiments import calibrate
@@ -187,7 +187,7 @@ follows the gradient of the likelihood. Other systems run a gradient-free ensemb
 The setting `n_samples` sets the number of draws per chain, after as many warm-up draws, and `n_chains` the number
 of chains.
 
-```python
+```python fixture:extra_inference
 import numpy as np
 
 from skcomplex.core.experiments import calibrate
@@ -215,7 +215,7 @@ system.get_tags().system_tags.differentiable, chain.diagnostics['sampler'], clos
 The system holds the tag, so the sampler is NUTS. The medians lie within 0.05 of the rates of the local fit, as they
 should with a flat prior. The diagnostics also hold the split R-hat and the effective sample size of every rate.
 
-```python continuation
+```python continuation fixture:extra_inference
 rhat = chain.diagnostics['rhat']
 ess = chain.diagnostics['ess']
 chain.success, all(value < 1.05 for value in rhat.values()), all(value > 10 for value in ess.values())
@@ -233,7 +233,7 @@ short. A study would run four chains, the default, of 1000 draws each.
 it. It runs stochastic variational inference with numpyro over `n_steps` steps of the Adam optimiser and then draws
 `n_samples` samples from the fitted distribution. It needs the tag `differentiable`.
 
-```python
+```python fixture:extra_inference
 import numpy as np
 
 from skcomplex.core.experiments import calibrate

@@ -370,6 +370,7 @@ class EarlyStageFoldingIntermediateSystem(BaseSystem):
     """
 
     _topics = ('protein', 'ramachandran', 'early stage', 'heat bath', 'monte carlo')
+    _extras = ('structures',)
 
     def __init__(
         self,

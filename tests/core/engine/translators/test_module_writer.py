@@ -16,6 +16,8 @@ TIME STEP = 0.1 ~ ~ |
 SAVEPER = {save} ~ ~ |
 """
 
+pytestmark = pytest.mark.extra('exchange')
+
 
 def _get_system_class(module):
     """Return the one system class a translated module defines."""

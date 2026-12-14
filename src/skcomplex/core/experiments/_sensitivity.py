@@ -8,12 +8,11 @@ from concurrent.futures import Executor
 from dataclasses import dataclass
 
 import numpy as np
-from SALib.analyze import morris as morris_analysis
-from SALib.analyze import sobol as sobol_analysis
 
 from .._tags import ExperimentTags, Tags, carry_tags
 from ..engine.runtime.types import Data, Horizon
 from ..errors import ValidationError
+from ..extras import load_extra
 from ..types import Array
 from ._designs import _get_sensitivity_rows
 from ._runs import _check_count, _check_scorer, _check_source, _run_experiment, _Scenario
@@ -100,7 +99,7 @@ class SensitivityResult:
     total_order_conf: dict[str, float] | None = None
 
 
-@carry_tags(Tags('experiment', experiment_tags=ExperimentTags()))
+@carry_tags(Tags('experiment', experiment_tags=ExperimentTags(), extras=frozenset({'inference'})))
 def sensitivity(
     system: SystemSource,
     bounds: Bounds,
@@ -168,6 +167,9 @@ def sensitivity(
             The inputs of every run, the outputs, the indices of the method, and the ranking of the inputs.
 
     Raises:
+        MissingExtraError:
+            The method is `'morris'` or `'sobol'` and the extra `inference` is not installed.
+
         ValidationError:
             The method or a setting of it is unknown, the scorer is neither a path nor a function of numbers, a bound
             is not a pair, or an input is no parameter of the system and no state or parameter of a component.
@@ -211,7 +213,8 @@ def sensitivity(
             effects = dict(zip(names, map(float, outputs[1::2] - outputs[0::2]), strict=True))
             return SensitivityResult(names, inputs, outputs, _rank(names, effects), effects=effects)
         if method == 'morris':
-            indices = morris_analysis.analyze(problem, inputs, outputs, seed=random_state)
+            morris = load_extra('SALib.analyze.morris', 'inference', 'sensitivity')
+            indices = morris.analyze(problem, inputs, outputs, seed=random_state)
             mu_star = _by_name(names, indices['mu_star'])
             return SensitivityResult(
                 names,
@@ -222,7 +225,8 @@ def sensitivity(
                 mu_star_conf=_by_name(names, indices['mu_star_conf']),
                 sigma=_by_name(names, indices['sigma']),
             )
-        indices = sobol_analysis.analyze(problem, outputs, calc_second_order=False, seed=random_state)
+        sobol = load_extra('SALib.analyze.sobol', 'inference', 'sensitivity')
+        indices = sobol.analyze(problem, outputs, calc_second_order=False, seed=random_state)
         total_order = _by_name(names, indices['ST'])
         return SensitivityResult(
             names,

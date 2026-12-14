@@ -9,10 +9,8 @@ from collections.abc import Hashable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
-import ennemi
 import numpy as np
 import numpy.typing as npt
-import ordpy
 from scipy import stats
 
 from .._tags import AnalysisTags, Tags, carry_tags
@@ -89,7 +87,7 @@ class InformationResult:
     symbols: npt.NDArray[np.int64] | None = None
 
 
-@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('series')))
+@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('series'), extras=frozenset({'analysis'})))
 def information(
     source: DataSource,
     *,
@@ -364,6 +362,7 @@ def _ordinal_patterns(values: npt.ArrayLike, order: int = 3, *, delay: int = 1) 
     It is the lexicographic rank of its permutation.
     """
     array = np.asarray(values, dtype=float)
+    ordpy = load_module('ordpy', 'information')
     patterns = np.asarray(ordpy.ordinal_sequence(array, dx=order, taux=delay), dtype=np.int64)
     return _rank_index(patterns.reshape(-1, order))
 
@@ -464,6 +463,7 @@ def _knn_transfer(x: Array, y: Array, given: Array, *, history: int, lag: int, k
     past = np.column_stack(
         [np.column_stack([y, given])[start - step : y.size - step] for step in range(1, history + 1)],
     )
+    ennemi = load_module('ennemi', 'information')
     estimate = ennemi.estimate_mi(y[start:], x[start - lag : x.size - lag], cond=past, k=k)
     return float(np.asarray(estimate).item())
 
@@ -520,11 +520,19 @@ def _log_determinant(columns: Array) -> float:
     return float(value)
 
 
-def _knn_chain(target: Array, others: Array, k: int, given: Array | None = None) -> float:
+def _knn_chain(
+    target: Array,
+    others: Array,
+    k: int,
+    given: Array | None = None,
+    *,
+    owner: str = 'information',
+) -> float:
     """Return `I(target ; others | given)` in nats.
 
-    It is a chain of k-nearest-neighbour conditional informations.
+    It is a chain of k-nearest-neighbour conditional informations, and `owner` is the analysis that asks for it.
     """
+    ennemi = load_module('ennemi', owner)
     condition = np.empty((target.size, 0)) if given is None else given
     total = 0.0
     for column in range(others.shape[1]):
@@ -538,14 +546,14 @@ def _dit_distribution(columns: AnyArray) -> object:
     """Return the `dit` distribution of the empirical frequencies of the rows."""
     counts = Counter(tuple(row) for row in columns.tolist())
     total = sum(counts.values())
-    return load_module('dit').Distribution(list(counts), [count / total for count in counts.values()])
+    return load_module('dit', 'information').Distribution(list(counts), [count / total for count in counts.values()])
 
 
 def _total(columns: AnyArray, estimator: str, k: int) -> float:
     """Return the total correlation `Σ H(X_i) - H(X)` of the columns in nats."""
     if estimator == 'plugin':
         return float(
-            load_module('dit').multivariate.total_correlation(
+            load_module('dit', 'information').multivariate.total_correlation(
                 _dit_distribution(columns),
             ),
         ) * math.log(
@@ -564,7 +572,7 @@ def _dual(columns: AnyArray, estimator: str, k: int) -> float:
     """
     if estimator == 'plugin':
         return float(
-            load_module('dit').multivariate.dual_total_correlation(
+            load_module('dit', 'information').multivariate.dual_total_correlation(
                 _dit_distribution(columns),
             ),
         ) * math.log(2)

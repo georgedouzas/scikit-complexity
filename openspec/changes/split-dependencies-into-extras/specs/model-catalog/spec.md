@@ -28,7 +28,7 @@ core install. An unknown extra name SHALL raise `ValidationError`.
 
 #### Scenario: Systems of the current install
 - **WHEN** a user with only the `quantum` extra calls `all_systems(extras='installed')`
-- **THEN** `QuantumHeisenbergSystem` and the systems of the core are listed, and no system that needs `agents` is
+- **THEN** `QuantumHeisenbergSystem` and the systems of the core are listed, and no system that needs `particles` is
 
 #### Scenario: Unknown extra
 - **WHEN** a user calls `all_systems(extras=['quantm'])`

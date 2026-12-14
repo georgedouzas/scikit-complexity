@@ -129,7 +129,11 @@ class EmergenceResult:
 
 
 @carry_tags(
-    Tags('analysis', analysis_tags=AnalysisTags('series', kinds={'effective-information': 'path', 'causal': 'path'})),
+    Tags(
+        'analysis',
+        analysis_tags=AnalysisTags('series', kinds={'effective-information': 'path', 'causal': 'path'}),
+        extras=frozenset({'analysis'}),
+    ),
 )
 def emergence(
     source: DataSource,
@@ -542,4 +546,4 @@ def _estimated_information(first: AnyArray, second: AnyArray, estimator: str, k:
     if estimator == 'gaussian':
         joint_value = _log_determinant(np.column_stack([x, y]))
         return (_log_determinant(x) + _log_determinant(y) - joint_value) / 2
-    return sum(_knn_chain(x[:, index], y, k, x[:, :index]) for index in range(x.shape[1]))
+    return sum(_knn_chain(x[:, index], y, k, x[:, :index], owner='emergence') for index in range(x.shape[1]))

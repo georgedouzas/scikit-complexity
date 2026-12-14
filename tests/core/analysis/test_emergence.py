@@ -228,6 +228,7 @@ def test_closure_partition_as_function():
     assert by_function.micro_uncertainty == by_labels.micro_uncertainty
 
 
+@pytest.mark.extra('analysis')
 def test_emergence_criteria_knn_agrees_with_gaussian():
     """Test that the nearest-neighbour criteria of a linear Gaussian system agree in sign with the Gaussian ones."""
     rng = np.random.default_rng(6)

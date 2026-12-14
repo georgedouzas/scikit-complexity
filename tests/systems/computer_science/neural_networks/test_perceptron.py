@@ -32,6 +32,7 @@ def _satisfiable_shares(n_weights: int) -> np.ndarray:
     return result['score_satisfiable'].mean(axis=0)
 
 
+@pytest.mark.extra('algebra')
 @pytest.mark.parametrize('n_weights', [15, 21])
 def test_perceptron_satisfiability_satisfiable_fraction(n_weights: int) -> None:
     """Test that the share of satisfiable seeds falls from above 0.9 at the load 0.5 to below 0.1 at the load 1.2."""
@@ -40,6 +41,7 @@ def test_perceptron_satisfiability_satisfiable_fraction(n_weights: int) -> None:
     assert shares[round(1.2 * n_weights)] < 0.1
 
 
+@pytest.mark.extra('algebra')
 def test_perceptron_satisfiability_even_weights() -> None:
     """Test that an even number of weights, whose patterns can tie, is refused."""
     with pytest.raises(ValidationError, match='n_weights'):
@@ -101,6 +103,7 @@ def test_constraint_perceptron_pattern() -> None:
     assert literals[3] == 4
 
 
+@pytest.mark.extra('algebra')
 def test_run_small_perceptron_matches_enumeration() -> None:
     """Test that the verdict of every step equals enumerating all weights and that assignments satisfy the patterns."""
     system, patterns, outputs = _perceptron(3, 8, 0)
@@ -116,6 +119,7 @@ def test_run_small_perceptron_matches_enumeration() -> None:
             assert _holds(2 * weights - 1, *revealed).all()
 
 
+@pytest.mark.extra('algebra')
 def test_run_capacity_of_binary_perceptron() -> None:
     """Test that the mean load at the first unsatisfiable step lies between 0.7 and 1.0 over 20 replicates."""
     loads = []
@@ -155,6 +159,7 @@ def test_check_refuses_bad_constraints(constraints: dict[str, object], match: st
         _decide(**constraints).prepare()
 
 
+@pytest.mark.extra('algebra')
 def test_run_clauses_before_cardinalities() -> None:
     """Test that the clauses are revealed before the cardinality constraints, which make the problem unsatisfiable."""
     group = WeightElement('weights', n_members=3)

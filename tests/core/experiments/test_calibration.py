@@ -1,6 +1,7 @@
 """Test the `_calibration` module of `skcomplex.core.experiments`."""
 
 import copy
+import multiprocessing
 
 import numpy as np
 import pytest
@@ -24,6 +25,16 @@ from skcomplex.systems.mathematics.dynamical_systems import LogisticMapSystem
 from skcomplex.systems.social.opinion_dynamics import DeffuantSystem
 
 LOGISTIC_BOUNDS = {'r': (0.1, 2.0), 'K': (100.0, 1000.0)}
+HIDE_INFERENCE = """
+import sys
+HIDDEN = {'SALib', 'optuna', 'pyabc', 'numpyro', 'pypesto', 'jax', 'jaxlib', 'optax', 'diffrax'}
+class Blocker:
+    def find_spec(self, name, path=None, target=None):
+        if name.partition('.')[0] in HIDDEN:
+            raise ImportError(f'{name} is hidden')
+        return None
+sys.meta_path.insert(0, Blocker())
+"""
 
 
 def _logistic_data(noise: float = 0.01, seed: int = 0):
@@ -159,6 +170,7 @@ def _brock_hommes_data():
     return {'pricing.deviation': (truth.times[1:], truth.get_values('pricing.deviation')[1:])}
 
 
+@pytest.mark.extra('inference')
 @pytest.mark.slow
 def test_global_fit_is_reproducible_and_beats_the_midpoints():
     """Test that two seeded global fits of Brock-Hommes agree and beat the midpoints of the bounds."""
@@ -209,6 +221,7 @@ def test_event_likelihood_recovers_the_rates_of_a_gillespie_run():
     assert result.scores['r2'] == pytest.approx(1.0)
 
 
+@pytest.mark.extra('inference')
 @pytest.mark.parametrize(
     'prior',
     [
@@ -229,6 +242,7 @@ def test_numpyro_priors_match_their_scipy_densities(prior):
     np.testing.assert_allclose(np.asarray(mapped.log_prob(points)), prior.logpdf(points), rtol=1e-5)
 
 
+@pytest.mark.extra('inference')
 def test_mcmc_rejects_an_unsupported_prior_family():
     """Test that a Cauchy prior raises a named error for MCMC."""
     bounds = {'r': stats.cauchy(0.8, 0.1), 'K': (100.0, 1000.0)}
@@ -236,6 +250,7 @@ def test_mcmc_rejects_an_unsupported_prior_family():
         calibrate(LogisticGrowthSystem(n=10.0), _logistic_data(), bounds, method='mcmc', loss='likelihood')
 
 
+@pytest.mark.extra('inference')
 @pytest.mark.slow
 def test_mcmc_samples_the_logistic_posterior_with_converged_chains():
     """Test that four NUTS chains of 500 samples give a split R-hat below 1.05 and an ESS above 200."""
@@ -257,6 +272,7 @@ def test_mcmc_samples_the_logistic_posterior_with_converged_chains():
     assert result.success
 
 
+@pytest.mark.extra('inference')
 @pytest.mark.slow
 def test_mcmc_with_a_normal_prior_narrows_it():
     """Test that MCMC under the prior norm(0.8, 0.05) on r gives samples narrower than the prior near 0.8."""
@@ -274,6 +290,7 @@ def test_mcmc_with_a_normal_prior_narrows_it():
     assert abs(np.mean(result.samples['r']) - 0.8) < 0.1
 
 
+@pytest.mark.extra('inference')
 @pytest.mark.slow
 def test_mcmc_of_the_event_likelihood_runs_the_ensemble_sampler():
     """Test that MCMC of a recorded Gillespie run uses the gradient-free ensemble sampler and recovers the rates."""
@@ -302,6 +319,7 @@ def _weighted_interval(values, weights, level=0.9):
     return values[order][np.searchsorted(cumulative, tail)], values[order][np.searchsorted(cumulative, 1 - tail)]
 
 
+@pytest.mark.extra('inference')
 @pytest.mark.slow
 def test_abc_smc_covers_the_rates_of_a_stochastic_epidemic():
     """Test that the 90% intervals of ABC-SMC of the infected counts of one run hold the true rates.
@@ -331,6 +349,7 @@ def test_abc_smc_covers_the_rates_of_a_stochastic_epidemic():
     assert set(result.predictive) == {'q05', 'q50', 'q95', 'coverage'}
 
 
+@pytest.mark.extra('inference')
 @pytest.mark.slow
 def test_abc_smc_compares_summary_statistics():
     """Test that ABC-SMC compares the summaries of the series, here the three final counts."""
@@ -354,6 +373,7 @@ def test_abc_smc_compares_summary_statistics():
     assert result.diagnostics['summaries'] == 3
 
 
+@pytest.mark.extra('inference')
 def test_abc_smc_runs_its_candidates_on_the_executor():
     """Test that ABC-SMC on a thread pool runs every candidate there and returns normalised weights."""
     data = _logistic_data()
@@ -377,6 +397,7 @@ def test_variational_calibration_needs_a_differentiable_system():
         calibrate(SIRSystem(mode='jump'), data, {'beta': (0.0001, 0.001)}, method='variational')
 
 
+@pytest.mark.extra('inference')
 @pytest.mark.slow
 @pytest.mark.parametrize('loss', ['likelihood', 'squares'])
 def test_variational_calibration_recovers_the_logistic_parameters(loss):
@@ -413,6 +434,7 @@ def test_predictive_check_runs_when_first_read():
     assert CalibrationResult(LogisticGrowthSystem(), **fields).predictive is None
 
 
+@pytest.mark.extra('inference')
 @pytest.mark.slow
 def test_predictive_band_covers_a_well_specified_model():
     """Test that the 90% predictive band of MCMC on logistic data with 5% noise holds 75% to 100% of the data."""
@@ -439,3 +461,27 @@ def test_calibration_of_a_prepared_system_recovers_its_rate():
     result = calibrate(system, data, {'r': (2.0, 3.0)})
     assert result.estimates['r'] == pytest.approx(2.6, abs=1e-4)
     assert system.r == 2.2
+
+
+@pytest.mark.slow
+def test_calibration_without_inference_names_the_extra():
+    """Test that MCMC without the extra `inference` raises an error naming the calibration and the extra."""
+    code = HIDE_INFERENCE + (
+        'from skcomplex.core.errors import MissingExtraError\n'
+        'from skcomplex.core.experiments import calibrate\n'
+        'from skcomplex.systems.biology.ecology import LogisticGrowthSystem\n'
+        "data = {'population.x': ([0.0, 1.0, 2.0], [10.0, 15.0, 22.0])}\n"
+        "local = calibrate(LogisticGrowthSystem(), data, {'r': (0.1, 2.0)})\n"
+        "assert 0.1 <= local.estimates['r'] <= 2.0\n"
+        'try:\n'
+        "    calibrate(LogisticGrowthSystem(), data, {'r': (0.1, 2.0)}, method='mcmc', loss='likelihood')\n"
+        'except MissingExtraError as error:\n'
+        "    assert 'calibrate' in str(error) and \"'inference'\" in str(error)\n"
+        'else:\n'
+        '    raise AssertionError\n'
+        'assert not HIDDEN & {name.partition(".")[0] for name in sys.modules}\n'
+    )
+    process = multiprocessing.get_context('spawn').Process(target=exec, args=(code, {}))
+    process.start()
+    process.join()
+    assert process.exitcode == 0

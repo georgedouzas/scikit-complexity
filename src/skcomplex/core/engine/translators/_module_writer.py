@@ -7,11 +7,11 @@ import math
 import re
 import textwrap
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
 
 from pysd.translators.structures.abstract_expressions import ArithmeticStructure
 
 from ._expressions import SAGE_MODULE, UTILITIES_MODULE, _ExpressionWriter
+from ._run_settings import _RunSettings
 from ._system_variables import _SystemVariables
 
 LINE_LENGTH = 120
@@ -156,30 +156,6 @@ STOCK_FLOW_CLASS = '''class {name}(StockFlowSystem):
 STOCK_FLOW_MODULE = 'skcomplex.systems.general.dynamics'
 SOLVERS_MODULE = 'skcomplex.core.engine.solvers'
 BACKENDS_MODULE = 'skcomplex.core.engine.backends'
-
-
-@dataclass(frozen=True)
-class _RunSettings:
-    """Run settings of a model file: its start, length, and steps.
-
-    Args:
-        start:
-            The time of the file at the start of a run.
-
-        until:
-            The length of a run, the end time of the file minus `start`.
-
-        dt:
-            The time step.
-
-        save_every:
-            The time between saved values.
-    """
-
-    start: float
-    until: float
-    dt: float
-    save_every: float
 
 
 class _ModuleWriter:

@@ -40,6 +40,7 @@ def _random_exchange_economy(rng: np.random.Generator, agents: int, exchanges: i
     return money
 
 
+@pytest.mark.extra('analysis')
 def test_power_law_exponent_recovered():
     """Test that 10,000 samples of a power law with exponent 2.5 above 1 give 2.5 within 0.1 and p above 0.1."""
     samples = (1 - np.random.default_rng(1).random(10_000)) ** (-1 / 1.5)
@@ -51,12 +52,14 @@ def test_power_law_exponent_recovered():
     assert p_value < 0.01
 
 
+@pytest.mark.extra('analysis')
 def test_exponential_sample_is_not_a_power_law():
     """Test that an exponential sample loses the comparison with an exponential tail."""
     samples = np.random.default_rng(2).exponential(5.0, 5000) + 1
     assert _fit('power', samples, minimum=1.0, n_resamples=0).comparisons['exponential'][0] < 0
 
 
+@pytest.mark.extra('analysis')
 def test_power_law_silences_powerlaw_warnings():
     """Test that the fits of `powerlaw` warn nothing, and that the silencing ends with the run."""
     rng = np.random.default_rng(0)
@@ -69,18 +72,21 @@ def test_power_law_silences_powerlaw_warnings():
     assert [str(warning.message) for warning in caught] == ['after the fit']
 
 
+@pytest.mark.extra('analysis')
 def test_discrete_fit_of_preferential_attachment():
     """Test that the degrees of a Barabási-Albert graph have a tail exponent within 0.3 of 3."""
     degrees = np.array([degree for _, degree in nx.barabasi_albert_graph(10_000, 2, seed=0).degree()])
     assert _fit('power', degrees, discrete=True, n_resamples=0).exponent == pytest.approx(3, abs=0.3)
 
 
+@pytest.mark.extra('analysis')
 def test_power_law_discrete_samples():
     """Test that 10,000 discrete power-law samples above 1 give their exponent with the exact discrete likelihood."""
     samples = stats.zipf(2.5).rvs(10_000, random_state=np.random.default_rng(0))
     assert _fit('power', samples, discrete=True, n_resamples=0).exponent == pytest.approx(2.5, abs=0.1)
 
 
+@pytest.mark.extra('analysis')
 def test_power_law_truncated_tail():
     """Test that a power law with an exponential cutoff prefers the truncated power law with p below 0.05."""
     samples = _truncated_power_law(10_000, np.random.default_rng(1))
@@ -91,6 +97,7 @@ def test_power_law_truncated_tail():
     assert list(fit.comparisons) == ['truncated-power-law']
 
 
+@pytest.mark.extra('analysis')
 def test_power_law_upper_cutoff():
     """Test that an upper cutoff limits the tail and is reported."""
     samples = (1 - np.random.default_rng(2).random(5000)) ** (-1 / 1.5)
@@ -99,6 +106,7 @@ def test_power_law_upper_cutoff():
     assert fit.n_tail == int(np.sum(samples <= 100))
 
 
+@pytest.mark.extra('analysis')
 def test_power_law_matches_previous_estimates():
     """Test that the fixed-cutoff fit equals the previous in-house estimate on a fixed seed."""
     samples = (1 - np.random.default_rng(7).random(5000)) ** (-1 / 1.5)
@@ -197,6 +205,7 @@ def test_missing_settings_are_rejected():
         fit_law(np.zeros(10), kind='extreme-value')
 
 
+@pytest.mark.extra('analysis')
 def test_result_is_frozen():
     """Test that the result of a fit cannot be changed."""
     fit = _fit('power', (1 - np.random.default_rng(0).random(500)) ** (-1 / 1.5), n_resamples=0)

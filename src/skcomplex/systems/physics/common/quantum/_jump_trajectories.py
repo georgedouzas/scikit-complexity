@@ -5,8 +5,6 @@
 
 
 import numpy as np
-import qutip
-from qutip.solver import solver_base
 
 from .....core.errors import SolverError
 from .....core.types import Array
@@ -65,14 +63,14 @@ class JumpTrajectoriesSolver(OperatorSolver):
         -1.0
     """
 
-    def _create(self, p: Array) -> solver_base.Solver:
+    def _create(self, p: Array) -> object:
         """Return QuTiP's Monte Carlo solver at fixed parameters."""
         problem = self.operator_
         generator = self._get_operator(problem.generator, p)
         collapses = [self._get_operator(terms, p) for terms in problem.dissipators]
-        return qutip.MCSolver(generator, c_ops=collapses, options=self._options)
+        return self._load_qutip().MCSolver(generator, c_ops=collapses, options=self._options)
 
-    def _start_state(self, x: Array) -> qutip.Qobj:
+    def _start_state(self, x: Array) -> object:
         """Return the pure state a trajectory starts from.
 
         It is the eigenvector of a pure density matrix.
@@ -90,9 +88,9 @@ class JumpTrajectoriesSolver(OperatorSolver):
             raise SolverError(error_msg)
         return self._get_ket(vectors[:, -1])
 
-    def _start(self, solver: solver_base.Solver, x: Array, t: float) -> None:
+    def _start(self, x: Array, t: float) -> None:
         """Start the Monte Carlo solver from a state at a time.
 
         Its seed is drawn from the random number generator.
         """
-        solver.start(self._start_state(x), t, seed=int(self.random_state_.integers(MAX_SEED)))
+        self.solver_.start(self._start_state(x), t, seed=int(self.random_state_.integers(MAX_SEED)))

@@ -159,6 +159,7 @@ class NextGenerationReservoirSystem(BaseSystem):
     """
 
     _topics = ('neural network', 'reservoir computing', 'next generation', 'lags', 'discrete map')
+    _extras = ('learning',)
 
     def __init__(
         self,

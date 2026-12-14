@@ -1,5 +1,6 @@
 """Test the `OperatorCompiler` class."""
 
+import importlib
 import math
 from operator import attrgetter
 from types import SimpleNamespace
@@ -7,7 +8,6 @@ from typing import Annotated
 
 import numpy as np
 import pytest
-import qutip
 from sage.all__sagemath_symbolics import CC
 
 from skcomplex.core.components.elements import Element
@@ -35,6 +35,8 @@ from skcomplex.systems.physics.common.quantum import (
     mode_space,
 )
 from skcomplex.systems.physics.statistical_mechanics._quantum_spins import SPIN_HALF, SpinElement
+
+pytestmark = pytest.mark.extra('quantum')
 
 
 class QubitSpace:
@@ -124,6 +126,7 @@ def local_z(member):
 
 def test_compiler_counts_one_exchange_term_per_bond():
     """Test that an exchange on a periodic lattice of 8 spins equals the sum of the 8 bond terms."""
+    qutip = importlib.import_module('qutip')
     system = _chain(8, interactions=[ExchangeInteraction('h', among='chain')])
     problem = QuantumCompiler().prepare(system).apply().problem_
     matrix = problem.get_generator_at(0.0, problem.initial_parameters).toarray()

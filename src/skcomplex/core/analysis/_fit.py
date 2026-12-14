@@ -4,18 +4,18 @@
 # License: MIT
 
 import warnings
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
 import numpy as np
-import powerlaw
 from scipy import stats
 
 from .._tags import AnalysisTags, Tags, carry_tags
 from ..errors import AnalysisError
 from ..types import Array, check_random_state
 from ._base import _get_kind_params, _read_real, _read_samples_of, _validate_source
+from ._utils import load_module
 from .types import DataSource
 
 NAMED_LAWS = {
@@ -49,6 +49,20 @@ KINDS: dict[str, dict[str, object]] = {
 MIN_TAIL = 10
 MIN_BLOCKS = 10
 GAUSSIAN_TOLERANCE = 1e-6
+
+
+@dataclass(frozen=True)
+class _PowerLawFit:
+    """Power law fitted to the tail of samples by `powerlaw`.
+
+    It holds the exponent, the lower cutoff, the Kolmogorov-Smirnov distance, and the comparison of the power law with
+    a named alternative, which returns the log-likelihood ratio and its p-value.
+    """
+
+    alpha: float
+    cutoff: float
+    distance: float
+    compare: Callable[[str, str], tuple[float, float]]
 
 
 @dataclass(frozen=True)
@@ -140,7 +154,7 @@ class FitLawResult:
     parameters: dict[str, float] | None = None
 
 
-@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('series')))
+@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('series'), extras=frozenset({'analysis'})))
 def fit_law(
     source: DataSource,
     *,
@@ -259,7 +273,7 @@ def fit_law(
 
 def _fit_bootstrap(
     array: Array,
-    fit: powerlaw.Fit,
+    fit: _PowerLawFit,
     tail: int,
     minimum: float | None,
     maximum: float | None,
@@ -273,7 +287,7 @@ def _fit_bootstrap(
 
     A synthetic sample is a power-law tail and a resampled body.
     """
-    alpha, cutoff, distance = float(fit.power_law.alpha), float(fit.xmin), float(fit.power_law.D)
+    alpha, cutoff, distance = fit.alpha, fit.cutoff, fit.distance
     rng = check_random_state(random_state)
     body = array[array < cutoff]
     exceed = 0
@@ -289,7 +303,7 @@ def _fit_bootstrap(
             refit = _best_fit(synthetic, maximum, discrete=discrete, candidates=candidates)
         else:
             refit = _fit_at(synthetic, minimum, maximum, discrete=discrete)
-        exceed += float(refit.power_law.D) >= distance
+        exceed += refit.distance >= distance
     return exceed / bootstrap
 
 
@@ -318,7 +332,7 @@ def _fit_power(
             )
             raise AnalysisError(error_msg)
         fit = _fit_at(array, float(minimum), maximum, discrete=discrete)
-    cutoff = float(fit.xmin)
+    cutoff = fit.cutoff
     tail = int(np.sum((array >= cutoff) & (array <= upper)))
     p_value = (
         _fit_bootstrap(
@@ -337,14 +351,14 @@ def _fit_power(
     )
     comparisons = {}
     for name in params['compare_with']:
-        ratio, compared = fit.distribution_compare('power_law', ALTERNATIVES[name])
+        ratio, compared = fit.compare('power_law', ALTERNATIVES[name])
         comparisons[name] = (float(ratio), float(compared))
     return FitLawResult(
         labels,
-        exponent=float(fit.power_law.alpha),
+        exponent=fit.alpha,
         minimum=cutoff,
         maximum=maximum,
-        statistic=float(fit.power_law.D),
+        statistic=fit.distance,
         p_value=p_value,
         n_tail=tail,
         comparisons=comparisons,
@@ -388,9 +402,9 @@ def _fit_stable(values: Array, labels: list[str]) -> FitLawResult:
     return FitLawResult(labels, index=index, skewness=skewness, location=location, scale=scale)
 
 
-def _fit_at(array: Array, minimum: float, maximum: float | None, *, discrete: bool) -> powerlaw.Fit:
+def _fit_at(array: Array, minimum: float, maximum: float | None, *, discrete: bool) -> _PowerLawFit:
     """Return the maximum-likelihood power law of the samples between the cutoffs."""
-    return powerlaw.Fit(
+    fit = load_module('powerlaw', 'fit_law').Fit(
         array,
         xmin=minimum,
         xmax=maximum,
@@ -398,6 +412,7 @@ def _fit_at(array: Array, minimum: float, maximum: float | None, *, discrete: bo
         estimate_discrete=False,
         verbose=False,
     )
+    return _PowerLawFit(float(fit.power_law.alpha), float(fit.xmin), float(fit.power_law.D), fit.distribution_compare)
 
 
 def _cutoffs(array: Array, maximum: float | None, candidates: int) -> Array:
@@ -414,7 +429,7 @@ def _cutoffs(array: Array, maximum: float | None, candidates: int) -> Array:
     return distinct
 
 
-def _best_fit(array: Array, maximum: float | None, *, discrete: bool, candidates: int) -> powerlaw.Fit:
+def _best_fit(array: Array, maximum: float | None, *, discrete: bool, candidates: int) -> _PowerLawFit:
     """Return the power law of the candidate cutoff with the least KS distance.
 
     The lower cutoff minimises the Kolmogorov-Smirnov distance over the candidates.
@@ -424,7 +439,7 @@ def _best_fit(array: Array, maximum: float | None, *, discrete: bool, candidates
         error_msg = f'No cutoff leaves at least {MIN_TAIL} samples in the tail. Give more samples.'
         raise AnalysisError(error_msg)
     fits = [_fit_at(array, float(cutoff), maximum, discrete=discrete) for cutoff in cutoffs]
-    return min(fits, key=lambda fit: float(fit.power_law.D))
+    return min(fits, key=lambda fit: fit.distance)
 
 
 def _sample_power_law(

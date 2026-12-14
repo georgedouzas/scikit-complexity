@@ -61,7 +61,7 @@ This section optimises an objective with a population of candidates that moves t
 generation per step. `OptimizationInteraction` of `EvolutionaryOptimisersSystem` holds each candidate as a vector state
 in the box `bounds`. Here a particle swarm searches for 20 steps.
 
-```python
+```python fixture:extra_optimization
 from skcomplex.systems.computer_science.evolutionary_computation import EvolutionaryOptimisersSystem
 
 system = EvolutionaryOptimisersSystem(algorithm='particle-swarm', random_state=1).prepare()

@@ -133,6 +133,7 @@ def test_simulate_requires_a_horizon():
         system.simulate()
 
 
+@pytest.mark.extra('jax')
 def test_prepare_rejects_a_backend_of_other_spaces():
     """Test that a backend that does not support the space of a system is rejected, naming the space."""
     cells = Element('cells', values={'x': 1.0}, space=LatticeSpace((3,)))
@@ -176,6 +177,7 @@ def test_simulate_reads_the_tuned_invariants_and_default_data():
     )
 
 
+@pytest.mark.extra('jax')
 def test_prepare_rejects_a_tuned_backend_of_other_spaces():
     """Test that a backend of a ready-made system that does not support its space is rejected, naming the space."""
 

@@ -1,5 +1,6 @@
 """Test the `_state_inference` module of `skcomplex.core.engine.compile`."""
 
+import importlib
 from collections.abc import Sequence
 from dataclasses import dataclass
 from types import SimpleNamespace
@@ -8,7 +9,6 @@ from typing import Annotated, Any, Protocol
 import networkx as nx
 import numpy as np
 import pytest
-import skfem
 from sage.all__sagemath_symbolics import abs_symbolic, oo, sin, sqrt
 from sage.sets.real_set import RealSet
 from scipy.linalg import expm
@@ -452,11 +452,12 @@ def test_get_declared_spreads_heat_on_a_lattice():
     assert last == pytest.approx(exact, abs=1e-6)
 
 
+@pytest.mark.extra('fields')
 def test_get_declared_spreads_heat_on_a_mesh():
     """Test that the slowest mode of a square plate with insulated edges decays at its rate, at second order."""
     errors = []
     for n in (9, 17):
-        grid = skfem.MeshTri.init_tensor(np.linspace(0, 1, n), np.linspace(0, 1, n))
+        grid = importlib.import_module('skfem').MeshTri.init_tensor(np.linspace(0, 1, n), np.linspace(0, 1, n))
         heat = np.cos(np.pi * grid.p[0]) * np.cos(np.pi * grid.p[1])
         plate = Element('plate', values={'u': heat}, space=CellComplexSpace(points=grid.p, cells=grid.t))
         system = System(elements=[plate], interactions=[Diffusion('heat', D=0.1)]).prepare()
@@ -1047,9 +1048,10 @@ def test_finite_volume_limiter_changes_the_burgers_transport():
     assert not np.allclose(_run_field('godunov'), _run_field('finite-volume'))
 
 
+@pytest.mark.extra('fields')
 def test_field_on_a_mesh_holds_its_fixed_edges():
     """Test that a fixed edge on a mesh, a function of the coordinates, holds the boundary as the inside relaxes."""
-    grid = skfem.MeshTri.init_lshaped().refined(1)
+    grid = importlib.import_module('skfem').MeshTri.init_lshaped().refined(1)
     edge = ('fixed', lambda x, y: x + y)
     rod = Element('rod', values={'u': 0.0}, space=CellComplexSpace(points=grid.p, cells=grid.t, boundary={'u': edge}))
     system = System(elements=[rod], interactions=[Transport('transport')], solver=SplitSolver(dt=0.05)).prepare()

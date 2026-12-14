@@ -61,6 +61,7 @@ def test_first_passage_times_downward_and_never():
         passage([0, 1, 0, 1], kind='first-passage', kind_params={'threshold': 1.0, 'lag': 2})
 
 
+@pytest.mark.extra('analysis')
 def test_return_times_of_a_random_walk():
     """Test that returns of a random walk have a tail of exponent 3/2."""
     rng = np.random.default_rng(1)
@@ -78,6 +79,7 @@ def test_hitting_probabilities_fixation_of_a_mutant():
     assert absorbed + fixed == pytest.approx(1, abs=0.01)
 
 
+@pytest.mark.extra('analysis')
 def test_committor_and_mean_first_passage_time_keep_their_reference_values():
     """Test a chain of four states, with sets, a lag, and a time step, against the recorded values."""
     chain = np.asarray(
@@ -95,6 +97,7 @@ def test_committor_and_mean_first_passage_time_keep_their_reference_values():
     assert overlap == pytest.approx(49.876847, rel=1e-3)
 
 
+@pytest.mark.extra('analysis')
 def test_committor_and_mean_first_passage_time_of_periodic_chains():
     """Test a ring of four states, which never settles, and a chain of two states that swap."""
     ring = np.roll(np.eye(4), 1, axis=1)
@@ -104,6 +107,7 @@ def test_committor_and_mean_first_passage_time_of_periodic_chains():
     assert _passage('mean-first-passage', swap, origin=[0], target=[1]).mean_first_passage_time == pytest.approx(1.0)
 
 
+@pytest.mark.extra('analysis')
 def test_committor_of_an_absorbing_walk():
     """Test the committor of a walk absorbed at both ends, which is linear in the state."""
     walk = [[1.0, 0.0, 0.0, 0.0], [0.5, 0.0, 0.5, 0.0], [0.0, 0.5, 0.0, 0.5], [0.0, 0.0, 0.0, 1.0]]
@@ -111,6 +115,7 @@ def test_committor_of_an_absorbing_walk():
     np.testing.assert_allclose(committor, [0.0, 1 / 3, 2 / 3, 1.0], atol=1e-9)
 
 
+@pytest.mark.extra('analysis')
 def test_mean_first_passage_time_of_a_reducible_chain_raises_an_error():
     """Test that a chain with no single stationary law raises an error rather than give a time."""
     walk = [[1.0, 0.0, 0.0, 0.0], [0.5, 0.0, 0.5, 0.0], [0.0, 0.5, 0.0, 0.5], [0.0, 0.0, 0.0, 1.0]]
@@ -118,6 +123,7 @@ def test_mean_first_passage_time_of_a_reducible_chain_raises_an_error():
         _passage('mean-first-passage', walk, origin=[0], target=[3])
 
 
+@pytest.mark.extra('analysis')
 def test_committor_and_mean_first_passage_time_of_a_walk():
     """Test the committor of a lazy walk on a path of 5 states and its mean first-passage time."""
     walk = np.zeros((5, 5))
@@ -135,6 +141,7 @@ def test_committor_and_mean_first_passage_time_of_a_walk():
     )
 
 
+@pytest.mark.extra('analysis')
 def test_mean_first_passage_matrix_of_a_ring_of_five_nodes():
     """Test that the walk on a ring of five takes 4 steps to a neighbour, 6 to a node two apart, and 5 to return."""
     times = _passage('mean-first-passage-matrix', nx.cycle_graph(5)).mean_first_passage_matrix
@@ -144,6 +151,7 @@ def test_mean_first_passage_matrix_of_a_ring_of_five_nodes():
         np.testing.assert_allclose(times[start, start], 5.0)
 
 
+@pytest.mark.extra('analysis')
 def test_mean_first_passage_matrix_of_a_transition_matrix_scales_with_the_step():
     """Test that a transition matrix gives the times of its graph, in units of `dt` per step."""
     graph = nx.cycle_graph(5)
@@ -152,6 +160,7 @@ def test_mean_first_passage_matrix_of_a_transition_matrix_scales_with_the_step()
     np.testing.assert_allclose(times, _passage('mean-first-passage-matrix', graph).mean_first_passage_matrix / 2)
 
 
+@pytest.mark.extra('analysis')
 def test_mean_return_times_of_the_karate_club_are_twice_the_edges_over_the_degree():
     """Test that every node of Zachary's karate club returns after `2 L / k_i` steps, with `L = 78`."""
     graph = nx.karate_club_graph()
@@ -162,6 +171,7 @@ def test_mean_return_times_of_the_karate_club_are_twice_the_edges_over_the_degre
 
 
 @pytest.mark.parametrize('kind', ['mean-first-passage-matrix', 'mean-return-times'])
+@pytest.mark.extra('analysis')
 def test_mean_passage_times_refuse_a_reducible_chain(kind):
     """Test that the walk on two disjoint edges raises an error that says the chain is reducible."""
     with pytest.raises(AnalysisError, match='reducible'):

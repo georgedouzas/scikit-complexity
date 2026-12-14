@@ -1,8 +1,11 @@
 """Test the `_echo_state` module of `skcomplex.systems.computer_science.neural_networks`."""
 
 import numpy as np
+import pytest
 
 from skcomplex.systems.computer_science.neural_networks import EchoStateNetworkSystem
+
+pytestmark = pytest.mark.extra('learning')
 
 
 def test_echo_state_network_forgets_its_initial_state():

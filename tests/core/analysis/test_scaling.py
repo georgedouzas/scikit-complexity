@@ -76,6 +76,7 @@ def _henon(size: int) -> np.ndarray:
     return points[100:]
 
 
+@pytest.mark.extra('analysis')
 def test_hurst_exponent_white_noise_memory():
     """Test that white noise has a Hurst exponent within 0.05 of 0.5 by both estimators."""
     noise = np.random.default_rng(4).standard_normal(20_000)
@@ -84,6 +85,7 @@ def test_hurst_exponent_white_noise_memory():
 
 
 @pytest.mark.slow
+@pytest.mark.extra('analysis')
 def test_white_noise_has_no_memory():
     """Test that white noise has a Hurst exponent within 0.05 of 0.5 and integrated noise near 1.5."""
     noise = np.random.default_rng(6).standard_normal(50_000)
@@ -91,6 +93,7 @@ def test_white_noise_has_no_memory():
     assert _scaling('detrended-fluctuation', np.cumsum(noise)).exponent[0] == pytest.approx(1.5, abs=0.1)
 
 
+@pytest.mark.extra('analysis')
 def test_detrended_fluctuation_persistent_and_integrated_noise():
     """Test that fractional Gaussian noise with H = 0.7 gives 0.7 and a random walk 1.5, within 0.05."""
     persistent = _fractional_gaussian_noise(20_000, 0.7, np.random.default_rng(11))

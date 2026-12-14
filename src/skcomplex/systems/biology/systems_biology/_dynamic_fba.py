@@ -114,6 +114,7 @@ class DynamicFBASystem(BaseSystem):
     """
 
     _topics = ('dynamic flux balance', 'linear program', 'metabolism', 'batch culture', 'co-simulation')
+    _extras = ('metabolism',)
 
     def __init__(
         self,

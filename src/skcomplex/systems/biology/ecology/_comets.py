@@ -162,6 +162,7 @@ class CometsSystem(BaseSystem):
     """
 
     _topics = ('COMETS', 'dynamic flux balance', 'lattice', 'diffusion', 'linear program', 'metabolism')
+    _extras = ('metabolism',)
 
     def __init__(
         self,

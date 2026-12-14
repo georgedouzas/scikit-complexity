@@ -215,7 +215,7 @@ class CompositeSystem(BaseComponent[BaseSpace]):
     def _get_tags(self) -> Tags:
         """Return the tags derived from the components.
 
-        The space is `'none'` for a system without any space.
+        The space is `'none'` for a system without any space, and the extras are those every component needs.
 
         Returns:
             tags:
@@ -227,7 +227,13 @@ class CompositeSystem(BaseComponent[BaseSpace]):
         """
         held = self._get_joined_tags()
         held = held if held.space else replace(held, space=frozenset({'none'}))
-        return Tags('system', system_tags=held)
+        return Tags('system', system_tags=held, extras=self._get_extras())
+
+    def _get_extras(self) -> frozenset[str]:
+        """Return the extras its components and its nested systems need."""
+        own = [component for component in (self.space, *self.elements, *self.interactions) if component is not None]
+        extras = frozenset[str]().union(*(component.get_tags().extras for component in own))
+        return extras.union(*(system._get_extras() for system in self.systems))
 
     def _get_joined_tags(self) -> SystemTags:
         """Return the joined system tags of the components, with no space of its own."""

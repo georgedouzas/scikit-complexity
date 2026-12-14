@@ -18,6 +18,7 @@ from ._structures import read_biopython_structure
 
 VECTOR_WARNING = "'where' used without 'out'"
 VECTOR_MODULE = r'Bio\.PDB\.vectors'
+_extras = ('structures',)
 
 
 class BackboneGeometry(BaseConfig[None, Array]):

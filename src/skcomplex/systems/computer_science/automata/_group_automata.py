@@ -358,6 +358,7 @@ class FreeGroupAutomatonSystem(BaseSystem):
     """
 
     _topics = ('group', 'cellular automaton', 'majority', 'free group')
+    _extras = ('algebra',)
 
     def __init__(
         self,
@@ -472,6 +473,7 @@ class LamplighterAutomatonSystem(BaseSystem):
     """
 
     _topics = ('group', 'cellular automaton', 'linear', 'lamplighter')
+    _extras = ('algebra',)
 
     def __init__(
         self,
@@ -580,6 +582,7 @@ class HeisenbergAutomatonSystem(BaseSystem):
     """
 
     _topics = ('group', 'cellular automaton', 'majority', 'nilpotent')
+    _extras = ('algebra',)
 
     def __init__(
         self,
@@ -698,6 +701,7 @@ class BaumslagSolitarAutomatonSystem(BaseSystem):
     """
 
     _topics = ('group', 'cellular automaton', 'majority', 'solvable')
+    _extras = ('algebra',)
 
     def __init__(
         self,
@@ -1024,6 +1028,7 @@ class GrigorchukAutomatonSystem(BaseSystem):
     """
 
     _topics = ('group', 'cellular automaton', 'majority', 'intermediate growth')
+    _extras = ('algebra',)
 
     def __init__(
         self,

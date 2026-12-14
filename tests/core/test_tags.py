@@ -27,6 +27,7 @@ from skcomplex.core.engine.solvers import (
     BaseSolver,
     FractionalEulerMaruyamaSolver,
     IterationSolver,
+    LammpsSolver,
     SDESolver,
 )
 from skcomplex.core.engine.solvers._defaults import DEFAULT_SOLVERS
@@ -72,6 +73,24 @@ def test_tags_reject_an_unknown_kind():
     """Test that a kind outside the kinds of parts is refused."""
     with pytest.raises(ValidationError, match=r"The kind 'model' of Tags is unknown"):
         Tags('model')._check()
+
+
+def test_tags_reject_an_unknown_extra():
+    """Test that an extra outside the extras of the package is refused, with the extras named."""
+    with pytest.raises(ValidationError, match=r"The extras viz of Tags are unknown\. Use some of particles, jax"):
+        Tags('solver', extras=frozenset({'viz'}))._check()
+
+
+def test_tags_name_the_extras_of_runners():
+    """Test that a runner of an extra names it in its tags, and a runner of the core names none."""
+    assert get_tags(LammpsSolver()).extras == {'particles'}
+    assert get_tags(IterationSolver()).extras == frozenset()
+
+
+def test_tags_of_a_system_name_the_extras_of_its_backend():
+    """Test that a system given a backend of an extra names it, and the same system on the core names none."""
+    assert get_tags(LotkaVolterraSystem(backend='jax')).extras == {'jax'}
+    assert get_tags(LotkaVolterraSystem()).extras == frozenset()
 
 
 def test_tags_accept_every_value_of_the_public_vocabularies():

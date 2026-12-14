@@ -467,6 +467,7 @@ class KoopmanModelPredictiveControlSystem(BaseSystem):
     """
 
     _topics = ('control', 'model predictive control', 'koopman', 'co-simulation', 'surrogate')
+    _extras = ('learning',)
 
     def __init__(
         self,

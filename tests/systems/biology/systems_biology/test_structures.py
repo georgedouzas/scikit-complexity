@@ -110,19 +110,22 @@ def test_structure_spec_rejects_wrong_shapes():
         Structure(np.zeros((1, 2, 3)), ('N',), ('GLY',), (1,), ('A',))._check()
 
 
+@pytest.mark.extra('trajectories')
 def test_read_trajectory_reads_a_dcd_file(tmp_path):
     """Test that a DCD file written by MDTraj reads back in angstrom as the systems of a structure."""
-    mdtraj = pytest.importorskip('mdtraj')
-    structure = read_structure('1L2Y')
-    topology = tmp_path / 'top.pdb'
-    write_structure(dataclasses.replace(structure, coordinates=structure.coordinates[:1]), topology)
-    trajectory = mdtraj.Trajectory(structure.coordinates[:3] / 10.0, mdtraj.load(str(topology)).topology)
-    path = tmp_path / 'run.dcd'
-    trajectory.save_dcd(str(path))
-    frames = read_trajectory(path, topology)
-    assert frames.coordinates.shape == (3, 304, 3)
-    assert np.abs(frames.coordinates - structure.coordinates[:3]).max() < 0.01
-    assert frames.atom_names[:2] == structure.atom_names[:2]
+    mdtraj = importlib.import_module('mdtraj')
+    topology = mdtraj.Topology()
+    residue = topology.add_residue('GLY', topology.add_chain(), resSeq=1)
+    topology.add_atom('N', mdtraj.element.nitrogen, residue)
+    topology.add_atom('CA', mdtraj.element.carbon, residue)
+    coordinates = np.array([[[0.0, 0.0, 0.0], [0.15, 0.0, 0.0]], [[0.1, 0.0, 0.0], [0.25, 0.0, 0.0]]])
+    trajectory = mdtraj.Trajectory(coordinates, topology)
+    trajectory[0].save_pdb(str(tmp_path / 'top.pdb'))
+    trajectory.save_dcd(str(tmp_path / 'run.dcd'))
+    frames = read_trajectory(tmp_path / 'run.dcd', tmp_path / 'top.pdb')
+    assert frames.coordinates == pytest.approx(coordinates * 10.0, abs=0.01)
+    assert frames.atom_names == ('N', 'CA')
+    assert frames.residue_names == ('GLY', 'GLY')
 
 
 def test_backbone_round_trip_through_internal_coordinates():

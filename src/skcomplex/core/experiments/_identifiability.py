@@ -9,14 +9,12 @@ from concurrent.futures import Executor
 from dataclasses import dataclass
 
 import numpy as np
-import pypesto
-import pypesto.optimize
-import pypesto.profile
 import xarray as xr
 
 from .._tags import ExperimentTags, Tags, carry_tags
 from ..engine.runtime.types import Data
 from ..errors import ValidationError
+from ..extras import load_extra
 from ..systems import as_dataset
 from ..types import Array, check_random_state
 from ._calibration import _CalibrationObjective, _check_priors, _check_settings, _get_observations, calibrate
@@ -123,6 +121,9 @@ def _get_profiles(
     box, so its steps and differences are shares of the range of every parameter. The start points are drawn from
     `random_state` and given to pyPESTO as guesses, so it draws none from the global NumPy random state.
     """
+    pypesto = load_extra('pypesto', 'inference', 'identifiability')
+    optimize = load_extra('pypesto.optimize', 'inference', 'identifiability')
+    profiling = load_extra('pypesto.profile', 'inference', 'identifiability')
     low, high = objective.box
     width = high - low
     function = pypesto.Objective(fun=lambda unit: -objective.log_likelihood(low + unit * width))
@@ -135,11 +136,11 @@ def _get_profiles(
         x_guesses=starts,
         x_names=objective.names,
     )
-    optimizer = pypesto.optimize.ScipyOptimizer(method=OPTIMIZER)
-    threshold = float(pypesto.profile.chi2_quantile_to_ratio(level))
-    options = pypesto.profile.ProfileOptions(ratio_min=threshold / 2)
-    result = pypesto.optimize.minimize(problem, optimizer, n_starts=n_starts, progress_bar=False)
-    result = pypesto.profile.parameter_profile(problem, result, optimizer, profile_options=options, progress_bar=False)
+    optimizer = optimize.ScipyOptimizer(method=OPTIMIZER)
+    threshold = float(profiling.chi2_quantile_to_ratio(level))
+    options = profiling.ProfileOptions(ratio_min=threshold / 2)
+    result = optimize.minimize(problem, optimizer, n_starts=n_starts, progress_bar=False)
+    result = profiling.parameter_profile(problem, result, optimizer, profile_options=options, progress_bar=False)
     best = low + np.asarray(result.optimize_result[0].x, dtype=float) * width
     profiles, intervals, verdicts = {}, {}, {}
     for index, (name, profile) in enumerate(zip(objective.names, result.profile_result.list[0], strict=True)):
@@ -228,7 +229,7 @@ def _get_refits(
     return IdentifiabilityResult(best.estimates, verdicts, None, None, errors)
 
 
-@carry_tags(Tags('experiment', experiment_tags=ExperimentTags()))
+@carry_tags(Tags('experiment', experiment_tags=ExperimentTags(), extras=frozenset({'inference'})))
 def identifiability(
     system: SystemSource,
     data: Data,
@@ -294,6 +295,9 @@ def identifiability(
             The best fit, the verdicts, and the profiles and intervals or the relative errors.
 
     Raises:
+        MissingExtraError:
+            The method is `'profile'` and the extra `inference` is not installed.
+
         ValidationError:
             The method or a setting of it is unknown, the level is not between 0 and 1, a noise level is not positive,
             a count is not a positive integer, there is no data, the executor is unknown, or a bound is not valid.

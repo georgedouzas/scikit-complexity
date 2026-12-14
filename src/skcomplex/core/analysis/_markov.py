@@ -9,7 +9,6 @@ from typing import Any
 
 import numpy as np
 import numpy.typing as npt
-from pydtmc import MarkovChain
 from scipy import linalg
 from scipy.sparse import csgraph
 
@@ -18,6 +17,7 @@ from ..engine.runtime import TrajectoryResult
 from ..errors import AnalysisError
 from ..types import Array
 from ._base import _check_choice, _get_kind_params, _read_path, _validate_source
+from ._utils import load_module
 from .types import DataSource
 
 MATRIX_DIMENSIONS = 2
@@ -93,7 +93,7 @@ class MarkovResult:
     metastable_sets: list[npt.NDArray[np.int64]] | None = None
 
 
-@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('path')))
+@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('path'), extras=frozenset({'analysis'})))
 def markov(
     source: DataSource,
     *,
@@ -370,7 +370,7 @@ def _implied_timescales(matrix: Array, lag: int) -> Array:
 
     The slowest comes first.
     """
-    return np.asarray(MarkovChain(matrix).implied_timescales, dtype=float)[1:] * lag
+    return np.asarray(load_module('pydtmc', 'markov').MarkovChain(matrix).implied_timescales, dtype=float)[1:] * lag
 
 
 def _metastable_sets(matrix: Array, states: npt.NDArray[np.int64], n_sets: int) -> list[npt.NDArray[np.int64]]:
@@ -382,5 +382,5 @@ def _metastable_sets(matrix: Array, states: npt.NDArray[np.int64], n_sets: int) 
         return [states]
     if n_sets == states.size:
         return list(states.reshape(-1, 1))
-    chain = MarkovChain(matrix, [str(state) for state in states.tolist()])
+    chain = load_module('pydtmc', 'markov').MarkovChain(matrix, [str(state) for state in states.tolist()])
     return [np.asarray(found.split(','), dtype=np.int64) for found in chain.metastable_aggregation(n_sets).states]

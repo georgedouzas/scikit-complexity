@@ -3,10 +3,9 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from importlib import import_module
 from types import ModuleType
 
-from ..core.errors import MissingExtraError
+from ..core.extras import load_extra
 
 
 def import_extra(module: str, system: str, extra: str) -> ModuleType:
@@ -30,18 +29,16 @@ def import_extra(module: str, system: str, extra: str) -> ModuleType:
 
     Raises:
         MissingExtraError:
-            The module is not installed.
+            A library of the extra is not installed.
+
+        ValidationError:
+            The extra does not exist.
 
     Examples:
+        >>> from skcomplex.core.extras import has_extra
         >>> from skcomplex.systems import import_extra
-        >>> import_extra('math', 'pendulum', 'none').sqrt(4.0)
-        2.0
+        >>> bio = import_extra('Bio', 'fuzzy_oil_drop', 'structures') if has_extra('structures') else None
+        >>> bio is None or bio.__name__ == 'Bio'
+        True
     """
-    try:
-        return import_module(module)
-    except ImportError as error:
-        error_msg = (
-            f"The system {system} needs the extra '{extra}'. Install it with "
-            f"`pip install 'scikit-complexity[{extra}]'`."
-        )
-        raise MissingExtraError(error_msg) from error
+    return load_extra(module, extra, f'The system {system}')

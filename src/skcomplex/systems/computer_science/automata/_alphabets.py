@@ -8,13 +8,11 @@ They are a self-indexed shift, power series, naturals, reals, and group values.
 
 from collections.abc import Callable, Mapping, Sequence
 from types import SimpleNamespace
-from typing import Annotated
+from typing import Annotated, Any
 
 import numpy as np
 import numpy.typing as npt
-from sage.all__sagemath_gap import SymmetricGroup
 from sage.all__sagemath_symbolics import RR, ZZ
-from sage.groups.perm_gps.permgroup import PermutationGroup_generic
 
 from ....core.components.elements import Element
 from ....core.components.interactions import Interaction
@@ -23,8 +21,10 @@ from ....core.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ParameterError
+from ....core.extras import load_extra
 from ....core.systems import BaseSystem, System
 from ....core.types import Array, Observable, PowerSeries, Role, check_random_state
+from ..._extras import import_extra
 from ..common.automata import CayleySpace, StateTranslationNeighborhood
 from ._groups import free_group
 from ._pascal_cell import PascalCellElement
@@ -337,14 +337,15 @@ class GroupDifferenceInteraction(Interaction):
         True
     """
 
-    def __init__(self, label: str, *, target: Role = 'cells', group: PermutationGroup_generic | None = None) -> None:
+    def __init__(self, label: str, *, target: Role = 'cells', group: object | None = None) -> None:
         super().__init__(label)
         self.target = target
         self.group = group
 
     def _get_function(self) -> Callable[[Array, Array], Array]:
         """Return the number of `x(n)^-1 x(n + 1)`, read from the Cayley table and the inverses."""
-        alphabet = SymmetricGroup(3) if self.group is None else self.group
+        gap = load_extra('sage.all__sagemath_gap', 'algebra', 'GroupDifferenceInteraction')
+        alphabet: Any = gap.SymmetricGroup(3) if self.group is None else self.group
         product = np.asarray(alphabet.cayley_table().table(), dtype=np.intp)
         inverse = np.argmin(product, axis=1).astype(np.intp)
 
@@ -435,6 +436,7 @@ class SelfIndexedShiftSystem(BaseSystem):
     """
 
     _topics = ('group', 'infinite alphabet', 'equivariant', 'free group')
+    _extras = ('algebra',)
 
     def __init__(
         self,
@@ -913,12 +915,13 @@ class GroupDifferenceAutomatonSystem(BaseSystem):
     """
 
     _topics = ('lattice', 'group alphabet', 'surjective', 'symmetric group')
+    _extras = ('algebra',)
 
     def __init__(
         self,
         *,
         n_cells: int = 60,
-        group: PermutationGroup_generic | None = None,
+        group: object | None = None,
         initial: npt.ArrayLike | None = None,
         label: str = 'system',
         random_state: int | np.random.Generator | None = None,
@@ -951,7 +954,9 @@ class GroupDifferenceAutomatonSystem(BaseSystem):
 
     def _build_system(self) -> System:
         """Return the system of a ring of group elements and their difference."""
-        order = int((SymmetricGroup(3) if self.group is None else self.group).order())
+        gap = import_extra('sage.all__sagemath_gap', 'GroupDifferenceAutomatonSystem', 'algebra')
+        alphabet: Any = gap.SymmetricGroup(3) if self.group is None else self.group
+        order = int(alphabet.order())
         if self.initial is None:
             values = check_random_state(self.random_state).integers(0, order, self.n_cells).astype(float)
         else:

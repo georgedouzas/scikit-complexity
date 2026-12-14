@@ -12,7 +12,7 @@ eigenvalues it returns. It measures quantum systems only, so it lives in the qua
 `skcomplex.systems.physics.common.quantum`, beside the qubit and the bosonic mode, rather than in
 `skcomplex.core.analysis`.
 
-```python
+```python fixture:extra_quantum
 from skcomplex.systems.physics.common.quantum import operator_measures
 from skcomplex.systems.physics.statistical_mechanics import QuantumHeisenbergSystem
 
@@ -55,7 +55,7 @@ bond and sets it as a `GeneratorLaw`, as the Heisenberg chain of the catalog doe
 the alternating state up, down, up, down, up, down, and its observable `sz` records the expectation of `Sz` at every
 site.
 
-```python
+```python fixture:extra_quantum
 import numpy as np
 
 from skcomplex.systems.physics.statistical_mechanics import QuantumHeisenbergSystem

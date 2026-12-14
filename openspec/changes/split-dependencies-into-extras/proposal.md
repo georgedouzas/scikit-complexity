@@ -1,20 +1,20 @@
 ## Why
 
 `pip install scikit-complexity` installs every library the package ever reads, 46 runtime dependencies from LAMMPS
-and MPI to JAX, QuTiP, Mesa, and four inference frameworks, because the Project Profile requires every library that
+and MPI to JAX, QuTiP, and four inference frameworks, because the Project Profile requires every library that
 the core uses to be a runtime dependency. A user who wants a Lotka-Volterra flow or a Lorenz attractor waits for all of
-them, and the default test run pays for all of them too: every worker imports JAX, Mesa, QuTiP, and PySD at start,
+them, and the default test run pays for all of them too: every worker imports JAX, QuTiP, and PySD at start,
 since the core imports them eagerly. Most of these libraries serve one family of features, so they can be installed by
 purpose, as a whole feature group, while a minimal core runs the systems that need nothing more.
 
 ## What Changes
 
 - **BREAKING**: `pip install scikit-complexity` installs the core alone: `numpy`, `scipy`, `passagemath-symbolics`,
-  `passagemath-maxima`, `cysignals`, `numba`, `scikit-learn`, `networkx`, `pandas`, `xarray`, `rerun-sdk`, and the
-  three libraries that core components use, `xgi`, `shapely`, and `highspy`. Users who want everything install
-  `scikit-complexity[all]`. The changelog states it.
+  `passagemath-maxima`, `cysignals`, `numba`, `scikit-learn`, `networkx`, `pandas`, `xarray`, `rerun-sdk`, `mesa`, the
+  default solver of the agent form, and the three libraries that core components use, `xgi`, `shapely`, and `highspy`.
+  Users who want everything install `scikit-complexity[all]`. The changelog states it.
 - The other libraries move to extras named by purpose, each a whole feature group: `particles` (LAMMPS, MPICH),
-  `agents` (Mesa), `jax` (JAX, Optax, Diffrax), `fields` (scikit-fem), `quantum` (QuTiP), `algebra` (the passagemath
+  `jax` (JAX, Optax, Diffrax), `fields` (scikit-fem), `quantum` (QuTiP), `algebra` (the passagemath
   GAP, groups, and polyhedra distributions, python-sat), `analysis` (antropy, ordpy, nolds, powerlaw, ennemi,
   mrestimator, PyDTMC, dit, kEDM, igraph), `learning` (PySINDy, PyDMD, ReservoirPy), `inference` (SALib, Optuna,
   pyABC, NumPyro, pyPESTO, with `jax`), `optimization` (pymoo), and `exchange` (PySD). The extras `metabolism`,
@@ -50,7 +50,7 @@ purpose, as a whole feature group, while a minimal core runs the systems that ne
 
 - `analysis-adapters`: every analysis is listed in the core install, and a kind whose library sits in an extra names
   it, in place of every analysis working in the default install.
-- `capability-tags`: tags name the extras an object needs, and validation reports a missing one.
+- `capability-tags`: tags name the extras an object needs, and the validation report of `prepare` names a missing one.
 - `model-catalog`: `all_systems` selects by the extras of the systems and the current install.
 - `test-suite`: the default run is the core install, tests of an extra run with that extra, and the budget is
   measured on the core run.
@@ -67,7 +67,7 @@ purpose, as a whole feature group, while a minimal core runs the systems that ne
 - Code: new root module `src/skcomplex/core/extras.py`. `Tags` in `src/skcomplex/core/_tags.py` gains `extras`.
   `src/skcomplex/systems/_extras.py` and `load_module` of `src/skcomplex/core/analysis/_utils.py` delegate to it.
   The catalog in `src/skcomplex/systems/_catalog.py` reads `_extras`. Eager imports of extra libraries leave the core
-  modules that hold them: `engine/types.py`, `engine/solvers/_mesa.py`, `_lammps.py`, `_gradient_descent.py`,
+  modules that hold them: `engine/types.py`, `engine/solvers/_lammps.py`, `_gradient_descent.py`,
   `engine/backends/_jax.py`, `engine/compile/_learning_compiler.py`, `_operator_compiler.py`, `_field_lowering.py`,
   `engine/problems/_operator_lowering.py`, `engine/translators/*`, `components/spaces/_cell_complex.py`, the analysis
   modules of entropy, information, complexity, scaling, Lyapunov exponents, fits, Markov models, passage times, and

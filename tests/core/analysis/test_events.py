@@ -82,6 +82,7 @@ def test_event_counts_and_dispersion_of_event_times():
     assert distribution(counts, kind='dispersion-index').index[0] == pytest.approx(1, abs=0.1)
 
 
+@pytest.mark.extra('analysis')
 def test_laminar_durations_of_on_off_intermittency():
     """Test that the laminar phases of on-off intermittency have a tail of exponent 3/2."""
     rng = np.random.default_rng(1)
@@ -111,6 +112,7 @@ def test_unknown_kind_ignored_setting_and_missing_window():
 
 
 @pytest.mark.slow
+@pytest.mark.extra('analysis')
 def test_excursions_of_critical_branching():
     """Test that critical Galton-Watson excursions have size exponent 3/2 and duration exponent 2."""
     found = _events('excursions', _galton_watson(np.random.default_rng(0), 100_000))
@@ -125,6 +127,7 @@ def test_excursions_of_an_activity_series():
     assert [shape.size for shape in found.shapes] == [2, 1]
 
 
+@pytest.mark.extra('analysis')
 def test_branching_ratio_prints_nothing_and_warns(capsys: pytest.CaptureFixture[str]):
     """Test that a branching ratio prints nothing and raises the messages of its estimator as warnings."""
     activity = _branching_activity(np.random.default_rng(0), 0.98, 5.0, 300)
@@ -135,6 +138,7 @@ def test_branching_ratio_prints_nothing_and_warns(capsys: pytest.CaptureFixture[
     assert captured.err == ''
 
 
+@pytest.mark.extra('analysis')
 def test_branching_ratio_subsampled_network():
     """Test that a branching network with ratio 0.98 gives 0.98 from all units and from 5 percent of them."""
     rng = np.random.default_rng(2)
@@ -144,6 +148,7 @@ def test_branching_ratio_subsampled_network():
     assert _events('branching', subsampled).branching_ratio == pytest.approx(0.98, abs=0.01)
 
 
+@pytest.mark.extra('analysis')
 def test_branching_ratio_neuronal_and_epidemic_activity():
     """Test a critical stochastic neural network and a subcritical epidemic with reproduction number 0.9."""
     rng = np.random.default_rng(3)
@@ -178,6 +183,7 @@ def test_counts_laminar_durations_and_excursions_of_short_series():
     assert excursions.durations.tolist() == [3.0, 1.0]
 
 
+@pytest.mark.extra('analysis')
 def test_branching_ratio_of_a_driven_poisson_series():
     """Test that a Poisson series driven by 0.9 of its last value has the branching ratio 0.9."""
     rng = np.random.default_rng(0)

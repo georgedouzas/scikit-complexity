@@ -16,7 +16,11 @@ from skcomplex.core.errors import ParameterError, ValidationError
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
 
-BACKENDS = pytest.mark.parametrize('backend', [NumpyBackend, NumbaBackend, JaxBackend], ids=['numpy', 'numba', 'jax'])
+BACKENDS = pytest.mark.parametrize(
+    'backend',
+    [NumpyBackend, NumbaBackend, pytest.param(JaxBackend, marks=pytest.mark.extra('jax'))],
+    ids=['numpy', 'numba', 'jax'],
+)
 
 
 class CubicInteraction(Interaction):

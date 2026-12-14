@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 from abc import abstractmethod
 from collections.abc import Callable, Mapping, Sequence
 from types import MappingProxyType, SimpleNamespace
@@ -53,7 +54,8 @@ from ..engine.solvers import (
     SymplecticSolver,
 )
 from ..enums import FormKind
-from ..errors import NotPreparedError, ValidationError
+from ..errors import MissingExtraError, NotPreparedError, ValidationError
+from ..extras import has_extra
 from ..types import Observable
 from ._data import TIME, as_dataset
 
@@ -251,6 +253,9 @@ class BaseSystem(BaseComponent[None]):
         system is prepared, not when it simulates.
 
         Raises:
+            MissingExtraError:
+                An extra the class of the system declares in `_extras` is not installed.
+
             ValidationError:
                 The bindings are no dict of pairs of a system variable and a role, the learning option or its settings
                 are unknown, the solver is not `'auto'`, a name, or a solver, the backend is not `'auto'`, a name, or a
@@ -258,10 +263,21 @@ class BaseSystem(BaseComponent[None]):
                 invalid, named in the message.
         """
         super()._check()
+        self._check_extras()
         self._check_bindings()
         self._check_learning()
         self._check_setting('solver', self.solver, self.solver_params, SOLVERS, BaseSolver)
         self._check_setting('backend', self.backend, self.backend_params, BACKENDS, BaseBackend)
+
+    def _check_extras(self) -> None:
+        """Raise an error for an extra of `_extras` that is not installed."""
+        for extra in getattr(type(self), '_extras', ()):
+            if not has_extra(extra):
+                error_msg = (
+                    f"The system {type(self).__name__} needs the extra '{extra}'. "
+                    f"Install it with `pip install 'scikit-complexity[{extra}]'`."
+                )
+                raise MissingExtraError(error_msg)
 
     def _check_bindings(self) -> None:
         """Raise an error for bindings that are no dict of variable and role pairs."""
@@ -399,11 +415,16 @@ class BaseSystem(BaseComponent[None]):
         form of the problem. A system not prepared gives the tags its components declare, so the kinds of laws that
         interactions learn only when they are prepared, such as those of `Interaction('flip', laws=...)`, are unknown
         until `prepare`, which compiles the system once anyway. A system whose parameters changed since `prepare` gives
-        the tags its components declare, since the learned tags may no longer hold.
+        the tags its components declare, since the learned tags may no longer hold. Its extras are those its class
+        declares in `_extras` and those of the solver and the backend it is given.
         """
-        if self._prepared and not self._get_changed():
-            return self.system_._tags
-        return self._get_composite().get_tags()
+        tags = self.system_._tags if self._prepared and not self._get_changed() else self._get_composite().get_tags()
+        runners = [runner for runner in (self._get_chosen_solver(), self._get_chosen_backend()) if runner is not None]
+        extras = {
+            *getattr(type(self), '_extras', ()),
+            *(extra for runner in runners for extra in runner.get_tags().extras),
+        }
+        return dataclasses.replace(tags, extras=tags.extras | extras)
 
     def _get_values(self) -> dict[str, object]:
         """Return the parameters of the system and of its components by name."""
@@ -888,6 +909,9 @@ class BaseSystem(BaseComponent[None]):
                 The prepared system, with `system_`, `bindings_`, `initial_state_`, and `start_time_`.
 
         Raises:
+            MissingExtraError:
+                The system, a component, its solver, or its backend needs an extra that is not installed.
+
             ValidationError:
                 A setting is invalid, or the data are of an unknown type, name no variable of the system, or do not fit
                 it, named in the message.

@@ -21,6 +21,7 @@ from ._flux_balance import FluxBalanceInteraction
 SOLVER = 'hybrid'
 BUNDLED_SYSTEM = 'textbook'
 DEFAULT_COMPARTMENT = 'c'
+_extras = ('metabolism',)
 
 
 def load_extra(owner: str) -> ModuleType:

@@ -12,17 +12,21 @@ from pathlib import Path
 
 from ..core import SystemTags
 from ..core.errors import RegistryError, ValidationError
+from ..core.extras import EXTRAS, has_extra
 from ..core.systems import BaseSystem
 
 TOPICS = '_topics'
+EXTRAS_VARIABLE = '_extras'
+INSTALLED = 'installed'
 
 
 class _SystemClasses:
     """Reader of the system classes of a package.
 
     It finds them in the sources without importing them. A system class is a class whose body gives the private class
-    variable `_topics`. Its field is the package of its module, as `BaseSystem.get_field` derives it, and its topics are
-    read from the sources, so selecting classes by them imports only the modules of the selected classes.
+    variable `_topics`. Its field is the package of its module, as `BaseSystem.get_field` derives it, and its topics and
+    the extras of its class variable `_extras` are read from the sources, so selecting classes by them imports only the
+    modules of the selected classes.
 
     Args:
         root:
@@ -35,17 +39,18 @@ class _SystemClasses:
     def __init__(self, root: Path, package: str = 'skcomplex.systems') -> None:
         self.root = root
         self.package = package
-        self._found: dict[str, tuple[str, str, tuple[str, ...]]] | None = None
+        self._found: dict[str, tuple[str, str, tuple[str, ...], tuple[str, ...]]] | None = None
 
     def get_classes(
         self,
         field: str | None = None,
         topics: str | Sequence[str] = (),
         tags: Mapping[str, str | Sequence[str]] | None = None,
+        extras: str | Sequence[str] | None = None,
     ) -> list[tuple[str, type[BaseSystem]]]:
         """Return the name and the class of every system class.
 
-        The classes can be selected by field, by topics, or by tags.
+        The classes can be selected by field, by topics, by tags, or by extras.
 
         Args:
             field:
@@ -59,6 +64,10 @@ class _SystemClasses:
                 The capability tags to keep, by field of `SystemTags`, each a value or a sequence of values that the
                 tags of a kept class hold, or `None` for any tags.
 
+            extras:
+                `None` for every class, `'installed'` for the classes whose extras are installed, or the extras that may
+                hold the extras of a kept class, so `()` keeps the classes of the core install.
+
         Returns:
             classes:
                 The name and the class of every kept system class, sorted by name.
@@ -69,14 +78,15 @@ class _SystemClasses:
                 run time.
 
             ValidationError:
-                A tag names no field of `SystemTags`.
+                A tag names no field of `SystemTags`, or an extra names no extra of the package.
         """
         wanted = {topics} if isinstance(topics, str) else set(topics)
+        allowed = self._get_allowed(extras)
         found = []
-        for name, (module, path, listed) in self._get_listed().items():
+        for name, (module, path, listed, needed) in self._get_listed().items():
             if field is not None and path != field and not path.startswith(f'{field}/'):
                 continue
-            if not wanted <= set(listed):
+            if not wanted <= set(listed) or (allowed is not None and not set(needed) <= allowed):
                 continue
             system_class: type[BaseSystem] = getattr(importlib.import_module(module), name)
             if tags is None or self._has_tags(self._get_system_tags(system_class, tags), tags):
@@ -126,13 +136,30 @@ class _SystemClasses:
                 return False
         return True
 
-    def _get_listed(self) -> dict[str, tuple[str, str, tuple[str, ...]]]:
-        """Return the module, the field path, and the topics of every system class.
+    @staticmethod
+    def _get_allowed(extras: str | Sequence[str] | None) -> set[str] | None:
+        """Return the extras a kept class may need, or `None` for any extras."""
+        if extras is None:
+            return None
+        if extras == INSTALLED:
+            return {extra for extra in EXTRAS if has_extra(extra)}
+        names = {extras} if isinstance(extras, str) else set(extras)
+        unknown = names - EXTRAS.keys()
+        if unknown:
+            error_msg = (
+                f"There is no extra {', '.join(map(repr, sorted(unknown)))}. Use 'installed' or some of "
+                f"{', '.join(EXTRAS)}."
+            )
+            raise ValidationError(error_msg)
+        return names
+
+    def _get_listed(self) -> dict[str, tuple[str, str, tuple[str, ...], tuple[str, ...]]]:
+        """Return the module, the field path, the topics, and the extras of every system class.
 
         They are given by class name and read once.
         """
         if self._found is None:
-            found: dict[str, tuple[str, str, tuple[str, ...]]] = {}
+            found: dict[str, tuple[str, str, tuple[str, ...], tuple[str, ...]]] = {}
             for path in sorted(self.root.rglob('_*.py')):
                 if path.name == '__init__.py' or path.parent == self.root:
                     continue
@@ -155,8 +182,8 @@ class _SystemClasses:
         module: str,
         field: str,
         constants: dict[str, object],
-    ) -> tuple[str, str, tuple[str, ...]]:
-        """Return the module, the field path, and the topics of a system class.
+    ) -> tuple[str, str, tuple[str, ...], tuple[str, ...]]:
+        """Return the module, the field path, the topics, and the extras of a system class.
 
         They are read from its class variables.
 
@@ -175,14 +202,15 @@ class _SystemClasses:
 
         Returns:
             listing:
-                The module, the field path, and the topics.
+                The module, the field path, the topics, and the extras.
 
         Raises:
             RegistryError:
-                The class is not named with the suffix `System`, or gives a listed class variable with a value
-                computed at run time.
+                The class is not named with the suffix `System`, gives a listed class variable with a value computed
+                at run time, or names an extra that the package does not have.
         """
         topics = self._get_literal(self._get_class_value(node, TOPICS), TOPICS, module, constants)
+        extras = self._get_literal(self._get_class_value(node, EXTRAS_VARIABLE), EXTRAS_VARIABLE, module, constants)
         if not node.name.endswith('System'):
             error_msg = (
                 f'The class {node.name} of {module} gives the class variable `_topics`, so it is a system class. Name '
@@ -192,7 +220,14 @@ class _SystemClasses:
         if topics is not None and not isinstance(topics, tuple | list):
             error_msg = f'The class {node.name} of {module} gives {TOPICS!r} as {topics!r}. Give a tuple.'
             raise RegistryError(error_msg)
-        return module, field, tuple(str(topic) for topic in topics) if isinstance(topics, tuple | list) else ()
+        if extras is not None and not (isinstance(extras, tuple) and set(extras) <= EXTRAS.keys()):
+            error_msg = (
+                f'The class {node.name} of {module} gives {EXTRAS_VARIABLE!r} as {extras!r}. Give a tuple of the '
+                f"extras {', '.join(EXTRAS)}."
+            )
+            raise RegistryError(error_msg)
+        listed = tuple(str(topic) for topic in topics) if isinstance(topics, tuple | list) else ()
+        return module, field, listed, tuple(extras or ())
 
     @staticmethod
     def _get_class_value(node: ast.ClassDef, name: str) -> ast.expr | None:
@@ -300,14 +335,15 @@ def all_systems(
     field: str | None = None,
     topics: str | Sequence[str] = (),
     tags: Mapping[str, str | Sequence[str]] | None = None,
+    extras: str | Sequence[str] | None = None,
 ) -> list[tuple[str, type[BaseSystem]]]:
     """Return the name and the class of every ready-made system.
 
-    The systems can be selected by field, by topics, or by capability tags. It takes the role of
-    `sklearn.utils.all_estimators`. The field and the topics of every class are read from the sources, so selecting by
-    them imports the modules of the selected classes alone. Filtering by capability tags builds every selected class
-    with its default model parameters and reads its tags, and prepares it when its declarations leave a wanted tag
-    unknown.
+    The systems can be selected by field, by topics, by capability tags, or by the optional extras they need. It takes
+    the role of `sklearn.utils.all_estimators`. The field, the topics, and the extras of every class are read from the
+    sources, so selecting by them imports the modules of the selected classes alone. Filtering by capability tags
+    builds every selected class with its default model parameters and reads its tags, and prepares it when its
+    declarations leave a wanted tag unknown.
 
     Args:
         field:
@@ -321,17 +357,21 @@ def all_systems(
             The capability tags to keep, by field of `SystemTags`, each a value or a sequence of values that the tags of
             a kept system hold, such as `{'randomness': 'stochastic'}`, or `None` for any tags.
 
+        extras:
+            `None` for every system, `'installed'` for the systems whose extras are installed, or the extras that may
+            hold the extras of a kept system, so `()` keeps the systems that run in the core install.
+
     Returns:
         systems:
             The name and the class of every kept system, sorted by name.
 
     Raises:
         RegistryError:
-            A system class is not named with the suffix `System`, or gives its topics with a value computed at run
-            time.
+            A system class is not named with the suffix `System`, gives its topics or extras with a value computed at
+            run time, or names an extra that the package does not have.
 
         ValidationError:
-            A tag names no field of `SystemTags`.
+            A tag names no field of `SystemTags`, or an extra names no extra of the package.
 
     Examples:
         >>> from skcomplex.systems import all_systems
@@ -339,5 +379,7 @@ def all_systems(
         ['BrusselatorSystem', 'GrayScottSystem', 'SchnakenbergSystem']
         >>> [name for name, _ in all_systems(field='chemistry', tags={'randomness': 'stochastic'})]
         ['ChemicalLangevinEquationSystem', 'ChemicalLangevinNetworkSystem']
+        >>> 'LotkaVolterraSystem' in [name for name, _ in all_systems(field='biology/ecology', extras=())]
+        True
     """
-    return SYSTEM_CLASSES.get_classes(field, topics, tags)
+    return SYSTEM_CLASSES.get_classes(field, topics, tags, extras)

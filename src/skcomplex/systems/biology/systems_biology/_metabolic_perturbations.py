@@ -84,6 +84,7 @@ class MetabolicPerturbationsSystem(BaseSystem):
     """
 
     _topics = ('flux balance', 'gene knock-out', 'linear program', 'metabolism', 'static')
+    _extras = ('metabolism',)
 
     def __init__(
         self,

@@ -79,7 +79,13 @@ class MotifsResult:
     z_scores: list[dict[str, float]] | None = None
 
 
-@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('network', space=frozenset({'network'}))))
+@carry_tags(
+    Tags(
+        'analysis',
+        analysis_tags=AnalysisTags('network', space=frozenset({'network'})),
+        extras=frozenset({'analysis'}),
+    ),
+)
 def motifs(
     source: DataSource,
     *,
@@ -194,7 +200,7 @@ def _motif_names(size: int, directed: bool) -> tuple[str | None, ...]:
 
     The classes not connected get `None`.
     """
-    graph = load_module('igraph').Graph
+    graph = load_module('igraph', 'motifs').Graph
     names: list[str | None] = []
     for isoclass in range(ISOCLASSES[(size, directed)]):
         motif = graph.Isoclass(size, isoclass, directed=directed)
@@ -210,7 +216,7 @@ def _motif_counts(graph: nx.Graph, size: int) -> dict[str, int]:
     occur.
     """
     names = _motif_names(size, graph.is_directed())
-    counts = load_module('igraph').Graph.from_networkx(graph).motifs_randesu(size=size)
+    counts = load_module('igraph', 'motifs').Graph.from_networkx(graph).motifs_randesu(size=size)
     return {
         name: int(count)
         for name, count in zip(names, counts, strict=True)

@@ -186,7 +186,13 @@ class NetworkMeasuresResult:
     reciprocity: Array | None = None
 
 
-@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('network', space=frozenset({'network'}))))
+@carry_tags(
+    Tags(
+        'analysis',
+        analysis_tags=AnalysisTags('network', space=frozenset({'network'})),
+        extras=frozenset({'analysis'}),
+    ),
+)
 def network_measures(
     source: DataSource,
     *,
@@ -405,6 +411,7 @@ def _degree_exponent(graph: nx.Graph) -> float:
     values = _degrees(graph)
     if values.size < MIN_FIT_NODES or values.max() < HEAVY_TAIL * max(values.mean(), 1.0):
         return float('nan')
+    load_module('powerlaw', 'network_measures')
     exponent = fit_law(
         values[values > 0],
         kind_params={'discrete': True, 'n_resamples': 0, 'n_candidates': FIT_CANDIDATES, 'compare_with': ()},
@@ -683,6 +690,6 @@ def _leading_eigenvector(graph: nx.Graph, weight: str | None, n_communities: int
     """
     undirected = graph.to_undirected()
     weights = None if weight is None else [float(data.get(weight, 1.0)) for _, _, data in undirected.edges(data=True)]
-    converted = load_module('igraph').Graph.from_networkx(undirected)
+    converted = load_module('igraph', 'network_measures').Graph.from_networkx(undirected)
     membership = converted.community_leading_eigenvector(clusters=n_communities, weights=weights).membership
     return _groups(undirected, membership)

@@ -20,7 +20,6 @@ imports of the libraries that leave the core, found by grepping `src/skcomplex`:
 | Library | Eager imports in `skcomplex.core` | Eager imports in `skcomplex.systems` |
 | --- | --- | --- |
 | `lammps` | `engine/solvers/_lammps.py` | none |
-| `mesa` | `engine/types.py` (the alias `MesaSpace`), `engine/solvers/_mesa.py`, which subclasses `mesa.Model` | none |
 | `jax` | `engine/types.py` (the alias `TracedArray`), `engine/backends/_jax.py`, `engine/compile/_learning_compiler.py`, `engine/solvers/_gradient_descent.py`, `analysis/_lyapunov.py`, `experiments/_calibration.py` | none |
 | `optax`, `diffrax` | `engine/solvers/_gradient_descent.py`, `experiments/_calibration.py`; `engine/backends/_jax.py` | none |
 | `skfem` | `components/spaces/_cell_complex.py`, `engine/compile/_field_lowering.py` | `physics/heat/_heat.py` |
@@ -42,7 +41,8 @@ analyses), `pandas` and `xarray` (`core/systems/_data.py`, `engine/runtime/types
 kernels), `rerun` (`engine/viz`), `xgi` (`components/spaces/_network.py` for hyperedges and `_cell_complex.py` for
 boundary matrices), `shapely` (`components/types.py`, `components/spaces/_continuous.py` for regions,
 `engine/compile/_pass_compiler.py`, `_state_inference.py`), and `highspy` (`engine/problems/_linear_program_kernel.py`,
-the only solver of the linear programs that `ObjectiveLaw` states). `MesaSolver` is the default solver of the agent
+the only solver of the linear programs that `ObjectiveLaw` states). `mesa` (`engine/types.py`, the alias `MesaSpace`,
+and `engine/solvers/_mesa.py`, which subclasses `mesa.Model`) gives `MesaSolver`, the default solver of the agent
 form in `engine/solvers/_defaults.py`, so every agent system needs Mesa to run.
 
 `nox -s tests` installs every extra and runs three groups of pytest with coverage. CI runs only `quick_tests` on four
@@ -68,14 +68,13 @@ platform and Python pairs, and a `default-install` job checks that `pip install 
 
 ## Decisions
 
-- **The grouping, checked against the code.** The agreed grouping holds with three libraries kept in the core and one
+- **The grouping, checked against the code.** The agreed grouping holds with four libraries kept in the core and one
   composition. Final grouping:
 
   | Group | Libraries |
   | --- | --- |
-  | core | `numpy`, `scipy`, `passagemath-symbolics`, `passagemath-maxima`, `cysignals`, `numba`, `scikit-learn`, `networkx`, `pandas`, `xarray`, `rerun-sdk`, `xgi`, `shapely`, `highspy` |
+  | core | `numpy`, `scipy`, `passagemath-symbolics`, `passagemath-maxima`, `cysignals`, `numba`, `scikit-learn`, `networkx`, `pandas`, `xarray`, `rerun-sdk`, `mesa`, `xgi`, `shapely`, `highspy` |
   | `particles` | `lammps`, `mpich` |
-  | `agents` | `mesa` |
   | `jax` | `jax`, `optax`, `diffrax` |
   | `fields` | `scikit-fem` |
   | `quantum` | `qutip` |
@@ -86,7 +85,7 @@ platform and Python pairs, and a `default-install` job checks that `pip install 
   | `optimization` | `pymoo` |
   | `exchange` | `pysd` |
   | field extras | `metabolism`, `structures`, `rna`, `trajectories`, `relativity`, unchanged |
-  | `all` | `scikit-complexity[particles,agents,jax,fields,quantum,algebra,analysis,learning,inference,optimization,exchange,metabolism,structures,rna,trajectories,relativity]` |
+  | `all` | `scikit-complexity[particles,jax,fields,quantum,algebra,analysis,learning,inference,optimization,exchange,metabolism,structures,rna,trajectories,relativity]` |
 
   - `xgi` stays in the core, not in `analysis`. `NetworkSpace` checks and converts hyperedges with it and
     `CellComplexSpace` builds its boundary matrices with it, so core components use it, which by the agreed criterion
@@ -97,6 +96,9 @@ platform and Python pairs, and a `default-install` job checks that `pip install 
   - `highspy` stays in the core, not in `optimization`. It is the only solver of the linear programs of
     `ObjectiveLaw`, one of the seven law kinds, and `flux_balance` is specified to run without any extra. An extra
     would leave a law kind of the core unusable in the core install.
+  - `mesa` stays in the core, not in an `agents` extra. `MesaSolver` is the default solver of the agent form, so an
+    extra would take every agent system, a large part of the catalog, out of the core install. The user chose to
+    keep it in the core over a native agent solver.
   - `inference` includes `scikit-complexity[jax]`. MCMC and variational calibration run NUTS and SVI of NumPyro on
     the JAX run of the system, and gradient calibration uses Optax, so the group cannot work without `jax`.
   - `networkx`, `scikit-learn`, `pandas`, and `xarray` are foundational: `BaseConfig` derives from scikit-learn's
@@ -127,29 +129,29 @@ platform and Python pairs, and a `default-install` job checks that `pip install 
   - Alternative: put the helper in `errors`. That module holds errors only, one concern per module.
 - **How a core module defers a library.** A module that touches a library of an extra in a few calls calls
   `load_extra` or `load_module` where it needs it, as the analyses already do for dit. A module that subclasses a
-  class of the library or names its types in many annotations, such as `_AgentSystem(mesa.Model)` and the JAX backend,
+  class of the library or names its types in many annotations, such as the JAX backend and its kernels,
   is split: its public class stays in a module that imports no library of an extra, and the code that touches the
-  library moves to a private adapter module beside it, such as `engine/solvers/_mesa_model.py` and
-  `engine/backends/_jax_kernels.py`, which imports the library at its top and which the public class loads with
-  `load_extra('skcomplex.core.engine.solvers._mesa_model', 'agents', 'MesaSolver')` when it is prepared. Aliases that
-  name a type of an extra library, `TracedArray` and `MesaSpace` of `engine/types.py`, move into those adapter
-  modules. The registries `SOLVERS` and `BACKENDS` of `core/systems/_base.py` keep their classes, since the classes
+  library moves to a private adapter module beside it, such as `engine/backends/_jax_kernels.py`, which
+  imports the library at its top and which the public class loads with
+  `load_extra('skcomplex.core.engine.backends._jax_kernels', 'jax', 'JaxBackend')` when it is prepared. The alias
+  `TracedArray` of `engine/types.py`, which names a type of JAX, moves into that adapter module. The registries `SOLVERS` and `BACKENDS` of `core/systems/_base.py` keep their classes, since the classes
   import no extra library. System modules do the same through `import_extra`, so importing a subfield package never
   needs an extra.
   - Alternative: `if TYPE_CHECKING:` imports for the annotations. The constitution forbids them.
   - Alternative: a module `__getattr__` in the package `__init__`. The constitution allows an `__init__` only its
     docstring and its re-exports.
 - **Tags name the extras.** `Tags` gains `extras: frozenset[str] = frozenset()`, the extras an object needs, read with
-  `get_tags`. `MesaSolver` names `agents`, `LammpsSolver` `particles`, `JaxBackend` and `GradientDescentSolver` `jax`,
+  `get_tags`. `LammpsSolver` names `particles`, `JaxBackend` and `GradientDescentSolver` `jax`,
   the translators `exchange`, and the analyses and experiments carry the extras of the kinds and methods they offer
   through `carry_tags`, such as `analysis` on `entropy` and `inference` on `calibrate`. A system reports the extras its
-  class declares and those of the solver and backend it is given. `validate` reports an object whose extra is not
-  installed with the code `missing-extra`, a fix that gives the install command, and the severity error, which
-  replaces the check of optional backends it has today. `check_compatible` does not read extras, since an extra is
+  class declares and those of the solver and backend it is given. The library has no `validate` function: the
+  compiler builds a validation report in `_get_issues` and `prepare` raises it. `BaseCompiler._get_issues` adds one
+  issue with the code `missing-extra` for every extra of the system, its solver, or its backend that is not
+  installed, with a fix that gives the install command and the error `MissingExtraError`, so `prepare` raises it
+  before compiling, together with the other issues of the report. `check_compatible` does not read extras, since an extra is
   about the install, not about what two objects can run together.
 - **Ready-made systems declare their extras.** A system class that needs an extra gives the private class variable
-  `_extras`, a tuple of extra names, in its own body, such as `_extras = ('quantum',)` for `QuantumHeisenbergSystem`
-  and `_extras = ('agents',)` for every system of the agent form. The catalog reads it from the sources with the
+  `_extras`, a tuple of extra names, in its own body, such as `_extras = ('quantum',)` for `QuantumHeisenbergSystem`. The catalog reads it from the sources with the
   reader of `_topics`, so filtering by extras imports nothing. `all_systems` gains `extras`: `None`, the default,
   keeps every system, `'installed'` keeps those whose extras `has_extra` finds, and a sequence keeps those whose
   extras are all in it, so `all_systems(extras=())` lists the systems of the core. A system without the extra stays
@@ -178,11 +180,10 @@ platform and Python pairs, and a `default-install` job checks that `pip install 
   1. Run the default run, `pytest -n 3 -p no:randomly --durations=0 --junitxml=default.xml`, and the gate groups of
      `nox -s tests` with `--slow`, each with its own junit file, and record the wall time of each.
   2. Classify every test file as core or as the extra it needs, from the subject module it mirrors and the table of
-     Context, and every test of a system by the libraries its module imports and the form of its default solver, the
-     agent form for `agents`. Sum the junit times by class. The audit of task 4.1 later confirms the classes of the
+     Context, and every test of a system by the libraries its module imports and the form of its default solver. Sum the junit times by class. The audit of task 4.1 later confirms the classes of the
      systems.
   3. Record the start-up of a worker with `python -X importtime -c "import skcomplex.core.experiments"`, summed by
-     top-level package, which splits Sage, JAX, Mesa, QuTiP, PySD, and the rest.
+     top-level package, which splits Sage, JAX, QuTiP, PySD, and the rest.
   4. Record the Numba compile time of the core files with a listener on `numba:compile` of `numba.core.event`, and
      the time Sage takes outside its import with `--durations` of the symbolic tests.
 
@@ -203,7 +204,7 @@ platform and Python pairs, and a `default-install` job checks that `pip install 
   - Optional extras: every extra of the grouping with its libraries and its purpose, and `all`.
   - Dependency placement, rewritten: "A library that a module of `skcomplex.core` imports at its top MUST be a runtime
     dependency, whatever its licence. Every other library MUST sit in an optional extra named by its purpose, such as
-    `agents` or `analysis`, which holds a whole feature group, never the library of one change, and a new library
+    `quantum` or `analysis`, which holds a whole feature group, never the library of one change, and a new library
     joins the extra of its purpose. A core or system module MUST load a library of an extra only through
     `skcomplex.core.extras.load_extra` or the helpers that delegate to it, when a feature runs, and every feature and
     ready-made system that needs an extra MUST name it in its tags and raise `MissingExtraError` naming it. `all`
@@ -219,6 +220,40 @@ platform and Python pairs, and a `default-install` job checks that `pip install 
   extras by purpose`, with a `BREAKING CHANGE:` trailer that tells users to install `scikit-complexity[all]` for the
   previous install, so `nox -s changelog` lists it first.
 
+### Audit of the ready-made systems
+
+Task 4.1 audited the 726 systems of `all_systems()` on 2026-12-14, statically from the imports of their modules, the
+extras of their default solvers, backends, and components, and the analyses and experiments their modules call, and
+dynamically: in a process whose `sys.meta_path` hides every module of `EXTRAS` and the GAP, groups, and polyhedra
+modules of Sage, every package of `skcomplex.systems` imports, and every system is built with `random_state=0`,
+prepared, and simulated for three frames 0.05 apart, or in whole steps. 693 systems run, among them all 113 of the
+agent form, since Mesa is core. The other 33 raise `MissingExtraError`, and each runs when only the extras it declares
+are shown. Every field keeps core systems: physics 187 of 194, biology 189 of 198, computer science 27 of 42, social
+63 of 63, economics 79 of 79, mathematics 87 of 88, chemistry 13 of 13, and engineering 48 of 49.
+
+| System or family | Extras | Why |
+| --- | --- | --- |
+| `CometsSystem`, `CommunityFBASystem`, `DynamicMultispeciesFBASystem`, `DynamicFBASystem`, `MetabolicPerturbationsSystem`, `RegulatoryFBASystem` | `metabolism` | COBRApy, StrainDesign, or MICOM read or solve the network. `FluxBalanceSystem` runs on HiGHS and stays core. |
+| `EarlyStageFoldingIntermediateSystem`, `FuzzyOilDropSystem` | `structures` | Biopython reads the structure or the hydrophobicity scale. |
+| `RNANeutralNetworksSystem` | `rna` | ViennaRNA folds the sequences. |
+| `LightBendingSystem`, `KerrFrameDraggingSystem`, `SchwarzschildPrecessionSystem`, `FLRWCosmologySystem`, `OppenheimerSnyderCollapseSystem` | `relativity` | `SpacetimeSpace`, whose tags now name `relativity`, derives its connection with EinsteinPy. |
+| `FreeGroupAutomatonSystem`, `LamplighterAutomatonSystem`, `HeisenbergAutomatonSystem`, `BaumslagSolitarAutomatonSystem`, `GrigorchukAutomatonSystem`, `MullerAutomatonSystem`, `LifeInATreeSystem`, `SurjectiveLinearAutomatonSystem`, `SelfIndexedShiftSystem` | `algebra` | `CayleySpace`, whose tags now name `algebra`, enumerates the group with GAP, and the groups of `_groups.py` are GAP groups. |
+| `GroupDifferenceAutomatonSystem` | `algebra` | Its default alphabet is the symmetric group of GAP. |
+| `PerceptronSatisfiabilitySystem` | `algebra` | `SatisfiabilityInteraction` decides the constraints with PySAT. It is of the agent form, and Mesa is not why. |
+| `EvolutionaryOptimisersSystem` | `optimization` | `OptimizationInteraction` runs the pymoo algorithms of its default `'differential-evolution'`. It is of the agent form, and its option `'annealing'` alone runs in the core. |
+| `EchoStateNetworkSystem` | `learning` | ReservoirPy draws the recurrent weights. |
+| `NextGenerationReservoirSystem`, `KoopmanModelPredictiveControlSystem` | `learning` | They fit their model with `identify`, whose methods need the extra. |
+| `ElmanNetworkSystem` | `jax` | It trains with `GradientDescentSolver` on the JAX backend. |
+| `NetworkStructureAnalysisSystem` | `analysis` | It runs `motifs`, whose kinds need igraph. |
+| `HeatLShapeSystem` | `fields` | scikit-fem builds its L-shaped mesh. |
+| `QuantumHeisenbergSystem` | `quantum` | Its default `LindbladSolver` runs QuTiP. |
+| Helper modules: `biology/common/metabolism/_analyses.py`, `_cobra_io.py` | `metabolism` (module `_extras`) | Their functions call COBRApy and StrainDesign. The module constant `_extras` marks their docstring examples. |
+| Helper modules: `biology/systems_biology/_structures.py`, `_backbone_geometry.py` | `structures` (module `_extras`) | Their functions read structures with Biopython. |
+| Helper modules: `computer_science/automata/_groups.py`, `computer_science/common/automata/_cayley.py` | `algebra` (module `_extras`) | The groups and `CayleySpace` are built with GAP. |
+| Helper modules: `physics/common/quantum/_measures.py`, `_mode.py` | `quantum` (module `_extras`) | `operator_measures` and `mode_space` call QuTiP. |
+| Helper module: `physics/common/relativity/_spacetime.py` | `relativity` (module `_extras`) | `SpacetimeSpace` derives its connection with EinsteinPy. |
+| Every other system, of every form | none | Its imports, solver, backend, components, and analyses are core. `SchrodingerSystem` is core by default, and with `formulation='operators'` its quantum solver raises `MissingExtraError` naming `quantum` when it runs. The qubit and spin one half operators are constant matrices, so building a quantum element needs no extra. |
+
 ## Risks / Trade-offs
 
 - [A core module still imports a library of an extra at its top] → The core CI job imports every module of the
@@ -228,8 +263,6 @@ platform and Python pairs, and a `default-install` job checks that `pip install 
   the `MissingExtraError` that names the missing declaration.
 - [The extras table drifts from the manifest] → A test compares `EXTRAS` with the `Requires-Dist` entries of the
   installed metadata of the package by their `extra ==` markers, through the module names of `importlib.metadata`.
-- [Every agent system needs `agents`] → Mesa is the default solver of the agent form, so the agent systems, a large
-  part of the catalog, leave the core. The install page says so, and the systems of the core still cover every field.
 - [The extra `learning` and the parameter `learning` of a system differ] → The parameter trains learned laws on the
   JAX backend and needs `jax`, while the extra identifies dynamics from data. The install page lists both.
 - [Coverage is split across jobs] → Each job reports the coverage of what it runs, and a module of an extra is

@@ -73,6 +73,7 @@ def test_growing_simplicial_complex_attaches_one_triangle_per_step(backend):
     assert sorted(ages[~np.isnan(ages)].tolist()) == list(range(51))
 
 
+@pytest.mark.extra('analysis')
 def test_growing_simplicial_complex_degrees_follow_preferential_attachment():
     """Test that gluing triangles along uniform edges gives a degree tail exponent near 3."""
     graph, _ = _final_graph(GrowingSimplicialComplexSystem(), 2000)

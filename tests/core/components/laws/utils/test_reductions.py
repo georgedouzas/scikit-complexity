@@ -980,6 +980,7 @@ def test_validate_reports_neighbour_hyperedges_on_a_network():
     assert 'continuous space' in issues[0].message
 
 
+@pytest.mark.extra('jax')
 def test_validate_reports_neighbour_hyperedges_on_the_jax_backend():
     """Test that a reduction over neighbour hyperedges on the JAX backend names the backends that run it."""
     positions = np.array([[1.0, 1.0], [1.5, 1.0], [1.0, 1.5]])

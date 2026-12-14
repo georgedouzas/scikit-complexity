@@ -6,6 +6,7 @@ They are coordinate charts with a symbolic metric and the curvature it derives.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+import dataclasses
 from collections.abc import Iterator, Sequence
 from types import SimpleNamespace
 from typing import ClassVar, cast
@@ -18,6 +19,7 @@ from sage.symbolic.function import BuiltinFunction, SymbolicFunction
 from sage.symbolic.operators import FDerivativeOperator
 from sklearn.base import clone
 
+from .....core import Tags
 from .....core.components.base import BaseComponent
 from .....core.components.interactions import Interaction
 from .....core.components.laws import BaseLaw, RateLaw
@@ -27,6 +29,7 @@ from .....core.types import Role
 from ...._extras import import_extra
 
 DERIVED: dict['Derivation', 'Tensors'] = {}
+_extras = ('relativity',)
 
 type Christoffel = tuple[tuple[tuple[Expression, ...], ...], ...]
 type Riemann = tuple[tuple[tuple[tuple[Expression, ...], ...], ...], ...]
@@ -106,6 +109,10 @@ class SpacetimeSpace(ContinuousSpace):
     """
 
     _space_tag: ClassVar[str] = 'curved spacetime'
+
+    def _get_tags(self) -> Tags:
+        """Return the tags of the space, with the extra `relativity`, whose EinsteinPy derives the connection."""
+        return dataclasses.replace(super()._get_tags(), extras=frozenset({'relativity'}))
 
     def __init__(
         self,

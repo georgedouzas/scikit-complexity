@@ -131,6 +131,7 @@ def test_kaplan_yorke_dimension_of_a_map_and_a_flow():
 
 
 @pytest.mark.slow
+@pytest.mark.extra('analysis')
 def test_largest_lyapunov_exponent_from_data():
     """Test the largest exponents of the logistic map at r = 4 and of the Lorenz x from recorded series."""
     logistic = lyapunov(

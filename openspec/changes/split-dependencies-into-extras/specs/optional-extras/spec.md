@@ -2,13 +2,13 @@
 
 ### Requirement: The core install holds only the foundational libraries
 `pip install scikit-complexity` SHALL install the core libraries alone: NumPy, SciPy, the passagemath symbolics and
-Maxima distributions with cysignals, Numba, scikit-learn, NetworkX, pandas, xarray, the Rerun SDK, XGI, Shapely, and
-HiGHS. Importing any module of the package and listing the catalog SHALL work in the core install and SHALL import no
-library of an extra.
+Maxima distributions with cysignals, Numba, scikit-learn, NetworkX, pandas, xarray, the Rerun SDK, Mesa, XGI, Shapely,
+and HiGHS. Importing any module of the package and listing the catalog SHALL work in the core install and SHALL import
+no library of an extra.
 
 #### Scenario: Core install
 - **WHEN** a user installs the package without extras into a new environment and lists its installed distributions
-- **THEN** none of LAMMPS, Mesa, JAX, scikit-fem, QuTiP, the passagemath GAP, groups, or polyhedra distributions,
+- **THEN** none of LAMMPS, JAX, scikit-fem, QuTiP, the passagemath GAP, groups, or polyhedra distributions,
   python-sat, the analysis libraries, PySINDy, PyDMD, ReservoirPy, SALib, Optuna, pyABC, NumPyro, pyPESTO, pymoo, or
   PySD is installed
 
@@ -17,7 +17,7 @@ library of an extra.
 - **THEN** both succeed, and no module of a library of an extra is in `sys.modules`
 
 ### Requirement: Extras group whole features by purpose
-The package SHALL offer the extras `particles`, `agents`, `jax`, `fields`, `quantum`, `algebra`, `analysis`,
+The package SHALL offer the extras `particles`, `jax`, `fields`, `quantum`, `algebra`, `analysis`,
 `learning`, `inference`, `optimization`, `exchange`, `metabolism`, `structures`, `rna`, `trajectories`, and
 `relativity`, each holding the libraries of one purpose, and the extra `all` SHALL install every one of them. A new
 library SHALL join the extra of its purpose, and no extra SHALL be made for the libraries of a single change.
@@ -27,11 +27,11 @@ library SHALL join the extra of its purpose, and no extra SHALL be made for the 
 - **THEN** every library of every extra is installed, and every test of the suite can run
 
 #### Scenario: One extra
-- **WHEN** a user installs `scikit-complexity[agents]`
-- **THEN** Mesa is installed, and no library of another extra is
+- **WHEN** a user installs `scikit-complexity[quantum]`
+- **THEN** QuTiP is installed, and no library of another extra is
 
 ### Requirement: The extras of computing methods hold their libraries
-The extras SHALL hold: `particles` LAMMPS with MPICH, `agents` Mesa, `jax` JAX, Optax, and Diffrax, `fields`
+The extras SHALL hold: `particles` LAMMPS with MPICH, `jax` JAX, Optax, and Diffrax, `fields`
 scikit-fem, `quantum` QuTiP, and `algebra` the passagemath GAP, groups, and polyhedra distributions and python-sat. The
 field extras `metabolism`, `structures`, `rna`, `trajectories`, and `relativity` SHALL keep their libraries.
 
@@ -54,9 +54,10 @@ kind, an experiment method, a component, or a ready-made system, SHALL raise `Mi
 without the extra. The message SHALL name the feature, the extra, and the command `pip install
 'scikit-complexity[<extra>]'`. Importing the module of the feature SHALL NOT raise.
 
-#### Scenario: Agent solver without Mesa
-- **WHEN** a user simulates an agent system with `MesaSolver` in the core install
-- **THEN** `MissingExtraError` names `MesaSolver`, the extra `agents`, and `pip install 'scikit-complexity[agents]'`
+#### Scenario: Particle solver without LAMMPS
+- **WHEN** a user simulates a particle system with `LammpsSolver` in the core install
+- **THEN** `MissingExtraError` names `LammpsSolver`, the extra `particles`, and
+  `pip install 'scikit-complexity[particles]'`
 
 #### Scenario: Analysis kind without its library
 - **WHEN** a user asks `entropy` for the kind `'lempel-ziv'` in the core install
@@ -67,7 +68,7 @@ without the extra. The message SHALL name the feature, the extra, and the comman
 - **THEN** `MissingExtraError` names the calibration and the extra `inference`
 
 #### Scenario: Import stays free
-- **WHEN** a user imports `MesaSolver`, `JaxBackend`, and `SystemDynamicsTranslator` in the core install
+- **WHEN** a user imports `LammpsSolver`, `JaxBackend`, and `SystemDynamicsTranslator` in the core install
 - **THEN** every import succeeds
 
 #### Scenario: A broken library is not a missing extra
@@ -106,8 +107,8 @@ The README and the Install page of the user guide SHALL give the command of the 
 analyses, experiments, translators, and families of ready-made systems.
 
 #### Scenario: Finding the extra of a feature
-- **WHEN** a reader looks up `MesaSolver`, `calibrate(method='mcmc')`, or the quantum systems on the Install page
-- **THEN** the table names `agents`, `inference`, and `quantum`, with the install command
+- **WHEN** a reader looks up `LammpsSolver`, `calibrate(method='mcmc')`, or the quantum systems on the Install page
+- **THEN** the table names `particles`, `inference`, and `quantum`, with the install command
 
 #### Scenario: Breaking change stated
 - **WHEN** a reader opens the changelog of the release that splits the dependencies

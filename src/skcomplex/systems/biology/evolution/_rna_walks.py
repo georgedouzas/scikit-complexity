@@ -277,6 +277,7 @@ class RNANeutralNetworksSystem(BaseSystem):
     """
 
     _topics = ('rna', 'genotype networks', 'neutral networks', 'robustness', 'evolvability', 'monte carlo')
+    _extras = ('rna',)
 
     def __init__(
         self,

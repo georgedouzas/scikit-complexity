@@ -1,6 +1,7 @@
 """Test the `_pointwise` module of `skcomplex.core.components.laws.utils`."""
 
-import jax
+import importlib
+
 import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import SR, cosh, log, pi, sin, var
@@ -88,8 +89,10 @@ def test_sign_has_a_zero_derivative():
     assert sign(x).diff(x).subs(x=2) == 0
 
 
+@pytest.mark.extra('jax')
 def test_stop_gradient_stops_gradients_on_jax():
     """Test that the JAX printer lowers `stop_gradient` so the value is kept and its gradient is zero."""
+    jax = importlib.import_module('jax')
     t, x = var('t'), var('x')
     printer = ExpressionPrinter('jax', time=t, compiled=True).prepare([x])
     function = ExpressionPrinter._get_function_of(printer.apply([x * stop_gradient(x**2)]).code_)

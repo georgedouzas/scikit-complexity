@@ -23,6 +23,7 @@ def _burnt_forest(rng: np.random.Generator, density: float, side: int) -> np.nda
 
 
 @pytest.mark.slow
+@pytest.mark.extra('analysis')
 def test_cluster_sizes_at_the_threshold_on_two_kinds_of_data():
     """Test the cluster size exponents of site percolation at threshold and of critical Erdős-Rényi components."""
     rng = np.random.default_rng(0)

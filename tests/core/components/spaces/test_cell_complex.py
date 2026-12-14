@@ -1,11 +1,11 @@
 """Test the `_cell_complex` module of `skcomplex.core.components.spaces`."""
 
+import importlib
 import itertools
 
 import networkx as nx
 import numpy as np
 import pytest
-import skfem
 import toponetx
 import xgi
 
@@ -14,8 +14,8 @@ from skcomplex.core.components.spaces import CellComplexSpace, LatticeSpace, Net
 from skcomplex.core.errors import SpaceError, ValidationError
 from skcomplex.core.systems import System
 
-GRID = skfem.MeshTri.init_tensor(np.linspace(0, 1, 3), np.linspace(0, 1, 3))
-BLOCK = skfem.MeshTet.init_tensor(*[np.linspace(0, 1, 3)] * 3)
+GRID_POINTS = np.array([[0.0, 0.0, 0.0, 0.5, 0.5, 0.5, 1.0, 1.0, 1.0], [0.0, 0.5, 1.0, 0.0, 0.5, 1.0, 0.0, 0.5, 1.0]])
+GRID_CELLS = np.array([[0, 1, 3, 4, 0, 1, 3, 4], [1, 2, 4, 5, 3, 4, 6, 7], [4, 5, 7, 8, 4, 5, 7, 8]], dtype=np.int32)
 
 
 def _is_zero(product):
@@ -229,10 +229,10 @@ def test_loop_of_a_network_raises_a_space_error():
         ({'space': LatticeSpace((3, 3)), 'dimension': 1}, ValidationError),
         ({'space': NetworkSpace(nx.cycle_graph(3)), 'faces': 'simplices'}, ValidationError),
         ({}, ValidationError),
-        ({'points': GRID.p}, ValidationError),
-        ({'space': LatticeSpace((3, 3)), 'points': GRID.p, 'cells': GRID.t}, ValidationError),
-        ({'points': GRID.p, 'cells': GRID.t, 'faces': [(0, 1, 2)]}, SpaceError),
-        ({'points': GRID.p, 'cells': GRID.t, 'boundary': 'fixed'}, ValidationError),
+        ({'points': GRID_POINTS}, ValidationError),
+        ({'space': LatticeSpace((3, 3)), 'points': GRID_POINTS, 'cells': GRID_CELLS}, ValidationError),
+        ({'points': GRID_POINTS, 'cells': GRID_CELLS, 'faces': [(0, 1, 2)]}, SpaceError),
+        ({'points': GRID_POINTS, 'cells': GRID_CELLS, 'boundary': 'fixed'}, ValidationError),
     ],
 )
 def test_check_rejects_arguments_the_complex_cannot_take(arguments, error):
@@ -268,7 +268,7 @@ def test_potential_and_field_strength_groups_hold_one_member_per_cell():
         CellComplexSpace(LatticeSpace((4, 4), boundary='fixed')),
         CellComplexSpace(NetworkSpace(nx.complete_graph(5)), faces='cliques'),
         CellComplexSpace(NetworkSpace(nx.petersen_graph())),
-        CellComplexSpace(points=GRID.p, cells=GRID.t),
+        pytest.param(CellComplexSpace(points=GRID_POINTS, cells=GRID_CELLS), marks=pytest.mark.extra('fields')),
     ],
     ids=['periodic-3d', 'fixed-2d', 'cliques', 'cycle-basis', 'mesh'],
 )
@@ -293,53 +293,64 @@ def test_boundaries_of_a_plaquette_turn_from_the_first_axis_to_the_second():
     assert space.boundary_signs_[0].tolist() == [1.0, 1.0, -1.0, -1.0]
 
 
+@pytest.mark.extra('fields')
 def test_mesh_has_its_nodes_as_sites_and_the_boundary_nodes():
     """Test that a mesh of a unit square has its nodes as sites and every node but the centre on the boundary."""
-    space = CellComplexSpace(points=GRID.p, cells=GRID.t).prepare()
+    space = CellComplexSpace(points=GRID_POINTS, cells=GRID_CELLS).prepare()
     center = int(np.flatnonzero((space.positions_ == 0.5).all(axis=1))[0])
     assert (space.size_, space.n_dim_, space.shape_, space.periodic_) == (9, 2, (9,), False)
     assert sorted(space.boundary_nodes_.tolist()) == [node for node in range(9) if node != center]
-    assert np.array_equal(space.cells_, GRID.t)
+    assert np.array_equal(space.cells_, GRID_CELLS)
 
 
+@pytest.mark.extra('fields')
 def test_mesh_has_its_sides_as_edges_and_its_triangles_as_faces():
     """Test that the edges of a mesh are the sides of its triangles and its faces the triangles in node order."""
-    space = CellComplexSpace(points=GRID.p, cells=GRID.t).prepare()
-    sides = {tuple(sorted(pair)) for cell in GRID.t.T.tolist() for pair in itertools.combinations(cell, 2)}
+    space = CellComplexSpace(points=GRID_POINTS, cells=GRID_CELLS).prepare()
+    sides = {tuple(sorted(pair)) for cell in GRID_CELLS.T.tolist() for pair in itertools.combinations(cell, 2)}
     assert {tuple(sorted(edge)) for edge in space.graph.edges} == sides
-    assert sorted(space.hyperedges_) == sorted(tuple(sorted(cell)) for cell in GRID.t.T.tolist())
+    assert sorted(space.hyperedges_) == sorted(tuple(sorted(cell)) for cell in GRID_CELLS.T.tolist())
     assert _sizes(space) == [9, 16, 8]
     assert _is_zero(space.incidences_[1] @ space.incidences_[0])
 
 
+@pytest.mark.extra('fields')
 def test_mesh_neighbours_share_a_cell():
     """Test that the neighbours of a node are the other nodes of the cells that hold it."""
-    space = CellComplexSpace(points=GRID.p, cells=GRID.t).prepare()
+    space = CellComplexSpace(points=GRID_POINTS, cells=GRID_CELLS).prepare()
     center = int(np.flatnonzero((space.positions_ == 0.5).all(axis=1))[0])
-    shared = {int(node) for cell in GRID.t.T if center in cell for node in cell} - {center}
+    shared = {int(node) for cell in GRID_CELLS.T if center in cell for node in cell} - {center}
     assert set(space._get_neighbors(center).tolist()) == shared
 
 
+@pytest.mark.extra('fields')
 def test_tetrahedral_mesh_of_dimension_three_has_vanishing_products():
     """Test that a mesh of tetrahedra in 3D has cells up to degree 3 whose boundaries have no boundary."""
-    space = CellComplexSpace(points=BLOCK.p, cells=BLOCK.t, dimension=3).prepare()
+    block = importlib.import_module('skfem').MeshTet.init_tensor(*[np.linspace(0, 1, 3)] * 3)
+    space = CellComplexSpace(points=block.p, cells=block.t, dimension=3).prepare()
     assert space.n_dim_ == 3
-    assert _sizes(space)[0] == BLOCK.p.shape[1]
-    assert _sizes(space)[-1] == BLOCK.t.shape[1]
+    assert _sizes(space)[0] == block.p.shape[1]
+    assert _sizes(space)[-1] == block.t.shape[1]
     assert _is_zero(space.incidences_[1] @ space.incidences_[0])
     assert _is_zero(space.incidences_[2] @ space.incidences_[1])
+
+
+def test_mesh_needs_the_extra_fields_and_a_lattice_none():
+    """Test that the tags of a mesh name the extra `fields` and those of a lattice name no extra."""
+    assert CellComplexSpace(points=GRID_POINTS, cells=GRID_CELLS).get_tags().extras == frozenset({'fields'})
+    assert CellComplexSpace(LatticeSpace((3, 3))).get_tags().extras == frozenset()
 
 
 @pytest.mark.parametrize(
     ('points', 'cells', 'message'),
     [
-        (np.linspace(0, 1, 5), GRID.t, r'points of the cell complex .*two or three rows'),
-        (GRID.p.T, GRID.t, r'points of the cell complex .*two or three rows'),
-        (GRID.p, np.zeros((3, 0), dtype=int), r'cells of the cell complex .*nonempty'),
-        (GRID.p, GRID.t[:, 0], r'cells of the cell complex .*two-dimensional'),
-        (GRID.p, GRID.t.T, r'cells of the cell complex .*3 rows'),
-        (GRID.p, GRID.t + 100, r'cells of the cell complex .*index 108.*9 points'),
-        (GRID.p, GRID.t.astype(float), r'cells of the cell complex .*integers'),
+        (np.linspace(0, 1, 5), GRID_CELLS, r'points of the cell complex .*two or three rows'),
+        (GRID_POINTS.T, GRID_CELLS, r'points of the cell complex .*two or three rows'),
+        (GRID_POINTS, np.zeros((3, 0), dtype=int), r'cells of the cell complex .*nonempty'),
+        (GRID_POINTS, GRID_CELLS[:, 0], r'cells of the cell complex .*two-dimensional'),
+        (GRID_POINTS, GRID_CELLS.T, r'cells of the cell complex .*3 rows'),
+        (GRID_POINTS, GRID_CELLS + 100, r'cells of the cell complex .*index 108.*9 points'),
+        (GRID_POINTS, GRID_CELLS.astype(float), r'cells of the cell complex .*integers'),
     ],
 )
 def test_mesh_checks_its_points_and_cells(points, cells, message):

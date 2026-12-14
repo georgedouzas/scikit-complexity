@@ -62,6 +62,7 @@ def _column(analysis, name):
     return analysis.modes[:, list(analysis.labels).index(f'net.{name}')]
 
 
+@pytest.mark.extra('algebra')
 def test_run_finds_the_two_modes_of_the_toy_network():
     """Test the 2 modes of the toy network, normalised to the uptake, each with its exact balances."""
     analysis = elementary_modes(_toy(), scale_to='net.b1')
@@ -78,6 +79,7 @@ def test_run_finds_the_two_modes_of_the_toy_network():
         assert all(sum(a * b for a, b in zip(row, mode, strict=True)) == 0 for row in exact)
 
 
+@pytest.mark.extra('algebra')
 def test_run_decomposes_the_optimum_over_the_modes():
     """Test that the FBA optimum is a non-negative combination of the modes, with growth 1000 over their ratio 20."""
     analysis = elementary_modes(_toy(), scale_to='net.b1')
@@ -90,6 +92,7 @@ def test_run_decomposes_the_optimum_over_the_modes():
     assert 1000 / float(ratios[0]) == pytest.approx(50)
 
 
+@pytest.mark.extra('algebra')
 def test_run_finds_the_simple_cycles_of_a_circulation():
     """Test that the modes of the circulation of the complete digraph on 4 nodes are its 20 simple cycles."""
     graph = nx.complete_graph(4, create_using=nx.DiGraph)
@@ -108,6 +111,7 @@ def test_run_finds_the_simple_cycles_of_a_circulation():
     assert found == cycles
 
 
+@pytest.mark.extra('algebra')
 def test_prepare_removes_a_variable_that_a_switch_fixes_at_zero():
     """Test that with the switch of `v1` off only the mode through `v2` and `v3` remains."""
     analysis = elementary_modes(_toy(switch=0.0), scale_to='net.b1')
@@ -123,6 +127,7 @@ def test_prepare_names_a_balance_with_a_right_side():
         elementary_modes(_toy(side=5.0))
 
 
+@pytest.mark.extra('algebra')
 def test_run_gives_the_same_vectors_as_pathways_and_modes():
     """Test that the pathways and the modes of the toy network hold the same 2 vectors."""
     modes = elementary_modes(_toy(), kind='modes', scale_to='net.b1').modes
@@ -130,6 +135,7 @@ def test_run_gives_the_same_vectors_as_pathways_and_modes():
     assert {tuple(row) for row in modes} == {tuple(row) for row in pathways}
 
 
+@pytest.mark.extra('algebra')
 def test_run_keeps_the_lines_of_a_cone_that_is_not_pointed():
     """Test that a reversible internal cycle is a line of the pathways and two modes."""
     matrix = np.array([[1.0, -1.0], [-1.0, 1.0]])
@@ -153,6 +159,7 @@ def test_prepare_rejects_a_coefficient_far_from_a_fraction():
         elementary_modes(matrix)
 
 
+@pytest.mark.extra('algebra')
 def test_run_stops_at_the_time_limit():
     """Test that a large cone raises the limit error that names the variables and the limit."""
     graph = nx.complete_graph(14, create_using=nx.DiGraph)
@@ -165,6 +172,7 @@ def test_run_stops_at_the_time_limit():
         elementary_modes(matrix, timeout=0.5)
 
 
+@pytest.mark.extra('algebra')
 def test_run_finds_the_modes_and_pathways_of_figure_9_2_of_raman():
     """Test the 7 modes and 4 pathways of Raman's Figure 9.2, with its yields of G on C."""
     names = ('v1', 'v2', 'v3r', 'v4r', 'v5', 'v6', 'v7', 'v8', 'v9', 'v10', 'v11')
@@ -190,6 +198,7 @@ def test_run_finds_the_modes_and_pathways_of_figure_9_2_of_raman():
     assert yields == [Fraction(1), Fraction(2)]
 
 
+@pytest.mark.extra('algebra')
 def test_run_orders_the_rows_by_a_variable():
     """Test that the rows follow a variable, largest first."""
     matrix = np.array([[1.0, -1.0, -2.0, 0.0, 0.0], [0.0, 1.0, 0.0, -1.0, 0.0], [0.0, 0.0, 1.0, 0.0, -1.0]])

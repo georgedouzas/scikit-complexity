@@ -286,7 +286,7 @@ four levels per input and averages the absolute effects of the steps, and `'sobo
 into shares, with SALib. A method takes its settings in `method_params`, as a solver does: the number of paths
 `n_trajectories` for Morris and the number of base points `n_samples` for Sobol.
 
-```python continuation
+```python continuation fixture:extra_inference
 settings = {'scoring': 'prey.x', 'horizon': np.arange(4.0), 'random_state': 0}
 screening = sensitivity(system, rates, method='morris', method_params={'n_trajectories': 10}, **settings)
 variance = sensitivity(system, rates, method='sobol', method_params={'n_samples': 64}, **settings)
@@ -307,7 +307,7 @@ labels an outcome rather than an [attractor](glossary.md#attractor), whether the
 level at which a real population risks dying out.
 [`basin_stability`][skcomplex.core.experiments.basin_stability] draws the initial states uniformly within the bounds.
 
-```python continuation
+```python continuation fixture:extra_inference
 from skcomplex.core.experiments import basin_stability
 
 
@@ -332,7 +332,7 @@ component that no path names keeps the initial value of the system. Every experi
 included, takes indexed paths. Below, two tipping elements in a chain start with the first anywhere in its range and
 the second already tipped.
 
-```python continuation
+```python continuation fixture:extra_inference
 import networkx as nx
 from skcomplex.systems.physics.climate import TippingCascadeNetworkSystem
 
@@ -355,7 +355,7 @@ at the sampled times. With a carrying capacity `K` the hares grow logistically, 
 towards a steady state. [`orbit_diagram`][skcomplex.core.experiments.orbit_diagram] runs three capacities for 200 years
 and keeps the next 20 yearly values of the lynx.
 
-```python continuation
+```python continuation fixture:extra_inference
 from skcomplex.core.experiments import orbit_diagram
 
 crowded = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80, K=200.0)

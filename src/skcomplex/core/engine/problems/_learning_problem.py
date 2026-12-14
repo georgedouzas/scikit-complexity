@@ -4,7 +4,7 @@
 # License: MIT
 
 import dataclasses
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -14,7 +14,6 @@ from sage.sets.real_set import RealSet
 
 from ...enums import OptimizerKind
 from ...errors import ValidationError
-from ..types import TracedFunction
 from ._base_problem import BaseProblem
 from ._problem import Problem
 
@@ -86,8 +85,8 @@ class LearningProblem(BaseProblem):
     shape: tuple[int, int] = (0, 0)
     trained: tuple[str, ...] = ()
     hyperparameters: Mapping[str, str] = field(default_factory=dict)
-    step: TracedFunction | None = field(default=None, repr=False)
-    measures: Mapping[str, TracedFunction] = field(default_factory=dict, repr=False)
+    step: Callable[..., object] | None = field(default=None, repr=False)
+    measures: Mapping[str, Callable[..., object]] = field(default_factory=dict, repr=False)
     data: Mapping[str, object] = field(default_factory=dict, repr=False)
 
     def _check_values(self, values: Mapping[str, npt.ArrayLike], system: str) -> tuple[int, int]:

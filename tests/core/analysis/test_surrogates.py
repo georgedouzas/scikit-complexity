@@ -62,6 +62,7 @@ def _cross_correlation(values: np.ndarray) -> float:
     return float(np.mean(centred[:, 0] * np.roll(centred[:, 1], -3)))
 
 
+@pytest.mark.extra('analysis')
 def test_surrogate_test_independent_variables_are_not_significant():
     """Test that independent bits give a large p-value for their total correlation."""
     data = np.random.default_rng(0).integers(0, 2, (2000, 3))
@@ -70,6 +71,7 @@ def test_surrogate_test_independent_variables_are_not_significant():
     assert test.surrogates.shape == (49,)
 
 
+@pytest.mark.extra('analysis')
 def test_surrogate_test_synergy_is_significant():
     """Test that the negative O-information of XOR lies below every surrogate."""
     bits = np.random.default_rng(2).integers(0, 2, (2000, 2))
@@ -97,6 +99,7 @@ def test_surrogate_test_unknown_kind():
         surrogate_test([0, 1, 0, 1], analysis=measure, attribute='information', kind='bootstrap')
 
 
+@pytest.mark.extra('analysis')
 def test_surrogate_test_shuffle_unchanged():
     """Test that the default kind gives the p-value of before and the surrogates of the shuffle."""
     bits = np.array([[0, 0, 0], [1, 1, 1]] * 250)

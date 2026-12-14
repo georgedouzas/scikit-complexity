@@ -4,9 +4,6 @@
 # License: MIT
 
 
-import qutip
-from qutip.solver import solver_base
-
 from .....core.types import Array
 from ._operator import OperatorSolver
 
@@ -63,7 +60,7 @@ class LindbladSolver(OperatorSolver):
         True
     """
 
-    def _create(self, p: Array) -> solver_base.Solver:
+    def _create(self, p: Array) -> object:
         """Return QuTiP's master equation solver.
 
         A pure closed problem gets its Schrödinger solver.
@@ -71,6 +68,6 @@ class LindbladSolver(OperatorSolver):
         problem = self.operator_
         generator = self._get_operator(problem.generator, p)
         if problem.pure:
-            return qutip.SESolver(generator, options=self._options)
+            return self._load_qutip().SESolver(generator, options=self._options)
         collapses = [self._get_operator(terms, p) for terms in problem.dissipators]
-        return qutip.MESolver(generator, c_ops=collapses, options=self._options)
+        return self._load_qutip().MESolver(generator, c_ops=collapses, options=self._options)

@@ -631,7 +631,7 @@ fix moves each kind into a nested system of its own, as the tutorial [Simulate](
 A backend turns laws into numeric functions, and a law it cannot write raises this error. LAMMPS runs particles with
 positions and velocities, so it cannot run two populations.
 
-```python
+```python fixture:extra_particles
 from skcomplex.core.engine.solvers import LammpsSolver
 from skcomplex.core.errors import BackendError
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
@@ -860,7 +860,7 @@ An exact enumeration that does not finish within its time limit raises this erro
 network, its smallest pathways at steady state, grow in number combinatorially. Here every pair of 14 species
 exchanges matter in both directions.
 
-```python
+```python fixture:extra_algebra
 import networkx as nx
 import numpy as np
 
@@ -889,16 +889,16 @@ exchanges: the three pairs that trade back and forth and the two cycles through 
 
 ## MissingExtraError
 
-Some ready-made systems need an optional extra, a group of packages installed apart from the library. A system of
-metabolism built without its extra raises this error when it imports the missing package, with a message such as the
-one below.
+Some features need an optional extra, a group of libraries installed apart from the core: a solver such as
+`LammpsSolver`, a backend such as `JaxBackend`, an analysis, an experiment, a translator, or a ready-made system. A
+feature whose extra is missing raises this error when it is prepared or run, with a message such as the one below.
 
 ```text
-The system flux_balance needs the extra 'metabolism'. Install it with `pip install 'scikit-complexity[metabolism]'`.
+The system DynamicFBASystem needs the extra 'metabolism'. Install it with `pip install 'scikit-complexity[metabolism]'`.
 ```
 
-The message names the system and the extra and gives the command that installs it. The fix runs the command. The page
-[Select a ready-made system](select_a_ready_made_system.md#optional-extras) lists the extras.
+The message names the feature and the extra and gives the command that installs it. The fix runs the command. The page
+[Install](install.md#optional-extras) lists every extra with the features that need it.
 
 ## RegistryError
 

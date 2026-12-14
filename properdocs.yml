@@ -21,6 +21,7 @@ nav:
     - index.md
     - User guide:
       - overview/user_guide/index.md
+      - Install: overview/user_guide/install.md
       - Select a ready-made system: overview/user_guide/select_a_ready_made_system.md
       - Change it: overview/user_guide/change_it.md
       - System classes: overview/user_guide/system_classes.md

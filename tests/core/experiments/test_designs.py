@@ -73,6 +73,7 @@ def test_one_at_a_time_rows_move_one_name_from_low_to_high():
     assert rows == [{'r': 0.0, 'K': 100.0}, {'r': 1.0, 'K': 100.0}, {'r': 0.5, 'K': 50.0}, {'r': 0.5, 'K': 150.0}]
 
 
+@pytest.mark.extra('inference')
 def test_morris_rows_move_one_name_per_step():
     """Test that every step of a Morris trajectory changes exactly one name and stays within the bounds."""
     rows = _get_sensitivity_rows({'a': (0.0, 1.0), 'b': (10.0, 20.0)}, 'morris', 5, 0)
@@ -82,6 +83,7 @@ def test_morris_rows_move_one_name_per_step():
     assert values[..., 1].max() <= 20.0
 
 
+@pytest.mark.extra('inference')
 def test_saltelli_rows_hold_base_points_and_their_mixes():
     """Test that Saltelli's sample of 8 base points over two names has 32 rows."""
     assert len(_get_sensitivity_rows({'r': (0.0, 1.0), 'K': (50, 150)}, 'sobol', 8, 0)) == 32

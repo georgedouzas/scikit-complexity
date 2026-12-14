@@ -27,6 +27,9 @@ OMEGA = 2.0
 GAMMA = 0.5
 
 
+pytestmark = pytest.mark.extra('quantum')
+
+
 class RabiInteraction(Interaction):
     """Drive of a qubit at the Rabi frequency `omega`."""
 

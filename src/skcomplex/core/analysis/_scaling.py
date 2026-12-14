@@ -7,7 +7,6 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
-import nolds
 import numpy as np
 import numpy.typing as npt
 from scipy.spatial import cKDTree
@@ -18,6 +17,7 @@ from ..engine.runtime import TrajectoryResult
 from ..errors import AnalysisError
 from ..types import Array, check_random_state
 from ._base import _check_choice, _get_kind_params, _read_fields, _read_real, _read_series, _validate_source
+from ._utils import load_module
 from .types import DataSource
 
 MIN_LINE_POINTS = 2
@@ -120,6 +120,7 @@ class ScalingResult:
             'series',
             kinds={'box-counting': 'field', 'variance-mean': 'field', 'power': 'ensemble'},
         ),
+        extras=frozenset({'analysis'}),
     ),
 )
 def scaling(
@@ -441,6 +442,7 @@ def _fluctuation(
         )
         raise AnalysisError(error_msg)
     sizes = None if scales is None else np.asarray(scales, dtype=int)
+    nolds = load_module('nolds', 'scaling')
     if method == 'rs':
         exponent, (log_scales, log_values, _) = nolds.hurst_rs(array, nvals=sizes, fit='poly', debug_data=True)
     else:

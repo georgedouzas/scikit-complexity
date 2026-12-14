@@ -74,7 +74,7 @@ class PartialInformationResult:
     total: float
 
 
-@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('series')))
+@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('series'), extras=frozenset({'analysis'})))
 def partial_information(
     source: DataSource,
     *,
@@ -138,7 +138,7 @@ def partial_information(
         )
         raise AnalysisError(error_msg)
     columns = np.column_stack([column.ravel() for column in series.values.T])
-    measure = getattr(load_module('dit').pid, METHODS[method])
+    measure = getattr(load_module('dit', 'partial_information').pid, METHODS[method])
     lattice = measure(_dit_distribution(columns), [[0], [1]], [2])
     scale = math.log(2) / math.log(base)
     shared = float(lattice.get_pi(((0,), (1,)))) * scale

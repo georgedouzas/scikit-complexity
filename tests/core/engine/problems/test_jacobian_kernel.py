@@ -1,8 +1,9 @@
 """Test the `_jacobian_kernel` module of `skcomplex.core.engine.problems`."""
 
+import importlib
+
 import numpy as np
 import pytest
-import skfem
 from sage.all__sagemath_symbolics import sin, tanh
 
 from skcomplex.core.components.elements import Element
@@ -138,7 +139,7 @@ def _fisher_kpp(s):
 
 def _reactive_mesh(refine=2):
     """Return heat with a cubic reaction on the L-shaped mesh with fixed boundary temperatures."""
-    grid = skfem.MeshTri.init_lshaped().refined(refine)
+    grid = importlib.import_module('skfem').MeshTri.init_lshaped().refined(refine)
     space = CellComplexSpace(points=grid.p, cells=grid.t, boundary={'u': ('fixed', 0.5)})
     return _system('plate', _reactive_heat, {'u': 0.0, 'D': 1.0, 'r': 1.0}, space=space)
 
@@ -158,11 +159,12 @@ def test_stencil_pattern(boundary, entries):
     assert set(np.abs(rows - columns)) <= ({0, 1, 999} if boundary == 'periodic' else {0, 1})
 
 
+@pytest.mark.extra('fields')
 def test_mesh_pattern():
     """Test that the mesh pattern is the stiffness pattern with the diagonal on free nodes and empty fixed rows."""
     problem = _problem(_reactive_mesh())
     pattern = problem.jacobian.get_pattern().toarray()
-    grid = skfem.MeshTri.init_lshaped().refined(2)
+    grid = importlib.import_module('skfem').MeshTri.init_lshaped().refined(2)
     stiffness = FieldLowering._get_mesh_laplacian(CellComplexSpace(points=grid.p, cells=grid.t)).toarray() != 0
     free = np.setdiff1d(np.arange(problem.initial_state.size), problem.constrained)
     assert problem.constrained.size
@@ -173,7 +175,7 @@ def test_mesh_pattern():
 
 @pytest.mark.parametrize(
     'system',
-    [HeatDiffusionSystem(shape=(12, 12)), HeatLShapeSystem(refine=2)],
+    [HeatDiffusionSystem(shape=(12, 12)), pytest.param(HeatLShapeSystem(refine=2), marks=pytest.mark.extra('fields'))],
     ids=['lattice', 'mesh'],
 )
 def test_pattern_agrees_with_split_solver(system):
@@ -215,6 +217,7 @@ def test_exact_jacobian_of_gray_scott():
     assert _relative_error(problem, np.random.default_rng(0)) < 1e-6
 
 
+@pytest.mark.extra('fields')
 def test_exact_jacobian_of_mesh_with_reaction():
     """Test that the exact Jacobian of heat with a reaction on a mesh matches finite differences, fixed rows empty."""
     problem = _problem(_reactive_mesh())

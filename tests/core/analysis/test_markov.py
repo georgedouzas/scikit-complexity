@@ -1,13 +1,15 @@
 """Test the Markov analysis of transition matrices, stationary laws, spectral gaps, and Markov state models."""
 
 import math
+import multiprocessing
 from dataclasses import FrozenInstanceError
 
 import networkx as nx
 import numpy as np
 import pytest
 
-from skcomplex.core.analysis import MarkovResult, markov
+from skcomplex.core import get_tags
+from skcomplex.core.analysis import MarkovResult, applicable_analyses, markov
 from skcomplex.core.errors import AnalysisError
 from skcomplex.systems.mathematics.stochastic_processes import PoissonProcessSystem
 
@@ -25,6 +27,39 @@ DOUBLE_WELL = np.asarray(
         [0.0, 0.0, 0.0, 0.0, 0.2, 0.8],
     ],
 )
+WITHOUT_ANALYSIS_EXTRA = """
+import sys
+
+class Blocker:
+    hidden = {'antropy', 'ordpy', 'nolds', 'powerlaw', 'ennemi', 'mrestimator', 'pydtmc', 'dit', 'igraph', 'kedm'}
+
+    def find_spec(self, name, path=None, target=None):
+        if name.partition('.')[0] in self.hidden:
+            raise ImportError(f'{name} is hidden')
+        return None
+
+sys.meta_path.insert(0, Blocker())
+import numpy as np
+from skcomplex.core.analysis import applicable_analyses, entropy, markov
+from skcomplex.core.errors import MissingExtraError
+from skcomplex.systems.mathematics.stochastic_processes import PoissonProcessSystem
+trajectory = PoissonProcessSystem(n_processes=1, random_state=0).prepare().simulate(30.0)
+listed = []
+for item in applicable_analyses(trajectory).analyses['path']:
+    listed.append((item.func.__name__, item.keywords.get('kind')))
+assert ('markov', 'state-system') in listed, listed
+states = np.asarray(trajectory.get_values(trajectory.problem.states.names[0]), dtype=int).ravel() % 3
+for analysis, kind in ((markov, 'state-system'), (entropy, 'lempel-ziv')):
+    try:
+        analysis(np.tile(states, 20), kind=kind)
+    except MissingExtraError as error:
+        assert analysis.__name__ in str(error) and "'analysis'" in str(error), str(error)
+    else:
+        raise AssertionError(kind)
+assert markov([0, 1, 0, 1, 1]).transition_matrix.tolist() == [[0.0, 1.0], [0.5, 0.5]]
+assert entropy([0, 1, 0, 1, 1], kind='shannon').entropy[0] > 0
+assert not Blocker.hidden & set(sys.modules)
+"""
 
 
 def _markov(kind: str, source: object, **settings: object) -> MarkovResult:
@@ -88,6 +123,7 @@ def _dwell_times(path: np.ndarray, low: float, high: float, dt: float) -> tuple[
     return float(np.mean(dwells[0])), float(np.mean(dwells[1]))
 
 
+@pytest.mark.extra('analysis')
 def test_markov_state_model_of_a_known_three_state_chain():
     """Test that 10^5 steps recover every transition probability and flat implied timescales."""
     path = _chain(THREE_STATES, 100_000, np.random.default_rng(0))
@@ -97,6 +133,7 @@ def test_markov_state_model_of_a_known_three_state_chain():
     np.testing.assert_allclose(timescales, np.broadcast_to(timescales[0], timescales.shape), rtol=0.05)
 
 
+@pytest.mark.extra('analysis')
 def test_markov_state_model_double_well_on_two_domains():
     """Test that a double well and a bistable Schlögl network give two sets and a timescale set by the passages."""
     rng = np.random.default_rng(1)
@@ -158,6 +195,7 @@ def test_markov_state_model_double_well_on_two_domains():
         ),
     ],
 )
+@pytest.mark.extra('analysis')
 def test_state_system_keeps_its_reference_values(
     settings: dict[str, object],
     matrix: list[list[float]],
@@ -172,6 +210,7 @@ def test_state_system_keeps_its_reference_values(
     np.testing.assert_allclose(system.timescales, timescales, rtol=1e-3)
 
 
+@pytest.mark.extra('analysis')
 def test_state_system_of_several_paths_keeps_its_reference_values():
     """Test that the rows of two paths count together, against the recorded values."""
     path = _chain(FOUR_STATES, 20_000, np.random.default_rng(0))
@@ -180,6 +219,7 @@ def test_state_system_of_several_paths_keeps_its_reference_values():
     np.testing.assert_allclose(system.timescales, [34.047193, 5.09301, 4.434383], rtol=1e-3)
 
 
+@pytest.mark.extra('analysis')
 def test_state_system_keeps_the_largest_connected_set():
     """Test that a transient state leaves the system and that a tie gives the later set, as recorded."""
     transient = _markov('state-system', [3, 0, 1, 0, 1, 1, 0, 1, 0, 0, 1])
@@ -192,6 +232,7 @@ def test_state_system_keeps_the_largest_connected_set():
     assert tie.timescales.tolist() == [np.inf]
 
 
+@pytest.mark.extra('analysis')
 def test_state_system_finds_the_recorded_metastable_sets():
     """Test the partition of a double-well chain and its timescales against the recorded values."""
     system = _markov('state-system', _chain(DOUBLE_WELL, 20_000, np.random.default_rng(1)), n_metastable=2)
@@ -199,6 +240,7 @@ def test_state_system_finds_the_recorded_metastable_sets():
     np.testing.assert_allclose(system.timescales, [82.644678, 2.623531, 2.207486, 0.557418, 0.467036], rtol=1e-3)
 
 
+@pytest.mark.extra('analysis')
 def test_timescales_keep_their_reference_values():
     """Test the timescales at every lag of both fits, and that a large number stops at the modes there are."""
     path = _chain(FOUR_STATES, 20_000, np.random.default_rng(0))
@@ -218,6 +260,7 @@ def test_state_system_needs_two_connected_states():
         _markov('state-system', [0, 1], reversible=False)
 
 
+@pytest.mark.extra('analysis')
 def test_metastable_sets_of_every_number_of_sets():
     """Test one set, one set per state, and too many sets, as recorded from the previous library."""
     path = _chain(DOUBLE_WELL, 20_000, np.random.default_rng(1))
@@ -299,3 +342,28 @@ def test_markov_result_is_frozen():
     result = _markov('transition-matrix', [0, 1, 0, 1], lag=1)
     with pytest.raises(FrozenInstanceError):
         result.transition_matrix = None
+
+
+@pytest.mark.extra('analysis')
+def test_markov_state_model_of_a_jump_path_with_the_extra():
+    """Test that a jump path lists the Markov state model, which the extra analysis estimates from the path."""
+    trajectory = PoissonProcessSystem(n_processes=1, random_state=0).prepare().simulate(30.0)
+    listed = applicable_analyses(trajectory).analyses['path']
+    assert any(item.func is markov and item.keywords == {'kind': 'state-system'} for item in listed)
+    states = np.asarray(trajectory.get_values(trajectory.problem.states.names[0]), dtype=int).ravel() % 3
+    system = _markov('state-system', np.tile(states, 20))
+    assert system.transition_matrix.shape[0] >= 2
+    np.testing.assert_allclose(system.transition_matrix.sum(axis=1), 1)
+    assert get_tags(markov).extras == frozenset({'analysis'})
+
+
+@pytest.mark.slow
+def test_markov_state_model_without_the_extra():
+    """Test that the core install lists the Markov state model and names the extra analysis when it is estimated.
+
+    The analyses and kinds of the core still run without the extra.
+    """
+    process = multiprocessing.get_context('spawn').Process(target=exec, args=(WITHOUT_ANALYSIS_EXTRA,))
+    process.start()
+    process.join()
+    assert process.exitcode == 0

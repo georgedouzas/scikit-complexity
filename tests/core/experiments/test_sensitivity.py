@@ -19,6 +19,7 @@ def _ishigami(s):
     return sin(s.p.x1) + 7 * sin(s.p.x2) ** 2 + 0.1 * s.p.x3**4 * sin(s.p.x1)
 
 
+@pytest.mark.extra('inference')
 @pytest.mark.slow
 def test_sobol_indices_of_ishigami():
     """Test that Sobol first-order indices of the Ishigami function match the known values within 0.05."""
@@ -33,7 +34,7 @@ def test_sobol_indices_of_ishigami():
     assert analysis.ranking[0] == 'p.x1'
 
 
-@pytest.mark.parametrize('method', ['morris', 'oat'])
+@pytest.mark.parametrize('method', [pytest.param('morris', marks=pytest.mark.extra('inference')), 'oat'])
 def test_morris_and_one_at_a_time_rank_parameters(method):
     """Test that Morris screening and one-at-a-time effects rank the carrying capacity first for the final size."""
     bounds = {'growth.r': (0.5, 1.0), 'growth.K': (50.0, 150.0)}

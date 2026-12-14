@@ -147,6 +147,7 @@ def test_communities_planted_partition():
 
 
 @pytest.mark.slow
+@pytest.mark.extra('analysis')
 def test_degrees_of_a_growing_network():
     """Test that frames of a preferential attachment network give a degree exponent near 3 on the last frame."""
     graph = nx.barabasi_albert_graph(10_000, 2, seed=0)
@@ -304,6 +305,7 @@ def test_girvan_newman_communities():
     assert club.modularity[0] == pytest.approx(0.401, abs=1e-3)
 
 
+@pytest.mark.extra('analysis')
 def test_leading_eigenvector_communities():
     """Test that the leading eigenvector method splits the karate club above modularity 0.39 and repeats itself."""
     club = nx.karate_club_graph()

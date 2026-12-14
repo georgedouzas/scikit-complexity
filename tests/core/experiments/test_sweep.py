@@ -1,6 +1,9 @@
 """Test the `_sweep` module of `skcomplex.core.experiments`."""
 
+import multiprocessing
+
 import numpy as np
+import pytest
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
@@ -9,6 +12,18 @@ from skcomplex.core.experiments import sweep
 from skcomplex.core.systems import System
 from skcomplex.systems.biology.ecology import LogisticGrowthSystem
 from skcomplex.systems.mathematics.dynamical_systems import HenonMapInteraction, HenonMapSystem
+
+HIDE_EXTRAS = """
+import sys
+INFERENCE = {'SALib', 'optuna', 'pyabc', 'numpyro', 'pypesto', 'jax', 'jaxlib', 'optax', 'diffrax'}
+HIDDEN = INFERENCE | {'pysindy', 'pydmd', 'reservoirpy', 'pysd'}
+class Blocker:
+    def find_spec(self, name, path=None, target=None):
+        if name.partition('.')[0] in HIDDEN:
+            raise ImportError(f'{name} is hidden')
+        return None
+sys.meta_path.insert(0, Blocker())
+"""
 
 
 def _logistic(s):
@@ -164,3 +179,20 @@ def test_an_indexed_path_sets_one_component_of_a_vector_state():
     """Test that a sweep over the second component of a vector state keeps the first at its initial value."""
     result = sweep(decaying_vector(), {'bob.x[1]': [0.0, 1.0]}, horizon=1, scoring={'start': start})
     np.testing.assert_allclose(result['score_start'], [[1.0, 0.0], [1.0, 1.0]])
+
+
+@pytest.mark.slow
+def test_grid_sweep_runs_without_the_extras():
+    """Test that a grid sweep runs with every library of the extras inference, learning, and exchange hidden."""
+    code = HIDE_EXTRAS + (
+        'import skcomplex.core.engine.translators\n'
+        'from skcomplex.core.experiments import sweep\n'
+        'from skcomplex.systems.biology.ecology import LogisticGrowthSystem\n'
+        "result = sweep(LogisticGrowthSystem(), {'r': [0.5, 1.0]}, horizon=5)\n"
+        'assert len(result["params"]) == 2\n'
+        'assert not HIDDEN & {name.partition(".")[0] for name in sys.modules}\n'
+    )
+    process = multiprocessing.get_context('spawn').Process(target=exec, args=(code, {}))
+    process.start()
+    process.join()
+    assert process.exitcode == 0

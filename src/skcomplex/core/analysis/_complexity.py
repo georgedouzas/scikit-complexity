@@ -7,7 +7,6 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 import numpy as np
-import ordpy
 
 from .._tags import AnalysisTags, Tags, carry_tags
 from ..enums import TieKind
@@ -15,6 +14,7 @@ from ..errors import AnalysisError
 from ..types import Array
 from ._base import SNAPSHOT_DIMENSIONS, _read_fields, _read_series, _validate_source
 from ._entropy import _break_ties
+from ._utils import load_module
 from .types import DataSource
 
 
@@ -61,7 +61,7 @@ class ComplexityResult:
     maximum: Array
 
 
-@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('series')))
+@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('series'), extras=frozenset({'analysis'})))
 def complexity(
     source: DataSource,
     *,
@@ -136,6 +136,7 @@ def complexity(
         labels = series.labels
         items = list(series.values.T)
     dx, dy = (dimension, 1) if isinstance(dimension, int) else dimension
+    ordpy = load_module('ordpy', 'complexity')
     places = [
         ordpy.complexity_entropy(_break_ties(item, ties, random_state), dx=dx, dy=dy, taux=delay, tauy=delay)
         for item in items

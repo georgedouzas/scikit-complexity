@@ -42,10 +42,16 @@ dynamically, such as a function a framework calls by convention, is reported as 
 
 ### Tests
 
-- `pdm tests`: run the whole suite with coverage, including the slow tests, the docstring examples, the README, and
-  the user guide.
+- `pdm tests`: run the whole suite in the core install with coverage, including the slow tests, the docstring
+  examples, the README, and the user guide. The tests of the extras report as skipped.
 - `nox -s tests -- <expression>`: run only the tests whose names match the expression.
-- `nox -s quick_tests`: run a small subset of the fast tests in a few minutes, as CI does on every push.
+- `nox -s quick_tests`: run a small subset of the fast tests of the core in a few minutes, as CI does on every push.
+- `nox -s extras`: run the tests of every extra, each in the core install with that extra alone, as CI does in one job
+  per extra.
+  - `nox -s "extras(extra='quantum')"`: run only the tests of the extra `quantum`.
+
+A test that needs an extra carries the marker `pytest.mark.extra('<name>')`, and it is skipped, naming the extra, where
+the extra is not installed. `pytest --extra <name>` runs only the tests of that extra, and the option may be repeated.
 
 The tests of a module `src/skcomplex/<package>/_<module>.py` live in `tests/<package>/test_<module>.py`, and every test
 file mirrors a module this way. `pdm checks conventions` checks it.
@@ -244,7 +250,7 @@ view becomes the thumbnail of the example.
 - The examples are scripts in the format of `mkdocs-gallery` under `docs/examples/<field>/<subfield>/plot_<system>.py`,
   one per system, named after the inventory name of the system.
 - The gallery tooling is the package `gallery_tools` in `docs`. It needs the dependency group `gallery`, which holds
-  Pillow and Playwright: `pdm install -dG docs -dG gallery`.
+  Pillow and Playwright, and every extra: `pdm install -dG docs -dG gallery -G all`.
 - `nox -s gallery` runs the examples, captures their screenshots, and builds the documentation with them. It takes
   `--backend native`, the default, or `--backend web`, `--jobs` for parallel captures, and `--sample` to run only three
   fast systems per field, which is what `nox -s docs` and CI build.

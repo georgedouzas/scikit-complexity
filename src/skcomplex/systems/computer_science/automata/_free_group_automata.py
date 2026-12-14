@@ -245,6 +245,7 @@ class MullerAutomatonSystem(BaseSystem):
     """
 
     _topics = ('group', 'cellular automaton', 'free group', 'Garden of Eden')
+    _extras = ('algebra',)
 
     def __init__(
         self,
@@ -377,6 +378,7 @@ class SurjectiveLinearAutomatonSystem(BaseSystem):
     """
 
     _topics = ('group', 'cellular automaton', 'free group', 'linear', 'Garden of Eden')
+    _extras = ('algebra',)
 
     def __init__(
         self,
@@ -502,6 +504,7 @@ class LifeInATreeSystem(BaseSystem):
     """
 
     _topics = ('group', 'cellular automaton', 'life', 'free group', 'Garden of Eden')
+    _extras = ('algebra',)
 
     def __init__(
         self,

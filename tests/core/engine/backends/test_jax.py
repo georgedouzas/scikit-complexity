@@ -1,9 +1,8 @@
 """Test the `_jax` module of `skcomplex.core.engine.backends`."""
 
+import importlib
 import warnings
 
-import jax
-import jax.numpy as jnp
 import numpy as np
 import pytest
 
@@ -21,7 +20,9 @@ from skcomplex.systems.mathematics.dynamical_systems import LogisticMapSystem
 
 from ....conftest import CallableGrowthInteraction, HoldingElement, _correlated, _weighted
 
-KEY = jax.random.PRNGKey(0)
+SEED = 0
+
+pytestmark = pytest.mark.extra('jax')
 
 
 def _final(system, backend, until):
@@ -65,8 +66,10 @@ def test_jax_rejects_a_callable_law():
         system.prepare()
 
 
-def _relaxed_run(size, temperature=None, hard=False, kind='bernoulli', key=KEY):
+def _relaxed_run(size, temperature=None, hard=False, kind='bernoulli', seed=SEED):
     """Return the JAX run of a group whose members draw a relaxed value, and the probability of 1."""
+    jax, jnp = importlib.import_module('jax'), importlib.import_module('jax.numpy')
+    key = None if seed is None else jax.random.PRNGKey(seed)
 
     def laws(s):
         """Return the update of every member to a relaxed draw of its probability."""
@@ -91,6 +94,7 @@ def _relaxed_run(size, temperature=None, hard=False, kind='bernoulli', key=KEY):
 @pytest.mark.parametrize('kind', ['bernoulli', 'categorical'])
 def test_jax_differentiates_relaxed_draws(kind):
     """Test that the gradient of the mean of relaxed draws agrees with central finite differences."""
+    jax, jnp = importlib.import_module('jax'), importlib.import_module('jax.numpy')
     with jax.enable_x64(True):
         values = _relaxed_run(200, temperature=0.5, kind=kind)
 
@@ -106,6 +110,7 @@ def test_jax_differentiates_relaxed_draws(kind):
 
 def test_jax_relaxed_draws_tend_to_exact_draws():
     """Test that relaxed Bernoulli draws at temperature 0.01 have the mean of exact draws."""
+    jax = importlib.import_module('jax')
     with jax.enable_x64(True):
         drawn = np.asarray(_relaxed_run(20000, temperature=0.01)(0.3))
     assert abs(drawn.mean() - 0.3) < 0.02
@@ -113,6 +118,7 @@ def test_jax_relaxed_draws_tend_to_exact_draws():
 
 def test_jax_hard_draws_are_exact_with_the_gradient_of_the_relaxation():
     """Test that hard relaxed draws are 0 or 1 and have the gradient of the relaxation."""
+    jax, jnp = importlib.import_module('jax'), importlib.import_module('jax.numpy')
     with jax.enable_x64(True):
         hard, soft = _relaxed_run(1000, 0.5, hard=True), _relaxed_run(1000, 0.5)
         drawn = np.asarray(hard(0.3))
@@ -124,7 +130,7 @@ def test_jax_hard_draws_are_exact_with_the_gradient_of_the_relaxation():
 def test_jax_run_of_a_drawing_map_needs_a_key():
     """Test that the run of a map that draws raises an error without a key."""
     with pytest.raises(ValidationError, match='JAX key'):
-        _relaxed_run(2, temperature=0.5, key=None)(0.3)
+        _relaxed_run(2, temperature=0.5, seed=None)(0.3)
 
 
 def test_jax_reports_discrete_draws_without_a_temperature():

@@ -113,21 +113,38 @@ dependencies = [
     "scipy>=1.15.0",
     "passagemath-symbolics>=10.8.13",
     "passagemath-maxima>=10.8.13",
-    "passagemath-gap>=10.8.13",
     "cysignals>=1.12.6",
-    "rerun-sdk>=0.39.0",
     "numba>=0.61.0",
+    "scikit-learn>=1.5.1",
+    "networkx>=3.3",
+    "pandas>=2.2.2",
+    "xarray>=2025.11.0",
+    "rerun-sdk>=0.39.0",
+    "mesa>=3.5.0",
+    "xgi>=1.0.0,<2",
+    "shapely>=2.2",
+    "highspy>=1.15.1",
+]
+
+[project.optional-dependencies]
+particles = [
     "lammps>=2025.7.22.4.0",
     "mpich>=4.3.0",
-    "mesa>=3.5.0",
-    "networkx>=3.3",
-    "igraph>=1.0.0",
-    "xgi>=1.0.0,<2",
-    "scikit-learn>=1.5.1",
-    "SALib>=1.5",
-    "pandas>=2.2.2",
-    "scikit-fem>=10.0",
-    "shapely>=2.2",
+]
+jax = [
+    "jax>=0.11.2",
+    "optax>=0.2.8",
+    "diffrax>=0.7.2",
+]
+fields = ["scikit-fem>=10.0"]
+quantum = ["qutip<6,>=5.3"]
+algebra = [
+    "passagemath-gap>=10.8.13",
+    "passagemath-groups>=10.8.13",
+    "passagemath-polyhedra>=10.8.13",
+    "python-sat>=1.8.dev16",
+]
+analysis = [
     "antropy>=0.2.3",
     "ordpy>=1.2.3",
     "nolds>=0.6.3",
@@ -136,28 +153,24 @@ dependencies = [
     "mrestimator>=0.2.0",
     "pydtmc>=10.1.0",
     "dit>=2.3",
-    "qutip<6,>=5.3",
+    "kedm>=0.10.1; platform_machine != \"aarch64\" or sys_platform != \"linux\"",
+    "igraph>=1.0.0",
+]
+learning = [
     "pysindy>=2.1.0",
     "pydmd>=2025.8.1",
     "reservoirpy>=0.4.2",
-    "python-sat>=1.8.dev16",
-    "pymoo>=0.6.2",
-    "passagemath-groups>=10.8.13",
-    "jax>=0.11.2",
-    "optax>=0.2.8",
-    "diffrax>=0.7.2",
-    "highspy>=1.15.1",
-    "passagemath-polyhedra>=10.8.13",
-    "pysd>=3.14.3,<4",
+]
+inference = [
+    "scikit-complexity[jax]",
+    "SALib>=1.5",
     "optuna>=5.0.0",
     "pyabc>=0.13.1",
     "numpyro>=0.22.0",
     "pypesto>=0.8.0",
-    "xarray>=2025.11.0",
-    "kedm>=0.10.1; platform_machine != \"aarch64\" or sys_platform != \"linux\"",
 ]
-
-[project.optional-dependencies]
+optimization = ["pymoo>=0.6.2"]
+exchange = ["pysd>=3.14.3,<4"]
 metabolism = [
     "cobra>=0.32.1",
     "straindesign>=1.19.1",
@@ -167,6 +180,10 @@ structures = ["biopython>=1.88"]
 rna = ["ViennaRNA>=2.7.2"]
 trajectories = ["mdtraj>=1.11.2"]
 relativity = ["einsteinpy>=0.5.0"]
+all = [
+    "scikit-complexity[particles,jax,fields,quantum,algebra,analysis,learning,inference,optimization,exchange]",
+    "scikit-complexity[metabolism,structures,rna,trajectories,relativity]",
+]
 
 [project.urls]
 Homepage = "https://georgedouzas.github.io/scikit-complexity"
@@ -275,8 +292,9 @@ extend-immutable-calls = ["skcomplex.core.components.elements.VisualSpec", "skco
 [tool.ruff.lint.per-file-ignores]
 "docs/examples/*" = ["ANN", "D", "B018", "PLR2004", "T201", "E402"]
 "docs/generated/*" = ["ANN", "D"]
-# Test classes document their arguments in the class docstring, so their `__init__` methods carry none.
-"test_*" = ["ANN", "PLR2004"]
+# Test classes document their arguments in the class docstring, so their `__init__` methods carry none. The marker
+# `pytest.mark.extra` is not the Django `extra` that S610 looks for.
+"test_*" = ["ANN", "PLR2004", "S610"]
 "src/skcomplex/core/components/declarations.py" = ["ANN401"]
 # Numba-compiled loops take positional arrays and compiled functions, whose Numba types have no Python annotation.
 "src/skcomplex/core/analysis/_lyapunov.py" = ["PLR0917", "ANN401"]
@@ -401,11 +419,40 @@ biopython = "Bio"
 ViennaRNA = "RNA"
 
 [tool.deptry.per_rule_ignores]
-# Maxima, cysignals, and the Sage groups that pickle GAP groups are loaded by Sage, and MPI by LAMMPS, so the package never imports them. The analysis
-# libraries are imported on first use through `skcomplex.core.analysis._lazy.module`, by name, and GAP on the first
-# group space that needs it, by name. The optional extras are imported by name on first use, in the systems that need
-# them.
+# Maxima and cysignals are loaded by Sage, and MPI by LAMMPS, so the package never imports them. The libraries of the
+# extras are loaded on first use through `skcomplex.core.extras.load_extra` by name, and the extras `inference` and
+# `all` name the package itself to include other extras.
 DEP002 = [
+    "scikit-complexity",
+    "passagemath-maxima",
+    "cysignals",
+    "lammps",
+    "mpich",
+    "scikit-fem",
+    "qutip",
+    "passagemath-gap",
+    "passagemath-groups",
+    "passagemath-polyhedra",
+    "python-sat",
+    "antropy",
+    "ordpy",
+    "nolds",
+    "powerlaw",
+    "ennemi",
+    "mrestimator",
+    "pydtmc",
+    "dit",
+    "kedm",
+    "igraph",
+    "pysindy",
+    "pydmd",
+    "reservoirpy",
+    "SALib",
+    "optuna",
+    "pyabc",
+    "numpyro",
+    "pypesto",
+    "pymoo",
     "cobra",
     "straindesign",
     "micom",
@@ -413,21 +460,6 @@ DEP002 = [
     "ViennaRNA",
     "mdtraj",
     "einsteinpy",
-    "passagemath-maxima",
-    "passagemath-polyhedra",
-    "passagemath-gap",
-    "passagemath-groups",
-    "cysignals",
-    "mpich",
-    "antropy",
-    "powerlaw",
-    "mrestimator",
-    "dit",
-    "igraph",
-    "pysindy",
-    "pydmd",
-    "reservoirpy",
-    "kedm",
 ]
 
 [tool.importlinter]
@@ -445,6 +477,7 @@ layers = [
     "skcomplex.core.base",
     "skcomplex.core._tags",
     "skcomplex.core.types",
+    "skcomplex.core.extras",
     "skcomplex.core.enums | skcomplex.core.errors",
 ]
 

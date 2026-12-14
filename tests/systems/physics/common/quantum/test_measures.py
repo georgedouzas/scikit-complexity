@@ -17,6 +17,8 @@ from skcomplex.systems.physics.statistical_mechanics._quantum_spins import SPIN_
 
 from .....conftest import _horizon
 
+pytestmark = pytest.mark.extra('quantum')
+
 
 class SpinsElement(SubsystemElement):
     """Spins one half, one per member."""

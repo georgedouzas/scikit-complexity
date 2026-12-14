@@ -209,13 +209,18 @@ class Element(BaseElement):
     def _get_tags(self) -> Tags:
         """Return the tags of the element, with the tags of its space when it has one.
 
-        A field on a phase space thus asks for a solver that supports phase spaces, as a group on it does.
+        A field on a phase space thus asks for a solver that supports phase spaces, as a group on it does, and an
+        element on a mesh needs the extra of the mesh.
         """
         tags = super()._get_tags()
-        held, space = tags.system_tags, self.space.get_tags().system_tags if isinstance(self.space, BaseSpace) else None
-        if held is None or space is None:
+        if not isinstance(self.space, BaseSpace):
             return tags
-        return replace(tags, system_tags=replace(held, space=space.space))
+        space = self.space.get_tags()
+        tags = replace(tags, extras=tags.extras | space.extras)
+        held = tags.system_tags
+        if held is None or space.system_tags is None:
+            return tags
+        return replace(tags, system_tags=replace(held, space=space.system_tags.space))
 
     def _check_on(self, space: BaseSpace | None) -> None:
         """Raise an error for an `on` that names no part of a network space.

@@ -4,9 +4,6 @@
 # License: MIT
 
 
-import qutip
-from qutip.solver import solver_base
-
 from .....core.engine.problems import OperatorProblem
 from .....core.types import Array
 from ._operator import OperatorSolver
@@ -62,6 +59,6 @@ class UnitarySolver(OperatorSolver):
             return ['dissipators, which need the lindblad or jump_trajectories solver']
         return [] if problem.pure else ['a density matrix, which needs the lindblad solver']
 
-    def _create(self, p: Array) -> solver_base.Solver:
+    def _create(self, p: Array) -> object:
         """Return QuTiP's Schrödinger solver at fixed parameters."""
-        return qutip.SESolver(self._get_operator(self.operator_.generator, p), options=self._options)
+        return self._load_qutip().SESolver(self._get_operator(self.operator_.generator, p), options=self._options)

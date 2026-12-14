@@ -10,4 +10,7 @@ environment you can follow the next steps:
 
 - Fork and clone the repository.
 
-- `pdm install` from the root of the project to install the main and development dependencies.
+- `pdm install` from the root of the project to install the core and the development dependencies.
+
+- `pdm install -G all` to add every optional extra, which the documentation, the gallery, and the conventions check
+  need, or `pdm install -G quantum` to add one extra.

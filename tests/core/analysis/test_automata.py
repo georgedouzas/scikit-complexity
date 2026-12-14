@@ -8,7 +8,6 @@ from typing import Annotated
 
 import numpy as np
 import pytest
-from sage.all__sagemath_gap import PermutationGroup, libgap
 from sage.all__sagemath_symbolics import GF, matrix, var
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from scipy.linalg import circulant
@@ -119,11 +118,12 @@ def _elementary(number, size):
     )
 
 
-def _cycle(size):
+def _cycle(gap, size):
     """Return the cyclic group of an order as a group space."""
-    return CayleySpace(PermutationGroup([[tuple(range(1, size + 1))]]))
+    return CayleySpace(gap.PermutationGroup([[tuple(range(1, size + 1))]]))
 
 
+@pytest.mark.extra('algebra')
 def test_life_is_not_surjective_with_a_garden_of_eden():
     """Test that Life on a 6 x 6 torus is not surjective and that the found configuration has no preimage."""
     life = _automaton_system(
@@ -139,6 +139,7 @@ def test_life_is_not_surjective_with_a_garden_of_eden():
     assert garden.pattern is not None
 
 
+@pytest.mark.extra('algebra')
 def test_enumeration_and_sat_agree():
     """Test that enumeration and SAT decide injectivity and pre-injectivity alike on small rings."""
     for number in (15, 30, 90, 170, 204):
@@ -168,20 +169,22 @@ def test_inverse_of_the_shift_is_the_opposite_shift():
     assert _automaton('inverse', _elementary(30, 8)).inverse is None
 
 
-def test_inverse_on_a_group_space():
+@pytest.mark.extra('algebra')
+def test_inverse_on_a_group_space(gap):
     """Test that the inverse of the rotation of the cyclic group of order 6 is found within the ball of radius 1."""
-    rotation = _automaton_system(_cycle(6), MemoryNeighborhood(('a',)), {(1,): 1}, rule='table')
+    rotation = _automaton_system(_cycle(gap, 6), MemoryNeighborhood(('a',)), {(1,): 1}, rule='table')
     configuration = np.array([1, 0, 0, 1, 1, 0])
     back = _automaton('inverse', rotation, kind_params={'max_radius': 1}).inverse
     np.testing.assert_array_equal(_step(back, _step(rotation, configuration)), configuration)
 
 
-def test_laplacian_over_gf2_matches_its_circulant():
+@pytest.mark.extra('algebra')
+def test_laplacian_over_gf2_matches_its_circulant(gap):
     """Test that the Laplacian of a 5-cycle over GF(2) is invertible as its circulant.
 
     The Laplacian is the discrete Laplacian on the cycle of length 5.
     """
-    space = _cycle(5)
+    space = _cycle(gap, 5)
     laplacian = _automaton_system(
         space,
         MemoryNeighborhood(('a^-1', '1', 'a')),
@@ -286,6 +289,7 @@ def test_kind_reads_its_system():
         automaton(golden, kind='admissible')
 
 
+@pytest.mark.extra('algebra')
 def test_reference_values_on_a_lattice():
     """Test that the decisions, gardens of Eden, inverses, and compositions on lattices keep their recorded values."""
     life = _automaton_system(
@@ -338,9 +342,10 @@ def test_reference_values_on_a_lattice():
     assert _step(composition, [1, 0, 1, 1, 0, 0, 0, 1]).tolist() == [1, 0, 1, 1, 0, 0, 0, 1]
 
 
-def test_reference_values_on_a_group():
+@pytest.mark.extra('algebra')
+def test_reference_values_on_a_group(gap):
     """Test that the kinds on a cyclic group and on a quotient of the lamplighter group keep their recorded values."""
-    space = _cycle(6)
+    space = _cycle(gap, 6)
     rotation = _automaton_system(space, MemoryNeighborhood(('a',)), {(1,): 1}, rule='table')
     assert _step(rotation, [1, 0, 0, 1, 1, 0]).tolist() == [0, 1, 1, 0, 0, 1]
     assert space.prepare()._get_index_table(MemoryNeighborhood(('a',))).ravel().tolist() == [1, 3, 0, 5, 2, 4]
@@ -356,7 +361,7 @@ def test_reference_values_on_a_group():
         (1, 0, 1),
         (1, 1, 1),
     ]
-    quotient = CayleySpace(libgap.PermGroupOnLevel(lamplighter(), 3))
+    quotient = CayleySpace(gap.libgap.PermGroupOnLevel(lamplighter(), 3))
     memory = MemoryNeighborhood(('1', 'a', 'b'))
     parity = _automaton_system(quotient, memory, lambda total: total % 2, rule='totalistic')
     assert _automaton('injective', parity, kind_params={'method': 'sat'}).injective
@@ -371,7 +376,8 @@ def test_reference_values_on_a_group():
     assert _automaton('surjective', linear).surjective
 
 
-def test_reference_values_of_linear_decisions_and_measures():
+@pytest.mark.extra('algebra')
+def test_reference_values_of_linear_decisions_and_measures(gap):
     """Test that the linear decisions, the difference pattern, and the entropies keep their recorded values."""
     rule90 = _automaton_system(
         LatticeSpace(6),
@@ -386,7 +392,7 @@ def test_reference_values_of_linear_decisions_and_measures():
     assert _automaton('surjective', rule90, kind_params={'infinite': True}).surjective
     assert _automaton('pre-injective', rule90, kind_params={'infinite': True}).pre_injective
     memory = MemoryNeighborhood(('a^-1', '1', 'a'))
-    laplacian = _automaton_system(_cycle(5), memory, (1, -2, 1), rule='linear', rule_params={'field': 'GF(2)'})
+    laplacian = _automaton_system(_cycle(gap, 5), memory, (1, -2, 1), rule='linear', rule_params={'field': 'GF(2)'})
     assert _step(laplacian, [1, 0, 0, 1, 0]).tolist() == [0, 0, 1, 0, 1]
     assert not _automaton('pre-injective', laplacian).pre_injective
     settings = {'configuration': np.zeros(41, dtype=int), 'site': 20, 'n_steps': 10}
@@ -461,7 +467,8 @@ def test_reference_values_of_polynomials_and_matrices():
     assert str(_automaton('polynomial', plane).polynomial) == 'x0 + x1^-1'
 
 
-def test_matrix_on_a_ball_and_polynomial_without_offsets_raise():
+@pytest.mark.extra('algebra')
+def test_matrix_on_a_ball_and_polynomial_without_offsets_raise(gap):
     """Test that a matrix on a lattice with fixed edges and a polynomial on a memory set are rejected."""
     fixed = _automaton_system(
         LatticeSpace(5, boundary='fixed'),
@@ -471,7 +478,7 @@ def test_matrix_on_a_ball_and_polynomial_without_offsets_raise():
     )
     with pytest.raises(AnalysisError, match='not on a ball'):
         _automaton('matrix', fixed)
-    group = _automaton_system(_cycle(5), MemoryNeighborhood(('a',)), (1,), rule='linear')
+    group = _automaton_system(_cycle(gap, 5), MemoryNeighborhood(('a',)), (1,), rule='linear')
     with pytest.raises(AnalysisError, match='with offsets'):
         _automaton('polynomial', group)
 
@@ -612,9 +619,10 @@ def test_reference_values_of_samples():
     assert sample.tolist() == [0, 0, 1, 0, 0, 1, 0, 1, 0, 1]
 
 
-def test_reference_values_on_a_group_and_with_three_values():
+@pytest.mark.extra('algebra')
+def test_reference_values_on_a_group_and_with_three_values(gap):
     """Test that subshifts on a cyclic group and over three values keep their recorded counts and samples."""
-    golden = _subshift_system(_cycle(12), MemoryNeighborhood(('1', 'a')), ((1, 1),))
+    golden = _subshift_system(_cycle(gap, 12), MemoryNeighborhood(('1', 'a')), ((1, 1),))
     assert _automaton('count', golden).count == 322
     sample = _automaton('sample', golden, random_state=0, kind_params={'n_sweeps': 20}).sample
     assert sample.tolist() == [0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0]
@@ -635,9 +643,10 @@ def test_reference_values_on_a_group_and_with_three_values():
     ).sample.tolist() == [0, 1, 1, 1, 1, 0, 0, 1]
 
 
-def test_golden_mean_shift_samples_admissible_configurations():
+@pytest.mark.extra('algebra')
+def test_golden_mean_shift_samples_admissible_configurations(gap):
     """Test that the Markov chain keeps configurations without two adjacent ones, and rejects a bad start."""
-    golden = _subshift_system(_cycle(60), MemoryNeighborhood(('1', 'a')), ((1, 1),))
+    golden = _subshift_system(_cycle(gap, 60), MemoryNeighborhood(('1', 'a')), ((1, 1),))
     sample = _automaton('sample', golden, random_state=0, kind_params={'n_sweeps': 20}).sample
     assert _automaton('admissible', golden, kind_params={'configuration': sample}).admissible
     assert 0 < sample.mean() < 0.5

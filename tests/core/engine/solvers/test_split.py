@@ -1,11 +1,11 @@
 """Test the solver that steps the linear part of the rates of fields apart."""
 
 import dataclasses
+import importlib
 import math
 
 import numpy as np
 import pytest
-import skfem
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
@@ -53,6 +53,7 @@ def test_split_solver_keeps_the_rates_of_a_linear_program_in_the_remainder():
     assert np.abs(solver._get_remainder(0.0, problem.initial_state, problem.initial_parameters)).max() > 0.0
 
 
+@pytest.mark.extra('fields')
 def test_l_shaped_steady_state_converges_at_second_order():
     """Test that heat on the L-shaped mesh converges at second order away from the re-entrant corner."""
     errors = []
@@ -63,7 +64,7 @@ def test_l_shaped_steady_state_converges_at_second_order():
             .prepare()
             .simulate(horizon=_horizon(500, 100))
         )
-        nodes = skfem.MeshTri.init_lshaped().refined(refine).p.T
+        nodes = importlib.import_module('skfem').MeshTri.init_lshaped().refined(refine).p.T
         away = np.hypot(nodes[:, 0], nodes[:, 1]) > 0.25
         errors.append(np.abs(trajectory.states[-1] - harmonic(nodes[:, 0], nodes[:, 1]))[away].max())
     ratios = np.asarray(errors[:-1]) / np.asarray(errors[1:])
@@ -193,6 +194,7 @@ def test_dam_break_conserves_water():
     assert 1.0 - 1e-9 <= values[-1].min() <= values[-1].max() <= 2.0 + 1e-9
 
 
+@pytest.mark.extra('fields')
 def test_mesh_fields_stream_as_meshes(tmp_path):
     """Test that a finite element field logs a colored triangle mesh."""
 

@@ -111,6 +111,7 @@ class DynamicMultispeciesFBASystem(BaseSystem):
     """
 
     _topics = ('dynamic flux balance', 'competition', 'linear program', 'metabolism', 'co-simulation')
+    _extras = ('metabolism',)
 
     def __init__(
         self,

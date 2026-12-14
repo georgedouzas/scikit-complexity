@@ -77,7 +77,13 @@ class RenormalizationResult:
     clustering: Array
 
 
-@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('network', space=frozenset({'network'}))))
+@carry_tags(
+    Tags(
+        'analysis',
+        analysis_tags=AnalysisTags('network', space=frozenset({'network'})),
+        extras=frozenset({'analysis'}),
+    ),
+)
 def renormalization(
     source: DataSource,
     *,

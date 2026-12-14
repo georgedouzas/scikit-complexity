@@ -123,7 +123,7 @@ conventions are the taste it cannot check.
   the shared constants, and the shared building primitives, MUST live in a `core` subpackage, and every import MUST
   run downward, from `core` to domain packages to surfaces, so no cycle can form.
 - The only lazy import MUST defer an optional dependency, and MUST go through `importlib`, as
-  `skcomplex.systems.import_extra` does, so it needs no suppression.
+  `skcomplex.core.extras.load_extra` does, so it needs no suppression.
 - Implementation modules, classes, and helpers MUST be private, named `_name`.
 - The package `__init__` MUST re-export the public surface with an explicit `__all__`, MUST carry only its docstring
   and those re-exports, and MUST be the only place a public name leaves a private module. A name MUST be re-exported
@@ -329,33 +329,19 @@ to fill in as the project takes shape.
 - Platforms: Linux and macOS 13 or later on Apple silicon. Windows is not supported because passagemath publishes no
   Windows wheels, and Windows users run the package in WSL. macOS on Intel is not supported because `jaxlib` publishes
   no wheels for it.
-- Build and tooling: PDM with SCM-derived versioning and a `src`
-  layout. The `nox` sessions are `formatting`, `checks`, `tests`, `docs`, `gallery`, `changelog`, and `release`. The
-  gate covers `ruff`, `mypy`, `bandit`, `pip-audit`, `deptry`, `pydoclint`, `interrogate`, and `import-linter`, whose
-  contracts in `pyproject.toml` enforce the import rules of the layout, with `pytest` under branch coverage and
-  randomized ordering. The test session runs the docstring examples through pytest's doctest collection and the Python
-  blocks of the README and the user guide through `pytest-markdown-docs`. The documentation build checks the model
-  inventory.
+- Build and tooling: PDM with SCM-derived versioning and a `src` layout. The `nox` sessions are `formatting`, `checks`,
+  `quick_tests`, `tests`, `extras`, `docs`, `gallery`, `changelog`, and `release`. The gate covers `ruff`, `mypy`,
+  `bandit`, `pip-audit`, `deptry`, `pydoclint`, `interrogate`, and `import-linter`, whose contracts in `pyproject.toml`
+  enforce the import rules of the layout, with `pytest` under branch coverage and randomized ordering. The test session
+  runs the docstring examples through pytest's doctest collection and the Python blocks of the README and the user guide
+  through `pytest-markdown-docs`. The documentation build checks the model inventory.
 - Runtime dependencies: `numpy` 2.1 or later, `scipy` for numeric integration, `passagemath-symbolics` as the Sage
   symbolic layer every law is written in and lowered from, `passagemath-maxima` for exact solutions, `cysignals` at a
-  version the passagemath wheels need, `numba` for the compiled backend, `jax` for the JAX backend and automatic differentiation, `optax` for the
-  optimizers of the learning solver, `diffrax` for differentiable ODE solves of the learning solver, `highspy` for linear programs, `lammps` for the LAMMPS backend, `mesa` for agent-based models, `networkx`
-  for networks, which Mesa 3.5 imports without declaring it, `xgi` for hypergraphs and simplicial complexes, `rerun-sdk` for visualization, `qutip` for operator dynamics, `SALib` for sensitivity
-  analysis, `scikit-fem` for finite-element assembly on unstructured meshes, `shapely` 2.2 or later for the geometry of
-  rewriting systems and the regions of agent spaces, `python-sat` for incremental satisfiability, `pymoo` for population optimisers, `scikit-learn` for the
-  estimator contract, and `xarray` for the labelled data that systems take and trajectories convert to.
-  The analysis layer adds `antropy` for regularity entropies and Lempel-Ziv complexity, `ordpy`
-  for ordinal patterns, `nolds` for fluctuation analyses and Rosenstein's exponent, `powerlaw` for power-law fits,
-  `ennemi` for nearest-neighbour transfer entropy, `mrestimator` for branching
-  ratios, `pydtmc` for Markov state models, `dit` for discrete
-  multivariate information and partial information decomposition, `igraph` for network motif counts, `pydmd` for
-  dynamic mode decomposition, `pysindy` for sparse identification of nonlinear dynamics, `reservoirpy` for
-  reservoir computing, `passagemath-polyhedra` for exact enumeration of the generators of a cone, and `kedm` 0.10.1,
-  of 2026-01-14, for simplex prediction and convergent cross mapping, required with the marker
-  `platform_machine != 'aarch64' or sys_platform != 'linux'` since it publishes no Linux aarch64 wheel. `pysd` reads Vensim and
-  XMILE files for the translators of the engine. The experiments add `optuna` for global point fits of calibration,
-  `pyabc` for ABC-SMC calibration, `numpyro` for MCMC and variational calibration, and `pypesto` for profile
-  likelihoods of identifiability. Rerun is a core dependency,
+  version the passagemath wheels need, `numba` for the compiled backend, `scikit-learn` for the estimator contract,
+  `networkx` for networks, which Mesa 3.5 imports without declaring it, `pandas` and `xarray` for the labelled data
+  that systems take and trajectories convert to, `rerun-sdk` for visualization, the default visual backend, `mesa` for
+  agent-based models, `xgi` for hypergraphs and simplicial complexes, `shapely` 2.2 or later for the geometry of
+  rewriting systems and the regions of agent spaces, and `highspy` for linear programs. Rerun is a core dependency,
   and spawning a local viewer happens only on request, so it is not a real-world side effect.
 - Exceptions to the 24-month limit on runtime dependencies: none. `pysd` 3.14.3, of 2025-03-23, is its last release and
   passes the limit until 2027-03-23, so its next review is due by 2027-03-23.
@@ -363,33 +349,59 @@ to fill in as the project takes shape.
   `playwright` 1.50 or later for the web capture backend in headless Chromium, next to `mkdocs-gallery` in the `docs`
   group. The gallery tooling lives in `docs/gallery_tools`, and `nox -s gallery` runs the examples, captures their
   screenshots, and builds the documentation with them.
-- Optional extras: `structures` holds `biopython` for the structures of the protein models, `rna` holds `ViennaRNA`,
-  whose licence is not OSI approved, for RNA folds, and `trajectories` holds `mdtraj`, under the LGPL, for molecular
-  dynamics trajectories.
-- Dependency placement: a library that `skcomplex.core.components`, `skcomplex.core.engine`, or `skcomplex.core.analysis` uses MUST be a runtime dependency,
-  whatever its licence, including copyleft licences such as that of `passagemath-symbolics`. An optional extra MUST
-  hold only libraries that a model of `skcomplex.systems` alone needs, and a model that needs one MUST raise a named
-  error naming the extra. The extra `metabolism` holds `cobra`, `straindesign`, and `micom`.
+- Optional extras, each named by its purpose:
+  - `particles` holds `lammps` and `mpich` for the LAMMPS solver.
+  - `jax` holds `jax`, `optax`, and `diffrax` for the JAX backend, automatic differentiation, and the learning solver.
+  - `fields` holds `scikit-fem` for finite-element assembly on unstructured meshes.
+  - `quantum` holds `qutip` for operator dynamics.
+  - `algebra` holds `passagemath-gap`, `passagemath-groups`, and `passagemath-polyhedra` for groups and the exact
+    enumeration of the generators of a cone, and `python-sat` for incremental satisfiability.
+  - `analysis` holds `antropy` for regularity entropies and Lempel-Ziv complexity, `ordpy` for ordinal patterns,
+    `nolds` for fluctuation analyses and Rosenstein's exponent, `powerlaw` for power-law fits, `ennemi` for
+    nearest-neighbour transfer entropy, `mrestimator` for branching ratios, `pydtmc` for Markov state models, `dit` for
+    discrete multivariate information and partial information decomposition, `igraph` for network motif counts, and
+    `kedm` 0.10.1, of 2026-01-14, for simplex prediction and convergent cross mapping, required with the marker
+    `platform_machine != 'aarch64' or sys_platform != 'linux'` since it publishes no Linux aarch64 wheel.
+  - `learning` holds `pysindy` for sparse identification of nonlinear dynamics, `pydmd` for dynamic mode
+    decomposition, and `reservoirpy` for reservoir computing.
+  - `inference` holds `SALib` for sensitivity analysis, `optuna` for global point fits of calibration, `pyabc` for
+    ABC-SMC calibration, `numpyro` for MCMC and variational calibration, and `pypesto` for profile likelihoods of
+    identifiability, and includes `jax`.
+  - `optimization` holds `pymoo` for population optimisers.
+  - `exchange` holds `pysd`, which reads Vensim and XMILE files for the translators of the engine.
+  - `metabolism` holds `cobra`, `straindesign`, and `micom` for the metabolic models.
+  - `structures` holds `biopython` for the structures of the protein models.
+  - `rna` holds `ViennaRNA`, whose licence is not OSI approved, for RNA folds.
+  - `trajectories` holds `mdtraj`, under the LGPL, for molecular dynamics trajectories.
+  - `relativity` holds `einsteinpy` for the relativity models.
+  - `all` holds every extra.
+- Dependency placement: a library that a module of `skcomplex.core` imports at its top MUST be a runtime dependency,
+  whatever its licence, including copyleft licences such as that of `passagemath-symbolics`. Every other library MUST
+  sit in an optional extra named by its purpose, such as `quantum` or `analysis`, which holds a whole feature group,
+  never the library of one change, and a new library joins the extra of its purpose. A core or system module MUST load
+  a library of an extra only through `skcomplex.core.extras.load_extra` or the helpers that delegate to it, when a
+  feature runs, and every feature and ready-made system that needs an extra MUST name it in its tags and raise
+  `MissingExtraError` naming it. `all` MUST hold every extra.
 - Symbolic layer: Sage is imported only through `sage.all__sagemath_symbolics`, `sage.all__sagemath_polyhedra`, and the
   modules they load, and the
   framework prints expressions to NumPy, Numba, and Lepton code itself. SymPy is installed as a dependency of
   passagemath, but importing it is banned by a `ruff` rule, and laws reject SymPy values.
-- LAMMPS: `lammps` is a runtime dependency, with `mpich`, because the LAMMPS wheel links an MPI library it does not
+- LAMMPS: the `particles` extra holds `lammps` with `mpich`, because the LAMMPS wheel links an MPI library it does not
   bundle.
-- Layout: library. The importable package under `src/skcomplex` is distributed to others and holds `skcomplex.core`
-  and `skcomplex.systems`. `skcomplex.core.components` holds what a system is made of, in the order `base`, `spaces`,
+- Layout: library. The importable package under `src/skcomplex` is distributed to others and holds `skcomplex.core` and
+  `skcomplex.systems`. `skcomplex.core.components` holds what a system is made of, in the order `base`, `spaces`,
   `laws`, and `elements` and `interactions`, and nothing about how it runs. `skcomplex.core.engine` holds what runs a
   system, in the order `types` and `enums`, `problems`, `backends`, `compile`, `solvers`, `runtime`, `viz`, and
   `translators`. `skcomplex.core.systems` holds `BaseSystem` and `System` and builds on the engine,
   `skcomplex.core.analysis` builds on the systems, and `skcomplex.core.experiments` on the analysis. What every package
   shares lives in the root modules `skcomplex.core.base` (`BaseConfig`, the root of every configurable class),
-  `skcomplex.core.types`, `skcomplex.core.enums`, and `skcomplex.core.errors`, which import no package. A public value
-  lives beside the classes that read it, such as `RoleBinding` in the components package, and engine records are
-  private. Within `components` and within `engine`, a package imports only the packages listed before it. Every kind
-  of dynamics, such as agents, lattices, fields, kinetics, operators, or particles, is no package of its own: its
-  elements and spaces are components of the core, its laws are values of the core, and its passes, solvers, and
-  visuals belong to the engine. Every name of `core` and `engine` is a mathematical, modelling, or engineering term,
-  and none of them imports `skcomplex.systems`. The test tree mirrors the source tree with no exceptions, so every test
+  `skcomplex.core.types`, `skcomplex.core.extras`, `skcomplex.core.enums`, and `skcomplex.core.errors`, which import no
+  package. A public value lives beside the classes that read it, such as `RoleBinding` in the components package, and
+  engine records are private. Within `components` and within `engine`, a package imports only the packages listed before
+  it. Every kind of dynamics, such as agents, lattices, fields, kinetics, operators, or particles, is no package of its
+  own: its elements and spaces are components of the core, its laws are values of the core, and its passes, solvers, and
+  visuals belong to the engine. Every name of `core` and `engine` is a mathematical, modelling, or engineering term, and
+  none of them imports `skcomplex.systems`. The test tree mirrors the source tree with no exceptions, so every test
   module tests one module of `skcomplex`, and no test module checks repository conventions, documentation tooling, or
   documentation data.
 - General core: a core element or interaction class names a mathematical operation, configured by the roles it binds,
@@ -424,4 +436,4 @@ to fill in as the project takes shape.
   `BaseObserver`, and `BaseVisual`. Forms, space kinds, and traits are open vocabularies, and the law kinds are the
   seven above.
 
-**Version**: 1.18.0 | **Ratified**: 2023-01-01 | **Last Amended**: 2026-12-07
+**Version**: 1.19.0 | **Ratified**: 2023-01-01 | **Last Amended**: 2026-12-14

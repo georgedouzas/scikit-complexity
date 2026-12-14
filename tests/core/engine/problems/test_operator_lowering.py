@@ -1,11 +1,11 @@
 """Test the `_operator_lowering` module of `skcomplex.core.engine.problems`."""
 
+import importlib
 from types import SimpleNamespace
 
 import networkx as nx
 import numpy as np
 import pytest
-import qutip
 from sage.all__sagemath_symbolics import SR, var
 
 from skcomplex.core.components.laws.utils import local_operator
@@ -16,9 +16,12 @@ from skcomplex.core.errors import ValidationError
 from skcomplex.systems.physics.common.quantum import ModeElement, QubitElement, mode_space
 from skcomplex.systems.physics.statistical_mechanics._quantum_spins import SpinElement, _get_spin_space
 
+pytestmark = pytest.mark.extra('quantum')
+
 
 def test_operator_lowering_get_operator_of():
     """Test `OperatorLowering._get_operator_of` on a small case."""
+    qutip = importlib.import_module('qutip')
     q = SR.symbol('q')
     z = _LocalOperator('z', qutip.sigmaz(), hermitian=True)
     term = var('h') * local_operator(q, SR.symbol('z'))
@@ -71,6 +74,7 @@ def test_operator_rejects_non_scalars():
 
 def test_operator_adjoint_reverses_and_conjugates():
     """Test that the adjoint reverses products, adjoins factors, and conjugates coefficients."""
+    qutip = importlib.import_module('qutip')
     a, m = _namespace(QubitElement('q'), 'q'), _namespace(ModeElement('m', **mode_space(4)), 'm')
     adjoint = a.plus.multiply(m.annihilate).multiply(1j).get_adjoint()
     assert adjoint.text == '(-1j)*m.create*q.minus'
@@ -79,6 +83,7 @@ def test_operator_adjoint_reverses_and_conjugates():
 
 def test_spin_local_operators_match_qutip():
     """Test that spin operators are QuTiP's angular momentum matrices."""
+    qutip = importlib.import_module('qutip')
     operators = OperatorCompiler._get_view_of(SpinElement('s', **_get_spin_space(1))).get_local_operators()
     for name, component in (('x', 'x'), ('y', 'y'), ('z', 'z'), ('plus', '+'), ('minus', '-')):
         assert np.allclose(operators[name].matrix.toarray(), qutip.jmat(1, component).full())
@@ -86,6 +91,7 @@ def test_spin_local_operators_match_qutip():
 
 def test_qubit_local_operators_are_pauli_matrices():
     """Test that qubit operators are the Pauli matrices and their ladder operators."""
+    qutip = importlib.import_module('qutip')
     operators = OperatorCompiler._get_view_of(QubitElement('q')).get_local_operators()
     assert np.allclose(operators['x'].matrix.toarray(), qutip.sigmax().full())
     assert np.allclose(operators['minus'].matrix.toarray(), qutip.sigmam().full())
@@ -93,6 +99,7 @@ def test_qubit_local_operators_are_pauli_matrices():
 
 def test_mode_local_operators_match_qutip():
     """Test that mode operators are QuTiP's truncated ladder and number operators."""
+    qutip = importlib.import_module('qutip')
     operators = OperatorCompiler._get_view_of(ModeElement('a', **mode_space(4))).get_local_operators()
     assert np.allclose(operators['annihilate'].matrix.toarray(), qutip.destroy(5).full())
     assert np.allclose(operators['number'].matrix.toarray(), qutip.num(5).full())

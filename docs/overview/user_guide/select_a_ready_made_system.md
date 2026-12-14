@@ -117,15 +117,21 @@ the catalog apart from the core, and the checks of the package layout enforce th
 
 ### Optional extras
 
-This section says which systems need an optional install. Most systems run on the default install. A few need a
-library from an optional extra. Without the extra they stay in the catalog, and preparing or simulating one raises
-`MissingExtraError` with the name of the system, the extra, and the install command.
+This section says which systems need an optional install. Most systems run on the core install. A few need a library
+from an optional extra. Without the extra they stay in the catalog, and preparing or simulating one raises
+`MissingExtraError` with the name of the system, the extra, and the install command. The page [Install](install.md)
+lists every extra with the systems that need it.
 
-| Extra | Library | Systems | Install notes |
-| --- | --- | --- | --- |
-| `structures` | Biopython | `fuzzy_oil_drop`, `early_stage_folding_intermediate` | Biopython 1.88 publishes no wheel for macOS on Intel, so the extra builds it from source there with a C compiler. |
-| `rna` | ViennaRNA | `rna_neutral_networks` | The licence of ViennaRNA allows research and commercial use, forbids redistribution for a fee, and is not OSI approved, so the default install never brings it. |
-| `trajectories` | MDTraj | none, it reads molecular dynamics trajectories for the systems biology systems | MDTraj is under the LGPL. |
+`all_systems` selects by extra: `extras=()` lists the systems of the core install, a list of extras adds theirs, and
+`'installed'` lists those of the extras that are installed.
+
+```python
+from skcomplex.systems import all_systems
+
+core = dict(all_systems(extras=()))
+assert 'LotkaVolterraSystem' in core
+assert 'QuantumHeisenbergSystem' not in core
+```
 
 ### Systems as patterns
 

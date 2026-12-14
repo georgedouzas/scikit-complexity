@@ -16,6 +16,7 @@ def _logistic(r: float, size: int, start: float = 0.3) -> np.ndarray:
     return values[500:]
 
 
+@pytest.mark.extra('analysis')
 def test_complexity_entropy_plane():
     """Test that noise, the logistic map at r = 4, and a sine take their places between the bounds of the plane."""
     series = np.column_stack(
@@ -32,6 +33,7 @@ def test_complexity_entropy_plane():
         assert low - 1e-6 <= value <= high + 1e-6
 
 
+@pytest.mark.extra('analysis')
 def test_complexity_entropy_plane_of_a_field_and_its_checks():
     """Test that a window reads the frames of a field, and that a pattern length below 1 is rejected."""
     field = np.random.default_rng(0).standard_normal((2, 64, 64))

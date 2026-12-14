@@ -29,6 +29,7 @@ DESIGN_KINDS = ('optknock', 'robustknock', 'optcouple', 'mcs')
 DESIGN_NAMES = {'optknock': 'OPTKNOCK', 'robustknock': 'ROBUSTKNOCK', 'optcouple': 'OPTCOUPLE', 'mcs': 'SUPPRESS'}
 LETHAL_GROWTH = 1e-6
 PAIR_SIZE = 2
+_extras = ('metabolism',)
 
 
 @dataclass(frozen=True)
