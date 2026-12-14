@@ -98,6 +98,7 @@ def test_discovery_leaves_out_analyses_whose_tags_the_system_lacks():
     assert ('entropy', 'permutation') in _names(stochastic.analyses['series'])
 
 
+@pytest.mark.extra('quantum')
 def test_discovery_lists_only_core_analyses():
     """Test that a quantum spin chain lists only public analyses of the core."""
     discovery = applicable_analyses(QuantumHeisenbergSystem(n_sites=4).prepare().simulate(horizon=_horizon(1, 0.1)))

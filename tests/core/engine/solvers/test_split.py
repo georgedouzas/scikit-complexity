@@ -44,6 +44,7 @@ def test_split_solver_linear_part_matches_linear_rates():
     assert np.abs(rates - solver._get_linear(state)).max() < 1e-9 * np.abs(rates).max() + 1e-12
 
 
+@pytest.mark.extra('metabolism')
 def test_split_solver_keeps_the_rates_of_a_linear_program_in_the_remainder():
     """Test that a solver prepares on linear programs and that only diffusion enters the linear part of their rates."""
     problem = PassCompiler().prepare(CometsSystem(shape=(3, 3)).prepare().system_).apply().problem_

@@ -51,6 +51,7 @@ def _exit_code_of(code):
     return process.exitcode
 
 
+@pytest.mark.extra('structures')
 def test_ensemble_of_the_trp_cage():
     """Test 38 frames, every `RD` in `[0, 1]`, equal within 1e-12 to the `RD` of the analysis of each system."""
     trajectory = FuzzyOilDropSystem().prepare().simulate(horizon=37)
@@ -62,6 +63,7 @@ def test_ensemble_of_the_trp_cage():
     assert recorded == pytest.approx(expected, abs=1e-12)
 
 
+@pytest.mark.extra('structures')
 def test_ensemble_records_the_environment_factor():
     """Test that the recorded `K` of each frame equals the one of the analysis."""
     structure = read_structure('1L2Y')
@@ -70,12 +72,14 @@ def test_ensemble_records_the_environment_factor():
     assert recorded == pytest.approx(expected, abs=1e-12)
 
 
+@pytest.mark.extra('structures')
 def test_ensemble_positions_replay_the_effective_atoms():
     """Test that the positions at frame 10 are the effective atoms of system 10."""
     frames = FuzzyOilDropSystem().prepare().simulate(horizon=12).get_lattice('chain.x')
     assert frames[10] == pytest.approx(read_structure('1L2Y').effective_atoms[10])
 
 
+@pytest.mark.extra('structures')
 def test_analysis_reads_the_replay_of_a_trajectory():
     """Test that the analysis reads a trajectory of the replay."""
     structure = read_structure('1L2Y')
@@ -100,6 +104,7 @@ def test_folding_lowers_the_relative_distance_and_compacts_the_chain():
     assert radii[1] < radii[0]
 
 
+@pytest.mark.extra('structures')
 def test_folding_at_a_positive_temperature_records_rd():
     """Test that the folding at a positive temperature records the `RD` of its angles."""
     trajectory = (
@@ -111,6 +116,7 @@ def test_folding_at_a_positive_temperature_records_rd():
     assert trajectory.get_values('RD') == pytest.approx(trajectory.get_values('folding.score')[:, 0], abs=1e-9)
 
 
+@pytest.mark.extra('structures')
 def test_system_rejects_unknown_dynamics():
     """Test that unknown dynamics raise an error."""
     with pytest.raises(ValidationError, match='dynamics'):
@@ -137,6 +143,7 @@ def _column_of(path, entity, component):
     return rows
 
 
+@pytest.mark.extra('structures')
 def test_protein_chain_streams_points_and_one_strip(tmp_path):
     """Test that the recording holds 20 three-dimensional points and one line strip at every frame."""
     path = tmp_path / 'run.rrd'
@@ -153,6 +160,7 @@ def test_protein_chain_streams_points_and_one_strip(tmp_path):
         assert np.shape(strip[0]) == (20, 3)
 
 
+@pytest.mark.extra('structures')
 def test_folding_chain_streams_rebuilt_points(tmp_path):
     """Test that the folding draws 20 points of the chain rebuilt from its angles."""
     path = tmp_path / 'run.rrd'
@@ -164,6 +172,7 @@ def test_folding_chain_streams_rebuilt_points(tmp_path):
     assert np.shape(points[0]) == (20, 3)
 
 
+@pytest.mark.extra('rna')
 def test_sequences_stream_as_an_image_of_four_colors(tmp_path):
     """Test that 8 walkers of length 30 stream as an 8 by 30 image with four colors at every frame."""
     path = tmp_path / 'run.rrd'
@@ -208,6 +217,7 @@ assert loaded == [], loaded
     assert _exit_code_of(code) == 0
 
 
+@pytest.mark.extra('structures')
 def test_projection_lies_on_the_path_and_is_the_closest_point():
     """Test that each projected pair of BPTI lies on the path, and no point of 3600 samples is closer to the native."""
     _, native = read_native_pairs(read_structure('5PTI'))
@@ -242,6 +252,7 @@ def test_ellipse_rejects_bad_settings_and_pairs():
         EllipsePath().prepare().apply(np.zeros(3))
 
 
+@pytest.mark.extra('structures')
 def test_sampled_cells_follow_the_probabilities_of_the_sequence():
     """Test that each residue's frequency of each cell over the last 200 frames matches the probability within 0.15."""
     trajectory = EarlyStageFoldingIntermediateSystem().set_params(random_state=0).prepare().simulate(horizon=300)
@@ -253,6 +264,7 @@ def test_sampled_cells_follow_the_probabilities_of_the_sequence():
         assert np.abs(frequencies - probabilities[AMINO_ACIDS.index(name)]).max() < 0.15
 
 
+@pytest.mark.extra('structures')
 def test_early_stage_rejects_a_temperature_of_zero():
     """Test that the system takes a positive temperature."""
     with pytest.raises(ValidationError, match='temperature'):

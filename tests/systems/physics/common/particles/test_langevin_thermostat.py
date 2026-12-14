@@ -11,7 +11,7 @@ from skcomplex.systems.physics.statistical_mechanics import IdealGasSystem
 
 @pytest.mark.parametrize(
     'solver',
-    [SDESolver(dt=0.005), LammpsSolver(dt=0.01, pairs=LAMMPS_PAIRS, fixes=LAMMPS_FIXES)],
+    [SDESolver(dt=0.005), pytest.param(LammpsSolver(dt=0.01, pairs=LAMMPS_PAIRS, fixes=LAMMPS_FIXES), marks=pytest.mark.extra('particles'))],
     ids=['native', 'lammps'],
 )
 def test_langevin_thermostat_reaches_its_temperature(solver):

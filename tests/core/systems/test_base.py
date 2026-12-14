@@ -239,6 +239,7 @@ def test_get_tags_drops_the_learned_tags_once_a_parameter_changes() -> None:
     assert system.set_params(random_state=1).get_tags().system_tags.laws is None
 
 
+@pytest.mark.extra('jax')
 def test_get_tags_of_a_system_that_trains_reads_its_form() -> None:
     """The tags of a prepared system that trains a nested network name the form of learning by gradient steps."""
     assert ElmanNetworkSystem(random_state=0).prepare().get_tags().system_tags.form == 'learning by gradient steps'

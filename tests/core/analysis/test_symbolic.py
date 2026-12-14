@@ -311,6 +311,7 @@ def test_symbolic_refuses_rewriting_systems_with_an_analysis_error():
         symbolic(KochCurveSystem())
 
 
+@pytest.mark.extra('quantum')
 def test_hamiltonian_prints_operators_and_equations_refuse():
     """Test that an operator system prints its Hamiltonian and has no state equations."""
     system = QuantumHeisenbergSystem(n_sites=2, boundary='open').prepare().system_

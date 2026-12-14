@@ -46,6 +46,7 @@ def test_flux_balance_parsimonious_uses_the_smallest_total():
     assert float(trajectory.get_values('cell.objective_1')[0]) == pytest.approx(3950)
 
 
+@pytest.mark.extra('metabolism')
 def test_flux_balance_oxygen_sweep_by_an_experiment():
     """Test that growth rises from 0.2117 without oxygen and stays at 0.8739 above the uptake of about 21.8."""
     levels = [0.0, 5.0, 10.0, 20.0, 25.0]

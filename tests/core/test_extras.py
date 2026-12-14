@@ -3,8 +3,10 @@
 import math
 import multiprocessing
 import re
+import tomllib
 from importlib.metadata import metadata, packages_distributions
 from importlib.util import find_spec
+from pathlib import Path
 
 import pytest
 
@@ -15,6 +17,9 @@ from skcomplex.core.extras import EXTRAS, has_extra, load_extra
 BROKEN_MODULE = 'skcomplex_broken_library'
 PACKAGE = 'scikit-complexity'
 REQUIREMENT = re.compile(r'^(?P<name>[A-Za-z0-9._-]+)(\[(?P<extras>[^]]+)\])?.*extra == "(?P<extra>[^"]+)"')
+MANIFEST = tomllib.loads((Path(__file__).parents[2] / 'pyproject.toml').read_text())
+# PDM installs through uv with the development groups declared as extras, which the built package does not have.
+DEVELOPMENT_GROUPS = frozenset(MANIFEST['tool']['pdm']['dev-dependencies']) | frozenset(MANIFEST['dependency-groups'])
 UNLISTED_EXTRA_MODULES = ('sage.all__sagemath_gap', 'sage.all__sagemath_groups', 'sage.all__sagemath_polyhedra', 'kedm')
 IMPORT_CORE = """
 import importlib
@@ -47,7 +52,7 @@ def _get_metadata_extras():
     libraries, included = {}, {}
     for requirement in metadata(PACKAGE).get_all('Requires-Dist') or []:
         match = REQUIREMENT.match(requirement)
-        if match is None:
+        if match is None or match['extra'] in DEVELOPMENT_GROUPS:
             continue
         libraries.setdefault(match['extra'], set())
         if _normalize(match['name']) == PACKAGE:
