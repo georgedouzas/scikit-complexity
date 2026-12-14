@@ -107,5 +107,5 @@
   measured time with the date in `CONTRIBUTING.md`, and verify the run meets the budget
 - [x] 7.2 Commit the manifest change as `build!: split the dependencies into extras by purpose` with a `BREAKING CHANGE:`
   trailer that names `scikit-complexity[all]`, and verify `nox -s changelog` lists it under the breaking changes
-- [ ] 7.3 Run `nox -s formatting`, `nox -s checks`, the strict docs build, `nox -s tests`, and `nox -s extras`, and fix
+- [x] 7.3 Run `nox -s formatting`, `nox -s checks`, the strict docs build, `nox -s tests`, and `nox -s extras`, and fix
   every finding
