@@ -82,7 +82,7 @@
 - [x] 5.3 Make `nox -s tests` and `quick_tests` install the core alone, add the session `extras` parametrized by the
   extras of `pyproject.toml`, make `docs`, `gallery`, the conventions check, and the dependency audit install `-G all`,
   and verify `nox -s tests` reports the tests of the extras as skipped and `nox -s "extras(extra='quantum')"` runs them
-- [ ] 5.4 Add the `extras` job to `.github/workflows/ci.yml` with one entry per extra, make the `default-install` job
+- [x] 5.4 Add the `extras` job to `.github/workflows/ci.yml` with one entry per extra, make the `default-install` job
   simulate the sampled systems of `all_systems(extras=())`, install `.[exchange]` in the `translators` job and `-G
   all` in the `gallery` job, and verify the workflow passes `actionlint` and a pushed branch shows one job per extra
 
