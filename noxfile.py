@@ -274,7 +274,8 @@ def extras(session: nox.Session, extra: str) -> None:
     """
     session.run('pdm', 'sync', '--clean', '-dG', 'tests', '-G', extra, external=True)
     env = {'COVERAGE_FILE': f'.coverage.{extra}'}
-    options = ['-n', 'auto', '--cov=src', '--cov=tests', '--slow', '--extra', extra]
+    # A test that hangs fails after 20 minutes with the stacks of its threads, far above the slowest test.
+    options = ['-n', 'auto', '--cov=src', '--cov=tests', '--slow', '--extra', extra, '--timeout', '1200']
     session.run('pytest', *options, 'tests', 'src/skcomplex', 'docs/overview/user_guide', *session.posargs, env=env)
     session.run('coverage', 'report', env=env)
 
