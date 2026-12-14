@@ -2,7 +2,9 @@
 
 ## Purpose
 
-TBD - created by archiving change split-dependencies-into-extras. Update Purpose after archive.
+The core install of scikit-complexity holds the libraries of the simple systems and the default visualization
+backend, and every other library sits in an optional extra named by its purpose. This capability defines the
+extras, how a feature loads the library of an extra and names it in its tags, and how a missing extra is reported.
 
 ## Requirements
 
