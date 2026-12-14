@@ -76,7 +76,8 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
 
     _declared_from: tuple[list[object], Mapping[str, tuple[object, Declaration]]] | None = None
     """The attributes the variables declared from data were last read from and those variables, or `None` before the
-    first read."""
+    first read.
+    """
 
     def _get_argument(self, name: str) -> object:
         """Return the value of an argument of the general interaction.
