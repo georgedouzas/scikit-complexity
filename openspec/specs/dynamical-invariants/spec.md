@@ -98,9 +98,13 @@ SHALL precede the test share in time, and no point SHALL be its own neighbour.
 - **WHEN** a user passes the setting `exclusion` to `'prediction'` or `'cross-mapping'`
 - **THEN** `embedding` raises `AnalysisError` that lists the settings the kind accepts
 
+#### Scenario: Analysis extra not installed
+- **WHEN** a user asks for `'prediction'` or `'cross-mapping'` in the core install
+- **THEN** `embedding` raises `MissingExtraError` that names the extra `analysis` and the install command
+
 #### Scenario: kEDM not installed
-- **WHEN** a user asks for `'prediction'` or `'cross-mapping'` on a platform where kEDM is not installed, such as Linux
-  aarch64
+- **WHEN** a user with the `analysis` extra asks for `'prediction'` or `'cross-mapping'` on a platform where kEDM is not
+  installed, such as Linux aarch64
 - **THEN** `embedding` raises `AnalysisError` that names kEDM and the platforms that have its wheels
 
 ### Requirement: Cross mapping gives skill against library size

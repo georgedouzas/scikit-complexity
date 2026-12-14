@@ -54,7 +54,7 @@ in `skcomplex.systems.computer_science.automata`.
 ### Requirement: Groups are given by other presentations
 Group spaces SHALL be built from automaton groups given by a Mealy automaton as a wreath recursion, and from permutation
 or matrix groups given by generators. Their balls SHALL hold one site per distinct element, decided by the word problem
-of the presentation, not by relators.
+of the presentation, not by relators. The group spaces that GAP or the Sage groups build SHALL need the `algebra` extra.
 
 #### Scenario: Grigorchuk growth
 - **WHEN** a user builds group spaces on balls of the Grigorchuk group with the generators `a, b, c, d` and radii 0 to 5
@@ -70,8 +70,8 @@ of the presentation, not by relators.
 - **THEN** the ball of radius 1 holds 4 sites, and the balls of radius 2 and more hold all 6 elements
 
 #### Scenario: Missing extra
-- **WHEN** a user builds a group space of an automaton group without the `groups` extra installed
-- **THEN** an `ImportError` is raised whose message names the `groups` extra and how to install it
+- **WHEN** a user builds a group space of an automaton group without the `algebra` extra installed
+- **THEN** `MissingExtraError` is raised whose message names the `algebra` extra and how to install it
 
 #### Scenario: Rules run without GAP
 - **WHEN** a rule runs on a built group space for many steps

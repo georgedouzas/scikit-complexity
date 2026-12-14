@@ -8,8 +8,8 @@ the general interface and the interface never depends on a system.
 
 ### Requirement: Dependencies run from experiments to analysis to engine to components
 The packages of `skcomplex.core` SHALL import downward in the order `experiments`, `analysis`, `engine`, `components`,
-and the modules `base`, `types`, `enums`, and `errors` of `skcomplex.core` below them, so `analysis` never imports
-`experiments`, `engine` imports neither, `components` imports none of them, and those modules import no package.
+and the modules `base`, `types`, `extras`, `enums`, and `errors` of `skcomplex.core` below them, so `analysis` never
+imports `experiments`, `engine` imports neither, `components` imports none of them, and those modules import no package.
 Within `components` and within `engine`, each package SHALL import only the packages listed before it.
 
 #### Scenario: Upward import
@@ -23,6 +23,10 @@ Within `components` and within `engine`, each package SHALL import only the pack
 #### Scenario: Analysis reaching experiments
 - **WHEN** a module of `skcomplex.core.analysis` imports from `skcomplex.core.experiments`
 - **THEN** the import contracts of the checks session fail and name the module
+
+#### Scenario: Extras below every package
+- **WHEN** a module of `skcomplex.core.components.spaces` loads a library of an extra
+- **THEN** it imports `load_extra` from `skcomplex.core.extras`, and the import contracts pass
 
 ### Requirement: The core never depends on systems
 No module of `skcomplex.core` SHALL import `skcomplex.systems`, and every feature of the core SHALL work without the
@@ -189,14 +193,14 @@ end with that concept's name, such as `Element`, `Interaction`, `Space`, `Time`,
 
 ### Requirement: What every package shares lives in root modules
 A module used by every package of the core SHALL live at the root of `skcomplex.core`: `base` SHALL define
-`BaseConfig`, the root of every configurable class, `errors` every error and warning, `enums` the shared named
-choices, and `types` every type alias built from Python, NumPy, SciPy, and Sage types, one alias per type, such as
-`Array` for every float array. An alias that names a class of the library SHALL stay in the module of that class, and
-the catalog SHALL keep its own aliases.
+`BaseConfig`, `errors` every error and warning, `enums` the shared named choices, `extras` the loading of the
+libraries of the extras, and `types` every type alias built from Python, NumPy, SciPy, and Sage types, one per type,
+such as `Array`. An alias that names a class SHALL stay in the module that holds or imports that class, and the catalog
+SHALL keep its own aliases.
 
 #### Scenario: Root imports
 - **WHEN** a user imports `BaseConfig` from `skcomplex.core.base`, `ValidationError` from `skcomplex.core.errors`,
-  and `Array` from `skcomplex.core.types`
+  `load_extra` from `skcomplex.core.extras`, and `Array` from `skcomplex.core.types`
 - **THEN** every import succeeds and none of these modules imports a package
 
 #### Scenario: One alias per type

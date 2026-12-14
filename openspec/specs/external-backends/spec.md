@@ -24,11 +24,16 @@ raise a named error that lists each unsupported one.
 - **THEN** a named error is raised that names the backend and the unsupported elements and interactions
 
 ### Requirement: LAMMPS is available after installation
-Installing the package SHALL install a LAMMPS build that loads on macOS and Linux without further steps.
+Installing the package with the `particles` extra SHALL install a LAMMPS build that loads on macOS and Linux without
+further steps. Without the extra, the LAMMPS backend SHALL raise `MissingExtraError` naming the extra `particles`.
 
 #### Scenario: LAMMPS loads
-- **WHEN** the package is installed with pip in a new virtual environment on macOS or Linux
+- **WHEN** the package is installed with pip and the `particles` extra in a new virtual environment on macOS or Linux
 - **THEN** the LAMMPS backend starts a LAMMPS instance without a missing library error
+
+#### Scenario: LAMMPS without the extra
+- **WHEN** a user runs a system on the LAMMPS backend in the core install
+- **THEN** `MissingExtraError` names the backend, the extra `particles`, and the install command
 
 ### Requirement: Symbolic pair energies run in LAMMPS
 The LAMMPS backend SHALL translate the symbolic energy of a pair interaction into a LAMMPS expression potential with
