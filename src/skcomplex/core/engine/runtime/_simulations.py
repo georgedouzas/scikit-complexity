@@ -493,9 +493,9 @@ class Simulation(BaseConfig[None, float]):
     def _get_value_error(self, name: str, entry: Entry, value: float | npt.ArrayLike) -> str:
         """Return the message of a driven value that does not fit its entry."""
         return (
-            f'At t = {self.time_}, the data drives {name} = {value!r}, which is not a value of shape {entry.shape}, '
-            f'or of a shape that broadcasts to it, in the domain {entry.domain}. The given value has shape '
-            f'{np.shape(value)}.'
+            f'At t = {self.time_}, the data drives {name} = {np.asarray(value).tolist()}, which is not a value of '
+            f'shape {entry.shape}, or of a shape that broadcasts to it, in the domain {entry.domain}. The given value '
+            f'has shape {np.shape(value)}.'
         )
 
     def _check_prepared(self) -> None:
