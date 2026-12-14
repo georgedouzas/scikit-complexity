@@ -397,7 +397,9 @@ ignore_names = [
 [tool.bandit]
 # Read by the checks nox session, which passes `-c pyproject.toml`. B101 is the
 # bandit counterpart of the ruff S101 ignore above: asserts are how tests assert.
-skips = ["B101"]
+# B610 looks for the Django `extra`, which the package never uses, and flags the
+# marker `pytest.mark.extra` instead, as S610 of ruff does.
+skips = ["B101", "B610"]
 
 [tool.pip-audit]
 # Advisory IDs to ignore, read by the checks nox session. PYSEC-2022-42969 is a
