@@ -18,7 +18,6 @@ BROKEN_MODULE = 'skcomplex_broken_library'
 PACKAGE = 'scikit-complexity'
 REQUIREMENT = re.compile(r'^(?P<name>[A-Za-z0-9._-]+)(\[(?P<extras>[^]]+)\])?.*extra == "(?P<extra>[^"]+)"')
 MANIFEST = tomllib.loads((Path(__file__).parents[2] / 'pyproject.toml').read_text())
-# PDM installs through uv with the development groups declared as extras, which the built package does not have.
 DEVELOPMENT_GROUPS = frozenset(MANIFEST['tool']['pdm']['dev-dependencies']) | frozenset(MANIFEST['dependency-groups'])
 UNLISTED_EXTRA_MODULES = ('sage.all__sagemath_gap', 'sage.all__sagemath_groups', 'sage.all__sagemath_polyhedra', 'kedm')
 IMPORT_CORE = """
@@ -48,7 +47,11 @@ def _normalize(name):
 
 
 def _get_metadata_extras():
-    """Return the libraries of every extra in the installed metadata of the package, with the included extras."""
+    """Return the libraries of every extra in the installed metadata of the package, with the included extras.
+
+    PDM installs through uv with the development groups declared as extras, which the built package does not have, so
+    they are left out.
+    """
     libraries, included = {}, {}
     for requirement in metadata(PACKAGE).get_all('Requires-Dist') or []:
         match = REQUIREMENT.match(requirement)
