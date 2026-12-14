@@ -338,8 +338,9 @@ exclude = ["src/skcomplex/core/enums.py", "src/skcomplex/core/engine/_enums.py"]
 ignore_names = [
     "TMP_DIR",
     "FIXTURES_DIR",
-    # Hooks that pytest calls by name.
+    # Hooks that pytest calls by name, and the marks it reads from a test module.
     "pytest_*",
+    "pytestmark",
     # Hooks that Sage calls on symbolic functions by name.
     "_eval_",
     "_evalf_",
