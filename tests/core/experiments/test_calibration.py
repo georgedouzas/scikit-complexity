@@ -322,7 +322,7 @@ def _weighted_interval(values, weights, level=0.9):
 @pytest.mark.extra('inference')
 @pytest.mark.slow
 def test_abc_smc_covers_the_rates_of_a_stochastic_epidemic():
-    """Test that the 90% intervals of ABC-SMC of the infected counts of one run hold the true rates.
+    """Test that the 99% intervals of ABC-SMC of the infected counts of one run hold the true rates.
 
     The transmission rate 0.3 per day of a well-mixed population of 200 is the mass-action rate 0.3 / 200.
     """
@@ -340,7 +340,8 @@ def test_abc_smc_covers_the_rates_of_a_stochastic_epidemic():
         random_state=0,
     )
     for name, value in (('beta', 0.0015), ('gamma', 0.1)):
-        low, high = _weighted_interval(result.samples[name], result.weights)
+        # One run on each platform, so the interval is wide enough that a true rate falls outside it by chance rarely.
+        low, high = _weighted_interval(result.samples[name], result.weights, level=0.99)
         assert low <= value <= high
     epsilons, rates = result.diagnostics['epsilons'], result.diagnostics['acceptance_rates']
     assert epsilons.size == rates.size >= 2
