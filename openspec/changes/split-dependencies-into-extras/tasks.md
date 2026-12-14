@@ -1,12 +1,12 @@
 ## 1. Measurement
 
-- [ ] 1.1 Before any other change, with every library installed, on an idle machine with 8 CPUs and 3 workers, run the
+- [x] 1.1 Before any other change, with every library installed, on an idle machine with 8 CPUs and 3 workers, run the
   default run with `pytest -n 3 -p no:randomly --durations=0 --junitxml=default.xml` and each group of `TEST_GROUPS`
   of `noxfile.py` with `--slow` and a junit file of its own, record the start-up of a worker with `python -X
   importtime -c "import skcomplex.core.experiments"` summed by top-level package, and the Numba compile time of the
   core test files with a recorder of `numba:compile` events, and verify the table of the Measurement decision of
   `design.md` holds every value, with the date
-- [ ] 1.2 Classify every test file as core or as the extra it needs, from the subject module it mirrors and the table of
+- [x] 1.2 Classify every test file as core or as the extra it needs, from the subject module it mirrors and the table of
   imports in Context, sum the junit times by class, write the core and extra shares and the resulting budget of the
   fast run into `design.md`, and verify the shares add up to the measured total within the run-to-run spread of two
   runs

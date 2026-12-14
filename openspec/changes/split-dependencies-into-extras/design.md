@@ -189,11 +189,20 @@ platform and Python pairs, and a `default-install` job checks that `pip install 
 
   | Measure | Value |
   | --- | --- |
-  | Default run, wall time | to be recorded by task 1.1 |
-  | Gate groups, wall time each | to be recorded by task 1.1 |
-  | Test time of core files / of each extra | to be recorded by task 1.1 |
-  | Worker start-up, Sage / extras / rest | to be recorded by task 1.1 |
-  | Numba compile time in core files | to be recorded by task 1.1 |
+  | Default run, wall time | 23:42 on 2026-12-13, and 11:23 on 2026-12-14 at a load average of 8 |
+  | Gate groups, wall time each | systems 35:44, other tests 23:53, documents 4:48, on 2026-12-14 at a load of 10 to 16 |
+  | Test time of core files / of the extras | 69.3% / 30.7% of 3969 s on 2026-12-13, and 74.4% / 25.6% of 1866 s on 2026-12-14 |
+  | Worker start-up, Sage / extras / rest | 1.5 s / 1.3 s / 4.9 s |
+  | Numba compile time in core files | 135 s and 51 s in the two default runs |
+
+  The machine was not idle: another project kept the load average between 4 and 37 over the runs, so the wall times of
+  the two days differ by a factor of two, while the shares of the core differ by 5 points. The default runs on the
+  core install after the split took 9:08 and 8:04 at a load average of 4 to 7, with 10088 tests passing, which matches
+  the core share of the second default run, 1389 s of test time against 1472 s and 1283 s.
+
+  Every collected test, 13400 with `--slow`, falls in one class from its `extra` marks: 12426 core, 974 of an extra,
+  and 2 that need both `analysis` and `learning`. With the second default run, the one measured beside the runs on the
+  core install, the budget is 74.4% of 11:23 plus a start-up of 6.4 s without the extras, 8:34, rounded up to 9 minutes.
 
   The budget of the fast run, the default run on the core install, is the measured core share, its test time plus a
   worker start-up without the extra libraries, rounded up to the next whole minute. Task 7.1 runs it on the core

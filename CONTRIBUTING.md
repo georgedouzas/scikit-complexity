@@ -57,8 +57,9 @@ The tests of a module `src/skcomplex/<package>/_<module>.py` live in `tests/<pac
 file mirrors a module this way. `pdm checks conventions` checks it.
 
 A plain `pytest -n 3` runs the default suite: every test except those marked `slow`, `benchmark`, or `network`, plus
-the docstring examples, the README, and the user guide. Its budget is 25 minutes on an idle machine with 8 CPUs and 3
-workers. It took 19 minutes on 2026-12-13. Keep it within the budget:
+the docstring examples, the README, and the user guide. In the core install, where the tests of the extras are
+skipped, its budget is 9 minutes on a machine with 8 CPUs and 3 workers. It took 8:04 and 9:08 on 2026-12-14 at a load
+average of 4 to 7. Keep it within the budget:
 
 - Mark a test that takes more than 10 seconds `slow`. `--slow` runs it, and so does `pdm tests`.
 - A test over every ready-made system takes its parameters from `_system_params` of `tests/conftest.py`, which runs one
