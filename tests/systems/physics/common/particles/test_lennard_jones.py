@@ -32,7 +32,13 @@ def _pair(distance, solver='auto', mass=1.0):
 
 @pytest.mark.parametrize(
     'solver',
-    [SymplecticSolver(dt=0.01), pytest.param(LammpsSolver(dt=0.01, pairs=LAMMPS_PAIRS, fixes=LAMMPS_FIXES), marks=pytest.mark.extra('particles'))],
+    [
+        SymplecticSolver(dt=0.01),
+        pytest.param(
+            LammpsSolver(dt=0.01, pairs=LAMMPS_PAIRS, fixes=LAMMPS_FIXES),
+            marks=pytest.mark.extra('particles'),
+        ),
+    ],
     ids=['native', 'lammps'],
 )
 def test_lennard_jones_force_vanishes_at_minimum(solver):
