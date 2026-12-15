@@ -143,6 +143,7 @@ def _wealth_system(table=None, space=None):
     )
 
 
+@pytest.mark.slow
 def test_conservative_encounters_keep_the_density():
     """Test that conservative encounters keep the total density within 1e-10 over 100 time units."""
     trajectory = _wealth_system().prepare().simulate(horizon=np.arange(101.0))
@@ -162,6 +163,7 @@ def test_encounter_rates_follow_gain_and_loss():
     assert problem.encounters[0].kind == 'transition'
 
 
+@pytest.mark.slow
 def test_conserved_bilinear_law_without_a_second_density_redistributes_linearly():
     """Test that a linear redistribution at rate one empties the first class as exp(-t) and keeps the total."""
     space = LatticeSpace(2, boundary='fixed')
@@ -177,6 +179,7 @@ def test_conserved_bilinear_law_without_a_second_density_redistributes_linearly(
     np.testing.assert_allclose(values.sum(axis=1), 1.0, atol=1e-12)
 
 
+@pytest.mark.slow
 def test_numba_backend_fuses_the_gain():
     """Test that the Numba backend runs the gain in a fused loop that agrees with NumPy."""
     numpy_problem = PassCompiler(backend=NumpyBackend()).prepare(_wealth_system()).apply().problem_
@@ -195,6 +198,7 @@ def test_encounter_rate_reads_its_parameter():
     np.testing.assert_allclose(problem.drift(0.0, x, p), 3 * base)
 
 
+@pytest.mark.slow
 def test_parameter_in_transition_table_is_evaluated():
     """Test that a transition table written with a parameter takes the parameter's value."""
 
@@ -287,6 +291,7 @@ def test_invalid_transition_is_reported_before_compilation():
         PassCompiler().prepare(_wealth_system(table=table)).apply()
 
 
+@pytest.mark.slow
 def test_rk4_runs_encounters():
     """Test that a fixed-step Runge-Kutta solver runs encounters like the default solver."""
     first = _wealth_system().prepare().simulate(horizon=np.arange(6.0)).get_values('wealth.x')[-1]

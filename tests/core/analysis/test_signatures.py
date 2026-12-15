@@ -32,6 +32,7 @@ def _signatures(trajectory: object) -> list:
     return signatures(trajectory).signatures
 
 
+@pytest.mark.slow
 def test_signature_analysis_of_a_series():
     """Test that a series gives its power spectrum on log axes with the autocorrelation time."""
     (signature,) = _signatures(LotkaVolterraSystem().prepare().simulate(horizon=50.0))
@@ -97,6 +98,7 @@ def test_signature_analysis_of_group_states():
     assert set(signature.curves) == {'population.x[0]', 'population.x[1]'}
 
 
+@pytest.mark.slow
 def test_signature_analysis_of_phases_of_particles():
     """Test that particles with a phase and no velocity give the order of their phases over time."""
     trajectory = SwarmalatorsSystem(random_state=0).prepare().simulate(horizon=1.0)
@@ -111,6 +113,7 @@ def test_signature_analysis_reads_a_trajectory():
         signatures(np.zeros(10))
 
 
+@pytest.mark.slow
 def test_signature_analysis_of_a_system_with_several_kinds():
     """Test that an agent system on a lattice with reporters gives agents, field, then series signatures."""
     trajectory = PheromoneForagingSystem(random_state=0).prepare().simulate(horizon=5)

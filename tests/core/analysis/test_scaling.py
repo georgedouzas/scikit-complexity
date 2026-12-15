@@ -113,6 +113,7 @@ def test_sierpinski_dimension():
     assert _scaling('box-counting', _sierpinski(1024)).exponent == pytest.approx(np.log(3) / np.log(2), abs=0.05)
 
 
+@pytest.mark.slow
 def test_box_counting_of_chaos_game_points():
     """Test that 50000 chaos game points of a Sierpinski triangle have a dimension near log 3 / log 2."""
     points = _sierpinski_chaos_game(50_000, np.random.default_rng(0))
@@ -167,6 +168,7 @@ def _vicsek_densities(rng: np.random.Generator, agents: int, side: float, noise:
     return np.asarray(densities)
 
 
+@pytest.mark.slow
 def test_variance_mean_of_box_counts_giant_in_ordered_flocks():
     """Test that an ideal gas has normal number fluctuations and ordered Vicsek agents giant ones."""
     rng = np.random.default_rng(2)
@@ -185,6 +187,7 @@ def test_variance_mean_against_size_of_an_ideal_lattice_gas():
     assert _scaling('variance-mean', samples).exponent == pytest.approx(0.5, abs=0.05)
 
 
+@pytest.mark.slow
 def test_power_exponent_of_two_mean_field_transitions():
     """Test that the mean-field Ising system and the Ott-Antonsen Kuramoto system give the exponent 1/2."""
     temperatures = np.linspace(0.95, 0.995, 10)
@@ -230,6 +233,7 @@ def test_run_allometric_interval_contains_a_known_exponent():
     assert analysis.scales.size == 50
 
 
+@pytest.mark.slow
 def test_run_allometric_interval_covers_the_exponent_at_about_its_level():
     """Test that the 95% interval contains the exponent in about 95 of 100 data sets, and a 50% one in about half."""
     wide = [_scaling('allometric', _allometric_samples(seed), n_resamples=300).interval for seed in range(100)]

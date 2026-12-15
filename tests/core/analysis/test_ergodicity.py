@@ -33,6 +33,7 @@ def _frozen(rng: np.random.Generator) -> np.ndarray:
     return wells + 0.1 * rng.normal(size=(RUNS, STEPS // 10))
 
 
+@pytest.mark.slow
 def test_ergodicity_breaking_ergodic_diffusion():
     """Test that Ornstein-Uhlenbeck paths much longer than their relaxation are ergodic with a 1/t metric."""
     paths = _ornstein_uhlenbeck(np.random.default_rng(0))
@@ -69,6 +70,7 @@ def test_ergodicity_breaking_rejects_a_single_run():
         ergodicity([0, 1, 0, 1], kind='breaking', kind_params={'n_samples': 5})
 
 
+@pytest.mark.slow
 def test_invariant_density_and_ulam_chain_of_the_logistic_map():
     """Test that a long run and the Ulam chain on 100 cells both match the arcsine density in total variation."""
     edges = np.linspace(0, 1, 101)

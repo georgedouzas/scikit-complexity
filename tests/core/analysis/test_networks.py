@@ -112,6 +112,7 @@ def test_centrality_of_a_star():
     assert all(betweenness[leaf] == 0 for leaf in range(1, 11))
 
 
+@pytest.mark.slow
 def test_assortativity_attribute_mixing_on_two_domains():
     """Test that Schelling neighbours and block-system nodes mix by state, unlike a random relabelling."""
     rng = np.random.default_rng(0)
@@ -157,6 +158,7 @@ def test_degrees_of_a_growing_network():
     assert found[-1].exponent[0] == pytest.approx(3, abs=0.2)
 
 
+@pytest.mark.slow
 def test_assortativity_of_adaptive_rewiring():
     """Test that the assortativity by state of an adaptive voter system rises and ends above 0.9."""
     frames = _adaptive_voter_frames(np.random.default_rng(4))
@@ -165,6 +167,7 @@ def test_assortativity_of_adaptive_rewiring():
     assert values[-1] > 0.9
 
 
+@pytest.mark.slow
 def test_small_world_measures():
     """Test that rewiring a ring lattice shortens paths while keeping much of its clustering."""
     ring = _network('summary', nx.watts_strogatz_graph(500, 10, 0.0, seed=0))
@@ -193,6 +196,7 @@ def test_centralities():
         network_measures(np.zeros(10), kind='centrality', kind_params={'centrality': 'fame'})
 
 
+@pytest.mark.slow
 def test_network_analysis_of_every_frame_of_a_trajectory():
     """Test that a network trajectory gives one summary per frame and that an ignored setting raises an error."""
     trajectory = NetworkDiffusionSystem().prepare().simulate(horizon=0.2)
@@ -202,6 +206,7 @@ def test_network_analysis_of_every_frame_of_a_trajectory():
         network_measures(np.zeros(10), kind='summary', kind_params={'centrality': 'pagerank'})
 
 
+@pytest.mark.slow
 def test_network_analysis_of_a_growing_network_reads_every_frame():
     """Test that the summary of a Barabási-Albert trajectory follows its growth and measures its last frame."""
     trajectory = BarabasiAlbertSystem(random_state=1).prepare().simulate(horizon=_horizon(50, 10))

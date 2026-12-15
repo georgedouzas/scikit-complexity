@@ -65,7 +65,7 @@ def test_quantum_compiler_adds_generators_and_dissipators():
     assert not problem.pure
 
 
-@pytest.mark.extra('quantum')
+@pytest.mark.extra('physics-quantum')
 def test_quantum_compiler_names_the_lindblad_solver_unless_given_one():
     """Test that the compiler names `LindbladSolver` by default and keeps a solver it is given."""
     system = _qubit()
@@ -79,7 +79,7 @@ def test_quantum_compiler_rejects_classical_laws():
         QuantumCompiler().prepare(_qubit(ClassicalInteraction('classical', target='q'))).apply()
 
 
-@pytest.mark.extra('quantum')
+@pytest.mark.extra('physics-quantum')
 def test_systems_of_quantum_elements_compile_with_the_quantum_compiler():
     """Test that a simulation of quantum elements picks the compiler their Hilbert space names."""
     trajectory = _qubit(DriveInteraction('drive', target='q')).prepare().simulate(horizon=np.arange(2.0))

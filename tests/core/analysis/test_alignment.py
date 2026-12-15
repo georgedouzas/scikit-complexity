@@ -74,6 +74,7 @@ def _dorsogna_mill(rng: np.random.Generator, agents: int) -> tuple[np.ndarray, n
     return positions, velocities
 
 
+@pytest.mark.slow
 def test_mean_vector_vicsek_ordering():
     """Test that 1000 Vicsek agents order at noise 0.1 and stay disordered at noise 5."""
     rng = np.random.default_rng(0)
@@ -81,6 +82,7 @@ def test_mean_vector_vicsek_ordering():
     assert _order('mean-vector', _vicsek(rng, 1000, 5.0, 100))[0] < 3 / math.sqrt(1000)
 
 
+@pytest.mark.slow
 def test_mean_phase_same_on_oscillators_and_headings():
     """Test that Kuramoto phases and Vicsek headings give the same order as unit vectors at those angles."""
     rng = np.random.default_rng(1)
@@ -94,6 +96,7 @@ def test_mean_phase_same_on_oscillators_and_headings():
         assert _order('axial', angles)[0] >= 0
 
 
+@pytest.mark.slow
 def test_mean_rotation_of_a_mill():
     """Test that a D'Orsogna swarm in its mill state has mean rotation above 0.8 and mean vector below 0.2."""
     positions, velocities = _dorsogna_mill(np.random.default_rng(2), 100)
@@ -120,6 +123,7 @@ def test_alignment_checks_its_settings():
         alignment([0.0, 0.0]).order = np.zeros(1)
 
 
+@pytest.mark.slow
 def test_alignment_on_three_domains():
     """Test the mean vector of a Vicsek flock and of an XY lattice, and the mean phase of Kuramoto oscillators."""
     flock = VicsekSystem(random_state=0).prepare().simulate(horizon=3)
@@ -159,7 +163,7 @@ def test_alignment_of_velocities_along_a_line():
 
 @pytest.mark.parametrize(
     ('system', 'state'),
-    [(SwarmalatorsSystem, 'units.theta'), (KuramotoSystem, 'oscillators.theta')],
+    [pytest.param(SwarmalatorsSystem, 'units.theta', marks=pytest.mark.slow), (KuramotoSystem, 'oscillators.theta')],
 )
 def test_alignment_reads_phases(system, state):
     """Test that particles and series of periodic values give the synchrony of their angles, not their observables."""

@@ -34,10 +34,15 @@ from .conftest import phase_system
 
 FIELD_WEIGHTS = np.ones((4, 4)) - np.eye(4)
 SLOW_OBSERVED = {
+    'AngiogenesisImmunotherapySystem',
     'BaumslagSolitarAutomatonSystem',
     'CocoaSystem',
+    'DcMotorSystem',
     'GrigorchukAutomatonSystem',
+    'HeatedRoomSystem',
+    'HypergraphExposureSisSystem',
     'HypergraphKuramotoSystem',
+    'KeplerianDumbbellSystem',
     'KoopmanModelPredictiveControlSystem',
     'LamplighterAutomatonSystem',
     'LifeInATreeSystem',

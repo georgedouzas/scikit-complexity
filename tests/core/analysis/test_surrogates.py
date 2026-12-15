@@ -173,6 +173,7 @@ def test_surrogate_test_joint_amplitude_kinds_keep_values():
         np.testing.assert_array_equal(np.sort(surrogate, axis=0), np.sort(data, axis=0))
 
 
+@pytest.mark.slow
 def test_surrogate_test_iaaft_rejects_logistic_map():
     """Test that IAAFT surrogates reject linear dynamics for the logistic map."""
     test = surrogate_test(_logistic(1000), analysis=_asymmetry, attribute='value', kind='iaaft', random_state=0)

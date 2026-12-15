@@ -109,6 +109,7 @@ def test_two_time_correlation_aging_on_two_domains():
         assert collapse.time_spread > collapse.ratio_spread
 
 
+@pytest.mark.slow
 def test_collapse_distributions_trap_system():
     """Test that the trapping times of the traps occupied at ages 10^3, 10^4, and 10^5 collapse within 10 percent."""
     renewals = _trap_renewals(np.random.default_rng(2), 20_000, 1e5)
@@ -125,6 +126,7 @@ def test_collapse_distributions_trap_system():
     assert collapse.densities.shape == (3, 4)
 
 
+@pytest.mark.slow
 def test_crossings_of_moment_ratios_at_the_ising_critical_point(ising_magnetizations):
     """Test that the moment-ratio cumulants of Ising lattices of sides 16, 32, and 64 cross within 1 percent of T_c."""
     cumulants = {

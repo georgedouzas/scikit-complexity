@@ -541,6 +541,7 @@ def _vicsek(backend, size=400, side=5.0):
     return _one_off(movers, _move, backend=backend)
 
 
+@pytest.mark.slow
 def test_vicsek_flocks_at_low_noise_and_high_density():
     """Test that the polar order parameter of the Vicsek system exceeds 0.9 at low noise and high density."""
     trajectory = _vicsek(NumbaBackend()).set_params(random_state=0).prepare().simulate(horizon=np.arange(101.0))
@@ -549,6 +550,7 @@ def test_vicsek_flocks_at_low_noise_and_high_density():
     assert order[-1] > 0.9
 
 
+@pytest.mark.slow
 def test_vicsek_agrees_across_backends():
     """Test that the Vicsek system gives the same headings and positions on NumPy and Numba for one seed."""
     runs = [
@@ -629,7 +631,11 @@ def test_reduction_of_the_other_member_rejects_constant_weights_of_pairs():
         _pairwise_drift([0.0, 1.0], lambda g: reduction(sin(g.other.x - g.x), weights=np.eye(2)), NumpyBackend())
 
 
-@pytest.mark.parametrize('backend', BACKENDS, ids=['numpy', 'numba'])
+@pytest.mark.parametrize(
+    'backend',
+    [BACKENDS[0], pytest.param(BACKENDS[1], marks=pytest.mark.slow)],
+    ids=['numpy', 'numba'],
+)
 def test_reduction_of_the_other_member_weights_terms_that_factor(backend):
     """Test that a weighted term of both members that factors gives `sum_j W_ij (x_j - x_i)`."""
     x, weights = np.array([0.0, 1.0, 3.0]), np.arange(9.0).reshape(3, 3)
@@ -980,7 +986,7 @@ def test_validate_reports_neighbour_hyperedges_on_a_network():
     assert 'continuous space' in issues[0].message
 
 
-@pytest.mark.extra('jax')
+@pytest.mark.extra('learning')
 def test_validate_reports_neighbour_hyperedges_on_the_jax_backend():
     """Test that a reduction over neighbour hyperedges on the JAX backend names the backends that run it."""
     positions = np.array([[1.0, 1.0], [1.5, 1.0], [1.0, 1.5]])

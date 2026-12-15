@@ -24,20 +24,9 @@ EXTRAS: list[str] = [
     if extra != 'all'
 ]
 ALL_EXTRAS: list[str] = ['-G', 'all']
-QUICK_TESTS: list[str] = [
-    'tests/core/components/elements',
-    'tests/core/components/spaces',
-    'tests/core/engine/backends',
-    'tests/core/engine/compile',
-    'tests/core/engine/problems',
-    'tests/core/engine/runtime',
-    'tests/core/engine/solvers/test_scipy_ode.py',
-    'tests/core/engine/viz',
-    'tests/core/experiments',
-    'tests/core/test_base.py',
-    'tests/core/test_errors.py',
-    'tests/core/test_types.py',
-]
+FAST_GROUPS: list[str] = ['-dG', 'tests', '-dG', 'checks', '-dG', 'formatting']
+FAST_WORKERS: str = '4'
+MANIFESTS: list[str] = ['pdm.lock', 'pyproject.toml']
 TEST_GROUPS: list[list[str]] = [
     ['--slow', 'tests/systems'],
     ['--slow', 'tests', '--ignore=tests/systems'],
@@ -229,16 +218,35 @@ def checks(session: nox.Session, file: str) -> None:
         session.run('openspec', 'validate', '--specs', '--strict', external=True)
 
 
-@nox.session(python=PYTHON_VERSIONS)
-def quick_tests(session: nox.Session) -> None:
-    """Run a small subset of the fast tests, which CI runs on every push in a few minutes.
+def is_stale(session: nox.Session) -> bool:
+    """Return whether the lock or the manifest changed since the environment of a session was last synced.
+
+    Arguments:
+        session: The nox session.
+
+    Returns:
+        stale:
+            Whether the environment has no stamp, or the stamp is older than `pdm.lock` or `pyproject.toml`.
+    """
+    stamp = Path(session.virtualenv.location) / 'synced'
+    return not stamp.exists() or any(Path(name).stat().st_mtime > stamp.stat().st_mtime for name in MANIFESTS)
+
+
+@nox.session(python=PYTHON_VERSIONS, reuse_venv=True)
+def fast(session: nox.Session) -> None:
+    """Run the checks and the fast unit tests of the core, which answer within a minute.
 
     Arguments:
         session: The nox session.
     """
-    # The core alone, so the tests of the extras report as skipped; `--clean` removes the extras of an earlier run.
-    session.run('pdm', 'sync', '--clean', '-dG', 'tests', external=True)
-    session.run('pytest', '-n', 'auto', *QUICK_TESTS)
+    # The core with the test, check, and format tools only, synced again only when the lock or the manifest changed.
+    if is_stale(session):
+        session.run('pdm', 'sync', '--clean', *FAST_GROUPS, external=True)
+        (Path(session.virtualenv.location) / 'synced').touch()
+    session.run('ruff', 'check', *FILES)
+    session.run('black', '--check', '--quiet', *FILES)
+    session.run('mypy', 'src')
+    session.run('pytest', '-n', FAST_WORKERS, '-p', 'no:cacheprovider')
 
 
 @nox.session(python=PYTHON_VERSIONS)
@@ -248,7 +256,8 @@ def tests(session: nox.Session) -> None:
     Arguments:
         session: The nox session.
     """
-    session.run('pdm', 'sync', '--clean', '-dG', 'tests', external=True)
+    # The reference libraries that some slow tests compare against join the core and the test tools.
+    session.run('pdm', 'sync', '--clean', '-dG', 'tests', '-dG', 'references', external=True)
     env = {'COVERAGE_FILE': f'.coverage.{session.python}'}
     options = ['-n', 'auto', '--cov=src', '--cov=tests', '--cov-append']
     if session.posargs:

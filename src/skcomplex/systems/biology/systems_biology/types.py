@@ -23,7 +23,7 @@ type Candidates = Sequence[tuple[Sequence[int], float]]
 class InternalCoordinatesProtocol(Protocol):
     """Internal coordinates of a residue in Biopython.
 
-    The extra `structures` holds Biopython.
+    The extra `biology-structures` holds Biopython.
     """
 
     def get_angle(self, name: str) -> float | None:
@@ -53,7 +53,7 @@ class InternalCoordinatesProtocol(Protocol):
 class ResidueProtocol(Protocol):
     """Residue of a chain in Biopython.
 
-    The extra `structures` holds Biopython.
+    The extra `biology-structures` holds Biopython.
     """
 
     internal_coord: InternalCoordinatesProtocol
@@ -62,7 +62,7 @@ class ResidueProtocol(Protocol):
 class AtomProtocol(Protocol):
     """Atom of a chain in Biopython.
 
-    The extra `structures` holds Biopython.
+    The extra `biology-structures` holds Biopython.
     """
 
     coord: npt.NDArray[np.floating]
@@ -71,8 +71,8 @@ class AtomProtocol(Protocol):
 class ChainProtocol(Protocol):
     """Chain of a structure in Biopython.
 
-    The extra `structures` holds Biopython. Its `atom_to_internal_coordinates` reads the internal coordinates of the
-    positions of the atoms, and its `internal_to_atom_coordinates` writes the positions of the atoms from them.
+    The extra `biology-structures` holds Biopython. Its `atom_to_internal_coordinates` reads the internal coordinates of
+    the positions of the atoms, and its `internal_to_atom_coordinates` writes the positions of the atoms from them.
     """
 
     atom_to_internal_coordinates: Callable[[], None]
@@ -88,7 +88,7 @@ class ChainProtocol(Protocol):
 class BiopythonStructureProtocol(Protocol):
     """Structure in Biopython.
 
-    The extra `structures` holds Biopython.
+    The extra `biology-structures` holds Biopython.
     """
 
     def get_chains(self) -> Iterator[ChainProtocol]:

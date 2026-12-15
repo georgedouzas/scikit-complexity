@@ -102,8 +102,8 @@ jobs:
     - name: Install dependencies
       run: pdm install -dG maintenance -dG tests
 
-    - name: Run the fast tests
-      run: pdm run nox --default-venv-backend uv --error-on-external-run -R -s quick_tests-${{ matrix.python-version }}
+    - name: Run the fast tier
+      run: pdm run nox --default-venv-backend uv --error-on-external-run -R -s fast-${{ matrix.python-version }}
 
   extras:
 
@@ -111,21 +111,19 @@ jobs:
       fail-fast: false
       matrix:
         extra:
-        - particles
-        - jax
-        - fields
-        - quantum
+        - physics-particles
+        - physics-quantum
+        - physics-relativity
+        - biology-metabolism
+        - biology-structures
+        - biology-rna
+        - finite-elements
         - algebra
         - analysis
         - learning
         - inference
         - optimization
         - exchange
-        - metabolism
-        - structures
-        - rna
-        - trajectories
-        - relativity
 
     runs-on: ubuntu-latest
     timeout-minutes: 90

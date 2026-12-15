@@ -59,6 +59,7 @@ def test_delays_and_smoothings_add_hidden_stocks(kind, stages):
     assert hidden[-1, -1] == pytest.approx(level, rel=1e-3)
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize('backend', [NumpyBackend(), NumbaBackend()], ids=['numpy', 'numba'])
 @pytest.mark.parametrize('name', list(STEP_RESPONSES))
 def test_stock_and_flow_delays_follow_their_step_responses(name, backend):

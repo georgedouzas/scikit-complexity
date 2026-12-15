@@ -308,6 +308,7 @@ def test_relaxation_records_avalanches():
     assert np.all(trajectory.states[-1] < 2)
 
 
+@pytest.mark.slow
 def test_relaxation_profiles_of_a_sandpile():
     """Test that every avalanche of a sandpile has a profile of positive counts that sums to its size."""
     trajectory = SandpileSystem(shape=(20, 20), random_state=0).prepare().simulate(horizon=_horizon(5000, 5000))
@@ -474,6 +475,7 @@ def _pile(activity, evaluated):
     return _cells(LatticeSpace((32, 32), boundary='fixed'), laws, label='pile', height=heights)
 
 
+@pytest.mark.slow
 def test_relaxation_over_active_sites_matches_the_full_update():
     """Test that relaxing only active sites and their neighbours gives the heights and durations of full updates."""
     sparse_sites, full_sites = [], []

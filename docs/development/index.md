@@ -13,4 +13,7 @@ environment you can follow the next steps:
 - `pdm install` from the root of the project to install the core and the development dependencies.
 
 - `pdm install -G all` to add every optional extra, which the documentation, the gallery, and the conventions check
-  need, or `pdm install -G quantum` to add one extra.
+  need, or `pdm install -G physics-quantum` to add one extra.
+
+- `nox -s fast` to run the fast tier, the checks and the unit tests of the core within a minute, while working on a
+  change. The contributing guide describes it and the full run that the gate needs.

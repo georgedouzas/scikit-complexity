@@ -913,6 +913,7 @@ def _clipped(s):
     return [RateLaw({water: +1}, 1.0, label='faucet'), UpdateLaw(water, where(water > 2, 2, water))]
 
 
+@pytest.mark.slow
 def test_conservation_observer_detects_drift_beyond_the_flows():
     """Test that clipping a stock outside its flows destroys water, which the conservation observer reports."""
     clip = Interaction('clip', roles={'target': 'tub'}, laws=_clipped)

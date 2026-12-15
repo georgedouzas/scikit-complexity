@@ -46,9 +46,12 @@ class ImportableRunner(DefaultRunner):
 
 
 def _make_extra_fixture(extra: str) -> Callable[[], None]:
-    """Return the fixture `extra_<extra>`, which a block that needs the extra requests with `fixture:extra_<extra>`."""
+    """Return the fixture of an extra, which a block that needs it requests with `fixture:extra_<name>`.
 
-    @pytest.fixture(name=f'extra_{extra}')
+    The name of the fixture writes the hyphens of the extra as underscores, such as `extra_physics_quantum`.
+    """
+
+    @pytest.fixture(name=f"extra_{extra.replace('-', '_')}")
     def fixture() -> None:
         """Skip the block when the extra is not installed."""
         if not has_extra(extra):
@@ -58,4 +61,4 @@ def _make_extra_fixture(extra: str) -> Callable[[], None]:
 
 
 for _extra in EXTRAS:
-    globals()[f'extra_{_extra}'] = _make_extra_fixture(_extra)
+    globals()[f"extra_{_extra.replace('-', '_')}"] = _make_extra_fixture(_extra)

@@ -17,13 +17,14 @@ from .....core.errors import ValidationError
 from .....core.extras import load_extra
 from ._subsystem import SubsystemElement
 
-_extras = ('quantum',)
+_extras = ('physics-quantum',)
 
 
 def mode_space(quanta: int = 4) -> dict[str, Any]:
     """Return the Hilbert space of a bosonic mode truncated at a number of quanta.
 
-    Its operators are `annihilate`, `create`, and `number`, built with QuTiP of the extra `quantum`, and its basis state
+    Its operators are `annihilate`, `create`, and `number`, built with QuTiP of the extra `physics-quantum`, and its
+    basis state
     `n` holds `n` quanta. The space is the dict of the keywords `dimension`, `operators`, `basis`, and `display` of a
     mode, to unpack into it, as in `ModeElement('cavity', **mode_space(4))`.
 
@@ -37,7 +38,7 @@ def mode_space(quanta: int = 4) -> dict[str, Any]:
 
     Raises:
         MissingExtraError:
-            The extra `quantum` is not installed.
+            The extra `physics-quantum` is not installed.
 
         ValidationError:
             The number of quanta is not a positive integer.
@@ -51,7 +52,7 @@ def mode_space(quanta: int = 4) -> dict[str, Any]:
         error_msg = f'A mode has quanta = {quanta!r}, which is not a positive integer.'
         raise ValidationError(error_msg)
     size = int(quanta) + 1
-    qutip = load_extra('qutip', 'quantum', 'mode_space')
+    qutip = load_extra('qutip', 'physics-quantum', 'mode_space')
     operators = {
         'annihilate': (qutip.destroy(size).full(), False),
         'create': (qutip.create(size).full(), False),

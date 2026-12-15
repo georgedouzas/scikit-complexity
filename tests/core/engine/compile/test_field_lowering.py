@@ -271,7 +271,7 @@ def test_inverse_helmholtz_on_a_network_has_zero_mean():
     assert np.abs(curvature - (field - field.mean())).max() < 1e-12
 
 
-@pytest.mark.extra('fields')
+@pytest.mark.extra('finite-elements')
 def test_inverse_helmholtz_converges_on_an_l_shaped_mesh():
     """Test that a screened inversion on an L-shaped mesh with fixed zero edges converges at second order."""
     errors = []

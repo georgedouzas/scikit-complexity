@@ -28,6 +28,7 @@ def test_period_doubling_of_logistic_map():
     assert np.all(periods[rates > 3.9] == 0)
 
 
+@pytest.mark.slow
 def test_vectorised_orbit_diagram_matches_the_serial_sweep():
     """Test that the orbit diagram of the logistic map run as one ensemble equals the sweep of separate runs."""
     rates = np.linspace(2.8, 4.0, 200)

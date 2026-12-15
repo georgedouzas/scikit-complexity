@@ -37,7 +37,7 @@ def import_extra(module: str, system: str, extra: str) -> ModuleType:
     Examples:
         >>> from skcomplex.core.extras import has_extra
         >>> from skcomplex.systems import import_extra
-        >>> bio = import_extra('Bio', 'fuzzy_oil_drop', 'structures') if has_extra('structures') else None
+        >>> bio = import_extra('Bio', 'structures', 'biology-structures') if has_extra('biology-structures') else None
         >>> bio is None or bio.__name__ == 'Bio'
         True
     """

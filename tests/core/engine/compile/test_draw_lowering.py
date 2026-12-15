@@ -6,7 +6,6 @@ from types import SimpleNamespace
 import networkx as nx
 import numpy as np
 import pytest
-import quantecon
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
@@ -163,6 +162,7 @@ def test_compiler_reads_arguments_before_the_step():
     assert np.all(y[3:] == 1)
 
 
+@pytest.mark.slow
 def test_compiler_keeps_conditions_on_draws_undecided():
     """Test that a condition on a draw with constant arguments is drawn at every step, not decided when written."""
     system = _system('c', {'x': 0.0}, lambda e: [UpdateLaw(e.x, where(draw('b', 'bernoulli', p=0.5) > 0, 1, 0))])
@@ -214,6 +214,7 @@ def test_compiler_rejects_draws_in_rate_laws():
 @pytest.mark.slow
 def test_transition_reaches_the_stationary_distribution():
     """Test that a two-symbol chain spends the stationary fraction of steps in its first symbol."""
+    quantecon = pytest.importorskip('quantecon')
     x = _codes(_run(_chain(), 100000).get_values('c.x'))
     stationary = quantecon.MarkovChain(np.array(CHAIN)).stationary_distributions[0]
     assert np.mean(x == 0) == pytest.approx(stationary[0], abs=0.01)
@@ -250,6 +251,7 @@ def test_compiler_reproduces_runs_with_one_seed():
     assert np.array_equal(_codes(first.get_values('s.o')), _codes(second.get_values('s.o')))
 
 
+@pytest.mark.slow
 def test_compiler_ignores_the_order_of_laws():
     """Test that the same source with its laws in two orders gives equal trajectories."""
     first = _run(_hidden(order=1), 500)

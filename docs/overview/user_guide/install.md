@@ -20,7 +20,7 @@ Python 3.14 the install builds `memory-allocator` from source, so it needs a C c
 An extra adds the libraries of one group of features. Install one extra, several, or `all` of them.
 
 ```bash
-pip install 'scikit-complexity[quantum]'
+pip install 'scikit-complexity[physics-quantum]'
 pip install 'scikit-complexity[analysis,inference]'
 pip install 'scikit-complexity[all]'
 ```
@@ -32,7 +32,7 @@ feature, the extra, and the install command, as [Troubleshooting](troubleshootin
 ```python
 from skcomplex.core.extras import has_extra
 
-has_extra('quantum')
+has_extra('physics-quantum')
 ```
 
 `all_systems` lists the ready-made systems that need no extra with `extras=()`, those of given extras, or those of the
@@ -48,32 +48,30 @@ assert len(core) <= len(runnable) <= len(all_systems())
 
 | Extra | Libraries | Features |
 | --- | --- | --- |
-| `particles` | LAMMPS, MPICH | The solver `LammpsSolver`. |
-| `jax` | JAX, Optax, Diffrax | The backend `JaxBackend`, the solver `GradientDescentSolver`, systems with learned laws, and the system `ElmanNetworkSystem`. |
-| `fields` | scikit-fem | Cell complexes on unstructured meshes, and the system `HeatLShapeSystem`. |
-| `quantum` | QuTiP | The solvers of operator dynamics, and the systems `QuantumHeisenbergSystem` and `SchrodingerSystem(formulation='operators')`. |
+| `physics-particles` | LAMMPS, MPICH | The solver `LammpsSolver`. |
+| `physics-quantum` | QuTiP | The solvers of operator dynamics, and the systems `QuantumHeisenbergSystem` and `SchrodingerSystem(formulation='operators')`. |
+| `physics-relativity` | EinsteinPy | The systems of curved spacetime, such as `SchwarzschildPrecessionSystem`, `LightBendingSystem`, and `FLRWCosmologySystem`. |
+| `biology-metabolism` | COBRApy, StrainDesign, MICOM | The systems of flux balance, such as `DynamicFBASystem`, `CommunityFBASystem`, and `CometsSystem`, and the reading and writing of COBRA models. |
+| `biology-structures` | Biopython, MDTraj | The systems `FuzzyOilDropSystem` and `EarlyStageFoldingIntermediateSystem`, and reading molecular dynamics trajectories for the systems of systems biology. |
+| `biology-rna` | ViennaRNA | The system `RNANeutralNetworksSystem`. |
+| `finite-elements` | scikit-fem | Cell complexes on unstructured meshes, and the system `HeatLShapeSystem`. |
 | `algebra` | passagemath GAP, groups, and polyhedra, PySAT | The analyses `automaton` and `elementary_modes`, group spaces `CayleySpace`, and the automata on groups, such as `GrigorchukAutomatonSystem` and `LamplighterAutomatonSystem`, and `PerceptronSatisfiabilitySystem`. |
 | `analysis` | antropy, ordpy, nolds, powerlaw, ennemi, mrestimator, pydtmc, dit, kEDM, igraph | The analyses `complexity`, `embedding`, `emergence`, `entropy`, `events`, `fit_law`, `information`, `lyapunov`, `markov`, `motifs`, `network_measures`, `partial_information`, `passage`, `renormalization`, and `scaling`, and the system `NetworkStructureAnalysisSystem`. |
-| `learning` | PySINDy, PyDMD, ReservoirPy | The experiment `identify`, and the systems `EchoStateNetworkSystem`, `NextGenerationReservoirSystem`, and `KoopmanModelPredictiveControlSystem`. |
-| `inference` | SALib, Optuna, pyABC, NumPyro, pyPESTO, and the extra `jax` | The experiments `sensitivity`, `identifiability`, and `posterior_coverage`, and `calibrate` with every method but `'local'`. |
+| `learning` | JAX, Optax, Diffrax, PySINDy, PyDMD, ReservoirPy | The backend `JaxBackend`, the solver `GradientDescentSolver`, systems with learned laws, the experiment `identify`, and the systems `ElmanNetworkSystem`, `EchoStateNetworkSystem`, `NextGenerationReservoirSystem`, and `KoopmanModelPredictiveControlSystem`. |
+| `inference` | SALib, Optuna, pyABC, NumPyro, pyPESTO, and the extra `learning` | The experiments `sensitivity`, `identifiability`, and `posterior_coverage`, and `calibrate` with every method but `'local'`. |
 | `optimization` | pymoo | The system `EvolutionaryOptimisersSystem`. |
 | `exchange` | PySD | The translator `SystemDynamicsTranslator` of Vensim and XMILE files. |
-| `metabolism` | COBRApy, StrainDesign, MICOM | The systems of flux balance, such as `DynamicFBASystem`, `CommunityFBASystem`, and `CometsSystem`, and the reading and writing of COBRA models. |
-| `structures` | Biopython | The systems `FuzzyOilDropSystem` and `EarlyStageFoldingIntermediateSystem`. |
-| `rna` | ViennaRNA | The system `RNANeutralNetworksSystem`. |
-| `trajectories` | MDTraj | Reading molecular dynamics trajectories for the systems of systems biology. |
-| `relativity` | EinsteinPy | The systems of curved spacetime, such as `SchwarzschildPrecessionSystem`, `LightBendingSystem`, and `FLRWCosmologySystem`. |
 | `all` | Every library above | Every feature. |
 
 Some libraries have install notes:
 
 - kEDM, of the extra `analysis`, has no wheel for Linux on aarch64, such as a container on Apple silicon. There the
   extra leaves it out, and the kinds `'prediction'` and `'cross-mapping'` of `embedding` raise an error.
-- Biopython 1.88, of the extra `structures`, publishes no wheel for macOS on Intel, so the extra builds it from source
-  there with a C compiler.
-- The licence of ViennaRNA, of the extra `rna`, allows research and commercial use, forbids redistribution for a fee,
-  and is not OSI approved.
-- MDTraj, of the extra `trajectories`, is under the LGPL.
+- Biopython 1.88, of the extra `biology-structures`, publishes no wheel for macOS on Intel, so the extra builds it from
+  source there with a C compiler.
+- The licence of ViennaRNA, of the extra `biology-rna`, allows research and commercial use, forbids redistribution for a
+  fee, and is not OSI approved.
+- MDTraj, of the extra `biology-structures`, is under the LGPL.
 
 ## Development
 

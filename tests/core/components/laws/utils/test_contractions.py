@@ -18,7 +18,16 @@ from skcomplex.core.types import Role
 
 BACKENDS = pytest.mark.parametrize(
     'backend',
-    [NumpyBackend, NumbaBackend, pytest.param(JaxBackend, marks=pytest.mark.extra('jax'))],
+    [NumpyBackend, NumbaBackend, pytest.param(JaxBackend, marks=pytest.mark.extra('learning'))],
+    ids=['numpy', 'numba', 'jax'],
+)
+SLOW_NUMBA_BACKENDS = pytest.mark.parametrize(
+    'backend',
+    [
+        NumpyBackend,
+        pytest.param(NumbaBackend, marks=pytest.mark.slow),
+        pytest.param(JaxBackend, marks=pytest.mark.extra('learning')),
+    ],
     ids=['numpy', 'numba', 'jax'],
 )
 
@@ -72,7 +81,7 @@ def test_contraction_rejects_no_expressions():
         contraction(var('T'))
 
 
-@BACKENDS
+@SLOW_NUMBA_BACKENDS
 def test_contraction_equals_einsum(backend):
     """Test that a contraction of a random tensor of order 3 over 20 members equals `einsum('ijk,j,k->i', T, x, x)`."""
     rng = np.random.default_rng(0)

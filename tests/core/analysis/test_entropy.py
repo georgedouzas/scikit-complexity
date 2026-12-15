@@ -79,6 +79,7 @@ def test_periodic_sequence():
     assert _entropy('block', sequence, dimension=2)[0].tolist() == pytest.approx([0.0, 1.0, 2.0])
 
 
+@pytest.mark.slow
 def test_random_sequence_has_full_entropy_rate():
     """Test that fair random bits have an entropy rate near 1 bit and no excess entropy."""
     bits = np.random.default_rng(0).integers(0, 2, 100_000)
@@ -246,6 +247,7 @@ def _birth_death(rng: np.random.Generator, steps: int) -> tuple[np.ndarray, np.n
     return np.asarray(frames).T, matrix
 
 
+@pytest.mark.slow
 def test_ensemble_entropy_h_theorem_of_a_relaxing_ensemble():
     """Test that the divergence to the stationary law of two relaxing chains falls and ends below 0.01 bits."""
     rng = np.random.default_rng(1)
@@ -342,6 +344,7 @@ def test_entropy_block_of_order_one_equals_shannon():
     )
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize(('order', 'tolerance'), [(0, 0.005), (0.5, 0.005), (2, 0.005), (math.inf, 0.05)])
 def test_entropy_rate_renyi_of_a_fair_coin(order: float, tolerance: float):
     """Test that every Rényi rate of fair independent bits is 1 bit."""
@@ -350,6 +353,7 @@ def test_entropy_rate_renyi_of_a_fair_coin(order: float, tolerance: float):
     assert rate == pytest.approx(1, abs=tolerance)
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize('order', [0, 0.5, 1, 2])
 def test_entropy_rate_renyi_of_the_golden_mean_shift(order: float):
     """Test that every Rényi rate of the golden mean shift under its Parry measure is the log of the golden ratio."""
@@ -360,6 +364,7 @@ def test_entropy_rate_renyi_of_the_golden_mean_shift(order: float):
     assert rate == pytest.approx(math.log2(golden), abs=0.005)
 
 
+@pytest.mark.slow
 def test_entropy_rate_renyi_of_a_biased_markov_chain():
     """Test that the Rényi rates of a biased chain equal the log of the largest eigenvalue of P^alpha over 1 - alpha."""
     transition = np.array([[0.9, 0.1], [0.4, 0.6]])

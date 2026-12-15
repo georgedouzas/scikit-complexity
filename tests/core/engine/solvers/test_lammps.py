@@ -43,7 +43,7 @@ from ....conftest import BodyElement, _horizon
 
 CUTOFF = 2.5
 
-pytestmark = pytest.mark.extra('particles')
+pytestmark = pytest.mark.extra('physics-particles')
 
 
 def _distance(s):

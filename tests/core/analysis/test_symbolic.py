@@ -288,7 +288,7 @@ def test_third_order_equation_solved():
 
 @pytest.mark.parametrize(
     'system',
-    [_pendulum(_pendulum_rates), _first_order_pendulum()],
+    [pytest.param(_pendulum(_pendulum_rates), marks=pytest.mark.slow), _first_order_pendulum()],
     ids=['second-order', 'first-order'],
 )
 def test_nonlinear_pendulum_has_no_false_solution(system):
@@ -311,7 +311,7 @@ def test_symbolic_refuses_rewriting_systems_with_an_analysis_error():
         symbolic(KochCurveSystem())
 
 
-@pytest.mark.extra('quantum')
+@pytest.mark.extra('physics-quantum')
 def test_hamiltonian_prints_operators_and_equations_refuse():
     """Test that an operator system prints its Hamiltonian and has no state equations."""
     system = QuantumHeisenbergSystem(n_sites=2, boundary='open').prepare().system_

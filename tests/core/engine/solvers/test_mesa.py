@@ -1270,6 +1270,7 @@ def _walk_in_box(size, step, **values):
     return System(elements=[walkers], interactions=[walk])
 
 
+@pytest.mark.slow
 def test_gaussian_steps_spread_in_depth():
     """Test that the variance of the third coordinate grows under Gaussian steps and positions stay in the box."""
     trajectory = _simulate(_walk_in_box(100, 'gaussian', x=5.0, y=5.0, z=5.0), horizon=100)
@@ -1593,6 +1594,7 @@ def _walk(agent, system):
     agent.x += system.random_state.normal()
 
 
+@pytest.mark.slow
 def test_random_walk_of_agents_spreads_with_the_number_of_steps():
     """Test that walkers that each take a standard normal step reach a variance equal to the number of steps."""
     walkers = Element('walkers', values={'x': 0.0}, n_members=2000)
@@ -1609,6 +1611,7 @@ def test_random_walk_of_agents_spreads_with_the_number_of_steps():
     assert x.var() == pytest.approx(25.0, rel=0.15)
 
 
+@pytest.mark.slow
 def test_galton_watson_process_grows_by_the_mean_number_of_offspring():
     """Test that generation `n` of a branching process has `n_0 m^n` members on average, all of generation `n`."""
     population = Element('population', values={'generation': 0}, n_members=20)

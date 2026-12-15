@@ -36,7 +36,7 @@ from skcomplex.systems.physics.common.quantum import (
 )
 from skcomplex.systems.physics.statistical_mechanics._quantum_spins import SPIN_HALF, SpinElement
 
-pytestmark = pytest.mark.extra('quantum')
+pytestmark = pytest.mark.extra('physics-quantum')
 
 
 class QubitSpace:

@@ -25,9 +25,9 @@ MAX_DIMENSION = 2**20
 class OperatorSolver(BaseSolver[OperatorProblem]):
     """An abstract solver of operator problems, such as evolutions on a Hilbert space.
 
-    They use a stepwise QuTiP solver, from the extra `quantum`. The solver is created at the first frame and again
-    whenever the parameters change, from the current state, so a parameter update or a schedule applies from the next
-    frame on. Coefficients that depend on time stay functions of time, and the others are folded into constant
+    They use a stepwise QuTiP solver, from the extra `physics-quantum`. The solver is created at the first frame and
+    again whenever the parameters change, from the current state, so a parameter update or a schedule applies from the
+    next frame on. Coefficients that depend on time stay functions of time, and the others are folded into constant
     matrices.
 
     Args:
@@ -54,7 +54,7 @@ class OperatorSolver(BaseSolver[OperatorProblem]):
                 law_forms=frozenset({'operator'}),
                 orders=frozenset({'integer'}),
             ),
-            extras=frozenset({'quantum'}),
+            extras=frozenset({'physics-quantum'}),
         )
 
     def __init__(
@@ -70,8 +70,8 @@ class OperatorSolver(BaseSolver[OperatorProblem]):
         self.max_dimension = max_dimension
 
     def _load_qutip(self) -> ModuleType:
-        """Return QuTiP, which the extra `quantum` installs."""
-        return load_extra('qutip', 'quantum', type(self).__name__)
+        """Return QuTiP, which the extra `physics-quantum` installs."""
+        return load_extra('qutip', 'physics-quantum', type(self).__name__)
 
     def _get_operator(self, terms: Sequence[OperatorKernel], p: Array) -> object:
         """Return the QuTiP operator of terms at fixed parameters.

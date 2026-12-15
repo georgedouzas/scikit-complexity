@@ -31,6 +31,7 @@ def _driven_by(data, backend='auto'):
     return _rate_system('d', 'y', lambda s: data(s.t), backend, y=0.0)
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize('backend', [NumpyBackend(), NumbaBackend()], ids=['numpy', 'numba'])
 def test_series_compiles_long_held_data(backend):
     """Test that a held series of 1000 points compiles and holds each value until the next time."""
@@ -40,6 +41,7 @@ def test_series_compiles_long_held_data(backend):
     np.testing.assert_allclose(rates, values, rtol=0, atol=1e-12)
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize('backend', [NumpyBackend(), NumbaBackend()], ids=['numpy', 'numba'])
 def test_series_interpolates_long_linear_data(backend):
     """Test that a linear series of 1000 points matches linear interpolation and breaks at every data time."""
@@ -68,6 +70,7 @@ def test_pulse_train_rejects_a_count_that_is_not_a_positive_integer(count):
         pulse_train(var('t'), 4, 1, n_pulses=count)
 
 
+@pytest.mark.slow
 def test_periodic_guard_crosses_zero_at_the_periodic_times_only():
     """Test that a periodic guard is zero at `start + j period` for `j < n_crossings` and nowhere else."""
     t = var('t')

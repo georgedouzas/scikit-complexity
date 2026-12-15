@@ -132,11 +132,11 @@ pip install scikit-complexity
 
 The core install includes Sage through the [passagemath](https://github.com/passagemath/passagemath) distributions,
 Numba, Mesa, and Rerun, and runs most ready-made systems of every field. Windows has no passagemath wheels, so on
-Windows the package runs in WSL. Optional extras add the libraries of one group of features, such as `quantum` for
-QuTiP or `analysis` for the series analyses, and `all` adds every extra:
+Windows the package runs in WSL. Optional extras add the libraries of one group of features, such as `physics-quantum`
+for QuTiP or `analysis` for the series analyses, and `all` adds every extra:
 
 ```bash
-pip install 'scikit-complexity[quantum]'
+pip install 'scikit-complexity[physics-quantum]'
 pip install 'scikit-complexity[all]'
 ```
 

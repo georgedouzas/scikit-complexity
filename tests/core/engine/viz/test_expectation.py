@@ -7,7 +7,7 @@ from skcomplex.core.engine.viz._expectation import ExpectationVisual
 from skcomplex.core.systems import System
 from skcomplex.systems.physics.common.quantum import QubitElement
 
-pytestmark = pytest.mark.extra('quantum')
+pytestmark = pytest.mark.extra('physics-quantum')
 
 
 def test_local_values_give_probabilities_and_expectations():

@@ -35,7 +35,7 @@ SETTINGS = {
 DIAGONAL_TOLERANCE = 1e-12
 SECTOR_TOLERANCE = 1e-9
 DENSE_LIMIT = 1024
-_extras = ('quantum',)
+_extras = ('physics-quantum',)
 
 
 @dataclass(frozen=True)
@@ -96,9 +96,9 @@ def operator_measures(
     The kinds read a system or a trajectory:
 
     - `'spectrum'`: the lowest eigenvalues and eigenstates of the generator, by exact diagonalisation. QuTiP, of the
-      extra `quantum`, diagonalises small spaces densely and larger ones with a sparse eigensolver. A sector restricts
-      the basis to the states with a given eigenvalue of a conserved operator that is diagonal in the product basis,
-      such as the total magnetisation.
+      extra `physics-quantum`, diagonalises small spaces densely and larger ones with a sparse eigensolver. A sector
+      restricts the basis to the states with a given eigenvalue of a conserved operator that is diagonal in the product
+      basis, such as the total magnetisation.
     - `'ground-state'`: the lowest eigenvalue and eigenstate of the generator.
     - `'purity'`: the purity `Tr(rho^2)` of the state of a trajectory at every frame, 1 for pure states.
     - `'entanglement'`: the von Neumann entropy of the reduced state of some subsystems at every frame of a
@@ -133,7 +133,8 @@ def operator_measures(
 
     Raises:
         MissingExtraError:
-            The kind is `'spectrum'`, `'ground-state'`, or `'entanglement'` and the extra `quantum` is not installed.
+            The kind is `'spectrum'`, `'ground-state'`, or `'entanglement'` and the extra `physics-quantum` is not
+            installed.
 
         AnalysisError:
             The system or the trajectory holds no operators, the sector is no pair of a function and a number, the
@@ -354,7 +355,7 @@ def _lowest_states(
     matrix = sp.csr_array(matrix[indices][:, indices])
     count = min(k, indices.size)
     sparse = indices.size > DENSE_LIMIT and count < indices.size - 1
-    qutip = load_extra('qutip', 'quantum', 'operator_measures')
+    qutip = load_extra('qutip', 'physics-quantum', 'operator_measures')
     energies, kets = qutip.Qobj(matrix).eigenstates(sparse=sparse, eigvals=count)
     states = np.zeros((dimension, count), dtype=complex)
     for column, ket in enumerate(kets):
@@ -381,7 +382,7 @@ def _entanglement(
             raise AnalysisError(error_msg)
         keep += found
     dimensions = list(problem.dimensions)
-    qutip = load_extra('qutip', 'quantum', 'operator_measures')
+    qutip = load_extra('qutip', 'physics-quantum', 'operator_measures')
     values = []
     for state in states:
         if problem.pure:

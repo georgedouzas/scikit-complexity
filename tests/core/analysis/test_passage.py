@@ -35,6 +35,7 @@ def _absorbed_walks(rng: np.random.Generator, start: int, size: int, steps: int,
     return np.asarray(path).T
 
 
+@pytest.mark.slow
 def test_first_passage_times_drifted_diffusion_and_gamblers_ruin():
     """Test the mean passage of drifted Brownian paths to 5 and the mean duration of fair ruin from 3 in 0 to 10."""
     rng = np.random.default_rng(0)
@@ -71,6 +72,7 @@ def test_return_times_of_a_random_walk():
     assert fit.exponent == pytest.approx(1.5, abs=0.1)
 
 
+@pytest.mark.slow
 def test_hitting_probabilities_fixation_of_a_mutant():
     """Test that one neutral mutant in Moran populations of 20 fixes with probability 1/20 within 0.01."""
     paths = _absorbed_walks(np.random.default_rng(2), 1, 20, 20_000, moran=True)

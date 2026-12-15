@@ -74,6 +74,7 @@ def _accelerations(system, numba_backend):
     return accelerations
 
 
+@pytest.mark.slow
 def test_pair_kernel_bounds_grid_of_distant_particles(numba_backend):
     """Test that two particles 1000 cutoffs apart in three dimensions bin into a small grid and feel no force."""
     system = _gas(np.array([[0.0, 0.0, 0.0], [1000 * CUTOFF] * 3]), ContinuousSpace(n_dim=3))
@@ -82,7 +83,10 @@ def test_pair_kernel_bounds_grid_of_distant_particles(numba_backend):
     assert not np.any(compiled)
 
 
-@pytest.mark.parametrize('period', [2.0, 6.0, 9.0])
+@pytest.mark.parametrize(
+    'period',
+    [pytest.param(2.0, marks=pytest.mark.slow), 6.0, pytest.param(9.0, marks=pytest.mark.slow)],
+)
 def test_pair_kernel_visits_every_cell_of_narrow_periodic_box_once(numba_backend, period):
     """Test that periodic boxes of one, two, and three cells per side count every pair once on both backends."""
     rng = np.random.default_rng(0)

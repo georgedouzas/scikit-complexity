@@ -29,7 +29,7 @@ def test_subsystem_keeps_the_keywords_of_its_space_out_of_its_values():
     assert list(qubit._get_hints()) == ['psi']
 
 
-@pytest.mark.extra('quantum')
+@pytest.mark.extra('physics-quantum')
 def test_subsystem_runs_from_the_keywords_mode_space_returns():
     """Test that a mode built from the dict of `mode_space` compiles to its truncated dimension."""
     system = System(elements=[ModeElement('cavity', psi=1, **mode_space(3))])

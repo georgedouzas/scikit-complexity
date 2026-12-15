@@ -61,7 +61,7 @@ def test_parsimonious_network_takes_the_smallest_total_flux_at_its_optimum():
     assert float(trajectory.get_values('cell.objective_1')[0]) == pytest.approx(12.0)
 
 
-@pytest.mark.extra('metabolism')
+@pytest.mark.extra('biology-metabolism')
 def test_network_keeps_its_reference_values():
     """Test the toy and core networks against the values recorded before they moved to declared states."""
     trajectory = FluxBalanceSystem().prepare().simulate(horizon=0.0)

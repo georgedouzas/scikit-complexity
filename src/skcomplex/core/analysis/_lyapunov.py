@@ -197,11 +197,11 @@ def lyapunov(
             `sign(u)`, and the compiled functions take the parameters as an argument, so a sweep over parameter values
             compiles them once. A group of more than 64 members and a field whose laws apply operators, such as a
             spectral Laplacian, have no written out Jacobian, and their tangent vectors follow the forward derivatives
-            of JAX when the system has a JAX form and the extra `jax` is installed, or else central differences of the
-            compiled drift or update, run in Python. Tangent vectors are made orthonormal again by QR after every step,
-            as in the algorithm of Benettin, and the exponents are the average logarithmic growth of the diagonal of
-            `R`. The Kaplan-Yorke dimension and the Kolmogorov-Sinai entropy, by the identity of Pesin the sum of the
-            positive exponents, follow from the spectrum, and an array of exponents passes through as the spectrum.
+            of JAX when the system has a JAX form and the extra `learning` is installed, or else central differences of
+            the compiled drift or update, run in Python. Tangent vectors are made orthonormal again by QR after every
+            step, as in the algorithm of Benettin, and the exponents are the average logarithmic growth of the diagonal
+            of `R`. The Kaplan-Yorke dimension and the Kolmogorov-Sinai entropy, by the identity of Pesin the sum of
+            the positive exponents, follow from the spectrum, and an array of exponents passes through as the spectrum.
             `'largest'` gives the estimate of Rosenstein of the largest exponent of every series, from the divergence of
             neighbours of its delay embedding. `'master-stability'` gives the master stability function of Pecora and
             Carroll (1998), the largest exponent of the tangent dynamics `J_g - alpha J_h` along the orbit of one
@@ -383,9 +383,9 @@ def _get_numeric_functions(problem: Problem) -> tuple[VectorFunction, TangentFun
 def _get_traced(problem: Problem) -> Callable[..., object] | None:
     """Return the pure JAX function of the drift or the update of a problem.
 
-    It is `None` when the system has no JAX form or the extra `jax` is not installed.
+    It is `None` when the system has no JAX form or the extra `learning` is not installed.
     """
-    if problem.system is None or not has_extra('jax'):
+    if problem.system is None or not has_extra('learning'):
         return None
     backend = JaxBackend()
     try:
@@ -403,8 +403,8 @@ def _get_jax_tangent(traced: Callable[..., object]) -> TangentFunction:
 
     They run in double precision.
     """
-    jax = load_extra('jax', 'jax', 'lyapunov')
-    jnp = load_extra('jax.numpy', 'jax', 'lyapunov')
+    jax = load_extra('jax', 'learning', 'lyapunov')
+    jnp = load_extra('jax.numpy', 'learning', 'lyapunov')
 
     def push(t: object, x: object, p: object, q: object) -> object:
         along = jax.vmap(lambda vector: jax.jvp(lambda y: traced(t, y, p), (x,), (vector,))[1], in_axes=1, out_axes=1)

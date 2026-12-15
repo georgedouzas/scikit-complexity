@@ -132,7 +132,7 @@ class LammpsSolver(ExternalSolver):
                 noise=frozenset({'diagonal'}),
                 orders=frozenset({'integer'}),
             ),
-            extras=frozenset({'particles'}),
+            extras=frozenset({'physics-particles'}),
         )
 
     @classmethod
@@ -400,7 +400,7 @@ class LammpsSolver(ExternalSolver):
         self.external_ = self._compile_external(problem.system, external) if external else None
         self.parameters_ = problem.initial_parameters.copy()
         self.time_, self.timestep_, self.start_step_ = 0.0, self.dt, 0
-        self.lammps_ = load_extra('lammps', 'particles', 'LammpsSolver').lammps(cmdargs=LAMMPS_ARGUMENTS)
+        self.lammps_ = load_extra('lammps', 'physics-particles', 'LammpsSolver').lammps(cmdargs=LAMMPS_ARGUMENTS)
         self.released_ = False
         self.lammps_.commands_list(self._get_box_commands(problem, problem.initial_state))
         for element in self.atom_elements_:

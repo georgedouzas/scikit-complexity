@@ -208,6 +208,7 @@ def _two_avalanches() -> list[object]:
     return system.prepare().simulate(horizon=np.arange(6.0)).events
 
 
+@pytest.mark.slow
 def test_activity_and_shapes_of_two_avalanches():
     """Test that the records of two avalanches give the series `0, 1, 2, 0, 3` and their profiles as shapes."""
     records = _two_avalanches()

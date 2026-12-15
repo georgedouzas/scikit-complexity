@@ -80,6 +80,7 @@ def _brusselator(b, *, discretization='spectral', boundary='periodic'):
     return System(elements=[cells], interactions=[*reactions, *diffusions])
 
 
+@pytest.mark.slow
 def test_lotka_volterra_centre():
     """Test that the predator-prey interior point is `(d / b, r / a)` with purely imaginary eigenvalues, a centre."""
     system = LotkaVolterraSystem().prepare().system_
@@ -113,6 +114,7 @@ def test_parameters_substitute_before_solving():
     assert sorted(round(float(point['lorenz.z']), 6) for point in points) == [0.0, 27.0, 27.0]
 
 
+@pytest.mark.slow
 def test_volume_preservation():
     """Test that the frictionless harmonic oscillator has divergence 0 and Lorenz contracts volumes."""
     assert _stability(HarmonicOscillatorSystem().prepare().system_).divergence == 0
@@ -191,6 +193,7 @@ def test_dispersion_relation_finds_the_turing_band():
     assert relation.growth_rates[relation.magnitudes == 0] < 0
 
 
+@pytest.mark.slow
 def test_dispersion_relation_of_finite_differences_and_below_threshold():
     """Test that finite differences agree with spectral modes at long waves, and that no mode grows below threshold."""
     spectral = _stability(_brusselator(1.9), kind='dispersion')
@@ -303,6 +306,7 @@ def test_dispersion_relation_reads_a_parameter_of_another_interaction():
     assert relation.growth_rates == pytest.approx(-0.5 - (2 - 2 * np.cos(relation.magnitudes)))
 
 
+@pytest.mark.slow
 def test_stability_gives_exact_multipliers_of_float_parameters():
     """Test that the multiplier `2 - r` of the logistic map at `r = 3.2` is exactly -1.2, after the point at 0."""
     result = stability(LogisticMapSystem(r=3.2))
@@ -310,6 +314,7 @@ def test_stability_gives_exact_multipliers_of_float_parameters():
     assert [complex(item[0]) for item in result.eigenvalues] == [3.2, -1.2]
 
 
+@pytest.mark.slow
 def test_stability_of_a_normal_form_written_as_a_dynamical_system():
     """Test that the pitchfork normal form gives two stable branches around an unstable origin, in order."""
     pitchfork = DynamicalSystem(
@@ -326,6 +331,7 @@ def test_stability_of_a_normal_form_written_as_a_dynamical_system():
     assert result.classifications == ['stable node', 'unstable node', 'stable node']
 
 
+@pytest.mark.slow
 def test_stability_differentiates_the_lotka_volterra_interaction():
     """Test that one species of generalized Lotka-Volterra has the Jacobian `b + 2 a x` and a stable node at 2."""
     system = GeneralizedLotkaVolterraSystem(x=[0.5], b=[1.0], a=[[-0.5]])
@@ -393,6 +399,7 @@ def test_stability_includes_neighbour_sums():
     assert result.classifications == ['stable node']
 
 
+@pytest.mark.slow
 def test_stability_finds_fixed_points_of_a_network():
     """Test that the fixed points of a tipping cascade are found without points, each with zero rates."""
     system = TippingCascadeNetworkSystem(graph=None, c=[1.2, 0.0, 0.0, 0.0], d=0.17)
@@ -457,6 +464,7 @@ def test_stability_rejects_a_wrong_number_of_member_values():
         stability(system, kind_params={'points': [{'elements.x': [1.0, 0.0, -1.0]}]})
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize(
     ('beta1', 'beta2', 'expected'),
     [(0.5, 1.0, pytest.approx(1.191487883)), (0.0, -1.0, pytest.approx(0.0, abs=1e-12))],
@@ -469,6 +477,7 @@ def test_stability_drops_complex_roots(beta1, beta2, expected):
     assert result.classifications == ['stable node']
 
 
+@pytest.mark.slow
 def test_stability_keeps_real_roots_written_with_complex_numbers():
     """Test that the three real roots of the cusp in its bistable region are kept, though Cardano writes them with I."""
     result = stability(CuspFormSystem(beta1=0.1, beta2=1.0))
@@ -476,6 +485,7 @@ def test_stability_keeps_real_roots_written_with_complex_numbers():
     assert result.classifications == ['stable node', 'unstable node', 'stable node']
 
 
+@pytest.mark.slow
 def test_stability_returns_no_fixed_points_when_every_root_is_complex():
     """Test that `x' = a + x^2` with `a > 0`, whose roots are `±i sqrt(a)`, has no fixed points."""
     system = DynamicalSystem(states={'x': 0.0}, equations={'x': lambda s: s.a + s.target.x**2}, parameters={'a': 1.0})
@@ -484,6 +494,7 @@ def test_stability_returns_no_fixed_points_when_every_root_is_complex():
     assert result.classifications == []
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize(
     ('parameters', 'expected'),
     [
@@ -501,12 +512,14 @@ def test_stability_finds_both_branches_of_a_periodic_equation(parameters, expect
     assert result.classifications == ['unstable node', 'stable node']
 
 
+@pytest.mark.slow
 def test_stability_has_no_fixed_points_outside_the_locking_range():
     """Test that the Adler equation with a detuning above the coupling has no fixed points."""
     result = stability(AdlerEquationSystem(phi=0.0, detuning=2.0, epsilon=1.0))
     assert result.fixed_points == []
 
 
+@pytest.mark.slow
 def test_stability_reads_periodic_states():
     """Test that the Adler phase is periodic, while the logistic population keeps its two fixed points 0 and K."""
     adler = stability(AdlerEquationSystem(phi=0.0, detuning=0.5, epsilon=1.0))
@@ -517,6 +530,7 @@ def test_stability_reads_periodic_states():
     assert [str(point['population.x']) for point in logistic.fixed_points] == ['0', 'K_growth']
 
 
+@pytest.mark.slow
 def test_stability_finds_every_fixed_point_in_one_period():
     """Test that `x' = sin(2 x)` has four fixed points in one period, alternately stable and unstable."""
     system = DynamicalSystem(states={'x': 0.1}, equations={'x': lambda s: sin(2 * s.target.x)})

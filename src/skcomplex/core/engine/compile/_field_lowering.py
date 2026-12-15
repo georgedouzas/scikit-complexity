@@ -1418,8 +1418,8 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         nodes = np.frombuffer(points).reshape(shape)
         elements = np.frombuffer(cells, dtype=np.int64).reshape(cell_shape)
         owner = 'The finite elements of a CellComplexSpace mesh'
-        skfem = load_extra('skfem', 'fields', owner)
-        poisson = load_extra('skfem.models.poisson', 'fields', owner)
+        skfem = load_extra('skfem', 'finite-elements', owner)
+        poisson = load_extra('skfem.models.poisson', 'finite-elements', owner)
         mesh = (skfem.MeshTri if shape[0] == PLANE else skfem.MeshTet)(nodes, elements)
         basis = skfem.Basis(mesh, skfem.ElementTriP1() if shape[0] == PLANE else skfem.ElementTetP1())
         stiffness = skfem.asm(poisson.laplace, basis).tocsr()

@@ -17,8 +17,13 @@ from skcomplex.core.extras import EXTRAS, has_extra, load_extra
 BROKEN_MODULE = 'skcomplex_broken_library'
 PACKAGE = 'scikit-complexity'
 REQUIREMENT = re.compile(r'^(?P<name>[A-Za-z0-9._-]+)(\[(?P<extras>[^]]+)\])?.*extra == "(?P<extra>[^"]+)"')
-MANIFEST = tomllib.loads((Path(__file__).parents[2] / 'pyproject.toml').read_text())
+ROOT = Path(__file__).parents[2]
+MANIFEST = tomllib.loads((ROOT / 'pyproject.toml').read_text())
 DEVELOPMENT_GROUPS = frozenset(MANIFEST['tool']['pdm']['dev-dependencies']) | frozenset(MANIFEST['dependency-groups'])
+FORMER_EXTRAS = frozenset(
+    {'particles', 'jax', 'fields', 'quantum', 'metabolism', 'structures', 'rna', 'trajectories', 'relativity'},
+)
+EXTRA_DECLARATION = re.compile(r'(?:\b_extras\s*=\s*\(|\bmark\.extra\()(?P<names>[^)]*)\)')
 UNLISTED_EXTRA_MODULES = ('sage.all__sagemath_gap', 'sage.all__sagemath_groups', 'sage.all__sagemath_polyhedra', 'kedm')
 IMPORT_CORE = """
 import importlib
@@ -68,6 +73,16 @@ def _get_metadata_extras():
     return libraries
 
 
+def _get_declared_extras(*folders):
+    """Return the extras that the `_extras` and the `pytest.mark.extra` of the Python files of some folders name."""
+    declared = set()
+    for folder in folders:
+        for path in folder.rglob('*.py'):
+            for match in EXTRA_DECLARATION.finditer(path.read_text()):
+                declared |= set(re.findall(r"['\"]([\w-]+)['\"]", match['names']))
+    return declared
+
+
 def _get_provided_modules():
     """Return the top-level modules of every installed distribution."""
     modules = {}
@@ -91,15 +106,15 @@ def _show_every_library(monkeypatch):
 def test_load_extra_names_the_missing_extra(monkeypatch):
     """Test that a missing extra raises an error naming the owner, the extra, and the install command."""
     _hide_every_library(monkeypatch)
-    with pytest.raises(MissingExtraError, match=r"LammpsSolver needs the extra 'particles'") as error:
-        load_extra('lammps', 'particles', 'LammpsSolver')
-    assert "pip install 'scikit-complexity[particles]'" in str(error.value)
+    with pytest.raises(MissingExtraError, match=r"LammpsSolver needs the extra 'physics-particles'") as error:
+        load_extra('lammps', 'physics-particles', 'LammpsSolver')
+    assert "pip install 'scikit-complexity[physics-particles]'" in str(error.value)
 
 
 def test_load_extra_returns_the_module(monkeypatch):
     """Test that an installed extra returns the imported module."""
     _show_every_library(monkeypatch)
-    assert load_extra('math', 'particles', 'LammpsSolver') is math
+    assert load_extra('math', 'physics-particles', 'LammpsSolver') is math
 
 
 def test_load_extra_raises_the_error_of_a_broken_library(monkeypatch, tmp_path):
@@ -108,7 +123,7 @@ def test_load_extra_raises_the_error_of_a_broken_library(monkeypatch, tmp_path):
     monkeypatch.syspath_prepend(tmp_path)
     _show_every_library(monkeypatch)
     with pytest.raises(ImportError, match='broken binary') as error:
-        load_extra(BROKEN_MODULE, 'particles', 'LammpsSolver')
+        load_extra(BROKEN_MODULE, 'physics-particles', 'LammpsSolver')
     assert not isinstance(error.value, MissingExtraError)
 
 
@@ -121,21 +136,21 @@ def test_has_extra_counts_a_refused_module_as_missing(monkeypatch):
         raise ImportError(error_msg)
 
     monkeypatch.setattr(extras, 'find_spec', refuse)
-    assert not has_extra('quantum')
+    assert not has_extra('physics-quantum')
 
 
 def test_has_extra_reports_the_install(monkeypatch):
     """Test that an extra is installed only when every one of its libraries is."""
     _show_every_library(monkeypatch)
-    assert has_extra('jax')
+    assert has_extra('learning')
     _hide_every_library(monkeypatch)
-    assert not has_extra('jax')
+    assert not has_extra('learning')
 
 
 @pytest.mark.parametrize('function', [has_extra, lambda extra: load_extra('math', extra, 'LammpsSolver')])
 def test_extras_reject_an_unknown_extra(function):
     """Test that an extra that does not exist raises a validation error listing the extras."""
-    with pytest.raises(ValidationError, match=r"There is no extra 'viz'\. The extras are particles, jax"):
+    with pytest.raises(ValidationError, match=r"There is no extra 'viz'\. The extras are physics-particles, "):
         function('viz')
 
 
@@ -150,6 +165,14 @@ def test_core_packages_import_without_any_extra():
     assert process.exitcode == 0
 
 
+@pytest.mark.slow
+def test_no_former_extra_is_named():
+    """Test that the extras, the declared extras of the systems, and the markers of the tests use no former name."""
+    named = set(EXTRAS) | _get_declared_extras(ROOT / 'src' / 'skcomplex', ROOT / 'tests')
+    assert not named & FORMER_EXTRAS
+
+
+@pytest.mark.slow
 def test_extras_agree_with_the_package_metadata():
     """Test that the table of extras names the extras and the libraries of the installed metadata of the package."""
     libraries = _get_metadata_extras()

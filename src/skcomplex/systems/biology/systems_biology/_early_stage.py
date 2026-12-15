@@ -240,7 +240,7 @@ def read_native_pairs(structure: Structure) -> tuple[list[str], Array]:
 
     Raises:
         MissingExtraError:
-            The extra `structures` is not installed.
+            The extra `biology-structures` is not installed.
 
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import read_native_pairs, read_structure
@@ -275,7 +275,7 @@ def read_cell_probabilities(cells: int = CELLS) -> Array:
 
     Raises:
         MissingExtraError:
-            The extra `structures` is not installed.
+            The extra `biology-structures` is not installed.
 
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import read_cell_probabilities
@@ -353,7 +353,7 @@ class EarlyStageFoldingIntermediateSystem(BaseSystem):
 
     Raises:
         MissingExtraError:
-            The extra `structures` is not installed.
+            The extra `biology-structures` is not installed.
 
         ValidationError:
             The temperature is not positive.
@@ -370,7 +370,7 @@ class EarlyStageFoldingIntermediateSystem(BaseSystem):
     """
 
     _topics = ('protein', 'ramachandran', 'early stage', 'heat bath', 'monte carlo')
-    _extras = ('structures',)
+    _extras = ('biology-structures',)
 
     def __init__(
         self,
@@ -429,7 +429,7 @@ class EarlyStageFoldingIntermediateSystem(BaseSystem):
 
     def _build_system(self) -> System:
         """Return the residues of a protein sampling the cells of an ellipse path by heat bath."""
-        import_extra('Bio.PDB', 'early_stage_folding_intermediate', 'structures')
+        import_extra('Bio.PDB', 'early_stage_folding_intermediate', 'biology-structures')
         names = [residue for _, _, residue in read_structure(self.entry).residues]
         amino = np.array([AMINO_ACIDS.index(name) for name in names], dtype=float)
         energies = -np.log(read_cell_probabilities(self.cells))

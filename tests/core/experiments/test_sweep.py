@@ -94,6 +94,7 @@ def test_sweep_of_one_parameter_gives_one_entry_per_value():
     np.testing.assert_allclose(result['score_size'], [50.0, 100.0], rtol=1e-3)
 
 
+@pytest.mark.slow
 def test_orbit_diagram_sweep():
     """Test that a sweep of 200 growth rates of the logistic map keeps the last 100 values of each run."""
     system = logistic_map()

@@ -149,9 +149,10 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
         if 'dtest' in vars(item):
             extras = _get_doctest_extras(item)
         else:
-            # A block of the documentation requests the fixture `extra_<name>` of the extra it needs.
-            names = getattr(item, 'fixturenames', ())
-            extras = frozenset(name.removeprefix('extra_') for name in names if name.startswith('extra_'))
+            # A block of the documentation requests the fixture `extra_<name>` of the extra it needs, whose name writes
+            # the hyphens of the extra as underscores.
+            names = [name for name in getattr(item, 'fixturenames', ()) if name.startswith('extra_')]
+            extras = frozenset(name.removeprefix('extra_').replace('_', '-') for name in names)
         if extras:
             item.add_marker(pytest.mark.extra(*sorted(extras)))
     requested = set(config.getoption('--extra'))

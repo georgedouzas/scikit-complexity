@@ -15,7 +15,7 @@ from skcomplex.systems.physics.statistical_mechanics import IdealGasSystem
         SDESolver(dt=0.005),
         pytest.param(
             LammpsSolver(dt=0.01, pairs=LAMMPS_PAIRS, fixes=LAMMPS_FIXES),
-            marks=pytest.mark.extra('particles'),
+            marks=pytest.mark.extra('physics-particles'),
         ),
     ],
     ids=['native', 'lammps'],

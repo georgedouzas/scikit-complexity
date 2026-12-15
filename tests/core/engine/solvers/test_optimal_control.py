@@ -76,7 +76,11 @@ def _regulated_plant(solver='auto'):
 
 @pytest.mark.parametrize(
     'solver',
-    [OptimalControlSolver(method='pontryagin'), OptimalControlSolver(method_params={'nodes': 51}), 'auto'],
+    [
+        pytest.param(OptimalControlSolver(method='pontryagin'), marks=pytest.mark.slow),
+        OptimalControlSolver(method_params={'nodes': 51}),
+        pytest.param('auto', marks=pytest.mark.slow),
+    ],
 )
 def test_optimal_control_reads_the_controls_of_an_objective_law(solver, riccati_control):
     """Test that an objective law with controls gives the Riccati control, with the default solver too."""
@@ -199,6 +203,7 @@ def test_collocation_trapezoidal_matches_riccati_solution_inside_the_run():
     )
 
 
+@pytest.mark.slow
 def test_collocation_with_trust_region_method():
     """Test that the trust-region method of SciPy solves the transcription too."""
     solver = OptimalControlSolver(method_params={'nodes': 11, 'optimizer': 'trust-constr', 'tolerance': 1e-8})
@@ -206,6 +211,7 @@ def test_collocation_with_trust_region_method():
     np.testing.assert_allclose(trajectory.get_values('plant.u'), _riccati_control(trajectory.times), atol=1e-2)
 
 
+@pytest.mark.slow
 def test_collocation_harvests_bang_bang():
     """Test that the optimal effort switches between its bounds and holds the resource at the singular level."""
     solver = OptimalControlSolver(method_params={'nodes': 101, 'scheme': 'trapezoidal'})
@@ -248,6 +254,7 @@ def _quartic(s):
     return [RateLaw(plant.x.diff(s.t), plant.u), ObjectiveLaw(cost, controls=[plant.u])]
 
 
+@pytest.mark.slow
 def test_pontryagin_matches_riccati_solution(linear_quadratic, riccati_control):
     """Test that the Pontryagin control of the scalar linear-quadratic problem matches the Riccati solution."""
     trajectory = linear_quadratic(OptimalControlSolver(method='pontryagin')).simulate(horizon=_horizon(1, 0.05))
@@ -259,6 +266,7 @@ def test_pontryagin_matches_riccati_solution(linear_quadratic, riccati_control):
     np.testing.assert_allclose(solution.costates['plant.x'], -riccati_control(solution.times), atol=1e-6)
 
 
+@pytest.mark.slow
 def test_pontryagin_terminal_cost_pulls_the_state_to_zero(linear_quadratic):
     """Test that a terminal cost on the state lowers the state at the horizon and enters the cost of the solution."""
     free = linear_quadratic(OptimalControlSolver(method='pontryagin')).simulate(horizon=_horizon(1, 0.1))
@@ -277,6 +285,7 @@ def test_pontryagin_terminal_cost_pulls_the_state_to_zero(linear_quadratic):
     )
 
 
+@pytest.mark.slow
 def test_pontryagin_projects_the_control_onto_its_bounds(linear_quadratic):
     """Test that a control whose optimum leaves its bounds is held at the bound."""
     trajectory = (
@@ -287,6 +296,7 @@ def test_pontryagin_projects_the_control_onto_its_bounds(linear_quadratic):
     assert trajectory.get_values('plant.u').min() == pytest.approx(-10.0)
 
 
+@pytest.mark.slow
 def test_pontryagin_rejects_stationarity_without_unique_solution():
     """Test that a Hamiltonian with several stationary controls is rejected with a pointer to collocation."""
     regulator = Interaction('regulator', roles={'target': 'plant'}, laws=_quartic)
@@ -299,6 +309,7 @@ def test_pontryagin_rejects_stationarity_without_unique_solution():
         system.prepare().simulate(horizon=1.0)
 
 
+@pytest.mark.slow
 def test_pontryagin_reports_a_sweep_that_does_not_converge(linear_quadratic):
     """Test that a sweep that does not converge within its sweeps raises an error naming collocation."""
     with pytest.raises(SolverError, match='did not converge'):

@@ -239,7 +239,7 @@ def test_get_tags_drops_the_learned_tags_once_a_parameter_changes() -> None:
     assert system.set_params(random_state=1).get_tags().system_tags.laws is None
 
 
-@pytest.mark.extra('jax')
+@pytest.mark.extra('learning')
 def test_get_tags_of_a_system_that_trains_reads_its_form() -> None:
     """The tags of a prepared system that trains a nested network name the form of learning by gradient steps."""
     assert ElmanNetworkSystem(random_state=0).prepare().get_tags().system_tags.form == 'learning by gradient steps'
@@ -408,6 +408,7 @@ def test_prepare_learns_nothing_by_default():
     np.testing.assert_allclose(system.simulate(horizon=2.0).get_values('prey.x'), plain.get_values('prey.x'))
 
 
+@pytest.mark.slow
 def test_prepare_nudges_a_lorenz_system_toward_its_observations():
     """Test that nudging a Lorenz system started far away toward observed `x` until 20 ends near the true state."""
     frames = np.arange(2001) * 0.01

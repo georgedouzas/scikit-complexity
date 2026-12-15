@@ -27,7 +27,7 @@ def test_elman_network_with_elman_original_rule():
     assert trajectory.get_values('solver/xor_error')[-1] < trajectory.get_values('solver/random_error')[-1]
 
 
-@pytest.mark.extra('jax')
+@pytest.mark.extra('learning')
 def test_get_default_data_holds_one_window_per_third_bit():
     """Test that the default data hold the 996 windows of 12 bits that start at every third bit of 3000 bits."""
     data = ElmanNetworkSystem(random_state=0).prepare()._get_default_data()
@@ -36,7 +36,7 @@ def test_get_default_data_holds_one_window_per_third_bit():
     np.testing.assert_array_equal(data['net.outputs.target'][:, :-1], data['net.inputs.x'][:, 1:])
 
 
-@pytest.mark.extra('jax')
+@pytest.mark.extra('learning')
 def test_prepare_trains_on_the_data_of_the_user():
     """Test that windows the user gives, whose next bit is always 1, replace the stream, so every bit is predicted."""
     default = ElmanNetworkSystem(random_state=0).prepare()._get_default_data().isel(sample=slice(0, 300))

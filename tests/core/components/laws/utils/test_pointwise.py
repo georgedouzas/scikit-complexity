@@ -89,7 +89,7 @@ def test_sign_has_a_zero_derivative():
     assert sign(x).diff(x).subs(x=2) == 0
 
 
-@pytest.mark.extra('jax')
+@pytest.mark.extra('learning')
 def test_stop_gradient_stops_gradients_on_jax():
     """Test that the JAX printer lowers `stop_gradient` so the value is kept and its gradient is zero."""
     jax = importlib.import_module('jax')

@@ -32,6 +32,7 @@ def _freely_rotating_chains(chains, points, bond_angle, rng):
     return positions
 
 
+@pytest.mark.slow
 def test_shape_end_to_end_of_a_freely_rotating_chain():
     """Test that the mean squared end-to-end distance of a freely rotating chain matches its formula within 5%."""
     n, bond_angle = 200, np.radians(112.0)

@@ -17,6 +17,7 @@ from skcomplex.core.engine.solvers import RungeKuttaSolver, SymplecticSolver
 from skcomplex.core.systems import System
 
 BACKENDS = [NumpyBackend, NumbaBackend]
+SLOW_NUMBA_BACKENDS = [NumpyBackend, pytest.param(NumbaBackend, marks=pytest.mark.slow)]
 GAUSS_LIMIT = 1e-10
 DISPERSION_LIMIT = 0.01
 
@@ -98,7 +99,7 @@ def test_operations_are_held_symbolically():
     }
 
 
-@pytest.mark.parametrize('backend', BACKENDS)
+@pytest.mark.parametrize('backend', SLOW_NUMBA_BACKENDS)
 def test_curl_of_a_gradient_is_exactly_zero(backend):
     """Test that the exterior derivative of the exterior derivative of a random site state is exactly 0."""
     space = _cube()
@@ -116,7 +117,7 @@ def test_curl_of_a_gradient_is_exactly_zero(backend):
     assert np.all(rates == 0.0)
 
 
-@pytest.mark.parametrize('backend', BACKENDS)
+@pytest.mark.parametrize('backend', SLOW_NUMBA_BACKENDS)
 def test_divergence_of_a_curl_is_zero(backend):
     """Test that the codifferential of the codifferential of a random plaquette state is 0 within 1e-12."""
     space = _cube()
@@ -133,6 +134,7 @@ def test_divergence_of_a_curl_is_zero(backend):
     assert np.abs(rates).max() < 1e-12
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize('backend', BACKENDS)
 def test_operations_are_the_incidence_products(backend):
     """Test the values of every operation against the products of the matrices of the complex."""
@@ -181,7 +183,7 @@ def test_operations_are_the_incidence_products(backend):
     assert np.allclose(_rates(system, backend, 'links.c'), links['a'])
 
 
-@pytest.mark.parametrize('backend', BACKENDS)
+@pytest.mark.parametrize('backend', SLOW_NUMBA_BACKENDS)
 def test_codifferential_reads_the_spacings_of_a_lattice(backend):
     """Test the Hodge star of a lattice of spacing 2 inside the codifferential of a link state."""
     space = CellComplexSpace(LatticeSpace((4, 5), spacing=2.0)).prepare()
@@ -332,6 +334,7 @@ def test_gauss_law_holds_for_rate_laws_of_a_first_order_pair():
     assert np.abs(residual).max() < GAUSS_LIMIT
 
 
+@pytest.mark.slow
 def test_gauss_law_holds_for_velocity_verlet():
     """Test the Gauss law of 1000 steps of velocity Verlet on a periodic 32 by 32 lattice with a static charge pair."""
     space, field, density = _maxwell(32, {0: 1.0, 500: -1.0})
@@ -344,6 +347,7 @@ def test_gauss_law_holds_for_velocity_verlet():
     assert np.abs(residual).max() < GAUSS_LIMIT
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize('spacing', [1.0, 0.5])
 def test_lattice_dispersion_follows_the_lattice_laplacian(spacing):
     """Test the angular frequency of a plane wave of wave number k against `(2 / a) sin(k a / 2)`."""

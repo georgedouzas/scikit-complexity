@@ -32,7 +32,7 @@ ODE_STEP = 0.005
 class DynamicFBASystem(BaseSystem):
     """A batch culture of the E. coli core system.
 
-    It needs the extra `metabolism`.
+    It needs the extra `biology-metabolism`.
 
     The program solves for the fluxes with Michaelis-Menten glucose uptake and then the smallest total flux. By the
     static optimisation approach it solves in a discrete partition at every synchronisation point, and the biomass and
@@ -114,7 +114,7 @@ class DynamicFBASystem(BaseSystem):
     """
 
     _topics = ('dynamic flux balance', 'linear program', 'metabolism', 'batch culture', 'co-simulation')
-    _extras = ('metabolism',)
+    _extras = ('biology-metabolism',)
 
     def __init__(
         self,

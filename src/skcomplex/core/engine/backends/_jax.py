@@ -55,7 +55,7 @@ class JaxBackend(BaseBackend):
     @staticmethod
     def _load_kernels() -> ModuleType:
         """Return the module of the pure JAX functions, which imports JAX."""
-        return load_extra('skcomplex.core.engine.backends._jax_kernels', 'jax', 'JaxBackend')
+        return load_extra('skcomplex.core.engine.backends._jax_kernels', 'learning', 'JaxBackend')
 
     @staticmethod
     def advance(
@@ -169,7 +169,7 @@ class JaxBackend(BaseBackend):
                 orders=frozenset({'integer'}),
                 differentiable=True,
             ),
-            extras=frozenset({'jax'}),
+            extras=frozenset({'learning'}),
         )
 
     @classmethod

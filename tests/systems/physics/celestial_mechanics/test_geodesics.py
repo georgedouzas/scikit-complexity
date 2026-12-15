@@ -36,7 +36,7 @@ def _periapsis_angles(x: np.ndarray, u: np.ndarray) -> np.ndarray:
     return angle[index] + fraction * (angle[index + 1] - angle[index])
 
 
-@pytest.mark.extra('relativity')
+@pytest.mark.extra('physics-relativity')
 def test_perihelion_advances_by_the_einstein_precession():
     """Test that a wide orbit advances its periapsis by `6 π M / (a (1 - e²))` per turn and stays timelike."""
     semi_major_axis, eccentricity = 1000.0, 0.5
@@ -51,7 +51,7 @@ def test_perihelion_advances_by_the_einstein_precession():
     assert x[:, 2] == pytest.approx(math.pi / 2)
 
 
-@pytest.mark.extra('relativity')
+@pytest.mark.extra('physics-relativity')
 def test_circular_orbit_keeps_its_radius():
     """Test that an orbit without eccentricity keeps its radius."""
     x, _ = _series(
@@ -62,7 +62,7 @@ def test_circular_orbit_keeps_its_radius():
     assert x[:, 1] == pytest.approx(20.0, rel=1e-7)
 
 
-@pytest.mark.extra('relativity')
+@pytest.mark.extra('physics-relativity')
 def test_light_ray_bends_by_four_masses_over_the_impact_parameter():
     """Test that the ray turns by the exact deflection of a null geodesic, `4 M / b` to first order, and stays null."""
     impact, distance = 100.0, 1e5
@@ -85,7 +85,7 @@ def test_light_ray_bends_by_four_masses_over_the_impact_parameter():
     assert deflection == pytest.approx(exact, rel=2e-3)
 
 
-@pytest.mark.extra('relativity')
+@pytest.mark.extra('physics-relativity')
 def test_zero_angular_momentum_particle_turns_with_the_frames():
     """Test that a particle without angular momentum turns at `dφ/dt = 2 M a / (r³ + a² r + 2 M a²)` as it falls."""
     spin = 0.9
@@ -101,7 +101,7 @@ def test_zero_angular_momentum_particle_turns_with_the_frames():
     assert x[-1, 3] > 0.1
 
 
-@pytest.mark.extra('relativity')
+@pytest.mark.extra('physics-relativity')
 def test_static_mass_does_not_drag_a_falling_particle():
     """Test that a particle without angular momentum falls straight into a mass without spin."""
     x, _ = _series(
@@ -112,7 +112,7 @@ def test_static_mass_does_not_drag_a_falling_particle():
     assert x[:, 3] == pytest.approx(0.0, abs=1e-12)
 
 
-@pytest.mark.extra('relativity')
+@pytest.mark.extra('physics-relativity')
 @pytest.mark.parametrize(
     ('factory', 'kwargs', 'message'),
     [
@@ -139,7 +139,7 @@ def test_spacetimes_reject_invalid_masses_and_spins(space):
         space.prepare()
 
 
-@pytest.mark.extra('relativity')
+@pytest.mark.extra('physics-relativity')
 def test_registered_defaults_run():
     """Test that the precession runs with its registered settings."""
     trajectory = SchwarzschildPrecessionSystem().prepare().simulate(horizon=np.arange(2001) * 10)

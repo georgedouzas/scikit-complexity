@@ -25,7 +25,7 @@ POLYMER = ' '
 FULL_NAME = 4
 SUFFIX_PDB = '.pdb'
 SUFFIXES_MMCIF = ('.cif', '.mmcif')
-_extras = ('structures',)
+_extras = ('biology-structures',)
 
 
 def _read_systems(handle: TextIO | str, *, is_pdb: bool) -> Structure:
@@ -33,7 +33,7 @@ def _read_systems(handle: TextIO | str, *, is_pdb: bool) -> Structure:
 
     It keeps the most occupied of alternate locations.
     """
-    pdb = import_extra('Bio.PDB', STRUCTURE_SYSTEMS, 'structures')
+    pdb = import_extra('Bio.PDB', STRUCTURE_SYSTEMS, 'biology-structures')
     parser = pdb.PDBParser(QUIET=True) if is_pdb else pdb.MMCIFParser(QUIET=True)
     structure = parser.get_structure('structure', handle)
     coordinates, atoms = [], []
@@ -74,7 +74,7 @@ def read_structure(source: str | Path) -> Structure:
 
     Raises:
         MissingExtraError:
-            The extra `structures` is not installed.
+            The extra `biology-structures` is not installed.
 
         ValidationError:
             The source is no bundled entry and no file of a known format.
@@ -113,14 +113,14 @@ def read_biopython_structure(
 
     Raises:
         MissingExtraError:
-            The extra `structures` is not installed.
+            The extra `biology-structures` is not installed.
 
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import read_biopython_structure, read_structure
         >>> len(list(read_biopython_structure(read_structure('1L2Y'), (0, 1)).get_chains()))
         2
     """
-    pdb = import_extra('Bio.PDB', STRUCTURE_SYSTEMS, 'structures')
+    pdb = import_extra('Bio.PDB', STRUCTURE_SYSTEMS, 'biology-structures')
     builder = pdb.StructureBuilder.StructureBuilder()
     builder.init_structure('structure')
     chosen = range(len(structure.coordinates)) if systems is None else systems
@@ -168,7 +168,7 @@ def write_structure(structure: Structure, path: str | Path) -> None:
 
     Raises:
         MissingExtraError:
-            The extra `structures` is not installed.
+            The extra `biology-structures` is not installed.
 
         ValidationError:
             The suffix of the path names no known format.
@@ -183,7 +183,7 @@ def write_structure(structure: Structure, path: str | Path) -> None:
         (1, 602, 3)
     """
     target = Path(path)
-    pdb = import_extra('Bio.PDB', STRUCTURE_SYSTEMS, 'structures')
+    pdb = import_extra('Bio.PDB', STRUCTURE_SYSTEMS, 'biology-structures')
     if target.suffix != SUFFIX_PDB and target.suffix not in SUFFIXES_MMCIF:
         error_msg = f'The structure file {target} has no suffix of a known format, {SUFFIX_PDB} or .cif.'
         raise ValidationError(error_msg)
@@ -210,9 +210,9 @@ def read_trajectory(path: str | Path, topology: str | Path) -> Structure:
 
     Raises:
         MissingExtraError:
-            The extra `trajectories` is not installed.
+            The extra `biology-structures` is not installed.
     """
-    trajectory = import_extra('mdtraj', STRUCTURE_SYSTEMS, 'trajectories').load(str(path), top=str(topology))
+    trajectory = import_extra('mdtraj', STRUCTURE_SYSTEMS, 'biology-structures').load(str(path), top=str(topology))
     atoms = list(trajectory.topology.atoms)
     read = Structure(
         np.asarray(trajectory.xyz, dtype=float) * NM_TO_ANGSTROM,

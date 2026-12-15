@@ -16,7 +16,7 @@ from skcomplex.core.errors import ValidationError
 from skcomplex.systems.physics.common.quantum import ModeElement, QubitElement, mode_space
 from skcomplex.systems.physics.statistical_mechanics._quantum_spins import SpinElement, _get_spin_space
 
-pytestmark = pytest.mark.extra('quantum')
+pytestmark = pytest.mark.extra('physics-quantum')
 
 
 def test_operator_lowering_get_operator_of():

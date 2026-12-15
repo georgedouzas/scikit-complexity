@@ -44,7 +44,7 @@ def test_split_solver_linear_part_matches_linear_rates():
     assert np.abs(rates - solver._get_linear(state)).max() < 1e-9 * np.abs(rates).max() + 1e-12
 
 
-@pytest.mark.extra('metabolism')
+@pytest.mark.extra('biology-metabolism')
 def test_split_solver_keeps_the_rates_of_a_linear_program_in_the_remainder():
     """Test that a solver prepares on linear programs and that only diffusion enters the linear part of their rates."""
     problem = PassCompiler().prepare(CometsSystem(shape=(3, 3)).prepare().system_).apply().problem_
@@ -54,7 +54,7 @@ def test_split_solver_keeps_the_rates_of_a_linear_program_in_the_remainder():
     assert np.abs(solver._get_remainder(0.0, problem.initial_state, problem.initial_parameters)).max() > 0.0
 
 
-@pytest.mark.extra('fields')
+@pytest.mark.extra('finite-elements')
 def test_l_shaped_steady_state_converges_at_second_order():
     """Test that heat on the L-shaped mesh converges at second order away from the re-entrant corner."""
     errors = []
@@ -126,11 +126,13 @@ def _energies(vorticity):
     return 0.5 * (weights * modes).sum(axis=(1, 2))
 
 
+@pytest.mark.slow
 def test_spectral_accuracy():
     """Test that spectral diffusion on 64 points is at least 1000 times more accurate than finite differences."""
     assert _diffused('spectral') * 1000 <= _diffused('finite-difference')
 
 
+@pytest.mark.slow
 def test_kuramoto_sivashinsky_is_fourth_order():
     """Test that ETDRK4 is stable at steps 0.25 and 0.125 and its error shrinks at fourth order."""
 
@@ -147,6 +149,7 @@ def test_kuramoto_sivashinsky_is_fourth_order():
         assert np.abs(values).max() < 5
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize(
     'stepper',
     [SplitSolver(dt=1e-3), SplitSolver(method='imex2', dt=1e-3), SplitSolver(method='crank-nicolson', dt=1e-3)],
@@ -195,7 +198,7 @@ def test_dam_break_conserves_water():
     assert 1.0 - 1e-9 <= values[-1].min() <= values[-1].max() <= 2.0 + 1e-9
 
 
-@pytest.mark.extra('fields')
+@pytest.mark.extra('finite-elements')
 def test_mesh_fields_stream_as_meshes(tmp_path):
     """Test that a finite element field logs a colored triangle mesh."""
 
@@ -253,6 +256,7 @@ def test_symmetry_needs_periodic_lattice():
         _heat_rod(LatticeSpace(8, boundary='fixed', symmetry={'u': ('odd',)})).prepare()
 
 
+@pytest.mark.slow
 def test_swift_hohenberg_rolls():
     """Test that Swift-Hohenberg above onset forms rolls with a wavelength within 5% of 2 pi."""
     trajectory = (

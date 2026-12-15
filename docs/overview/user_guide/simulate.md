@@ -199,7 +199,7 @@ arrays over the dimensions `sample` (or `episode`) and `step`, and `member` for 
 the nested system it trains by the name `<nested system>.<path>`. Here a nested system `decay` learns the rate of the
 map `x -> a x` from the series `0.8^k`.
 
-```python continuation fixture:extra_jax
+```python continuation fixture:extra_learning
 import xarray as xr
 
 from skcomplex.core.components.elements import Element
@@ -229,7 +229,7 @@ page [Learning by gradient steps](build_a_custom_system/learning_by_gradient_ste
 An [observable](glossary.md#observable) is a value computed from the states at every frame. The Lotka and Volterra model keeps the quantity
 `V = b H - d ln H + a L - r ln L` constant along every orbit, so it serves as a check of the numerical integration.
 
-```python continuation fixture:extra_jax
+```python continuation fixture:extra_learning
 from skcomplex.core.types import Observable
 
 
@@ -255,7 +255,7 @@ a run that leaves it.
 The tags of a system choose its default solver before anything compiles. A solver advances the compiled problem in
 time, and a backend turns its laws into numeric functions. This section reads which ones a run used and replaces them.
 
-```python continuation fixture:extra_jax
+```python continuation fixture:extra_learning
 tags = system.prepare().get_tags().system_tags
 sorted(tags.time), sorted(tags.laws), trajectory.problem.form.value, trajectory.problem.backend
 ```
@@ -269,7 +269,7 @@ A solver passed by hand must support the tags of the system, and a solver that l
 it, as the tutorial [Check a system](check.md#the-solver) shows. A fixed-step solver suits a check of accuracy. Forward
 Euler with a step of 0.1 drifts off the orbit, and the [invariant](glossary.md#invariant) catches it.
 
-```python continuation fixture:extra_jax
+```python continuation fixture:extra_learning
 from skcomplex.core.engine.solvers import RungeKuttaSolver
 from skcomplex.core.errors import ConservationError
 
@@ -303,7 +303,7 @@ turns one molecule of `A` and one of `B` into one of `C`. By default the system 
 molecule by `GillespieSolver`. Given `ScipyODESolver()`, the same system runs the rate equations of the mean, which
 chemists write for large amounts.
 
-```python continuation fixture:extra_jax
+```python continuation fixture:extra_learning
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import JumpLaw
@@ -338,7 +338,7 @@ is not linear with a `SolverError` that names the state and suggests `SDESolver`
 default. With a step of one time unit and a return rate of 1, the exact samples keep the autocorrelation `e^(-1)` of
 the process from one frame to the next, while Euler-Maruyama at the same step forgets the past entirely.
 
-```python continuation fixture:extra_jax
+```python continuation fixture:extra_learning
 from skcomplex.core.engine.solvers import SDESolver
 from skcomplex.systems.mathematics.stochastic_processes import OrnsteinUhlenbeckSystem
 
@@ -384,7 +384,7 @@ runs them as random events with `mode='jump'`. Each reaction fires one at a time
 [propensity](glossary.md#propensity), the rate constant times the product of the reactant amounts. The amounts become counts of animals, as if
 the records described a small local population.
 
-```python continuation fixture:extra_jax
+```python continuation fixture:extra_learning
 from skcomplex.systems.general.reactions import ReactionNetworkSystem
 
 reactions = {
@@ -412,7 +412,7 @@ a run repeats exactly when it is fixed.
 
 A random run answers a question the equations cannot, such as how often the lynx die out within ten years.
 
-```python continuation fixture:extra_jax
+```python continuation fixture:extra_learning
 ends = [
     jumps.set_params(random_state=seed).prepare().simulate(horizon=np.arange(11.0)).get_values('lynx.x')[-1]
     for seed in range(20)
@@ -428,7 +428,7 @@ run of an extinct path counts millions of events.
 The same `random_state` gives the same path on every backend. A fixed-step solver splits every frame into the same
 number of equal steps on NumPy and Numba, and the Gillespie solver draws its events in the same order.
 
-```python continuation fixture:extra_jax
+```python continuation fixture:extra_learning
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
 
 paths = [
@@ -451,7 +451,7 @@ the arguments of its distribution, and every firing of a [jump](glossary.md#jump
 distribution from its own parameters and states, and its trajectory holds the total log-probability of the forced
 draws as `log_probability`.
 
-```python continuation fixture:extra_jax
+```python continuation fixture:extra_learning
 recorded = jumps.set_params(random_state=0).prepare().simulate(horizon=np.arange(21.0), record_draws=True)
 scores = {}
 for birth_rate in (0.45, 0.55, 0.65):
@@ -544,7 +544,7 @@ A whole system can run in a third-party simulator while the library keeps its fr
 Rerun visualization. `LammpsSolver` runs particle systems in LAMMPS, which integrates them with velocity Verlet. Here
 100 atoms under the Lennard-Jones potential and a drag start on a square grid.
 
-```python fixture:extra_particles
+```python fixture:extra_physics_particles
 import numpy as np
 from sage.all__sagemath_symbolics import sqrt
 

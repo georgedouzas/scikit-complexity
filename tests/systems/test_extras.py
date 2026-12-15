@@ -88,13 +88,13 @@ def test_system_of_a_missing_extra_names_it_and_stays_listed(monkeypatch):
     monkeypatch.setattr(extras, 'find_spec', lambda name: None if name == 'qutip' else find_spec(name))
     assert dict(all_systems())['QuantumHeisenbergSystem'] is QuantumHeisenbergSystem
     system = QuantumHeisenbergSystem(n_sites=4)
-    with pytest.raises(MissingExtraError, match="QuantumHeisenbergSystem needs the extra 'quantum'") as error:
+    with pytest.raises(MissingExtraError, match="QuantumHeisenbergSystem needs the extra 'physics-quantum'") as error:
         system.prepare()
-    assert "pip install 'scikit-complexity[quantum]'" in str(error.value)
+    assert "pip install 'scikit-complexity[physics-quantum]'" in str(error.value)
 
 
 def test_systems_name_their_extras_in_their_tags():
     """Test that a system of an extra names it in its tags, and a system of the core names none."""
-    assert QuantumHeisenbergSystem._extras == ('quantum',)
-    assert get_tags(QuantumHeisenbergSystem(n_sites=4)).extras == {'quantum'}
+    assert QuantumHeisenbergSystem._extras == ('physics-quantum',)
+    assert get_tags(QuantumHeisenbergSystem(n_sites=4)).extras == {'physics-quantum'}
     assert get_tags(LotkaVolterraSystem()).extras == get_tags(LorenzSystem()).extras == frozenset()

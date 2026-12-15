@@ -110,6 +110,7 @@ def _active_brownian(rng: np.random.Generator, particles: int, speed: float, rot
     return np.concatenate([np.zeros((1, particles, 2)), np.cumsum(moves, axis=0)])
 
 
+@pytest.mark.slow
 def test_mean_squared_displacement_diffusion_on_two_kinds_of_space():
     """Test that Brownian particles in a periodic box and walkers on a periodic grid diffuse without a plateau."""
     continuous = _walkers('particles', ContinuousSpace(extent=(20.0, 20.0), boundary='periodic'), _gaussian_step)
@@ -121,6 +122,7 @@ def test_mean_squared_displacement_diffusion_on_two_kinds_of_space():
         assert displacement.msd[-1] > 20.0**2
 
 
+@pytest.mark.slow
 def test_mean_squared_displacement_active_particles():
     """Test the ballistic and diffusive regimes of active Brownian particles and their long-time diffusion."""
     positions = _active_brownian(np.random.default_rng(7), 400, 1.0, 1.0)
@@ -131,6 +133,7 @@ def test_mean_squared_displacement_active_particles():
     assert diffusive.diffusion == pytest.approx(0.5, rel=0.1)
 
 
+@pytest.mark.slow
 def test_mean_squared_displacement_brownian_motion():
     """Test that 1000 Brownian particles give an exponent within 0.05 of 1 and their diffusion coefficient."""
     steps = np.random.default_rng(3).normal(0, np.sqrt(2 * 0.5 * 0.1), (2000, 1000, 2))
@@ -140,6 +143,7 @@ def test_mean_squared_displacement_brownian_motion():
     assert displacement.lags.size == 1999
 
 
+@pytest.mark.slow
 def test_brownian_motion_diffuses_normally():
     """Test that 1000 Brownian particles have a mean squared displacement exponent within 0.05 of 1."""
     walks = np.cumsum(np.random.default_rng(5).standard_normal((2000, 1000, 2)), axis=0)

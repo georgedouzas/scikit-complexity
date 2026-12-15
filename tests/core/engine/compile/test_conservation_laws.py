@@ -48,6 +48,7 @@ def test_rate_with_a_divergence_compiles_to_a_finite_volume_kernel_and_a_source(
     assert values[-1].sum() - values[0].sum() == pytest.approx(0.2 * CELLS, rel=1e-9)
 
 
+@pytest.mark.slow
 def test_scheme_of_the_field_chooses_the_numerical_flux():
     """Test that the Godunov flux of the scheme gives another run than the Rusanov flux, with the same total."""
     godunov = _field(_burgers, 'godunov')

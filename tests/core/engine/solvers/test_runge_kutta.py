@@ -100,6 +100,7 @@ def test_run_steps_over_a_signal():
     assert np.allclose(trajectory.get_values('tank.x'), [0.0, 0.0, 0.0, 0.0, 0.0, 0.5, 1.0, 1.5, 2.0])
 
 
+@pytest.mark.slow
 @pytest.mark.timeout(HANG_TIMEOUT)
 def test_fixed_step_integrators_step_over_switches_of_the_drift():
     """Test that RK4 steps over the swing-up controller switch instead of firing its hidden event forever."""
@@ -127,7 +128,7 @@ def _viscous_burgers_laws(s):
     return [*_shock_laws(s), RateLaw(u.diff(s.t), s.target.nu * laplacian(u))]
 
 
-@pytest.mark.parametrize('riemann', ['rusanov', 'godunov'])
+@pytest.mark.parametrize('riemann', ['rusanov', pytest.param('godunov', marks=pytest.mark.slow)])
 def test_numerical_fluxes_conserve(riemann):
     """Test that the Rusanov and Godunov fluxes conserve the total of a shock without overshoots."""
     initial = 1.5 + np.sin((np.arange(100) + 0.5) * 2 * math.pi / 100)
@@ -145,6 +146,7 @@ def test_numerical_fluxes_conserve(riemann):
     assert initial.min() - 1e-12 <= values.min() <= values.max() <= initial.max() + 1e-12
 
 
+@pytest.mark.slow
 def test_viscous_burgers_respects_diffusive_limit():
     """Test that SSPRK keeps viscous Burgers within its initial range with no stability warning."""
     n = 200

@@ -14,7 +14,7 @@ from skcomplex.systems.physics.statistical_mechanics._quantum_spins import SpinE
 from ....conftest import _horizon
 
 
-@pytest.mark.extra('quantum')
+@pytest.mark.extra('physics-quantum')
 def test_quantum_heisenberg_ground_state_of_the_ring():
     """Test that the ring of four spins has the ground energy -2."""
     system = QuantumHeisenbergSystem(n_sites=4, J=1.0, delta=1.0, h=0.0).prepare().system_
@@ -22,7 +22,7 @@ def test_quantum_heisenberg_ground_state_of_the_ring():
     assert energies[0] == pytest.approx(-2.0, abs=1e-12)
 
 
-@pytest.mark.extra('quantum')
+@pytest.mark.extra('physics-quantum')
 def test_quantum_heisenberg_single_magnon_follows_bessel_functions():
     """Test that one flipped spin of the XX ring spreads as J_d(J t)² with a conserved magnetisation."""
     trajectory = QuantumHeisenbergSystem(delta=0.0).prepare().simulate(horizon=_horizon(2, 0.1))
@@ -33,7 +33,7 @@ def test_quantum_heisenberg_single_magnon_follows_bessel_functions():
     assert np.ptp(trajectory.get_values('magnetization')) < 1e-8
 
 
-@pytest.mark.extra('quantum')
+@pytest.mark.extra('physics-quantum')
 def test_quantum_heisenberg_run_by_name_records_states_and_observables():
     """Test that a run records 21 complex states and the local magnetisation of every site."""
     trajectory = QuantumHeisenbergSystem().prepare().simulate(horizon=_horizon(2, 0.1))
@@ -43,7 +43,7 @@ def test_quantum_heisenberg_run_by_name_records_states_and_observables():
     assert trajectory.get_values('sz').shape == (21, 12)
 
 
-@pytest.mark.extra('quantum')
+@pytest.mark.extra('physics-quantum')
 def test_quantum_heisenberg_dephasing_destroys_coherence():
     """Test that dephasing lowers the purity, which a unitary run keeps at 1, and conserves the magnetisation."""
     trajectory = (
@@ -55,7 +55,7 @@ def test_quantum_heisenberg_dephasing_destroys_coherence():
     assert np.ptp(trajectory.get_values('magnetization')) < 1e-8
 
 
-@pytest.mark.extra('quantum')
+@pytest.mark.extra('physics-quantum')
 def test_quantum_heisenberg_starts_from_the_ground_state():
     """Test that the initial state `'ground'` starts the ring at the lowest energy, where it stays."""
     trajectory = QuantumHeisenbergSystem(n_sites=4, initial='ground').prepare().simulate(horizon=_horizon(1, 0.5))
@@ -64,7 +64,7 @@ def test_quantum_heisenberg_starts_from_the_ground_state():
     assert magnetization[0] == pytest.approx(0.0, abs=1e-8)
 
 
-@pytest.mark.extra('quantum')
+@pytest.mark.extra('physics-quantum')
 @pytest.mark.parametrize(('values', 'message'), [({'boundary': 'twisted'}, 'boundary'), ({'initial': 'x'}, 'x')])
 def test_quantum_heisenberg_rejects_unknown_options(values, message):
     """Test that unknown boundaries and initial states raise an error."""
@@ -72,7 +72,7 @@ def test_quantum_heisenberg_rejects_unknown_options(values, message):
         QuantumHeisenbergSystem(**values).prepare()
 
 
-@pytest.mark.extra('quantum')
+@pytest.mark.extra('physics-quantum')
 def test_quantum_heisenberg_streams_a_light_cone(tmp_path):
     """Test that the chain logs a space-time image of the local magnetisation as its primary view."""
     system = QuantumHeisenbergSystem(initial='domain_wall', boundary='open')
@@ -86,7 +86,7 @@ def test_quantum_heisenberg_streams_a_light_cone(tmp_path):
     assert repr(ExpectationVisual()) == 'ExpectationVisual()'
 
 
-@pytest.mark.extra('quantum')
+@pytest.mark.extra('physics-quantum')
 def test_spin_space_has_two_j_plus_one_states():
     """Test that the space of a spin one has three states and a spin element takes it."""
     space = _get_spin_space(1)

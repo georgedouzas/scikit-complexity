@@ -179,6 +179,7 @@ def test_jump_path_of_an_array_of_states():
         _read_path(np.zeros((2, 2)))
 
 
+@pytest.mark.slow
 def test_fields_of_a_lattice():
     """Test that the frames of a 64 by 64 Ising run of 100 frames have the lattice shape."""
     trajectory = IsingSystem(shape=64, random_state=0).prepare().simulate(horizon=99)
@@ -187,6 +188,7 @@ def test_fields_of_a_lattice():
     np.testing.assert_array_equal(frames, trajectory.get_lattice('spins.spin'))
 
 
+@pytest.mark.slow
 def test_snapshots_unwrap_agent_positions():
     """Test that walkers in a periodic square of side 10 are unwrapped so no step exceeds half the side."""
     trajectory = RunAndTumbleSystem(n_agents=50, speed=1.0, random_state=0).prepare().simulate(horizon=200)
@@ -198,6 +200,7 @@ def test_snapshots_unwrap_agent_positions():
     assert snapshots.directions.shape == (201, 50)
 
 
+@pytest.mark.slow
 def test_snapshots_of_particle_groups():
     """Test that a particle group gives its positions and velocities in its periodic box."""
     trajectory = IdealGasSystem(random_state=0).prepare().simulate(horizon=0.2)
@@ -281,6 +284,7 @@ def test_places_are_positions_and_periodic_values_headings():
     np.testing.assert_array_equal(snapshots.directions, trajectory.get_values('ring.theta'))
 
 
+@pytest.mark.slow
 def test_snapshots_of_headings():
     """Test that the periodic value of moving particles gives the headings of the snapshots, not another state."""
     trajectory = SwarmalatorsSystem(random_state=0).prepare().simulate(horizon=0.5)

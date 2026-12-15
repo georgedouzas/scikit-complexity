@@ -22,7 +22,7 @@ from ....conftest import CallableGrowthInteraction, HoldingElement, _correlated,
 
 SEED = 0
 
-pytestmark = pytest.mark.extra('jax')
+pytestmark = pytest.mark.extra('learning')
 
 
 def _final(system, backend, until):

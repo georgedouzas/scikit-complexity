@@ -29,7 +29,7 @@ DESIGN_KINDS = ('optknock', 'robustknock', 'optcouple', 'mcs')
 DESIGN_NAMES = {'optknock': 'OPTKNOCK', 'robustknock': 'ROBUSTKNOCK', 'optcouple': 'OPTCOUPLE', 'mcs': 'SUPPRESS'}
 LETHAL_GROWTH = 1e-6
 PAIR_SIZE = 2
-_extras = ('metabolism',)
+_extras = ('biology-metabolism',)
 
 
 @dataclass(frozen=True)
@@ -268,7 +268,7 @@ def cobra_measures(
 ) -> CobraMeasuresResult:
     """Return the analysis of a metabolic network with COBRApy.
 
-    It needs the extra `metabolism`.
+    It needs the extra `biology-metabolism`.
 
     - `'variability'`: the range of every flux at a fraction of the optimum.
     - `'parsimonious'`: the fluxes of the smallest total flux at the optimum.
@@ -392,7 +392,7 @@ def strain_design(
 ) -> StrainDesignResult:
     """Return the strain designs of a metabolic network with StrainDesign.
 
-    It needs the extra `metabolism`.
+    It needs the extra `biology-metabolism`.
 
     - `'optknock'`, `'robustknock'`, and `'optcouple'`: the knock-outs that couple a product to growth.
     - `'mcs'`: the minimal cut sets that suppress the flux states of a constraint.
@@ -446,7 +446,7 @@ def strain_design(
     load_extra(f'strain_design(kind={kind!r})')
     _, element, cell = _read_network(source, network, 'strain_design')
     model = to_cobra(element, cell, needed_by='strain_design')
-    straindesign = import_extra('straindesign', 'strain_design', 'metabolism')
+    straindesign = import_extra('straindesign', 'strain_design', 'biology-metabolism')
     inner = growth or next(iter(element.objective))
     module_kind = getattr(straindesign.names, DESIGN_NAMES[kind])
     options: dict[str, object] = {'constraints': constraints}

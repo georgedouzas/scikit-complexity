@@ -11,21 +11,31 @@ from .errors import MissingExtraError, ValidationError
 
 EXTRAS: MappingProxyType[str, tuple[str, ...]] = MappingProxyType(
     {
-        'particles': ('lammps',),
-        'jax': ('jax', 'optax', 'diffrax'),
-        'fields': ('skfem',),
-        'quantum': ('qutip',),
+        'physics-particles': ('lammps',),
+        'physics-quantum': ('qutip',),
+        'physics-relativity': ('einsteinpy',),
+        'biology-metabolism': ('cobra', 'straindesign', 'micom'),
+        'biology-structures': ('Bio', 'mdtraj'),
+        'biology-rna': ('RNA',),
+        'finite-elements': ('skfem',),
         'algebra': ('passagemath_gap', 'passagemath_groups', 'passagemath_polyhedra', 'pysat'),
         'analysis': ('antropy', 'ordpy', 'nolds', 'powerlaw', 'ennemi', 'mrestimator', 'pydtmc', 'dit', 'igraph'),
-        'learning': ('pysindy', 'pydmd', 'reservoirpy'),
-        'inference': ('SALib', 'optuna', 'pyabc', 'numpyro', 'pypesto', 'jax', 'optax', 'diffrax'),
+        'learning': ('jax', 'optax', 'diffrax', 'pysindy', 'pydmd', 'reservoirpy'),
+        'inference': (
+            'SALib',
+            'optuna',
+            'pyabc',
+            'numpyro',
+            'pypesto',
+            'jax',
+            'optax',
+            'diffrax',
+            'pysindy',
+            'pydmd',
+            'reservoirpy',
+        ),
         'optimization': ('pymoo',),
         'exchange': ('pysd',),
-        'metabolism': ('cobra', 'straindesign', 'micom'),
-        'structures': ('Bio',),
-        'rna': ('RNA',),
-        'trajectories': ('mdtraj',),
-        'relativity': ('einsteinpy',),
     },
 )
 
@@ -51,7 +61,8 @@ def _is_installed(name: str) -> bool:
 def has_extra(extra: str) -> bool:
     """Return whether every library of an optional extra is installed.
 
-    It looks the top-level modules of the extra up without importing them, such as `qutip` for the extra `quantum`.
+    It looks the top-level modules of the extra up without importing them, such as `qutip` for the extra
+    `physics-quantum`.
 
     Read more in the user guide, under Install.
 
@@ -72,7 +83,7 @@ def has_extra(extra: str) -> bool:
 
     Examples:
         >>> from skcomplex.core.extras import has_extra
-        >>> isinstance(has_extra('quantum'), bool)
+        >>> isinstance(has_extra('physics-quantum'), bool)
         True
     """
     return all(_is_installed(name) for name in _get_modules(extra))
@@ -112,7 +123,7 @@ def load_extra(module: str, extra: str, owner: str) -> ModuleType:
 
     Examples:
         >>> from skcomplex.core.extras import has_extra, load_extra
-        >>> qutip = load_extra('qutip', 'quantum', 'QuantumHeisenbergSystem') if has_extra('quantum') else None
+        >>> qutip = load_extra('qutip', 'physics-quantum', 'SpinElement') if has_extra('physics-quantum') else None
         >>> qutip is None or qutip.__name__ == 'qutip'
         True
     """

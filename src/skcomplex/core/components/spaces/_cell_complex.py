@@ -85,7 +85,7 @@ class CellComplexSpace(NetworkSpace):
 
         mesh_:
             The scikit-fem mesh of the points and cells, a `MeshTri` in 2D or a `MeshTet` in 3D, or `None` for a
-            complex that derives from a space. A mesh needs the extra `fields`.
+            complex that derives from a space. A mesh needs the extra `finite-elements`.
 
         cells_:
             The node indices of every triangle or tetrahedron of a mesh, one column per cell, and empty for a complex
@@ -145,12 +145,12 @@ class CellComplexSpace(NetworkSpace):
     _space_tag: ClassVar[str] = 'cell complex'
 
     def _get_tags(self) -> Tags:
-        """Return the tags of the network, with the extra `fields` for a mesh.
+        """Return the tags of the network, with the extra `finite-elements` for a mesh.
 
         Scikit-fem builds a mesh, so a complex of points and cells needs the extra.
         """
         tags = super()._get_tags()
-        return dataclasses.replace(tags, extras=frozenset({'fields'})) if self._is_mesh() else tags
+        return dataclasses.replace(tags, extras=frozenset({'finite-elements'})) if self._is_mesh() else tags
 
     def __init__(
         self,
@@ -697,7 +697,7 @@ class CellComplexSpace(NetworkSpace):
         cells = np.asarray(self.cells)
         self._check_points(points)
         self._check_cells(cells, points)
-        skfem = load_extra('skfem', 'fields', f'The mesh of {self._get_owner()}')
+        skfem = load_extra('skfem', 'finite-elements', f'The mesh of {self._get_owner()}')
         kind = skfem.MeshTri if points.shape[0] == LOWEST_DIMENSION else skfem.MeshTet
         mesh = kind(points, cells.astype(np.int64))
         self.space_: LatticeSpace | NetworkSpace | None = None

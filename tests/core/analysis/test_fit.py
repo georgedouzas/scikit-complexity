@@ -121,6 +121,7 @@ def test_power_law_needs_a_tail():
         _fit('power', np.arange(1.0, 20.0), minimum=15.0, n_resamples=0)
 
 
+@pytest.mark.slow
 def test_extreme_value_classes():
     """Test that block maxima of exponential, Pareto, and uniform samples fall in the three extreme-value classes."""
     rng = np.random.default_rng(0)
@@ -154,6 +155,7 @@ def test_stable_law_of_normal_samples_has_no_skewness():
     assert fit.skewness == 0
 
 
+@pytest.mark.slow
 def test_named_law_boltzmann_law_on_two_domains():
     """Test that gas energies and exchanged money are exponential at the energy per molecule and money per agent."""
     velocities = np.asarray(

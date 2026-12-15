@@ -34,7 +34,7 @@ def _total_infections(system):
 
 
 @pytest.mark.slow
-@pytest.mark.extra('jax')
+@pytest.mark.extra('learning')
 def test_gradient_of_the_infections_agrees_with_finite_differences():
     """Test that the gradient of the total infections in the betas agrees with central finite differences."""
     jax, jnp = importlib.import_module('jax'), importlib.import_module('jax.numpy')

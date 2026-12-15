@@ -35,7 +35,7 @@ def _pair(interaction, distance, solver):
         SymplecticSolver(dt=0.001),
         pytest.param(
             LammpsSolver(dt=0.001, pairs=LAMMPS_PAIRS, fixes=LAMMPS_FIXES),
-            marks=pytest.mark.extra('particles'),
+            marks=pytest.mark.extra('physics-particles'),
         ),
     ],
     ids=['native', 'lammps'],

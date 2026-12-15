@@ -326,7 +326,7 @@ This section points to the recipes that evolve a metric or move a point along it
 recipe of physics, written with the rate laws of the core. `SpacetimeSpace` derives the
 Christoffel symbols of a metric through EinsteinPy, and `GeodesicInteraction` moves a point along the geodesics of the
 metric, as in `SchwarzschildPrecessionSystem` of `skcomplex.systems.physics.celestial_mechanics`, whose page shows the
-precession of an orbit around a static mass. Both need the extra `relativity`.
+precession of an orbit around a static mass. Both need the extra `physics-relativity`.
 
 The physics `EinsteinFieldEquationsInteraction` of `skcomplex.systems.physics.cosmology` evolves the metric when the
 metric itself is the unknown, reduced by a symmetry to functions of time, such as the scale factor `a(t)` of a flat

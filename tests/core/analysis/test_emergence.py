@@ -148,6 +148,7 @@ def test_causal_emergence_noisy_micro_states():
     assert found.gain == pytest.approx(given.gain, abs=1e-12)
 
 
+@pytest.mark.slow
 def test_causal_emergence_exhaustive_agrees_on_small_chain():
     """Test that the exhaustive search finds the merged partition and is refused above its state count."""
     found = _emergence('causal', _noisy_chain(), method='exhaustive')
@@ -164,6 +165,7 @@ def test_causal_emergence_permutation_has_no_gain():
     assert found.gain == pytest.approx(0.0, abs=1e-12)
 
 
+@pytest.mark.slow
 def test_emergence_criteria_parity_is_emergent():
     """Test that the persistent parity of noisy bits has a positive Ψ and no downward causation."""
     micro = _persistent_parity(20_000, 4, 0.05, 0)
@@ -175,6 +177,7 @@ def test_emergence_criteria_parity_is_emergent():
     assert criteria.delta <= 0.01
 
 
+@pytest.mark.slow
 def test_emergence_criteria_micro_variable_is_not_emergent():
     """Test that one micro bit of the persistent parity system has no positive Ψ."""
     micro = _persistent_parity(20_000, 4, 0.05, 1)
@@ -205,6 +208,7 @@ def test_emergence_criteria_needs_a_partition():
         emergence([0, 1, 0, 1], kind='criteria')
 
 
+@pytest.mark.slow
 def test_closure_lumpable_chain_is_closed():
     """Test that the block coarse-graining of a lumpable chain is closed within the estimator error."""
     micro = _chain(LUMPABLE, 50_000, np.random.default_rng(3))
@@ -213,6 +217,7 @@ def test_closure_lumpable_chain_is_closed():
     assert result.macro_uncertainty == pytest.approx(-0.8 * np.log2(0.8) - 0.2 * np.log2(0.2), abs=0.01)
 
 
+@pytest.mark.slow
 def test_closure_not_lumpable_chain_is_not_closed():
     """Test that the block coarse-graining of a chain that is not lumpable leaves a gap."""
     micro = _chain(NOT_LUMPABLE, 50_000, np.random.default_rng(4))

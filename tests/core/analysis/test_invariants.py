@@ -62,6 +62,7 @@ def _kepler_expressions() -> list[Observable]:
     ]
 
 
+@pytest.mark.slow
 def test_run_reports_the_energy_and_angular_momentum_of_kepler_conserved():
     """Test that the energy and angular momentum of the Kepler problem are conserved and a momentum is not."""
     system = TwoBodyOrbitSystem().prepare().system_

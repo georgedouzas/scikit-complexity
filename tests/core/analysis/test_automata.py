@@ -202,6 +202,7 @@ def test_laplacian_over_gf2_matches_its_circulant(gap):
     np.testing.assert_array_equal(_step(laplacian, configuration), configuration[neighbours].sum(axis=1) % 2)
 
 
+@pytest.mark.slow
 def test_linear_automaton_on_the_integers():
     """Test that rule 90 is surjective but not invertible on Z, and the identity plus shift over QQ likewise."""
     rule90 = _automaton_system(
@@ -247,6 +248,7 @@ def test_configuration_entropy_of_an_automaton_image():
     assert _automaton('entropy', majority, kind_params={'windows': windows}).entropy[0] < 0.9
 
 
+@pytest.mark.slow
 def test_spatial_entropy_rate_does_not_increase():
     """Test that rule 18 from a random configuration of a large ring never raises the spatial entropy rate.
 
@@ -414,6 +416,7 @@ def test_reference_values_of_linear_decisions_and_measures(gap):
     assert image.tolist() == pytest.approx([0.8954196310386876])
 
 
+@pytest.mark.slow
 def test_rule_90_matrix_and_step_agree():
     """Test that rule 90 on a ring of 6 cells steps as its matrix over GF(2) maps, with recorded entries and symbol."""
     rule90 = _automaton_system(
@@ -723,6 +726,7 @@ def test_attractors_of_rule_90_on_a_ring():
     assert all(2 % len(cycle) == 0 for cycle in six.cycles)
 
 
+@pytest.mark.slow
 def test_attractors_match_the_iteration_of_every_configuration():
     """Test that the transients and cycle lengths of rule 30 on a ring of 10 are those of iterating each one."""
     result = automaton(ElementaryAutomatonSystem(rule=30, n_cells=10), kind='attractors')
@@ -741,6 +745,7 @@ def test_attractors_match_the_iteration_of_every_configuration():
         assert _get_codes(cycle)[0] == _get_codes(cycle).min()
 
 
+@pytest.mark.slow
 def test_attractors_of_the_yeast_cell_cycle():
     """Test that the yeast network has seven fixed points and the stationary G1 state drains 1764 of 2048 states."""
     system = YeastCellCycleSystem()
@@ -784,6 +789,7 @@ def test_attractors_refuse_a_network_that_draws():
             automaton(RandomBooleanNetworkSystem(n_nodes=6, k=2, **options), kind='attractors')
 
 
+@pytest.mark.slow
 def test_difference_of_an_ordered_boolean_network_stays_small():
     """Test that one flipped node of a network with one input per node changes few nodes, unlike three inputs."""
     distances = {}

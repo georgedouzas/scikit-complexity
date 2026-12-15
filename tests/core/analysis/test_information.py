@@ -163,6 +163,7 @@ def test_auto_mutual_information_of_noise():
     assert information[1] < 0.01
 
 
+@pytest.mark.slow
 def test_active_information_storage_of_a_periodic_sequence():
     """Test that the sequence 0011 stores 1 bit with history 2 and a fair coin stores almost nothing."""
     assert _information('active-storage', [0, 0, 1, 1] * 500, history=2)[0] == pytest.approx(1, abs=1e-5)
@@ -364,6 +365,7 @@ def test_information_transfer_conditions_keep_direct_link():
     assert conditioned.information[0, 1] == pytest.approx(0.5 * math.log(1.16), abs=0.02)
 
 
+@pytest.mark.slow
 def test_information_transfer_conditions_explain_common_driver_of_symbols():
     """Test that plug-in counts conditioned on a persistent driving bit remove the transfer between its noisy copies."""
     rng = np.random.default_rng(10)
@@ -383,6 +385,7 @@ def test_information_transfer_conditions_explain_common_driver_of_symbols():
     assert not np.isnan(conditioned[0, 1])
 
 
+@pytest.mark.slow
 def test_information_transfer_conditions_none_is_plain():
     """Test that `conditions=None` gives the plain transfer entropy."""
     data = _bits(11, 3)

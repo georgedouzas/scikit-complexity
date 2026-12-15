@@ -138,13 +138,17 @@ class GradientDescentSolver(BaseSolver[LearningProblem]):
                 orders=frozenset({'integer'}),
                 stepwise=True,
             ),
-            extras=frozenset({'jax'}),
+            extras=frozenset({'learning'}),
         )
 
     @staticmethod
     def _load_kernels() -> ModuleType:
         """Return the module of the JAX functions of a training, which imports JAX."""
-        return load_extra('skcomplex.core.engine.solvers._gradient_descent_kernels', 'jax', 'GradientDescentSolver')
+        return load_extra(
+            'skcomplex.core.engine.solvers._gradient_descent_kernels',
+            'learning',
+            'GradientDescentSolver',
+        )
 
     def _get_optimizer(self) -> tuple[object, dict[str, str]]:
         """Return the Optax optimizer and the names of its hyperparameters."""

@@ -650,7 +650,7 @@ class OperatorCompiler(BaseCompiler):
 
         def ground() -> npt.NDArray[np.complex128]:
             matrix = OperatorProblem._get_matrix_at(generator, 0.0, p, size)
-            qutip = load_extra('qutip', 'quantum', "The initial state 'ground' of an operator system")
+            qutip = load_extra('qutip', 'physics-quantum', "The initial state 'ground' of an operator system")
             return np.asarray(qutip.Qobj(matrix).groundstate(sparse=size > DENSE_LIMIT)[1].full().ravel())
 
         state = OperatorCompiler._get_system_initial(system, initial, product, ground)

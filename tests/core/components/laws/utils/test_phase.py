@@ -243,6 +243,7 @@ def test_maximum_entropy_rejects_an_order_above_two() -> None:
         maximum_entropy(var('x'), ('v',), order=3)
 
 
+@pytest.mark.slow
 def test_relaxation_to_maximum_entropy_conserves_moments_and_raises_entropy() -> None:
     """Keep density, momentum, and energy within 1e-12, converge to a Maxwellian, and never lower the entropy."""
     space = PhaseSpace(LatticeSpace((1,)), [('v', 128, -16.0, 16.0, False)]).prepare()
@@ -264,6 +265,7 @@ def test_relaxation_to_maximum_entropy_conserves_moments_and_raises_entropy() ->
     assert np.abs(values[-1] - exact).max() < 1e-5
 
 
+@pytest.mark.slow
 def test_maximum_entropy_of_two_axes_keeps_every_moment_at_every_position() -> None:
     """Keep the moments of a density over two class axes at two positions in the equilibrium."""
     axes = [('a', 24, -6.0, 6.0, False), ('b', 24, -6.0, 6.0, False)]
@@ -280,6 +282,7 @@ def test_maximum_entropy_of_two_axes_keeps_every_moment_at_every_position() -> N
         assert np.sum(final * basis, axis=(1, 2)) == pytest.approx(np.sum(start * basis, axis=(1, 2)), rel=1e-11)
 
 
+@pytest.mark.slow
 def test_landau_damping_decays_at_the_linear_rate() -> None:
     """Damp the electric energy at the linear Landau rate 0.1533 within 5 percent up to time 30."""
     positions, velocities, length = 64, 128, 4 * np.pi

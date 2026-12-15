@@ -323,6 +323,7 @@ def test_single_form_needs_split():
         _lotka_volterra(CoSimulationSolver()).prepare().simulate(horizon=0.1)
 
 
+@pytest.mark.slow
 def test_split_lotka_volterra_converges():
     """Test that the splitting error shrinks by a factor of at least 1.8 with each halving of `sync_dt`."""
     precise = ScipyODESolver(rtol=1e-10, atol=1e-12)

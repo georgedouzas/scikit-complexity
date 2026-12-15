@@ -80,7 +80,11 @@ def _density(space, laws, values, **settings):
     return System(elements=[Element('f', values=values, space=space)], interactions=[noise], **settings).prepare()
 
 
-@pytest.mark.parametrize('backend', [NumpyBackend(), NumbaBackend()], ids=['numpy', 'numba'])
+@pytest.mark.parametrize(
+    'backend',
+    [NumpyBackend(), pytest.param(NumbaBackend(), marks=pytest.mark.slow)],
+    ids=['numpy', 'numba'],
+)
 @pytest.mark.parametrize('method', ['euler-maruyama', 'heun'])
 @pytest.mark.parametrize('boundary', ['periodic', 'zero-flux'])
 def test_conserved_noise_keeps_total(backend, method, boundary):

@@ -167,6 +167,7 @@ def test_particles_converge_to_the_ode_solution():
     assert errors[0] > errors[1] > errors[2]
 
 
+@pytest.mark.slow
 def test_particles_keep_the_density_of_conservative_encounters():
     """Test that conservative encounters keep the number of particles, so the total density stays exact."""
     trajectory = (
@@ -195,6 +196,7 @@ def test_particles_sample_proliferation_and_destruction():
     assert total == pytest.approx(np.exp(0.4), rel=0.02)
 
 
+@pytest.mark.slow
 def test_particle_solver_rejects_rate_laws_in_validation():
     """Test that validation reports a rate law with the particle solver."""
     system = _system(DecayInteraction('decay', population='wealth'), solver=KineticSolver())
@@ -203,6 +205,7 @@ def test_particle_solver_rejects_rate_laws_in_validation():
     assert isinstance(_system(solver=KineticSolver()).prepare().solver_, KineticSolver)
 
 
+@pytest.mark.slow
 def test_particle_solver_rejects_rate_laws_when_run():
     """Test that the particle solver refuses a compiled problem with rate laws."""
     problem = _system(DecayInteraction('decay', population='wealth')).prepare()._problem

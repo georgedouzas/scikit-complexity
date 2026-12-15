@@ -109,6 +109,7 @@ def test_scipy_ode_failure_raises_error():
         stepper.apply(Step(0.0, problem.initial_state, problem.initial_parameters, 2.0))
 
 
+@pytest.mark.slow
 def test_simulation_runs_stiff_system_with_default_solver():
     """Test that a stiff system built directly runs with the default solver and matches its registered solver."""
     built = clone(NanoparticleCoronaSystem().prepare().system_).set_params(solver='auto')
@@ -144,6 +145,7 @@ def _stepped_solver(problem, until, dt):
     return solver
 
 
+@pytest.mark.slow
 def test_default_solver_leaves_lsoda_for_states_its_dense_matrix_cannot_hold():
     """Test that 10^4 coupled states leave LSODA, a banded field of 6400 states keeps it, and LSODA names the limit."""
     trajectory = _relaxing_group(10_000).prepare().simulate(horizon=_horizon(1, 0.5))
@@ -252,6 +254,7 @@ def _chatter(s):
     return [RateLaw(w.diff(s.t), 5 - 10 * ceil(w / 100))]
 
 
+@pytest.mark.slow
 def test_default_solver_names_a_state_sliding_along_a_discontinuity():
     """Test that a state sliding along a switch no event sees ends in a named error instead of a run without end."""
     with pytest.warns(UserWarning, match='LSODA stalled'), pytest.raises(SolverError, match='slides along'):
@@ -479,6 +482,7 @@ def test_sparse_jacobians_keep_delayed_stiff_fields_accurate(record_property):
     assert np.linalg.norm(state - dense_state) / np.linalg.norm(dense_state) < 1e-5
 
 
+@pytest.mark.slow
 def test_bdf_receives_the_pattern_and_agrees_with_the_dense_path():
     """Test that BDF receives the pattern by default and agrees with the dense path."""
     problem = _stiff_fisher()
@@ -490,6 +494,7 @@ def test_bdf_receives_the_pattern_and_agrees_with_the_dense_path():
     assert _relative(sparse, dense) < 1e-5
 
 
+@pytest.mark.slow
 def test_radau_and_exact_agree_with_the_pattern():
     """Test that Radau with the pattern and BDF with the exact Jacobian agree with BDF and the pattern."""
     problem = _stiff_fisher()
@@ -502,6 +507,7 @@ def test_radau_and_exact_agree_with_the_pattern():
     assert _relative(exact, reference) < 1e-5
 
 
+@pytest.mark.slow
 def test_lsoda_receives_half_bandwidths():
     """Test that LSODA receives half bandwidths of 1 for a three-point Laplacian with zero-flux edges."""
     problem = _stiff_fisher()
@@ -595,6 +601,7 @@ def test_exact_jacobian_follows_parameter_changes():
     assert _relative(states['exact'], states['dense']) < 1e-5
 
 
+@pytest.mark.slow
 def test_event_on_stiff_field_keeps_the_pattern():
     """Test that BDF with the pattern finds the event of a stiff field at the time of the dense path."""
     time, solver = _event_time(SIZE, 'auto')
@@ -616,6 +623,7 @@ def test_stability_warning_names_the_stiff_path():
         RungeKuttaSolver(dt=0.01).prepare(dataclasses.replace(problem, random_state=0))
 
 
+@pytest.mark.slow
 def test_adaptive_explicit_method_warns_once_on_stiff_field():
     """Test that RK45 warns once on the first frame that spans more than 1000 stable steps, and not later."""
     problem = _stiff_fisher(100)

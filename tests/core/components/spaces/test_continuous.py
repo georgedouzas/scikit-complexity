@@ -127,7 +127,11 @@ def test_periodic_box_wraps_leaving_particle():
     assert trajectory.get_values("p.x'")[-1, 0, 0] == pytest.approx(1.0)
 
 
-@pytest.mark.parametrize('solver', [RungeKuttaSolver(), ScipyODESolver()], ids=['rk4', 'scipy'])
+@pytest.mark.parametrize(
+    'solver',
+    [pytest.param(RungeKuttaSolver(), marks=pytest.mark.slow), ScipyODESolver()],
+    ids=['rk4', 'scipy'],
+)
 def test_long_frame_keeps_particle_in_reflecting_box(solver):
     """Test that a frame of duration 5 reflects a particle four times and ends at 0.5 with velocity -1."""
     trajectory = _ball(0.5, 1.0, 'reflecting', solver).prepare().simulate(horizon=_horizon(5, 5))

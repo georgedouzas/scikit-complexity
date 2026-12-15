@@ -284,6 +284,7 @@ def test_compile_auto_backend_depends_on_group_size():
     assert _problem(small).backend == 'numpy'
 
 
+@pytest.mark.slow
 def test_simulation_uses_given_backend(numba_backend):
     """Test that a simulation compiles with the backend it is given."""
     trajectory = _run(_herds(HalvingInteraction('half', target='herds')), 2, backend=numba_backend)
@@ -291,6 +292,7 @@ def test_simulation_uses_given_backend(numba_backend):
     assert np.allclose(trajectory.get_values('herds.x')[-1], np.linspace(1.0, 50.0, 5) / 4)
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize('boundary', ['reflecting', 'periodic'])
 def test_backends_agree_on_gas_with_pair_interactions(numba_backend, boundary):
     """Test that drift and boundary agree between backends to 1e-12 relative error."""
@@ -305,6 +307,7 @@ def test_backends_agree_on_gas_with_pair_interactions(numba_backend, boundary):
         assert np.allclose(result, expected, rtol=1e-12, atol=1e-12)
 
 
+@pytest.mark.slow
 def test_backends_agree_on_two_groups(numba_backend):
     """Test that pair forces between two groups agree between backends."""
     rng = np.random.default_rng(1)
@@ -324,6 +327,7 @@ def test_backends_agree_on_two_groups(numba_backend):
     assert np.allclose(compiled.drift(0.0, x, p), reference.drift(0.0, x, p), rtol=1e-12, atol=1e-12)
 
 
+@pytest.mark.slow
 def test_backends_agree_on_discrete_update(numba_backend):
     """Test that the next state of a discrete map agrees between backends."""
     system = _herds(HalvingInteraction('half', target='herds'))
@@ -335,6 +339,7 @@ def test_backends_agree_on_discrete_update(numba_backend):
     assert np.allclose(compiled.update(0.0, x, p), reference.update(0.0, x, p), rtol=1e-12)
 
 
+@pytest.mark.slow
 def test_numba_pair_forces_conserve_momentum(numba_backend):
     """Test that compiled pair forces keep the total momentum of an isolated group."""
     gas = _lennard_jones_gas().elements[0]
@@ -351,6 +356,7 @@ def test_numba_pair_forces_conserve_momentum(numba_backend):
     assert np.allclose(accelerations.sum(axis=0), 0.0, atol=1e-9)
 
 
+@pytest.mark.slow
 def test_compiled_call_runs_inside_kernels(numba_backend):
     """Test that a Numba-compiled law value runs in compiled kernels with the NumPy results."""
     system = _herds(CompiledGrowthInteraction('growth', target='herds', r=0.5))
@@ -411,7 +417,7 @@ def test_cached_kernels_are_keyed_on_the_compiled_helpers(tmp_path, monkeypatch)
     assert len(list(tmp_path.glob('skcomplex_kernels_*.py'))) == 2
 
 
-@pytest.mark.parametrize('backend', ['numpy', 'numba'])
+@pytest.mark.parametrize('backend', ['numpy', pytest.param('numba', marks=pytest.mark.slow)])
 def test_rk4_matches_exponential(backend, numba_backend):
     """Test that RK4 with step 0.001 integrates exponential growth to 1e-10 relative error."""
 
@@ -444,6 +450,7 @@ def test_rk4_matches_exponential(backend, numba_backend):
     assert np.allclose(state, np.e, rtol=1e-10)
 
 
+@pytest.mark.slow
 def test_compiled_gillespie_is_reproducible(numba_backend):
     """Test that the compiled Gillespie loop gives equal trajectories for equal random states."""
     runs = [_run(_epidemic(), 30, GillespieSolver(), numba_backend, dt=1.0, random_state=0) for _ in range(2)]
@@ -452,12 +459,14 @@ def test_compiled_gillespie_is_reproducible(numba_backend):
     assert np.allclose(runs[0].states.sum(axis=1), 1000)
 
 
+@pytest.mark.slow
 def test_compiled_gillespie_negative_propensity_raises_error(numba_backend):
     """Test that a negative propensity in the compiled loop raises a solver error."""
     with pytest.raises(SolverError, match='non-negative'):
         _run(_herds(DecayInteraction('decay', target='herds')), 1, backend=numba_backend, dt=1.0)
 
 
+@pytest.mark.slow
 def test_compiled_euler_maruyama_is_reproducible(numba_backend):
     """Test that the compiled Euler-Maruyama loop is reproducible and keeps prices positive."""
     runs = [
@@ -484,6 +493,7 @@ def test_compiled_iteration_matches_numpy(numba_backend):
     assert np.allclose(results[0], results[1])
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize('backend', ['numpy', 'numba'])
 def test_velocity_verlet_conserves_energy(backend, numba_backend):
     """Test that velocity Verlet keeps the energy of an oscillator within 1e-3 over 1000 time units."""

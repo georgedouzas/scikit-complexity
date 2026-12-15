@@ -34,6 +34,7 @@ def test_sobol_indices_of_ishigami():
     assert analysis.ranking[0] == 'p.x1'
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize('method', [pytest.param('morris', marks=pytest.mark.extra('inference')), 'oat'])
 def test_morris_and_one_at_a_time_rank_parameters(method):
     """Test that Morris screening and one-at-a-time effects rank the carrying capacity first for the final size."""

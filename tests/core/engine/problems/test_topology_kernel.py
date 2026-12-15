@@ -73,6 +73,7 @@ def _linked_system(keep: str = 'source', mark: str | None = 'added') -> System:
     return System('system', elements=[nodes, links], interactions=[shortcut], space=space)
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize(('keep', 'kept', 'other'), [('source', 1, 4), ('target', 4, 1)])
 def test_topology_kernel_adds_an_edge_from_the_kept_end_of_an_edge(keep, kept, other):
     """Test that an edge request fired for an edge row starts its new edge at the kept end, not at the row number."""

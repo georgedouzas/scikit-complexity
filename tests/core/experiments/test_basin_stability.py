@@ -62,6 +62,7 @@ def side(trajectory):
     return 'right' if trajectory.get_values('duffing.x')[-1] > 0 else 'left'
 
 
+@pytest.mark.slow
 def test_double_well_basins_are_symmetric():
     """Test that the damped double-well oscillator's two basins hold about half of the initial states each."""
     result = basin_stability(DuffingSystem(gamma=0.0), BOUNDS, side, n=80, random_state=0, horizon=np.arange(81) * 0.5)
@@ -119,6 +120,7 @@ def test_vectorised_basins_of_a_system_match_separate_runs():
     assert set(serial.labels) == {'high', 'low'}
 
 
+@pytest.mark.slow
 def test_two_components_lie_off_the_diagonal():
     """Test that a range on a vector state draws every component on its own, and the runs start from the rows."""
     result = basin_stability(decaying_vector(), {'bob.x': (-2, 2)}, start, n=200, horizon=[0.0, 0.1], random_state=0)

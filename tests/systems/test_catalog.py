@@ -37,11 +37,11 @@ class LotkaSystem:
 
 class SpinsSystem:
     _topics = ('quantum',)
-    _extras = ('quantum',)
+    _extras = ('physics-quantum',)
 
 class GasSystem:
     _topics = ('gas',)
-    _extras = ('particles',)
+    _extras = ('physics-particles',)
 """
 CONFORMANCE_SPACING = 0.05
 SLOW = {
@@ -192,15 +192,15 @@ def test_get_classes_selects_by_extras(tmp_path: Path, monkeypatch):
     classes = _write_extra_classes(tmp_path)
     assert [name for name, _ in classes.get_classes()] == ['GasSystem', 'LotkaSystem', 'SpinsSystem']
     assert [name for name, _ in classes.get_classes(extras=())] == ['LotkaSystem']
-    assert [name for name, _ in classes.get_classes(extras=['quantum'])] == ['LotkaSystem', 'SpinsSystem']
-    monkeypatch.setattr(_catalog, 'has_extra', lambda extra: extra == 'quantum')
+    assert [name for name, _ in classes.get_classes(extras=['physics-quantum'])] == ['LotkaSystem', 'SpinsSystem']
+    monkeypatch.setattr(_catalog, 'has_extra', lambda extra: extra == 'physics-quantum')
     assert [name for name, _ in classes.get_classes(extras='installed')] == ['LotkaSystem', 'SpinsSystem']
 
 
 def test_get_classes_rejects_an_unknown_extra(tmp_path: Path, monkeypatch):
     """Test that an unknown extra is named along with the known extras."""
     monkeypatch.syspath_prepend(tmp_path)
-    with pytest.raises(ValidationError, match=r"There is no extra 'quantm'\. Use 'installed' or some of particles"):
+    with pytest.raises(ValidationError, match=r"no extra 'quantm'\. Use 'installed' or some of physics-particles"):
         _write_extra_classes(tmp_path).get_classes(extras=['quantm'])
 
 

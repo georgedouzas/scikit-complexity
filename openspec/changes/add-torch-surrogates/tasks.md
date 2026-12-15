@@ -15,7 +15,7 @@
   transitive packages with their review date in the Project Profile of `openspec/constitution.md`. Verify with the
   dependency audit of the gate
 - [ ] 2.4 Set `HF_HUB_OFFLINE=1` and cap `OMP_NUM_THREADS` and torch threads in the test sessions of `noxfile.py`.
-  Verify that `nox -s quick_tests` runs with no network access
+  Verify that `nox -s fast` runs with no network access
 - [ ] 2.5 Measure the import time of `skcomplex.core.analysis` before and after the new dependencies and note it for the
   changelog
 

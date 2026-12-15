@@ -176,7 +176,7 @@ class RegulatoryFBASystem(BaseSystem):
     """
 
     _topics = ('regulatory flux balance', 'boolean network', 'linear program', 'metabolism', 'diauxie', 'co-simulation')
-    _extras = ('metabolism',)
+    _extras = ('biology-metabolism',)
 
     def __init__(
         self,

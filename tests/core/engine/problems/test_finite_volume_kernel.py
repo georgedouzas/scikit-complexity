@@ -96,6 +96,7 @@ def test_run_is_faster_with_closed_form_speeds():
     np.testing.assert_allclose(closed, numerical, rtol=0, atol=1e-10)
 
 
+@pytest.mark.slow
 def test_run_keeps_burgers_shock_conservative_and_monotone():
     """Test that the Burgers shock keeps its total and forms no new extrema with the closed-form speeds."""
     system = BurgersSystem(n_cells=400).prepare()
@@ -107,6 +108,7 @@ def test_run_keeps_burgers_shock_conservative_and_monotone():
     assert initial.min() - 1e-12 <= values.min() <= values.max() <= initial.max() + 1e-12
 
 
+@pytest.mark.slow
 def test_run_falls_back_to_numerical_eigenvalues_without_closed_form():
     """Test that a Jacobian without closed-form eigenvalues uses numerical ones and conserves the totals."""
     n = 40

@@ -189,6 +189,7 @@ def test_detailed_balance_of_reversible_and_driven_chains():
     assert driven.currents[0, 1] == pytest.approx(0.4 / 3, abs=0.01)
 
 
+@pytest.mark.slow
 def test_fluctuation_dissipation_ratio_in_equilibrium():
     """Test that the response of an equilibrium Ornstein-Uhlenbeck ensemble gives a ratio of 1."""
     rng = np.random.default_rng(0)

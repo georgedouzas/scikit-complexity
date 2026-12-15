@@ -53,7 +53,7 @@ class ColonyCellElement(Element):
 class CometsSystem(BaseSystem):
     """An expanding colony of the E. coli core system on a lattice.
 
-    It needs the extra `metabolism`.
+    It needs the extra `biology-metabolism`.
 
     Run with `SplitSolver`, every step is a growth step and then a diffusion step, the two steps that COMETS
     alternates (Raman 2021, Section 11.1.3.4). The growth step solves the program of every site that holds biomass and
@@ -162,7 +162,7 @@ class CometsSystem(BaseSystem):
     """
 
     _topics = ('COMETS', 'dynamic flux balance', 'lattice', 'diffusion', 'linear program', 'metabolism')
-    _extras = ('metabolism',)
+    _extras = ('biology-metabolism',)
 
     def __init__(
         self,

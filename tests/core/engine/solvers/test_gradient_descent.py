@@ -28,7 +28,7 @@ RATES = {'alpha': 1.1, 'beta': 0.4, 'gamma': 0.4, 'delta': 0.1}
 TIMES = np.linspace(0.4, 20.0, 50)
 LOSS = Observable('error', 0.0)
 
-pytestmark = pytest.mark.extra('jax')
+pytestmark = pytest.mark.extra('learning')
 
 
 def _elman(**settings):

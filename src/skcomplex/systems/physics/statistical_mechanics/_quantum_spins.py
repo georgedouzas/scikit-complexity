@@ -56,7 +56,7 @@ def _get_spin_space(j: float) -> dict[str, Any]:
     if not float(size).is_integer() or size < MIN_SPIN_DIMENSION:
         error_msg = f'A spin has j = {j!r}, which is not a positive multiple of one half.'
         raise ValidationError(error_msg)
-    qutip = load_extra('qutip', 'quantum', 'SpinElement')
+    qutip = load_extra('qutip', 'physics-quantum', 'SpinElement')
     operators = {
         'x': (qutip.jmat(j, 'x').full(), True),
         'y': (qutip.jmat(j, 'y').full(), True),
@@ -391,7 +391,7 @@ class QuantumHeisenbergSystem(BaseSystem):
     """
 
     _topics = ('quantum', 'spins', 'lattice', 'magnetism', 'open system')
-    _extras = ('quantum',)
+    _extras = ('physics-quantum',)
 
     def __init__(
         self,

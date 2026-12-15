@@ -61,7 +61,7 @@ def test_knock_out_leaves_the_second_route():
     assert _column(analysis, 'vbio')[0] == Fraction(1, 12)
 
 
-@pytest.mark.extra('algebra', 'metabolism')
+@pytest.mark.extra('algebra', 'biology-metabolism')
 def test_genome_scale_network_stops_at_the_limit():
     """Test that the modes of the E. coli core system raise the limit error at a limit of 5 s."""
     with pytest.raises(EnumerationLimitError, match='variables'):

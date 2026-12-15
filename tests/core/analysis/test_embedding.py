@@ -83,6 +83,7 @@ def _henon(size: int) -> np.ndarray:
     return points[100:]
 
 
+@pytest.mark.slow
 def test_embed_lorenz():
     """Test that 20,000 samples of the Lorenz x every 0.01 give a delay between 0.10 and 0.25 and dimension 3."""
     embedding = _embedding('delay', _lorenz_states(28.0, 0.01, 200.0)[:20_000, 0], max_delay=60)

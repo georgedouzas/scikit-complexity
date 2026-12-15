@@ -7,9 +7,9 @@ other secretes, 2-oxoglutarate one way and glutamate the other, and both grow.
 """
 
 # %%
-# The example builds `CommunityFBASystem`, which needs the extra `metabolism`. The programs of the members merge through
-# the medium, whose law holds the growth weighted by the abundances. The primary view is the bar chart of the fluxes
-# of the first member.
+# The example builds `CommunityFBASystem`, which needs the extra `biology-metabolism`. The programs of the members merge
+# through the medium, whose law holds the growth weighted by the abundances. The primary view is the bar chart of the
+# fluxes of the first member.
 
 import matplotlib.pyplot as plt
 

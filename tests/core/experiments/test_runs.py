@@ -94,6 +94,7 @@ def test_paths_of_states_and_parameters_change_one_run():
     assert result['score_x'][0].tolist() == [0.5, 0.5, 0.5, 0.5]
 
 
+@pytest.mark.slow
 def test_result_is_a_dict_of_one_entry_per_run():
     """Test that the result holds the rows, one array per name and per scorer, and reads as a data frame."""
     result = sweep(SIRSystem(), {'gamma': [0.1, 0.2]}, replicates=2, scoring={'peak': peak, 'last': 'I.x'}, horizon=10)
@@ -151,6 +152,7 @@ def test_serial_and_process_runs_are_identical():
     np.testing.assert_array_equal(results[0]['score_peak'], results[1]['score_peak'])
 
 
+@pytest.mark.slow
 def test_thread_runs_equal_serial_runs():
     """Test that runs on threads give the same results as serial runs."""
     scoring = {'I': infected}
@@ -201,6 +203,7 @@ def test_a_system_of_the_library_runs_as_an_instance_or_its_class():
         assert diagram.periods.tolist() == [1]
 
 
+@pytest.mark.slow
 def test_runs_of_one_structure_compile_once_per_call(monkeypatch):
     """Test that runs differing by dotted paths share one preparation per seed, and model parameters prepare each."""
     calls = []

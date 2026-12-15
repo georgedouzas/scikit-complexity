@@ -81,6 +81,7 @@ def bgk_final(step: float) -> npt.NDArray[np.float64]:
     return system.prepare().simulate(horizon=np.arange(2.0)).get_values('gas.x')[-1]
 
 
+@pytest.mark.slow
 def test_splitting_is_second_order_in_the_time_step() -> None:
     """Shrink the error against a reference at step `h / 64` by a factor between 3.5 and 4.5 from `h` to `h / 2`."""
     step = 0.1

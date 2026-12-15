@@ -105,6 +105,7 @@ def test_prepare_adds_objectives_of_several_interactions():
     assert trajectory.get_values('b.x')[0] == pytest.approx(-3.0, abs=1e-6)
 
 
+@pytest.mark.slow
 def test_prepare_holds_an_explicit_constraint_at_the_minimum():
     """A constraint solved explicitly holds at the minimum."""
     system = System(elements=points(3.0, -1.0), interactions=[BudgetInteraction('budget')]).prepare()
@@ -113,6 +114,7 @@ def test_prepare_holds_an_explicit_constraint_at_the_minimum():
     assert trajectory.get_values('b.x')[0] == pytest.approx(0.5, abs=1e-6)
 
 
+@pytest.mark.slow
 def test_prepare_holds_an_implicit_constraint_at_the_minimum():
     """A constraint without an explicit solution holds at the minimum as an equality constraint."""
     system = System(elements=points(0.0, 0.5), interactions=[ImplicitInteraction('implicit')]).prepare()

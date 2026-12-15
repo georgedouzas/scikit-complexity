@@ -45,6 +45,7 @@ def _logistic_data(noise: float = 0.01, seed: int = 0):
     return {'population.x': (times, truth * (1 + noise * rng.standard_normal(times.size)))}
 
 
+@pytest.mark.slow
 def test_calibration_recovers_logistic_parameters():
     """Test that calibration recovers r = 0.8 and K = 500 from data with 1% noise and fits with R² above 0.99."""
     rng = np.random.default_rng(0)
@@ -66,6 +67,7 @@ def test_calibration_recovers_logistic_parameters():
     assert result.scores['rmse'] >= result.scores['mae'] > 0
 
 
+@pytest.mark.slow
 def test_calibration_scores_the_fit_with_given_metrics():
     """Test that `scoring` takes metrics of scikit-learn by name, and rejects what is no dict of functions."""
     result = calibrate(LogisticGrowthSystem(n=10.0), _logistic_data(), LOGISTIC_BOUNDS, scoring={'r2': r2_score})
@@ -113,6 +115,7 @@ def test_calibration_rejects_invalid_settings(arguments, message):
         calibrate(LogisticGrowthSystem(), **settings)
 
 
+@pytest.mark.slow
 def test_default_method_is_the_local_fit():
     """Test that a call without a method gives the estimates of `method='local'`."""
     bounds = {'r': (0.1, 2.0), 'K': (100.0, 1000.0)}
@@ -121,6 +124,7 @@ def test_default_method_is_the_local_fit():
     assert default.estimates == local.estimates
 
 
+@pytest.mark.slow
 def test_point_fit_holds_no_posterior():
     """Test that a local fit holds `None` in the posterior fields and the Jacobian covariance."""
     result = calibrate(LogisticGrowthSystem(n=10.0), _logistic_data(), {'r': (0.1, 2.0), 'K': (100.0, 1000.0)})
@@ -131,6 +135,7 @@ def test_point_fit_holds_no_posterior():
     assert np.all(np.diag(result.covariance) > 0)
 
 
+@pytest.mark.slow
 def test_point_fit_searches_the_central_part_of_a_scipy_prior():
     """Test that a normal prior gives the search box of its central 99.9% and still fits."""
     priors = _check_priors({'r': stats.norm(0.8, 0.1), 'K': (100.0, 1000.0)})
@@ -454,6 +459,7 @@ def test_predictive_band_covers_a_well_specified_model():
     assert predictive['q50']['population.x'].shape == (21,)
 
 
+@pytest.mark.slow
 def test_calibration_of_a_prepared_system_recovers_its_rate():
     """Test that calibration fits the growth rate of the logistic map from its own run and keeps the user's system."""
     times = np.arange(0.0, 9.0)

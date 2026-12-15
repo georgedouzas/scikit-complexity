@@ -21,11 +21,11 @@ from ._flux_balance import FluxBalanceInteraction
 SOLVER = 'hybrid'
 BUNDLED_SYSTEM = 'textbook'
 DEFAULT_COMPARTMENT = 'c'
-_extras = ('metabolism',)
+_extras = ('biology-metabolism',)
 
 
 def load_extra(owner: str) -> ModuleType:
-    """Return COBRApy, the first library of the extra `metabolism`.
+    """Return COBRApy, the first library of the extra `biology-metabolism`.
 
     Args:
         owner:
@@ -49,10 +49,10 @@ def load_extra(owner: str) -> ModuleType:
         flags = sys.getdlopenflags()
         sys.setdlopenflags(flags | os.RTLD_DEEPBIND)
         try:
-            import_extra('libsbml', owner, 'metabolism')
+            import_extra('libsbml', owner, 'biology-metabolism')
         finally:
             sys.setdlopenflags(flags)
-    return import_extra('cobra', owner, 'metabolism')
+    return import_extra('cobra', owner, 'biology-metabolism')
 
 
 def from_cobra(

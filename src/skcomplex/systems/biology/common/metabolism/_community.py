@@ -72,7 +72,7 @@ def community_growth(
     - `'steadycom'`: the largest common growth rate of the members, after Chan et al. (2017), by a bisection on the rate
       with the solve of the core, without the extra. The fluxes of a member scale with its abundance, the abundances
       sum to at most 1, and a shared exchange of the medium stays above the bound that `medium` gives.
-    - `'tradeoff'`: the cooperative trade-off of MICOM, which needs the extra `metabolism`.
+    - `'tradeoff'`: the cooperative trade-off of MICOM, which needs the extra `biology-metabolism`.
 
     Args:
         source:
@@ -318,7 +318,7 @@ def _tradeoff(
     They are the ones of the cooperative trade-off.
     """
     cobra = load_extra('community_growth')
-    micom = import_extra('micom', 'community_growth', 'metabolism')
+    micom = import_extra('micom', 'community_growth', 'biology-metabolism')
     shares = abundances or [1.0 / len(members)] * len(members)
     labels = [cell.label for _, cell in members]
     with tempfile.TemporaryDirectory() as folder:

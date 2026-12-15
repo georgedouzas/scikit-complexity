@@ -117,6 +117,7 @@ def test_points_visual_keeps_given_color_range():
     assert visual.color_range is None
 
 
+@pytest.mark.slow
 def test_points_visual_sizes_single_particles_by_the_whole_drawing():
     """Test that the masses of a spring chain, one particle per element, take a radius from the extent of the chain."""
     problem, frame = _first_frame(SpringChainSystem())

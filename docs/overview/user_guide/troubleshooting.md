@@ -631,7 +631,7 @@ fix moves each kind into a nested system of its own, as the tutorial [Simulate](
 A backend turns laws into numeric functions, and a law it cannot write raises this error. LAMMPS runs particles with
 positions and velocities, so it cannot run two populations.
 
-```python fixture:extra_particles
+```python fixture:extra_physics_particles
 from skcomplex.core.engine.solvers import LammpsSolver
 from skcomplex.core.errors import BackendError
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
@@ -894,7 +894,7 @@ Some features need an optional extra, a group of libraries installed apart from 
 feature whose extra is missing raises this error when it is prepared or run, with a message such as the one below.
 
 ```text
-The system DynamicFBASystem needs the extra 'metabolism'. Install it with `pip install 'scikit-complexity[metabolism]'`.
+The system DynamicFBASystem needs the extra 'biology-metabolism'. Install it with `pip install 'scikit-complexity[biology-metabolism]'`.
 ```
 
 The message names the feature and the extra and gives the command that installs it. The fix runs the command. The page

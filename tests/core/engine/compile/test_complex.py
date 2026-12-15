@@ -145,6 +145,7 @@ def test_complex_functions_split_into_parts():
     assert np.allclose(problem.states.read(updated, 'g.m'), np.exp(1j * values).sum())
 
 
+@pytest.mark.slow
 def test_backends_agree_on_complex_map():
     """Test that one step of `z^2 + c` on 10000 members agrees between NumPy and Numba to 1e-12."""
     rng = np.random.default_rng(0)
@@ -165,13 +166,13 @@ def test_backends_agree_on_complex_map():
 @pytest.mark.parametrize(
     'solver',
     [
-        ScipyODESolver('RK23', rtol=1e-12, atol=1e-12),
+        pytest.param(ScipyODESolver('RK23', rtol=1e-12, atol=1e-12), marks=pytest.mark.slow),
         ScipyODESolver('RK45', rtol=1e-12, atol=1e-12),
         ScipyODESolver('DOP853', rtol=1e-12, atol=1e-12),
-        ScipyODESolver('Radau', rtol=1e-12, atol=1e-12),
+        pytest.param(ScipyODESolver('Radau', rtol=1e-12, atol=1e-12), marks=pytest.mark.slow),
         ScipyODESolver('BDF', rtol=1e-12, atol=1e-12),
         ScipyODESolver('LSODA', rtol=1e-12, atol=1e-12),
-        RungeKuttaSolver(dt=0.001),
+        pytest.param(RungeKuttaSolver(dt=0.001), marks=pytest.mark.slow),
     ],
     ids=lambda solver: getattr(solver, 'method', type(solver).__name__),
 )
@@ -185,8 +186,16 @@ def test_ode_solvers_match_split_form(solver):
 @pytest.mark.parametrize(
     ('solver', 'discretization'),
     [
-        *((solver, discretization) for solver in STIFF for discretization in ('spectral', 'finite-difference')),
-        (SplitSolver(method='etdrk4', dt=0.1), 'spectral'),
+        *(
+            (
+                pytest.param(solver, discretization, marks=pytest.mark.slow)
+                if solver is STIFF[-1] and discretization == 'spectral'
+                else (solver, discretization)
+            )
+            for solver in STIFF
+            for discretization in ('spectral', 'finite-difference')
+        ),
+        pytest.param(SplitSolver(method='etdrk4', dt=0.1), 'spectral', marks=pytest.mark.slow),
     ],
 )
 def test_stiff_steppers_match_split_form(solver, discretization):
@@ -197,6 +206,7 @@ def test_stiff_steppers_match_split_form(solver, discretization):
     assert np.max(np.abs(first.get_values('m.A') - (second.get_values('m.u') + 1j * second.get_values('m.v')))) < 1e-8
 
 
+@pytest.mark.slow
 def test_complex_and_split_ginzburg_landau_agree():
     """Test that the complex and split Ginzburg-Landau equations agree to 1e-10 at every frame."""
     joined, split = _ginzburg_landau()
@@ -208,6 +218,7 @@ def test_complex_and_split_ginzburg_landau_agree():
     assert np.max(np.abs(amplitude - (second.get_lattice('m.u') + 1j * second.get_lattice('m.v')))) < 1e-10
 
 
+@pytest.mark.slow
 def test_free_schrodinger_equation_keeps_the_norm():
     """Test that a Gaussian wave packet keeps its norm to 1e-8 relative error until time 5."""
     positions = np.arange(256) * 0.25

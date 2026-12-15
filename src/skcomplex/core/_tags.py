@@ -573,8 +573,8 @@ class Tags:
             What an experiment needs.
 
         extras:
-            The optional extras the object needs, such as `'particles'` for `LammpsSolver`, empty for an object that
-            runs in the core install.
+            The optional extras the object needs, such as `'physics-particles'` for `LammpsSolver`, empty for an object
+            that runs in the core install.
 
     See Also:
         check_compatible: Raises an error for a consumer that does not fit a provider.

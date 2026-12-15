@@ -196,13 +196,16 @@ def test_prepare_reports_the_missing_extra_of_a_component(monkeypatch):
     monkeypatch.setattr(extras, 'find_spec', lambda name: None)
     mesh = CellComplexSpace(points=np.array([[0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]), cells=np.array([[0], [1], [2]]))
     system = System(elements=[HeatElement('plate', space=mesh)])
-    with pytest.raises(MissingExtraError, match=r"(?s)with 1 error.*A component of system needs the extra 'fields'"):
+    with pytest.raises(
+        MissingExtraError,
+        match=r"(?s)with 1 error.*A component of system needs the extra 'finite-elements'",
+    ):
         system.prepare()
 
 
 def test_prepare_reports_a_missing_extra_before_compiling(monkeypatch):
     """Test that a backend of an extra that is not installed stops `prepare` with one issue naming the install."""
     monkeypatch.setattr(extras, 'find_spec', lambda name: None)
-    with pytest.raises(MissingExtraError, match=r"(?s)with 1 error.*JaxBackend needs the extra 'jax'") as error:
+    with pytest.raises(MissingExtraError, match=r"(?s)with 1 error.*JaxBackend needs the extra 'learning'") as error:
         LorenzSystem(backend='jax').prepare()
-    assert "pip install 'scikit-complexity[jax]' [missing-extra]" in str(error.value)
+    assert "pip install 'scikit-complexity[learning]' [missing-extra]" in str(error.value)

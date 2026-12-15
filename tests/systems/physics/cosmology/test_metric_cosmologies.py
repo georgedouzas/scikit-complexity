@@ -27,7 +27,7 @@ from ..conftest import _run, _series
 ACCURATE = ScipyODESolver(method='DOP853', rtol=1e-10, atol=1e-12)
 
 
-@pytest.mark.extra('relativity')
+@pytest.mark.extra('physics-relativity')
 @pytest.mark.parametrize(
     ('kwargs', 'exact'),
     [
@@ -44,7 +44,7 @@ def test_scale_factor_follows_the_analytic_friedmann_solutions(kwargs, exact):
     assert np.ravel(a) == pytest.approx(exact(np.asarray(trajectory.times)), rel=1e-8)
 
 
-@pytest.mark.extra('relativity')
+@pytest.mark.extra('physics-relativity')
 def test_mixed_universe_keeps_the_friedmann_constraint_and_accelerates_late():
     """Test that a mixed universe keeps the Friedmann constraint and accelerates late.
 
@@ -63,7 +63,7 @@ def test_mixed_universe_keeps_the_friedmann_constraint_and_accelerates_late():
     assert rate[-1] > rate[len(rate) // 2]
 
 
-@pytest.mark.extra('relativity')
+@pytest.mark.extra('physics-relativity')
 def test_flrw_cosmology_rejects_a_universe_that_cannot_expand():
     """Test that a closed universe beyond its turning point is rejected."""
     with pytest.raises(ValidationError, match='negative squared expansion rate'):
@@ -78,7 +78,7 @@ def collapse():
     return np.asarray(trajectory.times), radii
 
 
-@pytest.mark.extra('relativity')
+@pytest.mark.extra('physics-relativity')
 def test_dust_ball_collapses_along_the_oppenheimer_snyder_cycloid(collapse):
     """Test that every shell keeps `R = r a(t)` on the cycloid `a = (1 + cos η) / 2`, `t = (η + sin η) / (2 √k)`."""
     times, radii = collapse
@@ -89,7 +89,7 @@ def test_dust_ball_collapses_along_the_oppenheimer_snyder_cycloid(collapse):
     assert radii / comoving == pytest.approx(np.repeat(scale[:, None], 8, axis=1), rel=1e-7)
 
 
-@pytest.mark.extra('relativity')
+@pytest.mark.extra('physics-relativity')
 def test_dust_ball_surface_crosses_its_schwarzschild_radius(collapse):
     """Test that the surface falls inside `2 M` at the time the cycloid predicts, before the ball reaches zero size."""
     times, radii = collapse
@@ -102,7 +102,7 @@ def test_dust_ball_surface_crosses_its_schwarzschild_radius(collapse):
     assert times[-1] < math.pi / (2 * math.sqrt(k))
 
 
-@pytest.mark.extra('relativity')
+@pytest.mark.extra('physics-relativity')
 def test_oppenheimer_snyder_collapse_rejects_a_ball_inside_its_horizon():
     """Test that a ball that starts inside its Schwarzschild radius is rejected."""
     with pytest.raises(ValidationError, match='inside the Schwarzschild radius'):
@@ -127,7 +127,7 @@ def _warped_plane() -> SpacetimeSpace:
     return SpacetimeSpace(diagonal_matrix(SR, [-1, 1, u**2, u**2]), (t, x, y, z))
 
 
-@pytest.mark.extra('relativity')
+@pytest.mark.extra('physics-relativity')
 def test_dust_universe_follows_the_einstein_de_sitter_solution():
     """Test that a flat universe of dust grows as `(3 H t / 2 + 1)^(2/3)` with `H² = 8 π rho / 3`."""
     rho = 3 / (8 * math.pi)
@@ -146,7 +146,7 @@ def test_dust_universe_follows_the_einstein_de_sitter_solution():
     assert np.ravel(trajectory.get_values('universe.a')) == pytest.approx(expected, rel=1e-8)
 
 
-@pytest.mark.extra('relativity')
+@pytest.mark.extra('physics-relativity')
 def test_warped_plane_reduces_to_the_wave_equation_of_a_field():
     """Test that `G^y_y = 0` of the warped plane gives `u'' = ∂²u/∂x²`, which moves a standing wave on a lattice."""
     einstein = EinsteinFieldEquationsInteraction(
@@ -168,7 +168,7 @@ def test_warped_plane_reduces_to_the_wave_equation_of_a_field():
     assert np.asarray(trajectory.get_values('plane.u'))[-1] == pytest.approx(expected, abs=1e-6)
 
 
-@pytest.mark.extra('relativity')
+@pytest.mark.extra('physics-relativity')
 def test_warped_plane_law_reads_the_second_derivative_along_the_lattice_axis():
     """Test that the law of the warped plane holds `partial(partial(u, 0), 0)`."""
     u = SR.var('u')
@@ -185,7 +185,7 @@ def test_warped_plane_law_reads_the_second_derivative_along_the_lattice_axis():
     assert bool(SR(law.value) == partial(partial(u, SR(0)), SR(0)))
 
 
-@pytest.mark.extra('relativity')
+@pytest.mark.extra('physics-relativity')
 @pytest.mark.parametrize(
     ('components', 'axes', 'message'),
     [
@@ -229,7 +229,7 @@ def test_einstein_interaction_rejects_coordinates_the_ansatz_keeps():
         einstein.prepare(namespace)
 
 
-@pytest.mark.extra('relativity')
+@pytest.mark.extra('physics-relativity')
 def test_einstein_interaction_rejects_functions_that_name_nothing():
     """Test that a function of the ansatz that is no state or parameter of the target is rejected."""
     namespace = SimpleNamespace(target=SimpleNamespace(b=SR.var('b')), t=SR.var('t'))

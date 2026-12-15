@@ -16,7 +16,7 @@ from skcomplex.systems.computer_science.neural_networks._elman import TRAINED
 
 from ....conftest import CallableGrowthInteraction, HoldingElement
 
-pytestmark = pytest.mark.extra('jax')
+pytestmark = pytest.mark.extra('learning')
 
 
 def _elman(**changes):

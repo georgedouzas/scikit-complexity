@@ -90,7 +90,7 @@ class _LocalOperator:
         if isinstance(matrix, sp.sparray | sp.spmatrix):
             dense = matrix.toarray()
         elif type(matrix).__module__.partition('.')[0] == 'qutip':
-            dense = load_extra('qutip', 'quantum', 'A QuTiP operator').Qobj(matrix).full()
+            dense = load_extra('qutip', 'physics-quantum', 'A QuTiP operator').Qobj(matrix).full()
         else:
             dense = matrix
         return sp.csr_array(np.asarray(dense, dtype=complex))

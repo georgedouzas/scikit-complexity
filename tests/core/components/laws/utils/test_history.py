@@ -38,6 +38,7 @@ def _jerk(s):
     return [RateLaw(x.diff(t, 3), -s.target.A * x.diff(t, 2) - x.diff(t) + abs_symbolic(x) - 1)]
 
 
+@pytest.mark.slow
 def test_coupled_equations_conserve_energy():
     """Test that the double pendulum's coupled equations are solved jointly and conserve its energy."""
     pendulum = Element('dp', values={'a': 1.0, 'b': 0.5, 'g': 9.81})
@@ -48,6 +49,7 @@ def test_coupled_equations_conserve_energy():
     assert np.abs(energy - energy[0]).max() < 1e-7 * abs(energy[0])
 
 
+@pytest.mark.slow
 def test_third_order_jerk_is_bounded_and_chaotic():
     """Test that Sprott's jerk equation compiles to three equations and gives a bounded, sensitive trajectory."""
     first = _run(Element('j', values={'x': 0.0, "x''": 1.0, 'A': 0.6}), _jerk, 300, dt=0.5, solver=PRECISE)

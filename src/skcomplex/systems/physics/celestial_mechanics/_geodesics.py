@@ -305,7 +305,7 @@ class SchwarzschildPrecessionSystem(BaseSystem):
     """
 
     _topics = ('general relativity', 'ode', 'second order', 'gravity', 'geodesics')
-    _extras = ('relativity',)
+    _extras = ('physics-relativity',)
 
     def __init__(
         self,
@@ -466,7 +466,7 @@ class LightBendingSystem(BaseSystem):
     """
 
     _topics = ('general relativity', 'ode', 'second order', 'gravity', 'geodesics', 'light')
-    _extras = ('relativity',)
+    _extras = ('physics-relativity',)
 
     def __init__(
         self,
@@ -620,7 +620,7 @@ class KerrFrameDraggingSystem(BaseSystem):
     """
 
     _topics = ('general relativity', 'ode', 'second order', 'gravity', 'geodesics', 'frame dragging')
-    _extras = ('relativity',)
+    _extras = ('physics-relativity',)
 
     def __init__(
         self,

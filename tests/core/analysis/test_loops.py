@@ -57,6 +57,7 @@ def test_sir_infection_reinforces_and_depletion_balances():
     assert found == {('I.x',): 'reinforcing', ('S.x',): 'balancing', ('I.x', 'S.x'): 'balancing'}
 
 
+@pytest.mark.slow
 def test_repressilator_closes_one_balancing_loop_of_three_repressions():
     """Test that the cycle of three repressions through the six gene products is a balancing loop."""
     analysis = _loops(RepressilatorSystem().prepare().system_, kind_params={'state': np.ones(6)})
@@ -97,6 +98,7 @@ def test_members_of_a_group_are_nodes_with_the_signs_of_the_jacobian():
     assert analysis.gains == pytest.approx([-1.5, -0.5, -0.25])
 
 
+@pytest.mark.slow
 def test_dominance_follows_the_gains_of_any_system():
     """Test that the gains of an oscillator stay `-k / m` and those of predation start at the gains of its loops."""
     trajectory = HarmonicOscillatorSystem().prepare().simulate(horizon=_horizon(1, 0.1))

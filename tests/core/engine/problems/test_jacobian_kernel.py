@@ -64,7 +64,10 @@ def _finite_differences(problem, x, p, step=1e-6):
 @pytest.mark.parametrize(
     'laws',
     [
-        lambda x, y: [RateLaw(x, -x + tanh(reduction(x)) + reduction(x**2, kind='mean'))],
+        pytest.param(
+            lambda x, y: [RateLaw(x, -x + tanh(reduction(x)) + reduction(x**2, kind='mean'))],
+            marks=pytest.mark.slow,
+        ),
         lambda x, y: [
             RateLaw(x, x * (reduction(x, weights=PAYOFF) - reduction(x * reduction(x, weights=PAYOFF)))),
             RateLaw(
@@ -112,6 +115,7 @@ def _pair_ring(size):
     return System(elements=[ring], interactions=[coupling], space=space)
 
 
+@pytest.mark.slow
 def test_jacobian_of_pair_sums_is_not_derived():
     """Test that the exact Jacobian of pairs within a radius raises an error that suggests finite differences."""
     problem = _problem(_pair_ring(10))
@@ -159,7 +163,7 @@ def test_stencil_pattern(boundary, entries):
     assert set(np.abs(rows - columns)) <= ({0, 1, 999} if boundary == 'periodic' else {0, 1})
 
 
-@pytest.mark.extra('fields')
+@pytest.mark.extra('finite-elements')
 def test_mesh_pattern():
     """Test that the mesh pattern is the stiffness pattern with the diagonal on free nodes and empty fixed rows."""
     problem = _problem(_reactive_mesh())
@@ -175,7 +179,10 @@ def test_mesh_pattern():
 
 @pytest.mark.parametrize(
     'system',
-    [HeatDiffusionSystem(shape=(12, 12)), pytest.param(HeatLShapeSystem(refine=2), marks=pytest.mark.extra('fields'))],
+    [
+        HeatDiffusionSystem(shape=(12, 12)),
+        pytest.param(HeatLShapeSystem(refine=2), marks=pytest.mark.extra('finite-elements')),
+    ],
     ids=['lattice', 'mesh'],
 )
 def test_pattern_agrees_with_split_solver(system):
@@ -211,13 +218,14 @@ def _relative_error(problem, rng):
     return np.linalg.norm(exact - estimate) / np.linalg.norm(estimate)
 
 
+@pytest.mark.slow
 def test_exact_jacobian_of_gray_scott():
     """Test that the exact Jacobian of Gray-Scott on a 64 by 64 lattice agrees with central finite differences."""
     problem = _problem(GrayScottSystem(shape=(64, 64), backend=NumpyBackend()))
     assert _relative_error(problem, np.random.default_rng(0)) < 1e-6
 
 
-@pytest.mark.extra('fields')
+@pytest.mark.extra('finite-elements')
 def test_exact_jacobian_of_mesh_with_reaction():
     """Test that the exact Jacobian of heat with a reaction on a mesh matches finite differences, fixed rows empty."""
     problem = _problem(_reactive_mesh())

@@ -19,6 +19,7 @@ def test_member_kernels_of_a_small_field_run_serially(tmp_path):
     assert 'parallel=True' not in source
 
 
+@pytest.mark.slow
 def test_reductions_of_the_components_of_a_vector_search_their_neighbours_once(tmp_path):
     """Test that the reductions of the two components of a force over the same neighbours run one search."""
     backend = NumbaBackend(cache_dir=tmp_path)

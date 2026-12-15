@@ -29,7 +29,7 @@ from .....core.types import Role
 from ...._extras import import_extra
 
 DERIVED: dict['Derivation', 'Tensors'] = {}
-_extras = ('relativity',)
+_extras = ('physics-relativity',)
 
 type Christoffel = tuple[tuple[tuple[Expression, ...], ...], ...]
 type Riemann = tuple[tuple[tuple[tuple[Expression, ...], ...], ...], ...]
@@ -111,8 +111,8 @@ class SpacetimeSpace(ContinuousSpace):
     _space_tag: ClassVar[str] = 'curved spacetime'
 
     def _get_tags(self) -> Tags:
-        """Return the tags of the space, with the extra `relativity`, whose EinsteinPy derives the connection."""
-        return dataclasses.replace(super()._get_tags(), extras=frozenset({'relativity'}))
+        """Return the tags of the space, with the extra `physics-relativity`."""
+        return dataclasses.replace(super()._get_tags(), extras=frozenset({'physics-relativity'}))
 
     def __init__(
         self,
@@ -270,7 +270,7 @@ class SpacetimeSpace(ContinuousSpace):
         functions = self._get_functions(self.metric_)
         pairs = [(item, function(f'skcomplex_ansatz_{index}')) for index, item in enumerate(functions)]
         rows = [[self._rename(SR(entry), pairs)._sympy_() for entry in row] for row in self.metric_.rows()]
-        symbolic = import_extra('einsteinpy.symbolic', 'SpacetimeSpace', 'relativity')
+        symbolic = import_extra('einsteinpy.symbolic', 'SpacetimeSpace', 'physics-relativity')
         tensor = symbolic.MetricTensor(rows, [item._sympy_() for item in self.coordinates_])
         christoffel = symbolic.ChristoffelSymbols.from_metric(tensor)
         values = christoffel.tensor()

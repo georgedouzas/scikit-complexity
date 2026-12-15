@@ -27,7 +27,7 @@ OMEGA = 2.0
 GAMMA = 0.5
 
 
-pytestmark = pytest.mark.extra('quantum')
+pytestmark = pytest.mark.extra('physics-quantum')
 
 
 class RabiInteraction(Interaction):

@@ -330,7 +330,10 @@ to fill in as the project takes shape.
   Windows wheels, and Windows users run the package in WSL. macOS on Intel is not supported because `jaxlib` publishes
   no wheels for it.
 - Build and tooling: PDM with SCM-derived versioning and a `src` layout. The `nox` sessions are `formatting`, `checks`,
-  `quick_tests`, `tests`, `extras`, `docs`, `gallery`, `changelog`, and `release`. The gate covers `ruff`, `mypy`,
+  `fast`, `tests`, `extras`, `docs`, `gallery`, `changelog`, and `release`. `fast` is the tier of a change: the
+  linter, the formatter check, the type checker, and the tests under `tests/core` without `slow`, within 60 seconds,
+  which a plain `pytest` also runs. The `references` dependency group holds QuantEcon, TopoNetX, and mfapy, which only
+  slow tests compare against, and the `tests` session installs it. The gate covers `ruff`, `mypy`,
   `bandit`, `pip-audit`, `deptry`, `pydoclint`, `interrogate`, and `import-linter`, whose contracts in `pyproject.toml`
   enforce the import rules of the layout, with `pytest` under branch coverage and randomized ordering. The test session
   runs the docstring examples through pytest's doctest collection and the Python blocks of the README and the user guide
@@ -349,11 +352,16 @@ to fill in as the project takes shape.
   `playwright` 1.50 or later for the web capture backend in headless Chromium, next to `mkdocs-gallery` in the `docs`
   group. The gallery tooling lives in `docs/gallery_tools`, and `nox -s gallery` runs the examples, captures their
   screenshots, and builds the documentation with them.
-- Optional extras, each named by its purpose:
-  - `particles` holds `lammps` and `mpich` for the LAMMPS solver.
-  - `jax` holds `jax`, `optax`, and `diffrax` for the JAX backend, automatic differentiation, and the learning solver.
-  - `fields` holds `scikit-fem` for finite-element assembly on unstructured meshes.
-  - `quantum` holds `qutip` for operator dynamics.
+- Optional extras, each named after the field of the systems it serves as `<field>-<subfield>`, such as
+  `physics-quantum`, or after the feature it adds, such as `analysis`, never after a library:
+  - `physics-particles` holds `lammps` and `mpich` for the LAMMPS solver.
+  - `physics-quantum` holds `qutip` for operator dynamics.
+  - `physics-relativity` holds `einsteinpy` for the relativity models.
+  - `biology-metabolism` holds `cobra`, `straindesign`, and `micom` for the metabolic models.
+  - `biology-structures` holds `biopython` for the structures of the protein models and `mdtraj`, under the LGPL, for
+    molecular dynamics trajectories.
+  - `biology-rna` holds `ViennaRNA`, whose licence is not OSI approved, for RNA folds.
+  - `finite-elements` holds `scikit-fem` for finite-element assembly on unstructured meshes.
   - `algebra` holds `passagemath-gap`, `passagemath-groups`, and `passagemath-polyhedra` for groups and the exact
     enumeration of the generators of a cone, and `python-sat` for incremental satisfiability.
   - `analysis` holds `antropy` for regularity entropies and Lempel-Ziv complexity, `ordpy` for ordinal patterns,
@@ -362,25 +370,21 @@ to fill in as the project takes shape.
     discrete multivariate information and partial information decomposition, `igraph` for network motif counts, and
     `kedm` 0.10.1, of 2026-01-14, for simplex prediction and convergent cross mapping, required with the marker
     `platform_machine != 'aarch64' or sys_platform != 'linux'` since it publishes no Linux aarch64 wheel.
-  - `learning` holds `pysindy` for sparse identification of nonlinear dynamics, `pydmd` for dynamic mode
-    decomposition, and `reservoirpy` for reservoir computing.
+  - `learning` holds `jax`, `optax`, and `diffrax` for the JAX backend, automatic differentiation, and the learning
+    solver, `pysindy` for sparse identification of nonlinear dynamics, `pydmd` for dynamic mode decomposition, and
+    `reservoirpy` for reservoir computing.
   - `inference` holds `SALib` for sensitivity analysis, `optuna` for global point fits of calibration, `pyabc` for
     ABC-SMC calibration, `numpyro` for MCMC and variational calibration, and `pypesto` for profile likelihoods of
-    identifiability, and includes `jax`.
+    identifiability, and includes `learning`.
   - `optimization` holds `pymoo` for population optimisers.
   - `exchange` holds `pysd`, which reads Vensim and XMILE files for the translators of the engine.
-  - `metabolism` holds `cobra`, `straindesign`, and `micom` for the metabolic models.
-  - `structures` holds `biopython` for the structures of the protein models.
-  - `rna` holds `ViennaRNA`, whose licence is not OSI approved, for RNA folds.
-  - `trajectories` holds `mdtraj`, under the LGPL, for molecular dynamics trajectories.
-  - `relativity` holds `einsteinpy` for the relativity models.
   - `all` holds every extra.
 - Dependency placement: a library that a module of `skcomplex.core` imports at its top MUST be a runtime dependency,
   whatever its licence, including copyleft licences such as that of `passagemath-symbolics`. Every other library MUST
-  sit in an optional extra named by its purpose, such as `quantum` or `analysis`, which holds a whole feature group,
-  never the library of one change, and a new library joins the extra of its purpose. A core or system module MUST load
-  a library of an extra only through `skcomplex.core.extras.load_extra` or the helpers that delegate to it, when a
-  feature runs, and every feature and ready-made system that needs an extra MUST name it in its tags and raise
+  sit in an optional extra named by its purpose, such as `physics-quantum` or `analysis`, which holds a whole feature
+  group, never the library of one change, and a new library joins the extra of its purpose. A core or system module
+  MUST load a library of an extra only through `skcomplex.core.extras.load_extra` or the helpers that delegate to it,
+  when a feature runs, and every feature and ready-made system that needs an extra MUST name it in its tags and raise
   `MissingExtraError` naming it. `all` MUST hold every extra.
 - Symbolic layer: Sage is imported only through `sage.all__sagemath_symbolics`, `sage.all__sagemath_polyhedra`, and the
   modules they load, and the
@@ -436,4 +440,4 @@ to fill in as the project takes shape.
   `BaseObserver`, and `BaseVisual`. Forms, space kinds, and traits are open vocabularies, and the law kinds are the
   seven above.
 
-**Version**: 1.19.0 | **Ratified**: 2023-01-01 | **Last Amended**: 2026-12-14
+**Version**: 1.20.0 | **Ratified**: 2023-01-01 | **Last Amended**: 2026-12-15

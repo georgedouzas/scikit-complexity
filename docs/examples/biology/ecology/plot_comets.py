@@ -8,8 +8,8 @@ diffusion coefficients, inoculum, and step of 0.1 h, for the first 14 h.
 """
 
 # %%
-# The example builds `CometsSystem`, which needs the extra `metabolism`. The primary view is the image of the growth
-# flux of every box, beside the images of the fields.
+# The example builds `CometsSystem`, which needs the extra `biology-metabolism`. The primary view is the image of the
+# growth flux of every box, beside the images of the fields.
 
 import matplotlib.pyplot as plt
 import numpy as np

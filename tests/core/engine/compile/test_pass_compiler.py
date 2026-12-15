@@ -412,7 +412,7 @@ def test_compiler_rejects_a_target_that_is_not_a_system():
         PassCompiler().prepare(object())
 
 
-@pytest.mark.extra('quantum')
+@pytest.mark.extra('physics-quantum')
 def test_general_compiler_names_the_compiler_of_a_operator_system():
     """Test that the general compiler reports an operator system with the compiler it needs, which compiles it."""
     system = System(elements=[QubitElement('q')])
@@ -935,6 +935,7 @@ def test_compiler_callable_law_is_evaluated():
     assert problem.equations == {}
 
 
+@pytest.mark.slow
 def test_compiler_rates_add_up():
     """Test that two forces on one particle add up."""
     space = ContinuousSpace(n_dim=1)
@@ -1756,7 +1757,7 @@ def test_validate_reports_milstein_with_shared_process():
     assert "SDESolver(method='milstein')" in issue.message
 
 
-@pytest.mark.extra('particles')
+@pytest.mark.extra('physics-particles')
 def test_validate_reports_lammps_with_shared_process():
     """Test that the LAMMPS backend with a shared process is reported with the backends that support it."""
     issues = PassCompiler(solver=LammpsSolver()).prepare(pair_system()).report_.issues

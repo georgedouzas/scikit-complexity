@@ -3,6 +3,7 @@
 import inspect
 
 import numpy as np
+import pytest
 import rerun as rr
 
 from skcomplex.core.engine import viz as package
@@ -49,6 +50,7 @@ def test_verbs_take_one_input():
     assert list(inspect.signature(package.BaseVisual.apply).parameters) == ['self', 'frame', 'final']
 
 
+@pytest.mark.slow
 def test_views_of_builtin_visuals():
     """Test that the scalars, 3D points, image, and network agents visuals declare their views."""
     lotka = PassCompiler().prepare(LotkaVolterraSystem().prepare().system_).apply().problem_

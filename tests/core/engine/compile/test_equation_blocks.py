@@ -270,6 +270,7 @@ def test_capacitor_discharges_through_a_nonlinear_block():
     assert np.allclose(trajectory.get_values('tank.u').ravel(), solution.y[0], rtol=1e-3)
 
 
+@pytest.mark.slow
 def test_large_linear_block_is_solved_numerically():
     """Test that a resistive ladder whose block exceeds six unknowns matches the solve of its nodal equations."""
     sections = 12
@@ -338,6 +339,7 @@ def test_structurally_regular_singular_block_raises_an_error():
         system.prepare()
 
 
+@pytest.mark.slow
 def test_nonlinear_block_without_a_solution_raises_an_error():
     """Test that a nonlinear equation with no real solution raises a solver error that names its unknown."""
     hopeless = Interaction(
@@ -471,6 +473,7 @@ def test_constraint_of_a_group_holds_for_every_member(rate, expected):
     np.testing.assert_allclose(trajectory.get_values('points.y')[-1], expected, rtol=1e-5)
 
 
+@pytest.mark.slow
 def test_constraint_of_a_group_holds_for_every_member_of_a_static_system():
     """Test that a static system solves the constraint of every point."""
     points = Element('points', values={'x': np.array([1.0, 2.0, 3.0]), 'y': 0.0}, n_members=3)

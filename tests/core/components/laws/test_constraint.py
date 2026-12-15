@@ -72,6 +72,7 @@ def test_equation_takes_two_sides_or_a_relation():
         ConstraintLaw(1)._check()
 
 
+@pytest.mark.slow
 def test_pendulum_as_written_matches_solved_form():
     """Test that `m l theta'' = -m g sin theta` runs exactly like the rate law `theta'' = -(g / l) sin theta`."""
     written = _run('bob', PENDULUM, _written, 5, 0.1)
@@ -92,6 +93,7 @@ def test_nonlinear_highest_derivative_is_rejected():
         _run('s', {'x': 1.0}, lambda s: [ConstraintLaw(s.target.x.diff(s.t, 2) ** 2, s.target.x)], 1, None)
 
 
+@pytest.mark.slow
 def test_many_equations_are_solved_numerically():
     """Test that seven equations, above the symbolic size, are solved per evaluation with the same result."""
     values = {f'x{index}': 1.0 for index in range(7)}

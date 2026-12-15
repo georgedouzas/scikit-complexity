@@ -29,8 +29,8 @@ class FluxBalanceSystem(BaseSystem):
 
     The steady-state balances of the metabolites and the bounds of the reactions confine the fluxes, and the optimum of
     the growth flux sets them (Raman 2021, Section 8.6). The toy network of Table 8.2 reaches growth 50, set by the
-    bound 1000 on `v6`. The E. coli core system needs the extra `metabolism`, and grows at 0.8739 h^-1 on glucose with
-    oxygen and at 0.2117 h^-1 without.
+    bound 1000 on `v6`. The E. coli core system needs the extra `biology-metabolism`, and grows at 0.8739 h^-1 on
+    glucose with oxygen and at 0.2117 h^-1 without.
 
     Args:
         network:

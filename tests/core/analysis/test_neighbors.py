@@ -73,6 +73,7 @@ def test_neighbor_distances_of_every_frame_of_a_trajectory():
         assert _neighbors('clark-evans', trajectory).ratio.shape == (len(trajectory.times),)
 
 
+@pytest.mark.slow
 def test_like_neighbor_share_same_index_on_two_domains():
     """Test that a relaxed Schelling system and a quenched Ising lattice exceed 0.75, unlike random arrangements."""
     rng = np.random.default_rng(0)

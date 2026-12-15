@@ -28,6 +28,6 @@ def test_composite_system_names_the_extras_of_its_components():
     """Test that a composite names the extra of an element on a mesh, also in a nested system, and none without it."""
     mesh = CellComplexSpace(points=TRIANGLE_POINTS, cells=TRIANGLE_CELLS)
     nested = CompositeSystem('inner', elements=[Element('plate', space=mesh)])
-    assert CompositeSystem(systems=[nested]).get_tags().extras == {'fields'}
+    assert CompositeSystem(systems=[nested]).get_tags().extras == {'finite-elements'}
     lattice = CellComplexSpace(LatticeSpace((3, 3)))
     assert CompositeSystem(elements=[Element('plate', space=lattice)]).get_tags().extras == frozenset()

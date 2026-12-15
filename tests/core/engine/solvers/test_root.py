@@ -130,6 +130,7 @@ def _issues(system: System, code: str) -> list[Issue]:
     return [item for item in PassCompiler().prepare(system._get_composite()).report_.issues if item.code == code]
 
 
+@pytest.mark.slow
 def test_run_survival_at_dose() -> None:
     """Test that a closed form under static time gives one frame with its value."""
     system = _static(_survival, {'S': 0.0, 'alpha': 0.3, 'beta': 0.03, 'D': 2.0})
@@ -166,12 +167,14 @@ def test_run_cyclic_equations() -> None:
     assert abs(trajectory.get_values('a.y')[0] - 2) < 1e-12
 
 
+@pytest.mark.slow
 def test_run_adds_equations_of_one_target() -> None:
     """Test that the equations of one target from an element and an interaction add."""
     system = _static(_term, interactions=[TermInteraction('i', target='a')])
     assert abs(_simulated(system).get_values('a.x')[0] - 5.0) < 1e-12
 
 
+@pytest.mark.slow
 def test_run_numerical_solution() -> None:
     """Test that an equation without an explicit solution solves numerically."""
     system = _static(_fixed_point)
@@ -193,6 +196,7 @@ def test_run_group_coupled_through_log_sum_exp() -> None:
     assert x == pytest.approx(np.arange(1.0, 6.0) - logsumexp(x), abs=1e-8)
 
 
+@pytest.mark.slow
 def test_run_large_group_on_the_sparse_jacobian() -> None:
     """Test that thousands of equations with a sparse Jacobian solve to their fixed point."""
     scales = np.linspace(0.1, 1.0, 3000)
@@ -201,6 +205,7 @@ def test_run_large_group_on_the_sparse_jacobian() -> None:
     assert x == pytest.approx(scales * np.cos(x), abs=1e-8)
 
 
+@pytest.mark.slow
 def test_run_no_solution() -> None:
     """Test that a solve that does not converge names the equation and the residual."""
     with pytest.raises(SolverError, match=r'x.*largest residual'):
