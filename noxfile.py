@@ -25,7 +25,7 @@ EXTRAS: list[str] = [
 ]
 ALL_EXTRAS: list[str] = ['-G', 'all']
 FAST_GROUPS: list[str] = ['-dG', 'tests', '-dG', 'checks', '-dG', 'formatting']
-FAST_WORKERS: str = '4'
+FAST_WORKERS: str = '2'
 MANIFESTS: list[str] = ['pdm.lock', 'pyproject.toml']
 TEST_GROUPS: list[list[str]] = [
     ['--slow', 'tests/systems'],

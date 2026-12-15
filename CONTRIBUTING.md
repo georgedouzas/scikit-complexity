@@ -42,10 +42,12 @@ dynamically, such as a function a framework calls by convention, is reported as 
 
 ### Tests
 
-- `pdm tests`: run the whole suite in the core install with coverage, including the slow tests, the docstring
-  examples, the README, and the user guide. The tests of the extras report as skipped.
+- `pdm tests`: run the fast tier on the latest Python version, the loop of a change.
+- `pdm tests-full`: run the whole suite in the core install with coverage on every Python version, including the slow
+  tests, the docstring examples, the README, and the user guide. The tests of the extras report as skipped. It takes
+  hours, and a nightly workflow runs it on `development`.
 - `nox -s tests -- <expression>`: run only the tests whose names match the expression.
-- `nox -s fast`: run the fast tier, the loop of a change, as CI does on every push and every Python version.
+- `nox -s fast`: run the fast tier on every Python version, as CI does on every push.
 - `nox -s extras`: run the tests of every extra, each in the core install with that extra alone, as CI does in one job
   per extra.
   - `nox -s "extras(extra='physics-quantum')"`: run only the tests of the extra `physics-quantum`.
@@ -56,25 +58,26 @@ the extra is not installed. `pytest --extra <name>` runs only the tests of that 
 The tests of a module `src/skcomplex/<package>/_<module>.py` live in `tests/<package>/test_<module>.py`, and every test
 file mirrors a module this way. `pdm checks conventions` checks it.
 
-The fast tier, `nox -s fast`, installs the core with the test, check, and format tools alone, again only when
+The fast tier, `pdm tests`, installs the core with the test, check, and format tools alone, again only when
 `pdm.lock` or `pyproject.toml` changed, then runs `ruff check`, `black --check`, `mypy src`, and a plain `pytest`. A
 plain `pytest` runs the tests under `tests/core` without those marked `slow`, `benchmark`, or `network`, with no
-docstring examples, documentation blocks, tests of the systems, or coverage, which the gate leaves to `pdm tests`,
-`pdm checks`, and CI. Its budget is 60 seconds on an idle machine with 8 CPUs and 4 test workers once its environment
-and caches exist. A repeat run took 48 and 51 seconds on 2026-12-15 at a load average of 9, of which the tests took 38
-seconds.
+docstring examples, documentation blocks, tests of the systems, or coverage, which the gate leaves to `pdm tests-full`,
+`pdm checks`, and CI. Its budget is 60 seconds on a machine with 8 CPUs in everyday use, at a load average up
+to 10, with 2 test workers once its environment and caches exist. Three repeat runs took 52, 53, and 56 seconds on
+2026-12-15 at a load average of 8 to 9, of which the tests took 41 to 45 seconds. The first run after a change of
+`pdm.lock` or `pyproject.toml` also syncs the environment.
 
 - Mark a test under `tests/core` that takes more than 0.2 seconds `slow`, through `pytest.param` when only some of its
   parameters are slow, and keep a fast case in every module.
 - A test that compares against a reference library, QuantEcon, TopoNetX, or mfapy of the group `references`, imports
-  it with `pytest.importorskip` and is marked `slow`. `pdm tests` installs the group.
+  it with `pytest.importorskip` and is marked `slow`. `pdm tests-full` installs the group.
 
 The full run, `pytest -n 3 tests src/skcomplex README.md docs/overview/user_guide`, runs every test except those marked
 `slow`, `benchmark`, or `network`, plus the docstring examples, the README, and the user guide. In the core install,
 where the tests of the extras are skipped, its budget is 9 minutes on a machine with 8 CPUs and 3 workers. It took 8:04
 and 9:08 on 2026-12-14 at a load average of 4 to 7. Keep it within the budget:
 
-- Mark a test that takes more than 10 seconds `slow`. `--slow` runs it, and so does `pdm tests`.
+- Mark a test that takes more than 10 seconds `slow`. `--slow` runs it, and so does `pdm tests-full`.
 - A test over every ready-made system takes its parameters from `_system_params` of `tests/conftest.py`, which runs one
   system of each subfield by default and the rest with `--slow`.
 - A test asserts no wall-clock limit unless it is marked `benchmark`, which runs only with `--benchmarks` on an idle
@@ -121,7 +124,7 @@ This section gives the order of work on a change.
 1. `git checkout -b new-branch-name` creates a branch for the change.
 2. `pdm formatting` formats the code and the docstrings.
 3. `pdm checks` runs all checks.
-4. `pdm tests` runs the tests.
+4. `pdm tests` runs the fast tier while you work, and `pdm tests-full` runs every test before a release.
 5. `pdm docs serve` shows the documentation, when the change touches it or the dependencies of the project.
 
 ### Where a component goes

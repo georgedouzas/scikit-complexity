@@ -18,7 +18,7 @@
   `extra_<name>` with underscores for hyphens, rename every `fixture:extra_<name>` of the guide, and verify the core
   install skips them with `needs the extra 'physics-quantum'` and the like, and `pytest --extra physics-quantum tests
   src/skcomplex docs/overview/user_guide` runs them in the environment of that extra
-- [ ] 1.5 Rename the extras in the `extras` sessions and the CI matrix, which read the optional dependencies, and in the
+- [x] 1.5 Rename the extras in the `extras` sessions and the CI matrix, which read the optional dependencies, and in the
   Install page, the README, `CONTRIBUTING.md`, and `docs/development/index.md`, and verify every extras session passes
   with `nox -s extras` and the documented commands run as written
 
@@ -43,12 +43,17 @@
   every module, and verify a third run lists no unmarked test over 0.2 seconds
 - [x] 3.4 Time a repeat `nox -s fast` on an idle machine, cut the heaviest imports of test modules if collection keeps
   it over 60 seconds, set the worker count that gives the shortest time, and verify it finishes within 60 seconds
-- [ ] 3.5 Run `nox -s fast` on every declared Python version in the `tests` job of `.github/workflows/ci.yml` in place
+- [x] 3.5 Run `nox -s fast` on every declared Python version in the `tests` job of `.github/workflows/ci.yml` in place
   of `quick_tests`, verify the workflow with `actionlint`, and verify the CI run of the pushed branch passes the job on
   every version
 - [x] 3.6 Describe the fast tier in `CONTRIBUTING.md` and `docs/development/index.md`: the session, what it runs and
   leaves to the gate, its budget, and the measured time with its date and load, rename the budget of the default run to
   the budget of the full run, and verify the documented commands run as written
+- [x] 3.7 Make `pdm tests` run the fast session on the latest Python version and `pdm tests-full` the `tests` session on
+  every version, cut the fast tier until a repeat `pdm tests` finishes within 60 seconds at a load average up to 10,
+  and verify it with three repeat runs
+- [x] 3.8 Add `.github/workflows/nightly.yml`, which runs the `tests` session on every declared Python version on
+  `development` every night, and verify it with `actionlint`
 
 ## 4. Governance
 

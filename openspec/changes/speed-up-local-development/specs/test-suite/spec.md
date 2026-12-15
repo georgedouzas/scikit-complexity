@@ -1,21 +1,28 @@
 ## ADDED Requirements
 
-### Requirement: A fast tier answers within a minute
+### Requirement: A fast tier checks a change
 The `fast` session of nox SHALL run the formatter check, the linter, and the type checker, then every test under
 `tests/core` without the `slow` marker, with no docstring examples, documentation blocks, or coverage, in an
-environment of the core install with the test and check tools alone. It SHALL finish within 60 seconds on an idle
-machine with 8 CPUs once its environment and caches exist, and the contributing docs SHALL record that budget and the
-measured time with its date.
+environment of the core install with the test and check tools alone. `pdm tests` SHALL run it on
+the latest declared Python version alone.
 
 #### Scenario: Local check of a change
-- **WHEN** a contributor runs `nox -s fast` a second time on an idle machine with 8 CPUs
-- **THEN** the formatter check, the linter, the type checker, and the unit tests of the core run, and the session
-  finishes within 60 seconds
+- **WHEN** a contributor runs `pdm tests`
+- **THEN** the formatter check, the linter, the type checker, and the unit tests of the core run on one Python version
 
 #### Scenario: Environment of the fast tier
 - **WHEN** a contributor lists the distributions installed in the environment of `nox -s fast`
 - **THEN** it holds the core libraries, the test tools, and the check tools, and no library of an extra or of the
   `references` group
+
+### Requirement: The fast tier answers within a minute
+`pdm tests` SHALL finish within 60 seconds on a machine with 8 CPUs in everyday use, at a load average up to 10, once
+its environment and caches exist. The contributing docs SHALL record that budget and the measured time with its date
+and load.
+
+#### Scenario: Repeat run
+- **WHEN** a contributor runs `pdm tests` a second time on a machine with 8 CPUs at a load average up to 10
+- **THEN** the run installs nothing and finishes within 60 seconds
 
 ### Requirement: Unit tests of the core stay under the fast limit
 Every test under `tests/core` that takes more than 0.2 seconds on an idle machine with 8 CPUs SHALL carry the `slow`
@@ -27,8 +34,8 @@ marker or be made faster.
 
 ### Requirement: A plain pytest run is the fast tier
 A plain `pytest` run SHALL run the tests under `tests/core` alone. The docstring examples, the documentation blocks,
-and the tests under `tests/systems` SHALL run when their paths are named, and the `tests` session of nox SHALL run all
-of them.
+and the tests under `tests/systems` SHALL run when their paths are named, and the `tests` session of nox, which
+`pdm tests-full` runs on every declared Python version, SHALL run all of them.
 
 #### Scenario: Default run
 - **WHEN** a contributor runs `pytest` with no options
@@ -50,6 +57,14 @@ library when it is not installed. The `tests` session of nox SHALL install the `
 #### Scenario: Full suite
 - **WHEN** the `tests` session of nox runs
 - **THEN** QuantEcon, TopoNetX, and mfapy are installed, and the tests that read them run
+
+### Requirement: A nightly run covers every core test
+Continuous integration SHALL run the `tests` session on every declared Python version every night on the `development`
+branch.
+
+#### Scenario: Nightly run
+- **WHEN** the nightly schedule fires
+- **THEN** the `tests` session runs on `development` on every declared Python version, its slow tests included
 
 ## MODIFIED Requirements
 

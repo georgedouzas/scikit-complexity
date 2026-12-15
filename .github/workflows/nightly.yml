@@ -1,0 +1,48 @@
+name: Nightly
+
+on:
+  schedule:
+    - cron: '17 1 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+
+  tests-full:
+
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ['3.12', '3.13', '3.14']
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v7
+      with:
+        # A schedule runs from the default branch, while the changes land on development first.
+        ref: ${{ github.event_name == 'schedule' && 'development' || github.ref }}
+
+    - name: Install Python
+      uses: actions/setup-python@v7
+      with:
+        python-version: ${{ matrix.python-version }}
+
+    - name: Set up PDM
+      uses: pdm-project/setup-pdm@v4
+      with:
+        cache: true
+        cache-dependency-path: pyproject.toml
+
+    - name: Set up uv
+      uses: astral-sh/setup-uv@v10.3.3
+
+    - name: Install dependencies
+      run: pdm install --no-default -dG maintenance
+
+    - name: Run every test of the core install
+      run: pdm run nox --default-venv-backend uv --error-on-external-run -R -s tests-${{ matrix.python-version }}

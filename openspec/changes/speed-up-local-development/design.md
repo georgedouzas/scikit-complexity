@@ -76,10 +76,20 @@ wall times.
   on each, and runs on the latest locally. It installs the core with the `tests`, `checks`, and `formatting` groups
   through `pdm sync --clean`, and only when `pdm.lock` or `pyproject.toml` is newer than a stamp it writes into its
   environment, so a repeat run spends no time installing. It then runs `ruff check src tests docs noxfile.py`,
-  `black --check` on the same paths, `mypy src`, and `pytest -n 4 -p no:cacheprovider` with no paths, which takes
+  `black --check` on the same paths, `mypy src`, and `pytest -n 2 -p no:cacheprovider` with no paths, which takes
   `tests/core` from `testpaths`, without coverage. Alternatives: a pre-commit hook was rejected because it runs on
   staged files and skips the tests; `-n auto` was rejected because each worker pays 20 s of CPU to collect
-  `tests/core`, and 8 workers on 8 CPUs leave the checks no room. The measurement task fixes the worker count.
+  `tests/core`, and 8 workers on 8 CPUs leave the checks no room. Two workers take the time of four, 45 s against 43
+  to 52 s on 2026-12-15, with about half the CPU, so a busy machine slows them less.
+
+- **The commands.** `pdm tests` runs the fast session on the latest Python version, since it is the command of the
+  loop of a change, and `pdm tests-full` runs the `tests` session on every version. A bare `nox -s fast` runs every
+  version, so the docs name `pdm tests`. The check of every ready-made system in `test_observables.py` is slow as a
+  whole, since it took 12 of the 100 s of test time and all but one of its sampled systems had nothing to compare.
+
+- **The nightly run.** `.github/workflows/nightly.yml` runs the `tests` session on every declared Python version, since
+  the push jobs run no slow test that needs no extra. GitHub runs a schedule from the default branch only, so the
+  workflow starts once it is on `main`, and it checks out `development`.
 
 - **The plain run.** `testpaths` becomes `["tests/core"]`, and `addopts` keeps `--doctest-modules --markdown-docs`, so
   named source and document paths still run their examples. The `tests` session already passes its three groups of

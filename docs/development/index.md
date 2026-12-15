@@ -15,5 +15,5 @@ environment you can follow the next steps:
 - `pdm install -G all` to add every optional extra, which the documentation, the gallery, and the conventions check
   need, or `pdm install -G physics-quantum` to add one extra.
 
-- `nox -s fast` to run the fast tier, the checks and the unit tests of the core within a minute, while working on a
-  change. The contributing guide describes it and the full run that the gate needs.
+- `pdm tests` to run the fast tier, the checks and the unit tests of the core within a minute, while working on a
+  change. The contributing guide describes it and `pdm tests-full`, the full run that the gate needs.
