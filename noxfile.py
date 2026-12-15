@@ -39,7 +39,7 @@ CHANGELOG_ARGS: list[str] = [
     'path:.github/changelog.md.jinja',
     '--trailers',
     '--sections',
-    'feat,fix,docs,style,refactor,tests,chore',
+    'feat,fix,docs,style,refactor,tests,build,chore',
     '.',
 ]
 

@@ -103,7 +103,8 @@ wall times.
   it renames extras and adds a session, and no rule tightens.
 
 - **Changelog.** The extras were never released, so the rename is a `build:` commit without a breaking trailer, and
-  the breaking entry of #164 in the next release names the new extras.
+  the breaking entry of #164 in the next release names the old purpose-based split only. The changelog had no section
+  for `build:` commits, so `CHANGELOG_ARGS` of `noxfile.py` gains `build`, and the rename is listed under "Build".
 
 ## Risks / Trade-offs
 

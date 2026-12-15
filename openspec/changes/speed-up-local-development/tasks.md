@@ -60,7 +60,7 @@
 
 - [ ] 5.1 Run `nox -s formatting`, `nox -s checks`, the strict docs build, `nox -s tests`, and `nox -s extras`, and fix
   every finding
-- [ ] 5.2 Commit the rename as `build: name the extras after their field or feature`, and verify `nox -s changelog`
+- [x] 5.2 Commit the rename as `build: name the extras after their field or feature`, and verify `nox -s changelog`
   lists it
 
 ## Workflow follow-up
