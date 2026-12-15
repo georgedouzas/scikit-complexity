@@ -19,6 +19,7 @@ from ....conftest import _horizon
 from .conftest import _final_graph
 
 
+@pytest.mark.extra('analysis')
 @pytest.mark.slow
 def test_barabasi_albert_grows_a_scale_free_network():
     """Test that Barabási-Albert growth adds one node with two edges per step and a degree tail exponent near 3."""
@@ -110,6 +111,7 @@ def _similarity_trajectory(n_nodes: int, seed: int, **settings: float) -> Trajec
     return system.prepare().simulate(horizon=np.arange(0.0, steps + float(steps) / 2, float(steps)))
 
 
+@pytest.mark.extra('analysis')
 @pytest.mark.slow
 def test_popularity_similarity_network_degrees_are_heavy_tailed_and_clustered():
     """Test that 2000 nodes of exponent 2.5 fit a mean over seeds within 0.07 of 2.69, and are clustered."""
@@ -119,6 +121,7 @@ def test_popularity_similarity_network_degrees_are_heavy_tailed_and_clustered():
     assert min(nx.average_clustering(graph) for graph in graphs) > 0.3
 
 
+@pytest.mark.extra('analysis')
 @pytest.mark.slow
 def test_popularity_similarity_network_renormalizes_geometrically_with_its_exponent():
     """Test that the mean degree exponent over seeds stays within 0.2 of the original at three geometric scales."""

@@ -36,7 +36,7 @@ try:
     {system}().prepare()
 except MissingExtraError as error:
     message = str(error)
-    assert {name!r} in message and "'biology-structures'" in message
+    assert {system!r} in message and "'biology-structures'" in message
     assert "pip install 'scikit-complexity[biology-structures]'" in message
 else:
     raise AssertionError
@@ -88,6 +88,7 @@ def test_analysis_reads_the_replay_of_a_trajectory():
     assert values == pytest.approx(trajectory.get_values('RD'), abs=1e-12)
 
 
+@pytest.mark.extra('biology-structures')
 @pytest.mark.slow
 def test_folding_lowers_the_relative_distance_and_compacts_the_chain():
     """Test that `RD` never grows at temperature zero, and that the radius of gyration falls from an extended start."""
@@ -190,16 +191,10 @@ def test_sequences_stream_as_an_image_of_four_colors(tmp_path):
 
 
 @pytest.mark.slow
-@pytest.mark.parametrize(
-    ('system', 'name'),
-    [
-        ('FuzzyOilDropSystem', 'fuzzy_oil_drop'),
-        ('EarlyStageFoldingIntermediateSystem', 'early_stage_folding_intermediate'),
-    ],
-)
-def test_protein_system_without_the_extra_names_it(system, name):
+@pytest.mark.parametrize('system', ['FuzzyOilDropSystem', 'EarlyStageFoldingIntermediateSystem'])
+def test_protein_system_without_the_extra_names_it(system):
     """Test that the error of a missing extra names the system, the extra, and the install command."""
-    assert _exit_code_of(SYSTEM_WITHOUT_EXTRA.format(system=system, name=name)) == 0
+    assert _exit_code_of(SYSTEM_WITHOUT_EXTRA.format(system=system)) == 0
 
 
 @pytest.mark.slow

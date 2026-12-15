@@ -109,6 +109,7 @@ def test_forest_fire_events_of_a_driven_forest():
     assert sorted(event.size for event in trajectory.events) == sorted(_space_time_fires(burning, 32))
 
 
+@pytest.mark.extra('analysis')
 @pytest.mark.slow
 def test_sandpile_with_random_neighbors_has_mean_field_avalanches():
     """Test that a sandpile with random neighbours stays stable and has the mean-field size exponent 3/2."""

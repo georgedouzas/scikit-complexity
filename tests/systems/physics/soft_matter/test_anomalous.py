@@ -53,6 +53,7 @@ def test_annealed_transient_time_motion_subdiffuses():
     assert _exponent(trajectory, 'walkers.x', 100) == pytest.approx(0.5, abs=0.1)
 
 
+@pytest.mark.extra('analysis')
 @pytest.mark.slow
 def test_fractional_brownian_motion_has_its_hurst_index():
     """Test that 1000 walkers with H = 0.3 spread as t^0.6, with increments of Hurst exponent 0.3."""

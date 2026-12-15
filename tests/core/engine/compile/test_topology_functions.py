@@ -85,6 +85,7 @@ def _growing(size):
     return System(elements=_network(NetworkSpace(nx.complete_graph(size))), interactions=[_aging(), _growth()])
 
 
+@pytest.mark.extra('analysis')
 @pytest.mark.slow
 def test_preferential_attachment_gives_a_tail_exponent_near_three():
     """Test that Barabási-Albert growth to 10,000 nodes with two edges each gives a degree tail exponent near 3."""

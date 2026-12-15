@@ -85,6 +85,7 @@ def test_cobra_adjustment_grows_below_the_optimum_of_the_knock_out(kind, linear)
     assert 0 < analysis.growth < optimum
 
 
+@pytest.mark.extra('biology-metabolism')
 @pytest.mark.slow
 def test_cobra_finds_synthetic_lethal_reactions():
     """Test that double deletions of reactions find lethal pairs, neither lethal alone."""
@@ -154,7 +155,7 @@ def test_missing_extra_names_the_function_and_the_command(monkeypatch):
     monkeypatch.setitem(sys.modules, 'cobra', None)
     with pytest.raises(
         MissingExtraError,
-        match=r"cobra_measures.*metabolism.*pip install 'scikit-complexity\[metabolism\]'",
+        match=r"cobra_measures.*pip install 'scikit-complexity\[biology-metabolism\]'",
     ):
         cobra_measures(None, kind='variability')
 

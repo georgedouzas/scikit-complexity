@@ -176,6 +176,7 @@ def test_comets_program_solves_only_the_sites_with_biomass():
     assert kernel.solves_ == 1
 
 
+@pytest.mark.extra('biology-metabolism')
 @pytest.mark.slow
 def test_comets_default_run_balances_glucose(published: TrajectoryResult):
     """Test the mass balance of the default run within 1%."""
@@ -183,6 +184,7 @@ def test_comets_default_run_balances_glucose(published: TrajectoryResult):
     assert glucose[0].sum() - glucose[-1].sum() == pytest.approx(_taken_up(published), rel=0.01)
 
 
+@pytest.mark.extra('biology-metabolism')
 @pytest.mark.slow
 def test_comets_default_run_stays_finite_and_non_negative(published: TrajectoryResult):
     """Test every frame of the default run."""
@@ -192,6 +194,7 @@ def test_comets_default_run_stays_finite_and_non_negative(published: TrajectoryR
         assert values.min() >= -1e-9
 
 
+@pytest.mark.extra('biology-metabolism')
 @pytest.mark.slow
 def test_comets_default_run_is_symmetric_and_its_radius_grows(published: TrajectoryResult):
     """Test the symmetry about the centre at every frame and the growth of the radius over the run."""
@@ -202,6 +205,7 @@ def test_comets_default_run_is_symmetric_and_its_radius_grows(published: Traject
     assert radii[-1] > 4 * radii[0]
 
 
+@pytest.mark.extra('biology-metabolism')
 @pytest.mark.slow
 def test_comets_default_run_holds_its_budget_and_its_caption(published: TrajectoryResult):
     """Test the frames and every claim of the caption of the gallery example against the data."""

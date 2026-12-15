@@ -6,6 +6,7 @@ import pytest
 from skcomplex.systems.biology.ecology import DynamicMultispeciesFBASystem
 
 
+@pytest.mark.extra('biology-metabolism')
 @pytest.mark.slow
 def test_competition_raises_the_share_of_the_faster_strain():
     """Test the rising share of the faster strain, and that the glucose consumed follows the uptake of both strains."""

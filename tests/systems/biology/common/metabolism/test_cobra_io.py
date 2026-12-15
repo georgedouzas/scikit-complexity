@@ -113,7 +113,7 @@ def test_default_install_stays_importable():
         'try:\n'
         "    DynamicFBASystem().prepare()\n"
         'except MissingExtraError as error:\n'
-        "    assert 'dynamic_fba' in str(error) and 'biology-metabolism' in str(error)\n"
+        "    assert 'DynamicFBASystem' in str(error) and 'biology-metabolism' in str(error)\n"
         'else:\n'
         '    raise AssertionError\n'
     )
@@ -123,6 +123,7 @@ def test_default_install_stays_importable():
     assert process.exitcode == 0
 
 
+@pytest.mark.extra('algebra', 'biology-metabolism')
 @pytest.mark.slow
 def test_network_loads_after_gap_has_run():
     """Test that reading a network in a process that has already run GAP does not crash it."""

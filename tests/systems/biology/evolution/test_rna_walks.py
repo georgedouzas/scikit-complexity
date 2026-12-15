@@ -204,7 +204,7 @@ from skcomplex.systems.biology.evolution import RNANeutralNetworksSystem
 try:
     RNANeutralNetworksSystem(random_state=0).prepare()
 except MissingExtraError as error:
-    assert 'rna_neutral_networks' in str(error) and "pip install 'scikit-complexity[biology-rna]'" in str(error)
+    assert 'RNANeutralNetworksSystem' in str(error) and "pip install 'scikit-complexity[biology-rna]'" in str(error)
 else:
     raise AssertionError
 """
