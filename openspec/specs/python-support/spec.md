@@ -36,7 +36,7 @@ the Project Profile records. The published metadata SHALL NOT name a dependency 
 
 #### Scenario: A library of an extra has no release for the version
 
-- **WHEN** a library of the `quantum` extra has no published release that installs on a Python version
+- **WHEN** a library of the `physics-quantum` extra has no published release that installs on a Python version
 - **THEN** the version range of the package excludes that Python version, so `scikit-complexity[all]` installs on every
   declared version
 

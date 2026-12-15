@@ -68,6 +68,12 @@
 - [x] 5.2 Commit the rename as `build: name the extras after their field or feature`, and verify `nox -s changelog`
   lists it
 
+## Accepted exceptions
+
+- 3.3: the marks are in place, but no idle machine was available, so no run confirmed the 0.2 second limit on one.
+- 5.1: the groups of `nox -s tests` passed in separate runs on Python 3.14, and CI passed the checks and every extras
+  job, but no single `nox -s tests` run completed. The first nightly run covers it.
+
 ## Workflow follow-up
 
 - Archive the change, commit, and close its issue.

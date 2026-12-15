@@ -80,13 +80,13 @@ every such extra that is not installed, whose fix gives the install command.
 
 #### Scenario: Solver of an extra
 - **WHEN** a user reads the tags of `LammpsSolver`
-- **THEN** its extras are `particles`
+- **THEN** its extras are `physics-particles`
 
 #### Scenario: System given a backend of an extra
 - **WHEN** a user reads the tags of `LorenzSystem(backend='jax')`
-- **THEN** its extras are `jax`, while the tags of `LorenzSystem()` hold none
+- **THEN** its extras are `learning`, while the tags of `LorenzSystem()` hold none
 
 #### Scenario: Missing extra in validation
-- **WHEN** a user prepares a system with the backend `'jax'` without the `jax` extra
+- **WHEN** a user prepares a system with the backend `'jax'` without the `learning` extra
 - **THEN** `prepare` raises before compiling, and its report holds one error with the code `missing-extra` whose fix
-  is `pip install 'scikit-complexity[jax]'`
+  is `pip install 'scikit-complexity[learning]'`

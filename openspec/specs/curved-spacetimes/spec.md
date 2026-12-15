@@ -49,7 +49,7 @@ these interactions, with inventory entries and gallery examples.
 
 ### Requirement: Spacetime spaces derive their curvature
 `SpacetimeSpace` of `skcomplex.systems.physics.common.relativity` SHALL take a symmetric, nondegenerate Sage metric and
-its coordinates, and `prepare` SHALL derive through EinsteinPy, loaded as the extra `relativity`, the Christoffel
+its coordinates, and `prepare` SHALL derive through EinsteinPy, loaded as the extra `physics-relativity`, the Christoffel
 symbols `christoffel_[μ][α][β] = Γ^μ_αβ` and, unless `curvature=False`, the Riemann tensor, the Ricci tensor, the Ricci
 scalar, and the Einstein tensor, as Sage expressions.
 
@@ -71,7 +71,7 @@ scalar, and the Einstein tensor, as Sage expressions.
 
 #### Scenario: Missing extra
 - **WHEN** a user prepares a `SpacetimeSpace` without `einsteinpy` installed
-- **THEN** the error names the extra `relativity`, and the core imports without `einsteinpy`
+- **THEN** the error names the extra `physics-relativity`, and the core imports without `einsteinpy`
 
 ### Requirement: Einstein interactions solve the field equations of an ansatz
 `EinsteinFieldEquationsInteraction` of `skcomplex.systems.physics.cosmology` SHALL take a `SpacetimeSpace` with
