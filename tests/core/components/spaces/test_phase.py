@@ -118,7 +118,11 @@ def test_index_table_keeps_edges_per_axis() -> None:
 @pytest.mark.parametrize(
     ('discretization', 'options'),
     [
-        ('finite-volume', {'scheme': 'rusanov', 'scheme_params': {'limiter': 'van-leer'}}),
+        pytest.param(
+            'finite-volume',
+            {'scheme': 'rusanov', 'scheme_params': {'limiter': 'van-leer'}},
+            marks=pytest.mark.slow,
+        ),
         ('finite-difference', {}),
         ('spectral', {}),
     ],

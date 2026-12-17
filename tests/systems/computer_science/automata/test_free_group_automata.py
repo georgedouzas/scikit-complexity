@@ -12,6 +12,8 @@ from skcomplex.systems.computer_science.automata import (
 
 from ..conftest import _run
 
+pytestmark = pytest.mark.extra('algebra')
+
 
 def _pairs(system):
     """Return the first and second coordinates after one step."""

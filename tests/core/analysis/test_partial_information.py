@@ -20,6 +20,7 @@ def _parts(first: np.ndarray, second: np.ndarray, target: np.ndarray, **settings
     return partial_information(source, **settings)
 
 
+@pytest.mark.extra('analysis')
 def test_partial_information_and_gate():
     """Test that Z = X and Y with the minimum mutual information has 0.311 bits of redundancy and 0.5 of synergy."""
     bits = _bits(7, 2)
@@ -31,6 +32,7 @@ def test_partial_information_and_gate():
     assert parts.total == pytest.approx(0.811, abs=0.01)
 
 
+@pytest.mark.extra('analysis')
 def test_partial_information_redundancy_measures():
     """Test that copying one source gives unique information under Williams and Beer's measure."""
     bits = _bits(8, 2)

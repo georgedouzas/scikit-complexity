@@ -79,6 +79,7 @@ def test_periodic_sequence():
     assert _entropy('block', sequence, dimension=2)[0].tolist() == pytest.approx([0.0, 1.0, 2.0])
 
 
+@pytest.mark.slow
 def test_random_sequence_has_full_entropy_rate():
     """Test that fair random bits have an entropy rate near 1 bit and no excess entropy."""
     bits = np.random.default_rng(0).integers(0, 2, 100_000)
@@ -86,6 +87,7 @@ def test_random_sequence_has_full_entropy_rate():
     assert _entropy('excess', bits, dimension=6)[0] == pytest.approx(0.0, abs=0.05)
 
 
+@pytest.mark.extra('analysis')
 def test_permutation_entropy_of_monotone_and_random_series():
     """Test that a ramp has no permutation entropy and white noise has full permutation entropy."""
     assert _entropy('permutation', np.arange(50.0))[0] == 0.0
@@ -93,6 +95,7 @@ def test_permutation_entropy_of_monotone_and_random_series():
     assert _entropy('permutation', noise)[0] == pytest.approx(1.0, abs=0.01)
 
 
+@pytest.mark.extra('analysis')
 def test_permutation_entropy_matches_previous_values():
     """Test that the permutation entropy equals the previous in-house estimate on a fixed seed."""
     _, values = _previous_draws()
@@ -103,6 +106,7 @@ def test_permutation_entropy_matches_previous_values():
     assert _entropy('permutation', values, dimension=4, delay=2)[0] == pytest.approx(1, abs=0.01)
 
 
+@pytest.mark.extra('analysis')
 def test_permutation_entropy_of_fields_of_two_domains():
     """Test that a hot Ising lattice gives above 0.98 and a Gray-Scott pattern at least 0.1 less."""
     settings = {'dimension': (2, 2), 'ties': 'random', 'random_state': 0}
@@ -115,6 +119,7 @@ def test_permutation_entropy_of_fields_of_two_domains():
 
 
 @pytest.mark.slow
+@pytest.mark.extra('analysis')
 def test_lempel_ziv_complexity():
     """Test the LZ76 phrase counts of fixed sequences and the normalised complexity of random bits."""
     kaspar = [int(bit) for bit in '0001101001000101']
@@ -135,6 +140,7 @@ def test_lempel_ziv_complexity_of_a_long_sequence_is_fast():
     assert time.perf_counter() - start < 1
 
 
+@pytest.mark.extra('analysis')
 def test_sample_entropy_of_white_noise():
     """Test that 10,000 values of white noise give a sample entropy within 0.1 of 2.2 nats."""
     noise = np.random.default_rng(2).standard_normal(10_000)
@@ -142,6 +148,7 @@ def test_sample_entropy_of_white_noise():
     assert _entropy('approximate', noise, dimension=2)[0] > 1.5
 
 
+@pytest.mark.extra('analysis')
 def test_sample_entropy_of_periodic_orbits_on_two_domains():
     """Test that the Van der Pol limit cycle and the logistic map at r = 3.2 give sample entropies below 0.05."""
     trajectory = VanDerPolSystem().prepare().simulate(horizon=_horizon(100, 0.01))
@@ -150,6 +157,7 @@ def test_sample_entropy_of_periodic_orbits_on_two_domains():
     assert _entropy('sample', _logistic(3.2, 3000), dimension=2)[0] < 0.05
 
 
+@pytest.mark.extra('analysis')
 def test_multiscale_entropy_signature():
     """Test that white noise loses entropy with the scale while 1/f noise keeps it within 15 percent."""
     rng = np.random.default_rng(3)
@@ -159,6 +167,7 @@ def test_multiscale_entropy_signature():
     assert np.all(np.abs(pink / pink[0] - 1) < 0.15)
 
 
+@pytest.mark.extra('analysis')
 def test_spectral_entropy_of_a_tone_and_of_noise():
     """Test that a pure sine gives below 0.1 and white noise above 0.9."""
     tone = np.sin(2 * np.pi * 64 * np.arange(4096) / 4096)
@@ -166,6 +175,7 @@ def test_spectral_entropy_of_a_tone_and_of_noise():
     assert _entropy('spectral', np.random.default_rng(4).standard_normal(4096))[0] > 0.9
 
 
+@pytest.mark.extra('analysis')
 def test_every_series_of_a_trajectory_gets_an_entropy():
     """Test that the named series of a trajectory each get an entropy, labelled by name."""
     trajectory = LotkaVolterraSystem().prepare().simulate(horizon=5.0)
@@ -237,6 +247,7 @@ def _birth_death(rng: np.random.Generator, steps: int) -> tuple[np.ndarray, np.n
     return np.asarray(frames).T, matrix
 
 
+@pytest.mark.slow
 def test_ensemble_entropy_h_theorem_of_a_relaxing_ensemble():
     """Test that the divergence to the stationary law of two relaxing chains falls and ends below 0.01 bits."""
     rng = np.random.default_rng(1)
@@ -333,6 +344,7 @@ def test_entropy_block_of_order_one_equals_shannon():
     )
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize(('order', 'tolerance'), [(0, 0.005), (0.5, 0.005), (2, 0.005), (math.inf, 0.05)])
 def test_entropy_rate_renyi_of_a_fair_coin(order: float, tolerance: float):
     """Test that every Rényi rate of fair independent bits is 1 bit."""
@@ -341,6 +353,7 @@ def test_entropy_rate_renyi_of_a_fair_coin(order: float, tolerance: float):
     assert rate == pytest.approx(1, abs=tolerance)
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize('order', [0, 0.5, 1, 2])
 def test_entropy_rate_renyi_of_the_golden_mean_shift(order: float):
     """Test that every Rényi rate of the golden mean shift under its Parry measure is the log of the golden ratio."""
@@ -351,6 +364,7 @@ def test_entropy_rate_renyi_of_the_golden_mean_shift(order: float):
     assert rate == pytest.approx(math.log2(golden), abs=0.005)
 
 
+@pytest.mark.slow
 def test_entropy_rate_renyi_of_a_biased_markov_chain():
     """Test that the Rényi rates of a biased chain equal the log of the largest eigenvalue of P^alpha over 1 - alpha."""
     transition = np.array([[0.9, 0.1], [0.4, 0.6]])

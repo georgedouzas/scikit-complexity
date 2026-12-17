@@ -8,11 +8,10 @@ from collections.abc import Iterable, Mapping, Sequence
 
 import numpy as np
 import numpy.typing as npt
-from SALib.sample import morris as morris_sample
-from SALib.sample import sobol as sobol_sample
 from scipy.stats import qmc
 
 from ..errors import ValidationError
+from ..extras import load_extra
 from ..types import check_random_state
 from .types import Bounds, Row
 
@@ -235,7 +234,9 @@ def _get_sensitivity_rows(
     names = list(pairs)
     problem = {'num_vars': len(names), 'names': names, 'bounds': [list(pairs[name]) for name in names]}
     if method == 'morris':
-        samples = morris_sample.sample(problem, n, num_levels=4, seed=random_state)
+        morris = load_extra('SALib.sample.morris', 'inference', 'sensitivity')
+        samples = morris.sample(problem, n, num_levels=4, seed=random_state)
     else:
-        samples = sobol_sample.sample(problem, n, calc_second_order=False, seed=random_state)
+        sobol = load_extra('SALib.sample.sobol', 'inference', 'sensitivity')
+        samples = sobol.sample(problem, n, calc_second_order=False, seed=random_state)
     return [dict(zip(names, map(float, sample), strict=True)) for sample in samples]

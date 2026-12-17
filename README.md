@@ -130,10 +130,19 @@ available on PyPI. On Python 3.14 the install builds `memory-allocator` from sou
 pip install scikit-complexity
 ```
 
-The installation includes Sage through the [passagemath](https://github.com/passagemath/passagemath) distributions,
-LAMMPS, Mesa, Numba, JAX, and Rerun. Windows has no passagemath wheels, so on Windows the package runs in WSL. The
-kinds `'prediction'` and `'cross-mapping'` of `embedding` need kEDM, which has no wheel for Linux on aarch64, such as
-a container on Apple silicon. There the installation leaves kEDM out, and those two kinds raise an error.
+The core install includes Sage through the [passagemath](https://github.com/passagemath/passagemath) distributions,
+Numba, Mesa, and Rerun, and runs most ready-made systems of every field. Windows has no passagemath wheels, so on
+Windows the package runs in WSL. Optional extras add the libraries of one group of features, such as `physics-quantum`
+for QuTiP or `analysis` for the series analyses, and `all` adds every extra:
+
+```bash
+pip install 'scikit-complexity[physics-quantum]'
+pip install 'scikit-complexity[all]'
+```
+
+A feature whose extra is missing raises `MissingExtraError` with the install command. The
+[Install](https://georgedouzas.github.io/scikit-complexity/overview/user_guide/install/) page lists every extra with its
+libraries and the features that need it.
 
 For development, clone the repository and install the project with [PDM](https://github.com/pdm-project/pdm),
 which installs through [uv](https://github.com/astral-sh/uv), so both must be installed:
@@ -141,7 +150,7 @@ which installs through [uv](https://github.com/astral-sh/uv), so both must be in
 ```bash
 git clone https://github.com/georgedouzas/scikit-complexity.git
 cd scikit-complexity
-pdm install
+pdm install -G all
 ```
 
 ## Usage

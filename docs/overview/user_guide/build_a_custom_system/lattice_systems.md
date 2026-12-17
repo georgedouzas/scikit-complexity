@@ -357,7 +357,7 @@ the cells at `g x(g) s` for the words `s` of the neighbourhood. `SelfIndexedShif
 `skcomplex.systems.computer_science.automata` writes the map as an `UpdateLaw` with this neighbourhood. Here it runs
 once on the symmetric group of three letters, whose six elements are the sites.
 
-```python
+```python fixture:extra_algebra
 from typing import Annotated
 
 import numpy as np
@@ -388,7 +388,7 @@ A `PowerSeries` in `Annotated` gives a value its values in a ring of formal powe
 Here the automaton `x(n) - t x(n + 1)` over `K[[t]]` runs three steps on a line of six cells whose fourth cell holds the
 series 1.
 
-```python continuation
+```python continuation fixture:extra_algebra
 RING = PowerSeries(order=4, field='QQ')
 
 

@@ -97,6 +97,7 @@ def test_partial_cells_raise_a_named_error() -> None:
         system.prepare().simulate(horizon=0.1)
 
 
+@pytest.mark.slow
 def test_landau_damping_with_large_steps() -> None:
     """Damp the electric energy at the linear rate within 5 percent at a step that an explicit scheme cannot take."""
     positions, velocities, length = 32, 64, 4 * np.pi

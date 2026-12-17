@@ -81,6 +81,7 @@ def test_visual_rejects_an_element_without_a_program():
         LinearProgramVisual(path='prey', recording=rr.RecordingStream('none')).prepare(problem)
 
 
+@pytest.mark.extra('biology-metabolism')
 def test_observer_streams_a_batch_culture_to_a_file(tmp_path: Path):
     """Test that a dynamic FBA run saves its recording with the variables and the objective series."""
     observer = RerunObserver('culture', save_path=tmp_path / 'run.rrd', blueprint='default', interval=10)
@@ -91,6 +92,7 @@ def test_observer_streams_a_batch_culture_to_a_file(tmp_path: Path):
     assert -objective[-1] == pytest.approx(0.8739, rel=0.01)
 
 
+@pytest.mark.extra('biology-metabolism')
 def test_observer_logs_the_growth_of_every_site_as_an_image(tmp_path: Path):
     """Test that a lattice logs its growth variable through the image visual of its group."""
     observer = RerunObserver('colony', save_path=tmp_path / 'colony.rrd', interval=1)

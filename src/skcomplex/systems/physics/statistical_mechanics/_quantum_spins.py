@@ -12,7 +12,6 @@ from typing import Annotated, Any, ClassVar
 
 import numpy as np
 import numpy.typing as npt
-import qutip
 from sage.all__sagemath_symbolics import CC, Expression, oo
 from sage.sets.real_set import RealSet
 
@@ -23,6 +22,7 @@ from ....core.components.spaces import BaseSpace, LatticeSpace
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
+from ....core.extras import load_extra
 from ....core.systems import BaseSystem, System
 from ....core.types import Observable, Role
 from ..common.quantum import DissipatorLaw, GeneratorLaw, SubsystemElement
@@ -30,19 +30,33 @@ from ..common.quantum import DissipatorLaw, GeneratorLaw, SubsystemElement
 MIN_SPIN_DIMENSION = 2
 INITIAL_STATES = ('neel', 'flip', 'domain_wall', 'ground')
 BOUNDARIES = {'periodic': 'periodic', 'open': 'fixed'}
+SPIN_HALF: dict[str, Any] = {
+    'dimension': 2,
+    'operators': {
+        'x': (np.array([[0, 0.5], [0.5, 0]], dtype=complex), True),
+        'y': (np.array([[0, -0.5j], [0.5j, 0]], dtype=complex), True),
+        'z': (np.array([[0.5, 0], [0, -0.5]], dtype=complex), True),
+        'plus': (np.array([[0, 1], [0, 0]], dtype=complex), False),
+        'minus': (np.array([[0, 0], [1, 0]], dtype=complex), False),
+    },
+    'basis': {'up': 0, 'down': 1},
+    'display': 'z',
+}
 
 
 def _get_spin_space(j: float) -> dict[str, Any]:
     """Return the Hilbert space of a spin of quantum number `j`.
 
     The quantum number is a positive multiple of one half. The basis runs from `m = j` down to `m = -j`, and the
-    operators are the spin components `x`, `y`, `z` and the ladder operators `plus` and `minus`. The space is the dict
-    of the keywords of a spin, to unpack into `SpinElement`. Another quantum number raises a `ValidationError`.
+    operators are the spin components `x`, `y`, `z` and the ladder operators `plus` and `minus`, from QuTiP of the extra
+    `quantum`. The space is the dict of the keywords of a spin, to unpack into `SpinElement`. Another quantum number
+    raises a `ValidationError`.
     """
     size = 2 * j + 1
     if not float(size).is_integer() or size < MIN_SPIN_DIMENSION:
         error_msg = f'A spin has j = {j!r}, which is not a positive multiple of one half.'
         raise ValidationError(error_msg)
+    qutip = load_extra('qutip', 'physics-quantum', 'SpinElement')
     operators = {
         'x': (qutip.jmat(j, 'x').full(), True),
         'y': (qutip.jmat(j, 'y').full(), True),
@@ -51,9 +65,6 @@ def _get_spin_space(j: float) -> dict[str, Any]:
         'minus': (qutip.jmat(j, '-').full(), False),
     }
     return {'dimension': int(size), 'operators': operators, 'basis': {'up': 0, 'down': int(size) - 1}, 'display': 'z'}
-
-
-SPIN_HALF = _get_spin_space(0.5)
 
 
 class SpinElement(SubsystemElement):
@@ -380,6 +391,7 @@ class QuantumHeisenbergSystem(BaseSystem):
     """
 
     _topics = ('quantum', 'spins', 'lattice', 'magnetism', 'open system')
+    _extras = ('physics-quantum',)
 
     def __init__(
         self,

@@ -23,6 +23,7 @@ def _tracking_error(trajectory):
     return float(np.mean((trajectory.get_values('plant/state.y') - trajectory.get_values('reference')) ** 2))
 
 
+@pytest.mark.extra('learning')
 @pytest.mark.parametrize(('plant', 'until'), [('duffing', 100.0), ('van_der_pol', 100.0), ('motor', 300.0)])
 def test_koopman_model_predictive_control_tracks_reference(plant, until):
     """Test that the controlled output tracks the reference with a smaller error than the uncontrolled plant."""
@@ -50,6 +51,7 @@ def test_koopman_model_predictive_control_duffing_reads_the_input_through_its_ga
     assert float(rates.laws_[1].value.subs(t=0)) == pytest.approx(0.1 * expected)
 
 
+@pytest.mark.extra('learning')
 def test_koopman_model_predictive_control_keeps_input_in_bounds():
     """Test that the controller sets the input inside its bounds and that it changes over the run."""
     found = _simulate(KoopmanModelPredictiveControlSystem(n_runs=20, duration=200, random_state=0), 60.0)
@@ -58,12 +60,14 @@ def test_koopman_model_predictive_control_keeps_input_in_bounds():
     assert np.ptp(inputs) > 0.5
 
 
+@pytest.mark.extra('learning')
 def test_koopman_model_predictive_control_holds_input_at_zero_without_control():
     """Test that the uncontrolled system holds the input at 0 and needs no fit."""
     trajectory = _simulate(KoopmanModelPredictiveControlSystem(plant='motor', controlled=False, random_state=0), 5.0)
     assert np.all(trajectory.get_values('controller/input.u') == 0.0)
 
 
+@pytest.mark.extra('learning')
 def test_koopman_model_predictive_control_is_a_co_simulation():
     """Test that the controller steps once per sample and the plant runs in continuous time, in two partitions."""
     system = KoopmanModelPredictiveControlSystem(controlled=False, random_state=0).prepare()
@@ -75,6 +79,7 @@ def test_koopman_model_predictive_control_is_a_co_simulation():
     ]
 
 
+@pytest.mark.extra('learning')
 def test_koopman_model_predictive_control_reads_reference_of_time():
     """Test that the reference observable follows the review's reference of the plant, in samples of the controller."""
     trajectory = _simulate(KoopmanModelPredictiveControlSystem(plant='motor', controlled=False, random_state=0), 30.0)
@@ -83,6 +88,7 @@ def test_koopman_model_predictive_control_reads_reference_of_time():
     assert np.allclose(trajectory.get_values('reference'), expected)
 
 
+@pytest.mark.extra('learning')
 def test_koopman_model_predictive_control_takes_a_dictionary():
     """Test that a dictionary that holds the variables replaces the monomials of degree 3."""
     system = KoopmanModelPredictiveControlSystem(
@@ -93,12 +99,14 @@ def test_koopman_model_predictive_control_takes_a_dictionary():
     assert system.prepare().form_ == 'co-simulation'
 
 
+@pytest.mark.extra('learning')
 def test_koopman_model_predictive_control_rejects_unknown_plant():
     """Test that an unknown plant raises an error naming it."""
     with pytest.raises(ValidationError, match='boiler'):
         KoopmanModelPredictiveControlSystem(plant='boiler', random_state=0).prepare()
 
 
+@pytest.mark.extra('learning')
 def test_koopman_model_predictive_control_default_solver_is_co_simulation():
     """Test that a default run schedules the plant and the controller with the co-simulation solver."""
     trajectory = (

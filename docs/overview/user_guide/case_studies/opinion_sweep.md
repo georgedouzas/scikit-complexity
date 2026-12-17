@@ -118,7 +118,7 @@ and measures the effect of each on the last value of the observable, which `scor
 Morris trajectories, each of which changes one input at a time, and `method_params` sets their number. Its index `mu_star` is the mean absolute change of the output per change of
 an input, and ranks the inputs.
 
-```python continuation
+```python continuation fixture:extra_inference
 from skcomplex.core.experiments import sensitivity
 from skcomplex.core.types import Observable
 
@@ -145,7 +145,7 @@ bound decides the final state and the convergence rate only how fast it is reach
 The figure draws the mean number of clusters per bound, with the spread of the ensemble, against the known result. It
 uses the Agg backend of matplotlib, which draws to memory and opens no window.
 
-```python continuation
+```python continuation fixture:extra_inference
 import matplotlib
 
 matplotlib.use('Agg')

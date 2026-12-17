@@ -37,6 +37,7 @@ def _get_core_members():
     return _get_community([load_network('textbook', name, label=f'fba_{name}') for name in ('first', 'second')])
 
 
+@pytest.mark.extra('biology-metabolism')
 def test_community_steadycom_of_identical_members():
     """Test that identical members share the common rate 0.8739 with abundances that sum to 1."""
     analysis = community_growth(_get_core_members(), medium={'EX_glc__D_e': -20.0})
@@ -53,6 +54,7 @@ def test_community_steadycom_finds_the_rate_at_any_scale(rate):
     assert sum(analysis.abundances.values()) == pytest.approx(1.0)
 
 
+@pytest.mark.extra('biology-metabolism')
 def test_community_tradeoff_at_full_growth():
     """Test that the cooperative trade-off at fraction 1 reaches the optimum of the community."""
     analysis = community_growth(_get_core_members(), kind='tradeoff', fraction=1.0)

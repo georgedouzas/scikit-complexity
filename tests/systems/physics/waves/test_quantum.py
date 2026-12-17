@@ -28,6 +28,7 @@ def test_schrodinger_packet_moves_at_the_group_velocity_and_keeps_its_norm():
     assert center[-1] - center[0] == pytest.approx(2 * 0.5 * 2.0 * 4.0, rel=1e-4)
 
 
+@pytest.mark.extra('physics-quantum')
 def test_schrodinger_formulations_agree():
     """Test that the field and operator formulations give the same probability of every site."""
     spacing = 40.0 / 128
@@ -43,6 +44,7 @@ def test_schrodinger_formulations_agree():
     assert np.allclose(density * spacing, probability, atol=1e-6)
 
 
+@pytest.mark.extra('physics-quantum')
 def test_schrodinger_dephased_packet_keeps_its_trace(tmp_path):
     """Test that a dephased packet keeps trace 1 while its purity falls, and streams its probability."""
     system = SchrodingerSystem(n_sites=32, length=20.0, formulation='operators', gamma=0.5)

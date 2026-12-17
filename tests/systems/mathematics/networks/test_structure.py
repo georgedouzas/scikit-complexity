@@ -10,6 +10,8 @@ from skcomplex.systems.mathematics.networks import (
 
 from ..conftest import _run
 
+pytestmark = pytest.mark.extra('analysis')
+
 
 def test_network_structure_analysis_of_a_generated_network():
     """Test that a planted partition of 4 blocks of 100 nodes is recorded with its measures and its blocks found."""

@@ -85,6 +85,7 @@ def _growing(size):
     return System(elements=_network(NetworkSpace(nx.complete_graph(size))), interactions=[_aging(), _growth()])
 
 
+@pytest.mark.extra('analysis')
 @pytest.mark.slow
 def test_preferential_attachment_gives_a_tail_exponent_near_three():
     """Test that Barabási-Albert growth to 10,000 nodes with two edges each gives a degree tail exponent near 3."""
@@ -96,6 +97,7 @@ def test_preferential_attachment_gives_a_tail_exponent_near_three():
     assert abs(fit.exponent - 3) < 0.3
 
 
+@pytest.mark.slow
 def test_growth_runs_on_numba_and_agrees_with_numpy():
     """Test that a network growing from 10 to 1,000 nodes runs on Numba with its present nodes, as on NumPy."""
     numpy, numba = (
@@ -197,6 +199,7 @@ def _prevalence(w, seed):
     return float(np.nanmean(trajectory.get_values('nodes.i')[15:]))
 
 
+@pytest.mark.slow
 def test_rewiring_raises_the_epidemic_threshold():
     """Test that susceptible nodes rewiring away from infected neighbours suppress an epidemic above its threshold."""
     static, adaptive = _prevalence(0.0, 1), _prevalence(5.0, 1)

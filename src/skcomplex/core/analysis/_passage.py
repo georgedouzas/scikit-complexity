@@ -10,7 +10,6 @@ from typing import Any
 import networkx as nx
 import numpy as np
 import numpy.typing as npt
-from pydtmc import MarkovChain
 
 from .._tags import AnalysisTags, Tags, carry_tags
 from ..engine.runtime import TrajectoryResult
@@ -18,6 +17,7 @@ from ..errors import AnalysisError
 from ..types import Array
 from ._base import _check_choice, _get_kind_params, _read_path, _read_series, _validate_source
 from ._markov import _stationary_distribution, _transition_matrix
+from ._utils import load_module
 from .types import DataSource
 
 DIRECTIONS = ('up', 'down')
@@ -88,7 +88,13 @@ class PassageResult:
     mean_return_times: Array | None = None
 
 
-@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('path', kinds={'return-times': 'series'})))
+@carry_tags(
+    Tags(
+        'analysis',
+        analysis_tags=AnalysisTags('path', kinds={'return-times': 'series'}),
+        extras=frozenset({'analysis'}),
+    ),
+)
 def passage(
     source: DataSource,
     *,
@@ -170,7 +176,7 @@ def passage(
         if kind in {'mean-first-passage-matrix', 'mean-return-times'}:
             return _mean_passage_times(matrix, kind, lag * dt)
         if kind == 'committor':
-            chain = MarkovChain(matrix)
+            chain = load_module('pydtmc', 'passage').MarkovChain(matrix)
             committor = chain.committor_probabilities('forward', _get_indices(origin), _get_indices(target))
             return PassageResult(committor=np.asarray(committor, dtype=float))
         time = _mean_first_passage(matrix, origin, target, lag, dt)
@@ -263,7 +269,7 @@ def _mean_first_passage(
 
     It starts from the origin in its stationary weights.
     """
-    times = MarkovChain(matrix).first_passage_times_to('mean', _get_indices(target))
+    times = load_module('pydtmc', 'passage').MarkovChain(matrix).first_passage_times_to('mean', _get_indices(target))
     if times is None:
         error_msg = 'passage needs a transition matrix with one stationary law, not a reducible one.'
         raise AnalysisError(error_msg)
@@ -319,7 +325,7 @@ def _mean_passage_times(matrix: Array, kind: str, step: float) -> PassageResult:
         AnalysisError:
             The chain is reducible.
     """
-    chain = MarkovChain(matrix)
+    chain = load_module('pydtmc', 'passage').MarkovChain(matrix)
     if not chain.is_irreducible:
         error_msg = 'passage needs an irreducible transition matrix, but the chain is reducible.'
         raise AnalysisError(error_msg)

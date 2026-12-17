@@ -7,10 +7,9 @@ import dataclasses
 from collections import defaultdict
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
-from types import SimpleNamespace
+from types import ModuleType, SimpleNamespace
 from typing import cast
 
-import jax.numpy as jnp
 import numpy as np
 from sage.all__sagemath_symbolics import SR, Expression
 from sage.sets.real_set import RealSet
@@ -20,6 +19,7 @@ from ...base import BaseConfig
 from ...components.laws import ConstraintLaw, RateLaw, UpdateLaw
 from ...enums import FormKind, OptimizerKind
 from ...errors import SkcomplexError, SolverError, ValidationError
+from ...extras import load_extra
 from ...types import Observable
 from .._utils import symbol, symbols_of
 from ..backends import BaseBackend, JaxBackend
@@ -27,7 +27,6 @@ from ..problems import BaseProblem, Entry, Layout, Problem
 from ..problems._composite_system import CompositeSystem
 from ..problems._expression_printer import ExpressionPrinter
 from ..problems._learning_problem import OPTIMIZERS, SETTING_DOMAINS, SOLVER_PATH, LearningProblem
-from ..types import TracedArray, TracedFunction
 from ._base import BaseCompiler
 from ._compilation import Compilation
 from ._functions import FunctionsPass
@@ -37,9 +36,11 @@ from ._observables import ObservableEvaluator
 DIFFERENTIABLE = (ConstraintLaw, RateLaw, UpdateLaw)
 INNER_FORMS = (FormKind.DISCRETE, FormKind.ODE)
 REDUCTIONS = ('sum', 'mean', 'max', 'min', 'var', 'count')
+OWNER = 'GradientDescentSolver'
 
 
-type TracedRead = Callable[[TracedArray, TracedArray], TracedArray]
+type PureFunction = Callable[..., object]
+type PureRead = Callable[..., object]
 
 
 @dataclass(frozen=True)
@@ -99,8 +100,8 @@ class _LearningCompiler(BaseCompiler):
     training_: _Training | None
     inner_: Problem | None
     backend_: JaxBackend
-    step_: TracedFunction
-    measures_: dict[str, TracedFunction]
+    step_: PureFunction
+    measures_: dict[str, PureFunction]
 
     def __init__(
         self,
@@ -116,6 +117,11 @@ class _LearningCompiler(BaseCompiler):
     def _is_learning(solver: object) -> bool:
         """Return whether the tags of a solver show the learning form."""
         return solver is not None and BaseCompiler._get_solver_tags(solver).form == FormKind.LEARNING
+
+    @staticmethod
+    def _load_numpy() -> ModuleType:
+        """Return the NumPy of JAX, which the pure functions of the training call."""
+        return load_extra('jax.numpy', 'learning', OWNER)
 
     @staticmethod
     def _get_training(solver: BaseConfig[LearningProblem, object]) -> _Training:
@@ -186,7 +192,7 @@ class _LearningCompiler(BaseCompiler):
         self.inner_, self.step_ = problem, self._get_phased_step(compiler)
         return []
 
-    def _get_phased_step(self, compiler: BaseCompiler) -> TracedFunction:
+    def _get_phased_step(self, compiler: BaseCompiler) -> PureFunction:
         """Return the pure JAX function of the inner problem."""
         compilation = getattr(compiler, 'compilation_', None)
         lowered = compilation.kernels if isinstance(compilation, Compilation) else None
@@ -209,8 +215,9 @@ class _LearningCompiler(BaseCompiler):
                 .apply(dataclasses.replace(complete, kernels=defaultdict(list, {UpdateLaw: kernels})))
             )
             updates.append((phase.period, phase.offset, backend.traced_))
+        jnp = self._load_numpy()
 
-        def phased(t: object, x: TracedArray, p: TracedArray) -> TracedArray:
+        def phased(t: object, x: object, p: object) -> object:
             step = jnp.round(jnp.asarray(t)) + 1
             for period, offset, update in updates:
                 x = update(t, x, p) if period == 1 else jnp.where((step - offset) % period == 0, update(t, x, p), x)
@@ -235,14 +242,14 @@ class _LearningCompiler(BaseCompiler):
         return issues
 
     @staticmethod
-    def _get_reader(is_state: bool, indices: int | np.ndarray) -> TracedRead:
+    def _get_reader(is_state: bool, indices: int | np.ndarray) -> PureRead:
         """Return the function that reads entries of the state or the parameter vector."""
         return lambda x, p: (x if is_state else p)[indices]
 
     @staticmethod
-    def _get_scalar_reads(problem: Problem) -> dict[Expression, TracedRead]:
+    def _get_scalar_reads(problem: Problem) -> dict[Expression, PureRead]:
         """Return the readers of the symbols of the single elements and interactions."""
-        reads: dict[Expression, TracedRead] = {}
+        reads: dict[Expression, PureRead] = {}
         for is_state, layout in ((True, problem.states), (False, problem.parameters)):
             for entry in layout.entries:
                 if entry.members is not None or entry.name not in problem.symbols or entry.shape:
@@ -251,9 +258,9 @@ class _LearningCompiler(BaseCompiler):
         return reads
 
     @staticmethod
-    def _get_member_reads(problem: Problem, names: Mapping[str, str]) -> dict[Expression, TracedRead]:
+    def _get_member_reads(problem: Problem, names: Mapping[str, str]) -> dict[Expression, PureRead]:
         """Return the readers of the scalar variables of the members of a group."""
-        reads: dict[Expression, TracedRead] = {}
+        reads: dict[Expression, PureRead] = {}
         for name in names.values():
             entry = ObservableEvaluator._get_entry_of(problem, name)
             if entry is None or entry.columns != 1:
@@ -266,9 +273,9 @@ class _LearningCompiler(BaseCompiler):
     def _get_printed(
         path: str,
         expression: object,
-        reads: Mapping[Expression, TracedRead],
+        reads: Mapping[Expression, PureRead],
         time: Expression,
-    ) -> TracedFunction:
+    ) -> PureFunction:
         """Return the pure JAX function of an expression whose symbols the readers read."""
         expression = SR(expression)
         arguments = sorted(symbols_of([expression]) - {time}, key=str)
@@ -279,8 +286,9 @@ class _LearningCompiler(BaseCompiler):
         printer = ExpressionPrinter('jax', time=time, compiled=True).prepare(arguments)
         function = ExpressionPrinter._get_function_of(printer.apply([expression]).code_)
         readers = [reads[item] for item in arguments]
+        jnp = _LearningCompiler._load_numpy()
 
-        def value(t: object, x: TracedArray, p: TracedArray) -> TracedArray:
+        def value(t: object, x: object, p: object) -> object:
             return jnp.asarray(function(t, *[read(x, p) for read in readers])[0], dtype=float)
 
         return value
@@ -296,7 +304,7 @@ class _LearningCompiler(BaseCompiler):
             error_msg = f'The observable {observable.label} reads {error.name}, which the nested system does not have.'
             raise ValidationError(error_msg) from error
 
-    def _measure_of(self, problem: Problem, observable: Observable) -> TracedFunction:
+    def _measure_of(self, problem: Problem, observable: Observable) -> PureFunction:
         """Return the pure JAX function of an observable of the nested system."""
         if observable.group is None:
             namespace = problem.get_namespace()
@@ -325,10 +333,12 @@ class _LearningCompiler(BaseCompiler):
             observable.kind,
             element.members or 1,
         )
+        jnp = self._load_numpy()
+        kernels = load_extra('skcomplex.core.engine.backends._jax_kernels', 'learning', OWNER)._JaxKernels
 
-        def reduced(t: object, x: TracedArray, p: TracedArray) -> TracedArray:
+        def reduced(t: object, x: object, p: object) -> object:
             argument = jnp.broadcast_to(value(t, x, p), (size,))
-            return JaxBackend._get_reduced(str(kind), argument, jnp.ones(size, dtype=bool))
+            return kernels.get_reduced(str(kind), argument, jnp.ones(size, dtype=bool))
 
         return reduced
 

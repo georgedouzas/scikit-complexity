@@ -29,6 +29,7 @@ def _get_patient():
     return ImmunoOncologyQspSystem(cancer=1e8, effector=1e6, treg=1e6, start=BASELINE)
 
 
+@pytest.mark.slow
 def test_virtual_population_keeps_the_rows_inside_the_constraints():
     """Test that plausible logistic populations reach the range, with their share as the acceptance rate."""
     result = virtual_population(
@@ -48,6 +49,7 @@ def test_virtual_population_keeps_the_rows_inside_the_constraints():
     assert result.inclusion is None
 
 
+@pytest.mark.slow
 def test_virtual_population_names_the_constraint_that_rejects_most_rows():
     """Test that a population with no plausible row raises an error naming the strictest constraint."""
     with pytest.raises(ExperimentError, match=r"'population.x' in \(1000, 2000\) rejected 10 of 10"):
@@ -65,11 +67,11 @@ def test_virtual_population_names_the_constraint_that_rejects_most_rows():
 @pytest.mark.parametrize(
     ('settings', 'match'),
     [
-        ({'constraints': {'size': (0.0, 1.0)}}, 'names no scorer'),
-        ({'constraints': {'population.x': (2.0, 1.0)}}, 'low < high'),
+        pytest.param({'constraints': {'size': (0.0, 1.0)}}, 'names no scorer', marks=pytest.mark.slow),
+        pytest.param({'constraints': {'population.x': (2.0, 1.0)}}, 'low < high', marks=pytest.mark.slow),
         ({'design': 'grid'}, 'Unknown design'),
         ({'target': {'a': [1.0], 'b': [2.0]}}, 'one scorer'),
-        ({'target': {'size': [1.0, 2.0]}}, 'names no scorer'),
+        pytest.param({'target': {'size': [1.0, 2.0]}}, 'names no scorer', marks=pytest.mark.slow),
     ],
 )
 def test_virtual_population_rejects_bad_settings(settings, match):

@@ -26,6 +26,7 @@ from .enums import (
     TimeTag,
 )
 from .errors import TagError, ValidationError
+from .extras import EXTRAS
 from .types import PowerSeries, Subshift
 
 KINDS = (
@@ -571,6 +572,10 @@ class Tags:
         experiment_tags:
             What an experiment needs.
 
+        extras:
+            The optional extras the object needs, such as `'physics-particles'` for `LammpsSolver`, empty for an object
+            that runs in the core install.
+
     See Also:
         check_compatible: Raises an error for a consumer that does not fit a provider.
 
@@ -588,6 +593,7 @@ class Tags:
     backend_tags: BackendTags | None = None
     analysis_tags: AnalysisTags | None = None
     experiment_tags: ExperimentTags | None = None
+    extras: frozenset[str] = frozenset()
 
     def _check(self) -> None:
         """Raise an error for an unknown kind or an unknown value of a field.
@@ -598,6 +604,10 @@ class Tags:
         """
         if self.kind is not None and self.kind not in KINDS:
             error_msg = f'The kind {self.kind!r} of Tags is unknown. Use one of {", ".join(map(repr, KINDS))}.'
+            raise ValidationError(error_msg)
+        unknown = self.extras - EXTRAS.keys()
+        if unknown:
+            error_msg = f'The extras {", ".join(sorted(unknown))} of Tags are unknown. Use some of {", ".join(EXTRAS)}.'
             raise ValidationError(error_msg)
         for held in (self.system_tags, self.analysis_tags):
             if held is not None:

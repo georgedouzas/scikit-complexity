@@ -175,6 +175,7 @@ class NetworkStructureAnalysisSystem(BaseSystem):
     """
 
     _topics = ('network', 'centrality', 'communities', 'motifs', 'assortativity')
+    _extras = ('analysis',)
     _observables = (
         Observable('clustering', group='nodes', variable='clustering', kind='mean'),
         Observable('path_length', _get_path_length),

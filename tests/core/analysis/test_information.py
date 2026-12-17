@@ -132,6 +132,7 @@ def test_symbolisation_and_permutations():
         information([0, 1, 0, 1], symbols='words')
 
 
+@pytest.mark.extra('analysis')
 def test_symbolize_long_ordinal_patterns():
     """Test that ordinal patterns of length 12 of white noise give one symbol per distinct rank pattern."""
     noise = np.random.default_rng(9).standard_normal(20_000)
@@ -143,6 +144,7 @@ def test_symbolize_long_ordinal_patterns():
     assert len(pairs) == len(set(symbols.tolist())) == len(set(patterns))
 
 
+@pytest.mark.extra('analysis')
 def test_ordinal_patterns_rank_every_permutation():
     """Test that the patterns of length 3 are the lexicographic ranks 0 to 5."""
     ranks = []
@@ -161,6 +163,7 @@ def test_auto_mutual_information_of_noise():
     assert information[1] < 0.01
 
 
+@pytest.mark.slow
 def test_active_information_storage_of_a_periodic_sequence():
     """Test that the sequence 0011 stores 1 bit with history 2 and a fair coin stores almost nothing."""
     assert _information('active-storage', [0, 0, 1, 1] * 500, history=2)[0] == pytest.approx(1, abs=1e-5)
@@ -168,6 +171,7 @@ def test_active_information_storage_of_a_periodic_sequence():
     assert _information('active-storage', coin, history=2)[0] < 0.01
 
 
+@pytest.mark.extra('analysis')
 def test_transfer_entropy_linear_gaussian():
     """Test that the coupled autoregression gives the Granger value in nats and no reverse transfer."""
     rng = np.random.default_rng(7)
@@ -182,6 +186,7 @@ def test_transfer_entropy_linear_gaussian():
 
 
 @pytest.mark.slow
+@pytest.mark.extra('analysis')
 def test_transfer_entropy_directed_coupling_of_two_domains():
     """Test that symbolized logistic maps and continuous Rössler oscillators coupled one way show the direction."""
     size = 20_000
@@ -206,6 +211,7 @@ def test_transfer_entropy_rejects_unknown_methods():
         information([0, 1, 0, 1], kind='transfer', kind_params={'method': 'gaussian'})
 
 
+@pytest.mark.extra('analysis')
 def test_o_information_xor_is_synergistic():
     """Test that X, Y, and Z = X xor Y with fair independent bits have an O-information of -1 bit."""
     bits = _bits(0, 2)
@@ -214,6 +220,7 @@ def test_o_information_xor_is_synergistic():
     assert _information('o-information-gradients', data) == pytest.approx([-1.0, -1.0, -1.0], abs=0.01)
 
 
+@pytest.mark.extra('analysis')
 def test_o_information_copies_is_redundant():
     """Test that three copies of one fair bit have an O-information of +1 bit."""
     bit = _bits(1, 1)
@@ -223,6 +230,7 @@ def test_o_information_copies_is_redundant():
     assert _information('dual-total-correlation', data) == pytest.approx(1.0, abs=0.01)
 
 
+@pytest.mark.extra('analysis')
 def test_total_correlation_independent_variables_is_zero():
     """Test that independent bits share no information under any measure."""
     data = _bits(2, 4)
@@ -242,6 +250,7 @@ def test_total_correlation_gaussian_matches_closed_form():
     assert _information('o-information', data, method='gaussian') == pytest.approx(0.0, abs=1e-9)
 
 
+@pytest.mark.extra('analysis')
 def test_o_information_gaussian_common_driver_is_redundant():
     """Test that three noisy copies of one Gaussian are redundant under the Gaussian and neighbour estimators."""
     rng = np.random.default_rng(4)
@@ -298,6 +307,7 @@ def test_result_is_frozen():
 
 
 @pytest.mark.parametrize('method', ['gaussian', 'knn'])
+@pytest.mark.extra('analysis')
 def test_information_mutual_real_methods_match_closed_form(method):
     """Test that the mutual information of correlated Gaussians is `-log2(1 - 0.36) / 2` by the real methods."""
     rng = np.random.default_rng(0)
@@ -326,6 +336,7 @@ def test_information_mutual_unknown_method():
         information([0, 1, 0, 1], kind='mutual', kind_params={'method': 'binning'})
 
 
+@pytest.mark.extra('analysis')
 def test_information_transfer_conditions_explain_common_driver():
     """Test that conditioning on a common driver removes the transfer entropy it causes between its followers."""
     data = _common_driver()
@@ -336,6 +347,7 @@ def test_information_transfer_conditions_explain_common_driver():
     assert conditioned.information[0, 1] == pytest.approx(0.0, abs=0.005)
 
 
+@pytest.mark.extra('analysis')
 def test_information_transfer_conditions_keep_direct_link():
     """Test that conditioning on an independent series keeps the Granger value of a direct link."""
     rng = np.random.default_rng(9)
@@ -353,6 +365,7 @@ def test_information_transfer_conditions_keep_direct_link():
     assert conditioned.information[0, 1] == pytest.approx(0.5 * math.log(1.16), abs=0.02)
 
 
+@pytest.mark.slow
 def test_information_transfer_conditions_explain_common_driver_of_symbols():
     """Test that plug-in counts conditioned on a persistent driving bit remove the transfer between its noisy copies."""
     rng = np.random.default_rng(10)
@@ -372,6 +385,7 @@ def test_information_transfer_conditions_explain_common_driver_of_symbols():
     assert not np.isnan(conditioned[0, 1])
 
 
+@pytest.mark.slow
 def test_information_transfer_conditions_none_is_plain():
     """Test that `conditions=None` gives the plain transfer entropy."""
     data = _bits(11, 3)

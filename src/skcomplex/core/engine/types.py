@@ -7,7 +7,6 @@ from collections.abc import Callable, Mapping, Sequence
 from types import SimpleNamespace
 from typing import Protocol, runtime_checkable
 
-import jax
 import numpy.typing as npt
 import scipy.sparse
 from mesa.discrete_space import Network, OrthogonalMooreGrid, OrthogonalVonNeumannGrid
@@ -23,8 +22,6 @@ __all__: list[str] = [
     'FixCommand',
     'Generators',
     'PairArguments',
-    'TracedArray',
-    'TracedFunction',
 ]
 
 type Sparse = scipy.sparse.csr_array
@@ -44,8 +41,6 @@ type ScalarsFunction = Callable[[float, Array, Array], list[float]]
 type StepFunction = Callable[[float, Array, Array, Array], Array]
 type Interpolant = Callable[[float], Array]
 type BoundaryFunction = Callable[[float, Array, Array], Array]
-type TracedArray = jax.Array
-type TracedFunction = Callable[[object, TracedArray, TracedArray], TracedArray]
 type InterpolatingStepFunction = Callable[[float, Array, float, float], tuple[Array, Interpolant]]
 type AgentsFunction = Callable[[str], Sequence[object] | None]
 type PairArguments = Callable[[Callable[[str], Array]], str]

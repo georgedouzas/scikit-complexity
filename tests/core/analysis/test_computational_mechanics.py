@@ -96,6 +96,7 @@ def test_epsilon_machine_reads_one_series():
         epsilon_machine(np.zeros((10, 2)))
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize('max_length', [2, 3, 4, 5, 6])
 def test_epsilon_machine_even_process(max_length: int):
     """Test that the even process has two causal states, 0.918 bits of complexity, and 2/3 bit of entropy rate."""
@@ -105,6 +106,7 @@ def test_epsilon_machine_even_process(max_length: int):
     assert machine.entropy_rate == pytest.approx(2 / 3, abs=0.01)
 
 
+@pytest.mark.slow
 def test_epsilon_machine_drops_unsynchronized_histories():
     """Test that the all-zeros history of the even process is dropped and every other history is kept."""
     symbols = _even_process()
@@ -115,6 +117,7 @@ def test_epsilon_machine_drops_unsynchronized_histories():
     assert kept == observed - {(0, 0, 0, 0)}
 
 
+@pytest.mark.slow
 def test_epsilon_machine_follows_longer_histories():
     """Test that the even histories 100 and 001 share a state and reach the odd state on a 0."""
     machine = _machine(_even_process(), 3)

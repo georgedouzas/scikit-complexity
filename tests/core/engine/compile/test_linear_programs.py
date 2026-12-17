@@ -565,6 +565,7 @@ def test_cosimulated_program_matches_the_closed_form_of_raman():
     assert float(trajectory.get_values('medium/culture.g')[-1]) == pytest.approx(glucose, rel=1e-8)
 
 
+@pytest.mark.slow
 def test_cosimulated_program_approaches_the_direct_approach():
     """Test that the error against the direct approach falls at least linearly with the interval."""
     errors = []
@@ -626,6 +627,7 @@ def test_group_program_on_a_single_site_matches_the_well_mixed_culture():
     )
 
 
+@pytest.mark.slow
 def test_recorded_exchange_is_zero_after_depletion():
     """Test that a trajectory holds the uptake at every frame, and that it is zero once the substrate is gone."""
     system = _culture(nested=False, biomass=1.0, glucose=0.1, solver=RungeKuttaSolver(dt=0.001))

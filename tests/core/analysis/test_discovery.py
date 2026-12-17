@@ -1,6 +1,7 @@
 """Test the discovery of the analyses that apply to a trajectory, a system, or an array."""
 
 import numpy as np
+import pytest
 
 from skcomplex.core import analysis
 from skcomplex.core.analysis import ApplicableAnalysesResult, applicable_analyses, markov
@@ -66,6 +67,7 @@ def test_discovery_of_a_plain_array():
     assert _discover(np.zeros(5)).readings == {'series': 'the array as one series'}
 
 
+@pytest.mark.extra('analysis')
 def test_discovered_analyses_run_on_arrays_without_a_simulation():
     """Test that the entropies listed for a measured series run on the array alone."""
     values = np.random.default_rng(0).standard_normal(2000)
@@ -75,6 +77,7 @@ def test_discovered_analyses_run_on_arrays_without_a_simulation():
     assert 0.9 < permutation(values).entropy[0] <= 1
 
 
+@pytest.mark.extra('analysis')
 def test_discovery_of_a_jump_path():
     """Test that a jump path lists Markov analyses, which run on its states."""
     trajectory = PoissonProcessSystem(n_processes=1, random_state=0).prepare().simulate(30.0)
@@ -95,6 +98,7 @@ def test_discovery_leaves_out_analyses_whose_tags_the_system_lacks():
     assert ('entropy', 'permutation') in _names(stochastic.analyses['series'])
 
 
+@pytest.mark.extra('physics-quantum')
 def test_discovery_lists_only_core_analyses():
     """Test that a quantum spin chain lists only public analyses of the core."""
     discovery = applicable_analyses(QuantumHeisenbergSystem(n_sites=4).prepare().simulate(horizon=_horizon(1, 0.1)))

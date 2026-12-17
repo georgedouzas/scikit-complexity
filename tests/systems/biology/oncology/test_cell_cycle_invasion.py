@@ -44,6 +44,7 @@ def test_phases_are_observables():
     np.testing.assert_array_equal(total, _cells(trajectory).sum(axis=1))
 
 
+@pytest.mark.extra('inference')
 @pytest.mark.slow
 def test_abc_smc_compares_the_three_phase_counts():
     """Test that ABC-SMC with the final counts of the three phases as summaries compares three statistics."""

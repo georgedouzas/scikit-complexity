@@ -57,6 +57,7 @@ def test_get_verdict_follows_the_thresholds_of_the_level():
     assert [_get_verdict(error, 0.01) for error in (0.005, 0.05, 0.2)] == ['strong', 'weak', 'none']
 
 
+@pytest.mark.extra('inference')
 @pytest.mark.slow
 def test_profile_of_saturating_data_identifies_both_parameters():
     """Test that profiles of data through saturation find both parameters, with 95% intervals that hold the truth."""
@@ -71,6 +72,7 @@ def test_profile_of_saturating_data_identifies_both_parameters():
     assert result.errors is None
 
 
+@pytest.mark.extra('inference')
 @pytest.mark.slow
 def test_profile_of_early_data_leaves_the_capacity_open():
     """Test that data below a tenth of the capacity leave it not identifiable, its interval open at the top."""

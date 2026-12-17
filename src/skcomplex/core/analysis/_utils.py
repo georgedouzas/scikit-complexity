@@ -10,15 +10,16 @@ from types import ModuleType
 from ..engine.problems import BaseProblem, CompositeSystem, Problem
 from ..engine.runtime._utils import compile_problem
 from ..errors import AnalysisError
+from ..extras import EXTRAS, load_extra
 
 
 @cache
-def load_module(name: str) -> ModuleType:
+def load_module(name: str, owner: str) -> ModuleType:
     """Return a module, importing it on the first call.
 
-    The analyses import heavy optional libraries, such as `dit` or `pysindy`, only when they first need them, and
-    later calls return the same module at once, such as the `math` module for `load_module('math')`. It keeps the
-    import of the package fast for studies of epidemics, markets, or flows that never touch those libraries.
+    The analyses import heavy optional libraries, such as `dit` or `igraph`, only when they first need them, and later
+    calls return the same module at once, such as the `math` module for `load_module('math', 'entropy')`. A library of
+    an optional extra raises an error naming the analysis and the extra when the extra is missing.
 
     Read more in the user guide, under Analyse.
 
@@ -26,19 +27,28 @@ def load_module(name: str) -> ModuleType:
         name:
             The dotted name of the module.
 
+        owner:
+            The analysis that needs the module, such as `'entropy'`, for the error message.
+
     Returns:
         module:
             The imported module.
+
+    Raises:
+        MissingExtraError:
+            The module belongs to an extra that is not installed.
 
     See Also:
         get_general_problem: Returns the problem of the general compiler of a system.
 
     Examples:
         >>> from skcomplex.core.analysis._utils import load_module
-        >>> load_module('math').sqrt(4.0)
+        >>> load_module('math', 'entropy').sqrt(4.0)
         2.0
     """
-    return import_module(name)
+    package = name.partition('.')[0]
+    extra = next((extra for extra, packages in EXTRAS.items() if package in packages), None)
+    return import_module(name) if extra is None else load_extra(name, extra, owner)
 
 
 def get_general_problem(system: CompositeSystem | BaseProblem, purpose: str) -> Problem:

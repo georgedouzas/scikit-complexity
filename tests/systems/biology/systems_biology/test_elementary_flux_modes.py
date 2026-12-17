@@ -31,6 +31,7 @@ def _column(analysis, name):
     return analysis.modes[:, list(analysis.labels).index(f'cell.v_{name}')]
 
 
+@pytest.mark.extra('algebra')
 def test_modes_have_one_yield_and_decompose_the_optimum():
     """Test the 2 modes of yield 1/12, and that the optimum of growth 50 is their non-negative combination."""
     analysis = _analysed(ElementaryFluxModesSystem().prepare().system_)
@@ -50,6 +51,7 @@ def test_modes_have_one_yield_and_decompose_the_optimum():
     assert residual < 1e-9
 
 
+@pytest.mark.extra('algebra')
 def test_knock_out_leaves_the_second_route():
     """Test that with `v1` closed one mode remains, through `v2` and `v3`, with the same yield."""
     analysis = _analysed(ElementaryFluxModesSystem(knockouts=('v1',)).prepare().system_)
@@ -59,6 +61,7 @@ def test_knock_out_leaves_the_second_route():
     assert _column(analysis, 'vbio')[0] == Fraction(1, 12)
 
 
+@pytest.mark.extra('algebra', 'biology-metabolism')
 def test_genome_scale_network_stops_at_the_limit():
     """Test that the modes of the E. coli core system raise the limit error at a limit of 5 s."""
     with pytest.raises(EnumerationLimitError, match='variables'):

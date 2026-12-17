@@ -11,7 +11,6 @@ from math import gcd
 import numpy as np
 import numpy.typing as npt
 from cysignals.alarm import AlarmInterrupt, alarm, cancel_alarm
-from sage.all__sagemath_polyhedra import Polyhedron
 from sage.rings.rational_field import QQ
 
 from .._tags import AnalysisTags, Tags, carry_tags
@@ -19,12 +18,14 @@ from ..engine.compile._pass_compiler import PassCompiler
 from ..engine.problems import CompositeSystem, Problem, RunState
 from ..engine.problems._linear_program_kernel import LinearProgramKernel
 from ..errors import AnalysisError, EnumerationLimitError
+from ..extras import load_extra
 from ..types import Array
 from ._base import _composite, _get_kind_params, _validate_source
 from .types import DataSource
 
 KINDS: dict[str, dict[str, object]] = {'modes': {}, 'pathways': {}}
 MAXIMUM_DENOMINATOR = 10**6
+POLYHEDRA = 'sage.all__sagemath_polyhedra'
 ROUNDING_LIMIT = 1e-9
 
 
@@ -78,7 +79,7 @@ class ElementaryModesResult:
     lines: npt.NDArray[np.object_]
 
 
-@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('series')))
+@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('series'), extras=frozenset({'algebra'})))
 def elementary_modes(
     source: DataSource,
     *,
@@ -321,9 +322,10 @@ def _rays_of(
         for position, (column, _) in enumerate(columns)
         if not _is_free(cone, column, kind)
     ]
+    polyhedra = load_extra(POLYHEDRA, 'algebra', 'elementary_modes')
     try:
         alarm(timeout)
-        polyhedron = Polyhedron(eqns=equations, ieqs=inequalities, backend='ppl')
+        polyhedron = polyhedra.Polyhedron(eqns=equations, ieqs=inequalities, backend='ppl')
         lines = [[-item for item in line] for line in polyhedron.lines_list()]
         generators = [*polyhedron.rays_list(), *polyhedron.lines_list(), *lines]
         rays = [[Fraction(int(item.numerator()), int(item.denominator())) for item in ray] for ray in generators]
@@ -348,11 +350,12 @@ def _independent(cone: _Cone, rows: np.ndarray, timeout: float) -> np.ndarray:
     The search runs under the time limit.
     """
     kept = [tuple(row) for row in rows]
+    polyhedra = load_extra(POLYHEDRA, 'algebra', 'elementary_modes')
     try:
         alarm(timeout)
         for row in list(kept):
             others = [[QQ(item) for item in other] for other in kept if other != row]
-            if others and Polyhedron(rays=others, backend='ppl').contains([QQ(item) for item in row]):
+            if others and polyhedra.Polyhedron(rays=others, backend='ppl').contains([QQ(item) for item in row]):
                 kept.remove(row)
         cancel_alarm()
     except AlarmInterrupt as error:

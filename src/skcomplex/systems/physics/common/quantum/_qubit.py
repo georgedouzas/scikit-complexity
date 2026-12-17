@@ -9,8 +9,8 @@ The system has the Pauli matrices `x`, `y`, `z` and the ladder operators `plus` 
 from collections.abc import Mapping
 from typing import Annotated, Any
 
+import numpy as np
 import numpy.typing as npt
-import qutip
 from sage.all__sagemath_symbolics import CC
 
 from ._subsystem import SubsystemElement
@@ -18,11 +18,11 @@ from ._subsystem import SubsystemElement
 QUBIT: dict[str, Any] = {
     'dimension': 2,
     'operators': {
-        'x': (qutip.sigmax().full(), True),
-        'y': (qutip.sigmay().full(), True),
-        'z': (qutip.sigmaz().full(), True),
-        'plus': (qutip.sigmap().full(), False),
-        'minus': (qutip.sigmam().full(), False),
+        'x': (np.array([[0, 1], [1, 0]], dtype=complex), True),
+        'y': (np.array([[0, -1j], [1j, 0]], dtype=complex), True),
+        'z': (np.array([[1, 0], [0, -1]], dtype=complex), True),
+        'plus': (np.array([[0, 1], [0, 0]], dtype=complex), False),
+        'minus': (np.array([[0, 0], [1, 0]], dtype=complex), False),
     },
     'basis': {'up': 0, 'excited': 0, 'down': 1, 'ground': 1},
     'display': 'z',

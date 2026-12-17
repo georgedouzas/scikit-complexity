@@ -290,11 +290,13 @@ def _divergence_rate(tau, until=1500.0, window=100.0):
     return np.polyfit(starts, np.log(peaks), 1)[0]
 
 
+@pytest.mark.slow
 def test_mackey_glass_is_chaotic_at_seventeen():
     """Test that Mackey-Glass at tau = 17 separates nearby runs exponentially, a positive largest exponent."""
     assert _divergence_rate(17.0) > 0.003
 
 
+@pytest.mark.slow
 def test_mackey_glass_is_periodic_at_six():
     """Test that Mackey-Glass at tau = 6 settles on a periodic orbit whose maxima repeat."""
     values = (
@@ -337,7 +339,7 @@ def test_hutchinson_settles_below_threshold():
     assert values[-1] == pytest.approx(100, abs=1e-3)
 
 
-@pytest.mark.parametrize('solver', [ScipyODESolver, RungeKuttaSolver])
+@pytest.mark.parametrize('solver', [ScipyODESolver, pytest.param(RungeKuttaSolver, marks=pytest.mark.slow)])
 def test_delayed_decay_matches_method_of_steps(solver):
     """Test that `x' = -x(t - 1)` with history 1 matches its exact solution `1 - t + (t - 1)^2 / 2` on [1, 2]."""
     trajectory = _system('d', _delayed, solver(), x=1.0).prepare().simulate(horizon=_horizon(2, 0.1))
@@ -359,7 +361,7 @@ def test_history_is_keyed_by_state():
     assert _system('d', _delayed, x=1.0, **{'x[-1]': 2.0}).prepare()._problem.history == {'d.x': 2.0}
 
 
-@pytest.mark.parametrize('solver', [ScipyODESolver, RungeKuttaSolver])
+@pytest.mark.parametrize('solver', [ScipyODESolver, pytest.param(RungeKuttaSolver, marks=pytest.mark.slow)])
 def test_bouncing_ball_impact_times(solver):
     """Test that the impact times of a ball with restitution 0.8 match the analytic times within 1e-6."""
     trajectory = BouncingBallSystem(solver=solver()).prepare().simulate(horizon=_horizon(3.3, 0.01))
@@ -405,7 +407,7 @@ def test_chattering_event_raises(solver):
         _system('c', sticky, solver(), x=1.0).prepare().simulate(horizon=_horizon(2, 0.5))
 
 
-@pytest.mark.parametrize('solver', [ScipyODESolver, RungeKuttaSolver])
+@pytest.mark.parametrize('solver', [ScipyODESolver, pytest.param(RungeKuttaSolver, marks=pytest.mark.slow)])
 def test_step_response(solver):
     """Test that a first-order system is unforced before a step at 5 and follows the step response after it."""
     trajectory = _system('f', _first_order, solver(), y=0.0, k=1.0).prepare().simulate(horizon=_horizon(10, 0.25))
@@ -436,6 +438,7 @@ def test_schedule_ramps_a_parameter():
     assert trajectory.parameters[:, 0].tolist() == [1.0, 2.0, 3.0, 4.0]
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize('method', ['euler-maruyama', 'milstein', 'heun'])
 def test_stratonovich_geometric_brownian_motion(method):
     """Test that the Stratonovich mean of geometric Brownian motion at 1 is exp(mu + sigma^2 / 2) within 3 SE."""

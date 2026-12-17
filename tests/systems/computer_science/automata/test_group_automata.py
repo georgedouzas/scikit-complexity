@@ -37,6 +37,7 @@ def _majority_holds(space, memory, before, after):
     return bool(np.array_equal(after[interior], expected))
 
 
+@pytest.mark.extra('algebra')
 def test_grigorchuk_automaton_runs_the_majority_rule():
     """Test that the system runs the majority of {1, a, b, c, d} on a ball of radius 8 with the known ball sizes."""
     composite, trajectory = _run(GrigorchukAutomatonSystem(random_state=0), 1)
@@ -48,6 +49,7 @@ def test_grigorchuk_automaton_runs_the_majority_rule():
     assert GrigorchukAutomatonSystem.get_field() == 'computer_science/automata'
 
 
+@pytest.mark.extra('algebra')
 def test_grigorchuk_automaton_in_the_viewer():
     """Test that the Cayley visual logs 271 nodes on rings by word length, colored by the states of every frame."""
     composite, trajectory = _run(GrigorchukAutomatonSystem(random_state=0), 3)
@@ -75,6 +77,7 @@ def test_grigorchuk_automaton_in_the_viewer():
     assert sum(static for static, _ in logged) == 1
 
 
+@pytest.mark.extra('algebra')
 def test_free_group_automaton_runs_the_majority_rule():
     """Test that every interior cell of the free group ball takes the majority of itself and its four neighbours."""
     composite, trajectory = _run(FreeGroupAutomatonSystem(radius=6, random_state=0), 1)
@@ -84,6 +87,7 @@ def test_free_group_automaton_runs_the_majority_rule():
     assert _majority_holds(space, MemoryNeighborhood(('1', 'a', 'a^-1', 'b', 'b^-1')), alive[0], alive[1])
 
 
+@pytest.mark.extra('algebra')
 @pytest.mark.parametrize(('factory', 'size'), [(HeisenbergAutomatonSystem, 17), (BaumslagSolitarAutomatonSystem, 17)])
 def test_majority_automata_on_balls(factory, size):
     """Test that the majority automata on the Heisenberg and Baumslag-Solitar balls of radius 2 run the rule."""
@@ -94,6 +98,7 @@ def test_majority_automata_on_balls(factory, size):
     assert _majority_holds(space, GeneratorNeighborhood(space.generators_), alive[0], alive[1])
 
 
+@pytest.mark.extra('algebra')
 def test_lamplighter_automaton_is_linear():
     """Test that the parity automaton on the lamplighter ball maps a sum of configurations to the sum of images."""
     system = LamplighterAutomatonSystem(radius=5, random_state=0)

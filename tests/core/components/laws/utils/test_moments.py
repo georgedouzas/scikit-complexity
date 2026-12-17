@@ -133,6 +133,7 @@ def test_moment_rejects_bad_orders_and_coordinates(order, coordinates):
         moment(var('x'), order, coordinates)
 
 
+@pytest.mark.slow
 def test_normalised_start_holds_the_profile():
     """Test that a distribution starts at its profile and its order-0 moment equals the profile's sum."""
     trajectory = _system().set_params(observables=OBSERVABLES).prepare().simulate(horizon=np.arange(1.0))
@@ -140,6 +141,7 @@ def test_normalised_start_holds_the_profile():
     assert trajectory.get_values('density')[0] == pytest.approx(PROFILE.sum())
 
 
+@pytest.mark.slow
 def test_mean_activity_is_recorded_at_every_frame():
     """Test that the mean activity moment is the activity-weighted sum divided by the density at every frame."""
     trajectory = _system().set_params(observables=OBSERVABLES).prepare().simulate(horizon=_horizon(5, 0.5))

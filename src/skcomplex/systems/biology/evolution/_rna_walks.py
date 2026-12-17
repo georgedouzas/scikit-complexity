@@ -25,7 +25,7 @@ from ..._extras import import_extra
 from ..common.sequences import SequenceSamplingInteraction
 
 SYSTEM = 'rna_neutral_networks'
-EXTRA = 'rna'
+EXTRA = 'biology-rna'
 FOLD_CACHE = 2**18
 BASES = 'ACGU'
 LAST_BASE = len(BASES) - 1
@@ -81,7 +81,7 @@ def fold_sequence(sequence: str) -> tuple[str, float]:
 
     Raises:
         MissingExtraError:
-            The extra `rna` is not installed.
+            The extra `biology-rna` is not installed.
 
     Examples:
         >>> from skcomplex.systems.biology.evolution import fold_sequence
@@ -111,7 +111,7 @@ def read_base_pair_distance(first: str, second: str) -> int:
 
     Raises:
         MissingExtraError:
-            The extra `rna` is not installed.
+            The extra `biology-rna` is not installed.
 
     Examples:
         >>> from skcomplex.systems.biology.evolution import read_base_pair_distance
@@ -136,7 +136,7 @@ def read_plane_layout(structure: str) -> npt.NDArray[np.float64]:
 
     Raises:
         MissingExtraError:
-            The extra `rna` is not installed.
+            The extra `biology-rna` is not installed.
 
     Examples:
         >>> from skcomplex.systems.biology.evolution import read_plane_layout
@@ -260,7 +260,7 @@ class RNANeutralNetworksSystem(BaseSystem):
 
     Raises:
         MissingExtraError:
-            The extra `rna` is not installed.
+            The extra `biology-rna` is not installed.
 
         ValidationError:
             The regime is unknown, or the start or the target does not have the length of the sequences.
@@ -277,6 +277,7 @@ class RNANeutralNetworksSystem(BaseSystem):
     """
 
     _topics = ('rna', 'genotype networks', 'neutral networks', 'robustness', 'evolvability', 'monte carlo')
+    _extras = ('biology-rna',)
 
     def __init__(
         self,
@@ -350,7 +351,7 @@ class RNANeutralNetworksSystem(BaseSystem):
 
     def _build_system(self) -> System:
         """Return the system of walkers of RNA sequences."""
-        import_extra('RNA', 'rna_neutral_networks', 'rna')
+        import_extra('RNA', 'rna_neutral_networks', 'biology-rna')
         if self.start is None:
             bases = check_random_state(self.random_state).integers(0, len(BASES), size=(self.walkers, self.length))
         else:

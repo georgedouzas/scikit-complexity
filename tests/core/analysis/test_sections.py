@@ -33,6 +33,7 @@ def test_forced_duffing_stroboscopic_section_is_fractal():
     assert len(np.unique(points, axis=0)) > 1900
 
 
+@pytest.mark.slow
 def test_periodic_duffing_section_is_finite():
     """Test that a weakly forced Duffing oscillator settles on a periodic orbit with a single section point."""
     section = _section(

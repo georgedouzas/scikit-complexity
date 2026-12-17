@@ -40,6 +40,7 @@ def _logistic(r: float, size: int) -> np.ndarray:
     return values[500:]
 
 
+@pytest.mark.slow
 def test_recurrence_quantification_order_and_noise():
     """Test that a sine is deterministic, white noise is not, and the Lorenz x lies between them."""
     sine = _recurrence(_embed(np.sin(np.arange(2015) * 0.1), 2, 15))

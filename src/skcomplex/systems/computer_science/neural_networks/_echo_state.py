@@ -13,7 +13,6 @@ from typing import Annotated
 import numpy as np
 import numpy.typing as npt
 import scipy.sparse
-from reservoirpy import mat_gen
 from sage.all__sagemath_symbolics import sin, tanh
 from sage.sets.real_set import RealSet
 
@@ -25,6 +24,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.systems import BaseSystem, System
 from ....core.types import Observable, PerMember, Role, check_random_state
+from ..._extras import import_extra
 
 
 class ReservoirUnitElement(Element):
@@ -135,10 +135,11 @@ class ReservoirInteraction(Interaction):
 class EchoStateNetworkSystem(BaseSystem):
     """An echo state network, a reservoir of leaky tanh units driven by a sine.
 
-    The recurrent weights are sparse and Gaussian, scaled to a spectral radius below 1, so the reservoir has the echo
-    state property: its activities forget their initial values and become a function of the input history alone. A
-    readout trained on these activities, as `skcomplex.core.analysis.reservoir` does, turns the reservoir into a
-    forecaster. The system has the group `units` of activities `r`, one per unit.
+    The recurrent weights are sparse and Gaussian, drawn with ReservoirPy of the extra `learning` and scaled to a
+    spectral radius below 1, so the reservoir has the echo state property: its activities forget their initial values
+    and become a function of the input history alone. A readout trained on these activities, as
+    `skcomplex.core.analysis.reservoir` does, turns the reservoir into a forecaster. The system has the group `units` of
+    activities `r`, one per unit.
 
     Args:
         n_units:
@@ -209,6 +210,7 @@ class EchoStateNetworkSystem(BaseSystem):
     """
 
     _topics = ('neural network', 'reservoir computing', 'echo state', 'discrete map')
+    _extras = ('learning',)
 
     def __init__(
         self,
@@ -261,6 +263,7 @@ class EchoStateNetworkSystem(BaseSystem):
         rng: np.random.Generator,
     ) -> scipy.sparse.csr_array:
         """Return sparse Gaussian recurrent weights scaled to a spectral radius."""
+        mat_gen = import_extra('reservoirpy.mat_gen', 'EchoStateNetworkSystem', 'learning')
         weights = mat_gen.normal(n_units, n_units, connectivity=connectivity, sr=spectral_radius, seed=rng)
         return scipy.sparse.csr_array(weights)
 

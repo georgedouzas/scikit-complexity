@@ -5,22 +5,26 @@ import inspect
 from types import SimpleNamespace
 from typing import Annotated
 
+import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import var
 
+from skcomplex.core import extras
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw, UpdateLaw
-from skcomplex.core.components.spaces import Neighborhood
+from skcomplex.core.components.spaces import CellComplexSpace, Neighborhood
 from skcomplex.core.engine import compile as package
 from skcomplex.core.engine.compile import BaseCompiler, BasePass, Issue, OperatorCompiler, TotalisticRule
 from skcomplex.core.engine.compile._base import _ValidationReport
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
 from skcomplex.core.enums import FormKind
-from skcomplex.core.errors import RoleElementError, ValidationError, ValidationWarning
+from skcomplex.core.errors import MissingExtraError, RoleElementError, ValidationError, ValidationWarning
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
 from skcomplex.systems.engineering.control import PidInvertedPendulumSystem
+from skcomplex.systems.mathematics.dynamical_systems import LorenzSystem
+from skcomplex.systems.physics.heat import HeatElement
 
 
 def test_base_compiler_resolve_backend():
@@ -185,3 +189,23 @@ def test_local_rule_with_a_setting_of_one_member_raises():
     interaction = ParityInteraction('parity', phase='move')
     with pytest.raises(ValidationError, match='neighbourhood and phase'):
         BasePass.get_laws_of(interaction, SimpleNamespace(target=SimpleNamespace(alive=var('alive'))))
+
+
+def test_prepare_reports_the_missing_extra_of_a_component(monkeypatch):
+    """Test that an element on a mesh without scikit-fem stops `prepare` with one issue naming the extra."""
+    monkeypatch.setattr(extras, 'find_spec', lambda name: None)
+    mesh = CellComplexSpace(points=np.array([[0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]), cells=np.array([[0], [1], [2]]))
+    system = System(elements=[HeatElement('plate', space=mesh)])
+    with pytest.raises(
+        MissingExtraError,
+        match=r"(?s)with 1 error.*A component of system needs the extra 'finite-elements'",
+    ):
+        system.prepare()
+
+
+def test_prepare_reports_a_missing_extra_before_compiling(monkeypatch):
+    """Test that a backend of an extra that is not installed stops `prepare` with one issue naming the install."""
+    monkeypatch.setattr(extras, 'find_spec', lambda name: None)
+    with pytest.raises(MissingExtraError, match=r"(?s)with 1 error.*JaxBackend needs the extra 'learning'") as error:
+        LorenzSystem(backend='jax').prepare()
+    assert "pip install 'scikit-complexity[learning]' [missing-extra]" in str(error.value)

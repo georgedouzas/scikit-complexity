@@ -371,7 +371,7 @@ A mesh of triangles or tetrahedra is a cell complex too, built from the points a
 nodes hold the members of a field, its edges are the sides of the cells, and its faces their triangles. Here heat
 leaves an L-shaped machine part whose walls are held at zero.
 
-```python continuation
+```python continuation fixture:extra_finite_elements
 import skfem
 
 from skcomplex.core.components.elements import Element
@@ -405,7 +405,7 @@ The hottest node falls from 1 to 0.013 after half a time unit, and after one uni
 
 In hydrology the same class holds a block of an aquifer cut into tetrahedra, through which groundwater seeps.
 
-```python continuation
+```python continuation fixture:extra_finite_elements
 import numpy as np
 
 block = skfem.MeshTet.init_tensor(*[np.linspace(0.0, 1.0, 3)] * 3)
@@ -431,7 +431,7 @@ and it has no layers. Cells of degree 3 take part in incidence only, since a gro
 hyperedges. A mesh does not change during a run, and a field on it is solved by finite elements. A
 triangular lattice raises a `SpaceError` in `prepare`.
 
-```python continuation
+```python continuation fixture:extra_finite_elements
 from skcomplex.core.errors import SpaceError
 
 try:
@@ -448,7 +448,7 @@ given as node cycles.
 **A field realization.** A field names the complex after its use, such as the links of a gauge theory on a square
 lattice of a given side.
 
-```python continuation
+```python continuation fixture:extra_finite_elements
 class GaugeLatticeSpace(CellComplexSpace):
     def __init__(self, side=8, *, label='links'):
         super().__init__(LatticeSpace((side, side)), label=label)
@@ -459,7 +459,7 @@ len(GaugeLatticeSpace(4).prepare().hyperedges_)
 
 Another builds the mesh of its domain, such as an L-shaped plate refined a given number of times.
 
-```python continuation
+```python continuation fixture:extra_finite_elements
 class PlateSpace(CellComplexSpace):
     def __init__(self, refinements=2, *, label='plate'):
         plate = skfem.MeshTri.init_lshaped().refined(refinements)

@@ -28,6 +28,7 @@ def _views(blueprint):
     return found
 
 
+@pytest.mark.extra('learning')
 def test_matrix_visual_logs_the_recurrent_weights(tmp_path):
     """Test that the recurrent weights are a 4 by 4 image at every frame whose values change while training."""
     recorder = RecorderObserver()
@@ -42,6 +43,7 @@ def test_matrix_visual_logs_the_recurrent_weights(tmp_path):
     assert observer.logged_frames_ == 4
 
 
+@pytest.mark.extra('learning')
 def test_matrix_visual_rejects_a_variable_that_is_not_a_matrix():
     """Test that a variable without two dimensions raises an error."""
     problem = _elman(n_bits=30).simulate(horizon=0).problem
@@ -49,6 +51,7 @@ def test_matrix_visual_rejects_a_variable_that_is_not_a_matrix():
         MatrixVisual('b', path='net/hidden', recording=rr.RecordingStream('test')).prepare(problem)
 
 
+@pytest.mark.extra('learning')
 def test_first_view_of_a_system_that_trains():
     """Test that the first view of a system that trains is the time series of its loss and metrics over epochs."""
     observer = RerunObserver(blueprint='default').prepare(
@@ -59,6 +62,7 @@ def test_first_view_of_a_system_that_trains():
     assert str(first.origin) == '/reporters/solver'
 
 
+@pytest.mark.extra('learning')
 def test_default_blueprint_of_a_system_that_trains():
     """Test that the default blueprint holds the loss and one heat map per trained matrix, and no inner state."""
     observer = RerunObserver(blueprint='default').prepare(

@@ -157,6 +157,7 @@ def test_simulation_gives_the_published_distribution():
     assert found.sum() == pytest.approx(1)
 
 
+@pytest.mark.slow
 def test_simulation_matches_mfapy(tmp_path):
     """Test the distribution of glutamate against mfapy within 1e-10."""
     mfapy = pytest.importorskip('mfapy')

@@ -43,6 +43,7 @@ def _run(until=300, **arguments):
     return RNANeutralNetworksSystem(**arguments, random_state=0).prepare().simulate(horizon=until)
 
 
+@pytest.mark.extra('biology-rna')
 def test_fold_sequence_gives_the_hairpin():
     """Test that the hairpin folds into its structure at a negative free energy."""
     structure, energy = fold_sequence('GGGGAAACCCC')
@@ -50,6 +51,7 @@ def test_fold_sequence_gives_the_hairpin():
     assert energy < 0
 
 
+@pytest.mark.extra('biology-rna')
 def test_fold_sequence_is_memoised():
     """Test that a repeated fold comes from the memo."""
     fold_sequence.cache_clear()
@@ -58,12 +60,14 @@ def test_fold_sequence_is_memoised():
     assert fold_sequence.cache_info().hits == 1
 
 
+@pytest.mark.extra('biology-rna')
 def test_read_base_pair_distance_counts_differing_pairs():
     """Test that the distance counts the pairs that one structure holds and the other does not."""
     assert read_base_pair_distance('((((...))))', '((((...))))') == 0
     assert read_base_pair_distance('((((...))))', '...........') == 4
 
 
+@pytest.mark.extra('biology-rna')
 def test_read_plane_layout_gives_one_point_per_base():
     """Test that bases paired in a stem lie apart from each other, one point per base."""
     positions = read_plane_layout('((((...))))')
@@ -89,6 +93,7 @@ def test_read_sequence_decodes_the_indices():
     assert read_sequence(np.array([0.0, 1.0, 2.0, 3.0])) == 'ACGU'
 
 
+@pytest.mark.extra('biology-rna')
 def test_neutral_walk_keeps_the_fold():
     """Test that every walker folds into the target at every frame, and drifts more than 8 sites on average."""
     frames = _sequences(_run())
@@ -97,11 +102,13 @@ def test_neutral_walk_keeps_the_fold():
     assert np.mean(distances) > 8
 
 
+@pytest.mark.extra('biology-rna')
 def test_neutral_walk_records_a_score_of_zero():
     """Test that the recorded scores are those of the target at every frame."""
     assert np.all(_run(until=50).get_values('walk.score') == 0)
 
 
+@pytest.mark.extra('biology-rna')
 def test_adaptive_walk_approaches_the_target():
     """Test that the base-pair distance of every walker never grows, and that its mean falls."""
     trajectory = _run(start=None, regime='adaptive')
@@ -113,6 +120,7 @@ def test_adaptive_walk_approaches_the_target():
     assert scores[-1].tolist() == expected
 
 
+@pytest.mark.extra('biology-rna')
 def test_robustness_against_evolvability_of_a_neutral_run():
     """Test that genotype robustness and evolvability pooled over walkers and frames correlate below -0.4."""
     frames = np.array(_sequences(_run()), dtype=object)[::10]
@@ -121,6 +129,7 @@ def test_robustness_against_evolvability_of_a_neutral_run():
     assert spearmanr(robustness.ravel(), evolvability.ravel()).statistic < -0.4
 
 
+@pytest.mark.extra('biology-rna')
 def test_neutral_network_analysis_reads_a_trajectory():
     """Test that the analysis reads the sequences of a trajectory by the labels of its state."""
     trajectory = _run(until=3, walkers=2)
@@ -177,6 +186,7 @@ def test_neutral_network_analysis_rejects_bad_settings():
         neutral_network(['ACGU'], phenotype_of='fold')
 
 
+@pytest.mark.extra('biology-rna')
 def test_system_rejects_bad_settings():
     """Test that an unknown regime and sequences of another length raise errors."""
     with pytest.raises(ValidationError, match='regime'):
@@ -194,7 +204,7 @@ from skcomplex.systems.biology.evolution import RNANeutralNetworksSystem
 try:
     RNANeutralNetworksSystem(random_state=0).prepare()
 except MissingExtraError as error:
-    assert 'rna_neutral_networks' in str(error) and "pip install 'scikit-complexity[rna]'" in str(error)
+    assert 'RNANeutralNetworksSystem' in str(error) and "pip install 'scikit-complexity[biology-rna]'" in str(error)
 else:
     raise AssertionError
 """

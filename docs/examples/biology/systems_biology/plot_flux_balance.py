@@ -49,7 +49,7 @@ plt.show()
 # %%
 # Growth against oxygen
 # ---------------------
-# On the E. coli core system, which needs the extra `metabolism`, a `sweep` over a grid of the oxygen
+# On the E. coli core system, which needs the extra `biology-metabolism`, a `sweep` over a grid of the oxygen
 # uptake bound should give growth 0.2117 h⁻¹ without oxygen, a rise with oxygen, and 0.8739 h⁻¹ once oxygen no longer
 # limits.
 

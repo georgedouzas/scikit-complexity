@@ -327,7 +327,7 @@ def test_no_selected_members(backend):
 
 
 @pytest.mark.parametrize('sparse', [False, True], ids=['dense', 'sparse'])
-@pytest.mark.parametrize('backend', [NumpyBackend, NumbaBackend])
+@pytest.mark.parametrize('backend', [NumpyBackend, pytest.param(NumbaBackend, marks=pytest.mark.slow)])
 def test_payoff_matrix(sparse, backend):
     """Test that a weighted total gives every member its row of the payoff matrix times the shares."""
     payoff = RNG.normal(size=(3, 3))
@@ -343,7 +343,7 @@ def test_weights_of_wrong_shape():
         system.prepare()
 
 
-@pytest.mark.parametrize('backend', [NumpyBackend, NumbaBackend])
+@pytest.mark.parametrize('backend', [NumpyBackend, pytest.param(NumbaBackend, marks=pytest.mark.slow)])
 def test_mean_fitness(backend):
     """Test that nested reductions give the replicator equation, whose rates sum to 0 on the simplex."""
     payoff = RNG.normal(size=(4, 4))
@@ -546,6 +546,7 @@ def test_linear_cost():
     assert durations[1] <= 15 * durations[0]
 
 
+@pytest.mark.slow
 def test_element_set_reduction():
     """Test that a role bound to an element set applies to each element and reduces over the set."""
 
@@ -610,7 +611,7 @@ def test_compiler_divides_by_count_in_interaction():
     np.testing.assert_allclose(_rates(system), np.arange(1.0, 5.0) / 4, atol=1e-12)
 
 
-@pytest.mark.parametrize('backend', [NumpyBackend, NumbaBackend])
+@pytest.mark.parametrize('backend', [NumpyBackend, pytest.param(NumbaBackend, marks=pytest.mark.slow)])
 def test_compiler_divides_by_weighted_total_in_interaction(backend):
     """Test that an interaction law may divide a member state by a weighted total."""
     weights, values = RNG.uniform(0.5, 1.5, size=(4, 4)), np.arange(1.0, 5.0)

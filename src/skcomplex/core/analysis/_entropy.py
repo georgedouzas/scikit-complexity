@@ -11,7 +11,6 @@ from typing import Any
 
 import numpy as np
 import numpy.typing as npt
-import ordpy
 from scipy import special, stats
 
 from .._tags import AnalysisTags, Tags, carry_tags
@@ -84,7 +83,13 @@ class EntropyResult:
     error: float | None = None
 
 
-@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('series', kinds={'ensemble': 'ensemble'})))
+@carry_tags(
+    Tags(
+        'analysis',
+        analysis_tags=AnalysisTags('series', kinds={'ensemble': 'ensemble'}),
+        extras=frozenset({'analysis'}),
+    ),
+)
 def entropy(
     source: DataSource,
     *,
@@ -240,7 +245,8 @@ def _compute(
         return _compute_blocks(values, kind, params)
     if kind == 'lempel-ziv':
         _, codes = np.unique(np.asarray(values).ravel(), return_inverse=True)
-        return float(load_module('antropy').lziv_complexity(codes.astype(np.int64), normalize=params['normalize']))
+        antropy = load_module('antropy', 'entropy')
+        return float(antropy.lziv_complexity(codes.astype(np.int64), normalize=params['normalize']))
     if kind == 'permutation':
         return _compute_permutation(values, params, random_state)
     return _compute_regularity(np.ascontiguousarray(values, dtype=float), kind, params)
@@ -280,6 +286,7 @@ def _compute_permutation(
     dimension, delay = params['dimension'], params['delay']
     dx, dy = (dimension, 1) if isinstance(dimension, int) else dimension
     array = _break_ties(values, params['ties'], random_state)
+    ordpy = load_module('ordpy', 'entropy')
     _, probabilities = ordpy.ordinal_distribution(array, dx=dx, dy=dy, taux=delay, tauy=delay)
     value = _measure_of(probabilities, params['measure'], params['order'])
     if params['normalize']:
@@ -292,7 +299,7 @@ def _compute_regularity(array: Array, kind: str, params: dict[str, Any]) -> floa
 
     The series is real.
     """
-    antropy = load_module('antropy')
+    antropy = load_module('antropy', 'entropy')
     if kind == 'spectral':
         return float(antropy.spectral_entropy(array, sf=1 / params['dt'], method='fft', normalize=params['normalize']))
     dimension = int(params['dimension'])
@@ -479,4 +486,4 @@ def _sample(values: npt.ArrayLike, dimension: int, tolerance: float) -> float:
     """
     array = np.ascontiguousarray(values, dtype=float)
     radius = _tolerance(array, tolerance)
-    return float(load_module('antropy').sample_entropy(array, order=dimension, tolerance=radius)) + 0.0
+    return float(load_module('antropy', 'entropy').sample_entropy(array, order=dimension, tolerance=radius)) + 0.0

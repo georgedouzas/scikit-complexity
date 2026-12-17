@@ -11,6 +11,7 @@ from skcomplex.systems.biology.ecology import LogisticGrowthSystem
 TIMES = np.arange(0.0, 21.0, 2.0)
 
 
+@pytest.mark.extra('inference')
 @pytest.mark.slow
 def test_posterior_coverage_of_the_logistic_posterior_is_calibrated():
     """Test that MCMC on 40 prior draws covers the truths at levels 0.5 and 0.9 within 0.2."""
@@ -33,6 +34,7 @@ def test_posterior_coverage_of_the_logistic_posterior_is_calibrated():
     assert len(result.results) == 40
 
 
+@pytest.mark.extra('inference')
 @pytest.mark.slow
 def test_posterior_coverage_runs_on_processes():
     """Test that variational coverage on processes gives the truths and ranks of a serial run."""

@@ -108,7 +108,7 @@ class _Clauses:
 
     def solve(self) -> list[int] | None:
         """Return a system of the clauses, or `None` when they are unsatisfiable."""
-        solvers = load_module('pysat.solvers')
+        solvers = load_module('pysat.solvers', 'automaton')
         with solvers.Solver(name=SAT_SOLVER, bootstrap_with=self.clauses) as solver:
             return solver.get_model() if solver.solve() else None
 
@@ -296,7 +296,7 @@ class _ComposedRule:
     states: int
 
 
-@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('system')))
+@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('system'), extras=frozenset({'algebra'})))
 def automaton(
     source: DataSource,
     *,

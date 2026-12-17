@@ -36,6 +36,7 @@ def _lake(rng: np.random.Generator) -> np.ndarray:
     return p[::20]
 
 
+@pytest.mark.slow
 def test_rolling_same_on_two_tipping_points():
     """Test that a harvested population and a lake both show rising variance and autocorrelation before their folds."""
     for series in (_harvested_population(np.random.default_rng(6)), _lake(np.random.default_rng(7))):
@@ -83,6 +84,7 @@ def test_rolling_reddening_keeps_the_values_of_early_warning():
         assert result.trend.tolist() == pytest.approx([0.2])
 
 
+@pytest.mark.slow
 def test_rolling_reddening_rises_as_a_series_slows_down():
     """Test that the reddening of an AR(1) series whose coefficient rises towards 1 has a positive trend."""
     rng = np.random.default_rng(8)

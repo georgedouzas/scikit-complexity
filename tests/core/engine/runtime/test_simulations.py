@@ -662,6 +662,7 @@ class AttachmentInteraction(Interaction):
         self.laws_ = [UpdateLaw(None, 1.0, request='add-node', request_params=request)]
 
 
+@pytest.mark.slow
 def test_run_grows_a_network_from_one_node_in_one_continuous_run():
     """Test that a network of one node grows to 500 by preferential attachment, and observers see each frame once."""
     nodes = Element('nodes', values={'k': 0.0}, space=NetworkSpace(nx.empty_graph(1)))
@@ -694,6 +695,7 @@ def _get_growing():
     return System(elements=[nodes, links], interactions=[aging, AttachmentInteraction('attach')])
 
 
+@pytest.mark.slow
 def test_run_grows_a_group_without_a_capacity_and_the_same_seed_repeats_the_run():
     """Test that groups grow with the network without a capacity, and the same seed repeats the run."""
     grown = _get_growing().set_params(random_state=np.random.default_rng(5)).prepare().simulate(horizon=100)

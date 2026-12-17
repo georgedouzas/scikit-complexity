@@ -29,6 +29,7 @@ def _best(algorithm: str, landscape: str = 'rastrigin') -> np.ndarray:
     return system.prepare().simulate(horizon=100).get_values(PATHS.get(algorithm, 'search.best'))[1:]
 
 
+@pytest.mark.extra('optimization')
 @pytest.mark.parametrize('algorithm', PATHS)
 def test_evolutionary_optimisers_best_never_increases(algorithm: str) -> None:
     """Test that the best value of every algorithm never increases with the same seed."""
@@ -36,11 +37,13 @@ def test_evolutionary_optimisers_best_never_increases(algorithm: str) -> None:
     assert np.all(np.diff(best) <= 0)
 
 
+@pytest.mark.extra('optimization')
 def test_evolutionary_optimisers_differential_evolution_reaches_the_minimum() -> None:
     """Test that differential evolution ends below 1e-3 on Rastrigin."""
     assert _best('differential-evolution')[-1] < 1e-3
 
 
+@pytest.mark.extra('optimization')
 @pytest.mark.parametrize('algorithm', ['evolution-strategy', 'covariance-adaptation', 'annealing'])
 def test_evolutionary_optimisers_rosenbrock(algorithm: str) -> None:
     """Test that the other algorithms search the Rosenbrock landscape, whose start they improve on."""
@@ -48,6 +51,7 @@ def test_evolutionary_optimisers_rosenbrock(algorithm: str) -> None:
     assert best[-1] < best[0] or best[-1] < 1e-3
 
 
+@pytest.mark.extra('optimization')
 def test_evolutionary_optimisers_unknown_names() -> None:
     """Test that an unknown algorithm or landscape is refused."""
     with pytest.raises(ValidationError, match='algorithm'):
@@ -85,6 +89,7 @@ def _system(algorithm: object, count: int = 40, algorithm_params: object = None)
     return System(elements=[group], interactions=[search])
 
 
+@pytest.mark.extra('optimization')
 def test_run_differential_evolution_on_rastrigin() -> None:
     """Test that the best value is below 1e-3 by step 50 and never increases."""
     trajectory = _system('differential-evolution').set_params(random_state=1).prepare().simulate(horizon=50)
@@ -94,6 +99,7 @@ def test_run_differential_evolution_on_rastrigin() -> None:
     assert np.asarray(trajectory.get_agents('swarm', 50).values['x'].tolist()).shape == (40, 2)
 
 
+@pytest.mark.extra('optimization')
 @pytest.mark.parametrize(
     'algorithm',
     ['differential-evolution', 'particle-swarm', 'evolution-strategy', 'covariance-adaptation'],
@@ -108,6 +114,7 @@ def test_run_same_seed_identical(algorithm: object) -> None:
     assert np.all(np.diff(first.get_values('search.best')[1:]) <= 0)
 
 
+@pytest.mark.extra('optimization')
 def test_run_algorithm_that_converges_keeps_its_population() -> None:
     """Test that the steps after the algorithm stops itself report the same values and keep the candidates."""
     trajectory = _system('covariance-adaptation').set_params(random_state=1).prepare().simulate(horizon=400)
@@ -138,6 +145,7 @@ def test_check_algorithm_params(params: object, match: str) -> None:
         _system('differential-evolution', algorithm_params=params).prepare()
 
 
+@pytest.mark.extra('optimization')
 def test_run_algorithm_params_change_the_search() -> None:
     """Test that the settings of the algorithm reach pymoo, so other settings give another search."""
     default = _system('particle-swarm').set_params(random_state=1).prepare().simulate(horizon=5)
@@ -160,6 +168,7 @@ def test_run_algorithm_params_change_the_search() -> None:
     )
 
 
+@pytest.mark.extra('optimization')
 def test_evolutionary_optimisers_algorithm_params() -> None:
     """Test that the system hands its settings to the search and refuses settings for annealing."""
     system = EvolutionaryOptimisersSystem(

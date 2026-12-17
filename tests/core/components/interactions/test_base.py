@@ -850,7 +850,7 @@ def _lennard_jones_gas(laws, backend, masses=None):
     return system.prepare().simulate(horizon=_horizon(0.5, 0.05)).get_values('gas.x')
 
 
-@pytest.mark.parametrize('backend', [NumpyBackend, NumbaBackend])
+@pytest.mark.parametrize('backend', [NumpyBackend, pytest.param(NumbaBackend, marks=pytest.mark.slow)])
 def test_pair_energy_gives_the_trajectory_of_its_forces(backend):
     """Test that a Lennard-Jones energy of pairs moves a gas as the Lennard-Jones forces derived by hand do."""
     energy = _lennard_jones_gas(_lennard_jones_energy, backend)

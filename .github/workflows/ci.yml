@@ -100,10 +100,57 @@ jobs:
       uses: astral-sh/setup-uv@v10.3.3
 
     - name: Install dependencies
-      run: pdm install -dG maintenance -dG tests -G structures -G rna -G metabolism -G relativity -G trajectories
+      run: pdm install -dG maintenance -dG tests
 
-    - name: Run the fast tests
-      run: pdm run nox --default-venv-backend uv --error-on-external-run -R -s quick_tests-${{ matrix.python-version }}
+    - name: Run the fast tier
+      run: pdm run nox --default-venv-backend uv --error-on-external-run -R -s fast-${{ matrix.python-version }}
+
+  extras:
+
+    strategy:
+      fail-fast: false
+      matrix:
+        extra:
+        - physics-particles
+        - physics-quantum
+        - physics-relativity
+        - biology-metabolism
+        - biology-structures
+        - biology-rna
+        - finite-elements
+        - algebra
+        - analysis
+        - learning
+        - inference
+        - optimization
+        - exchange
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v7
+
+    - name: Install Python
+      uses: actions/setup-python@v7
+      with:
+        python-version: '3.14'
+
+    - name: Set up PDM
+      uses: pdm-project/setup-pdm@v4
+      with:
+        cache: true
+        cache-dependency-path: pyproject.toml
+
+    - name: Set up uv
+      uses: astral-sh/setup-uv@v10.3.3
+
+    - name: Install dependencies
+      run: pdm install --no-default -dG maintenance
+
+    - name: Run the tests of the extra
+      run: pdm run nox --default-venv-backend uv --error-on-external-run -R -s "extras(extra='${{ matrix.extra }}')"
 
   default-install:
 
@@ -119,10 +166,13 @@ jobs:
         python-version: '3.13'
 
     - name: Install the package without extras
-      run: python -m pip install .
+      run: python -m pip install . pytest pytest-markdown-docs pytest-timeout
 
     - name: Import the package and its system catalog
-      run: python -c "from skcomplex.systems import all_systems; assert all_systems()"
+      run: python -c "from skcomplex.systems import all_systems; assert all_systems(extras=())"
+
+    - name: Simulate the sampled systems of the core
+      run: python -m pytest tests/systems/test_catalog.py -k test_system_conforms
 
   translators:
 
@@ -144,7 +194,7 @@ jobs:
         python-version: ${{ matrix.python-version }}
 
     - name: Install the package with the pandas of the matrix
-      run: python -m pip install . "${{ matrix.pandas }}" pytest pytest-markdown-docs pytest-timeout
+      run: python -m pip install ".[exchange]" "${{ matrix.pandas }}" pytest pytest-markdown-docs pytest-timeout
 
     - name: Run the translator tests against the fixtures
       run: python -m pytest tests/core/engine/translators tests/core/engine/solvers/test_runge_kutta.py
@@ -178,7 +228,7 @@ jobs:
       run: sudo apt-get update && sudo apt-get install -y mesa-vulkan-drivers libvulkan1 xvfb
 
     - name: Install dependencies
-      run: pdm install -dG maintenance -dG docs -dG gallery -G structures -G rna -G metabolism -G relativity -G trajectories
+      run: pdm install -dG maintenance -dG docs -dG gallery -G all
 
     - name: Install Chromium
       if: ${{ matrix.backend == 'web' }}

@@ -1,11 +1,11 @@
 """Test the census pass on couplings over the neighbours of fields."""
 
+import importlib
 from types import SimpleNamespace
 
 import networkx as nx
 import numpy as np
 import pytest
-from skfem import MeshTri
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
@@ -104,9 +104,10 @@ def test_declared_laws_lower_a_diffusive_coupling_to_the_spectral_laplacian():
     assert np.abs(rate - expected).max() < 1e-12
 
 
+@pytest.mark.extra('finite-elements')
 def test_declared_laws_lower_a_diffusive_coupling_to_the_finite_element_laplacian():
     """Test that a coupling `D (x_j - x_i)` on a mesh field is `D` times the finite element Laplacian."""
-    mesh = MeshTri.init_sqsymmetric().refined(2)
+    mesh = importlib.import_module('skfem').MeshTri.init_sqsymmetric().refined(2)
     field = np.sin(np.pi * mesh.p[0]) * mesh.p[1]
     space = CellComplexSpace(points=mesh.p, cells=mesh.t)
     coupled = _rate(field, lambda s: 0.7 * (s.other.u - s.member.u), space=space)
@@ -234,6 +235,7 @@ def _reflected(s):
     return [RateLaw(x.diff(s.t), -0.5), NoiseLaw(x, 1.0), UpdateLaw(x, abs(x))]
 
 
+@pytest.mark.slow
 def test_update_law_beside_rate_laws_corrects_the_state_after_each_step():
     """Test that `UpdateLaw(x, abs(x))` beside rate laws reflects a walker at a wall after each step."""
     walker = Element('walker', values={'x': 0.1})

@@ -19,6 +19,7 @@ from ...components.laws import BaseLaw, RateLaw, UpdateLaw
 from ...enums import SeverityKind
 from ...errors import (
     LabelError,
+    MissingExtraError,
     ParameterError,
     ParameterShapeError,
     RoleElementError,
@@ -30,6 +31,7 @@ from ...errors import (
     ValidationError,
     ValidationWarning,
 )
+from ...extras import has_extra
 from ...types import Observable
 from ..backends import BaseBackend, NumbaBackend, NumpyBackend
 from ..backends._base import AUTO_MEMBERS
@@ -152,7 +154,11 @@ class BaseCompiler(BaseConfig[CompositeSystem, Mapping[str, object]]):
         self.observables = observables
 
     def _prepare(self, context: CompositeSystem | None) -> None:
-        """Attach the observables to a system and set the issues it finds."""
+        """Attach the observables to a system and set the issues it finds.
+
+        A missing extra is the only issue reported, before the system is flattened, since flattening prepares the
+        components that load it.
+        """
         if self.backend is not None and not isinstance(self.backend, BaseBackend):
             error_msg = f'The backend is a {type(self.backend).__name__}. Pass a backend instance or `None`.'
             raise ValidationError(error_msg)
@@ -160,12 +166,18 @@ class BaseCompiler(BaseConfig[CompositeSystem, Mapping[str, object]]):
         if wrong:
             error_msg = f'The observables hold a {type(wrong[0]).__name__}. Pass `Observable` instances.'
             raise ValidationError(error_msg)
+        owner = context
         get_composite = getattr(context, '_get_composite', None)
         if not isinstance(context, CompositeSystem) and callable(get_composite):
             context = get_composite()
         if not isinstance(context, CompositeSystem):
             error_msg = f'A compiler prepares on a system, not on a {type(context).__name__}.'
             raise ValidationError(error_msg)
+        extras = self._get_extra_issues(owner, context)
+        if extras:
+            self.system_ = context
+            self.report_ = _ValidationReport(tuple(extras))
+            return
         system = context.prepare().system_ if context._nests_classes() else context
         try:
             system = self._copy_with_observables(system, self.observables)
@@ -178,6 +190,26 @@ class BaseCompiler(BaseConfig[CompositeSystem, Mapping[str, object]]):
         self._set_declared_system(system)
         roles = self._get_domain_issues(self.system_)
         self.report_ = _ValidationReport(tuple(roles or self._get_issues(self.system_)))
+
+    def _get_extra_issues(self, system: object, composite: CompositeSystem) -> list[Issue]:
+        """Return an issue for every extra the system, its components, or runners lack."""
+        owners: dict[str, list[str]] = {}
+        for extra in getattr(type(system), '_extras', ()):
+            owners.setdefault(extra, []).append(f'The system {type(system).__name__}')
+        for extra in sorted(composite._get_extras()):
+            owners.setdefault(extra, []).append(f'A component of {composite.label}')
+        for runner in (self.solver, self.backend):
+            tags = runner.get_tags() if isinstance(runner, BaseConfig) else None
+            for extra in sorted(tags.extras if tags is not None else ()):
+                owners.setdefault(extra, []).append(type(runner).__name__)
+        label = str(getattr(system, 'label', type(system).__name__))
+        issues = []
+        for extra, names in owners.items():
+            if not has_extra(extra):
+                message = f"{', '.join(names)} needs the extra '{extra}', which is not installed."
+                fix = f"pip install 'scikit-complexity[{extra}]'"
+                issues.append(Issue('missing-extra', label, message, fix, error=MissingExtraError))
+        return issues
 
     def _get_domain_issues(self, system: CompositeSystem, scope: str = '') -> list[Issue]:
         """Return the issue of a role bound to a value of a domain it does not accept."""

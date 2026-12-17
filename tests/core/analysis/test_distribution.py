@@ -86,6 +86,7 @@ def _bursty_expression(rng: np.random.Generator, samples: int) -> np.ndarray:
     return np.asarray(recorded, dtype=float)
 
 
+@pytest.mark.slow
 def test_moment_ratio_of_any_sample():
     """Test the moment ratio of the magnetisation samples of an Ising system and of the returns of a market system."""
     ordered = (
@@ -110,6 +111,7 @@ def test_moment_ratio_of_any_sample():
     assert sixth.ratio[0] == pytest.approx(15, rel=0.05)
 
 
+@pytest.mark.slow
 def test_moments_of_absolute_samples_and_of_agent_speeds():
     """Test the moments of signed and absolute samples, and of the speeds of an ideal gas at every frame."""
     moments = _distribution('moments', np.array([[1.0, -2.0], [-3.0, 4.0]]), absolute=True)
@@ -126,6 +128,7 @@ def test_moments_of_absolute_samples_and_of_agent_speeds():
     np.testing.assert_allclose(distribution(trajectory, kind='moments', group='gas').mean, speeds.mean)
 
 
+@pytest.mark.slow
 def test_dispersion_index_of_poisson_and_bursty_production():
     """Test that Gillespie production counts give a dispersion index near 1 and bursty mRNA copies near 5."""
     trajectory = PoissonProcessSystem(n_processes=1, random_state=0).prepare().simulate(np.arange(50_001.0))

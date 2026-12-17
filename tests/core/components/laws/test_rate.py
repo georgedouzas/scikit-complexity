@@ -171,6 +171,7 @@ def test_order_mismatch_is_rejected():
         system.prepare()
 
 
+@pytest.mark.slow
 def test_velocity_verlet_runs_order_two_position():
     """Test that velocity Verlet recognises a position of order 2 and conserves the oscillator's energy."""
     system = System(

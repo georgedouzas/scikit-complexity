@@ -5,17 +5,18 @@
 
 import math
 from collections.abc import Callable, Sequence
+from types import ModuleType
+from typing import Any
 
 import numpy as np
 import numpy.typing as npt
-import qutip
 import scipy.sparse as sp
-from qutip.solver import solver_base
 
 from .....core import SolverTags, Tags
 from .....core.engine.problems import OperatorKernel, OperatorProblem, RunState
 from .....core.engine.solvers import BaseSolver
 from .....core.errors import SolverError
+from .....core.extras import load_extra
 from .....core.types import Array
 
 MAX_DIMENSION = 2**20
@@ -24,9 +25,10 @@ MAX_DIMENSION = 2**20
 class OperatorSolver(BaseSolver[OperatorProblem]):
     """An abstract solver of operator problems, such as evolutions on a Hilbert space.
 
-    They use a stepwise QuTiP solver. The solver is created at the first frame and again whenever the parameters change,
-    from the current state, so a parameter update or a schedule applies from the next frame on. Coefficients that depend
-    on time stay functions of time, and the others are folded into constant matrices.
+    They use a stepwise QuTiP solver, from the extra `physics-quantum`. The solver is created at the first frame and
+    again whenever the parameters change, from the current state, so a parameter update or a schedule applies from the
+    next frame on. Coefficients that depend on time stay functions of time, and the others are folded into constant
+    matrices.
 
     Args:
         atol:
@@ -52,6 +54,7 @@ class OperatorSolver(BaseSolver[OperatorProblem]):
                 law_forms=frozenset({'operator'}),
                 orders=frozenset({'integer'}),
             ),
+            extras=frozenset({'physics-quantum'}),
         )
 
     def __init__(
@@ -66,11 +69,16 @@ class OperatorSolver(BaseSolver[OperatorProblem]):
         self.nsteps = nsteps
         self.max_dimension = max_dimension
 
-    def _get_operator(self, terms: Sequence[OperatorKernel], p: Array) -> qutip.Qobj | qutip.QobjEvo:
+    def _load_qutip(self) -> ModuleType:
+        """Return QuTiP, which the extra `physics-quantum` installs."""
+        return load_extra('qutip', 'physics-quantum', type(self).__name__)
+
+    def _get_operator(self, terms: Sequence[OperatorKernel], p: Array) -> object:
         """Return the QuTiP operator of terms at fixed parameters.
 
         The operator is constant or a function of time.
         """
+        qutip = self._load_qutip()
         problem = self.operator_
         dims = [list(problem.dimensions)] * 2
         size = math.prod(problem.dimensions)
@@ -84,24 +92,23 @@ class OperatorSolver(BaseSolver[OperatorProblem]):
                 constant = constant + term.apply(RunState(0.0, np.zeros(0), p)).values_ * matrix
         return qutip.QobjEvo([constant, *varying]) if varying else constant
 
-    def _get_ket(self, vector: npt.NDArray[np.complex128]) -> qutip.Qobj:
+    def _get_ket(self, vector: npt.NDArray[np.complex128]) -> object:
         """Return a state vector as a QuTiP ket with the dimensions of the problem."""
         dimensions = list(self.operator_.dimensions)
-        return qutip.Qobj(vector.reshape(-1, 1), dims=[dimensions, [1] * len(dimensions)])
+        return self._load_qutip().Qobj(vector.reshape(-1, 1), dims=[dimensions, [1] * len(dimensions)])
 
-    def _start_state(self, x: Array) -> qutip.Qobj:
+    def _start_state(self, x: Array) -> object:
         """Return the QuTiP state a solver starts from."""
         problem = self.operator_
         state = problem._get_state_of(x)
         if problem.pure:
             return self._get_ket(state)
-        return qutip.Qobj(state, dims=[list(problem.dimensions)] * 2)
+        return self._load_qutip().Qobj(state, dims=[list(problem.dimensions)] * 2)
 
-    def _get_stored(self, state: qutip.Qobj) -> Array:
-        """Return a QuTiP state as a state vector of the problem."""
+    def _get_stored(self, values: npt.NDArray[np.complex128]) -> Array:
+        """Return the matrix of a QuTiP state as a state vector of the problem."""
         problem = self.operator_
         entry = problem.states.get_entry(problem.states.names[0])
-        values = state.full()
         if problem.pure:
             return entry.encode(values.ravel())
         if values.shape[1] == 1:
@@ -113,7 +120,7 @@ class OperatorSolver(BaseSolver[OperatorProblem]):
         """Options of the QuTiP solvers."""
         return {'atol': self.atol, 'rtol': self.rtol, 'nsteps': self.nsteps}
 
-    def _create(self, p: Array) -> solver_base.Solver:
+    def _create(self, p: Array) -> object:
         """Return the QuTiP solver at fixed parameters.
 
         Args:
@@ -130,9 +137,9 @@ class OperatorSolver(BaseSolver[OperatorProblem]):
         """
         raise NotImplementedError
 
-    def _start(self, solver: solver_base.Solver, x: Array, t: float) -> None:
-        """Start a QuTiP solver from a state at a time."""
-        solver.start(self._start_state(x), t)
+    def _start(self, x: Array, t: float) -> None:
+        """Start the QuTiP solver from a state at a time."""
+        self.solver_.start(self._start_state(x), t)
 
     def _get_unsupported(self, problem: OperatorProblem) -> list[str]:
         """Return a description of every component of an operator problem the solver skips.
@@ -164,7 +171,7 @@ class OperatorSolver(BaseSolver[OperatorProblem]):
             error_msg = f'{type(self).__name__} cannot run this system. Unsupported: {", ".join(unsupported)}.'
             raise SolverError(error_msg)
         self.operator_: OperatorProblem = problem
-        self.solver_: solver_base.Solver | None = None
+        self.solver_: Any = None
         self.parameters_: Array | None = None
 
     def _advance(self, t: float, x: Array, p: Array, until: float) -> Array:
@@ -190,8 +197,8 @@ class OperatorSolver(BaseSolver[OperatorProblem]):
         if self.solver_ is None or self.parameters_ is None or not np.array_equal(p, self.parameters_):
             self.solver_ = self._create(p)
             self.parameters_ = p.copy()
-            self._start(self.solver_, x, t)
-        return self._get_stored(self.solver_.step(until))
+            self._start(x, t)
+        return self._get_stored(self.solver_.step(until).full())
 
     @staticmethod
     def _get_coefficient(term: OperatorKernel, p: Array) -> Callable[[float], complex]:

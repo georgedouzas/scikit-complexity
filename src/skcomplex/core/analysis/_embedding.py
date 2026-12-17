@@ -16,10 +16,10 @@ from scipy.spatial import cKDTree
 
 from .._tags import AnalysisTags, Tags, carry_tags
 from ..errors import AnalysisError
+from ..extras import load_extra
 from ..types import Array, check_random_state
 from ._base import _get_kind_params, _read_series, _validate_source
 from ._information import _delayed_information, _symbolize
-from ._utils import load_module
 from .types import DataSource
 
 KINDS: dict[str, dict[str, object]] = {
@@ -104,7 +104,7 @@ class EmbeddingResult:
     error: Array | None = None
 
 
-@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('series')))
+@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('series'), extras=frozenset({'analysis'})))
 def embedding(
     source: DataSource,
     *,
@@ -382,9 +382,12 @@ def _check_forecast_settings(params: Mapping[str, Any]) -> None:
 
 
 def _load_kedm() -> ModuleType:
-    """Return the kEDM module, or raise an error naming the platforms with its wheels."""
+    """Return the kEDM module, or raise an error naming the platforms with its wheels.
+
+    Without the extra `analysis`, it raises an error naming the extra.
+    """
     try:
-        return load_module('kedm')
+        return load_extra('kedm', 'analysis', 'embedding')
     except ImportError as error:
         error_msg = (
             f'The kinds prediction and cross-mapping of embedding need kEDM, which is not installed on '

@@ -84,6 +84,7 @@ def _image_of(archetype):
     return np.asarray(pixels, dtype=np.uint8).reshape(shape)
 
 
+@pytest.mark.slow
 def test_plaquette_image_and_segments_are_logged_at_every_recorded_frame():
     """Test that a 32 by 32 U(1) run logs 32 by 32 plaquette images and 2048 colored segments at every frame."""
     space = CellComplexSpace(LatticeSpace((SIDE, SIDE))).prepare()
@@ -97,6 +98,7 @@ def test_plaquette_image_and_segments_are_logged_at_every_recorded_frame():
         assert _image_of(image).shape == (SIDE, SIDE, COLOR_CHANNELS)
 
 
+@pytest.mark.slow
 def test_recording_of_a_run_with_the_cell_visual_is_saved(tmp_path):
     """Test that a group that names the cell visual runs with a Rerun observer that saves its stream."""
     space = CellComplexSpace(LatticeSpace((SIDE, SIDE))).prepare()

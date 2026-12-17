@@ -138,6 +138,7 @@ def test_kramers_moyal_keeps_its_reference_values(bandwidth, positions, drift, d
     assert analysis.diffusion == pytest.approx(diffusion, rel=1e-6)
 
 
+@pytest.mark.slow
 def test_kramers_moyal_ornstein_uhlenbeck_coefficients():
     """Test that 10^6 steps of an Ornstein-Uhlenbeck process give drift -x within 0.1 and diffusion 1 within 0.05."""
     rng = np.random.default_rng(2)

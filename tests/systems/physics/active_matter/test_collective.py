@@ -31,7 +31,13 @@ def _pair(interaction, distance, solver):
 
 @pytest.mark.parametrize(
     'solver',
-    [SymplecticSolver(dt=0.001), LammpsSolver(dt=0.001, pairs=LAMMPS_PAIRS, fixes=LAMMPS_FIXES)],
+    [
+        SymplecticSolver(dt=0.001),
+        pytest.param(
+            LammpsSolver(dt=0.001, pairs=LAMMPS_PAIRS, fixes=LAMMPS_FIXES),
+            marks=pytest.mark.extra('physics-particles'),
+        ),
+    ],
     ids=['native', 'lammps'],
 )
 def test_soft_spheres_repel_inside_contact(solver):

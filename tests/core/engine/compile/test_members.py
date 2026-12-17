@@ -191,7 +191,7 @@ def _hopping(occupations, boundary='periodic'):
     return System(elements=[sites], interactions=[HopInteraction('hop', sites='sites', boundary=boundary)])
 
 
-@pytest.mark.parametrize('backend', [NumpyBackend, NumbaBackend])
+@pytest.mark.parametrize('backend', [pytest.param(NumpyBackend, marks=pytest.mark.slow), NumbaBackend])
 def test_jump_at_member_offset_conserves_particles_on_a_ring(backend):
     """Test that a hop to the next member of a ring keeps every particle and moves one per event."""
     system = _hopping(np.full(50, 3.0)).set_params(backend=backend()).prepare()
@@ -214,6 +214,7 @@ def test_jump_at_member_offset_leaves_past_a_fixed_end(backend):
     assert np.asarray(trajectory.get_values('sites.n'))[-1].tolist() == [0.0] * 5
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize('backend', [NumpyBackend, NumbaBackend])
 def test_jump_at_member_offset_matches_per_link_interactions(backend):
     """Test that a zero-range process of offset jumps and one of per-link interactions have one mean profile."""

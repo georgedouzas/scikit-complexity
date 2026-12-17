@@ -8,12 +8,9 @@ Its satisfiability collapses at a critical load.
 
 from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
-from typing import Annotated, ClassVar, cast
+from typing import Annotated, Any, ClassVar, cast
 
 import numpy as np
-from pysat.card import CardEnc
-from pysat.formula import IDPool
-from pysat.solvers import Solver
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 
 from ....core.components.elements import Element
@@ -23,6 +20,7 @@ from ....core.components.types import SystemViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver
 from ....core.errors import ValidationError
+from ....core.extras import load_extra
 from ....core.systems import BaseSystem, System
 from ....core.types import Observable, Role, check_random_state
 
@@ -35,9 +33,10 @@ class SatisfiabilityInteraction(Interaction):
     """Reveal constraints on the Boolean states of a group and decide them.
 
     The constraints come step by step, and one incremental solver decides them. Every step adds the next `reveal`
-    constraints to one PySAT solver, which keeps what it learned, and sets the states of the members to a satisfying
-    assignment when one exists. The interaction reports `satisfiable`, 1 or 0, and `revealed`, the number of active
-    constraints, every step. Its role accepts Boolean states only, so a real state raises `RoleElementError`.
+    constraints to one PySAT solver, of the extra `algebra`, which keeps what it learned, and sets the states of the
+    members to a satisfying assignment when one exists. The interaction reports `satisfiable`, 1 or 0, and `revealed`,
+    the number of active constraints, every step. Its role accepts Boolean states only, so a real state raises
+    `RoleElementError`.
 
     A literal is a member index from 1, negative for its negation. A clause is a tuple of literals that holds when one
     of them holds, and a cardinality constraint is a tuple `(literals, bound, sense)` that holds when at least, for the
@@ -180,18 +179,17 @@ class SatisfiabilityInteraction(Interaction):
         super()._prepare(context)
         self.laws_: list[BaseLaw] = [UpdateLaw(context, self._decide, phase=self.phase)]
 
-    def _add(self, index: int, solver: Solver, pool: IDPool) -> None:
-        """Add the constraint of an index, a clause before the cardinality constraints, to the solver.
+    def _get_clauses(self, index: int, pool: object) -> list[list[int]]:
+        """Return the clauses of the constraint of an index, a clause before the cardinality constraints.
 
         A cardinality constraint is encoded with variables of the shared pool.
         """
         if index < len(self.clauses):
-            solver.add_clause(list(self.clauses[index]))
-            return
+            return [list(self.clauses[index])]
         literals, bound, sense = self.cardinalities[index - len(self.clauses)]
-        encode = CardEnc.atleast if sense == 'at-least' else CardEnc.atmost
-        for clause in encode(lits=list(literals), bound=bound, vpool=pool).clauses:
-            solver.add_clause(clause)
+        cardinality = load_extra('pysat.card', 'algebra', 'SatisfiabilityInteraction').CardEnc
+        encode = cardinality.atleast if sense == 'at-least' else cardinality.atmost
+        return [list(clause) for clause in encode(lits=list(literals), bound=bound, vpool=pool).clauses]
 
     def _decide(self, system: SystemViewProtocol) -> None:
         """Reveal the next constraints, decide them, and set the members to a solution.
@@ -200,17 +198,20 @@ class SatisfiabilityInteraction(Interaction):
         """
         agents = system.get_agents(self.target)
         if 'solver' not in system.storage:
+            solvers = load_extra('pysat.solvers', 'algebra', 'SatisfiabilityInteraction')
+            formula = load_extra('pysat.formula', 'algebra', 'SatisfiabilityInteraction')
             system.storage.update(
-                solver=Solver(name=self.solver),
-                pool=IDPool(start_from=len(agents) + 1),
+                solver=solvers.Solver(name=self.solver),
+                pool=formula.IDPool(start_from=len(agents) + 1),
                 revealed=0,
             )
-        solver = cast(Solver, system.storage['solver'])
-        pool = cast(IDPool, system.storage['pool'])
+        solver: Any = system.storage['solver']
+        pool = system.storage['pool']
         revealed = cast(int, system.storage['revealed'])
         following = min(revealed + self.reveal, len(self.clauses) + len(self.cardinalities))
-        for index in range(revealed, following):
-            self._add(index, solver, pool)
+        clauses = [clause for index in range(revealed, following) for clause in self._get_clauses(index, pool)]
+        for clause in clauses:
+            solver.add_clause(clause)
         system.storage['revealed'] = following
         satisfiable = solver.solve()
         if satisfiable:
@@ -322,6 +323,7 @@ class PerceptronSatisfiabilitySystem(BaseSystem):
     """
 
     _topics = ('perceptron', 'satisfiability', 'disorder', 'critical load')
+    _extras = ('algebra',)
 
     def __init__(
         self,

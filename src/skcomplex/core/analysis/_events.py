@@ -99,7 +99,9 @@ class EventsResult:
     branching_ratio: float | None = None
 
 
-@carry_tags(Tags('analysis', analysis_tags=AnalysisTags('series', kinds={'counts': 'path'})))
+@carry_tags(
+    Tags('analysis', analysis_tags=AnalysisTags('series', kinds={'counts': 'path'}), extras=frozenset({'analysis'})),
+)
 def events(
     source: DataSource,
     *,
@@ -305,7 +307,7 @@ def _excursions(values: Array, threshold: float) -> list[Array]:
 
 def _estimate_branching_ratio(values: Array, max_step: int, dt: float) -> float:
     """Return the branching ratio of trials by the regression of `mrestimator`."""
-    mrestimator = load_module('mrestimator')
+    mrestimator = load_module('mrestimator', 'events')
     coefficients = mrestimator.coefficients(
         values.T,
         method='ts',

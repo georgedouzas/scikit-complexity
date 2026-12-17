@@ -43,12 +43,14 @@ def _objective(system):
     return -float(trajectory.get_values('cell.objective_0')[0])
 
 
+@pytest.mark.extra('biology-metabolism')
 def test_cobra_variability_fixes_growth_at_the_optimum():
     """Test that flux variability at the optimum fixes the biomass flux at both ends."""
     ranges = cobra_measures(_core_system(), kind='variability').ranges
     assert ranges.loc[GROWTH].tolist() == pytest.approx([AEROBIC, AEROBIC], abs=1e-4)
 
 
+@pytest.mark.extra('biology-metabolism')
 def test_cobra_parity_with_the_core_solve():
     """Test that COBRApy and the core agree on growth and on the parsimonious total flux."""
     system = _core_system(parsimonious=True)
@@ -61,6 +63,7 @@ def test_cobra_parity_with_the_core_solve():
     assert problem.states.read(solved, 'cell.objective_1') == pytest.approx(total, abs=1e-6)
 
 
+@pytest.mark.extra('biology-metabolism')
 def test_cobra_deletions_find_the_essential_genes():
     """Test that deleting every gene in turn leaves 7 with no growth."""
     growth = cobra_measures(_core_system(), kind='deletions').growth
@@ -72,6 +75,7 @@ def test_cobra_deletions_find_the_essential_genes():
     ('kind', 'linear'),
     [('moma', True), ('moma', False), ('room', True), pytest.param('room', False, marks=pytest.mark.slow)],
 )
+@pytest.mark.extra('biology-metabolism')
 def test_cobra_adjustment_grows_below_the_optimum_of_the_knock_out(kind, linear):
     """Test that MoMA and ROOM after `pgi` give positive growth below the FBA of the knock-out."""
     knocked = _core_system(g_b4025=0.0)
@@ -81,6 +85,7 @@ def test_cobra_adjustment_grows_below_the_optimum_of_the_knock_out(kind, linear)
     assert 0 < analysis.growth < optimum
 
 
+@pytest.mark.extra('biology-metabolism')
 @pytest.mark.slow
 def test_cobra_finds_synthetic_lethal_reactions():
     """Test that double deletions of reactions find lethal pairs, neither lethal alone."""
@@ -89,6 +94,7 @@ def test_cobra_finds_synthetic_lethal_reactions():
     assert ('ENO', 'PGK') not in pairs
 
 
+@pytest.mark.extra('biology-metabolism')
 def test_strain_design_couples_succinate_to_growth():
     """Test that OptKnock finds a design that secretes at least 9 succinate at maximal growth, unlike the wild type."""
     designs = strain_design(
@@ -120,6 +126,7 @@ def test_strain_design_couples_succinate_to_growth():
     assert secreted.loc['EX_succ_e', 'minimum'] >= 9
 
 
+@pytest.mark.extra('biology-metabolism')
 def test_production_scan_reports_rising_fluxes_and_falling_growth():
     """Test that scanning the succinate exchange in 10 steps reports rising fluxes while growth falls."""
     analysis = production_scan(_core_system(), target='EX_succ_e', steps=10)
@@ -148,7 +155,7 @@ def test_missing_extra_names_the_function_and_the_command(monkeypatch):
     monkeypatch.setitem(sys.modules, 'cobra', None)
     with pytest.raises(
         MissingExtraError,
-        match=r"cobra_measures.*metabolism.*pip install 'scikit-complexity\[metabolism\]'",
+        match=r"cobra_measures.*pip install 'scikit-complexity\[biology-metabolism\]'",
     ):
         cobra_measures(None, kind='variability')
 
@@ -161,6 +168,7 @@ def test_missing_extra_names_the_function_and_the_command(monkeypatch):
         ('mcs', {'constraints': f'{GROWTH} >= 0.1'}),
     ],
 )
+@pytest.mark.extra('biology-metabolism')
 def test_strain_design_computes_every_kind(kind, settings):
     """Test that the other kinds of strain design return their designs as sets of reaction names."""
     analysis = strain_design(_core_system(), kind=kind, interventions=2, **settings)

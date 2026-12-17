@@ -15,20 +15,11 @@ from collections.abc import Callable, Mapping, Sequence
 from concurrent.futures import Executor, ProcessPoolExecutor, ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
+from types import ModuleType
 
-import jax
-import jax.numpy as jnp
 import numpy as np
 import numpy.typing as npt
-import numpyro
-import numpyro.distributions as dist
-import optax
-import optuna
-import pyabc
 import xarray as xr
-from numpyro.diagnostics import effective_sample_size, split_gelman_rubin
-from numpyro.infer import AIES, MCMC, NUTS, SVI, Trace_ELBO
-from numpyro.infer.autoguide import AutoMultivariateNormal
 from scipy import stats
 from scipy.optimize import least_squares, minimize
 from sklearn.metrics import (
@@ -44,9 +35,9 @@ from ..engine.compile._pass_compiler import PassCompiler
 from ..engine.problems import Problem
 from ..engine.runtime import TrajectoryResult
 from ..engine.runtime.types import Data
-from ..engine.types import TracedArray, TracedFunction
 from ..enums import CalibrationMethodKind, FormKind, LossKind
 from ..errors import SkcomplexError, ValidationError
+from ..extras import load_extra
 from ..systems import BaseSystem, as_dataset
 from ..types import Array, check_random_state
 from ._designs import _check_bounds
@@ -103,6 +94,24 @@ KEPT_RUNS: weakref.WeakKeyDictionary[object, dict[tuple[bytes, int], dict[str, A
 
 type Series = dict[str, tuple[Array, Array]]
 type Summary = Callable[[Mapping[str, Array]], npt.ArrayLike]
+
+
+def _load_inference(module: str) -> ModuleType:
+    """Return a module of the extra `inference` that a method of calibration runs on.
+
+    Args:
+        module:
+            The dotted name of the module, such as `'numpyro'`.
+
+    Returns:
+        module:
+            The imported module.
+
+    Raises:
+        MissingExtraError:
+            The extra `inference` is not installed.
+    """
+    return load_extra(module, 'inference', 'calibrate')
 
 
 @dataclass(frozen=True)
@@ -385,7 +394,7 @@ class _CalibrationObjective:
             return np.concatenate([np.asarray(simulated[path], dtype=float) for path in self.series])
         return np.atleast_1d(np.asarray(self.summary(simulated), dtype=float))
 
-    def _get_compiled(self, values: Sequence[float] | Array) -> tuple[Problem, TracedFunction]:
+    def _get_compiled(self, values: Sequence[float] | Array) -> tuple[Problem, Callable[..., object]]:
         """Return the JAX problem of the candidate of a parameter vector, and its function.
 
         Args:
@@ -419,7 +428,7 @@ class _CalibrationObjective:
             raise ValidationError(error_msg)
         return problem, backend.traced_
 
-    def get_traced(self) -> Callable[..., TracedArray]:
+    def get_traced(self) -> Callable[..., Array]:
         """Return the JAX function from a parameter vector to the simulated data values.
 
         The values at the data times are concatenated.
@@ -436,9 +445,13 @@ class _CalibrationObjective:
                 The function from a parameter vector, and a JAX key for a system that draws, to the simulated values.
 
         Raises:
+            MissingExtraError:
+                The extra `inference` is not installed.
+
             ValidationError:
                 The problem changes its structure or is not affine in a model parameter, or a path is not a state.
         """
+        jnp = load_extra('jax.numpy', 'inference', 'calibrate')
         center = np.asarray([float(prior.median()) for prior in self.priors.values()])
         problem, function = self._get_compiled(center)
         columns = []
@@ -474,9 +487,9 @@ class _CalibrationObjective:
             indices = np.arange(problem.states.size)[problem.states.locate(path)[1]]
             reads.append((np.searchsorted(times, path_times), indices))
 
-        def predict(theta: TracedArray, key: TracedArray | None = None) -> TracedArray:
+        def predict(theta: Array, key: Array | None = None) -> Array:
             vector = jnp.asarray(start) + jnp.asarray(jacobian) @ (theta - jnp.asarray(center))
-            states = run(vector[:size], vector[size:], key)
+            states = jnp.asarray(run(vector[:size], vector[size:], key))
             return jnp.concatenate([states[rows][:, indices].ravel() for rows, indices in reads])
 
         return predict
@@ -681,19 +694,24 @@ def _fit_global(objective: _CalibrationObjective, loss: str, n_trials: int, rand
     The estimator is a seeded tree-structured Parzen estimator. Optuna logs every trial through its own logger, whose
     level `optuna.logging.set_verbosity` sets.
     """
+    optuna = _load_inference('optuna')
     low, high = objective.box
     names = objective.names
 
-    def evaluate(trial: optuna.Trial) -> float:
-        values = [trial.suggest_float(name, lower, upper) for name, lower, upper in zip(names, low, high, strict=True)]
+    def evaluate(values: list[float]) -> float:
         return min(objective.get_loss(values, loss), np.finfo(float).max)
 
     study = optuna.create_study(sampler=optuna.samplers.TPESampler(seed=random_state))
-    study.optimize(evaluate, n_trials=n_trials)
+    study.optimize(
+        lambda trial: evaluate(
+            [trial.suggest_float(name, lower, upper) for name, lower, upper in zip(names, low, high, strict=True)],
+        ),
+        n_trials=n_trials,
+    )
     return np.asarray([study.best_params[name] for name in names], dtype=float)
 
 
-def _numpyro_prior(name: str, prior: stats.rv_continuous) -> dist.Distribution:
+def _numpyro_prior(name: str, prior: stats.rv_continuous) -> object:
     """Return the numpyro distribution of a SciPy prior.
 
     The families are uniform, normal, and truncated normal with any location and scale, log-normal, gamma, and
@@ -711,9 +729,13 @@ def _numpyro_prior(name: str, prior: stats.rv_continuous) -> dist.Distribution:
             The numpyro distribution.
 
     Raises:
+        MissingExtraError:
+            The extra `inference` is not installed.
+
         ValidationError:
             The family has no numpyro distribution here, or it has a location or scale numpyro does not take.
     """
+    dist = _load_inference('numpyro.distributions')
     family = prior.dist.name
     if family not in PRIOR_FAMILIES:
         error_msg = (
@@ -733,7 +755,7 @@ def _numpyro_prior(name: str, prior: stats.rv_continuous) -> dist.Distribution:
     if family == 'beta' and scale != 1:
         error_msg = f'The prior of {name} is a SciPy beta distribution with a scale, which numpyro does not take.'
         raise ValidationError(error_msg)
-    distributions: dict[str, Callable[[], dist.Distribution]] = {
+    distributions: dict[str, Callable[[], object]] = {
         'uniform': lambda: dist.Uniform(loc, loc + scale),
         'norm': lambda: dist.Normal(loc, scale),
         'lognorm': lambda: dist.LogNormal(np.log(scale), shapes[0]),
@@ -757,12 +779,26 @@ def _weighted_median(values: Array, weights: Array) -> float:
     return float(values[order][np.searchsorted(cumulative, 0.5 * cumulative[-1])])
 
 
-def _get_abc_sampler(executor: str | Executor, stack: contextlib.ExitStack) -> pyabc.sampler.Sampler:
+def _get_abc_sampler(pyabc: ModuleType, executor: str | Executor, stack: contextlib.ExitStack) -> object:
     """Return the sampler of ABC-SMC on an executor.
 
     It runs one candidate after the other for `'serial'`.
 
     A pool made here closes with the stack, and the sampler keeps as many candidates in flight as the pool has workers.
+
+    Args:
+        pyabc:
+            The module of pyabc.
+
+        executor:
+            `'serial'`, `'thread'`, `'process'`, or a `concurrent.futures` executor of the candidates.
+
+        stack:
+            The stack that closes a pool made here.
+
+    Returns:
+        sampler:
+            The sampler of pyabc.
     """
     if executor == 'serial':
         return pyabc.sampler.SingleCoreSampler()
@@ -790,6 +826,7 @@ def _fit_abc(
     other and a seed of its own from the entropy of its worker, since pyabc reseeds every job, so such a run does not
     repeat.
     """
+    pyabc = _load_inference('pyabc')
     names = objective.names
     priors = pyabc.Distribution(
         **{name: pyabc.RV(prior.dist.name, *prior.args, **prior.kwds) for name, prior in objective.priors.items()},
@@ -811,7 +848,7 @@ def _fit_abc(
             priors,
             pyabc.AdaptivePNormDistance(p=2),
             population_size=n_samples,
-            sampler=_get_abc_sampler(objective.executor, stack),
+            sampler=_get_abc_sampler(pyabc, objective.executor, stack),
         )
         with tempfile.TemporaryDirectory() as directory:
             database = f'sqlite:///{Path(directory) / "abc.db"}'
@@ -835,8 +872,9 @@ def _chain_diagnostics(draws: Mapping[str, Array], names: list[str]) -> tuple[Ar
 
     The R-hat is split and the sample sizes are effective.
     """
-    rhat = {name: float(split_gelman_rubin(np.asarray(draws[name]))) for name in names}
-    ess = {name: float(effective_sample_size(np.asarray(draws[name]))) for name in names}
+    diagnostics = _load_inference('numpyro.diagnostics')
+    rhat = {name: float(diagnostics.split_gelman_rubin(np.asarray(draws[name]))) for name in names}
+    ess = {name: float(diagnostics.effective_sample_size(np.asarray(draws[name]))) for name in names}
     samples = np.stack([np.asarray(draws[name], dtype=float).reshape(-1) for name in names], axis=1)
     success = all(value < RHAT_LIMIT for value in rhat.values())
     return samples, {'rhat': rhat, 'ess': ess}, success
@@ -856,6 +894,8 @@ def _fit_mcmc(
     parameter and two more. The host returns the log-likelihood in single precision, since XLA may run the callback on a
     thread of its own, where the double precision that `jax.enable_x64` sets for the calling thread does not hold.
     """
+    jax, jnp = _load_inference('jax'), _load_inference('jax.numpy')
+    numpyro, infer = _load_inference('numpyro'), _load_inference('numpyro.infer')
     names = objective.names
     priors = [_numpyro_prior(name, prior) for name, prior in objective.priors.items()]
     count = objective.observed.size if objective.series else 0
@@ -870,7 +910,7 @@ def _fit_mcmc(
                 residuals = predict(theta) - observed
                 numpyro.factor('likelihood', -0.5 * count * jnp.log(jnp.sum(residuals**2)))
 
-            sampler, walkers, method = NUTS(model), n_chains, 'sequential'
+            sampler, walkers, method = infer.NUTS(model), n_chains, 'sequential'
         else:
             evaluate = objective.log_likelihood if loss == 'likelihood' else objective.get_event_log_likelihood
 
@@ -882,8 +922,8 @@ def _fit_mcmc(
                 shape = jax.ShapeDtypeStruct((), jnp.float32)
                 numpyro.factor('likelihood', jax.pure_callback(host, shape, theta, vmap_method='sequential'))
 
-            sampler, walkers, method = AIES(model), max(n_chains, 2 * len(names) + 2), 'vectorized'
-        mcmc = MCMC(
+            sampler, walkers, method = infer.AIES(model), max(n_chains, 2 * len(names) + 2), 'vectorized'
+        mcmc = infer.MCMC(
             sampler,
             num_warmup=n_samples,
             num_samples=n_samples,
@@ -914,6 +954,9 @@ def _fit_variational(
     divergence from the prior. A system that draws runs with a fresh JAX key at every step of the fit, so the ELBO also
     averages over the draws.
     """
+    jax, jnp = _load_inference('jax'), _load_inference('jax.numpy')
+    numpyro, infer, optax = _load_inference('numpyro'), _load_inference('numpyro.infer'), _load_inference('optax')
+    autoguide = _load_inference('numpyro.infer.autoguide')
     names = objective.names
     priors = [_numpyro_prior(name, prior) for name, prior in objective.priors.items()]
     count = objective.observed.size
@@ -926,10 +969,10 @@ def _fit_variational(
             score = -0.5 * count * jnp.log(squares) if loss == 'likelihood' else -squares
             numpyro.factor('loss', score)
 
-        guide = AutoMultivariateNormal(model)
-        optimizer = numpyro.optim.optax_to_numpyro(optax.adam(LEARNING_RATE))
+        guide = autoguide.AutoMultivariateNormal(model)
+        optimizer = _load_inference('numpyro.optim').optax_to_numpyro(optax.adam(LEARNING_RATE))
         key, drawing = jax.random.split(jax.random.PRNGKey(random_state))
-        fit = SVI(model, guide, optimizer, Trace_ELBO()).run(key, n_steps, progress_bar=False)
+        fit = infer.SVI(model, guide, optimizer, infer.Trace_ELBO()).run(key, n_steps, progress_bar=False)
         draws = guide.sample_posterior(drawing, fit.params, sample_shape=(n_samples,))
     losses = np.asarray(fit.losses, dtype=float)
     samples = np.stack([np.asarray(draws[name], dtype=float) for name in names], axis=1)
@@ -1015,7 +1058,7 @@ def _result(
     )
 
 
-@carry_tags(Tags('experiment', experiment_tags=ExperimentTags()))
+@carry_tags(Tags('experiment', experiment_tags=ExperimentTags(), extras=frozenset({'inference'})))
 def calibrate(
     system: SystemSource,
     data: Data | TrajectoryResult,
@@ -1109,6 +1152,9 @@ def calibrate(
             The fitted system, the estimates, and the scores of the fit.
 
     Raises:
+        MissingExtraError:
+            The method is not `'local'` and the extra `inference` is not installed.
+
         ValidationError:
             The method, a setting of it, or the loss is unknown or they do not fit, there is no data, the replicates
             are bad, the scoring is no dict of metrics, the executor is unknown, or a bound is neither a pair nor a

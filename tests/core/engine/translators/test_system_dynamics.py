@@ -6,7 +6,6 @@ import sys
 
 import numpy as np
 import pandas as pd
-import pysd
 import pytest
 
 from skcomplex.core.analysis import loops
@@ -37,6 +36,8 @@ FINAL TIME = 4 ~ ~ |
 TIME STEP = 0.25 ~ ~ |
 SAVEPER = 1 ~ ~ |
 """
+
+pytestmark = pytest.mark.extra('exchange')
 
 
 def _load_reference(fixtures_folder, file_name):
@@ -127,6 +128,7 @@ def test_references_load(fixtures_folder, file_name):
 @pytest.mark.parametrize('file_name', ['teacup.mdl', 'sir.xmile', 'third_order_delay.mdl', 'regions.mdl'])
 def test_references_match_pysd(fixtures_folder, tmp_path, file_name):
     """Test that the stored runs are the runs of the installed PySD."""
+    pysd = importlib.import_module('pysd')
     path = shutil.copy(fixtures_folder / file_name, tmp_path / file_name)
     system = pysd.read_vensim(str(path)) if file_name.endswith('.mdl') else pysd.read_xmile(str(path))
     run = system.run()

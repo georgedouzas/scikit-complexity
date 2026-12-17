@@ -7,7 +7,6 @@ import keyword
 import math
 import re
 from collections.abc import Callable, Mapping, Sequence
-from importlib import import_module
 from types import SimpleNamespace
 from typing import Annotated, Any
 
@@ -26,6 +25,7 @@ from ..engine._utils import vector
 from ..engine.runtime import TrajectoryResult
 from ..engine.runtime.types import Data
 from ..errors import ValidationError
+from ..extras import load_extra
 from ..systems import System, as_dataset
 from ..types import Array, Call, ComplexArray
 from ._utils import LOGGER, get_method_params, get_metrics, get_seeds, set_verbosity
@@ -154,7 +154,7 @@ class _ReservoirStep:
         return np.concatenate([following, self.get_memory()])
 
 
-@carry_tags(Tags('experiment', experiment_tags=ExperimentTags()))
+@carry_tags(Tags('experiment', experiment_tags=ExperimentTags(), extras=frozenset({'learning'})))
 def identify(
     data: Data | Sequence[Data],
     *,
@@ -254,6 +254,9 @@ def identify(
             variables.
 
     Raises:
+        MissingExtraError:
+            The extra `learning` is not installed.
+
         ValidationError:
             The method, a setting, the scoring, the validation share, or `verbose` is not valid, no run is given, a run
             has no even times, the runs differ in variables or step, an input is not a variable, or no training sample
@@ -560,7 +563,7 @@ def _identify_sparse(
     """Return the result of SINDy, and the held-out observed and predicted rates."""
     states = _state_names(labels)
     training, held = _split(series, validation)
-    sindy = import_module('pysindy')
+    sindy = load_extra('pysindy', 'learning', 'identify')
     discrete = bool(settings['discrete'])
     fitted = (sindy.DiscreteSINDy if discrete else sindy.SINDy)(
         optimizer=sindy.STLSQ(threshold=settings['threshold'], alpha=settings['alpha']),
@@ -730,7 +733,7 @@ def _fit_operators(
             The matrices `A` and `B`, the modes, and the eigenvalues of `A`.
     """
     svd_rank = -1 if rank is None else rank
-    pydmd = import_module('pydmd')
+    pydmd = load_extra('pydmd', 'learning', 'identify')
     if not len(controls):
         fitted = pydmd.DMD(svd_rank=svd_rank, exact=True).fit(before, after)
         modes = np.asarray(fitted.modes, dtype=complex)
@@ -823,7 +826,7 @@ def _identify_reservoir(
     if kind not in RESERVOIR_KINDS:
         error_msg = f'The reservoir kind {kind!r} is unknown. Choose one of {RESERVOIR_KINDS}.'
         raise ValidationError(error_msg)
-    nodes = import_module('reservoirpy.nodes')
+    nodes = load_extra('reservoirpy.nodes', 'learning', 'identify')
     if kind == 'next_generation':
         node = nodes.NVAR(delay=settings['delay'], order=settings['order'], strides=1)
     else:

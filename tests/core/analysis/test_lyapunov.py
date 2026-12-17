@@ -65,6 +65,7 @@ def _logistic(r: float, size: int) -> np.ndarray:
     return values[500:]
 
 
+@pytest.mark.slow
 def test_lorenz_largest_exponent():
     """Test that the largest exponent of Lorenz-63 with the standard parameters is within 0.05 of 0.906."""
     exponents = _spectrum(LorenzSystem())
@@ -73,17 +74,20 @@ def test_lorenz_largest_exponent():
     assert exponents.sum() == pytest.approx(-(10 + 1 + 8 / 3), abs=0.05)
 
 
+@pytest.mark.slow
 def test_logistic_map_at_four():
     """Test that the logistic map at r = 4 has exponent ln 2 within 0.01."""
     assert _spectrum(LogisticMapSystem(r=4.0), kind_params={'until': 100_000})[0] == pytest.approx(np.log(2), abs=0.01)
 
 
+@pytest.mark.slow
 def test_henon_map_spectrum():
     """Test that the Hénon map's exponents match the published 0.419 and -1.62."""
     exponents = _spectrum(HenonMapSystem(), kind_params={'until': 100_000})
     assert exponents == pytest.approx([0.419, -1.623], abs=0.01)
 
 
+@pytest.mark.slow
 def test_limit_cycle_is_not_chaotic():
     """Test that the Van der Pol limit cycle has a largest exponent of 0, not a positive one."""
     exponents = _spectrum(VanDerPolSystem().prepare().system_, kind_params={'n_exponents': 1, 'until': 500})
@@ -101,6 +105,7 @@ def test_sweep_of_a_map_reuses_its_compiled_tangent_dynamics():
     assert exponents[-1] == pytest.approx(_spectrum(LogisticMapSystem(r=4.0), kind_params={'until': 2000})[0])
 
 
+@pytest.mark.slow
 def test_laws_with_absolute_values_have_a_spectrum():
     """Test that the Sprott jerk system, with an absolute value, has three exponents.
 
@@ -112,6 +117,7 @@ def test_laws_with_absolute_values_have_a_spectrum():
     assert exponents.sum() < 0
 
 
+@pytest.mark.slow
 def test_kolmogorov_sinai_entropy_of_a_map_and_a_flow():
     """Test that the logistic map at r = 4 gives ln 2 and the Lorenz flow 0.906."""
     logistic = lyapunov(LogisticMapSystem(r=4.0, x=0.3), kind_params={'until': 20_000, 'dt': 1})
@@ -120,6 +126,7 @@ def test_kolmogorov_sinai_entropy_of_a_map_and_a_flow():
     assert flow.kolmogorov_sinai_entropy == pytest.approx(0.906, abs=0.05)
 
 
+@pytest.mark.slow
 def test_kaplan_yorke_dimension_of_a_map_and_a_flow():
     """Test that the Hénon map gives 1.26 and the Lorenz flow 2.06, and that exponents pass through as a spectrum."""
     henon = lyapunov(HenonMapSystem(), kind_params={'until': 20_000, 'dt': 1})
@@ -131,6 +138,7 @@ def test_kaplan_yorke_dimension_of_a_map_and_a_flow():
 
 
 @pytest.mark.slow
+@pytest.mark.extra('analysis')
 def test_largest_lyapunov_exponent_from_data():
     """Test the largest exponents of the logistic map at r = 4 and of the Lorenz x from recorded series."""
     logistic = lyapunov(
@@ -148,6 +156,7 @@ def test_largest_lyapunov_exponent_from_data():
     assert flow.exponents[0] == pytest.approx(0.906, abs=0.15)
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize('size', [3, 100])
 def test_spectrum_of_a_group_below_and_above_the_member_limit(size):
     """Test that a group of decaying members has exponents of -1, written out or from the backend Jacobian."""
@@ -155,6 +164,7 @@ def test_spectrum_of_a_group_below_and_above_the_member_limit(size):
     assert exponents == pytest.approx([-1.0, -1.0, -1.0], abs=0.01)
 
 
+@pytest.mark.slow
 def test_spectrum_of_a_spectral_field_with_the_default_modes():
     """Test that Kuramoto Sivashinsky with its 128 modes gives finite exponents in decreasing order."""
     exponents = _spectrum(KuramotoSivashinskySystem(), kind_params={'n_exponents': 2, 'until': 1, 'transient': 0})
@@ -190,6 +200,7 @@ def test_lyapunov_master_stability_missing_settings():
         _master_stability(LorenzSystem(), coupling=np.eye(3))
 
 
+@pytest.mark.slow
 def test_lyapunov_master_stability_names_and_matrix_agree():
     """Test that the names of the coupled components give the matrix with ones on them."""
     settings = {'alphas': [0.0, 1.0], 'until': 50, 'transient': 5}
@@ -207,6 +218,7 @@ def test_lyapunov_master_stability_rejects_matrix_of_the_wrong_size():
         _master_stability(RosslerSystem(), coupling=['rossler.w'], alphas=[0.0])
 
 
+@pytest.mark.slow
 def test_lyapunov_master_stability_identity_shifts_the_spectrum():
     """Test that the identity coupling of the Lorenz flow shifts its largest exponent by the coupling."""
     result = _master_stability(LorenzSystem(), coupling=np.eye(3), alphas=[0.0, 1.0, 2.0])
@@ -215,6 +227,7 @@ def test_lyapunov_master_stability_identity_shifts_the_spectrum():
     assert result.kolmogorov_sinai_entropy is None
 
 
+@pytest.mark.slow
 def test_lyapunov_master_stability_compiles_once(monkeypatch):
     """Test that a sweep of 50 couplings after one call compiles nothing and matches single calls."""
     settings = {'coupling': ['rossler.x'], 'until': 20, 'transient': 2}

@@ -66,6 +66,7 @@ FIGURE_OBSERVED = np.array(
     ('entry', 'systems', 'residues', 'atoms'),
     [('1L2Y', 38, 20, 304), ('1UBQ', 1, 76, 602), ('5PTI', 1, 58, None)],
 )
+@pytest.mark.extra('biology-structures')
 def test_read_structure_holds_the_polymer_of_every_system(entry, systems, residues, atoms):
     """Test the systems, residues, and atoms of the bundled entries.
 
@@ -79,6 +80,7 @@ def test_read_structure_holds_the_polymer_of_every_system(entry, systems, residu
 
 
 @pytest.mark.parametrize('suffix', ['.cif', '.pdb'])
+@pytest.mark.extra('biology-structures')
 def test_write_structure_round_trip(tmp_path, suffix):
     """Test that a written copy has the same residues, atom names, and coordinates within 0.001 angstrom."""
     structure = read_structure('1L2Y')
@@ -90,6 +92,7 @@ def test_write_structure_round_trip(tmp_path, suffix):
     assert np.abs(copy.coordinates - structure.coordinates).max() < 0.001
 
 
+@pytest.mark.extra('biology-structures')
 def test_write_structure_rejects_an_unknown_format(tmp_path):
     """Test that a path of another suffix raises an error."""
     with pytest.raises(ValidationError, match='suffix'):
@@ -110,21 +113,25 @@ def test_structure_spec_rejects_wrong_shapes():
         Structure(np.zeros((1, 2, 3)), ('N',), ('GLY',), (1,), ('A',))._check()
 
 
+@pytest.mark.extra('biology-structures')
 def test_read_trajectory_reads_a_dcd_file(tmp_path):
     """Test that a DCD file written by MDTraj reads back in angstrom as the systems of a structure."""
-    mdtraj = pytest.importorskip('mdtraj')
-    structure = read_structure('1L2Y')
-    topology = tmp_path / 'top.pdb'
-    write_structure(dataclasses.replace(structure, coordinates=structure.coordinates[:1]), topology)
-    trajectory = mdtraj.Trajectory(structure.coordinates[:3] / 10.0, mdtraj.load(str(topology)).topology)
-    path = tmp_path / 'run.dcd'
-    trajectory.save_dcd(str(path))
-    frames = read_trajectory(path, topology)
-    assert frames.coordinates.shape == (3, 304, 3)
-    assert np.abs(frames.coordinates - structure.coordinates[:3]).max() < 0.01
-    assert frames.atom_names[:2] == structure.atom_names[:2]
+    mdtraj = importlib.import_module('mdtraj')
+    topology = mdtraj.Topology()
+    residue = topology.add_residue('GLY', topology.add_chain(), resSeq=1)
+    topology.add_atom('N', mdtraj.element.nitrogen, residue)
+    topology.add_atom('CA', mdtraj.element.carbon, residue)
+    coordinates = np.array([[[0.0, 0.0, 0.0], [0.15, 0.0, 0.0]], [[0.1, 0.0, 0.0], [0.25, 0.0, 0.0]]])
+    trajectory = mdtraj.Trajectory(coordinates, topology)
+    trajectory[0].save_pdb(str(tmp_path / 'top.pdb'))
+    trajectory.save_dcd(str(tmp_path / 'run.dcd'))
+    frames = read_trajectory(tmp_path / 'run.dcd', tmp_path / 'top.pdb')
+    assert frames.coordinates == pytest.approx(coordinates * 10.0, abs=0.01)
+    assert frames.atom_names == ('N', 'CA')
+    assert frames.residue_names == ('GLY', 'GLY')
 
 
+@pytest.mark.extra('biology-structures')
 def test_backbone_round_trip_through_internal_coordinates():
     """Test that a chain rebuilt from its own angles matches the read one within 0.01 angstrom after superposition."""
     structure = read_structure('1UBQ')
@@ -134,6 +141,7 @@ def test_backbone_round_trip_through_internal_coordinates():
     assert deviation[0] < 0.01
 
 
+@pytest.mark.extra('biology-structures')
 def test_backbone_rejects_angles_of_another_length():
     """Test that angles of another length raise an error."""
     geometry = BackboneGeometry(read_structure('1L2Y')).prepare()
@@ -148,6 +156,7 @@ def test_backbone_rejects_two_chains():
         BackboneGeometry(structure).prepare()
 
 
+@pytest.mark.extra('biology-structures')
 def test_backbone_filters_only_the_warning_of_vectors():
     """Test that a rebuild shows no warning of Biopython's vectors, and that another warning stays visible."""
     geometry = BackboneGeometry(read_structure('1L2Y')).prepare()
@@ -158,6 +167,7 @@ def test_backbone_filters_only_the_warning_of_vectors():
     assert [str(item.message) for item in caught] == ["'where' used elsewhere"]
 
 
+@pytest.mark.extra('biology-structures')
 def test_kyte_doolittle_scale_is_rescaled():
     """Test that the scale runs from 0 at arginine to 1 at isoleucine over twenty amino acids."""
     scale = read_kyte_doolittle_scale()
@@ -166,6 +176,7 @@ def test_kyte_doolittle_scale_is_rescaled():
     assert max(scale.values()) == scale['ILE'] == 1.0
 
 
+@pytest.mark.extra('biology-structures')
 def test_relative_distance_of_the_ideal_micelle_and_of_uniform_hydrophobicity():
     """Test that `RD` is 0 for an observed distribution equal to the theoretical one, and 1 for a uniform one."""
     structure = read_structure('1L2Y')
@@ -176,6 +187,7 @@ def test_relative_distance_of_the_ideal_micelle_and_of_uniform_hydrophobicity():
     assert uniform.values[0] == pytest.approx(1.0, abs=1e-12)
 
 
+@pytest.mark.extra('biology-structures')
 def test_distributions_are_normalised():
     """Test that the profile sets the three distributions, each with a sum of one."""
     result = fuzzy_oil_drop_measures(structure=read_structure('1L2Y'), kind='profile')
@@ -185,6 +197,7 @@ def test_distributions_are_normalised():
     assert result.uniform.sum() == pytest.approx(1.0)
 
 
+@pytest.mark.extra('biology-structures')
 def test_environment_factor_recovers_the_factor_of_a_profile():
     """Test that a distribution built by Eq.
 
@@ -203,6 +216,7 @@ def test_environment_factor_recovers_the_factor_of_a_profile():
     assert factor == pytest.approx(0.5, abs=1e-3)
 
 
+@pytest.mark.extra('biology-structures')
 def test_curves_of_fig_1_41_give_the_values_the_book_prints_for_them(monkeypatch):
     """Test that the curves of Fig. 1.41 give its `K = 0.5` and, within reading error, the `RD = 0.7` of Fig. 1.40.
 
@@ -222,6 +236,7 @@ def test_curves_of_fig_1_41_give_the_values_the_book_prints_for_them(monkeypatch
     assert distance == pytest.approx(0.7, abs=0.1)
 
 
+@pytest.mark.extra('biology-structures')
 def test_native_ubiquitin_is_closer_to_the_micelle_than_its_extended_chain():
     """Test that the native `RD` of ubiquitin is lower than that of its chain with all phi -120 and psi 130."""
     structure = read_structure('1UBQ')
@@ -234,6 +249,7 @@ def test_native_ubiquitin_is_closer_to_the_micelle_than_its_extended_chain():
     assert native < extended
 
 
+@pytest.mark.extra('biology-structures')
 def test_unknown_residue_raises_an_error_that_names_it():
     """Test that a residue outside the scale raises an error with its name, its chain and number, and the scale."""
     structure = read_structure('1L2Y')
@@ -246,6 +262,7 @@ def test_unknown_residue_raises_an_error_that_names_it():
         fuzzy_oil_drop_measures(structure=changed)
 
 
+@pytest.mark.extra('biology-structures')
 def test_fuzzy_oil_drop_measures_rejects_bad_settings_and_positions():
     """Test that an unknown kind, a cutoff of zero, and positions of another shape raise errors."""
     structure = read_structure('1L2Y')

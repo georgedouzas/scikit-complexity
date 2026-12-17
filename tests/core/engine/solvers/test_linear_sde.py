@@ -111,6 +111,7 @@ def test_a_linear_flow_matches_its_matrix_exponential():
     np.testing.assert_allclose(frames[1:], frames[:-1] @ propagator.T, rtol=0, atol=1e-12)
 
 
+@pytest.mark.slow
 def test_the_variance_after_one_coarse_frame_is_exact():
     """Test that 20000 members started at 0 have the exact variance after one frame of length 1."""
     system = _system(_ornstein_uhlenbeck, n_members=20000, x=0.0).set_params(random_state=0)
@@ -118,6 +119,7 @@ def test_the_variance_after_one_coarse_frame_is_exact():
     assert float(np.var(values[-1])) == pytest.approx(0.25 * (1 - np.exp(-2)), rel=0.03)
 
 
+@pytest.mark.slow
 def test_a_stationary_series_has_the_exact_autocorrelation():
     """Test that the lag-1 autocorrelation of a coarse series is e^-1, while Euler-Maruyama at the same step gives 0."""
     exact = _system(_ornstein_uhlenbeck, x=0.0).set_params(random_state=0)

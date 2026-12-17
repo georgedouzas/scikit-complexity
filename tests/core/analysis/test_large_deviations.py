@@ -35,6 +35,7 @@ def _mean_field_magnetizations(size: int, beta: float, field: float, samples: in
     return np.random.default_rng(seed).choice(totals, samples, p=weights / weights.sum()) / size
 
 
+@pytest.mark.slow
 def test_tilted_and_block_generating_functions_of_poisson_counting():
     """Test that both generating functions of a Poisson count with rate 2 equal 2 (e^k - 1) and the rate at 3."""
     tilts = np.linspace(-1, 1, 9)
@@ -61,6 +62,7 @@ def test_tilted_generating_function_gallavotti_cohen_symmetry():
     )
 
 
+@pytest.mark.slow
 def test_histogram_rate_function_mean_field_order_parameter():
     """Test that histograms at sizes 50, 100, and 200 give the exact rate function above the critical temperature."""
     beta = 0.5
@@ -75,6 +77,7 @@ def test_histogram_rate_function_mean_field_order_parameter():
         _deviations('histogram', {50: samples[50]})
 
 
+@pytest.mark.slow
 def test_reweight_magnetization_to_a_field():
     """Test that the magnetization at field 0 reweighted to field 0.05 matches a run at field 0.05."""
     size, beta, field = 100, 0.8, 0.05
@@ -101,6 +104,7 @@ def _counter():
     return System(elements=[Element('counter', values={'n': 0.0})], interactions=[count])
 
 
+@pytest.mark.slow
 def test_cloning_estimates_the_poisson_generating_function():
     """Test that cloning a Poisson counter of rate 1 at s = 0.5 is within 2% of `exp(0.5) - 1`."""
     estimate = _deviations(
@@ -116,6 +120,7 @@ def test_cloning_estimates_the_poisson_generating_function():
     assert estimate.effective_population.shape == (1,)
 
 
+@pytest.mark.slow
 def test_cloning_takes_a_function_of_the_segment():
     """Test that a function of each segment's trajectory gives the same estimate as the counter's name."""
     system = _counter()

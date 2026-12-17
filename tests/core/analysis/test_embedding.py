@@ -25,6 +25,33 @@ for kind, source in (('prediction', series), ('cross-mapping', np.column_stack([
         raise AssertionError(kind)
 assert embedding(series, delay=1, kind_params={'dimension': 2}).points.shape == (199, 2)
 """
+WITHOUT_ANALYSIS_EXTRA = """
+import sys
+
+class Blocker:
+    hidden = {'antropy', 'ordpy', 'nolds', 'powerlaw', 'ennemi', 'mrestimator', 'pydtmc', 'dit', 'igraph', 'kedm'}
+
+    def find_spec(self, name, path=None, target=None):
+        if name.partition('.')[0] in self.hidden:
+            raise ImportError(f'{name} is hidden')
+        return None
+
+sys.meta_path.insert(0, Blocker())
+import numpy as np
+from skcomplex.core.analysis import embedding
+from skcomplex.core.errors import MissingExtraError
+series = np.random.default_rng(0).random(200)
+for kind, source in (('prediction', series), ('cross-mapping', np.column_stack([series, series[::-1]]))):
+    try:
+        embedding(source, kind=kind, delay=1, kind_params={'dimension': 2})
+    except MissingExtraError as error:
+        message = str(error)
+        assert "'analysis'" in message and "pip install 'scikit-complexity[analysis]'" in message, message
+    else:
+        raise AssertionError(kind)
+assert embedding(series, delay=1, kind_params={'dimension': 2}).points.shape == (199, 2)
+assert not Blocker.hidden & set(sys.modules)
+"""
 
 
 def _embedding(kind: str, source: object, **settings: object) -> EmbeddingResult:
@@ -56,6 +83,7 @@ def _henon(size: int) -> np.ndarray:
     return points[100:]
 
 
+@pytest.mark.slow
 def test_embed_lorenz():
     """Test that 20,000 samples of the Lorenz x every 0.01 give a delay between 0.10 and 0.25 and dimension 3."""
     embedding = _embedding('delay', _lorenz_states(28.0, 0.01, 200.0)[:20_000, 0], max_delay=60)
@@ -113,6 +141,7 @@ def _coupled_logistic(size: int) -> np.ndarray:
     return states
 
 
+@pytest.mark.extra('analysis')
 def test_embedding_prediction_matches_kedm():
     """Test that the skill of every horizon is the skill of kEDM on the test share aligned to the last coordinate."""
     kedm = pytest.importorskip('kedm', reason='kEDM has no wheel for this platform')
@@ -125,6 +154,7 @@ def test_embedding_prediction_matches_kedm():
     assert result.error.shape == (4,)
 
 
+@pytest.mark.extra('analysis')
 def test_embedding_prediction_loses_skill_on_chaos():
     """Test that the prediction of the logistic map is near perfect at horizon 1 and lost by horizon 20."""
     pytest.importorskip('kedm', reason='kEDM has no wheel for this platform')
@@ -134,6 +164,7 @@ def test_embedding_prediction_loses_skill_on_chaos():
     assert result.error[0] < result.error[19]
 
 
+@pytest.mark.extra('analysis')
 def test_embedding_prediction_has_no_skill_on_noise():
     """Test that white noise has no prediction skill at any horizon."""
     pytest.importorskip('kedm', reason='kEDM has no wheel for this platform')
@@ -160,6 +191,7 @@ def test_embedding_rejects_exclusion():
 
 
 @pytest.mark.slow
+@pytest.mark.extra('analysis')
 def test_embedding_without_kedm():
     """Test that prediction and cross mapping raise an error naming kEDM and its platforms when it is missing."""
     process = multiprocessing.get_context('spawn').Process(target=exec, args=(WITHOUT_KEDM,))
@@ -168,6 +200,7 @@ def test_embedding_without_kedm():
     assert process.exitcode == 0
 
 
+@pytest.mark.extra('analysis')
 def test_embedding_cross_mapping_same_seed():
     """Test that the same seed gives the same skill of cross mapping, NaN on the diagonal."""
     pytest.importorskip('kedm', reason='kEDM has no wheel for this platform')
@@ -188,6 +221,7 @@ def test_embedding_cross_mapping_rejects_one_series():
         _embedding('cross-mapping', _logistic(200), delay=1, dimension=2)
 
 
+@pytest.mark.extra('analysis')
 def test_embedding_cross_mapping_reads_drive_from_response():
     """Test that the embedding of the response estimates the drive and the embedding of the drive does not."""
     pytest.importorskip('kedm', reason='kEDM has no wheel for this platform')
@@ -203,3 +237,12 @@ def test_embedding_cross_mapping_reads_drive_from_response():
     assert result.skill[0, 1, -1] > 0.9
     assert result.skill[0, 1, -1] - result.skill[0, 1, 0] >= 0.5
     assert result.skill[1, 0, -1] < 0.2
+
+
+@pytest.mark.slow
+def test_embedding_without_the_analysis_extra():
+    """Test that prediction and cross mapping name the extra analysis and its install command in the core install."""
+    process = multiprocessing.get_context('spawn').Process(target=exec, args=(WITHOUT_ANALYSIS_EXTRA,))
+    process.start()
+    process.join()
+    assert process.exitcode == 0

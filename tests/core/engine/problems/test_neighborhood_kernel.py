@@ -3,7 +3,6 @@
 import networkx as nx
 import numpy as np
 import pytest
-from sage.all__sagemath_gap import libgap
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
@@ -96,11 +95,12 @@ def test_neighborhood_kernel_get_lattice_rows():
     assert [item.tolist() for item in rows] == [[0, 1, 3, 4], [1, 0, 2, 1]]
 
 
-def test_neighborhood_kernel_get_default_neighborhood():
+@pytest.mark.extra('algebra')
+def test_neighborhood_kernel_get_default_neighborhood(gap):
     """Test `NeighborhoodKernel._get_default_neighborhood` on a small case."""
     lattice = LatticeSpace((4, 4)).prepare()
     assert len(NeighborhoodKernel._get_default_neighborhood(lattice)._get_offsets(2)) == 8
-    cayley = CayleySpace(libgap.FreeGroup(['a', 'b']), ball=1).prepare()
+    cayley = CayleySpace(gap.libgap.FreeGroup(['a', 'b']), ball=1).prepare()
     assert NeighborhoodKernel._get_default_neighborhood(cayley).elements == ('a', 'a^-1', 'b', 'b^-1')
 
 

@@ -686,6 +686,7 @@ class FLRWCosmologySystem(BaseSystem):
     """
 
     _topics = ('cosmology', 'general relativity', 'ode', 'second order', 'gravity', 'dark energy')
+    _extras = ('physics-relativity',)
 
     def __init__(
         self,
@@ -876,6 +877,7 @@ class OppenheimerSnyderCollapseSystem(BaseSystem):
     """
 
     _topics = ('cosmology', 'general relativity', 'pde', 'second order', 'gravity', 'black holes')
+    _extras = ('physics-relativity',)
 
     def __init__(
         self,

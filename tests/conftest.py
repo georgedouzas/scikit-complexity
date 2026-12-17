@@ -3,7 +3,7 @@
 import math
 import time
 from collections.abc import Collection, Mapping, Sequence
-from types import SimpleNamespace
+from types import ModuleType, SimpleNamespace
 from typing import Annotated, ClassVar
 
 import numpy as np
@@ -18,6 +18,7 @@ from skcomplex.core.components.laws import NoiseLaw, RateLaw, UpdateLaw
 from skcomplex.core.components.laws.utils import reduction
 from skcomplex.core.components.spaces import BaseSpace
 from skcomplex.core.engine.runtime import TrajectoryResult
+from skcomplex.core.extras import load_extra
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role, WienerProcess
 from skcomplex.systems import all_systems
@@ -55,24 +56,31 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
 
 
 def _system_params(slow: Collection[str] = (), *, sample: bool = True) -> list[object]:
-    """Return a test parameter per ready-made system, with the slow ones marked.
+    """Return a test parameter per ready-made system, with the slow ones and the extras they need marked.
 
-    A system is slow when it is named in `slow` or, with `sample`, when it is not the first system by name of its
-    subfield, so a test over every system runs one system of each subfield by default and the rest with `--slow`.
+    A system is slow when it is named in `slow` or, with `sample`, when it is not the sampled system of its subfield,
+    the first by name of those that need no extra, or of all when every one needs one, so a test over every system
+    runs one system of each subfield by default, in the core install where the subfield has one, and the rest with
+    `--slow`. A system is marked with the extras that it declares in `_extras`, which its tags name.
     """
     systems = all_systems()
     first: dict[str, str] = {}
-    for name, system in sorted(systems):
+    for name, system in sorted(systems, key=lambda pair: (bool(getattr(pair[1], '_extras', ())), pair[0])):
         first.setdefault(system.get_field(), name)
     sampled = set(first.values())
-    return [
-        pytest.param(
-            system,
-            id=name,
-            marks=pytest.mark.slow if name in slow or (sample and name not in sampled) else (),
-        )
-        for name, system in systems
-    ]
+    params = []
+    for name, system in systems:
+        marks = [pytest.mark.extra(*extras)] if (extras := getattr(system, '_extras', ())) else []
+        if name in slow or (sample and name not in sampled):
+            marks.append(pytest.mark.slow)
+        params.append(pytest.param(system, id=name, marks=marks))
+    return params
+
+
+@pytest.fixture
+def gap() -> ModuleType:
+    """Return the GAP interface of Sage, which the extra `algebra` installs, for the tests marked with it."""
+    return load_extra('sage.all__sagemath_gap', 'algebra', 'The test')
 
 
 @pytest.fixture

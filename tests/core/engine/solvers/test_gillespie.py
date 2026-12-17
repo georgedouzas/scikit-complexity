@@ -93,6 +93,7 @@ def test_gillespie_records_firings_that_rebuild_the_states():
         assert trajectory.get_values('R.x')[frame] == recoveries
 
 
+@pytest.mark.slow
 def test_gillespie_replay_gives_the_path_log_likelihood_at_other_rates():
     """Test the replayed log-likelihood against the closed form of a jump process path."""
     trajectory, infection = _sir_firings()

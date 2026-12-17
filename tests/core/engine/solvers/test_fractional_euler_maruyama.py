@@ -55,6 +55,7 @@ def test_fractional_gaussian_noise_has_the_covariance_of_fractional_noise(hurst)
         assert abs(products[0].mean() - expected) < 3 * error
 
 
+@pytest.mark.slow
 def test_fractional_euler_maruyama_correlates_consecutive_increments():
     """Test that consecutive increments of 1000 members over 1000 steps correlate as 2^(2H - 1) - 1."""
     system = _walkers(0.75, solver=FractionalEulerMaruyamaSolver(dt=1.0)).prepare()
@@ -64,6 +65,7 @@ def test_fractional_euler_maruyama_correlates_consecutive_increments():
     assert correlation == pytest.approx(2 ** (2 * 0.75 - 1) - 1, abs=0.02)
 
 
+@pytest.mark.slow
 def test_fractional_euler_maruyama_gives_superdiffusion():
     """Test that the ensemble mean squared displacement of 1000 members with H = 0.75 scales with exponent 1.5."""
     system = _walkers(0.75, solver=FractionalEulerMaruyamaSolver(dt=0.01)).prepare()

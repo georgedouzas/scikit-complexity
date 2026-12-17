@@ -15,6 +15,7 @@ from skcomplex.core.systems import System
 from .test_solver import Well
 
 
+@pytest.mark.slow
 def test_metropolis_samples_the_boltzmann_weight_of_a_well():
     """Test that the states of a well `(x - 2)^2` at temperature 0.5 have mean 2 and variance 0.25."""
     solver = MetropolisSolver(temperature=0.5, step=0.5)

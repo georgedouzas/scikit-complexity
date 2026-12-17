@@ -63,6 +63,7 @@ def published() -> TrajectoryResult:
     return CometsSystem().prepare().simulate(horizon=np.arange(141) * 0.1)
 
 
+@pytest.mark.extra('biology-metabolism')
 def test_comets_defaults_are_the_published_values():
     """Test the defaults against Table 1 and the Experimental Procedures of Harcombe et al.
 
@@ -86,6 +87,7 @@ def test_comets_defaults_are_the_published_values():
     assert CometsSystem().prepare().solver_.dt == 0.1
 
 
+@pytest.mark.extra('biology-metabolism')
 def test_comets_steps_are_the_published_diffusion_numbers():
     """Test that the coefficients come to about 45 and 0.0027 boxes^2/h, and that only diffusion is the linear part."""
     terms = {
@@ -97,6 +99,7 @@ def test_comets_steps_are_the_published_diffusion_numbers():
     assert float(terms['biomass.x'].coefficient) / 0.02**2 == pytest.approx(0.0027)
 
 
+@pytest.mark.extra('biology-metabolism')
 def test_comets_inoculum_is_the_published_mass_at_the_centre():
     """Test that the central box holds 3e-7 g, with the volume under a box from the glucose of the medium."""
     biomass = next(item for item in CometsSystem(shape=(5, 5)).prepare().system_.elements if item.label == 'biomass').x
@@ -107,6 +110,7 @@ def test_comets_inoculum_is_the_published_mass_at_the_centre():
     assert np.count_nonzero(biomass) == 1
 
 
+@pytest.mark.extra('biology-metabolism')
 def test_comets_step_is_growth_and_then_diffusion():
     """Test one step against the update rules of Harcombe et al.
 
@@ -120,6 +124,7 @@ def test_comets_step_is_growth_and_then_diffusion():
     assert biomass[1].sum() == pytest.approx(biomass[0].sum() * (1 + growth * STEP), rel=1e-9)
 
 
+@pytest.mark.extra('biology-metabolism')
 def test_comets_balances_glucose_on_a_lattice_that_runs_out():
     """Test the mass balance, also after the glucose runs out, on a closed lattice."""
     trajectory = _run_small((5, 5), 12.0)
@@ -128,6 +133,7 @@ def test_comets_balances_glucose_on_a_lattice_that_runs_out():
     assert glucose[0].sum() - glucose[-1].sum() == pytest.approx(_taken_up(trajectory), rel=0.01)
 
 
+@pytest.mark.extra('biology-metabolism')
 def test_comets_stays_finite_and_non_negative_when_glucose_runs_out():
     """Test every frame at the published step and coefficients, through the depletion of the glucose."""
     trajectory = _run_small((5, 5), 30.0)
@@ -137,6 +143,7 @@ def test_comets_stays_finite_and_non_negative_when_glucose_runs_out():
         assert values.min() >= -1e-9
 
 
+@pytest.mark.extra('biology-metabolism')
 def test_comets_zeroes_the_fluxes_of_a_site_whose_program_has_no_solution():
     """Test that a depleted lattice stops growing instead of raising an error."""
     trajectory = _run_small((5, 5), 30.0)
@@ -144,12 +151,14 @@ def test_comets_zeroes_the_fluxes_of_a_site_whose_program_has_no_solution():
     assert np.all(_field(trajectory, 'cells.v_EX_glc__D_e')[-1] == 0.0)
 
 
+@pytest.mark.extra('biology-metabolism')
 def test_comets_is_symmetric_on_a_small_lattice():
     """Test the symmetry about the centre on an odd lattice."""
     biomass = _field(_run_small((11, 11), 8.0), 'biomass.x')
     assert _asymmetry(biomass) < 1e-6
 
 
+@pytest.mark.extra('biology-metabolism')
 def test_comets_gives_zero_fluxes_to_the_sites_without_biomass():
     """Test that the first frame has fluxes at the inoculated site alone."""
     trajectory = _run_small((5, 5), STEP)
@@ -158,6 +167,7 @@ def test_comets_gives_zero_fluxes_to_the_sites_without_biomass():
     assert np.count_nonzero(exchange) == 1
 
 
+@pytest.mark.extra('biology-metabolism')
 def test_comets_program_solves_only_the_sites_with_biomass():
     """Test that one evaluation solves the one inoculated site."""
     problem = PassCompiler().prepare(CometsSystem(shape=(5, 5)).prepare().system_).apply().problem_
@@ -166,6 +176,7 @@ def test_comets_program_solves_only_the_sites_with_biomass():
     assert kernel.solves_ == 1
 
 
+@pytest.mark.extra('biology-metabolism')
 @pytest.mark.slow
 def test_comets_default_run_balances_glucose(published: TrajectoryResult):
     """Test the mass balance of the default run within 1%."""
@@ -173,6 +184,7 @@ def test_comets_default_run_balances_glucose(published: TrajectoryResult):
     assert glucose[0].sum() - glucose[-1].sum() == pytest.approx(_taken_up(published), rel=0.01)
 
 
+@pytest.mark.extra('biology-metabolism')
 @pytest.mark.slow
 def test_comets_default_run_stays_finite_and_non_negative(published: TrajectoryResult):
     """Test every frame of the default run."""
@@ -182,6 +194,7 @@ def test_comets_default_run_stays_finite_and_non_negative(published: TrajectoryR
         assert values.min() >= -1e-9
 
 
+@pytest.mark.extra('biology-metabolism')
 @pytest.mark.slow
 def test_comets_default_run_is_symmetric_and_its_radius_grows(published: TrajectoryResult):
     """Test the symmetry about the centre at every frame and the growth of the radius over the run."""
@@ -192,6 +205,7 @@ def test_comets_default_run_is_symmetric_and_its_radius_grows(published: Traject
     assert radii[-1] > 4 * radii[0]
 
 
+@pytest.mark.extra('biology-metabolism')
 @pytest.mark.slow
 def test_comets_default_run_holds_its_budget_and_its_caption(published: TrajectoryResult):
     """Test the frames and every claim of the caption of the gallery example against the data."""

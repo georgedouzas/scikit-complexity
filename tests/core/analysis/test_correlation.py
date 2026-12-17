@@ -95,6 +95,7 @@ def test_autocorrelation_of_a_trajectory_is_in_its_time_units():
         _correlation('auto', trajectory, variables=['prey.x'], dt=1.0)
 
 
+@pytest.mark.slow
 def test_two_time_correlation_equilibrium_has_no_aging():
     """Test that an equilibrium Ornstein-Uhlenbeck ensemble decays as exp(-tau) at both waiting times."""
     rng = np.random.default_rng(0)
@@ -150,6 +151,7 @@ def test_correlation_length_of_a_trajectory_reads_the_last_frame():
     )
 
 
+@pytest.mark.slow
 def test_overlap_of_ising_replicas():
     """Test that two replicas of a 32 by 32 Ising lattice overlap at temperature 1.5 and not at temperature 5."""
     overlaps = {}

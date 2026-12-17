@@ -9,7 +9,6 @@ from typing import Annotated
 import networkx as nx
 import numpy as np
 import pytest
-from sage.all__sagemath_gap import libgap
 from sage.all__sagemath_symbolics import RR, SR, Expression, cos, identity_matrix, oo, sin, sqrt
 from sage.modules.free_module_element import FreeModuleElement
 from sage.sets.real_set import RealSet
@@ -413,6 +412,7 @@ def test_compiler_rejects_a_target_that_is_not_a_system():
         PassCompiler().prepare(object())
 
 
+@pytest.mark.extra('physics-quantum')
 def test_general_compiler_names_the_compiler_of_a_operator_system():
     """Test that the general compiler reports an operator system with the compiler it needs, which compiles it."""
     system = System(elements=[QubitElement('q')])
@@ -935,6 +935,7 @@ def test_compiler_callable_law_is_evaluated():
     assert problem.equations == {}
 
 
+@pytest.mark.slow
 def test_compiler_rates_add_up():
     """Test that two forces on one particle add up."""
     space = ContinuousSpace(n_dim=1)
@@ -1622,9 +1623,10 @@ def _ferromagnet(label: str = 'ferromagnet') -> Interaction:
     return _rule(label, 'spins', laws)
 
 
-def test_group_space_reports_the_checkerboard_schedule():
+@pytest.mark.extra('algebra')
+def test_group_space_reports_the_checkerboard_schedule(gap):
     """Test that a sample with the checkerboard schedule on a group space is one issue naming the other schedules."""
-    space = CayleySpace(libgap.FreeGroup(['a', 'b']), ball=2)
+    space = CayleySpace(gap.libgap.FreeGroup(['a', 'b']), ball=2)
     system = System(elements=[SpinElement('spins', space=space)], interactions=[_ferromagnet()])
     solver = MetropolisSolver(rule='glauber', moves={'spins.spin': 'flip'}, schedule='checkerboard')
     report = PassCompiler(solver=solver).prepare(system).report_
@@ -1634,7 +1636,8 @@ def test_group_space_reports_the_checkerboard_schedule():
     assert "'random-sequential'" in issue.fix
 
 
-def test_group_space_draws_an_image_member_as_the_group_space():
+@pytest.mark.extra('algebra')
+def test_group_space_draws_an_image_member_as_the_group_space(gap):
     """Test that a member drawn as an image is drawn as the Cayley graph of a group space, with no visual issue."""
 
     class ImageSpinElement(SpinElement):
@@ -1642,15 +1645,16 @@ def test_group_space_draws_an_image_member_as_the_group_space():
 
         _visual = ('image', {})
 
-    space = CayleySpace(libgap.FreeGroup(['a', 'b']), ball=2)
+    space = CayleySpace(gap.libgap.FreeGroup(['a', 'b']), ball=2)
     compiler = PassCompiler().prepare(System(elements=[ImageSpinElement('spins', space=space)]))
     assert not [issue for issue in compiler.report_.issues if 'visual' in issue.code]
     assert compiler.apply().problem_.elements[0].visual[0] is CayleyVisual
 
 
-def test_group_space_reports_a_ball_above_the_site_limit():
+@pytest.mark.extra('algebra')
+def test_group_space_reports_a_ball_above_the_site_limit(gap):
     """Test that a ball of the free group of rank 3 with more sites than the limit is reported."""
-    space = CayleySpace(libgap.FreeGroup(['a', 'b', 'c']), ball=12, max_sites=100)
+    space = CayleySpace(gap.libgap.FreeGroup(['a', 'b', 'c']), ball=12, max_sites=100)
     issues = PassCompiler().prepare(System(space=space)).report_.issues
     assert [issue.code for issue in issues] == ['space-too-large']
     assert 'more than 100 sites' in issues[0].message
@@ -1753,6 +1757,7 @@ def test_validate_reports_milstein_with_shared_process():
     assert "SDESolver(method='milstein')" in issue.message
 
 
+@pytest.mark.extra('physics-particles')
 def test_validate_reports_lammps_with_shared_process():
     """Test that the LAMMPS backend with a shared process is reported with the backends that support it."""
     issues = PassCompiler(solver=LammpsSolver()).prepare(pair_system()).report_.issues

@@ -1,6 +1,7 @@
 """Test the `LammpsSolver` class."""
 
 import dataclasses
+import importlib
 import os
 import time
 from types import SimpleNamespace
@@ -8,7 +9,6 @@ from typing import Annotated
 
 import numpy as np
 import pytest
-from lammps import lammps
 from sage.all__sagemath_symbolics import SR, arcsinh, exp, oo, sqrt
 from sage.sets.real_set import RealSet
 
@@ -42,6 +42,8 @@ from skcomplex.systems.physics.waves import HarmonicPotentialInteraction
 from ....conftest import BodyElement, _horizon
 
 CUTOFF = 2.5
+
+pytestmark = pytest.mark.extra('physics-particles')
 
 
 def _distance(s):
@@ -132,7 +134,7 @@ def test_lammps_starts_mpi_without_infiniband_by_default():
 
 def test_lammps_loads():
     """Test that LAMMPS starts without a missing library after installation."""
-    assert lammps(cmdargs=['-screen', 'none', '-log', 'none']).version() > 0
+    assert importlib.import_module('lammps').lammps(cmdargs=['-screen', 'none', '-log', 'none']).version() > 0
 
 
 def test_lammps_trajectory_has_native_names_and_shapes():

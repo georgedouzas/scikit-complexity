@@ -276,6 +276,7 @@ def test_renewal_stepper_counts_exponential_renewals():
     assert abs(np.mean(counts) - 1000) < 2 * np.std(counts) / np.sqrt(len(counts))
 
 
+@pytest.mark.slow
 def test_renewal_stepper_counts_power_law_renewals():
     """Test that Pareto waits of tail exponent 0.5 for 10000 members give a mean count growing as t^0.5."""
     trajectory = _trajectory(
@@ -321,6 +322,7 @@ def test_renewal_stepper_streams_renewals_to_rerun(monkeypatch, tmp_path):
     assert ('renewals/ticks', 'TextLog') in logged
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize('kind', ['flier', 'following'])
 def test_rk4_renews_members_on_their_own_clocks(kind):
     """Test that members renew at their own times, with independent and interacting members."""

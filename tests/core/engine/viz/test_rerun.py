@@ -87,6 +87,7 @@ def test_rerun_observer_saves_recording(tmp_path):
     assert path.stat().st_size > 0
 
 
+@pytest.mark.slow
 def test_rerun_observers_release_the_threads_of_finished_recordings(tmp_path):
     """Test that many observers in one process, as in the docs build, do not accumulate recording threads.
 
@@ -329,6 +330,7 @@ def test_visual_base_log_is_abstract():
         BaseVisual(path=problem.elements[0].path, recording=recording).prepare(problem).apply(frame)
 
 
+@pytest.mark.slow
 def test_group_is_logged_as_one_batch(monkeypatch, tmp_path):
     """Test that a group of 10000 members is logged as one Points2D per frame."""
     logged = []

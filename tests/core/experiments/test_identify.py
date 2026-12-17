@@ -41,6 +41,8 @@ LYAPUNOV_TIME = 1 / 0.906
 LORENZ_STEP = 0.025
 TRANSIENT = 5.0
 
+pytestmark = pytest.mark.extra('learning')
+
 
 class DrivenElement(Element):
     """Linear element driven by an input between -1 and 1."""

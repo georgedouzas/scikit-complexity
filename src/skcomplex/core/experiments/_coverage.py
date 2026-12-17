@@ -128,7 +128,7 @@ def _calibrate_truth(
     return replace(result, system=clone(result.system))
 
 
-@carry_tags(Tags('experiment', experiment_tags=ExperimentTags()))
+@carry_tags(Tags('experiment', experiment_tags=ExperimentTags(), extras=frozenset({'inference'})))
 def posterior_coverage(
     system: SystemSource,
     bounds: Bounds,
@@ -202,6 +202,9 @@ def posterior_coverage(
             The coverage by level and parameter, the ranks, the true values, and the calibrations.
 
     Raises:
+        MissingExtraError:
+            The extra `inference` is not installed.
+
         ValidationError:
             The method is not a posterior method, the loss does not fit it, a level is not between 0 and 1, `n` is not
             a positive integer, or the executor is unknown or runs numpyro on threads.

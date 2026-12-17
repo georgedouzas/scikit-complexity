@@ -16,6 +16,7 @@ def test_heat_diffusion_keeps_its_heat_unless_the_edges_are_held_cold(boundary, 
     assert bool(totals[-1] == pytest.approx(totals[0])) is kept
 
 
+@pytest.mark.extra('finite-elements')
 def test_heat_on_the_l_shape_relaxes_to_the_harmonic_temperature():
     """Test that the temperature of the L-shaped plate approaches the harmonic temperature of its edges."""
     system = HeatLShapeSystem(refine=2).prepare()

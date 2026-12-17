@@ -9,7 +9,6 @@ The module covers diffusion of heat on lattices and meshes.
 from collections.abc import Callable, Mapping, Sequence
 
 import numpy as np
-import skfem
 
 from ....core.components.elements import Element
 from ....core.components.spaces import BaseSpace, CellComplexSpace, LatticeSpace
@@ -17,6 +16,7 @@ from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, SplitSolver
 from ....core.systems import BaseSystem, System
 from ....core.types import Array, Observable
+from ..._extras import import_extra
 from ..common.fields import DiffusivityInteraction
 
 HEAT_L_SHAPE_SOLVER = SplitSolver(dt=0.05)
@@ -193,7 +193,7 @@ def harmonic(x: Array, y: Array) -> Array:
 class HeatLShapeSystem(BaseSystem):
     """Heat on the L-shaped domain with fixed boundary temperatures.
 
-    The domain is discretised by linear finite elements.
+    The domain is discretised by linear finite elements, with scikit-fem of the extra `finite-elements`.
 
     The plate starts cold inside, and its temperature relaxes to the solution of Laplace's equation with the boundary
     temperatures. The default boundary temperature is harmonic, so the steady state is known. The system has the
@@ -255,6 +255,7 @@ class HeatLShapeSystem(BaseSystem):
     """
 
     _topics = ('field', 'diffusion', 'finite element', 'mesh', 'pde')
+    _extras = ('finite-elements',)
 
     def __init__(
         self,
@@ -293,7 +294,7 @@ class HeatLShapeSystem(BaseSystem):
 
     def _build_system(self) -> System:
         """Return the system of heat on the L-shaped mesh with fixed boundary temperatures."""
-        grid = skfem.MeshTri.init_lshaped().refined(self.refine)
+        grid = import_extra('skfem', 'HeatLShapeSystem', 'finite-elements').MeshTri.init_lshaped().refined(self.refine)
         mesh = CellComplexSpace(points=grid.p, cells=grid.t, boundary={'u': ('fixed', self.temperature)})
         plate = HeatElement('plate', space=mesh)
         conduction = DiffusivityInteraction('conduction', target='plate', state='u', coefficient=self.D)

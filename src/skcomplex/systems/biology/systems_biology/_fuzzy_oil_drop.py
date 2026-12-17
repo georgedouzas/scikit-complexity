@@ -479,7 +479,7 @@ def read_kyte_doolittle_scale() -> dict[str, float]:
 
     Raises:
         MissingExtraError:
-            The extra `structures` is not installed.
+            The extra `biology-structures` is not installed.
 
     Examples:
         >>> from skcomplex.systems.biology.systems_biology import read_kyte_doolittle_scale
@@ -488,8 +488,8 @@ def read_kyte_doolittle_scale() -> dict[str, float]:
         (1.0, 0.0)
     """
     system = 'fuzzy_oil_drop'
-    letters = import_extra('Bio.SeqUtils.ProtParamData', system, 'structures').kd
-    names = import_extra('Bio.Data.IUPACData', system, 'structures').protein_letters_1to3
+    letters = import_extra('Bio.SeqUtils.ProtParamData', system, 'biology-structures').kd
+    names = import_extra('Bio.Data.IUPACData', system, 'biology-structures').protein_letters_1to3
     low, high = min(letters.values()), max(letters.values())
     return {names[letter].upper(): (value - low) / (high - low) for letter, value in letters.items()}
 
@@ -562,7 +562,7 @@ class FuzzyOilDropSystem(BaseSystem):
 
     Raises:
         MissingExtraError:
-            The extra `structures` is not installed.
+            The extra `biology-structures` is not installed.
 
         ValidationError:
             The dynamics are unknown.
@@ -578,6 +578,7 @@ class FuzzyOilDropSystem(BaseSystem):
     """
 
     _topics = ('protein', 'hydrophobicity', 'divergence entropy', 'structures', 'monte carlo')
+    _extras = ('biology-structures',)
 
     @staticmethod
     @lru_cache(maxsize=4)
@@ -710,7 +711,7 @@ class FuzzyOilDropSystem(BaseSystem):
 
     def _build_system(self) -> System:
         """Return the system of the fuzzy oil drop of a protein."""
-        import_extra('Bio.PDB', 'fuzzy_oil_drop', 'structures')
+        import_extra('Bio.PDB', 'fuzzy_oil_drop', 'biology-structures')
         structure = read_structure(self.entry)
         if self.dynamics == 'replay':
             ensemble = structure.effective_atoms

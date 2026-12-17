@@ -113,7 +113,7 @@ and the loss `'likelihood'` reads the data as the model plus Gaussian noise of u
 posterior predictive check: the band of runs drawn from the posterior and the share of observed counts inside it. The
 block starts again from the counts, so it runs on its own.
 
-```python
+```python fixture:extra_inference
 import numpy as np
 
 from skcomplex.core.experiments import calibrate
@@ -142,7 +142,7 @@ holds the true value. A calibrated method covers the truth with its 90% interval
 prior here is narrower than the bounds of the fit, so that every draw makes an outbreak, and the noise of 15 boys
 matches the error of the fit.
 
-```python
+```python fixture:extra_inference
 import numpy as np
 
 from skcomplex.core.experiments import posterior_coverage
@@ -178,7 +178,7 @@ profile likelihood of each rate. It fixes the rate at values on both sides of th
 and keeps the values whose likelihood stays within the 95% threshold of a likelihood ratio test. A rate is identifiable
 when this interval ends inside its bounds on both sides.
 
-```python
+```python fixture:extra_inference
 import numpy as np
 
 from skcomplex.core.experiments import identifiability

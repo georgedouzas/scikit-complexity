@@ -1,5 +1,6 @@
 """Test the `_state_inference` module of `skcomplex.core.engine.compile`."""
 
+import importlib
 from collections.abc import Sequence
 from dataclasses import dataclass
 from types import SimpleNamespace
@@ -8,7 +9,6 @@ from typing import Annotated, Any, Protocol
 import networkx as nx
 import numpy as np
 import pytest
-import skfem
 from sage.all__sagemath_symbolics import abs_symbolic, oo, sin, sqrt
 from sage.sets.real_set import RealSet
 from scipy.linalg import expm
@@ -452,11 +452,12 @@ def test_get_declared_spreads_heat_on_a_lattice():
     assert last == pytest.approx(exact, abs=1e-6)
 
 
+@pytest.mark.extra('finite-elements')
 def test_get_declared_spreads_heat_on_a_mesh():
     """Test that the slowest mode of a square plate with insulated edges decays at its rate, at second order."""
     errors = []
     for n in (9, 17):
-        grid = skfem.MeshTri.init_tensor(np.linspace(0, 1, n), np.linspace(0, 1, n))
+        grid = importlib.import_module('skfem').MeshTri.init_tensor(np.linspace(0, 1, n), np.linspace(0, 1, n))
         heat = np.cos(np.pi * grid.p[0]) * np.cos(np.pi * grid.p[1])
         plate = Element('plate', values={'u': heat}, space=CellComplexSpace(points=grid.p, cells=grid.t))
         system = System(elements=[plate], interactions=[Diffusion('heat', D=0.1)]).prepare()
@@ -611,6 +612,7 @@ class Walk(Interaction):
         self.laws_: list[BaseLaw] = [NoiseLaw(context.target.x, sqrt(2 * context.D))]
 
 
+@pytest.mark.slow
 def test_get_declared_reads_a_value_named_after_an_axis_as_a_position():
     """Test that walkers whose value `x` names the axis of a line diffuse with `msd = 2 D t`."""
     walkers = Element('walkers', values={'x': 0.0}, n_members=400, space=ContinuousSpace(n_dim=1))
@@ -627,7 +629,10 @@ def test_get_declared_places_one_walker_in_a_space_without_sites():
     assert system.parameters_ == ('walker.m[i]',)
 
 
-@pytest.mark.parametrize(('boundary', 'end'), [('periodic', 0.25), ('reflecting', 1.0)])
+@pytest.mark.parametrize(
+    ('boundary', 'end'),
+    [('periodic', 0.25), pytest.param('reflecting', 1.0, marks=pytest.mark.slow)],
+)
 def test_get_declared_keeps_one_walker_with_a_vector_position_of_one_component_in_the_box(boundary, end):
     """Test that the position `[0.25]` of one walker on a line is a vector of one component the boundary acts on."""
     space = ContinuousSpace((1.0,), boundary=boundary)
@@ -851,6 +856,7 @@ class Brake(Interaction):
         self.laws_: list[BaseLaw] = [RateLaw(speed.diff(t), cart.force), UpdateLaw(cart.force, -2 * speed)]
 
 
+@pytest.mark.slow
 def test_get_declared_holds_a_value_a_controller_sets_after_every_step():
     """Test that a value of a plain element that a controller sets after every step holds within the step."""
     cart = Element('cart', values={'x': 0.0, 'force': 0.0})
@@ -939,6 +945,7 @@ class Percolation(Interaction):
         self.laws_: list[BaseLaw] = [UpdateLaw(context.nodes.active, giant, phase='percolation')]
 
 
+@pytest.mark.slow
 def test_get_declared_gives_the_signed_links_of_triadic_percolation():
     """Test that signed links on the edges, regulated along the hyperedges, run triadic percolation step for step."""
     ready = TriadicPercolationSystem(n_nodes=500, p=0.5, random_state=0).prepare().system_
@@ -1047,9 +1054,10 @@ def test_finite_volume_limiter_changes_the_burgers_transport():
     assert not np.allclose(_run_field('godunov'), _run_field('finite-volume'))
 
 
+@pytest.mark.extra('finite-elements')
 def test_field_on_a_mesh_holds_its_fixed_edges():
     """Test that a fixed edge on a mesh, a function of the coordinates, holds the boundary as the inside relaxes."""
-    grid = skfem.MeshTri.init_lshaped().refined(1)
+    grid = importlib.import_module('skfem').MeshTri.init_lshaped().refined(1)
     edge = ('fixed', lambda x, y: x + y)
     rod = Element('rod', values={'u': 0.0}, space=CellComplexSpace(points=grid.p, cells=grid.t, boundary={'u': edge}))
     system = System(elements=[rod], interactions=[Transport('transport')], solver=SplitSolver(dt=0.05)).prepare()

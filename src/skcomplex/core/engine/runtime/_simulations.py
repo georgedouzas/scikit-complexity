@@ -493,9 +493,9 @@ class Simulation(BaseConfig[None, float]):
     def _get_value_error(self, name: str, entry: Entry, value: float | npt.ArrayLike) -> str:
         """Return the message of a driven value that does not fit its entry."""
         return (
-            f'At t = {self.time_}, the data drives {name} = {value!r}, which is not a value of shape {entry.shape}, '
-            f'or of a shape that broadcasts to it, in the domain {entry.domain}. The given value has shape '
-            f'{np.shape(value)}.'
+            f'At t = {self.time_}, the data drives {name} = {np.asarray(value).tolist()}, which is not a value of '
+            f'shape {entry.shape}, or of a shape that broadcasts to it, in the domain {entry.domain}. The given value '
+            f'has shape {np.shape(value)}.'
         )
 
     def _check_prepared(self) -> None:
@@ -540,10 +540,13 @@ class Simulation(BaseConfig[None, float]):
         return None
 
     def _get_learned_tags(self, compiler: BaseCompiler | None) -> Tags:
-        """Return the tags of the system with what its laws and its compiled form show."""
+        """Return the tags of the system with what its laws and its compiled form show.
+
+        The extras are those its components need.
+        """
         source = self.system.system if isinstance(self.system, BaseProblem) else self.system
-        declared = source.get_tags().system_tags if isinstance(source, CompositeSystem) else None
-        held = replace(declared or SystemTags(laws=None, randomness=None), law_forms=None)
+        tags = source.get_tags() if isinstance(source, CompositeSystem) else Tags('system')
+        held = replace(tags.system_tags or SystemTags(laws=None, randomness=None), law_forms=None)
         compilation = compiler.compilation_ if isinstance(compiler, PassCompiler) else None
         if isinstance(compiler, PassCompiler) and isinstance(compilation, Compilation) and compilation.census:
             learned = PassCompiler._get_learned_tags(compilation)
@@ -556,7 +559,7 @@ class Simulation(BaseConfig[None, float]):
                 noise=learned.noise,
                 randomness=randomness,
             )
-        return Tags('system', system_tags=replace(held, form=str(self.problem_.form)))
+        return Tags('system', system_tags=replace(held, form=str(self.problem_.form)), extras=tags.extras)
 
     def _check_report(self, compiler: BaseCompiler) -> None:
         """Raise the issues of the system, naming the solvers whose tags fit it."""

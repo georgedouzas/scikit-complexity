@@ -2,10 +2,10 @@
 # It is not intended for manual editing.
 
 [metadata]
-groups = ["default", "changelog", "checks", "docs", "formatting", "gallery", "maintenance", "metabolism", "relativity", "release", "rna", "structures", "tests", "trajectories"]
+groups = ["default", "algebra", "all", "analysis", "biology-metabolism", "biology-rna", "biology-structures", "changelog", "checks", "docs", "exchange", "finite-elements", "formatting", "gallery", "inference", "learning", "maintenance", "optimization", "physics-particles", "physics-quantum", "physics-relativity", "references", "release", "tests"]
 strategy = []
 lock_version = "4.6.0"
-content_hash = "sha256:21e65cf08adf920100b81fdf7389ba663bbf6c94996858a4d47585eec6ea036d"
+content_hash = "sha256:50ab12939bacfb4cc1808c1eddb8f2ce01705767ed18b23ae4c536cebd402c29"
 
 [[metadata.targets]]
 requires_python = ">=3.12,!=3.14.1,<3.15"

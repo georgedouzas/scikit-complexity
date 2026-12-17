@@ -47,6 +47,7 @@ def _objective(system):
     return -float(trajectory.get_values('cell.objective_0')[0])
 
 
+@pytest.mark.extra('biology-metabolism')
 def test_bundled_core_system_grows_with_and_without_oxygen():
     """Test the aerobic and anaerobic growth of the bundled E.
 
@@ -57,6 +58,7 @@ def test_bundled_core_system_grows_with_and_without_oxygen():
 
 
 @pytest.mark.parametrize('suffix', ['xml', 'json'])
+@pytest.mark.extra('biology-metabolism')
 def test_round_trip_keeps_the_network(tmp_path, suffix):
     """Test that a network written to a file and read back has the same matrix, bounds, rules, and optimum."""
     original = load_network('textbook', 'cell')
@@ -76,12 +78,14 @@ def test_round_trip_keeps_the_network(tmp_path, suffix):
     assert optimum == pytest.approx(AEROBIC, abs=1e-6)
 
 
+@pytest.mark.extra('biology-metabolism')
 def test_save_network_rejects_an_unknown_suffix(tmp_path):
     """Test that a path whose suffix names no format raises an error."""
     with pytest.raises(ValidationError, match=r'\.csv'):
         save_network(load_network('textbook', 'cell'), tmp_path / 'network.csv')
 
 
+@pytest.mark.extra('biology-metabolism')
 def test_from_cobra_rejects_another_object():
     """Test that an object that is not a COBRApy model raises an error."""
     with pytest.raises(ValidationError, match=r'cobra\.Model'):
@@ -109,7 +113,7 @@ def test_default_install_stays_importable():
         'try:\n'
         "    DynamicFBASystem().prepare()\n"
         'except MissingExtraError as error:\n'
-        "    assert 'dynamic_fba' in str(error) and 'metabolism' in str(error)\n"
+        "    assert 'DynamicFBASystem' in str(error) and 'biology-metabolism' in str(error)\n"
         'else:\n'
         '    raise AssertionError\n'
     )
@@ -119,6 +123,7 @@ def test_default_install_stays_importable():
     assert process.exitcode == 0
 
 
+@pytest.mark.extra('algebra', 'biology-metabolism')
 @pytest.mark.slow
 def test_network_loads_after_gap_has_run():
     """Test that reading a network in a process that has already run GAP does not crash it."""

@@ -14,6 +14,9 @@ LYAPUNOV_TIME = 1 / 0.9056
 VARIABLES = ['x', 'y', 'z']
 
 
+pytestmark = pytest.mark.extra('learning')
+
+
 def _lorenz_samples(samples=3000, step=STEP, method='RK23', tolerances=(1e-3, 1e-6)):
     """Return samples of the Lorenz flow on its attractor, by the integrator of Gauthier et al.
 

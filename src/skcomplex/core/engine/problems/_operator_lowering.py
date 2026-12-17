@@ -11,7 +11,6 @@ from dataclasses import dataclass, field
 
 import numpy as np
 import numpy.typing as npt
-import qutip
 import scipy.sparse as sp
 from sage.all__sagemath_symbolics import SR, ZZ, Expression
 from sage.symbolic.operators import add_vararg, mul_vararg
@@ -21,6 +20,7 @@ from ...components.elements import Element
 from ...components.laws.utils import dagger, operator_product
 from ...components.laws.utils._local_operators import LOCAL_OPERATOR, has_operator
 from ...errors import ValidationError
+from ...extras import load_extra
 from ...types import Array
 from ..types import HilbertSpaceProtocol
 from ._expression_printer import ExpressionPrinter
@@ -83,11 +83,14 @@ class _LocalOperator:
 
     @staticmethod
     def _get_sparse_matrix(matrix: object) -> sp.csr_array:
-        """Return a matrix, a QuTiP object, or an array as a complex sparse array."""
-        if isinstance(matrix, qutip.Qobj):
-            dense = matrix.full()
-        elif isinstance(matrix, sp.sparray | sp.spmatrix):
+        """Return a matrix, a QuTiP object, or an array as a complex sparse array.
+
+        It loads QuTiP only for an object of QuTiP, so a matrix or an array needs no extra.
+        """
+        if isinstance(matrix, sp.sparray | sp.spmatrix):
             dense = matrix.toarray()
+        elif type(matrix).__module__.partition('.')[0] == 'qutip':
+            dense = load_extra('qutip', 'physics-quantum', 'A QuTiP operator').Qobj(matrix).full()
         else:
             dense = matrix
         return sp.csr_array(np.asarray(dense, dtype=complex))

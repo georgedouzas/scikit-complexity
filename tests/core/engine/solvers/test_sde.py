@@ -52,6 +52,7 @@ def _correlated(covariance: npt.ArrayLike, backend: object) -> System:
     )
 
 
+@pytest.mark.slow
 def test_euler_maruyama_without_noise_matches_ode():
     """Test that zero noise reduces Euler-Maruyama to the deterministic solution."""
     system = System(
@@ -110,6 +111,7 @@ def test_shared_process_keeps_difference(backend, method):
     assert np.corrcoef(trajectory.get_values('pair.x'), trajectory.get_values('pair.y'))[0, 1] == pytest.approx(1.0)
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize('backend', [NumpyBackend, NumbaBackend], ids=['numpy', 'numba'])
 def test_correlated_increments_reproduce_covariance(backend):
     """Test that the frame increments of two states driven by Wiener processes have its covariance within 0.1."""

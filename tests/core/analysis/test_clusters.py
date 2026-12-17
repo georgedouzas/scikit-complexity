@@ -23,6 +23,7 @@ def _burnt_forest(rng: np.random.Generator, density: float, side: int) -> np.nda
 
 
 @pytest.mark.slow
+@pytest.mark.extra('analysis')
 def test_cluster_sizes_at_the_threshold_on_two_kinds_of_data():
     """Test the cluster size exponents of site percolation at threshold and of critical Erdős-Rényi components."""
     rng = np.random.default_rng(0)
@@ -37,6 +38,7 @@ def test_cluster_sizes_at_the_threshold_on_two_kinds_of_data():
     assert fit.exponent == pytest.approx(2.5, abs=0.1)
 
 
+@pytest.mark.slow
 def test_percolation_forest_fire_clusters():
     """Test that the burnt cluster grows from below 0.05 to above 0.5 of the forest, fastest near the threshold."""
     rng = np.random.default_rng(1)
@@ -65,6 +67,7 @@ def test_spanning_probability_and_observables_of_graphs():
     assert not graph.spanning
 
 
+@pytest.mark.slow
 def test_percolation_threshold():
     """Test that the probability of a spanning cluster on a 200 by 200 grid crosses one half within 0.02 of 0.5927."""
     rng = np.random.default_rng(0)

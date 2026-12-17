@@ -19,6 +19,7 @@ def _get_logistic_data(rate):
     return {'population.x': (TIMES, 100 / (1 + 9 * np.exp(-rate * TIMES)))}
 
 
+@pytest.mark.slow
 def test_calibrate_individuals_fits_every_individual():
     """Test that every individual gets its own fit, in a table with one row per individual."""
     data = {'a': _get_logistic_data(0.4), 'b': _get_logistic_data(0.8)}
@@ -30,6 +31,7 @@ def test_calibrate_individuals_fits_every_individual():
     assert result.calibrations['b'].system.r == pytest.approx(0.8, rel=1e-3)
 
 
+@pytest.mark.slow
 def test_calibrate_individuals_passes_known_parameters_to_a_factory():
     """Test that a factory of systems receives the known parameters of every individual."""
     data = {'a': {'population.x': (TIMES, 100 / (1 + 4 * np.exp(-0.5 * TIMES)))}}

@@ -17,22 +17,16 @@ PYTHON_VERSIONS: list[str] = ['3.12', '3.13', '3.14']
 DOCS_PYTHON: str = '3.13'
 FILES: list[str] = ['src', 'tests', 'docs', 'noxfile.py']
 CONVENTIONS: str = 'openspec/scripts/check_conventions.py'
-EXTRAS: list[str] = ['-G', 'structures', '-G', 'rna', '-G', 'metabolism', '-G', 'relativity', '-G', 'trajectories']
-QUICK_TESTS: list[str] = [
-    'tests/core/components/elements',
-    'tests/core/components/spaces',
-    'tests/core/engine/backends',
-    'tests/core/engine/compile',
-    'tests/core/engine/problems',
-    'tests/core/engine/runtime',
-    'tests/core/engine/solvers/test_lammps.py',
-    'tests/core/engine/solvers/test_scipy_ode.py',
-    'tests/core/engine/viz',
-    'tests/core/experiments',
-    'tests/core/test_base.py',
-    'tests/core/test_errors.py',
-    'tests/core/test_types.py',
+# Every extra of the package but `all`, which gathers them.
+EXTRAS: list[str] = [
+    extra
+    for extra in tomllib.loads(Path('pyproject.toml').read_text())['project']['optional-dependencies']
+    if extra != 'all'
 ]
+ALL_EXTRAS: list[str] = ['-G', 'all']
+FAST_GROUPS: list[str] = ['-dG', 'tests', '-dG', 'checks', '-dG', 'formatting']
+FAST_WORKERS: str = '2'
+MANIFESTS: list[str] = ['pdm.lock', 'pyproject.toml']
 TEST_GROUPS: list[list[str]] = [
     ['--slow', 'tests/systems'],
     ['--slow', 'tests', '--ignore=tests/systems'],
@@ -45,7 +39,7 @@ CHANGELOG_ARGS: list[str] = [
     'path:.github/changelog.md.jinja',
     '--trailers',
     '--sections',
-    'feat,fix,docs,style,refactor,tests,chore',
+    'feat,fix,docs,style,refactor,tests,build,chore',
     '.',
 ]
 
@@ -113,7 +107,7 @@ def docs(session: nox.Session) -> None:
         session: The nox session.
     """
     arg = check_cli(session, ['serve', 'build'], default='serve')
-    session.run('pdm', 'install', '-dG', 'docs', *EXTRAS, external=True)
+    session.run('pdm', 'install', '-dG', 'docs', *ALL_EXTRAS, external=True)
     # mkdocs-gallery imports MkDocs' deprecated `warning_filter` when the plugin loads, before any hook can filter it.
     env = {'PYTHONWARNINGS': "ignore:warning_filter doesn't do anything:DeprecationWarning", 'PYTHONPATH': 'docs'}
     session.run('properdocs', arg, env=env)
@@ -131,7 +125,7 @@ def gallery(session: nox.Session) -> None:
     parser.add_argument('--jobs', type=int, default=max(1, (os.cpu_count() or 2) // 2))
     parser.add_argument('--sample', action='store_true', help='run three fast systems per field only')
     arguments = parser.parse_args(session.posargs)
-    session.run('pdm', 'install', '-dG', 'docs', '-dG', 'gallery', *EXTRAS, external=True)
+    session.run('pdm', 'install', '-dG', 'docs', '-dG', 'gallery', *ALL_EXTRAS, external=True)
     if arguments.backend == 'web':
         session.run('pdm', 'run', 'python', '-m', 'playwright', 'install', 'chromium', external=True)
     selection = [] if arguments.sample else ['--all']
@@ -192,8 +186,9 @@ def checks(session: nox.Session, file: str) -> None:
         session.run('pydoclint', file)
     if arg in ['dependencies', 'all']:
         requirements_path = (Path(session.create_tmp()) / 'requirements.txt').as_posix()
-        # The runtime dependencies are the default group, so only the development groups leave it out.
-        args_groups = [['--prod']] + [['-dG', group, '--no-default'] for group in ['tests', 'docs', 'maintenance']]
+        # The runtime dependencies are the default group and the extras, so only the development groups leave them out.
+        args_groups = [['--prod', *ALL_EXTRAS]]
+        args_groups += [['-dG', group, '--no-default'] for group in ['tests', 'docs', 'maintenance']]
         requirements_types = zip(FILES, args_groups, strict=True)
         args = [
             'pdm',
@@ -217,31 +212,52 @@ def checks(session: nox.Session, file: str) -> None:
         # The checks import the package, so they run in the project environment, which keeps its runtime dependencies
         # away from the type checker of this one.
         env = {'PDM_IGNORE_ACTIVE_VENV': '1'}
-        session.run('pdm', 'install', '--prod', *EXTRAS, env=env, external=True)
+        session.run('pdm', 'install', '--prod', *ALL_EXTRAS, env=env, external=True)
         session.run('pdm', 'run', 'python', CONVENTIONS, env=env, external=True)
     if arg in ['specs', 'all'] and file == 'src' and session.python == PYTHON_VERSIONS[0]:
         session.run('openspec', 'validate', '--specs', '--strict', external=True)
 
 
-@nox.session(python=PYTHON_VERSIONS)
-def quick_tests(session: nox.Session) -> None:
-    """Run a small subset of the fast tests, which CI runs on every push in a few minutes.
+def is_stale(session: nox.Session) -> bool:
+    """Return whether the lock or the manifest changed since the environment of a session was last synced.
+
+    Arguments:
+        session: The nox session.
+
+    Returns:
+        stale:
+            Whether the environment has no stamp, or the stamp is older than `pdm.lock` or `pyproject.toml`.
+    """
+    stamp = Path(session.virtualenv.location) / 'synced'
+    return not stamp.exists() or any(Path(name).stat().st_mtime > stamp.stat().st_mtime for name in MANIFESTS)
+
+
+@nox.session(python=PYTHON_VERSIONS, reuse_venv=True)
+def fast(session: nox.Session) -> None:
+    """Run the checks and the fast unit tests of the core, which answer within a minute.
 
     Arguments:
         session: The nox session.
     """
-    session.run('pdm', 'install', '-dG', 'tests', *EXTRAS, external=True)
-    session.run('pytest', '-n', 'auto', *QUICK_TESTS)
+    # The core with the test, check, and format tools only, synced again only when the lock or the manifest changed.
+    if is_stale(session):
+        session.run('pdm', 'sync', '--clean', *FAST_GROUPS, external=True)
+        (Path(session.virtualenv.location) / 'synced').touch()
+    session.run('ruff', 'check', *FILES)
+    session.run('black', '--check', '--quiet', *FILES)
+    session.run('mypy', 'src')
+    session.run('pytest', '-n', FAST_WORKERS, '-p', 'no:cacheprovider')
 
 
 @nox.session(python=PYTHON_VERSIONS)
 def tests(session: nox.Session) -> None:
-    """Run tests and coverage.
+    """Run the tests in the core install, with the tests of the extras skipped, and coverage.
 
     Arguments:
         session: The nox session.
     """
-    session.run('pdm', 'install', '-dG', 'tests', *EXTRAS, external=True)
+    # The reference libraries that some slow tests compare against join the core and the test tools.
+    session.run('pdm', 'sync', '--clean', '-dG', 'tests', '-dG', 'references', external=True)
     env = {'COVERAGE_FILE': f'.coverage.{session.python}'}
     options = ['-n', 'auto', '--cov=src', '--cov=tests', '--cov-append']
     if session.posargs:
@@ -254,6 +270,23 @@ def tests(session: nox.Session) -> None:
     session.run('coverage', 'report')
     session.run('coverage', 'html')
     session.run('coverage', 'xml')
+
+
+@nox.session(python=PYTHON_VERSIONS[-1])
+@nox.parametrize('extra', EXTRAS)
+def extras(session: nox.Session, extra: str) -> None:
+    """Run the tests of an extra in the core install with that extra, and coverage.
+
+    Arguments:
+        session: The nox session.
+        extra: The extra whose tests run.
+    """
+    session.run('pdm', 'sync', '--clean', '-dG', 'tests', '-G', extra, external=True)
+    env = {'COVERAGE_FILE': f'.coverage.{extra}'}
+    # A test that hangs fails after 20 minutes with the stacks of its threads, far above the slowest test.
+    options = ['-n', 'auto', '--cov=src', '--cov=tests', '--slow', '--extra', extra, '--timeout', '1200']
+    session.run('pytest', *options, 'tests', 'src/skcomplex', 'docs/overview/user_guide', *session.posargs, env=env)
+    session.run('coverage', 'report', env=env)
 
 
 def install_changelog(session: nox.Session) -> None:

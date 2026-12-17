@@ -41,6 +41,7 @@ def collision_by_quadrature(
     return total
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize(
     'cross_section',
     [lambda _speed, _cosine: 1 / (2 * np.pi), lambda speed, _cosine: speed / (2 * np.pi)],

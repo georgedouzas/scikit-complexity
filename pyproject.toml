@@ -113,21 +113,44 @@ dependencies = [
     "scipy>=1.15.0",
     "passagemath-symbolics>=10.8.13",
     "passagemath-maxima>=10.8.13",
-    "passagemath-gap>=10.8.13",
     "cysignals>=1.12.6",
-    "rerun-sdk>=0.39.0",
     "numba>=0.61.0",
+    "scikit-learn>=1.5.1",
+    "networkx>=3.3",
+    "pandas>=2.2.2",
+    "xarray>=2025.11.0",
+    "rerun-sdk>=0.39.0",
+    "mesa>=3.5.0",
+    "xgi>=1.0.0,<2",
+    "shapely>=2.2",
+    "highspy>=1.15.1",
+]
+
+[project.optional-dependencies]
+physics-particles = [
     "lammps>=2025.7.22.4.0",
     "mpich>=4.3.0",
-    "mesa>=3.5.0",
-    "networkx>=3.3",
-    "igraph>=1.0.0",
-    "xgi>=1.0.0,<2",
-    "scikit-learn>=1.5.1",
-    "SALib>=1.5",
-    "pandas>=2.2.2",
-    "scikit-fem>=10.0",
-    "shapely>=2.2",
+]
+physics-quantum = ["qutip<6,>=5.3"]
+physics-relativity = ["einsteinpy>=0.5.0"]
+biology-metabolism = [
+    "cobra>=0.32.1",
+    "straindesign>=1.19.1",
+    "micom>=0.39.1",
+]
+biology-structures = [
+    "biopython>=1.88",
+    "mdtraj>=1.11.2",
+]
+biology-rna = ["ViennaRNA>=2.7.2"]
+finite-elements = ["scikit-fem>=10.0"]
+algebra = [
+    "passagemath-gap>=10.8.13",
+    "passagemath-groups>=10.8.13",
+    "passagemath-polyhedra>=10.8.13",
+    "python-sat>=1.8.dev16",
+]
+analysis = [
     "antropy>=0.2.3",
     "ordpy>=1.2.3",
     "nolds>=0.6.3",
@@ -136,37 +159,31 @@ dependencies = [
     "mrestimator>=0.2.0",
     "pydtmc>=10.1.0",
     "dit>=2.3",
-    "qutip<6,>=5.3",
-    "pysindy>=2.1.0",
-    "pydmd>=2025.8.1",
-    "reservoirpy>=0.4.2",
-    "python-sat>=1.8.dev16",
-    "pymoo>=0.6.2",
-    "passagemath-groups>=10.8.13",
+    "kedm>=0.10.1; platform_machine != \"aarch64\" or sys_platform != \"linux\"",
+    "igraph>=1.0.0",
+]
+learning = [
     "jax>=0.11.2",
     "optax>=0.2.8",
     "diffrax>=0.7.2",
-    "highspy>=1.15.1",
-    "passagemath-polyhedra>=10.8.13",
-    "pysd>=3.14.3,<4",
+    "pysindy>=2.1.0",
+    "pydmd>=2025.8.1",
+    "reservoirpy>=0.4.2",
+]
+inference = [
+    "scikit-complexity[learning]",
+    "SALib>=1.5",
     "optuna>=5.0.0",
     "pyabc>=0.13.1",
     "numpyro>=0.22.0",
     "pypesto>=0.8.0",
-    "xarray>=2025.11.0",
-    "kedm>=0.10.1; platform_machine != \"aarch64\" or sys_platform != \"linux\"",
 ]
-
-[project.optional-dependencies]
-metabolism = [
-    "cobra>=0.32.1",
-    "straindesign>=1.19.1",
-    "micom>=0.39.1",
+optimization = ["pymoo>=0.6.2"]
+exchange = ["pysd>=3.14.3,<4"]
+all = [
+    "scikit-complexity[physics-particles,physics-quantum,physics-relativity,biology-metabolism,biology-structures]",
+    "scikit-complexity[biology-rna,finite-elements,algebra,analysis,learning,inference,optimization,exchange]",
 ]
-structures = ["biopython>=1.88"]
-rna = ["ViennaRNA>=2.7.2"]
-trajectories = ["mdtraj>=1.11.2"]
-relativity = ["einsteinpy>=0.5.0"]
 
 [project.urls]
 Homepage = "https://georgedouzas.github.io/scikit-complexity"
@@ -188,7 +205,8 @@ clean = "nox --error-on-external-run -R -s clean"
 docs = "nox --error-on-external-run -R -s docs -- {args:serve}"
 formatting = "nox --error-on-external-run -R -s formatting -- {args:all}"
 checks = "nox --default-venv-backend uv --error-on-external-run -R -s checks -- {args:all}"
-tests = "nox --default-venv-backend {args:uv} --error-on-external-run -R -s tests"
+tests = "nox --default-venv-backend {args:uv} --error-on-external-run -R -s fast-3.14"
+tests-full = "nox --default-venv-backend {args:uv} --error-on-external-run -R -s tests"
 changelog = "nox --error-on-external-run -R -s changelog"
 release = "nox --error-on-external-run -R -s release"
 
@@ -219,8 +237,10 @@ tests = [
     "pytest-randomly>=3.15.0",
     "pytest-timeout>=2.3.1",
     "pytest-xdist>=3.6.1",
-    "quantecon>=0.10",
     "pytest-markdown-docs>=0.9.2",
+]
+references = [
+    "quantecon>=0.10",
     "toponetx>=0.4.0",
     "mfapy @ git+https://github.com/fumiomatsuda/mfapy@a10433af16682386548b360297e2476152d46ede",
 ]
@@ -275,8 +295,9 @@ extend-immutable-calls = ["skcomplex.core.components.elements.VisualSpec", "skco
 [tool.ruff.lint.per-file-ignores]
 "docs/examples/*" = ["ANN", "D", "B018", "PLR2004", "T201", "E402"]
 "docs/generated/*" = ["ANN", "D"]
-# Test classes document their arguments in the class docstring, so their `__init__` methods carry none.
-"test_*" = ["ANN", "PLR2004"]
+# Test classes document their arguments in the class docstring, so their `__init__` methods carry none. The marker
+# `pytest.mark.extra` is not the Django `extra` that S610 looks for.
+"test_*" = ["ANN", "PLR2004", "S610"]
 "src/skcomplex/core/components/declarations.py" = ["ANN401"]
 # Numba-compiled loops take positional arrays and compiled functions, whose Numba types have no Python annotation.
 "src/skcomplex/core/analysis/_lyapunov.py" = ["PLR0917", "ANN401"]
@@ -320,8 +341,9 @@ exclude = ["src/skcomplex/core/enums.py", "src/skcomplex/core/engine/_enums.py"]
 ignore_names = [
     "TMP_DIR",
     "FIXTURES_DIR",
-    # Hooks that pytest calls by name.
+    # Hooks that pytest calls by name, and the marks it reads from a test module.
     "pytest_*",
+    "pytestmark",
     # Hooks that Sage calls on symbolic functions by name.
     "_eval_",
     "_evalf_",
@@ -378,7 +400,9 @@ ignore_names = [
 [tool.bandit]
 # Read by the checks nox session, which passes `-c pyproject.toml`. B101 is the
 # bandit counterpart of the ruff S101 ignore above: asserts are how tests assert.
-skips = ["B101"]
+# B610 looks for the Django `extra`, which the package never uses, and flags the
+# marker `pytest.mark.extra` instead, as S610 of ruff does.
+skips = ["B101", "B610"]
 
 [tool.pip-audit]
 # Advisory IDs to ignore, read by the checks nox session. PYSEC-2022-42969 is a
@@ -401,11 +425,40 @@ biopython = "Bio"
 ViennaRNA = "RNA"
 
 [tool.deptry.per_rule_ignores]
-# Maxima, cysignals, and the Sage groups that pickle GAP groups are loaded by Sage, and MPI by LAMMPS, so the package never imports them. The analysis
-# libraries are imported on first use through `skcomplex.core.analysis._lazy.module`, by name, and GAP on the first
-# group space that needs it, by name. The optional extras are imported by name on first use, in the systems that need
-# them.
+# Maxima and cysignals are loaded by Sage, and MPI by LAMMPS, so the package never imports them. The libraries of the
+# extras are loaded on first use through `skcomplex.core.extras.load_extra` by name, and the extras `inference` and
+# `all` name the package itself to include other extras.
 DEP002 = [
+    "scikit-complexity",
+    "passagemath-maxima",
+    "cysignals",
+    "lammps",
+    "mpich",
+    "scikit-fem",
+    "qutip",
+    "passagemath-gap",
+    "passagemath-groups",
+    "passagemath-polyhedra",
+    "python-sat",
+    "antropy",
+    "ordpy",
+    "nolds",
+    "powerlaw",
+    "ennemi",
+    "mrestimator",
+    "pydtmc",
+    "dit",
+    "kedm",
+    "igraph",
+    "pysindy",
+    "pydmd",
+    "reservoirpy",
+    "SALib",
+    "optuna",
+    "pyabc",
+    "numpyro",
+    "pypesto",
+    "pymoo",
     "cobra",
     "straindesign",
     "micom",
@@ -413,21 +466,6 @@ DEP002 = [
     "ViennaRNA",
     "mdtraj",
     "einsteinpy",
-    "passagemath-maxima",
-    "passagemath-polyhedra",
-    "passagemath-gap",
-    "passagemath-groups",
-    "cysignals",
-    "mpich",
-    "antropy",
-    "powerlaw",
-    "mrestimator",
-    "dit",
-    "igraph",
-    "pysindy",
-    "pydmd",
-    "reservoirpy",
-    "kedm",
 ]
 
 [tool.importlinter]
@@ -445,6 +483,7 @@ layers = [
     "skcomplex.core.base",
     "skcomplex.core._tags",
     "skcomplex.core.types",
+    "skcomplex.core.extras",
     "skcomplex.core.enums | skcomplex.core.errors",
 ]
 
@@ -780,7 +819,7 @@ forbidden_modules = [
 [tool.pytest.ini_options]
 python_files = ["test_*.py"]
 addopts = "--doctest-modules --markdown-docs"
-testpaths = ["tests", "src/skcomplex", "README.md", "docs/overview/user_guide"]
+testpaths = ["tests/core"]
 doctest_optionflags = ["ELLIPSIS"]
 # A signal timeout resets SIGALRM after its test, which kills the cysignals alarms of the elementary modes.
 timeout_method = "thread"

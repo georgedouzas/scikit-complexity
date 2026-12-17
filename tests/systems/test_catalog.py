@@ -13,7 +13,7 @@ from skcomplex.core.engine.runtime import TrajectoryResult
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.core.errors import RegistryError, ValidationError
 from skcomplex.core.systems import BaseSystem, System
-from skcomplex.systems import all_systems
+from skcomplex.systems import _catalog, all_systems
 from skcomplex.systems._catalog import _SystemClasses
 from skcomplex.systems.biology.common.populations import (
     ExponentialGrowthInteraction,
@@ -31,6 +31,18 @@ from skcomplex.systems.social.opinion_dynamics import AxelrodSystem
 from ..conftest import _horizon, _system_params
 
 CONFORMANCE_FRAMES = 10
+EXTRA_CLASSES = """
+class LotkaSystem:
+    _topics = ('ecology',)
+
+class SpinsSystem:
+    _topics = ('quantum',)
+    _extras = ('physics-quantum',)
+
+class GasSystem:
+    _topics = ('gas',)
+    _extras = ('physics-particles',)
+"""
 CONFORMANCE_SPACING = 0.05
 SLOW = {
     'ActiveGelsSystem',
@@ -161,6 +173,43 @@ def test_listing_rejects_a_system_class_without_suffix_or_with_computed_topics(t
         _SystemClasses(tmp_path).get_classes()
     module.write_text("class PendulumSystem:\n    _topics = tuple(['pendulum'])\n")
     with pytest.raises(RegistryError, match="defines the class variable '_topics' with a value computed at run time"):
+        _SystemClasses(tmp_path).get_classes()
+
+
+def _write_extra_classes(root: Path) -> _SystemClasses:
+    """Write a package with a core class, a `quantum` class, and a `particles` class."""
+    module = root / 'catalog_extras' / 'physics' / '_classes.py'
+    module.parent.mkdir(parents=True)
+    for folder in (root / 'catalog_extras', module.parent):
+        (folder / '__init__.py').write_text('')
+    module.write_text(EXTRA_CLASSES)
+    return _SystemClasses(root / 'catalog_extras', package='catalog_extras')
+
+
+def test_get_classes_selects_by_extras(tmp_path: Path, monkeypatch):
+    """Test that extras select core classes, given extras, or installed extras."""
+    monkeypatch.syspath_prepend(tmp_path)
+    classes = _write_extra_classes(tmp_path)
+    assert [name for name, _ in classes.get_classes()] == ['GasSystem', 'LotkaSystem', 'SpinsSystem']
+    assert [name for name, _ in classes.get_classes(extras=())] == ['LotkaSystem']
+    assert [name for name, _ in classes.get_classes(extras=['physics-quantum'])] == ['LotkaSystem', 'SpinsSystem']
+    monkeypatch.setattr(_catalog, 'has_extra', lambda extra: extra == 'physics-quantum')
+    assert [name for name, _ in classes.get_classes(extras='installed')] == ['LotkaSystem', 'SpinsSystem']
+
+
+def test_get_classes_rejects_an_unknown_extra(tmp_path: Path, monkeypatch):
+    """Test that an unknown extra is named along with the known extras."""
+    monkeypatch.syspath_prepend(tmp_path)
+    with pytest.raises(ValidationError, match=r"no extra 'quantm'\. Use 'installed' or some of physics-particles"):
+        _write_extra_classes(tmp_path).get_classes(extras=['quantm'])
+
+
+def test_listing_rejects_an_unknown_declared_extra(tmp_path: Path):
+    """Test that a class declaring an unknown extra is refused."""
+    module = tmp_path / 'physics' / '_classes.py'
+    module.parent.mkdir(parents=True)
+    module.write_text("class GasSystem:\n    _topics = ('gas',)\n    _extras = ('viz',)\n")
+    with pytest.raises(RegistryError, match="gives '_extras' as \\('viz',\\)"):
         _SystemClasses(tmp_path).get_classes()
 
 

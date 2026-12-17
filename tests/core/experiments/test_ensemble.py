@@ -48,6 +48,7 @@ def peak_time(trajectory):
     return float(trajectory.times[np.argmax(trajectory.get_values('I.x'))])
 
 
+@pytest.mark.slow
 def test_scores_of_stochastic_sir_replicates():
     """Test that 20 stochastic SIR replicates give one peak and one peak time per run, from the series of that run."""
     scoring = {'peak': peak, 'peak_time': peak_time, 'I': infected}
@@ -73,6 +74,7 @@ def test_ensemble_of_ornstein_uhlenbeck_replicates():
     assert values[:, -1].mean() == pytest.approx(np.exp(-2.0), abs=0.1)
 
 
+@pytest.mark.slow
 def test_replicates_are_independent_and_reproducible():
     """Test that no two of 20 stochastic replicates are identical, and that the seed reproduces them."""
     first = ensemble(SIRSystem(mode='jump'), replicates=20, scoring={'I': infected}, random_state=7, horizon=50)
@@ -96,6 +98,7 @@ def test_ensemble_of_a_deterministic_system_with_a_solver_that_draws():
         ensemble(system, replicates=2, horizon=1)
 
 
+@pytest.mark.slow
 def test_ensemble_prepares_a_seeded_system_once_per_run(monkeypatch):
     """Test that an ensemble of 5 runs of a system with its own seed prepares it with 5 seeds and gives 5 runs."""
     calls = []
@@ -112,6 +115,7 @@ def test_ensemble_prepares_a_seeded_system_once_per_run(monkeypatch):
     assert len({tuple(np.ravel(series)) for series in result['score_count']}) == 5
 
 
+@pytest.mark.slow
 def test_ensemble_gives_every_replicate_its_own_system_seed():
     """Test that Curie-Weiss replicates start from different spins and order with both signs, reproducibly."""
     system = CurieWeissSystem(n_spins=50, temperature=0.5)

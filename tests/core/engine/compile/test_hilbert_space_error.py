@@ -9,6 +9,8 @@ from skcomplex.core.systems import System
 from skcomplex.systems.physics.common.quantum import LindbladSolver
 from skcomplex.systems.physics.statistical_mechanics._quantum_spins import SpinElement
 
+pytestmark = pytest.mark.extra('physics-quantum')
+
 
 def test_compiler_rejects_too_large_spaces():
     """Test that a space above the dimension limit raises an error naming the group, its dimension, and the limit."""

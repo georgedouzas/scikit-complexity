@@ -5,27 +5,20 @@
 
 import math
 from collections.abc import Callable, Mapping, Sequence
+from types import ModuleType
 from typing import cast
 
-import jax
-import jax.numpy as jnp
 import numpy as np
-import optax
 
 from ..._tags import SolverTags, Tags
-from ...enums import FormKind, OptimizerKind
+from ...enums import OptimizerKind
 from ...errors import SolverError, ValidationError
+from ...extras import load_extra
 from ...types import Array, Observable, StructureState
-from ..backends import JaxBackend
 from ..problems._learning_problem import OPTIMIZERS, SETTING_DOMAINS, SOLVER_PATH, LearningProblem
-from ..types import TracedArray
 from ._base import BaseSolver
 
 PRECISIONS = ('float64', 'float32')
-
-
-type Batch = tuple[tuple[TracedArray, ...], TracedArray]
-type Unroll = Callable[[TracedArray, tuple[TracedArray, ...]], TracedArray]
 
 
 class GradientDescentSolver(BaseSolver[LearningProblem]):
@@ -106,8 +99,8 @@ class GradientDescentSolver(BaseSolver[LearningProblem]):
     """
 
     problem_: LearningProblem
-    theta_: TracedArray
-    optimizer_state_: optax.OptState
+    theta_: object
+    optimizer_state_: object
 
     def __init__(
         self,
@@ -145,9 +138,19 @@ class GradientDescentSolver(BaseSolver[LearningProblem]):
                 orders=frozenset({'integer'}),
                 stepwise=True,
             ),
+            extras=frozenset({'learning'}),
         )
 
-    def _get_optimizer(self) -> tuple[optax.GradientTransformation, dict[str, str]]:
+    @staticmethod
+    def _load_kernels() -> ModuleType:
+        """Return the module of the JAX functions of a training, which imports JAX."""
+        return load_extra(
+            'skcomplex.core.engine.solvers._gradient_descent_kernels',
+            'learning',
+            'GradientDescentSolver',
+        )
+
+    def _get_optimizer(self) -> tuple[object, dict[str, str]]:
         """Return the Optax optimizer and the names of its hyperparameters."""
         name = self.optimizer
         names = {'learning_rate': 'learning_rate'}
@@ -157,13 +160,9 @@ class GradientDescentSolver(BaseSolver[LearningProblem]):
             names['decay'] = 'beta2'
         elif name == OptimizerKind.ADAM:
             names.update(b1='beta1', b2='beta2')
-        factory = {OptimizerKind.RMSPROP: optax.rmsprop, OptimizerKind.ADAM: optax.adam}.get(
-            OptimizerKind(name),
-            optax.sgd,
-        )
         values = self._get_hyperparameters(self.problem_.initial_parameters)
-        optimizer = optax.inject_hyperparams(factory)(**{key: values[item] for key, item in names.items()})
-        return optimizer, names
+        settings = {key: values[item] for key, item in names.items()}
+        return self._load_kernels()._GradientDescentKernels.get_optimizer(OptimizerKind(name), settings), names
 
     def _get_hyperparameters(self, p: Array) -> dict[str, float]:
         """Return the hyperparameters of the optimizer in a parameter vector, by name."""
@@ -188,79 +187,48 @@ class GradientDescentSolver(BaseSolver[LearningProblem]):
         }
         return slices, values, weights
 
-    def _get_advanced(self, t: TracedArray, t1: TracedArray, x: TracedArray, p: TracedArray) -> TracedArray:
-        """Return the inner state after one inner step."""
-        function = self.problem_.step
-        if function is None:
-            error_msg = 'The learning problem holds no JAX function of its inner problem.'
-            raise SolverError(error_msg)
-        inner = self.problem_.inner
-        form = inner.form if inner is not None else FormKind.ODE
-        return JaxBackend.advance(function, t, t1, x, p, form=form)
-
-    def _unroll(self) -> Unroll:
+    def _unroll(self) -> Callable[..., object]:
         """Return the function that gives every measure of one sequence."""
         problem = self.problem_
         inner = problem.inner
         if inner is None:
             error_msg = 'The learning problem holds no inner problem. Compile a system that trains.'
             raise SolverError(error_msg)
+        if problem.step is None:
+            error_msg = 'The learning problem holds no JAX function of its inner problem.'
+            raise SolverError(error_msg)
         entries = [inner.states.get_entry(name) for name in problem.trained]
-        indices = jnp.asarray(np.concatenate([np.arange(entry.start, entry.start + entry.size) for entry in entries]))
+        trained = np.concatenate([np.arange(entry.start, entry.start + entry.size) for entry in entries])
         slices = self._get_data()[0]
         measures = [problem.measures['loss'], *(problem.measures[item.label] for item in self.metrics)]
         steps = problem.shape[1]
         times = self.problem_.data.get('times')
         ends = np.arange(1.0, steps + 1) if times is None else np.asarray(cast(Array, times), dtype=float)
         starts = np.concatenate([[0.0], ends[:-1]])
-        truncation = self.truncation
-        x0, p0 = jnp.asarray(inner.initial_state), jnp.asarray(inner.initial_parameters)
-
-        def unroll(theta: TracedArray, sequence: tuple[TracedArray, ...]) -> TracedArray:
-            def body(x: TracedArray, item: tuple[TracedArray, ...]) -> tuple[TracedArray, TracedArray]:
-                k, t, t1, *step = item
-                if truncation is not None:
-                    x = jnp.where(k % truncation == 0, jax.lax.stop_gradient(x), x)
-                x = x.at[indices].set(theta)
-                p = p0
-                for where, value in zip(slices, step, strict=True):
-                    p = p.at[where].set(value)
-                following = self._get_advanced(t, t1, x, p)
-                return following, jnp.stack([measure(t1, following, p) for measure in measures])
-
-            scanned = (jnp.arange(steps), jnp.asarray(starts), jnp.asarray(ends), *sequence)
-            return jax.lax.scan(body, x0, scanned)[1]
-
-        return unroll
+        return cast(
+            Callable[..., object],
+            self._load_kernels()._GradientDescentKernels.get_unroll(
+                problem.step,
+                inner.form,
+                trained,
+                slices,
+                measures,
+                times=(starts, ends),
+                truncation=self.truncation,
+                initial=(inner.initial_state, inner.initial_parameters),
+            ),
+        )
 
     def _prepare_functions(self) -> None:
         """Set the compiled functions of the loss, its gradient, and the measures."""
-        unroll = jax.vmap(self._unroll(), in_axes=(None, 0))
+        self._optimizer_, self._names = self._get_optimizer()
+        kernels = self._load_kernels()._GradientDescentKernels
+        self._update, self._measures = kernels.get_compiled(self._unroll(), self._optimizer_)
 
-        def loss(theta: TracedArray, batch: Batch) -> TracedArray:
-            sequences, weights = batch
-            values = unroll(theta, sequences)[..., 0]
-            return jnp.sum(weights * values) / jnp.sum(weights)
-
-        optimizer, self._names = self._get_optimizer()
-
-        def update(
-            theta: TracedArray,
-            state: optax.OptState,
-            batch: Batch,
-        ) -> tuple[TracedArray, optax.OptState, TracedArray]:
-            value, gradient = jax.value_and_grad(loss)(theta, batch)
-            updates, state = optimizer.update(gradient, state, theta)
-            return optax.apply_updates(theta, updates), state, value
-
-        self._optimizer_ = optimizer
-        self._update = jax.jit(update)
-        self._measures = jax.jit(unroll)
-
-    def _get_reporters(self, theta: TracedArray, loss: float | None) -> StructureState:
+    def _get_reporters(self, theta: object, loss: float | None) -> StructureState:
         """Return the loss and the metrics over the whole dataset."""
         _, values, weights = self._get_data()
-        measured = np.asarray(self._measures(theta, tuple(jnp.asarray(item) for item in values)))
+        measured = self._load_kernels()._GradientDescentKernels.get_measured(self._measures, theta, values)
         labels = ['loss', *(item.label for item in self.metrics)]
         means = {
             label: float(np.sum(weights[label] * measured[..., column]) / np.sum(weights[label]))
@@ -358,22 +326,25 @@ class GradientDescentSolver(BaseSolver[LearningProblem]):
                 'the nested system, to `prepare` of the system.'
             )
             raise SolverError(error_msg)
-        with jax.enable_x64(self.precision == PRECISIONS[0]):
+        kernels = self._load_kernels()._GradientDescentKernels
+        with kernels.get_precision(self.precision == PRECISIONS[0]):
             self._prepare_functions()
-            self.theta_ = jnp.asarray(self.problem_.initial_state)
-            self.optimizer_state_ = self._optimizer_.init(self.theta_)
+            self.theta_, self.optimizer_state_ = kernels.get_initial(self._optimizer_, self.problem_.initial_state)
             self.snapshot_ = self._get_reporters(self.theta_, None)
 
     def _get_epoch(self, values: tuple[Array, ...], weights: Array) -> float:
         """Run one epoch of shuffled batches and update the trained parameters."""
         order = self.random_state_.permutation(self.problem_.shape[0])
-        losses = []
-        for start in range(0, len(order), self.batch_size):
-            rows = order[start : start + self.batch_size]
-            batch = (tuple(jnp.asarray(item[rows]) for item in values), jnp.asarray(weights[rows]))
-            self.theta_, self.optimizer_state_, value = self._update(self.theta_, self.optimizer_state_, batch)
-            losses.append(float(value))
-        return float(np.mean(losses))
+        batches = [order[start : start + self.batch_size] for start in range(0, len(order), self.batch_size)]
+        trained = (self.theta_, self.optimizer_state_)
+        self.theta_, self.optimizer_state_, loss = self._load_kernels()._GradientDescentKernels.run_epoch(
+            self._update,
+            trained,
+            values,
+            weights,
+            batches,
+        )
+        return float(loss)
 
     def _advance(self, t: float, x: Array, p: Array, until: float) -> Array:
         """Train for the whole epochs from time `t` to time `until`.
@@ -399,11 +370,11 @@ class GradientDescentSolver(BaseSolver[LearningProblem]):
         """
         _, values, weights = self._get_data()
         loss = math.nan
-        with jax.enable_x64(self.precision == PRECISIONS[0]):
-            self.theta_ = jnp.asarray(x)
+        kernels = self._load_kernels()._GradientDescentKernels
+        with kernels.get_precision(self.precision == PRECISIONS[0]):
             values_of = self._get_hyperparameters(p)
-            for name, item in self._names.items():
-                self.optimizer_state_.hyperparams[name] = jnp.asarray(values_of[item])
+            settings = {name: values_of[item] for name, item in self._names.items()}
+            self.theta_ = kernels.get_restarted(x, self.optimizer_state_, settings)
             for _ in range(round(until - t)):
                 loss = self._get_epoch(values, weights['loss'])
             self.snapshot_ = self._get_reporters(self.theta_, loss)

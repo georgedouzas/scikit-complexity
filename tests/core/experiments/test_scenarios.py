@@ -22,6 +22,7 @@ def times(trajectory):
     return np.asarray(trajectory.times)
 
 
+@pytest.mark.slow
 def test_scenarios_override_model_parameters():
     """Test that a scenario that lowers the infection rate lowers the peak of the infected, from the same seeds."""
     scenarios = {'baseline': {}, 'distancing': {'overrides': {'beta': 0.0001}}}
@@ -54,6 +55,7 @@ def _harvesting() -> System:
     return HarvestingSystem().prepare().system_
 
 
+@pytest.mark.slow
 def test_scenario_drive_data_change_a_parameter_at_their_time():
     """Test that halving the effort at time 50 changes the stock only after time 50, with the same seeds."""
     scenarios = {'baseline': {}, 'quota': {'data': {'harvest.effort': ([50.0], [0.025])}}}
@@ -66,6 +68,7 @@ def test_scenario_drive_data_change_a_parameter_at_their_time():
     assert result['random_state'][0] == result['random_state'][1]
 
 
+@pytest.mark.slow
 def test_scenario_keeps_the_initial_value_before_its_first_change():
     """Test that a parameter keeps its initial value before its first change and the last due change after it."""
     data = {'harvest.effort': ([20.0, 50.0], [0.04, 0.025])}

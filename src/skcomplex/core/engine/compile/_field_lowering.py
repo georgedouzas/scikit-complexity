@@ -17,8 +17,6 @@ from scipy.ndimage import convolve, map_coordinates
 from scipy.signal import oaconvolve
 from scipy.sparse import csr_matrix, diags, identity
 from scipy.sparse.linalg import factorized
-from skfem import Basis, ElementTetP1, ElementTriP1, MeshTet, MeshTri, asm
-from skfem.models.poisson import laplace, mass
 
 from ...components.laws import BaseLaw, NoiseLaw, RateLaw, UpdateLaw
 from ...components.laws.utils import coordinate, displacement, integration_variable, where
@@ -26,6 +24,7 @@ from ...components.laws.utils._operators import COLLISION_COSINE, COLLISION_SPEE
 from ...components.laws.utils._phase import COORDINATE_PREFIX
 from ...components.spaces import BaseSpace, CellComplexSpace, LatticeSpace, Neighborhood, NetworkSpace, PhaseSpace
 from ...errors import ValidationError
+from ...extras import load_extra
 from ...types import Array, Indices, IntTuple
 from .._enums import ReadKind
 from .._utils import domain_of, symbol
@@ -1418,10 +1417,13 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         """Return the stiffness matrix and lumped mass of a mesh, cached."""
         nodes = np.frombuffer(points).reshape(shape)
         elements = np.frombuffer(cells, dtype=np.int64).reshape(cell_shape)
-        mesh = (MeshTri if shape[0] == PLANE else MeshTet)(nodes, elements)
-        basis = Basis(mesh, ElementTriP1() if shape[0] == PLANE else ElementTetP1())
-        stiffness = asm(laplace, basis).tocsr()
-        lumped = np.asarray(asm(mass, basis).sum(axis=1)).ravel()
+        owner = 'The finite elements of a CellComplexSpace mesh'
+        skfem = load_extra('skfem', 'finite-elements', owner)
+        poisson = load_extra('skfem.models.poisson', 'finite-elements', owner)
+        mesh = (skfem.MeshTri if shape[0] == PLANE else skfem.MeshTet)(nodes, elements)
+        basis = skfem.Basis(mesh, skfem.ElementTriP1() if shape[0] == PLANE else skfem.ElementTetP1())
+        stiffness = skfem.asm(poisson.laplace, basis).tocsr()
+        lumped = np.asarray(skfem.asm(poisson.mass, basis).sum(axis=1)).ravel()
         return stiffness, lumped
 
     @staticmethod

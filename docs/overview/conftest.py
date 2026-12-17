@@ -1,13 +1,17 @@
-"""Run the Python blocks of the user guide in a module that pickle can import."""
+"""Run the Python blocks of the user guide in a module that pickle can import, and skip those of missing extras."""
 
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
 import sys
 import types
+from collections.abc import Callable
 
+import pytest
 from pytest_markdown_docs._runners import DefaultRunner, register_runner
 from pytest_markdown_docs.definitions import FenceTestDefinition
+
+from skcomplex.core.extras import EXTRAS, has_extra
 
 FENCE_MODULE = 'fence'
 
@@ -39,3 +43,22 @@ class ImportableRunner(DefaultRunner):
             super().runtest(test, args, asyncio_runner=asyncio_runner)
         finally:
             sys.modules.pop(FENCE_MODULE, None)
+
+
+def _make_extra_fixture(extra: str) -> Callable[[], None]:
+    """Return the fixture of an extra, which a block that needs it requests with `fixture:extra_<name>`.
+
+    The name of the fixture writes the hyphens of the extra as underscores, such as `extra_physics_quantum`.
+    """
+
+    @pytest.fixture(name=f"extra_{extra.replace('-', '_')}")
+    def fixture() -> None:
+        """Skip the block when the extra is not installed."""
+        if not has_extra(extra):
+            pytest.skip(f"needs the extra '{extra}'")
+
+    return fixture
+
+
+for _extra in EXTRAS:
+    globals()[f"extra_{_extra.replace('-', '_')}"] = _make_extra_fixture(_extra)

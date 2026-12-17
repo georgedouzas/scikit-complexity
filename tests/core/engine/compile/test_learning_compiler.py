@@ -16,6 +16,8 @@ from skcomplex.systems.computer_science.neural_networks._elman import TRAINED
 
 from ....conftest import CallableGrowthInteraction, HoldingElement
 
+pytestmark = pytest.mark.extra('learning')
+
 
 def _elman(**changes):
     """Return a small Elman network whose solver takes some changed settings."""

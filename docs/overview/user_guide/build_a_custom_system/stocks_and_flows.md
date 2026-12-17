@@ -209,7 +209,7 @@ source of a system module. PySD reads the file. The translator writes `source_` 
 `settings_` from the control section of the file. The source is saved and imported like any module. The file below
 holds a population with births and deaths.
 
-```python
+```python fixture:extra_exchange
 import importlib
 import sys
 import tempfile
@@ -255,7 +255,7 @@ the population are its only flows, so the module defines two things.
 
 The class runs like any system, with its constants as model parameters, to the horizon of the file.
 
-```python continuation
+```python continuation fixture:extra_exchange
 system = module.PeopleSystem(birth_fraction=0.04)
 trajectory = system.prepare().simulate(horizon=module.HORIZON)
 trajectory.get_values('people.births')[0], trajectory.get_values('doubling_share')[0]
@@ -264,14 +264,14 @@ trajectory.get_values('people.births')[0], trajectory.get_values('doubling_share
 With a birth fraction of 0.04, the births start at 4.0 people a year and the doubling share at 0.5, a population of
 100 against the 200 of its definition. The loops of the translated system are those of the population above.
 
-```python continuation
+```python continuation fixture:extra_exchange
 loops(system).polarities
 ```
 
 The block returns `['reinforcing', 'balancing']`, the births and the deaths. The class is a subclass of the recipe,
 and its model parameters are the constants of the file.
 
-```python continuation
+```python continuation fixture:extra_exchange
 from skcomplex.systems.general.dynamics import StockFlowSystem
 
 issubclass(module.PeopleSystem, StockFlowSystem), list(system.get_params())
@@ -307,7 +307,7 @@ The default solver finds the exact solution. Vensim and Stella integrate with Eu
 step by step. A run with the default solver
 differs from it by the Euler error of the time step of the file.
 
-```python continuation
+```python continuation fixture:extra_exchange
 steps = np.arange(round(module.UNTIL / module.DT) + 1) * module.DT
 stepped = system.set_params(solver=RungeKuttaSolver(method='euler', dt=module.DT)).prepare().simulate(horizon=steps)
 final = stepped.get_values('people.population')[-1]

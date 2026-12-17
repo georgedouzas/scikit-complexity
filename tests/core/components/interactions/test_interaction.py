@@ -251,6 +251,7 @@ def test_interaction_reading_groups_of_different_sizes_raises_error():
         system.prepare()
 
 
+@pytest.mark.slow
 def test_correlated_noise():
     """Test that two noise laws drawing the processes of a set bound to a role have the increments `h C`."""
     covariance = [[1.0, 0.6], [0.6, 2.0]]

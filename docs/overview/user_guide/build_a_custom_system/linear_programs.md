@@ -215,9 +215,9 @@ has one algebraic state per reaction, one adaptive switch per gene, and one lowe
 reaction.
 
 `ElementaryFluxModesSystem` runs on the default install. The systems built on the E. coli core model, which COBRApy
-bundles, need the extra `metabolism`: `FluxBalanceSystem`, `DynamicFBASystem`, `RegulatoryFBASystem`,
+bundles, need the extra `biology-metabolism`: `FluxBalanceSystem`, `DynamicFBASystem`, `RegulatoryFBASystem`,
 `MetabolicPerturbationsSystem`, `CommunityFBASystem`, `DynamicMultispeciesFBASystem`, and `CometsSystem`. The command
-`pip install 'scikit-complexity[metabolism]'` installs it. Without it they raise `MissingExtraError`.
+`pip install 'scikit-complexity[biology-metabolism]'` installs it. Without it they raise `MissingExtraError`.
 
 The extra holds COBRApy, StrainDesign, and MICOM. COBRApy brings GLPK into the environment, which is under the GPL-3.0.
 The package imports no module of GLPK, and it points COBRApy to the `hybrid` solver interface. The extra also holds

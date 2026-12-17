@@ -6,6 +6,7 @@ They are coordinate charts with a symbolic metric and the curvature it derives.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+import dataclasses
 from collections.abc import Iterator, Sequence
 from types import SimpleNamespace
 from typing import ClassVar, cast
@@ -18,6 +19,7 @@ from sage.symbolic.function import BuiltinFunction, SymbolicFunction
 from sage.symbolic.operators import FDerivativeOperator
 from sklearn.base import clone
 
+from .....core import Tags
 from .....core.components.base import BaseComponent
 from .....core.components.interactions import Interaction
 from .....core.components.laws import BaseLaw, RateLaw
@@ -27,6 +29,7 @@ from .....core.types import Role
 from ...._extras import import_extra
 
 DERIVED: dict['Derivation', 'Tensors'] = {}
+_extras = ('physics-relativity',)
 
 type Christoffel = tuple[tuple[tuple[Expression, ...], ...], ...]
 type Riemann = tuple[tuple[tuple[tuple[Expression, ...], ...], ...], ...]
@@ -106,6 +109,10 @@ class SpacetimeSpace(ContinuousSpace):
     """
 
     _space_tag: ClassVar[str] = 'curved spacetime'
+
+    def _get_tags(self) -> Tags:
+        """Return the tags of the space, with the extra `physics-relativity`."""
+        return dataclasses.replace(super()._get_tags(), extras=frozenset({'physics-relativity'}))
 
     def __init__(
         self,
@@ -263,7 +270,7 @@ class SpacetimeSpace(ContinuousSpace):
         functions = self._get_functions(self.metric_)
         pairs = [(item, function(f'skcomplex_ansatz_{index}')) for index, item in enumerate(functions)]
         rows = [[self._rename(SR(entry), pairs)._sympy_() for entry in row] for row in self.metric_.rows()]
-        symbolic = import_extra('einsteinpy.symbolic', 'SpacetimeSpace', 'relativity')
+        symbolic = import_extra('einsteinpy.symbolic', 'SpacetimeSpace', 'physics-relativity')
         tensor = symbolic.MetricTensor(rows, [item._sympy_() for item in self.coordinates_])
         christoffel = symbolic.ChristoffelSymbols.from_metric(tensor)
         values = christoffel.tensor()

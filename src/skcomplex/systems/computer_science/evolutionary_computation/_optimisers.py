@@ -4,18 +4,11 @@
 # License: MIT
 
 from collections.abc import Callable, Mapping, Sequence
-from types import SimpleNamespace
-from typing import Annotated, ClassVar, cast
+from types import ModuleType, SimpleNamespace
+from typing import Annotated, Any, ClassVar, cast
 
 import numpy as np
 import numpy.typing as npt
-from pymoo.algorithms.soo.nonconvex.cmaes import CMAES
-from pymoo.algorithms.soo.nonconvex.de import DE
-from pymoo.algorithms.soo.nonconvex.es import ES
-from pymoo.algorithms.soo.nonconvex.pso import PSO
-from pymoo.core.algorithm import Algorithm
-from pymoo.core.problem import Problem
-from pymoo.core.termination import NoTermination
 from sage.all__sagemath_symbolics import SR, Expression, cos, oo, pi
 from sage.sets.real_set import RealSet
 
@@ -28,6 +21,7 @@ from ....core.components.types import SystemViewProtocol
 from ....core.engine.backends import BaseBackend
 from ....core.engine.solvers import BaseSolver, MetropolisSolver
 from ....core.errors import ValidationError
+from ....core.extras import load_extra
 from ....core.systems import BaseSystem, System
 from ....core.types import Array, Observable, Role, check_random_state
 
@@ -46,10 +40,11 @@ ALGORITHMS: dict[str, dict[str, object]] = {
 class OptimizationInteraction(Interaction):
     """Move a group of candidates on an objective.
 
-    It runs one generation of a pymoo algorithm per step of discrete time. Every candidate holds a vector state in a
-    box, from which the first generation starts. Every step asks the algorithm for candidates, evaluates the objective
-    on their array, tells the algorithm the values, and writes the candidates of the generation into the members. The
-    interaction reports `best`, the lowest value so far, and `mean`, the mean value of the generation, every step.
+    It runs one generation of a pymoo algorithm, of the extra `optimization`, per step of discrete time. Every candidate
+    holds a vector state in a box, from which the first generation starts. Every step asks the algorithm for candidates,
+    evaluates the objective on their array, tells the algorithm the values, and writes the candidates of the generation
+    into the members. The interaction reports `best`, the lowest value so far, and `mean`, the mean value of the
+    generation, every step.
 
     Args:
         label:
@@ -169,9 +164,14 @@ class OptimizationInteraction(Interaction):
         super()._prepare(context)
         self.laws_: list[BaseLaw] = [UpdateLaw(context, self._advance, phase=self.phase)]
 
-    def _get_differential_evolution(self, candidates: Array) -> Algorithm:
+    @staticmethod
+    def _load_pymoo(module: str) -> ModuleType:
+        """Return a module of pymoo, which the extra `optimization` installs."""
+        return load_extra(f'pymoo.{module}', 'optimization', 'OptimizationInteraction')
+
+    def _get_differential_evolution(self, candidates: Array) -> object:
         """Return differential evolution from the candidates."""
-        return DE(
+        return self._load_pymoo('algorithms.soo.nonconvex.de').DE(
             pop_size=len(candidates),
             sampling=candidates,
             variant=self._get_setting('variant'),
@@ -179,9 +179,9 @@ class OptimizationInteraction(Interaction):
             CR=self._get_setting('crossover'),
         )
 
-    def _get_particle_swarm(self, candidates: Array) -> Algorithm:
+    def _get_particle_swarm(self, candidates: Array) -> object:
         """Return particle swarm optimisation from the candidates."""
-        return PSO(
+        return self._load_pymoo('algorithms.soo.nonconvex.pso').PSO(
             pop_size=len(candidates),
             sampling=candidates,
             w=self._get_setting('inertia'),
@@ -190,20 +190,22 @@ class OptimizationInteraction(Interaction):
             adaptive=False,
         )
 
-    def _get_evolution_strategy(self, candidates: Array) -> Algorithm:
+    def _get_evolution_strategy(self, candidates: Array) -> object:
         """Return an evolution strategy from the candidates."""
-        return ES(pop_size=len(candidates), n_offsprings=self._get_setting('offspring'), sampling=candidates)
+        strategy = self._load_pymoo('algorithms.soo.nonconvex.es').ES
+        return strategy(pop_size=len(candidates), n_offsprings=self._get_setting('offspring'), sampling=candidates)
 
-    def _get_covariance_adaptation(self, candidates: Array) -> Algorithm:
+    def _get_covariance_adaptation(self, candidates: Array) -> object:
         """Return covariance matrix adaptation from the mean of the candidates."""
-        return CMAES(x0=candidates.mean(axis=0), sigma=self._get_setting('sigma'), pop_size=len(candidates))
+        adaptation = self._load_pymoo('algorithms.soo.nonconvex.cmaes').CMAES
+        return adaptation(x0=candidates.mean(axis=0), sigma=self._get_setting('sigma'), pop_size=len(candidates))
 
-    def _get_algorithm(self, candidates: Array, seed: int) -> Algorithm:
+    def _get_algorithm(self, candidates: Array, seed: int) -> object:
         """Return the named algorithm.
 
         It is set up on the box of the candidates with a seed.
         """
-        makers: dict[str, Callable[[Array], Algorithm]] = {
+        makers: dict[str, Callable[[Array], object]] = {
             'differential-evolution': self._get_differential_evolution,
             'particle-swarm': self._get_particle_swarm,
             'evolution-strategy': self._get_evolution_strategy,
@@ -211,9 +213,10 @@ class OptimizationInteraction(Interaction):
         }
         size = candidates.shape[1]
         lower, upper = (np.broadcast_to(np.asarray(item, dtype=float), (size,)) for item in self.bounds)
-        problem = Problem(n_var=size, n_obj=1, xl=lower, xu=upper)
-        algorithm = makers[self.algorithm](candidates)
-        algorithm.setup(problem, termination=NoTermination(), seed=seed, verbose=False)
+        problem = self._load_pymoo('core.problem').Problem(n_var=size, n_obj=1, xl=lower, xu=upper)
+        algorithm: Any = makers[self.algorithm](candidates)
+        termination = self._load_pymoo('core.termination').NoTermination()
+        algorithm.setup(problem, termination=termination, seed=seed, verbose=False)
         return algorithm
 
     @staticmethod
@@ -239,7 +242,7 @@ class OptimizationInteraction(Interaction):
             candidates = np.array([getattr(agent, self.state) for agent in agents], dtype=float)
             seed = int(system.random_state.integers(SEEDS))
             system.storage.update(algorithm=self._get_algorithm(candidates, seed), best=np.inf)
-        algorithm = cast(Algorithm, system.storage['algorithm'])
+        algorithm: Any = system.storage['algorithm']
         if not algorithm.has_next():
             system.report('best', cast(float, system.storage['best']))
             system.report('mean', cast(float, system.storage['mean']))
@@ -582,6 +585,7 @@ class EvolutionaryOptimisersSystem(BaseSystem):
     """
 
     _topics = ('optimisation', 'evolutionary algorithm', 'annealing', 'fitness landscape')
+    _extras = ('optimization',)
 
     def __init__(
         self,

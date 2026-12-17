@@ -1963,7 +1963,7 @@ any extra.
 - **THEN** the distribution is `[0.3464, 0.2695, 0.2708, 0.0807, 0.0286, 0.0039]` within 5e-5
 
 ### Requirement: Static analyses come with an optional extra
-With the extra `metabolism` installed, `cobra_measures` of `skcomplex.systems.biology.common.metabolism` SHALL analyse a
+With the extra `biology-metabolism` installed, `cobra_measures` of `skcomplex.systems.biology.common.metabolism` SHALL analyse a
 metabolic network with:
 - flux variability,
 - parsimonious fluxes,
@@ -2072,7 +2072,7 @@ under the name of its entry.
   - `Carbon13MFASystem` in `biology/systems_biology`
 
 #### Scenario: Systems that need the extra
-- **WHEN** a user without the extra `metabolism` creates a system that needs it
+- **WHEN** a user without the extra `biology-metabolism` creates a system that needs it
 - **THEN** a named error names the system and the extra, and `flux_balance` with its default toy network still runs
 
 #### Scenario: Systems blocked on this change
@@ -2141,7 +2141,7 @@ with a curated gallery example and an inventory entry tagged with the system it 
 The library SHALL provide `rna_neutral_networks` in `biology/evolution` (Raman 2021 §13.2–13.3): walkers, one RNA
 sequence per row of a lattice, propose one point mutation per unit of time, accepted at temperature zero when the fold
 keeps the target in the neutral regime, or when the base-pair distance to the target does not grow in the adaptive
-regime. It SHALL raise `MissingExtraError` without the extra `rna`.
+regime. It SHALL raise `MissingExtraError` without the extra `biology-rna`.
 
 #### Scenario: Neutral walk keeps the fold
 - **WHEN** `rna_neutral_networks` runs with its defaults, 8 walkers of length 30 starting on the sequence
@@ -2154,9 +2154,9 @@ regime. It SHALL raise `MissingExtraError` without the extra `rna`.
 - **THEN** the base-pair distance of every walker never increases, and its mean at the end is lower than at the start
 
 #### Scenario: System that needs the extra
-- **WHEN** a user without the extra `rna` creates `rna_neutral_networks`
+- **WHEN** a user without the extra `biology-rna` creates `rna_neutral_networks`
 - **THEN** a `MissingExtraError` names the system and the extra, and `fuzzy_oil_drop` and
-  `early_stage_folding_intermediate` still run with the extra `structures`
+  `early_stage_folding_intermediate` still run with the extra `biology-structures`
 
 ### Requirement: RNA folds and neutral networks are analysed in the evolution package
 The package `skcomplex.systems.biology.evolution` SHALL fold an RNA sequence into its minimum free energy secondary
@@ -2195,8 +2195,8 @@ a clash penalty. Its catalog entry SHALL declare `RD` and `K` as observables in 
 
 ### Requirement: Structures and the fuzzy oil drop live in the systems biology package
 The package `skcomplex.systems.biology.systems_biology` SHALL read and write PDB and mmCIF files as structures holding
-every system of an ensemble with the extra `structures`, read molecular dynamics trajectories with the extra
-`trajectories`, rebuild a protein
+every system of an ensemble with the extra `biology-structures`, read molecular dynamics trajectories with the extra
+`biology-structures`, rebuild a protein
 backbone from its dihedral angles, and provide `fuzzy_oil_drop_measures`, a function that gives `T`,
 `O`, `R`, the divergences, `RD`, and `K` of a structure and a hydrophobicity scale.
 
@@ -2243,11 +2243,11 @@ heat-bath rule of `SequenceSamplingInteraction` from per-amino-acid probabilitie
 
 ### Requirement: Protein systems need the structures extra
 `fuzzy_oil_drop` and `early_stage_folding_intermediate` SHALL read structures through Biopython from the extra
-`structures`, and SHALL raise `MissingExtraError` without it while staying listed in the catalog.
+`biology-structures`, and SHALL raise `MissingExtraError` without it while staying listed in the catalog.
 
 #### Scenario: Protein system that needs the extra
-- **WHEN** a user without the extra `structures` creates `fuzzy_oil_drop` or `early_stage_folding_intermediate`
-- **THEN** a `MissingExtraError` names the system, the extra `structures`, and the install command
+- **WHEN** a user without the extra `biology-structures` creates `fuzzy_oil_drop` or `early_stage_folding_intermediate`
+- **THEN** a `MissingExtraError` names the system, the extra `biology-structures`, and the install command
 
 ### Requirement: Molecular structure systems are recorded in the system inventory
 Every system this change adds SHALL register under the field path of its subfield and SHALL be marked implemented in
