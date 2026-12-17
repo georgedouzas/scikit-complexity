@@ -6,6 +6,55 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html).
 
 <!-- insertion marker -->
+## [0.12.0](https://github.com/georgedouzas/scikit-complexity/releases/tag/0.12.0) - 2026-12-17
+
+<small>[Compare with 0.11.0](https://github.com/georgedouzas/scikit-complexity/compare/0.11.0...0.12.0)</small>
+### Breaking changes
+
+- split the dependencies into extras by purpose ([ea3c34d](https://github.com/georgedouzas/scikit-complexity/commit/ea3c34d0901bb960f7d9ea793d77c54761643765) by georgedouzas). Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+
+### Bug Fixes
+
+- print a driven value outside its domain as a plain number ([683b267](https://github.com/georgedouzas/scikit-complexity/commit/683b2675956772c637682e246706714cacc41812) by georgedouzas). Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+### Docs
+
+- archive speed-up-local-development ([74cb5ce](https://github.com/georgedouzas/scikit-complexity/commit/74cb5ce66f07cf71670e417f8d62a51c0348f63a) by georgedouzas). Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+- plan the fast tier and the extras named after their field ([1c6a256](https://github.com/georgedouzas/scikit-complexity/commit/1c6a25664f61fc42b53331176bd89bb46b1a95c6) by georgedouzas). Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+- state the purpose of the optional-extras spec ([c0b5c52](https://github.com/georgedouzas/scikit-complexity/commit/c0b5c52dd331c15e4cd8d6a33cc53628143940a9) by georgedouzas). Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+- archive split-dependencies-into-extras ([e83c8c4](https://github.com/georgedouzas/scikit-complexity/commit/e83c8c4a9f4f3a79ddce8fbb79137f4d0475d50c) by georgedouzas). Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+- mark the gate of the split as passed ([0ccc849](https://github.com/georgedouzas/scikit-complexity/commit/0ccc8498932416c23519fe19416140d7e4d0bfd2) by georgedouzas). Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+- record the measurement of the split and the budget of the core run ([c6db809](https://github.com/georgedouzas/scikit-complexity/commit/c6db80989af150420c8f17b71a56698adf9a615d) by georgedouzas). Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+- mark the CI jobs of the extras as verified ([e6267ee](https://github.com/georgedouzas/scikit-complexity/commit/e6267eecd1912c25966607382e69cc6790d495e2) by georgedouzas). Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+- plan continuation, saving and loading, model exchange, and the split into extras ([acd3cd9](https://github.com/georgedouzas/scikit-complexity/commit/acd3cd988d5f1458268d896b7598aa83c1f4748c) by georgedouzas). Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+### Style
+
+- explain the development groups in the docstring of the metadata helper ([49e2518](https://github.com/georgedouzas/scikit-complexity/commit/49e25189da39b4798758fea06f2d20b742a472e6) by georgedouzas). Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+- wrap the LAMMPS parameters of the particle tests ([490f16e](https://github.com/georgedouzas/scikit-complexity/commit/490f16e7670380fe18334bdfe8c4c5f63a8f50f5) by georgedouzas). Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+- format an attribute docstring and a gallery example ([9686d4a](https://github.com/georgedouzas/scikit-complexity/commit/9686d4a847b7dbf385eaa6a8c33eb0b6d819e454) by georgedouzas). Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+### Tests
+
+- mark the slow tests with the extras they need ([6865014](https://github.com/georgedouzas/scikit-complexity/commit/6865014af5a1c7b161b2d9b971faed8ee1a6416a) by georgedouzas). Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+- mark the tests of the core default run that need an extra ([cbe3f95](https://github.com/georgedouzas/scikit-complexity/commit/cbe3f9500575abac696172a906569c70ce7cf863) by georgedouzas). Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+- hold the ABC-SMC rates to their 99% intervals ([01156af](https://github.com/georgedouzas/scikit-complexity/commit/01156af3b17b5e5260bc4cd4c93965146a9d04a0) by georgedouzas). Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+- hold each beta of the variational calibration to its posterior deviation ([9d6f4b3](https://github.com/georgedouzas/scikit-complexity/commit/9d6f4b38d21cae298819a21d40d177a86626643c) by georgedouzas). Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+### Build
+
+- make pdm tests the fast tier and run the full tests nightly ([b02c9d9](https://github.com/georgedouzas/scikit-complexity/commit/b02c9d91f5f1e8d8232e0e8d4cbdf13915e5740b) by georgedouzas). Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+- name the extras after their field or feature ([b2286a0](https://github.com/georgedouzas/scikit-complexity/commit/b2286a09c8106fa8cffffa7e8032094ab12d616d) by georgedouzas). Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+- let bandit skip its Django check of the extra marks ([887ae72](https://github.com/georgedouzas/scikit-complexity/commit/887ae72b9b72bb757f1fd0caebd65e353ffb9693) by georgedouzas). Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+- let vulture ignore the module marks that pytest reads ([a108a83](https://github.com/georgedouzas/scikit-complexity/commit/a108a83cd01d152e233b6686dd8c531455f9c0ca) by georgedouzas). Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+- split the dependencies into extras by purpose ([ea3c34d](https://github.com/georgedouzas/scikit-complexity/commit/ea3c34d0901bb960f7d9ea793d77c54761643765) by georgedouzas). Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+### Chore
+
+- list the build commits in the changelog ([21d1615](https://github.com/georgedouzas/scikit-complexity/commit/21d1615fb554d332607d219ed17302877dec604c) by georgedouzas). Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+- label change issues core or systems from their capabilities ([15dbc3e](https://github.com/georgedouzas/scikit-complexity/commit/15dbc3e9c870893ea16f4b56ec54f18728bc9b72) by georgedouzas). Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
 ## [0.11.0](https://github.com/georgedouzas/scikit-complexity/releases/tag/0.11.0) - 2026-12-13
 
 <small>[Compare with 0.10.0](https://github.com/georgedouzas/scikit-complexity/compare/0.10.0...0.11.0)</small>
@@ -352,6 +401,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ### Bug Fixes
 
+- make the gallery folders before the parallel examples write to them ([816f3f0](https://github.com/georgedouzas/scikit-complexity/commit/816f3f0dd124f66bc3bee980a6ab66c1a0debafb) by georgedouzas). Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 - draw vector states of a row of sites as images ([c3ffe59](https://github.com/georgedouzas/scikit-complexity/commit/c3ffe59c58cdcf61cd59863690c0963bc430e9c5) by georgedouzas). Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 - run coverage on processes, bind reports, and repair stale tests ([22a5447](https://github.com/georgedouzas/scikit-complexity/commit/22a54479c4e0467a94e10cc0e7170826b7ef70f0) by georgedouzas). Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 - preview the changelog without changing a tracked file ([01b6120](https://github.com/georgedouzas/scikit-complexity/commit/01b6120eaf35d1aa321ec6c7ca2c572d72b61931) by georgedouzas). Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -928,6 +978,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ### Tests
 
+- annotate the subfield map of the system parameters ([1fb8e08](https://github.com/georgedouzas/scikit-complexity/commit/1fb8e081f312a5c68684768088af285c568307f8) by georgedouzas). Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 - move the wall-clock limit of the flux modes enumeration under the benchmark marker ([116e813](https://github.com/georgedouzas/scikit-complexity/commit/116e8138478aa486a3d592e8d13d7db3b2ad4636) by georgedouzas). Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 - seed the stochastic runs that the tests assert on ([f06ea69](https://github.com/georgedouzas/scikit-complexity/commit/f06ea692d87c1e7ca663a451ca57d6bd4df71ba6) by georgedouzas). Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 - build the run grids of the tests with the shared helper ([bfe0e41](https://github.com/georgedouzas/scikit-complexity/commit/bfe0e411a17b449b51a387d455a3e8254ba8a69c) by georgedouzas). Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -982,6 +1033,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ### Chore
 
+- Release 0.11.0 ([5d9c961](https://github.com/georgedouzas/scikit-complexity/commit/5d9c961ca367dd1a4611e4d5560fd6dcea8f89b4) by georgedouzas).
 - archive shrink-engine-internals ([aac38f9](https://github.com/georgedouzas/scikit-complexity/commit/aac38f94074cacdb8b7fbc3cf229706a8c4c99f5) by georgedouzas). Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 - archive speed-up-test-suite ([32777d3](https://github.com/georgedouzas/scikit-complexity/commit/32777d37760cb3c58b94d8a0b73d9e070b1a0ddd) by georgedouzas). Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 - archive run-gallery-examples-in-parallel ([1475aef](https://github.com/georgedouzas/scikit-complexity/commit/1475aef15e388e97ddbb2795af944df4c4d807a9) by georgedouzas). Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -2179,6 +2231,12 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Mirror the tests of core ([4760b96](https://github.com/georgedouzas/scikit-complexity/commit/4760b96dd65e0bfcbba596636563083a270af372) by georgedouzas). Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 - Move the convention checks to openspec/scripts ([dc4c7ec](https://github.com/georgedouzas/scikit-complexity/commit/dc4c7ec232121411a42f65d35ba8870a9d3f07ff) by georgedouzas). Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 
+### Build
+
+- Check the layout of docstrings over the whole analysis package ([2e4f490](https://github.com/georgedouzas/scikit-complexity/commit/2e4f490864abb703b65bc2f7286b7cadd7419d6e) by georgedouzas). Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+- Install with uv through PDM and drop the uv lock file ([917f049](https://github.com/georgedouzas/scikit-complexity/commit/917f049c4ba6dbc4b1d02120c5c002310f1f4ddf) by georgedouzas). Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+- Wait for the checks and merge the release pull request with a merge commit ([3a09ca1](https://github.com/georgedouzas/scikit-complexity/commit/3a09ca17565c2a83a6cd419e02b7b32197527382) by georgedouzas).
+
 ### Chore
 
 - Release 0.10.0 ([01a2128](https://github.com/georgedouzas/scikit-complexity/commit/01a21283f78f72fdc37a9463c946bee2f48520c7) by georgedouzas).
@@ -2632,6 +2690,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Check the many-body alignment swarm against Eq. 2 ([119bbf2](https://github.com/georgedouzas/scikit-complexity/commit/119bbf24ba86dbe439e651f0ca971a6ee123aaee) by georgedouzas). Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 - Check that neighbour hyperedges follow a neighbour that leaves ([d76e404](https://github.com/georgedouzas/scikit-complexity/commit/d76e404cad862dfbefdb569e2b1d1c55f4b82764) by georgedouzas). Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 - Report neighbour hyperedges outside a continuous space or on JAX ([783e6e6](https://github.com/georgedouzas/scikit-complexity/commit/783e6e61dc75c910c7adee9daa9a9a6125761e20) by georgedouzas). Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+### Build
+
+- Add optuna, pyabc, and numpyro as runtime dependencies ([bb079d3](https://github.com/georgedouzas/scikit-complexity/commit/bb079d3a7698a149b87f26c7ad2b835ff687c053) by georgedouzas). Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 
 ### Chore
 
@@ -3129,6 +3191,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Check that no module of a field serves only one system, and allow only the own common ([9ac5513](https://github.com/georgedouzas/scikit-complexity/commit/9ac5513edfdb183d0042802002d953ded09b4f35) by georgedouzas). Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 - Cover the audited social systems ([668df74](https://github.com/georgedouzas/scikit-complexity/commit/668df746c8323514571ee40238176d169406ca52) by georgedouzas). Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 
+### Build
+
+- Drop the import exception of the physics Lorenz flow ([51805aa](https://github.com/georgedouzas/scikit-complexity/commit/51805aa0c4cd9d8201894695895269b4a7682c89) by georgedouzas). Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
 ### Chore
 
 - Release 0.6.0 ([6eb1a24](https://github.com/georgedouzas/scikit-complexity/commit/6eb1a2496047fb52576b7fcadd3a38290bed2675) by georgedouzas).
@@ -3317,6 +3383,13 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Hold the statistical scenarios of flocking and hyperbolic networks to means over seeds ([a145f5c](https://github.com/georgedouzas/scikit-complexity/commit/a145f5c80362dd7f6aa8a0f39e7a0e8612ca4e8c) by georgedouzas). Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 - Cover the analysis and the visual of cell complexes ([875727a](https://github.com/georgedouzas/scikit-complexity/commit/875727ab494ce0007a0d609c21ec34cfef65772d) by georgedouzas). Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 - Check that listing the catalog imports no model module ([4847b45](https://github.com/georgedouzas/scikit-complexity/commit/4847b45f4714133782baded9fb8dd41b2b656312) by georgedouzas). Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+### Build
+
+- Sync the uv lock file with PySD ([31e9fde](https://github.com/georgedouzas/scikit-complexity/commit/31e9fde7bfc2c4764bd20d9941a7af9f2d2587b9) by georgedouzas). Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+- Add PySD as a runtime dependency and the system dynamics fixtures ([f17ec11](https://github.com/georgedouzas/scikit-complexity/commit/f17ec11be5b4f8de9ae345026025a369922e69ca) by georgedouzas). Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+- Add the extras for structures, RNA folds, and trajectories, and the error of a missing extra ([030f8f1](https://github.com/georgedouzas/scikit-complexity/commit/030f8f1f87d4440542de1f5fa4876a6ea1ce0f2d) by georgedouzas). Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+- Sync the uv lock file with the runtime dependencies ([2792a55](https://github.com/georgedouzas/scikit-complexity/commit/2792a55ffada0b8d85be8fe4e7cddbaca4cac659) by georgedouzas). Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 
 ### Chore
 
@@ -4636,6 +4709,18 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Check the precession rate of the gimballed gyroscope and curate its example ([8478c61](https://github.com/georgedouzas/scikit-complexity/commit/8478c61a5229343dc35a9c89eee5c3993ce84712) by georgedouzas). Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 - Shorten the docstring of the small-group traits test ([1d5717c](https://github.com/georgedouzas/scikit-complexity/commit/1d5717cc47aa8251646e124ab43bf161166c534c) by georgedouzas). Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 - Add a failing test of cyclic colors for angle images ([8cc1b75](https://github.com/georgedouzas/scikit-complexity/commit/8cc1b75a89f40e72c56aec5534431691dc1b3929) by georgedouzas). Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+### Build
+
+- Sync the uv lock file with the runtime dependencies ([2ea91e6](https://github.com/georgedouzas/scikit-complexity/commit/2ea91e6e45ad2f6d815e8f286db6cc4ca3e8cd30) by georgedouzas). Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+- Lock pandas as a runtime dependency ([87739a5](https://github.com/georgedouzas/scikit-complexity/commit/87739a533ff7f7a27f860f8dccc90b4152a33f5e) by georgedouzas). Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+- Track the uv lock file ([03f0875](https://github.com/georgedouzas/scikit-complexity/commit/03f087510f14ab3eec4c8b605f9a5cb1e236fd6e) by georgedouzas). Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+- Drop the import-linter exception for the models package importing the engine runtime ([a28a93e](https://github.com/georgedouzas/scikit-complexity/commit/a28a93e3fc8e34ca4159290d12c54e0a460c9656) by georgedouzas). Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+- Keep every model field to the realizations of its own field ([fab3668](https://github.com/georgedouzas/scikit-complexity/commit/fab3668a53424af03d60708013201f37b43c2045) by georgedouzas). Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+- Layer the engine packages in the order they import each other ([1c9e042](https://github.com/georgedouzas/scikit-complexity/commit/1c9e0428c364b605dbce74f7f4cc616229862f2b) by georgedouzas). Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+- Layer experiments on analysis in the import contracts ([51317a7](https://github.com/georgedouzas/scikit-complexity/commit/51317a7ec76d6056ee9620427a6e6cb8d807fd03) by georgedouzas). Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+- Depend on the Sage groups so systems on GAP groups pickle ([fd29b65](https://github.com/georgedouzas/scikit-complexity/commit/fd29b651b7eb1de4416cc0b87277724500559052) by georgedouzas). Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+- Enforce the import rules with import-linter contracts ([7350535](https://github.com/georgedouzas/scikit-complexity/commit/7350535ad76c63483d408a2838a606b9f5bc9254) by georgedouzas). Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 
 ### Chore
 
