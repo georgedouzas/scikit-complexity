@@ -10,21 +10,49 @@ permissions:
 
 jobs:
 
-  tests-full:
-
-    strategy:
-      fail-fast: false
-      matrix:
-        python-version: ['3.12', '3.13', '3.14']
+  groups:
 
     runs-on: ubuntu-latest
-    timeout-minutes: 350
+
+    outputs:
+      groups: ${{ steps.list.outputs.groups }}
 
     steps:
     - name: Checkout
       uses: actions/checkout@v7
       with:
         # A schedule runs from the default branch, while the changes land on development first.
+        ref: ${{ github.event_name == 'schedule' && 'development' || github.ref }}
+
+    - name: Install Python
+      uses: actions/setup-python@v7
+      with:
+        python-version: '3.14'
+
+    - name: List the test groups
+      id: list
+      run: |
+        pip install nox
+        groups=$(nox --list --json | python -c "import json, sys; print(json.dumps(sorted({s['call_spec']['group'] for s in json.load(sys.stdin) if s['name'] == 'suite'})))")
+        echo "groups=$groups" >> "$GITHUB_OUTPUT"
+
+  tests-full:
+
+    needs: groups
+
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ['3.12', '3.13', '3.14']
+        group: ${{ fromJSON(needs.groups.outputs.groups) }}
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v7
+      with:
         ref: ${{ github.event_name == 'schedule' && 'development' || github.ref }}
 
     - name: Install Python
@@ -44,5 +72,7 @@ jobs:
     - name: Install dependencies
       run: pdm install --no-default -dG maintenance
 
-    - name: Run every test of the core install
-      run: pdm run nox --default-venv-backend uv --error-on-external-run -R -s tests-${{ matrix.python-version }}
+    - name: Run the group of tests
+      run: >-
+        pdm run nox --default-venv-backend uv --error-on-external-run -R
+        -s "suite-${{ matrix.python-version }}(group='${{ matrix.group }}')"

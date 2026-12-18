@@ -330,15 +330,16 @@ to fill in as the project takes shape.
   Windows wheels, and Windows users run the package in WSL. macOS on Intel is not supported because `jaxlib` publishes
   no wheels for it.
 - Build and tooling: PDM with SCM-derived versioning and a `src` layout. The `nox` sessions are `formatting`, `checks`,
-  `fast`, `tests`, `extras`, `docs`, `gallery`, `changelog`, and `release`. `fast` is the tier of a change: the linter,
-  the formatter check, the type checker, and the tests under `tests/core` without `slow`, within 60 seconds, whose
-  tests a plain `pytest` also runs. `pdm tests` runs `fast` on the latest Python version, and `pdm tests-full` runs
-  `tests` on every version, as a nightly workflow does. The `references` dependency group holds QuantEcon, TopoNetX,
-  and mfapy, which only slow tests compare against, and the `tests` session installs it. The gate covers `ruff`,
-  `mypy`, `bandit`, `pip-audit`, `deptry`, `pydoclint`, `interrogate`, and `import-linter`, whose contracts in
-  `pyproject.toml` enforce the import rules of the layout, with `pytest` under branch coverage and randomized ordering.
-  The test session runs the docstring examples through pytest's doctest collection and the Python blocks of the README
-  and the user guide through `pytest-markdown-docs`. The documentation build checks the model inventory.
+  `fast`, `tests`, `suite`, `extras`, `docs`, `gallery`, `changelog`, and `release`. `fast` is the tier of a change:
+  the linter, the formatter check, the type checker, and the tests under `tests/core` without `slow`, within 60
+  seconds, whose tests a plain `pytest` also runs. `pdm tests` runs `fast` on the latest Python version, and `pdm
+  tests-full` runs `tests` on every version, as a nightly workflow does in a job per group of tests. The `references`
+  dependency group holds QuantEcon, TopoNetX, and mfapy, which only slow tests compare against, and the `tests` session
+  installs it. The gate covers `ruff`, `mypy`, `bandit`, `pip-audit`, `deptry`, `pydoclint`, `interrogate`, and
+  `import-linter`, whose contracts in `pyproject.toml` enforce the import rules of the layout, with `pytest` under
+  branch coverage and randomized ordering. The test session runs the docstring examples through pytest's doctest
+  collection and the Python blocks of the README and the user guide through `pytest-markdown-docs`. The documentation
+  build checks the model inventory.
 - Runtime dependencies: `numpy` 2.1 or later, `scipy` for numeric integration, `passagemath-symbolics` as the Sage
   symbolic layer every law is written in and lowered from, `passagemath-maxima` for exact solutions, `cysignals` at a
   version the passagemath wheels need, `numba` for the compiled backend, `scikit-learn` for the estimator contract,

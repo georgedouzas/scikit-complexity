@@ -45,7 +45,9 @@ dynamically, such as a function a framework calls by convention, is reported as 
 - `pdm tests`: run the fast tier on the latest Python version, the loop of a change.
 - `pdm tests-full`: run the whole suite in the core install with coverage on every Python version, including the slow
   tests, the docstring examples, the README, and the user guide. The tests of the extras report as skipped. It takes
-  hours, and a nightly workflow runs it on `development`.
+  hours, and a nightly workflow runs it on `development`, one group of tests per job.
+- `nox -s "suite-3.14(group='systems-physics')"`: run one group of the full run, as a job of the nightly workflow
+  does. `nox -l` lists the groups: the core tests, the documents, the catalog, and the system tests of each field.
 - `nox -s tests -- <expression>`: run only the tests whose names match the expression.
 - `nox -s fast`: run the fast tier on every Python version, as CI does on every push.
 - `nox -s extras`: run the tests of every extra, each in the core install with that extra alone, as CI does in one job

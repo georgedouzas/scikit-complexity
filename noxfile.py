@@ -27,11 +27,19 @@ ALL_EXTRAS: list[str] = ['-G', 'all']
 FAST_GROUPS: list[str] = ['-dG', 'tests', '-dG', 'checks', '-dG', 'formatting']
 FAST_WORKERS: str = '2'
 MANIFESTS: list[str] = ['pdm.lock', 'pyproject.toml']
-TEST_GROUPS: list[list[str]] = [
-    ['--slow', 'tests/systems'],
-    ['--slow', 'tests', '--ignore=tests/systems'],
-    ['src/skcomplex', 'README.md', 'docs/overview/user_guide'],
-]
+SYSTEMS_TESTS: Path = Path('tests/systems')
+CATALOG_TESTS: list[str] = ['--slow', 'tests/systems/test_catalog.py']
+TEST_GROUPS: dict[str, list[str]] = {
+    'core': ['--slow', 'tests', '--ignore=tests/systems'],
+    'documents': ['src/skcomplex', 'README.md', 'docs/overview/user_guide'],
+    'catalog-runs': [*CATALOG_TESTS, '-k', 'test_system_conforms'],
+    'catalog': [*CATALOG_TESTS, 'tests/systems/test_extras.py', '-k', 'not test_system_conforms'],
+    **{
+        f'systems-{path.name}': ['--slow', path.as_posix()]
+        for path in sorted(SYSTEMS_TESTS.iterdir())
+        if (path / '__init__.py').exists()
+    },
+}
 CHANGELOG_ARGS: list[str] = [
     '--convention',
     'conventional',
@@ -249,6 +257,26 @@ def fast(session: nox.Session) -> None:
     session.run('pytest', '-n', FAST_WORKERS, '-p', 'no:cacheprovider')
 
 
+def run_test_groups(session: nox.Session, groups: list[str]) -> None:
+    """Run groups of the tests in the core install with the reference libraries, and coverage.
+
+    Each group runs in workers of its own, since the compiled code of a worker stays in its memory until it exits, and
+    a run of every system test in the same workers starves a CI runner of memory.
+
+    Arguments:
+        session: The nox session.
+        groups: The names of the groups of `TEST_GROUPS` that run.
+    """
+    session.run('pdm', 'sync', '--clean', '-dG', 'tests', '-dG', 'references', external=True)
+    env = {'COVERAGE_FILE': f'.coverage.{session.python}'}
+    options = ['-n', 'auto', '--cov=src', '--cov=tests', '--cov-append']
+    if session.posargs:
+        session.run('pytest', *options, '--slow', '-k', *session.posargs, env=env)
+    else:
+        for group in groups:
+            session.run('pytest', *options, *TEST_GROUPS[group], env=env)
+
+
 @nox.session(python=PYTHON_VERSIONS)
 def tests(session: nox.Session) -> None:
     """Run the tests in the core install, with the tests of the extras skipped, and coverage.
@@ -256,20 +284,24 @@ def tests(session: nox.Session) -> None:
     Arguments:
         session: The nox session.
     """
-    # The reference libraries that some slow tests compare against join the core and the test tools.
-    session.run('pdm', 'sync', '--clean', '-dG', 'tests', '-dG', 'references', external=True)
-    env = {'COVERAGE_FILE': f'.coverage.{session.python}'}
-    options = ['-n', 'auto', '--cov=src', '--cov=tests', '--cov-append']
-    if session.posargs:
-        session.run('pytest', *options, '--slow', '-k', *session.posargs, env=env)
-    else:
-        # Each group runs in its own workers, since the compiled code of a worker stays in its memory until it exits.
-        for group in TEST_GROUPS:
-            session.run('pytest', *options, *group, env=env)
+    run_test_groups(session, list(TEST_GROUPS))
     session.run('coverage', 'combine')
     session.run('coverage', 'report')
     session.run('coverage', 'html')
     session.run('coverage', 'xml')
+
+
+@nox.session(python=PYTHON_VERSIONS)
+@nox.parametrize('group', list(TEST_GROUPS))
+def suite(session: nox.Session, group: str) -> None:
+    """Run one group of the tests of the `tests` session, as the nightly workflow does in a job per group.
+
+    Arguments:
+        session: The nox session.
+        group: The group of `TEST_GROUPS` that runs.
+    """
+    run_test_groups(session, [group])
+    session.run('coverage', 'report', env={'COVERAGE_FILE': f'.coverage.{session.python}'})
 
 
 @nox.session(python=PYTHON_VERSIONS[-1])

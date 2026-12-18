@@ -216,9 +216,10 @@ library when it is not installed. The `tests` session of nox SHALL install the `
 - **THEN** QuantEcon, TopoNetX, and mfapy are installed, and the tests that read them run
 
 ### Requirement: A nightly run covers every core test
-Continuous integration SHALL run the `tests` session on every declared Python version every night on the `development`
-branch.
+Continuous integration SHALL run every group of the `tests` session on every declared Python version every night on
+the `development` branch, each group in a job of its own.
 
 #### Scenario: Nightly run
 - **WHEN** the nightly schedule fires
-- **THEN** the `tests` session runs on `development` on every declared Python version, its slow tests included
+- **THEN** every group of the `tests` session runs on `development` on every declared Python version in a job of its
+  own, its slow tests included
