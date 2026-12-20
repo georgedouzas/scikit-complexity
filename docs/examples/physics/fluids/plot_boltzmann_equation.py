@@ -17,10 +17,11 @@ vanishes, and returns as a sound wave.
 import matplotlib.pyplot as plt
 import numpy as np
 
+from shared.checks import check_system
+from shared.physics.kinetic_equations import BoltzmannEquationSystem
 from skcomplex.core.engine.solvers import RungeKuttaSolver, SemiLagrangianSolver, StrangSplittingSolver
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.core.types import Observable
-from skcomplex.systems.physics.fluids import BoltzmannEquationSystem
 
 SYSTEM = 'boltzmann_equation'
 POSITIONS, VELOCITIES = 16, 16
@@ -77,3 +78,15 @@ axis.set_title('Collisions turn a fading wave into sound')
 axis.legend(loc='upper center')
 fig.tight_layout()
 plt.show()
+
+
+# %%
+# Checks
+# ------
+# The system works as every system of the library must, and the gas keeps its total within 1e-10 under streaming
+# and collisions.
+
+check_system(BoltzmannEquationSystem(positions=POSITIONS, velocities=VELOCITIES, knudsen=0.02))
+values = np.asarray(BoltzmannEquationSystem().prepare().simulate(horizon=np.arange(6) * 0.1).get_values('gas.x'))
+assert abs(values[-1].sum() / values[0].sum() - 1.0) < 1e-10
+assert not np.array_equal(values[-1], values[0])

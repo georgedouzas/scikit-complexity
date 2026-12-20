@@ -11,11 +11,227 @@ zero. The view shows the order parameter at `T = 0.5 Tc` growing from 0.1 along 
 # The example builds `LandauRelaxationSystem` with `a = b = Gamma = 1` and `Tc = 1`. The observer saves every frame
 # of 0.1 with the default blueprint, whose primary view is the time series of the order parameter.
 
+from collections.abc import Mapping, Sequence
+from types import SimpleNamespace
+from typing import Annotated
+
 import matplotlib.pyplot as plt
 import numpy as np
+from sage.all__sagemath_symbolics import oo
+from sage.sets.real_set import RealSet
 
+from shared.checks import check_system
+from skcomplex.core.components.elements import Element
+from skcomplex.core.components.interactions import Interaction
+from skcomplex.core.components.laws import RateLaw
+from skcomplex.core.engine.backends import BaseBackend
+from skcomplex.core.engine.solvers import BaseSolver
 from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.systems.physics.statistical_mechanics import LandauRelaxationSystem
+from skcomplex.core.systems import BaseSystem, System
+from skcomplex.core.types import Observable, Role
+
+
+class LandauRelaxationInteraction(Interaction):
+    """Relaxation of an order parameter down the gradient of the Landau free energy.
+
+    The order parameter follows `phi' = -Gamma (a (T - Tc) phi + b phi^3 - h)`.
+
+    Args:
+        label:
+            The label of the interaction.
+
+        target:
+            The path of the magnet, whose value `phi` is the order parameter.
+
+        temperature:
+            The temperature.
+
+        Tc:
+            The critical temperature.
+
+        a:
+            The coefficient of the quadratic term per unit temperature.
+
+        b:
+            The coefficient of the quartic term.
+
+        h:
+            The external field.
+
+        Gamma:
+            The kinetic coefficient.
+    """
+
+    _law_classes = (RateLaw,)
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        temperature: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
+        Tc: Annotated[float, RealSet.open(0, oo)] = 1.0,
+        a: Annotated[float, RealSet.open(0, oo)] = 1.0,
+        b: Annotated[float, RealSet.open(0, oo)] = 1.0,
+        h: float = 0.0,
+        Gamma: Annotated[float, RealSet.open(0, oo)] = 1.0,
+    ) -> None:
+        super().__init__(label)
+        self.target = target
+        self.temperature = temperature
+        self.Tc = Tc
+        self.a = a
+        self.b = b
+        self.h = h
+        self.Gamma = Gamma
+
+    def _prepare(self, context: SimpleNamespace) -> None:
+        """Set the relaxation of the order parameter of the target.
+
+        Args:
+            context:
+                The namespace of the target, the time `t`, and the parameters.
+        """
+        super()._prepare(context)
+        s, phi = context, context.target.phi
+        force = s.a * (s.temperature - s.Tc) * phi + s.b * phi**3 - s.h
+        self.laws_ = [RateLaw(phi.diff(s.t), -s.Gamma * force)]
+
+
+class LandauRelaxationSystem(BaseSystem):
+    """The relaxation of a Landau order parameter.
+
+    The order parameter relaxes to `sqrt(a (Tc - T) / b)` below `Tc` and to 0 above it.
+
+    The relaxation time `1 / (Gamma a |T - Tc|)` diverges at the critical temperature, which is critical slowing down.
+    The system has the order parameter `magnet.phi`.
+
+    Args:
+        phi:
+            The initial order parameter.
+
+        temperature:
+            The temperature.
+
+        Tc:
+            The critical temperature.
+
+        a:
+            The coefficient of the quadratic term per unit temperature.
+
+        b:
+            The coefficient of the quartic term.
+
+        h:
+            The external field.
+
+        Gamma:
+            The kinetic coefficient.
+
+        label:
+            The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
+
+        solver:
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
+
+        backend:
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Landau 1937
+        - Gros 2015
+    """
+
+    _topics = ('ode', 'mean field', 'phase transition', 'critical slowing down')
+
+    def __init__(
+        self,
+        *,
+        phi: float = 0.1,
+        temperature: float = 0.5,
+        Tc: float = 1.0,
+        a: float = 1.0,
+        b: float = 1.0,
+        h: float = 0.0,
+        Gamma: float = 1.0,
+        label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
+        solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
+        backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
+    ) -> None:
+        super().__init__(
+            label,
+            random_state=random_state,
+            observables=observables,
+            invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
+        self.phi = phi
+        self.temperature = temperature
+        self.Tc = Tc
+        self.a = a
+        self.b = b
+        self.h = h
+        self.Gamma = Gamma
+
+    def _build_system(self) -> System:
+        """Return the magnet and the relaxation of its order parameter."""
+        relaxation = LandauRelaxationInteraction(
+            'relaxation',
+            target='magnet',
+            temperature=self.temperature,
+            Tc=self.Tc,
+            a=self.a,
+            b=self.b,
+            h=self.h,
+            Gamma=self.Gamma,
+        )
+        return System(
+            self.label,
+            elements=[Element('magnet', values={'phi': self.phi})],
+            interactions=[relaxation],
+        )
+
 
 SYSTEM = 'landau_relaxation'
 
@@ -62,3 +278,15 @@ ax.set_title('The relaxation time diverges at the critical temperature')
 ax.legend()
 fig.tight_layout()
 plt.show()
+
+
+# %%
+# Checks
+# ------
+# The system works as every system of the library must, and the order parameter relaxes to `sqrt(a (Tc - T) / b)`
+# below `Tc` and to 0 above it.
+
+check_system(LandauRelaxationSystem(temperature=0.5))
+for temperature, order in [(0.5, np.sqrt(0.5)), (2.0, 0.0)]:
+    run = LandauRelaxationSystem(temperature=temperature).prepare().simulate(horizon=50)
+    assert abs(run.get_values('magnet.phi')[-1] - order) <= 1e-6

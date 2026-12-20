@@ -14,12 +14,142 @@ warm and cold plumes side by side.
 # differencing stepper for this spectral system, so it is passed explicitly with steps of 0.005. The observer saves
 # every frame of 0.05 with the default blueprint, here with the temperature as the primary view.
 
+import math
+from collections.abc import Mapping, Sequence
+
 import matplotlib.pyplot as plt
 import numpy as np
 
-from skcomplex.core.engine.solvers import SplitSolver
+from shared.checks import check_system
+from shared.physics.flows import incompressible_flow
+from skcomplex.core.engine.backends import BaseBackend
+from skcomplex.core.engine.solvers import BaseSolver, SplitSolver
 from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.systems.physics.fluids import RayleighBenardSystem
+from skcomplex.core.systems import BaseSystem, System
+from skcomplex.core.types import Observable
+
+RAYLEIGH_BENARD_SOLVER = SplitSolver(method='etdrk4', dt=0.005)
+
+
+class RayleighBenardSystem(BaseSystem):
+    """Rayleigh-Bénard convection between free-slip walls.
+
+    The convection starts from a small perturbation of the critical mode.
+
+    The layer has height 1 and width `2 sqrt(2)`, the wavelength of the critical mode, and convection sets in above `Ra
+    = 27 pi^4 / 4`, about 657.5. The lattice holds twice the layer's height with odd states, which gives the free-slip
+    walls. The default step `SplitSolver(method='etdrk4', dt=0.005)` is stable up to about `Ra = 4000`, and faster
+    convection needs a smaller step, such as `SplitSolver(method='etdrk4', dt=0.0025)` at `Ra = 5000`. The system has
+    the vorticity `flow.omega` and the temperature departure `flow.theta`.
+
+    Args:
+        Ra:
+            The Rayleigh number.
+
+        Pr:
+            The Prandtl number.
+
+        shape:
+            The number of sites along the width and twice the height.
+
+        amplitude:
+            The amplitude of the initial temperature perturbation.
+
+        label:
+            The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
+
+        solver:
+            The solver of the problem: `'auto'` for exponential steps of 0.005, the name of a solver, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
+
+        backend:
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Rayleigh 1916
+        - Chandrasekhar 1961
+        - Mihailović et al. 2023
+    """
+
+    _topics = ('field', 'convection', 'instability', 'spectral', 'pde')
+
+    def __init__(
+        self,
+        *,
+        Ra: float = 1000.0,
+        Pr: float = 1.0,
+        shape: Sequence[int] = (32, 32),
+        amplitude: float = 0.001,
+        label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
+        solver: BaseSolver | str = RAYLEIGH_BENARD_SOLVER,
+        solver_params: Mapping[str, object] | None = None,
+        backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
+    ) -> None:
+        super().__init__(
+            label,
+            random_state=random_state,
+            observables=observables,
+            invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
+        self.Ra = Ra
+        self.Pr = Pr
+        self.shape = shape
+        self.amplitude = amplitude
+
+    def _build_system(self) -> System:
+        """Return the system of convection between free-slip walls from a small perturbation of the critical mode."""
+        width, height = 2 * math.sqrt(2), 2.0
+        x = (np.arange(self.shape[0]) * width / self.shape[0])[:, None]
+        z = (np.arange(self.shape[1]) * height / self.shape[1])[None, :]
+        temperature = self.amplitude * np.cos(math.pi / math.sqrt(2) * x) * np.sin(math.pi * z)
+        return incompressible_flow(
+            self.shape,
+            (width, height),
+            buoyancy={'Ra': self.Ra, 'Pr': self.Pr},
+            walls=True,
+            temperature=temperature,
+            label=self.label,
+        )
+
 
 SYSTEM = 'rayleigh_benard'
 
@@ -55,3 +185,14 @@ ax.set_title('Convection sets in above the critical Rayleigh number')
 ax.legend()
 fig.tight_layout()
 plt.show()
+
+
+# %%
+# Checks
+# ------
+# The system works as every system of the library must, and the Rayleigh and Prandtl numbers are parameters of
+# the buoyancy, set by nested name.
+
+check_system(RayleighBenardSystem(Ra=2000.0))
+params = RayleighBenardSystem(shape=(8, 8), Ra=800.0, random_state=0).prepare().system_.get_params()
+assert (params['buoyancy__Ra'], params['buoyancy__Pr'], params['viscosity__coefficient']) == (800.0, 1.0, 1.0)

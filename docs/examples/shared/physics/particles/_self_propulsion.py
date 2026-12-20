@@ -1,0 +1,70 @@
+"""Define self-propulsion.
+
+Self-propulsion is the drift of a position along a heading at a constant speed.
+"""
+
+# Author: Georgios Douzas <gdouzas@icloud.com>
+# License: MIT
+
+from types import SimpleNamespace
+from typing import Annotated
+
+from sage.all__sagemath_symbolics import SR, cos, oo, sin, vector
+from sage.sets.real_set import RealSet
+
+from skcomplex.core.components.interactions import Interaction
+from skcomplex.core.components.laws import RateLaw
+from skcomplex.core.types import Role
+
+
+class SelfPropulsionInteraction(Interaction):
+    """Self-propulsion `x' += speed (cos theta, sin theta)` of a position in the plane.
+
+    The position drifts along a heading `theta`, which other laws turn and diffuse. It is a swimming bacterium, a
+    Janus colloid, or a walking robot.
+
+    Args:
+        label:
+            The label of the interaction.
+
+        target:
+            The path of the particle or the group whose positions move.
+
+        speed:
+            The self-propulsion speed.
+
+        state:
+            The name of the vector value that holds the position.
+
+        heading:
+            The name of the value that holds the heading.
+    """
+
+    _law_classes = (RateLaw,)
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        speed: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
+        state: str = 'x',
+        heading: str = 'theta',
+    ) -> None:
+        super().__init__(label)
+        self.target = target
+        self.speed = speed
+        self.state = state
+        self.heading = heading
+
+    def _prepare(self, context: SimpleNamespace) -> None:
+        """Set the drift of the position of the target along its heading.
+
+        Args:
+            context:
+                The namespace of the target, the time `t`, and the parameters.
+        """
+        super()._prepare(context)
+        heading = getattr(context.target, self.heading)
+        velocity = context.speed * vector(SR, [cos(heading), sin(heading)])
+        self.laws_ = [RateLaw(getattr(context.target, self.state), velocity)]

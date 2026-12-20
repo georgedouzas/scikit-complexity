@@ -15,8 +15,9 @@ import matplotlib.pyplot as plt
 import numpy as np
 from scipy.optimize import brentq
 
+from shared.checks import check_system
+from shared.physics.fully_connected_spins import CurieWeissSystem
 from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.systems.physics.statistical_mechanics import CurieWeissSystem
 
 SYSTEM = 'curie_weiss'
 
@@ -62,3 +63,22 @@ curve.set_title('Magnetization vanishes at T_c = J')
 curve.legend()
 fig.tight_layout()
 plt.show()
+
+
+# %%
+# Checks
+# ------
+# The system works as every system of the library must. 2000 spins order at `T = 0.5 J` as `m = tanh(m J / T)`
+# predicts and stay disordered at `T = 2 J`, and a run over whole times records one frame per sweep.
+
+check_system(CurieWeissSystem(n_spins=200, temperature=0.5, random_state=0))
+for temperature in (0.5, 2.0):
+    spins = CurieWeissSystem(n_spins=2000, temperature=temperature, random_state=1).prepare()
+    run = spins.set_params(random_state=0).prepare().simulate(horizon=np.arange(31.0))
+    magnetization = np.abs(run.get_values('magnetization')[10:]).mean()
+    if temperature < 1:
+        assert abs(magnetization - brentq(lambda m, t=temperature: m - np.tanh(m / t), 1e-6, 1.0)) < 0.02
+    else:
+        assert magnetization < 0.05
+run = CurieWeissSystem(n_spins=10, random_state=0).prepare().simulate(horizon=np.arange(31))
+np.testing.assert_allclose(run.times, np.arange(31.0))

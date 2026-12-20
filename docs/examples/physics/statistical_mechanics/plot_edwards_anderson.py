@@ -14,8 +14,9 @@ of the 48 x 48 lattice at the end of the run.
 import matplotlib.pyplot as plt
 import numpy as np
 
+from shared.checks import check_system
+from shared.physics.spin_glasses import EdwardsAndersonSystem
 from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.systems.physics.statistical_mechanics import EdwardsAndersonSystem
 
 SYSTEM = 'edwards_anderson'
 
@@ -61,3 +62,34 @@ order.set_title('Frozen spins without magnetization')
 order.legend()
 fig.tight_layout()
 plt.show()
+
+
+# %%
+# Checks
+# ------
+# The system works as every system of the library must, and the bimodal glass freezes near its ground-state energy at
+# low temperature, with no magnetization.
+
+
+def _lattice_bond_energy(spins, right, down):
+    """Return the energy per spin `-sum_<ij> J_ij s_i s_j / N` of configurations on a periodic square lattice."""
+    bonds = spins * right * np.roll(spins, -1, axis=-1) + spins * down * np.roll(spins, -1, axis=-2)
+    return -bonds.sum(axis=(-2, -1)) / (spins.shape[-1] * spins.shape[-2])
+
+
+check_system(EdwardsAndersonSystem(shape=48, temperature=0.5, random_state=0))
+for temperature in (3.0, 0.5):
+    glass = EdwardsAndersonSystem(shape=32, temperature=temperature, random_state=0).prepare()
+    sampling = glass.system_.interactions[0]
+    right, down = sampling.J_right.reshape(32, 32), sampling.J_down.reshape(32, 32)
+    run = glass.simulate(horizon=np.arange(201) * 10)
+    spins = run.get_lattice('spins.spin')[-50:]
+    energy = _lattice_bond_energy(spins, right, down).mean()
+    frozen = np.mean(spins.mean(axis=0) ** 2)
+    assert np.abs(run.get_values('magnetization')[-50:]).mean() < 0.1
+    if temperature > 1:
+        assert abs(energy + 2 * np.tanh(1 / temperature)) < 0.05
+        assert frozen < 0.1
+    else:
+        assert abs(energy + 1.40) < 0.03
+        assert frozen > 0.6
