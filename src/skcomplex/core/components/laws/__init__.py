@@ -10,7 +10,9 @@ turns them into a problem that a solver runs.
 
 from ._base import BaseLaw
 from ._constraint import ConstraintLaw
+from ._dissipator import DissipatorLaw
 from ._event import EventLaw
+from ._generator import GeneratorLaw
 from ._jump import JumpLaw
 from ._noise import NoiseLaw
 from ._objective import ObjectiveLaw
@@ -20,7 +22,9 @@ from ._update import UpdateLaw
 __all__: list[str] = [
     'BaseLaw',
     'ConstraintLaw',
+    'DissipatorLaw',
     'EventLaw',
+    'GeneratorLaw',
     'JumpLaw',
     'NoiseLaw',
     'ObjectiveLaw',

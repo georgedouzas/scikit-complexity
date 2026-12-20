@@ -13,6 +13,7 @@ which then collapse until the prey recover, and the cycle repeats with the same 
 import matplotlib.pyplot as plt
 import numpy as np
 
+from shared.checks import check_system
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 
@@ -46,3 +47,11 @@ drift.set_ylabel('relative change of V')
 drift.set_title('The conserved quantity stays constant')
 fig.tight_layout()
 plt.show()
+
+# %%
+# Checks
+# ------
+# The system works as every system of the library must, and the conserved quantity drifts by less than 0.1 percent.
+
+check_system(LotkaVolterraSystem(prey=10.0, predators=5.0))
+assert np.max(np.abs(conserved - conserved[0])) < 1e-3 * abs(conserved[0])

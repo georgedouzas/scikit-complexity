@@ -1,24 +1,21 @@
 """Test the symbolic analysis of systems."""
 
 import math
-from dataclasses import KW_ONLY, dataclass
 from types import SimpleNamespace
 
 import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import SR, Expression, cos, diff, function, sin, sqrt, vector
 
-from skcomplex.core import LawTags, Tags
 from skcomplex.core.analysis import symbolic
 from skcomplex.core.analysis._symbolic import _MittagLefflerFunction
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, NoiseLaw, RateLaw, UpdateLaw
+from skcomplex.core.components.laws import BaseLaw, GeneratorLaw, NoiseLaw, RateLaw, UpdateLaw
 from skcomplex.core.components.laws.utils import fractional, local_operator, neighbors
 from skcomplex.core.components.spaces import ContinuousSpace, LatticeSpace, Neighborhood
 from skcomplex.core.engine.compile import OperatorCompiler
 from skcomplex.core.engine.solvers import GradientDescentSolver
-from skcomplex.core.engine.types import Dissipators, Generators
 from skcomplex.core.errors import AnalysisError
 from skcomplex.core.systems import System
 from skcomplex.core.types import Observable, Role
@@ -42,39 +39,6 @@ FLUID_SIZE = 16
 FLUID_SIDE = 4
 
 
-@dataclass(frozen=True)
-class GeneratorLaw(BaseLaw):
-    """Law that adds a Hermitian operator to the Hamiltonian of a quantum system."""
-
-    operator: object
-    _: KW_ONLY
-    label: str = ''
-
-    def _get_targets(self) -> tuple[object, ...]:
-        """Return no states, since the generator changes the state of the whole system."""
-        return ()
-
-    @classmethod
-    def _get_tags(cls) -> Tags:
-        """Return the tags of a continuous operator law."""
-        return Tags('law', law_tags=LawTags('rate', 'operator', time=frozenset({'continuous'})))
-
-    def _get_value(self, inputs: object) -> object:
-        """Return the operator with its coefficients at the values of its symbols."""
-        return self._evaluate(self.operator, inputs)
-
-
-class HamiltonianCompiler(OperatorCompiler):
-    """Compiler of spins that adds every generator law to the Hamiltonian."""
-
-    def _add_law(self, law: BaseLaw, owner: str, generators: Generators, dissipators: Dissipators) -> None:
-        """Add a generator law to the Hamiltonian and refuse every other law."""
-        if isinstance(law, GeneratorLaw):
-            generators.append((owner, law.operator))
-        else:
-            super()._add_law(law, owner, generators, dissipators)
-
-
 class SpinHalfSpace:
     """Hilbert space of a spin one half, with its spin components."""
 
@@ -83,9 +47,9 @@ class SpinHalfSpace:
     basis = SPIN_HALF_BASIS
     display = 'z'
 
-    def _get_compiler(self) -> HamiltonianCompiler:
-        """Return the compiler of the spins."""
-        return HamiltonianCompiler()
+    def _get_compiler(self) -> OperatorCompiler:
+        """Return the compiler of the operator form."""
+        return OperatorCompiler()
 
 
 def _system(element, rates):
@@ -466,7 +430,7 @@ def test_symbolic_refuses_a_form_without_equations_with_an_analysis_error():
 
 def test_hamiltonian_prints_operators_and_equations_refuse():
     """Test that an operator system prints its Hamiltonian and has no state equations."""
-    problem = HamiltonianCompiler().prepare(_heisenberg_chain()).apply().problem_
+    problem = OperatorCompiler().prepare(_heisenberg_chain()).apply().problem_
     hamiltonian = symbolic(problem, kind='hamiltonian').hamiltonian
     assert {'J_exchange', 'delta_exchange', 'h_field'} <= {str(variable) for variable in hamiltonian.variables()}
     assert 'local_operator(psi_chain_0, x)*local_operator(psi_chain_1, x)' in str(hamiltonian)

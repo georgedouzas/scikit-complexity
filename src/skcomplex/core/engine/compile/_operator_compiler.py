@@ -19,7 +19,7 @@ from sklearn.base import clone
 from ...components.elements import BaseElement, Element
 from ...components.elements._element import RESERVED
 from ...components.interactions import BaseInteraction
-from ...components.laws import BaseLaw
+from ...components.laws import BaseLaw, DissipatorLaw, GeneratorLaw
 from ...enums import FormKind, VariableKind
 from ...errors import IncompatibleLawsError, SkcomplexError, ValidationError
 from ...extras import load_extra
@@ -439,8 +439,16 @@ class OperatorCompiler(BaseCompiler):
             self._add_law(law, owner, generators, dissipators)
 
     def _add_law(self, law: BaseLaw, owner: str, generators: Generators, dissipators: Dissipators) -> None:
-        """Add one law to the generator or the dissipators."""
-        del generators, dissipators
+        """Add a generator law to the generator and a dissipator law to the dissipators.
+
+        Every other law raises an error. A compiler of a package may accept laws of its own before it calls this one.
+        """
+        if isinstance(law, GeneratorLaw):
+            generators.append((owner, law.operator))
+            return
+        if isinstance(law, DissipatorLaw):
+            dissipators.append((owner, law.operator, law.rate))
+            return
         error_msg = f'{owner} returns the law {law._get_name()}, which {type(self).__name__} cannot compile.'
         raise IncompatibleLawsError(error_msg)
 

@@ -44,6 +44,21 @@ added to it at each step.
 - **WHEN** a system holds `DynamicLaw(target=s.x, update=s.r * s.x * (1 - s.x))` with `r = 2` and `x = 0.2`
 - **THEN** a run of 50 steps ends within 1e-10 of 0.5
 
+### Requirement: A dynamic law on a Hilbert space states an open quantum evolution
+A `DynamicLaw` whose target lies in a Hilbert space SHALL read its `rate` as the Hermitian generator `H` of
+`dx/dt = -i H x` and each of its `jumps` as one Lindblad term, the collapse operator `change` at the rate `frequency`,
+and `OperatorCompiler` SHALL compile them. Any other part on such a target SHALL raise the issue `operator-part`, which
+names the part and the law.
+
+#### Scenario: Decay of a qubit
+- **WHEN** a qubit `q` has `DynamicLaw(target=q.psi, jumps={'decay': {'frequency': 0.5, 'change': q.minus}})`
+- **THEN** the run with the default solver uses `LindbladSolver` and the excited population decays as `exp(-0.5 t)`
+  within 1e-6
+
+#### Scenario: Noise on an operator target
+- **WHEN** a law on a Hilbert-space target holds `noise`
+- **THEN** validation raises the issue `operator-part`, naming `noise` and the label of the law
+
 ### Requirement: Jumps and events are named groups of a dynamic law
 `jumps` SHALL be a dict from the name of each jump to a dict of `frequency`, `probability`, or `waiting`, with `change`
 and `reset`. `events` SHALL be a dict from the name of each event to a dict of `when`, `reset`, `direction`, and

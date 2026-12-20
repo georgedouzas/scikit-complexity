@@ -2,24 +2,21 @@
 
 import importlib
 import math
-from collections.abc import Mapping
-from dataclasses import KW_ONLY, dataclass
 from operator import attrgetter
 from types import SimpleNamespace
 from typing import Annotated, Any
 
 import numpy as np
-import numpy.typing as npt
 import pytest
 from sage.all__sagemath_symbolics import CC
 from scipy.linalg import expm
 
-from skcomplex.core import LawTags, SolverTags, Tags
+from skcomplex.core import SolverTags, Tags
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, RateLaw
+from skcomplex.core.components.laws import DissipatorLaw, GeneratorLaw, RateLaw
 from skcomplex.core.components.laws.utils import local_operator
-from skcomplex.core.components.spaces import BaseSpace, LatticeSpace
+from skcomplex.core.components.spaces import LatticeSpace
 from skcomplex.core.engine._utils import symbol
 from skcomplex.core.engine.compile import BaseCompiler, BasePass
 from skcomplex.core.engine.compile._observables import ObservableEvaluator
@@ -27,39 +24,21 @@ from skcomplex.core.engine.compile._operator_compiler import OperatorCompiler
 from skcomplex.core.engine.problems import BaseProblem
 from skcomplex.core.engine.problems._operator_problem import OperatorProblem
 from skcomplex.core.engine.solvers import BaseSolver
-from skcomplex.core.engine.types import Dissipators, Generators
 from skcomplex.core.enums import FormKind
 from skcomplex.core.errors import IncompatibleLawsError, ValidationError
 from skcomplex.core.systems import System
 from skcomplex.core.types import Array, Observable, Role
 
+from ..conftest import (
+    QUBIT,
+    SPIN_HALF,
+    QubitElement,
+    SubsystemElement,
+)
+
 pytestmark = pytest.mark.extra('physics-quantum')
 
-SPACE_KEYWORDS = ('dimension', 'operators', 'basis', 'display')
-QUBIT: dict[str, Any] = {
-    'dimension': 2,
-    'operators': {
-        'x': (np.array([[0, 1], [1, 0]], dtype=complex), True),
-        'y': (np.array([[0, -1j], [1j, 0]], dtype=complex), True),
-        'z': (np.array([[1, 0], [0, -1]], dtype=complex), True),
-        'plus': (np.array([[0, 1], [0, 0]], dtype=complex), False),
-        'minus': (np.array([[0, 0], [1, 0]], dtype=complex), False),
-    },
-    'basis': {'up': 0, 'excited': 0, 'down': 1, 'ground': 1},
-    'display': 'z',
-}
-SPIN_HALF: dict[str, Any] = {
-    'dimension': 2,
-    'operators': {
-        'x': (np.array([[0, 0.5], [0.5, 0]], dtype=complex), True),
-        'y': (np.array([[0, -0.5j], [0.5j, 0]], dtype=complex), True),
-        'z': (np.array([[0.5, 0], [0, -0.5]], dtype=complex), True),
-        'plus': (np.array([[0, 1], [0, 0]], dtype=complex), False),
-        'minus': (np.array([[0, 0], [1, 0]], dtype=complex), False),
-    },
-    'basis': {'up': 0, 'down': 1},
-    'display': 'z',
-}
+
 ANNIHILATE = np.diag(np.sqrt(np.arange(1.0, 5.0)), k=1).astype(complex)
 MODE_SPACE: dict[str, Any] = {
     'dimension': 5,
@@ -71,51 +50,6 @@ MODE_SPACE: dict[str, Any] = {
     'basis': {},
     'display': 'number',
 }
-
-
-@dataclass(frozen=True)
-class GeneratorLaw(BaseLaw):
-    """Law that adds a Hermitian operator to the generator of a linear evolution."""
-
-    operator: object
-    _: KW_ONLY
-    label: str = ''
-
-    def _get_targets(self) -> tuple[object, ...]:
-        """Return no states, since the generator changes the whole state."""
-        return ()
-
-    @classmethod
-    def _get_tags(cls) -> Tags:
-        """Return the tags of an operator rate law in continuous time."""
-        return Tags('law', law_tags=LawTags('rate', 'operator', time=frozenset({'continuous'})))
-
-    def _get_value(self, inputs: object) -> object:
-        """Return the operator at given symbol values."""
-        return self._evaluate(self.operator, inputs)
-
-
-@dataclass(frozen=True)
-class DissipatorLaw(BaseLaw):
-    """Law that adds one Lindblad term, a collapse operator and its rate."""
-
-    operator: object
-    rate: object = 1.0
-    _: KW_ONLY
-    label: str = ''
-
-    def _get_targets(self) -> tuple[object, ...]:
-        """Return no states, since the dissipator changes the whole state."""
-        return ()
-
-    @classmethod
-    def _get_tags(cls) -> Tags:
-        """Return the tags of an operator rate law in continuous time."""
-        return Tags('law', law_tags=LawTags('rate', 'operator', time=frozenset({'continuous'})))
-
-    def _get_value(self, inputs: object) -> object:
-        """Return the operator and the rate at given symbol values."""
-        return self._evaluate((self.operator, self.rate), inputs)
 
 
 class ExpmSolver(BaseSolver[OperatorProblem]):
@@ -139,56 +73,13 @@ class ExpmSolver(BaseSolver[OperatorProblem]):
         return problem.states.get_entry(problem.states.names[0]).encode(state)
 
 
-class QuantumCompiler(OperatorCompiler):
-    """Operator compiler that adds generator laws to the Hamiltonian and dissipator laws to the dissipators."""
-
-    def _add_law(self, law: BaseLaw, owner: str, generators: Generators, dissipators: Dissipators) -> None:
-        """Add a generator or a dissipator law, and reject any other law."""
-        if isinstance(law, GeneratorLaw):
-            generators.append((owner, law.operator))
-        elif isinstance(law, DissipatorLaw):
-            dissipators.append((owner, law.operator, law.rate))
-        else:
-            super()._add_law(law, owner, generators, dissipators)
+class ExpmCompiler(OperatorCompiler):
+    """Operator compiler that names the matrix exponential solver, as a compiler of a package may."""
 
     def _get_solver(self, problem: BaseProblem) -> ExpmSolver:
         """Return the solver of pure closed operator problems."""
         del problem
         return ExpmSolver()
-
-
-class SubsystemElement(Element):
-    """Element whose state lies in a Hilbert space of its own, a qubit by default."""
-
-    def __init__(
-        self,
-        label: str,
-        psi: Annotated[object, CC] = 'up',
-        *,
-        dimension: int | None = QUBIT['dimension'],
-        operators: Mapping[str, tuple[npt.ArrayLike, bool]] | None = QUBIT['operators'],
-        basis: Mapping[str, int] | None = QUBIT['basis'],
-        display: str | None = QUBIT['display'],
-        space: BaseSpace | None = None,
-    ) -> None:
-        super().__init__(label, space=space)
-        self.psi = psi
-        self.dimension = dimension
-        self.operators = operators
-        self.basis = basis
-        self.display = display
-
-    def _get_compiler(self) -> QuantumCompiler:
-        """Return the compiler of quantum systems."""
-        return QuantumCompiler()
-
-    def _get_hints(self) -> dict[str, object]:
-        """Return the type hint of every value argument, leaving out the keywords of the space."""
-        return {name: hint for name, hint in super()._get_hints().items() if name not in SPACE_KEYWORDS}
-
-
-class QubitElement(SubsystemElement):
-    """Two-level system with the Pauli and ladder operators."""
 
 
 class QubitSpace:
@@ -199,9 +90,9 @@ class QubitSpace:
     basis = QUBIT['basis']
     display = QUBIT['display']
 
-    def _get_compiler(self) -> QuantumCompiler:
-        """Return the compiler of quantum systems."""
-        return QuantumCompiler()
+    def _get_compiler(self) -> ExpmCompiler:
+        """Return the compiler that names the matrix exponential solver."""
+        return ExpmCompiler()
 
 
 class ExchangeInteraction(Interaction):
@@ -280,7 +171,7 @@ def test_compiler_counts_one_exchange_term_per_bond():
     """Test that an exchange on a periodic lattice of 8 spins equals the sum of the 8 bond terms."""
     qutip = importlib.import_module('qutip')
     system = _chain(8, interactions=[ExchangeInteraction('h', among='chain')])
-    problem = QuantumCompiler().prepare(system).apply().problem_
+    problem = OperatorCompiler().prepare(system).apply().problem_
     matrix = problem.get_generator_at(0.0, problem.initial_parameters).toarray()
     spins = [[qutip.jmat(0.5, axis) for axis in 'xyz'] for _ in range(8)]
     expected = 0
@@ -295,7 +186,7 @@ def test_compiler_counts_one_exchange_term_per_bond():
 
 def test_compiler_folds_constant_generators():
     """Test that a generator with numeric coefficients folds to one constant matrix."""
-    problem = QuantumCompiler().prepare(_qubit(_fixed)).apply().problem_
+    problem = OperatorCompiler().prepare(_qubit(_fixed)).apply().problem_
     assert len(problem.generator) == 1
     assert problem.generator[0].function is None
 
@@ -303,33 +194,33 @@ def test_compiler_folds_constant_generators():
 def test_compiler_rejects_non_hermitian_generators():
     """Test that a generator without its adjoint raises an error that names the law."""
     with pytest.raises(ValidationError, match=r'generator of rule is not Hermitian.*adjoint'):
-        QuantumCompiler().prepare(_qubit(lambda q: [GeneratorLaw(local_operator(q.psi, 'plus'))])).apply()
+        OperatorCompiler().prepare(_qubit(lambda q: [GeneratorLaw(local_operator(q.psi, 'plus'))])).apply()
 
 
 def test_compiler_rejects_classical_symbols_in_coefficients():
     """Test that a coefficient reading a symbol other than parameters and time raises an error."""
     foreign = _qubit(lambda q: [GeneratorLaw(symbol('n_rabbits') * local_operator(q.psi, 'z'))])
     with pytest.raises(ValidationError, match='n_rabbits'):
-        QuantumCompiler().prepare(foreign).apply()
+        OperatorCompiler().prepare(foreign).apply()
 
 
 def test_compiler_rejects_classical_elements_and_laws():
     """Test that operator systems hold neither classical elements nor classical laws."""
     with pytest.raises(IncompatibleLawsError, match='rabbits'):
-        QuantumCompiler().prepare(System(elements=[QubitElement('q'), Element('rabbits', values={'x': 1.0})])).apply()
+        OperatorCompiler().prepare(System(elements=[QubitElement('q'), Element('rabbits', values={'x': 1.0})])).apply()
     with pytest.raises(IncompatibleLawsError, match='RateLaw'):
-        QuantumCompiler().prepare(_qubit(lambda q: [RateLaw(symbol('x'), 1)])).apply()
+        OperatorCompiler().prepare(_qubit(lambda q: [RateLaw(symbol('x'), 1)])).apply()
 
 
 def test_compiler_rejects_negative_rates():
     """Test that a dissipator with a negative rate raises an error."""
     with pytest.raises(ValidationError, match='non-negative'):
-        QuantumCompiler().prepare(_qubit(lambda q: [DissipatorLaw(local_operator(q.psi, 'minus'), -1.0)])).apply()
+        OperatorCompiler().prepare(_qubit(lambda q: [DissipatorLaw(local_operator(q.psi, 'minus'), -1.0)])).apply()
 
 
 def test_compiler_stores_neel_states():
     """Test that a Néel state has norm 1 and one nonzero amplitude at its basis index."""
-    problem = QuantumCompiler().prepare(_chain(6, ['up', 'down'] * 3)).apply().problem_
+    problem = OperatorCompiler().prepare(_chain(6, ['up', 'down'] * 3)).apply().problem_
     state = problem._get_state_of(problem.initial_state)
     assert np.linalg.norm(state) == pytest.approx(1)
     assert np.flatnonzero(state).tolist() == [int('010101', 2)]
@@ -339,24 +230,24 @@ def test_compiler_stores_neel_states():
 def test_compiler_rejects_invalid_initial_states(initial, message):
     """Test that an unnormalised vector or an unknown name raises an error that names the system."""
     with pytest.raises(ValidationError, match=message):
-        QuantumCompiler().prepare(System('box', elements=[QubitElement('q')])).apply({'box.state': initial})
+        OperatorCompiler().prepare(System('box', elements=[QubitElement('q')])).apply({'box.state': initial})
 
 
 def test_compiler_stores_density_matrices_of_open_systems():
     """Test that an open system and a mixed initial state compile to density matrices."""
     system = System(elements=[QubitElement('q')], interactions=[DecayInteraction('decay')])
-    problem = QuantumCompiler().prepare(system).apply().problem_
+    problem = OperatorCompiler().prepare(system).apply().problem_
     assert not problem.pure
     assert problem._get_state_of(problem.initial_state).shape == (2, 2)
     system = System(elements=[QubitElement('q')])
-    mixed = QuantumCompiler().prepare(system).apply({'system.state': np.eye(2) / 2}).problem_
+    mixed = OperatorCompiler().prepare(system).apply({'system.state': np.eye(2) / 2}).problem_
     assert not mixed.pure
 
 
 def test_compiler_starts_from_the_ground_state():
     """Test that the initial state 'ground' is the lowest eigenstate."""
     system = _chain(4, interactions=[ExchangeInteraction('h', among='chain')])
-    problem = QuantumCompiler().prepare(system).apply({'system.state': 'ground'}).problem_
+    problem = OperatorCompiler().prepare(system).apply({'system.state': 'ground'}).problem_
     energy = (
         ObservableEvaluator(problem)
         .prepare()
@@ -372,7 +263,7 @@ def test_observable_evaluator_reads_local_magnetization():
         Observable('sz', local_z, group='chain', kind=np.asarray),
         Observable('total', local_z, group='chain', kind='sum'),
     ]
-    problem = QuantumCompiler(observables=observables).prepare(system).apply().problem_
+    problem = OperatorCompiler(observables=observables).prepare(system).apply().problem_
     values = ObservableEvaluator(problem).prepare().evaluate(0.0, problem.initial_state, problem.initial_parameters)
     assert values['sz'].tolist() == [0.5, -0.5] * 4
     assert values['total'] == 0.0
@@ -383,7 +274,7 @@ def test_observable_evaluator_rejects_non_operators():
     system = System(elements=[QubitElement('q')])
     with pytest.raises(ValidationError, match='must give an operator'):
         ObservableEvaluator(
-            QuantumCompiler(observables=[Observable('label', attrgetter('t'))]).prepare(system).apply().problem_,
+            OperatorCompiler(observables=[Observable('label', attrgetter('t'))]).prepare(system).apply().problem_,
         ).prepare()
 
 
@@ -419,19 +310,20 @@ def test_compiler_gives_the_dimensions_of_a_chain_and_a_mode():
             SubsystemElement('cavity', 0, **MODE_SPACE),
         ],
     )
-    problem = QuantumCompiler().prepare(system).apply().problem_
+    problem = OperatorCompiler().prepare(system).apply().problem_
     assert isinstance(problem, OperatorProblem)
     assert problem.form == FormKind.OPERATOR
     assert list(problem.dimensions) == [2] * 10 + [5]
     assert math.prod(problem.dimensions) == 5120
 
 
-def test_operator_compiler_leaves_every_law_to_the_compiler_of_a_field():
-    """Test that the operator compiler compiles elements without laws and rejects any law it does not add."""
+def test_operator_compiler_adds_generator_laws_and_rejects_other_laws():
+    """Test that the operator compiler compiles elements without laws, adds generator laws, and rejects a rate law."""
     problem = OperatorCompiler().prepare(System(elements=[QubitElement('q')])).apply().problem_
     assert problem.dimensions == (2,)
-    with pytest.raises(IncompatibleLawsError, match='GeneratorLaw, which OperatorCompiler cannot compile'):
-        OperatorCompiler().prepare(_qubit(_fixed)).apply()
+    assert OperatorCompiler().prepare(_qubit(_fixed)).apply().problem_.generator
+    with pytest.raises(IncompatibleLawsError, match='RateLaw, which OperatorCompiler cannot compile'):
+        OperatorCompiler().prepare(_qubit(lambda q: [RateLaw(symbol('x'), 1)])).apply()
 
 
 class TwoStateElement(Element):
@@ -455,7 +347,7 @@ def test_compiler_couples_the_neighbours_of_a_plain_element():
         interactions=[ExchangeInteraction('h', among='chain', J=0.7)],
     )
     spins = _chain(6, states, [ExchangeInteraction('h', among='chain', J=4 * 0.7)])
-    problems = [QuantumCompiler().prepare(system).apply().problem_ for system in (plain, spins)]
+    problems = [OperatorCompiler().prepare(system).apply().problem_ for system in (plain, spins)]
     matrices = [problem.get_generator_at(0.0, problem.initial_parameters).toarray() for problem in problems]
     assert np.allclose(matrices[0], matrices[1])
     assert np.array_equal(problems[0].initial_state, problems[1].initial_state)

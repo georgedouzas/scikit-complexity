@@ -83,14 +83,18 @@ See proposal.md for the motivation. The counts below were taken on 2026-12-20 on
   step 3 places a recipe in the gallery, and step 5 goes. The Project Profile loses its model library, its extension
   points of `skcomplex.systems.general`, and the field extras. A removal of principles is MAJOR, so the version is
   2.0.0.
-- **The solvers of the operator form stay in the library.** The core keeps `OperatorCompiler`, `OperatorProblem`, and
-  the `physics-quantum` extra, so it keeps the solvers that run them: `OperatorSolver`, `UnitarySolver`,
-  `LindbladSolver`, and `JumpTrajectoriesSolver` move from `systems/physics/common/quantum` to
-  `skcomplex.core.engine.solvers`, 284 lines that import only the core and QuTiP through `load_extra`.
-  `OperatorCompiler` names `LindbladSolver` as its default, which `QuantumCompiler` does today. The qubits, the
-  operator laws, `QuantumCompiler`, and the measures go to `shared.physics.quantum`. Moving the solvers too was
-  rejected: the library would compile a form it cannot run, and every script and test of an operator system would
-  carry a solver of its own.
+- **The operator form stays whole in the library: its laws, its compiler, and its solvers.** The core keeps
+  `OperatorCompiler`, `OperatorProblem`, and the `physics-quantum` extra, so it keeps what makes the form usable:
+  `GeneratorLaw` and `DissipatorLaw` move to `skcomplex.core.components.laws`, and `OperatorSolver`, `UnitarySolver`,
+  `LindbladSolver`, and `JumpTrajectoriesSolver` move to `skcomplex.core.engine.solvers`. `OperatorCompiler` adds
+  generator and dissipator laws itself, which `QuantumCompiler` did, and the operator form runs with `LindbladSolver`
+  by default. The two laws pass the test of a general mechanism: neither names a qubit, a spin, or a particle. A
+  generator law adds a Hermitian operator to the generator of a linear evolution on any Hilbert space, and a
+  dissipator law adds a jump operator and its rate, as `RateLaw` does for an ODE. The form serves quantum walks on
+  graphs, spin dynamics in chemistry, exciton transfer in biology, and quantum models of decision. The qubits, the
+  bosonic modes, the spin chains, `QuantumCompiler`, and the measures of entanglement are domain code and go to
+  `shared.physics.quantum`. Moving the laws or the solvers out too was rejected: the library would compile a form
+  that can express nothing, or that cannot run.
 - **The translator writes self-contained modules.** A written module builds its stocks as elements and each flow as
   an `Interaction` whose law takes the mapping target `{source: -1, sink: +1}` that the rate law already accepts, so it
   needs `System`, `Interaction`, and the laws alone. The flow table stays a value of the written module.

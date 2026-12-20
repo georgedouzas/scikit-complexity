@@ -40,6 +40,12 @@ TEST_GROUPS: dict[str, list[str]] = {
         if (path / '__init__.py').exists()
     },
 }
+# The fields of the gallery, one folder of `docs/examples` each, beside the package `shared` they import.
+GALLERY_FIELDS: list[str] = sorted(
+    path.name
+    for path in Path('docs/examples').iterdir()
+    if path.is_dir() and path.name != 'shared' and path.name[0] not in '._'
+)
 CHANGELOG_ARGS: list[str] = [
     '--convention',
     'conventional',
@@ -146,6 +152,21 @@ def gallery(session: nox.Session) -> None:
     run = ['pdm', 'run', 'python', '-m', 'gallery_tools', 'run', '--backend', arguments.backend]
     session.run(*run, '--jobs', str(arguments.jobs), *selection, env=env, external=True)
     session.run('pdm', 'run', 'properdocs', 'build', '--strict', env=env, external=True)
+
+
+@nox.session(name='gallery-run', python=DOCS_PYTHON)
+@nox.parametrize('field', GALLERY_FIELDS)
+def gallery_run(session: nox.Session, field: str) -> None:
+    """Run the gallery scripts of one field and their checks, without screenshots or the site.
+
+    Arguments:
+        session: The nox session.
+        field: The field, a folder of `docs/examples`.
+    """
+    session.run('pdm', 'install', '-dG', 'gallery', *ALL_EXTRAS, external=True)
+    jobs = str(max(1, (os.cpu_count() or 2) // 2))
+    run = ['pdm', 'run', 'python', '-m', 'gallery_tools', 'run', '--all', '--no-capture', '--field', field]
+    session.run(*run, '--jobs', jobs, env={'PYTHONPATH': 'docs'}, external=True)
 
 
 @nox.session(python=PYTHON_VERSIONS[-1])

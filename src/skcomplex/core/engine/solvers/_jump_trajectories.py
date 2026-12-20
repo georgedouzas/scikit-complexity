@@ -6,8 +6,8 @@
 
 import numpy as np
 
-from .....core.errors import SolverError
-from .....core.types import Array
+from ...errors import SolverError
+from ...types import Array
 from ._operator import OperatorSolver
 
 MAX_SEED = 2**32
@@ -40,26 +40,26 @@ class JumpTrajectoriesSolver(OperatorSolver):
 
     Examples:
         >>> import numpy as np
-        >>> from sage.all__sagemath_symbolics import SR
-        >>> from skcomplex.core.types import Observable
+        >>> from types import SimpleNamespace
+        >>> from skcomplex.core.components.elements import Element
         >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import DissipatorLaw
         >>> from skcomplex.core.components.laws.utils import local_operator
-        >>> from skcomplex.core.types import Role
+        >>> from skcomplex.core.engine.compile import OperatorCompiler
+        >>> from skcomplex.core.engine.solvers import JumpTrajectoriesSolver
         >>> from skcomplex.core.systems import System
-        >>> from skcomplex.systems.physics.common.quantum import DissipatorLaw, JumpTrajectoriesSolver, QubitElement
-        >>> class Decay(Interaction):
-        ...     def __init__(self, label, *, target: Role = 'q', rate=1.0):
-        ...         super().__init__(label)
-        ...         self.target = target
-        ...         self.rate = rate
-        ...
-        ...     def _prepare(self, s):
-        ...         super()._prepare(s)
-        ...         self.laws_ = [DissipatorLaw(local_operator(s.target.psi, SR.symbol('minus')), self.rate)]
+        >>> from skcomplex.core.types import Observable
+        >>> pauli = {'x': (np.array([[0, 1], [1, 0]]), True), 'z': (np.diag([1, -1]), True),
+        ...     'minus': (np.array([[0, 0], [1, 0]]), False)}
+        >>> qubit = SimpleNamespace(dimension=2, operators=pauli, basis={'up': 0, 'down': 1}, display='z',
+        ...     _get_compiler=OperatorCompiler)
+        >>> q = Element('q', values={'psi': 'up', 'hilbert': qubit})
         >>> z = [Observable('z', element='q', variable='z')]
+        >>> decay = Interaction('decay', roles={'target': 'q'},
+        ...     laws=lambda s: [DissipatorLaw(local_operator(s.target.psi, 'minus'), 1.0)])
         >>> solver = JumpTrajectoriesSolver()
-        >>> system = System(elements=[QubitElement('q')], interactions=[Decay('decay')], observables=z, solver=solver)
-        >>> float(system.set_params(random_state=0).prepare().simulate(horizon=np.arange(21.0)).get_values('q.z')[-1])
+        >>> system = System(elements=[q], interactions=[decay], observables=z, solver=solver, random_state=0)
+        >>> float(system.prepare().simulate(horizon=np.arange(21.0)).get_values('q.z')[-1])
         -1.0
     """
 

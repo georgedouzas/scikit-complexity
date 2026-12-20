@@ -65,9 +65,11 @@
   two laws, run it on `src`, `tests`, `docs/overview`, `README.md`, and `docs/examples`, rewrite by hand the calls it
   skips, and verify `grep -rnE "\b(Rate|Noise|Jump|Update|Constraint|Event|Objective)Law\(" src tests docs README.md`
   finds nothing outside the private parts
-- [ ] 6.2 Rewrite the gallery's `GeneratorLaw`, `DissipatorLaw`, `SubstitutionLaw`, and `ProductionLaw` as
-  `DynamicLaw`s, and verify their gallery scripts and checks pass with `nox -s "gallery-run(field='physics')"` and the
-  run of the rewriting scripts
+- [ ] 6.2 Lower a `DynamicLaw` on a Hilbert-space target, its `rate` to the generator and its jumps to the
+  dissipators, make `GeneratorLaw` and `DissipatorLaw` private parts, add the issue `operator-part`, rewrite the
+  gallery's `SubstitutionLaw` and `ProductionLaw` as `DynamicLaw`s with an `update`, and verify
+  `pytest tests/core/engine/solvers/test_operator.py`, `nox -s "gallery-run(field='physics')"`, and the rewriting
+  scripts pass
 - [ ] 6.3 Remove the public aliases of the seven classes and the re-export of `BaseLaw`, and verify `nox -s tests` and
   `nox -s gallery` pass
 - [ ] 6.4 Rewrite the user guide's page on laws around the two laws, with a table from each old field to its new

@@ -7,10 +7,10 @@ from dataclasses import KW_ONLY, dataclass
 
 from sage.all__sagemath_symbolics import Expression
 
-from .....core import LawTags, Tags
-from .....core.components.laws import BaseLaw
-from .....core.components.laws.utils import has_operator
-from .....core.errors import ValidationError
+from ..._tags import LawTags, Tags
+from ...errors import ValidationError
+from ._base import BaseLaw
+from .utils import has_operator
 
 
 @dataclass(frozen=True)
@@ -35,7 +35,7 @@ class GeneratorLaw(BaseLaw):
 
     Examples:
         >>> from sage.all__sagemath_symbolics import SR, var
-        >>> from skcomplex.systems.physics.common.quantum import GeneratorLaw
+        >>> from skcomplex.core.components.laws import GeneratorLaw
         >>> from skcomplex.core.components.laws.utils import local_operator
         >>> z = local_operator(SR.symbol('q'), SR.symbol('z'))
         >>> GeneratorLaw(var('h') * z).operator

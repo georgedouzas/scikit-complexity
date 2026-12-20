@@ -153,12 +153,18 @@ each other's values stay separate minimisations, which is the equilibrium of a g
 with several objectives keep their meaning. Until the solvers of
   `add-control-and-equilibrium-solvers` exist, a game is a validation issue `game-unsolved`.
 
-### The gallery's own laws
+### The operator laws and the gallery's own laws
 
-The shared gallery modules define four laws on `BaseLaw` with their own compilers: `GeneratorLaw` and `DissipatorLaw`
-for open quantum systems, and `SubstitutionLaw` and `ProductionLaw` for rewriting. With `BaseLaw` private they are
-rewritten as `DynamicLaw`s: the generator and the dissipators as the `rate` of a density operator in the Lindblad form,
-which the operator compiler of the engine lowers, and a rewriting rule as an `update` whose value is the rewrite
+Change `reduce-library-to-core` keeps the operator form whole in the library, so the library holds two more law
+classes, `GeneratorLaw` and `DissipatorLaw`, which `OperatorCompiler` compiles. They become parts of `DynamicLaw` like
+the seven, with no new keyword. On a target that lies in a Hilbert space, `rate` holds the Hermitian generator `H` of
+`dx/dt = -i H x`, and each Lindblad term is a jump: `jumps={'decay': {'frequency': gamma, 'change': L}}`, the collapse
+operator `L` at the rate `gamma`, which is how the quantum trajectory solver already draws it. `LawPartsPass` lowers
+that `rate` to the generator and those jumps to the dissipators, and rejects `noise`, `update`, and `events` on an
+operator target with the issue `operator-part`.
+
+The shared gallery modules define two more laws on `BaseLaw` with their own compiler, `SubstitutionLaw` and
+`ProductionLaw` for rewriting. With `BaseLaw` private they are rewritten as a `DynamicLaw` whose `update` is the rewrite
 function. Their gallery scripts keep their checks, so the rewrite shows no loss.
 
 ## Risks / Trade-offs
@@ -171,8 +177,8 @@ all fall in them. A model that needs another form is recorded as blocked by a ch
 classified frequency, and preparation costs the same as the edge group of today.
 - [The rewrite of 2900 calls is large] → It is mechanical for five of the seven classes, and a script rewrites the
 plain cases. Only the network requests and the control objectives need a person.
-- [Lindblad and rewriting through `DynamicLaw` lose the special compilers] → The operator compiler of the engine
-already lowers operator rates. Rewriting runs as an update with a function, which the agent and lattice paths already
+- [Lindblad and rewriting through `DynamicLaw` lose the special laws] → `OperatorCompiler` already compiles the
+generator and the dissipators, so only the parts that reach it change. Rewriting runs as an update with a function, which the agent and lattice paths already
 run. The gallery checks of both show any loss.
 
 ## Migration Plan

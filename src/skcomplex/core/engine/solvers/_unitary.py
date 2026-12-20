@@ -4,8 +4,8 @@
 # License: MIT
 
 
-from .....core.engine.problems import OperatorProblem
-from .....core.types import Array
+from ...types import Array
+from ..problems import OperatorProblem
 from ._operator import OperatorSolver
 
 
@@ -28,25 +28,25 @@ class UnitarySolver(OperatorSolver):
 
     Examples:
         >>> import numpy as np
-        >>> from sage.all__sagemath_symbolics import SR
-        >>> from skcomplex.core.types import Observable
+        >>> from types import SimpleNamespace
+        >>> from skcomplex.core.components.elements import Element
         >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import GeneratorLaw
         >>> from skcomplex.core.components.laws.utils import local_operator
-        >>> from skcomplex.core.types import Role
+        >>> from skcomplex.core.engine.compile import OperatorCompiler
+        >>> from skcomplex.core.engine.solvers import UnitarySolver
         >>> from skcomplex.core.systems import System
-        >>> from skcomplex.systems.physics.common.quantum import GeneratorLaw, QubitElement, UnitarySolver
-        >>> class Flip(Interaction):
-        ...     def __init__(self, label, *, target: Role = 'q'):
-        ...         super().__init__(label)
-        ...         self.target = target
-        ...
-        ...     def _prepare(self, s):
-        ...         super()._prepare(s)
-        ...         self.laws_ = [GeneratorLaw(local_operator(s.target.psi, SR.symbol('x')) / 2)]
+        >>> from skcomplex.core.types import Observable
+        >>> pauli = {'x': (np.array([[0, 1], [1, 0]]), True), 'z': (np.diag([1, -1]), True),
+        ...     'minus': (np.array([[0, 0], [1, 0]]), False)}
+        >>> qubit = SimpleNamespace(dimension=2, operators=pauli, basis={'up': 0, 'down': 1}, display='z',
+        ...     _get_compiler=OperatorCompiler)
+        >>> q = Element('q', values={'psi': 'up', 'hilbert': qubit})
         >>> z = [Observable('z', element='q', variable='z')]
-        >>> system = System(elements=[QubitElement('q')], interactions=[Flip('flip')], solver=UnitarySolver())
-        >>> trajectory = system.set_params(observables=z).prepare().simulate(horizon=[np.pi])
-        >>> float(round(trajectory.get_values('q.z')[-1], 6))
+        >>> flip = Interaction('flip', roles={'target': 'q'},
+        ...     laws=lambda s: [GeneratorLaw(local_operator(s.target.psi, 'x') / 2)])
+        >>> system = System(elements=[q], interactions=[flip], solver=UnitarySolver(), observables=z)
+        >>> float(round(system.prepare().simulate(horizon=[np.pi]).get_values('q.z')[-1], 6))
         -1.0
     """
 

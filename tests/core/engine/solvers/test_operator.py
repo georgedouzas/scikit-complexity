@@ -1,27 +1,23 @@
-"""Test the `UnitarySolver` class."""
+"""Test the solvers of the operator form: `UnitarySolver`, `LindbladSolver`, and `JumpTrajectoriesSolver`."""
 
+import dataclasses
 from types import SimpleNamespace
 
 import numpy as np
 import pytest
 
 from skcomplex.core.components.interactions import Interaction
+from skcomplex.core.components.laws import DissipatorLaw, GeneratorLaw
 from skcomplex.core.components.laws.utils import local_operator
 from skcomplex.core.components.spaces import LatticeSpace
-from skcomplex.core.engine.solvers import BaseSolver
-from skcomplex.core.errors import SolverError
+from skcomplex.core.engine.compile._pass_compiler import PassCompiler
+from skcomplex.core.engine.solvers import BaseSolver, JumpTrajectoriesSolver, LindbladSolver, UnitarySolver
+from skcomplex.core.errors import SolverError, TagError
 from skcomplex.core.systems import System
 from skcomplex.core.types import Observable, Role
-from skcomplex.systems.physics.common.quantum import (
-    DissipatorLaw,
-    GeneratorLaw,
-    JumpTrajectoriesSolver,
-    QubitElement,
-    UnitarySolver,
-)
-from skcomplex.systems.physics.statistical_mechanics._quantum_spins import SpinElement
 
-from .....conftest import _horizon
+from ....conftest import _horizon
+from ..conftest import SPIN_HALF, QubitElement, SubsystemElement
 
 OMEGA = 2.0
 GAMMA = 0.5
@@ -122,10 +118,10 @@ MAGNETIZATION = [Observable('magnetization', total_z)]
 
 
 def _chain(n_sites, **values):
-    """Return a Heisenberg chain from a Néel state."""
+    """Return a Heisenberg chain of spins one half from a Néel state."""
     labels = ['up', 'down'] * (n_sites // 2)
     return System(
-        elements=[SpinElement('chain', psi=labels, space=LatticeSpace(n_sites))],
+        elements=[SubsystemElement('chain', psi=labels, **SPIN_HALF, space=LatticeSpace(n_sites))],
         interactions=[XXZInteraction('xxz', among='chain', **values)],
     )
 
@@ -205,3 +201,14 @@ def test_operator_solvers_follow_parameter_updates():
     assert np.ptp(energy[:2]) < 1e-8
     assert abs(energy[2] - energy[1]) > 0.1
     assert np.ptp(energy[2:]) < 1e-8
+
+
+def test_operator_solvers_reject_classical_problems():
+    """Test that an operator solver refuses a classical problem."""
+    with pytest.raises(TagError, match='LindbladSolver'):
+        LindbladSolver().prepare(dataclasses.replace(PassCompiler().prepare(System()).apply().problem_, random_state=0))
+
+
+def test_operator_form_runs_with_the_lindblad_solver_by_default():
+    """Test that a system of the operator form runs with `LindbladSolver` when no solver is given."""
+    assert isinstance(_qubit(DecayInteraction).solver_, LindbladSolver)

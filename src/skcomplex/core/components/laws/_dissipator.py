@@ -7,10 +7,10 @@ from dataclasses import KW_ONLY, dataclass
 
 from sage.all__sagemath_symbolics import SR, Expression
 
-from .....core import LawTags, Tags
-from .....core.components.laws import BaseLaw
-from .....core.components.laws.utils import has_operator
-from .....core.errors import ValidationError
+from ..._tags import LawTags, Tags
+from ...errors import ValidationError
+from ._base import BaseLaw
+from .utils import has_operator
 
 
 @dataclass(frozen=True)
@@ -39,7 +39,7 @@ class DissipatorLaw(BaseLaw):
 
     Examples:
         >>> from sage.all__sagemath_symbolics import SR, var
-        >>> from skcomplex.systems.physics.common.quantum import DissipatorLaw
+        >>> from skcomplex.core.components.laws import DissipatorLaw
         >>> from skcomplex.core.components.laws.utils import local_operator
         >>> minus = local_operator(SR.symbol('q'), SR.symbol('minus'))
         >>> DissipatorLaw(minus, 2 * var('gamma')).rate

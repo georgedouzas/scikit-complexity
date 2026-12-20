@@ -18,21 +18,24 @@
 
 ## 2. Move the systems into the gallery
 
-- [ ] 2.1 Create `docs/examples/shared` with `checks.py` holding `check_system`, which builds, validates, compiles,
-  simulates the default horizon, clones, logs to Rerun, repeats with a seed when the system is stochastic, and
+- [x] 2.1 Create `docs/examples/shared` with `checks.py` holding `check_system`, which builds, validates, compiles,
+  simulates a few frames, clones, logs to Rerun, repeats with a seed when the prepared system is stochastic, and
   compares the Jacobian with finite differences for an ODE form, and runs the observers it is given beside the
-  default `RerunObserver`, put `docs/examples` on `sys.path` in `gallery_tools`,
-  `docs/gallery_conf.py`, and the nox gallery sessions, exclude `shared` from mkdocs-gallery, and verify a script that
-  imports `shared.checks` runs through `python -m gallery_tools run --only <name>`
-- [ ] 2.2 Add the session `gallery-run` to `noxfile.py`, parametrised by field, which runs the scripts of a field and
-  their checks without building the site, and verify `nox -l` lists it per field
+  default `RerunObserver`. Put `docs/examples` on `sys.path` through `GalleryBuild.add_shared_path`, which the runner
+  and `docs/gallery_conf.py` call, mark `shared` first party for ruff, keep `shared` out of mkdocs-gallery, which reads
+  only the field folders of `examples_dirs`, and verify a script that imports `shared.checks` runs through
+  `python -m gallery_tools run --all <name>`
+- [x] 2.2 Add the session `gallery-run` to `noxfile.py`, parametrised by field, which runs the scripts of a field and
+  their checks with `gallery_tools run --all --no-capture --field <field>`, without screenshots or the site, and
+  verify `nox -l` lists it per field
 - [ ] 2.3 Move the 50 modules of `systems/general` to `docs/examples/shared/general/<concept>.py` and the 139 modules
   of `systems/<field>/common` to `docs/examples/shared/<field>/<family>.py`, with their tests as assertions in the
   scripts that use them, and verify every script that imports them runs
-- [ ] 2.3a Move `OperatorSolver`, `UnitarySolver`, `LindbladSolver`, and `JumpTrajectoriesSolver` to
-  `src/skcomplex/core/engine/solvers`, export them there, make `OperatorCompiler` name `LindbladSolver` as its default,
-  move their tests to `tests/core/engine/solvers/test_operator.py` on small operator systems built in the tests, and
-  verify the Rabi, decay, and seeded jump checks pass with `physics-quantum` and skip without it
+- [x] 2.3a Move `GeneratorLaw` and `DissipatorLaw` to `src/skcomplex/core/components/laws` and `OperatorSolver`,
+  `UnitarySolver`, `LindbladSolver`, and `JumpTrajectoriesSolver` to `src/skcomplex/core/engine/solvers`, export them,
+  make `OperatorCompiler` add the two laws, make `LindbladSolver` the default solver of the operator form, move their
+  tests to `tests/core` on qubits built in `tests/core/engine/conftest.py`, rewrite their docstrings on a plain
+  `Element` with a Hilbert space, and verify the Rabi, decay, and seeded jump checks pass with `physics-quantum`
 - [ ] 2.4 For each field, in its own commit, move each system class into its gallery script, after its prose and
   before its run, call `check_system` on it, append its former test module as `assert` statements in a final
   `# %% Checks` cell, delete the system module and its test module, and verify `nox -s "gallery-run(field='<field>')"`

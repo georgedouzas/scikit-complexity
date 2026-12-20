@@ -52,8 +52,16 @@ def _run(arguments: argparse.Namespace) -> int:
 
     Their screenshots are captured into the cache.
     """
-    build = GalleryBuild(EXAMPLES, GALLERY, run_all=arguments.all, backend=arguments.backend)
+    build = GalleryBuild(
+        EXAMPLES,
+        GALLERY,
+        run_all=arguments.all,
+        backend=arguments.backend,
+        capture=not arguments.no_capture,
+    )
     examples = build.selected()
+    if arguments.field:
+        examples = [example for example in examples if example.path.relative_to(EXAMPLES).parts[0] == arguments.field]
     if arguments.names:
         examples = [example for example in examples if example.system in arguments.names]
     reports = run_examples(examples, build, Budget(), arguments.jobs)
@@ -76,6 +84,8 @@ def main() -> int:
     run.add_argument('--backend', choices=BACKENDS, default=DEFAULT_BACKEND, help='the capture backend')
     run.add_argument('--jobs', type=int, default=max(1, (os.cpu_count() or 2) // 2), help='the number of processes')
     run.add_argument('--all', action='store_true', help='run every example, not only the sample')
+    run.add_argument('--field', help='run the examples of one field only, such as physics')
+    run.add_argument('--no-capture', action='store_true', help='run the scripts and their checks without screenshots')
     run.set_defaults(handler=_run)
     arguments = parser.parse_args()
     return int(arguments.handler(arguments))

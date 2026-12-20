@@ -9,6 +9,7 @@ from ._fractional import FractionalSolver
 from ._gillespie import GillespieSolver
 from ._gradient_descent import GradientDescentSolver
 from ._lattice import LatticeSolver
+from ._lindblad import LindbladSolver
 from ._maps import IterationSolver
 from ._mesa import MesaSolver
 from ._renewal import RenewalSolver
@@ -28,4 +29,5 @@ DEFAULT_SOLVERS: dict[FormKind, type[BaseSolver]] = {
     FormKind.AGENT: MesaSolver,
     FormKind.LEARNING: GradientDescentSolver,
     FormKind.STATIC: RootSolver,
+    FormKind.OPERATOR: LindbladSolver,
 }

@@ -1,26 +1,26 @@
 ## REMOVED Requirements
 
 ### Requirement: Quantum subsystems have Hilbert spaces
-**Reason**: The quantum subsystems, the operator laws, `QuantumCompiler`, the quantum solvers, and the measures are code
-of `skcomplex.systems.physics.common.quantum`, which moves to the gallery.
+**Reason**: The quantum subsystems, `QuantumCompiler`, and the measures are code of
+`skcomplex.systems.physics.common.quantum`, which moves to the gallery.
 
 **Migration**: Import them from the gallery module `shared.physics.quantum`, and install the `physics-quantum` extra.
 
 ### Requirement: Operators are built from local operators with symbolic coefficients
-**Reason**: The quantum subsystems, the operator laws, `QuantumCompiler`, the quantum solvers, and the measures are code
-of `skcomplex.systems.physics.common.quantum`, which moves to the gallery.
+**Reason**: The quantum subsystems, `QuantumCompiler`, and the measures are code of
+`skcomplex.systems.physics.common.quantum`, which moves to the gallery.
 
 **Migration**: Import them from the gallery module `shared.physics.quantum`, and install the `physics-quantum` extra.
 
 ### Requirement: Hamiltonians and dissipators are laws
-**Reason**: The quantum subsystems, the operator laws, `QuantumCompiler`, the quantum solvers, and the measures are code
-of `skcomplex.systems.physics.common.quantum`, which moves to the gallery.
+**Reason**: `GeneratorLaw` and `DissipatorLaw` move to `skcomplex.core.components.laws`, and `OperatorCompiler` compiles
+them. The requirement "The library holds the laws of the operator form" of `simulation` holds this one.
 
-**Migration**: Import them from the gallery module `shared.physics.quantum`, and install the `physics-quantum` extra.
+**Migration**: Import the laws from `skcomplex.core.components.laws`.
 
 ### Requirement: Quantum systems compile to a quantum form
-**Reason**: The quantum subsystems, the operator laws, `QuantumCompiler`, the quantum solvers, and the measures are code
-of `skcomplex.systems.physics.common.quantum`, which moves to the gallery.
+**Reason**: The quantum subsystems, `QuantumCompiler`, and the measures are code of
+`skcomplex.systems.physics.common.quantum`, which moves to the gallery.
 
 **Migration**: Import them from the gallery module `shared.physics.quantum`, and install the `physics-quantum` extra.
 
@@ -51,19 +51,19 @@ of `simulation` holds it.
 **Migration**: Import the solver from `skcomplex.core.engine.solvers`, and install the `physics-quantum` extra.
 
 ### Requirement: Expectation values are observables
-**Reason**: The quantum subsystems, the operator laws, `QuantumCompiler`, the quantum solvers, and the measures are code
-of `skcomplex.systems.physics.common.quantum`, which moves to the gallery.
+**Reason**: The quantum subsystems, `QuantumCompiler`, and the measures are code of
+`skcomplex.systems.physics.common.quantum`, which moves to the gallery.
 
 **Migration**: Import them from the gallery module `shared.physics.quantum`, and install the `physics-quantum` extra.
 
 ### Requirement: Exact diagonalisation gives spectra and ground states
-**Reason**: The quantum subsystems, the operator laws, `QuantumCompiler`, the quantum solvers, and the measures are code
-of `skcomplex.systems.physics.common.quantum`, which moves to the gallery.
+**Reason**: The quantum subsystems, `QuantumCompiler`, and the measures are code of
+`skcomplex.systems.physics.common.quantum`, which moves to the gallery.
 
 **Migration**: Import them from the gallery module `shared.physics.quantum`, and install the `physics-quantum` extra.
 
 ### Requirement: Quantum runs stream to Rerun
-**Reason**: The quantum subsystems, the operator laws, `QuantumCompiler`, the quantum solvers, and the measures are code
-of `skcomplex.systems.physics.common.quantum`, which moves to the gallery.
+**Reason**: The quantum subsystems, `QuantumCompiler`, and the measures are code of
+`skcomplex.systems.physics.common.quantum`, which moves to the gallery.
 
 **Migration**: Import them from the gallery module `shared.physics.quantum`, and install the `physics-quantum` extra.

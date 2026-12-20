@@ -292,6 +292,10 @@ extend-immutable-calls = ["skcomplex.core.components.elements.VisualSpec", "skco
 [tool.ruff.lint.flake8-tidy-imports.banned-api]
 "sympy".msg = "Sage is the symbolic layer. Write expressions with Sage, through `skcomplex.core.components.base` or `sage.all__sagemath_symbolics`."
 
+[tool.ruff.lint.isort]
+# The gallery package `shared` of `docs/examples` is first party, so a script groups it with `skcomplex`.
+known-first-party = ["shared"]
+
 [tool.ruff.lint.per-file-ignores]
 "docs/examples/*" = ["ANN", "D", "B018", "PLR2004", "T201", "E402"]
 "docs/generated/*" = ["ANN", "D"]

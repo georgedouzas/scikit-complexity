@@ -178,6 +178,23 @@ as a Rerun recording, SHALL take the role of callbacks.
 
 ## ADDED Requirements
 
+### Requirement: The library holds the laws of the operator form
+The library SHALL hold `GeneratorLaw`, which adds a Hermitian operator to the generator, and `DissipatorLaw`, which adds
+a jump operator with a non-negative rate, in `skcomplex.core.components.laws`, and `OperatorCompiler` SHALL compile
+them for any element whose value names a Hilbert space, checking at compile time that the generator is Hermitian.
+
+#### Scenario: Interaction over a lattice
+- **WHEN** a nearest-neighbour exchange interaction acts on a group of 8 spins on a periodic lattice
+- **THEN** the compiled generator holds 8 exchange terms, one per bond, and equals the matrix of their sum
+
+#### Scenario: Non-Hermitian generator
+- **WHEN** a user declares the generator `q.plus` for a qubit `q`
+- **THEN** compiling raises a named error that names the law and says to add its adjoint
+
+#### Scenario: A law of another form
+- **WHEN** an element of a Hilbert space returns a `RateLaw`
+- **THEN** compiling raises a named error that names the law and `OperatorCompiler`
+
 ### Requirement: The library solves the operator form
 The library SHALL hold the solvers of the operator form in `skcomplex.core.engine.solvers`: `UnitarySolver` for the
 Schrödinger equation, `LindbladSolver` for the master equation, and `JumpTrajectoriesSolver` for quantum trajectories

@@ -16,6 +16,7 @@ from gallery_tools import RerunScraper, build_from_environment, is_worker
 
 BUILD = build_from_environment(Path(str(files('gallery_tools'))).parent)
 SCRAPER = RerunScraper(BUILD.backend, BUILD.gallery / '_cache', BUILD.settings)
+BUILD.add_shared_path()
 
 
 def quiet_show(gallery_conf: dict[str, Any], file: Path) -> None:

@@ -11,7 +11,8 @@ optimal control hides in `ObjectiveLaw(controls=..., terminal=...)`, and changes
 
 ## What Changes
 
-- **BREAKING** The seven law classes leave the public surface. Two laws take their place, both frozen values with
+- **BREAKING** The seven law classes, and the operator laws `GeneratorLaw` and `DissipatorLaw` that
+  `reduce-library-to-core` keeps in the library, leave the public surface. Two laws take their place, both frozen values with
   keyword-only fields in the way of scikit-learn:
   - `DynamicLaw(*, target, rate, noise, noise_params, update, increment, update_params, jumps, events, label)` says
     how states change: a rate of change in continuous time, a random kick added to it, the next value or the change
@@ -33,7 +34,7 @@ optimal control hides in `ObjectiveLaw(controls=..., terminal=...)`, and changes
 - The compiler lowers each public law into the parts it holds, and the forms, the solvers, and every private law of
   today keep working on those parts.
 - Every docstring, test, user guide page, gallery script, and shared gallery module is rewritten with the two laws,
-  including the quantum operator laws and the rewriting laws of the gallery.
+  including the rewriting laws of the gallery.
 - The active changes are rewritten with the two laws and posted again to their issues.
 - The constitution names the two laws in its Project Profile. Version 3.0.0.
 

@@ -110,6 +110,7 @@ def run_example(example: Example, build: GalleryBuild, budget: Budget) -> RunRep
     """
     os.environ['MPLBACKEND'] = 'agg'
     _quiet_matplotlib()
+    build.add_shared_path()
     start = time.perf_counter()
     with tempfile.TemporaryDirectory() as folder:
         os.chdir(folder)
@@ -118,6 +119,8 @@ def run_example(example: Example, build: GalleryBuild, budget: Budget) -> RunRep
             seconds = time.perf_counter() - start
             observer = _last_observer(example, variables)
             frames, size = int(observer.logged_frames_), Path(str(observer.save_path)).stat().st_size
+            if not build.capture:
+                return RunReport(example.path.name, seconds, frames, size)
             thumbnail, cached = thumbnail_of(
                 example.path.absolute(),
                 example.system,

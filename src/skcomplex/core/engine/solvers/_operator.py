@@ -12,12 +12,12 @@ import numpy as np
 import numpy.typing as npt
 import scipy.sparse as sp
 
-from .....core import SolverTags, Tags
-from .....core.engine.problems import OperatorKernel, OperatorProblem, RunState
-from .....core.engine.solvers import BaseSolver
-from .....core.errors import SolverError
-from .....core.extras import load_extra
-from .....core.types import Array
+from ..._tags import SolverTags, Tags
+from ...errors import SolverError
+from ...extras import load_extra
+from ...types import Array
+from ..problems import OperatorKernel, OperatorProblem, RunState
+from ._base import BaseSolver
 
 MAX_DIMENSION = 2**20
 

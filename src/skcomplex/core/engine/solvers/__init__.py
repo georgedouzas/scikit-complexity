@@ -13,14 +13,17 @@ from ._fractional_euler_maruyama import FractionalEulerMaruyamaSolver
 from ._gillespie import GillespieSolver
 from ._gradient_descent import GradientDescentSolver
 from ._gradient_flow import GradientFlowSolver
+from ._jump_trajectories import JumpTrajectoriesSolver
 from ._kinetics import KineticSolver
 from ._lammps import LammpsSolver
 from ._lattice import LatticeSolver
+from ._lindblad import LindbladSolver
 from ._linear_sde import ExactLinearSDESolver
 from ._maps import IterationSolver
 from ._mesa import AgentView, MesaSolver, SystemView
 from ._metropolis import MetropolisSolver
 from ._minimize import MinimizeSolver
+from ._operator import OperatorSolver
 from ._optimal_control import OptimalControlSolver
 from ._renewal import RenewalSolver
 from ._root import RootSolver
@@ -32,6 +35,7 @@ from ._solver import Solver
 from ._split import SplitSolver
 from ._strang_splitting import StrangSplittingSolver
 from ._symplectic import SymplecticSolver
+from ._unitary import UnitarySolver
 
 __all__: list[str] = [
     'AgentView',
@@ -45,12 +49,15 @@ __all__: list[str] = [
     'GradientDescentSolver',
     'GradientFlowSolver',
     'IterationSolver',
+    'JumpTrajectoriesSolver',
     'KineticSolver',
     'LammpsSolver',
     'LatticeSolver',
+    'LindbladSolver',
     'MesaSolver',
     'MetropolisSolver',
     'MinimizeSolver',
+    'OperatorSolver',
     'OptimalControlSolver',
     'RenewalSolver',
     'RootSolver',
@@ -63,4 +70,5 @@ __all__: list[str] = [
     'StrangSplittingSolver',
     'SymplecticSolver',
     'SystemView',
+    'UnitarySolver',
 ]

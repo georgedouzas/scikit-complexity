@@ -8,6 +8,7 @@ It also marks stale ones and checks the thumbnails the build made.
 
 import os
 import re
+import sys
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -72,6 +73,9 @@ class GalleryBuild:
 
         settings:
             The capture settings.
+
+        capture:
+            Whether to capture the screenshots of the runs, or only run the scripts and their checks.
     """
 
     examples: Path
@@ -79,6 +83,7 @@ class GalleryBuild:
     run_all: bool = False
     backend: str = DEFAULT_BACKEND
     settings: CaptureSettings = field(default_factory=CaptureSettings)
+    capture: bool = True
 
     @classmethod
     def from_environment(cls, examples: Path, gallery: Path, environment: Mapping[str, str]) -> 'GalleryBuild':
@@ -120,6 +125,15 @@ class GalleryBuild:
     def cache(self) -> ScreenshotCache:
         """Screenshot cache of the build."""
         return ScreenshotCache(self.gallery / '_cache')
+
+    def add_shared_path(self) -> None:
+        """Put the examples folder on the import path, so a script imports the gallery package `shared`.
+
+        It is added once, before the other folders.
+        """
+        folder = str(self.examples.absolute())
+        if folder not in sys.path:
+            sys.path.insert(0, folder)
 
     def selected(self) -> list[Example]:
         """Return the examples the build runs.
