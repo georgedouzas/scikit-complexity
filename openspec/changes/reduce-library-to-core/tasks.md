@@ -28,7 +28,7 @@
 - [x] 2.2 Add the session `gallery-run` to `noxfile.py`, parametrised by field, which runs the scripts of a field and
   their checks with `gallery_tools run --all --no-capture --field <field>`, without screenshots or the site, and
   verify `nox -l` lists it per field
-- [ ] 2.3 Copy the modules of `systems/general` to `docs/examples/shared/general/<concept>.py` and those of
+- [x] 2.3 Copy the modules of `systems/general` to `docs/examples/shared/general/<concept>.py` and those of
   `systems/<field>/common` to `docs/examples/shared/<field>/<family>.py`, importing the library by its public names and
   each other as `shared.<...>`, and move their tests into the checks of the scripts that use them. The originals stay
   until task 3.1 deletes the package, so the ready-made systems keep running meanwhile. Verify every script that
@@ -38,7 +38,7 @@
   make `OperatorCompiler` add the two laws, make `LindbladSolver` the default solver of the operator form, move their
   tests to `tests/core` on qubits built in `tests/core/engine/conftest.py`, rewrite their docstrings on a plain
   `Element` with a Hilbert space, and verify the Rabi, decay, and seeded jump checks pass with `physics-quantum`
-- [ ] 2.4 For each field, in its own commit, move each system class into its gallery script, after its prose and
+- [x] 2.4 For each field, in its own commit, move each system class into its gallery script, after its prose and
   before its run, call `check_system` on it, and append its former test module as `assert` statements, with
   `expect_error` of `shared.checks` for `pytest.raises`, in a final `# %% Checks` cell. A component that several
   scripts use goes to `docs/examples/shared/<field>/<family>.py`, one that a single script uses stays in it. Leave the
