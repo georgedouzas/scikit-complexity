@@ -631,6 +631,10 @@ def _run(system, until, *, dt=None):
 
 
 check_system(EvacuationSystem())
+
+# The kinetic system validates and starts with the particle solver.
+trajectory = EvacuationSystem(solver=KineticSolver()).prepare().simulate(horizon=0)
+assert trajectory.times.tolist() == [0.0]
 emptying = EvacuationSystem().prepare().simulate(horizon=_horizon(40, 2))
 evacuated = emptying.get_values('evacuated')
 assert evacuated[0] == 0.0

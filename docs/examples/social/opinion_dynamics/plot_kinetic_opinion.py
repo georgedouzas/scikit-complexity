@@ -30,7 +30,7 @@ from shared.social.kinetics import ActivityDensityElement
 from skcomplex.core.components.laws.utils import moment
 from skcomplex.core.components.spaces import LatticeSpace
 from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver
+from skcomplex.core.engine.solvers import BaseSolver, KineticSolver
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.core.systems import BaseSystem, System
 from skcomplex.core.types import Observable, Role
@@ -418,6 +418,10 @@ def _horizon(until, dt=None):
 
 
 check_system(KineticOpinionSystem())
+
+# The kinetic system validates and starts with the particle solver.
+trajectory = KineticOpinionSystem(solver=KineticSolver()).prepare().simulate(horizon=0)
+assert trajectory.times.tolist() == [0.0]
 
 # A wide confidence leads to consensus and a narrow one with repulsion to polarisation.
 consensus = KineticOpinionSystem(confidence=6, repulsion=0.0).prepare().simulate(horizon=_horizon(60, 60))
