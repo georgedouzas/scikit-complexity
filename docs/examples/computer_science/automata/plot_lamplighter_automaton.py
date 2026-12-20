@@ -9,17 +9,196 @@ of two elements, so a few ones spread into a growing, flickering pattern over th
 # %%
 # The ball holds 964 elements on rings by word length, colored by their state.
 
+from collections.abc import Mapping, Sequence
+from types import SimpleNamespace
+
 import matplotlib.pyplot as plt
 import numpy as np
 
+from shared.checks import check_system
+from shared.computer_science.automata import BinaryCellElement, CayleySpace, MemoryNeighborhood
 from skcomplex.core.analysis import automaton
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
+from skcomplex.core.components.laws import BaseLaw, UpdateLaw
+from skcomplex.core.engine.backends import BaseBackend
+from skcomplex.core.engine.solvers import BaseSolver
 from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.systems import System
-from skcomplex.systems.computer_science.automata import LamplighterAutomatonSystem, lamplighter
-from skcomplex.systems.computer_science.common.automata import CayleySpace, MemoryNeighborhood
+from skcomplex.core.extras import load_extra
+from skcomplex.core.systems import BaseSystem, System
+from skcomplex.core.types import Observable, Role, check_random_state
+
+LAMPLIGHTER_RECURSION = 'a = (a, b)(1, 2), b = (a, b)'
+
+
+def lamplighter() -> object:
+    """Return the lamplighter group as automaton group.
+
+    It is the wreath product of the group of order 2 with the integers. The automaton `a = (a, b)(0 1)`, `b = (a, b)` of
+    Grigorchuk and Zuk generates it, and its Cayley graph is the Diestel-Leader graph.
+
+    Returns:
+        group:
+            The GAP automaton group of the AutomGrp package.
+
+    Raises:
+        MissingExtraError:
+            The extra `algebra` is not installed.
+    """
+    libgap = load_extra('sage.all__sagemath_gap', 'algebra', 'lamplighter').libgap
+    libgap.LoadPackage('automgrp')
+    return libgap.AutomatonGroup(LAMPLIGHTER_RECURSION)
+
+
+LAMPLIGHTER_MEMORY = MemoryNeighborhood(('1', 'a', 'b'))
+
+
+class ParityRuleInteraction(Interaction):
+    """Parity rule of binary cells, the sum modulo 2 of a cell and its neighbours.
+
+    It is a linear rule over the field of two elements, so a sum of configurations maps to the sum of their images.
+
+    Args:
+        label:
+            The label of the interaction.
+
+        target:
+            The cells whose state `alive` the rule updates.
+
+        neighborhood:
+            The cell and its neighbours, such as a memory set of a group.
+    """
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role = 'cells',
+        neighborhood: MemoryNeighborhood = LAMPLIGHTER_MEMORY,
+    ) -> None:
+        super().__init__(label)
+        self.target = target
+        self.neighborhood = neighborhood
+
+    def _prepare(self, context: SimpleNamespace) -> None:
+        """Set the parity of every cell and its neighbours as the law.
+
+        Args:
+            context:
+                The namespace of the elements a binding of the roles names.
+        """
+        super()._prepare(context)
+        parity = {total: total % 2 for total in range(len(self.neighborhood.elements) + 1)}
+        alive = context.target.alive
+        self.laws_: list[BaseLaw] = [
+            UpdateLaw(alive, parity, neighborhood=self.neighborhood, rule='totalistic', label=self.label),
+        ]
+
+
+class LamplighterAutomatonSystem(BaseSystem):
+    """The parity automaton on a ball of the lamplighter group.
+
+    It is a linear rule over the field of two elements. Every cell takes the sum modulo 2 of itself and the cells at the
+    generators `a` and `b`, so a few ones spread into nested, self-similar patterns over the Diestel-Leader graph of the
+    group. The system has the cells `cells.alive`.
+
+    Args:
+        radius:
+            The radius of the ball.
+
+        density:
+            The probability that a cell starts at 1.
+
+        label:
+            The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
+
+        solver:
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
+
+        backend:
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Ceccherini-Silberstein and Coornaert 2023
+        - Grigorchuk and Zuk 2001
+    """
+
+    _topics = ('group', 'cellular automaton', 'linear', 'lamplighter')
+    _extras = ('algebra',)
+
+    def __init__(
+        self,
+        *,
+        radius: int = 7,
+        density: float = 0.1,
+        label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        observables: Sequence[Observable] = (Observable('density', group='cells', variable='alive'),),
+        invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
+        solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
+        backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
+    ) -> None:
+        super().__init__(
+            label,
+            random_state=random_state,
+            observables=observables,
+            invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
+        self.radius = radius
+        self.density = density
+
+    def _build_system(self) -> System:
+        """Return the system of random cells on a ball of the lamplighter group and their parity rule."""
+        space = CayleySpace(lamplighter(), ball=self.radius)
+        cells = np.asarray(
+            check_random_state(self.random_state).random(space.prepare().size_) < self.density,
+            dtype=float,
+        )
+        return System(
+            self.label,
+            elements=[BinaryCellElement('cells', alive=cells, space=space)],
+            interactions=[ParityRuleInteraction('parity', target='cells', neighborhood=LAMPLIGHTER_MEMORY)],
+        )
+
 
 SYSTEM = 'lamplighter_automaton'
 
@@ -59,3 +238,32 @@ ax.set_xlabel('step')
 ax.set_ylabel('number of ones')
 ax.set_title(f'Invertible on the quotient of {quotient.size_} elements: {invertible}')
 plt.show()
+
+
+# %%
+# Checks
+# ------
+# The system works as every system of the library must, and the parity automaton on the lamplighter ball maps a sum of
+# configurations to the sum of their images, inside the ball, and steps by that rule.
+
+
+def _run(system, until):
+    """Return the system of the components of a ready-made system and its trajectory, seeded with 0 when unset."""
+    prepared = system.prepare()
+    if prepared.get_params(deep=False).get('random_state', 0) is None:
+        prepared = prepared.set_params(random_state=0)
+    return prepared.system_, prepared.prepare().simulate(horizon=np.arange(0.0, until + 0.5, 1))
+
+
+check_system(LamplighterAutomatonSystem(radius=7, density=0.1, random_state=0))
+system = LamplighterAutomatonSystem(radius=5, random_state=0)
+space = system.prepare().system_.elements[0].space
+table = space._get_index_table(MemoryNeighborhood(('1', 'a', 'b')))
+interior = (table < space.size_).all(axis=1)
+rng = np.random.default_rng(0)
+first, second = rng.integers(2, size=(2, space.size_))
+images = [np.append(cells, 0)[table].sum(axis=1) % 2 for cells in (first, second, (first + second) % 2)]
+np.testing.assert_array_equal(((images[0] + images[1]) % 2)[interior], images[2][interior])
+_, trajectory = _run(system, 1)
+alive = trajectory.get_values('cells.alive')
+np.testing.assert_array_equal(alive[1][interior], (np.append(alive[0], 0)[table].sum(axis=1) % 2)[interior])

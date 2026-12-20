@@ -13,14 +13,161 @@ can hold the states.
 # the logarithmic view draws the cells the rule reaches, `C(t, k)` for `k <= t`, with row `t` shifted left by half a
 # cell per step, so the rows stack into the familiar symmetric Pascal triangle.
 
+import math
+from collections.abc import Mapping, Sequence
+from types import SimpleNamespace
+
 import matplotlib.pyplot as plt
 import numpy as np
 import rerun as rr
 import rerun.blueprint as rrb
 from scipy.special import comb
 
+from shared.checks import check_system
+from shared.computer_science.automata import PascalCellElement
+from skcomplex.core.components.interactions import Interaction
+from skcomplex.core.components.laws import BaseLaw, UpdateLaw
+from skcomplex.core.components.spaces import LatticeSpace, Neighborhood
+from skcomplex.core.engine.backends import BaseBackend
+from skcomplex.core.engine.solvers import BaseSolver
 from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.systems.computer_science.automata import UnboundedAlphabetAutomatonSystem
+from skcomplex.core.systems import BaseSystem, System
+from skcomplex.core.types import Array, Observable, Role
+
+PREDECESSORS = Neighborhood('lattice', {'offsets': ((-1,), (0,))})
+
+
+class AdditiveRuleInteraction(Interaction):
+    """Additive rule over the nonnegative integers, `x'(n) = x(n - 1) + x(n)`.
+
+    From a single 1 the cells after `t` steps hold the binomial coefficients `C(t, k)`.
+
+    Args:
+        label:
+            The label of the interaction.
+
+        target:
+            The cells whose state `value` the rule updates.
+    """
+
+    def __init__(self, label: str, *, target: Role = 'cells') -> None:
+        super().__init__(label)
+        self.target = target
+
+    @staticmethod
+    def _add(left: Array, center: Array, **kwargs: object) -> Array:
+        """Return the sum of a cell and its left neighbour."""
+        return left + center
+
+    def _prepare(self, context: SimpleNamespace) -> None:
+        """Set the sum with the left neighbour as the law.
+
+        Args:
+            context:
+                The namespace of the elements a binding of the roles names.
+        """
+        super()._prepare(context)
+        value = context.target.value
+        self.laws_: list[BaseLaw] = [UpdateLaw(value, self._add, neighborhood=PREDECESSORS, label=self.label)]
+
+
+class UnboundedAlphabetAutomatonSystem(BaseSystem):
+    """An additive automaton over the nonnegative integers, `x'(n) = x(n - 1) + x(n)`.
+
+    It starts from a single 1.
+
+    Its alphabet has no bound: from a single 1 the cells after `t` steps hold the binomial coefficients `C(t, k)`, so
+    every row of Pascal's triangle appears. Reduced modulo 2, the rule is the mirror image of the additive automaton
+    `x(n) + x(n + 1)` of Ceccherini-Silberstein and Coornaert (2023, Example 3.3.8), which this system lifts to the
+    nonnegative integers. The system has the cells `cells.value`.
+
+    Args:
+        n_cells:
+            The number of cells of the ring.
+
+        label:
+            The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
+
+        solver:
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
+
+        backend:
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Ceccherini-Silberstein and Coornaert 2023
+    """
+
+    _topics = ('lattice', 'integers', 'additive', 'pascal triangle')
+
+    def __init__(
+        self,
+        *,
+        n_cells: int = 101,
+        label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
+        solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
+        backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
+    ) -> None:
+        super().__init__(
+            label,
+            random_state=random_state,
+            observables=observables,
+            invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
+        self.n_cells = n_cells
+
+    def _build_system(self) -> System:
+        """Return the system of the cells, a single 1, and their additive rule."""
+        value = np.zeros(self.n_cells)
+        value[self.n_cells // 2] = 1.0
+        return System(
+            self.label,
+            elements=[PascalCellElement('cells', value=value, space=LatticeSpace(self.n_cells))],
+            interactions=[AdditiveRuleInteraction('addition', target='cells')],
+        )
+
 
 SYSTEM = 'unbounded_alphabet_automaton'
 
@@ -72,3 +219,23 @@ growth.set_title('The alphabet grows without bound')
 growth.legend()
 fig.tight_layout()
 plt.show()
+
+
+# %%
+# Checks
+# ------
+# The system works as every system of the library must, and the additive automaton over the integers holds the
+# binomial coefficients of its step.
+
+
+def _run(system, until, dt=1, random_state=0):
+    """Return the trajectory of a system run with a frame duration, seeding it when it holds no seed."""
+    if system.get_params(deep=False).get('random_state', 0) is None:
+        system = system.set_params(random_state=random_state)
+    return system.prepare().simulate(horizon=np.arange(0.0, until + dt / 2, dt))
+
+
+check_system(UnboundedAlphabetAutomatonSystem())
+
+values = _run(UnboundedAlphabetAutomatonSystem(n_cells=81), 40).get_values('cells.value')[-1]
+np.testing.assert_array_equal(values[40:81], [math.comb(40, k) for k in range(41)])
