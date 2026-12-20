@@ -297,7 +297,7 @@ extend-immutable-calls = ["skcomplex.core.components.elements.VisualSpec", "skco
 known-first-party = ["shared"]
 
 [tool.ruff.lint.per-file-ignores]
-"docs/examples/*" = ["ANN", "D", "B018", "PLR2004", "T201", "E402"]
+"docs/examples/*" = ["ANN", "D", "B018", "PLR2004", "PLR0915", "T201", "E402"]
 "docs/generated/*" = ["ANN", "D"]
 # Test classes document their arguments in the class docstring, so their `__init__` methods carry none. The marker
 # `pytest.mark.extra` is not the Django `extra` that S610 looks for.

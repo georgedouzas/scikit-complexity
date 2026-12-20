@@ -10,12 +10,122 @@ log-price is a Brownian motion with drift `mu - sigma^2 / 2`.
 # The price starts at 100 with a drift of 5 percent and a volatility of 20 percent a year, and is simulated for ten
 # years in steps of 0.05. The default blueprint shows one path of the price.
 
+import math
+from collections.abc import Mapping, Sequence
+
 import matplotlib.pyplot as plt
 import numpy as np
 from scipy import stats
 
+from shared.checks import check_system
+from shared.economics.assets import AssetElement, GeometricBrownianMotionInteraction
+from skcomplex.core.engine.backends import BaseBackend
+from skcomplex.core.engine.solvers import BaseSolver
 from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.systems.economics.finance import GeometricBrownianMotionSystem
+from skcomplex.core.systems import BaseSystem, System
+from skcomplex.core.types import Observable
+
+
+class GeometricBrownianMotionSystem(BaseSystem):
+    """An asset whose price follows geometric Brownian motion.
+
+    The system has the asset `asset`.
+
+    Args:
+        price:
+            The initial price.
+
+        mu:
+            The drift.
+
+        sigma:
+            The volatility.
+
+        label:
+            The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        observables:
+            The observables compiled with the problem and recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
+
+        solver:
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
+
+        backend:
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Black and Scholes 1973
+    """
+
+    _topics = ('asset', 'sde')
+
+    def __init__(
+        self,
+        *,
+        price: float = 100.0,
+        mu: float = 0.05,
+        sigma: float = 0.2,
+        label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
+        solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
+        backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
+    ) -> None:
+        super().__init__(
+            label,
+            random_state=random_state,
+            observables=observables,
+            invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
+        self.price = price
+        self.mu = mu
+        self.sigma = sigma
+
+    def _build_system(self) -> System:
+        """Return the system of the components built from the model parameters."""
+        return System(
+            self.label,
+            elements=[AssetElement('asset', price=self.price)],
+            interactions=[GeometricBrownianMotionInteraction('gbm', target='asset', mu=self.mu, sigma=self.sigma)],
+        )
+
 
 SYSTEM = 'geometric_brownian_motion'
 PRICE, MU, SIGMA, YEARS, DT = 100.0, 0.05, 0.2, 10, 0.05
@@ -56,3 +166,31 @@ density.set_title('Normal log returns')
 density.legend()
 fig.tight_layout()
 plt.show()
+
+
+# %%
+# Checks
+# ------
+# The system runs as every system must, and the price of an asset in geometric Brownian motion stays positive and
+# repeats with its seed.
+
+
+def _horizon(until, dt=None):
+    """Return the frame times from 0 to `until` every `dt`, or `until` alone without `dt`."""
+    if dt is None or until is None:
+        return until
+    steps = math.ceil(until / dt - 1e-9)
+    return np.minimum(np.arange(steps + 1) * float(dt), until)
+
+
+check_system(GeometricBrownianMotionSystem(price=PRICE, mu=MU, sigma=SIGMA, random_state=0))
+
+asset = System(
+    elements=[AssetElement('stock', price=100.0)],
+    interactions=[GeometricBrownianMotionInteraction('gbm', target='stock', mu=0.05, sigma=0.2)],
+    random_state=7,
+)
+first = asset.prepare().simulate(horizon=_horizon(5, 0.1)).get_values('stock.price')
+second = asset.prepare().simulate(horizon=_horizon(5, 0.1)).get_values('stock.price')
+assert np.all(first > 0)
+assert np.array_equal(first, second)
