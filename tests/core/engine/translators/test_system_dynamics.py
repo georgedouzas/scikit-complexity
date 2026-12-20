@@ -15,7 +15,6 @@ from skcomplex.core.engine.translators import SystemDynamicsTranslator
 from skcomplex.core.errors import ConservationError, IncompatibleLawsError, ValidationError
 from skcomplex.core.systems import BaseSystem
 from skcomplex.core.types import Observable
-from skcomplex.systems.general.dynamics import FlowInteraction, StockFlowSystem
 
 REFERENCES = {
     'teacup.mdl': 'teacup_mdl.csv',
@@ -184,12 +183,13 @@ def test_run_xmile_reads_like_vensim(fixtures_folder, translate):
 
 
 def test_run_module_has_one_shape(translate):
-    """Test that a module of flows only defines a stock-flow system, its observables, and its settings."""
+    """Test that a module of flows defines its element, its flow table, a system, its observables, and its settings."""
     module = translate('sir.mdl')
     system = module.SirSystem(contact_rate=2.0)
-    assert issubclass(module.SirSystem, StockFlowSystem)
-    assert not any(name.endswith('Element') for name in vars(module))
-    assert system.prepare().system_.get_params()['flows__contact_rate'] == 2.0
+    assert issubclass(module.SirSystem, BaseSystem)
+    assert [name for name in vars(module) if name.endswith('Element') and name != 'Element'] == ['SirElement']
+    assert set(module.FLOWS) == {'infection', 'recovery'}
+    assert system.prepare().system_.get_params()['sir__contact_rate'] == 2.0
     assert system.get_params()['contact_rate'] == 2.0
     assert module.SirSystem().get_params()['contact_rate'] != 2.0
     assert all(isinstance(observable, Observable) for observable in system.observables)
@@ -203,7 +203,7 @@ def test_run_auxiliaries_are_observables(fixtures_folder, translate):
     reference = _load_reference(fixtures_folder, 'sir.mdl')
     trajectory = _simulate(module)
     for name, column in (
-        ('prevalence', 'Prevalence'),
+        ('sir.prevalence', 'Prevalence'),
         ('sir.infection', 'Infection'),
         ('sir.recovery', 'Recovery'),
     ):
@@ -216,8 +216,8 @@ def test_run_sir_flows_are_named_flows(translate):
     module = translate('sir.mdl')
     system = _create(module)
     flows = next(item for item in system.prepare().system_.interactions if item.label == 'flows')
-    assert isinstance(flows, FlowInteraction)
-    assert flows.flows['infection'][:2] == ('susceptible', 'infected')
+    assert flows.laws.__name__ == '_laws__flows'
+    assert module.FLOWS['infection'][:2] == ('susceptible', 'infected')
     total = Observable('people', _total, element='sir')
     trajectory = _run(
         system,
@@ -257,9 +257,9 @@ def test_run_loops_of_a_translated_system(translate):
 
 def test_run_flows_with_the_environment_have_one_stock(translate):
     """Test that a flow into a stock leaves no stock, and a flow out of a stock enters none."""
-    interactions = {item.label: item for item in _composite_of(translate('population.mdl')).interactions}
-    assert interactions['flows'].flows['births'][:2] == (None, 'population')
-    assert interactions['flows'].flows['deaths'][:2] == ('population', None)
+    flows = translate('population.mdl').FLOWS
+    assert flows['births'][:2] == (None, 'population')
+    assert flows['deaths'][:2] == ('population', None)
 
 
 def test_run_goal_seeking_becomes_relaxation(fixtures_folder, translate):

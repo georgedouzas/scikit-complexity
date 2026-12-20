@@ -95,9 +95,12 @@ See proposal.md for the motivation. The counts below were taken on 2026-12-20 on
   bosonic modes, the spin chains, `QuantumCompiler`, and the measures of entanglement are domain code and go to
   `shared.physics.quantum`. Moving the laws or the solvers out too was rejected: the library would compile a form
   that can express nothing, or that cannot run.
-- **The translator writes self-contained modules.** A written module builds its stocks as elements and each flow as
-  an `Interaction` whose law takes the mapping target `{source: -1, sink: +1}` that the rate law already accepts, so it
-  needs `System`, `Interaction`, and the laws alone. The flow table stays a value of the written module.
+- **The translator writes self-contained modules.** A written module builds its stocks and constants as one element,
+  and its flows as one `Interaction` labelled `flows` that returns a rate law per flow, labelled by the flow, whose
+  mapping target `{source: -1, sink: +1}` the rate law already accepts. It needs `System`, `Interaction`, and the laws
+  alone. The flow table stays a value of the written module, `FLOWS`. Every file now has this one shape: the special
+  `StockFlowSystem` subclass for files of flows only goes, and with it the auxiliaries recorded at the root, so they are
+  recorded under the element as for every other file.
 - **Docstrings and tests build their own systems.** A docstring example builds the smallest system that shows its
   subject, such as logistic growth in four lines with `Element`, `Interaction`, and a rate law. Tests share small
   builders in their nearest `conftest.py`, one per kind of dynamics the tests need: logistic growth, Lotka-Volterra,

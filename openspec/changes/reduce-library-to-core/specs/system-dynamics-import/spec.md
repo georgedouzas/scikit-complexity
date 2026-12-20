@@ -1,20 +1,18 @@
 ## MODIFIED Requirements
 
 ### Requirement: Translated modules have one shape
-A translated module SHALL hold one system class, a function that returns one observable per auxiliary, and the run
-settings as module constants, and SHALL import only `System`, `Interaction`, and the laws of the library. When every
-stock is unsubscripted and changes only through flows, the class SHALL subclass `System` and build each flow as an
-`Interaction`. Any other file SHALL define one element class whose states are the stocks and whose
-parameters are the constants.
+A translated module SHALL hold one element class whose states are the stocks and whose parameters are the constants,
+one system class, the flow table `FLOWS`, one observable per auxiliary under the element, and the run settings as
+module constants, and SHALL import only public names of the library.
 
 #### Scenario: Auxiliaries are observables
 - **WHEN** the SIR system is translated and simulated with the observables of its module
-- **THEN** the trajectory records every auxiliary of the file under its snake-case name
+- **THEN** the trajectory records every auxiliary of the file under `<element>.<snake-case name>`
 
 #### Scenario: Flows only become a stock-flow system
 - **WHEN** a file whose every stock changes only through flow variables, such as the SIR system, is translated
-- **THEN** the module defines a subclass of `System`, imports nothing from a gallery module or from
-  `skcomplex.systems.general`, and its run matches PySD within 1e-6
+- **THEN** the module defines the element class, the table `FLOWS`, and a subclass of `BaseSystem`, imports nothing
+  from a gallery module or from `skcomplex.systems`, and its run matches PySD within 1e-6
 
 #### Scenario: A remaining rate keeps the element shape
 - **WHEN** a file whose stock changes by `(target - stock) / adjustment_time` with no flow variable is translated
@@ -22,14 +20,13 @@ parameters are the constants.
   interaction
 
 ### Requirement: Flows become named transfers
-A flow variable that leaves one stock and enters another SHALL become an `Interaction` named by the flow whose
-`RateLaw` takes the mapping target `{source: -1, sink: +1}`, and a flow variable of one stock an `Interaction` whose
-target maps that stock alone, since it leaves or enters no other stock, so the
-trajectory reports every flow as `<element>.<flow>`.
+Every flow variable SHALL become a row of `FLOWS`, the stock it leaves, the stock it enters, and its amount, and a
+`RateLaw` labelled by the flow, which the interaction `flows` returns, whose mapping target is `{source: -1, sink: +1}`,
+or the one stock of a flow with the environment, so the trajectory reports every flow as `<element>.<flow>`.
 
 #### Scenario: SIR flows are named transfers
 - **WHEN** an SIR system whose infection flow leaves susceptible and enters infected is translated and run
-- **THEN** the infection is an `Interaction` named after the flow whose `RateLaw` takes the target
+- **THEN** its row of `FLOWS` starts with `('susceptible', 'infected')`, its `RateLaw` takes the target
   `{susceptible: -1, infected: +1}`, the trajectory reports it as `<element>.infection`, and an invariant on the total
   population holds
 

@@ -50,14 +50,18 @@ ELEMENT_CLASS = '''class {name}(Element):
         """Store the label, the stocks, and the constants."""
         super().__init__(label{n_members})
 {assignments}'''
-FLOWS = """                FlowInteraction(
-                    {name!r},
-                    target={label!r},
-                    flows={{
-{flows}
-                    }},
-                ),"""
+FLOW_TABLE = """FLOWS = {{
+{rows}
+}}"""
 FLOW = "{indent}{name!r}: ({leaves!r}, {enters!r}, _amount__{name}),"
+FLOW_LAWS = """def _laws__{label}(namespace: SimpleNamespace) -> list[RateLaw]:
+    \"\"\"Return the rate law of every flow, which maps the stock it leaves and the stock it enters to signs.\"\"\"
+    laws = []
+    for name, (leaves, enters, amount) in FLOWS.items():
+        signs = {{stock: sign for stock, sign in ((leaves, -1), (enters, 1)) if stock is not None}}
+        stocks = {{getattr(namespace.target, stock): sign for stock, sign in signs.items()}}
+        laws.append(RateLaw(stocks, amount(namespace), label=name))
+    return laws"""
 RATE = """                Interaction(
                     {name!r},
                     roles={{'target': {label!r}}},
@@ -107,53 +111,6 @@ SYSTEM_CLASS = '''class {name}(BaseSystem):
 {interactions}
             ],
         )'''
-STOCK_FLOW_CLASS = '''class {name}(StockFlowSystem):
-    """Run the stock-and-flow system translated from the file `{stem}`.
-
-    `simulate(horizon=HORIZON)` runs to the end time of the file in frames `SAVE_EVERY` apart.
-
-    Args:
-{arguments}
-    """
-
-    def __init__(
-        self,
-        *,
-{declarations}
-    ) -> None:
-        """Store the constants, the label, and the settings."""
-        super().__init__(
-            element={label!r},
-            label=label,
-            random_state=random_state,
-            observables=observables,
-            invariants=invariants,
-            bindings=bindings,
-            learning=learning,
-            learning_params=learning_params,
-            solver=solver,
-            backend=backend,
-        )
-{assignments}
-
-    def _get_stocks(self) -> dict[str, object]:
-        """Return the initial value of every stock."""
-        return {{
-{stocks}
-        }}
-
-    def _get_parameters(self) -> dict[str, object]:
-        """Return the constants of the file."""
-        return {{
-{parameters}
-        }}
-
-    def _get_flows(self) -> FlowTable:
-        """Return the stock every flow leaves and enters, and the function of its amount."""
-        return {{
-{flows}
-        }}'''
-STOCK_FLOW_MODULE = 'skcomplex.systems.general.dynamics'
 SOLVERS_MODULE = 'skcomplex.core.engine.solvers'
 BACKENDS_MODULE = 'skcomplex.core.engine.backends'
 
@@ -299,8 +256,12 @@ class _ModuleWriter:
         )
 
     def _write_flows(self, flows: dict[str, tuple[str | None, str | None]]) -> tuple[list[str], list[str]]:
-        """Return the functions of the flow amounts and the source of their interaction."""
-        functions, entries = [], []
+        """Return the functions of the flow amounts, the flow table, and the source of their interaction.
+
+        The interaction returns one rate law per flow, whose mapping target takes the stock the flow leaves to `-1` and
+        the stock it enters to `+1`.
+        """
+        functions, rows = [], []
         for name, (leaving, entering) in flows.items():
             functions.append(
                 self._write_function(
@@ -309,12 +270,13 @@ class _ModuleWriter:
                     f'{INDENT}return _{name}(SimpleNamespace(**vars(s), **vars(s.target)), s.t)',
                 ),
             )
-            entries.append(FLOW.format(indent=INDENT * 6, name=name, leaves=leaving, enters=entering))
-        if not entries:
+            rows.append(FLOW.format(indent=INDENT, name=name, leaves=leaving, enters=entering))
+        if not rows:
             return functions, []
-        self.expressions.imports.add((STOCK_FLOW_MODULE, 'FlowInteraction'))
-        interaction = FLOWS.format(name=self._get_label('flows'), label=self.label, flows='\n'.join(entries))
-        return functions, [interaction]
+        self.expressions.imports.update({(INTERACTIONS_MODULE, 'Interaction'), (LAWS_MODULE, 'RateLaw')})
+        label = self._get_label('flows')
+        functions += [FLOW_TABLE.format(rows='\n'.join(rows)), FLOW_LAWS.format(label=label)]
+        return functions, [RATE.format(name=label, label=self.label, stock=label)]
 
     def _write_relaxation(self, stock: str, form: tuple[object, object, bool]) -> tuple[list[str], str, str]:
         """Return the functions, rate source, and rate label of a goal-seeking stock."""
@@ -373,10 +335,8 @@ class _ModuleWriter:
         interaction = RATE.format(name=self._get_label(f'{stock}_rate'), label=self.label, stock=stock)
         return f'{function}\n\n\n{self._write_laws(stock)}', interaction
 
-    def _write_observable(self, name: str, stock_flow: bool) -> str:
+    def _write_observable(self, name: str) -> str:
         """Return the source of the observable of a name."""
-        if stock_flow:
-            return f'{INDENT * 2}Observable({name!r}, _observed__{name}),'
         if not self.variables.members:
             return f'{INDENT * 2}Observable({name!r}, _observed__{name}, element={self.label!r}),'
         reduction = '_member_values' if self.variables.is_per_member(name) else "'mean'"
@@ -386,15 +346,11 @@ class _ModuleWriter:
         self,
         flows: Mapping[str, object],
         relaxations: Sequence[str],
-        stock_flow: bool,
     ) -> tuple[list[str], str]:
         """Return the functions of the observables and the constant `OBSERVABLES`."""
         variables = self.variables
         names = [name for name in sorted(variables.auxiliaries) if name not in flows and variables.is_observable(name)]
         read = 's'
-        if stock_flow:
-            constants = ', **vars(s.flows)' if variables.constants else ''
-            read = f'SimpleNamespace(**vars(s.{self.label}){constants})'
         functions = [
             self._write_function(
                 f'_observed__{name}(s: SimpleNamespace) -> Expression',
@@ -411,7 +367,7 @@ class _ModuleWriter:
                     f'{INDENT}return values',
                 ),
             )
-        written = '\n'.join(self._write_observable(name, stock_flow) for name in [*names, *relaxations])
+        written = '\n'.join(self._write_observable(name) for name in [*names, *relaxations])
         return functions, f'OBSERVABLES = (\n{written}\n)' if written else 'OBSERVABLES = ()'
 
     def _get_system_name(self) -> str:
@@ -506,36 +462,6 @@ class _ModuleWriter:
             interactions='\n'.join(interactions),
         )
 
-    def _write_stock_flow_system(self, flows: dict[str, tuple[str | None, str | None]]) -> str:
-        """Return the source of a subclass of `StockFlowSystem`."""
-        variables = self.variables
-        documented = [
-            f'{INDENT * 2}{key}:\n{INDENT * 3}The constant `{self._get_original(key)}`.'
-            for key in sorted(variables.constants)
-        ]
-        constants = sorted(variables.constants.items())
-        declarations = [f'{INDENT * 2}{key}: float = {value[0]!r},' for key, value in constants]
-        declarations += self._write_settings_declarations()
-        documented += self._write_settings_documentation()
-        stocks = '\n'.join(
-            f'{INDENT * 3}{name!r}: {self._get_stock_values(name)[0]!r},' for name in sorted(variables.stocks)
-        )
-        rows = [
-            f'{INDENT * 3}{name!r}: ({leaving!r}, {entering!r}, _amount__{name}),'
-            for name, (leaving, entering) in flows.items()
-        ]
-        return STOCK_FLOW_CLASS.format(
-            name=self._get_system_name(),
-            stem=self.stem,
-            arguments='\n\n'.join(documented),
-            declarations='\n'.join(declarations),
-            assignments='\n'.join(f'{INDENT * 2}self.{key} = {key}' for key in sorted(variables.constants)),
-            label=self.label,
-            stocks=stocks,
-            parameters='\n'.join(f'{INDENT * 3}{key!r}: self.{key},' for key in sorted(variables.constants)),
-            flows='\n'.join(rows),
-        )
-
     @staticmethod
     def _write_import(module: str, names: Sequence[str]) -> str:
         """Return the import of names of a module."""
@@ -575,24 +501,16 @@ class _ModuleWriter:
                 function, interaction = self._write_rate(stock, terms)
                 rates.append(function)
                 interactions.append(interaction)
-        stock_flow = bool(flows) and not rates and not variables.members
-        observed, observables = self._write_observables(flows, relaxations, stock_flow)
-        if stock_flow:
-            imports = self.expressions.imports
-            imports -= BASE_IMPORTS - {(SAGE_MODULE, 'Expression'), (TYPES_MODULE, 'Observable')}
-            imports -= {(STOCK_FLOW_MODULE, 'FlowInteraction')}
-            imports |= {(STOCK_FLOW_MODULE, 'StockFlowSystem'), (f'{STOCK_FLOW_MODULE}.types', 'FlowTable')}
-            blocks = [*helpers, *amounts, *observed, observables, self._write_stock_flow_system(flows)]
-        else:
-            blocks = [
-                *helpers,
-                self._write_element(),
-                *amounts,
-                *rates,
-                *observed,
-                observables,
-                self._write_system(interactions),
-            ]
+        observed, observables = self._write_observables(flows, relaxations)
+        blocks = [
+            *helpers,
+            self._write_element(),
+            *amounts,
+            *rates,
+            *observed,
+            observables,
+            self._write_system(interactions),
+        ]
         constants = (
             f'START = {settings.start!r}\nUNTIL = {settings.until!r}\n'
             f'DT = {settings.dt!r}\nSAVE_EVERY = {settings.save_every!r}\nHORIZON = {self._write_horizon()}'

@@ -3,8 +3,10 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+import re
 import tempfile
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
+from contextlib import contextmanager
 from pathlib import Path
 
 import numpy as np
@@ -147,3 +149,33 @@ def check_system(system: BaseSystem, *, observers: Sequence[BaseObserver] = ()) 
     assert clone(system).prepare().simulate(0).problem.states.names == names, 'A clone compiles other states.'
     _check_jacobian(built)
     _check_seeded(system, built)
+
+
+@contextmanager
+def expect_error(error: type[BaseException], match: str = '') -> Iterator[None]:
+    """Check that the block raises an error of a type whose message matches a pattern.
+
+    It is the check of `pytest.raises` for the gallery scripts, which run without pytest.
+
+    Args:
+        error:
+            The type of the error the block must raise.
+
+        match:
+            A regular expression that the message must match, by `re.search`.
+
+    Raises:
+        AssertionError:
+            The block raised nothing, or a message that does not match.
+    """
+    message = None
+    try:
+        yield
+    except error as raised:
+        message = str(raised)
+    if message is None:
+        error_msg = f'The block raised no {error.__name__}.'
+        raise AssertionError(error_msg)
+    if not re.search(match, message):
+        error_msg = f'The message {message!r} does not match {match!r}.'
+        raise AssertionError(error_msg)

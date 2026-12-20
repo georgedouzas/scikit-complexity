@@ -22,10 +22,12 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 
+from shared.checks import check_system
 from skcomplex.core.analysis import loops
 from skcomplex.core.engine.translators import SystemDynamicsTranslator
 from skcomplex.core.engine.viz import RerunObserver
 
+SYSTEM = 'translated_world_population'
 FILE_TEXT = """
 Population = INTEG(Births - Deaths, 6.6) ~ Billion People ~ |
 Births = Population * Fertility ~ Billion People/Year ~ |
@@ -52,7 +54,7 @@ module = importlib.import_module('translated_world')
 # at zero, so a year is `module.START` plus the time of a frame. The view shows the population of every frame.
 
 system = module.WorldSystem()
-observer = RerunObserver('translated_world_population', save_path='translated_world_population.rrd', interval=1)
+observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
 trajectory = system.prepare().simulate(
     horizon=np.arange(round(module.UNTIL / module.DT) + 1) * module.DT,
     observers=[observer],
@@ -80,3 +82,16 @@ gains.set_title('The gains of the two loops meet in 2035')
 gains.legend()
 fig.tight_layout()
 plt.show()
+
+# %%
+# Checks
+# ------
+# The translated system works as every system of the library must, its module imports only the library, and births
+# balance deaths from 2035 on.
+
+check_system(module.WorldSystem())
+imported = {line.split()[1] for line in translator.source_.splitlines() if line.startswith('from skcomplex')}
+assert all(name.startswith('skcomplex.core.') for name in imported), imported
+assert set(module.FLOWS) == {'births', 'deaths'}
+population = trajectory.get_values('world.population')
+assert abs(population[-1] - population[years >= 2035][0]) < 0.05 * population[-1]

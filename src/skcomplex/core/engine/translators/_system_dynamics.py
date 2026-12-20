@@ -23,9 +23,10 @@ class SystemDynamicsTranslator(BaseConfig[None, None]):
     It reads a stock and flow model saved by Vensim or Stella and writes the Python source of a system module that
     builds the same model, with the constants `START`, `UNTIL`, `DT`, and `SAVE_EVERY` and one system class named after
     the model, such as `GrowthSystem` for `growth.mdl`. The system class takes the constants of the file as keyword
-    arguments, with the values of the file as defaults. A model whose stocks change only through flows becomes a
-    subclass of `StockFlowSystem`, and any other model becomes an element of the stocks and constants with one
-    interaction per flow and per remaining rate. A model whose stocks all run over one subscript range becomes an
+    arguments, with the values of the file as defaults. The model becomes an element of the stocks and constants, one
+    interaction whose rate laws move every flow out of the stock it leaves and into the stock it enters, after the
+    table `FLOWS` of the module, and one interaction per remaining rate. The module imports only public names of the
+    library. A model whose stocks all run over one subscript range becomes an
     element with one member per subscript. It brings population models, supply chains, and epidemic models of other
     tools into the library.
 
@@ -59,7 +60,7 @@ class SystemDynamicsTranslator(BaseConfig[None, None]):
             or saving interval is not positive, raised by `apply`.
 
     See Also:
-        StockFlowSystem: The base of the translated stock and flow models.
+        RateLaw: The law of a flow, whose mapping target gives each stock its sign.
 
     Examples:
         >>> import pathlib, tempfile

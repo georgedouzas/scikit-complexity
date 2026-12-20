@@ -28,19 +28,24 @@
 - [x] 2.2 Add the session `gallery-run` to `noxfile.py`, parametrised by field, which runs the scripts of a field and
   their checks with `gallery_tools run --all --no-capture --field <field>`, without screenshots or the site, and
   verify `nox -l` lists it per field
-- [ ] 2.3 Move the 50 modules of `systems/general` to `docs/examples/shared/general/<concept>.py` and the 139 modules
-  of `systems/<field>/common` to `docs/examples/shared/<field>/<family>.py`, with their tests as assertions in the
-  scripts that use them, and verify every script that imports them runs
+- [ ] 2.3 Copy the modules of `systems/general` to `docs/examples/shared/general/<concept>.py` and those of
+  `systems/<field>/common` to `docs/examples/shared/<field>/<family>.py`, importing the library by its public names and
+  each other as `shared.<...>`, and move their tests into the checks of the scripts that use them. The originals stay
+  until task 3.1 deletes the package, so the ready-made systems keep running meanwhile. Verify every script that
+  imports them runs
 - [x] 2.3a Move `GeneratorLaw` and `DissipatorLaw` to `src/skcomplex/core/components/laws` and `OperatorSolver`,
   `UnitarySolver`, `LindbladSolver`, and `JumpTrajectoriesSolver` to `src/skcomplex/core/engine/solvers`, export them,
   make `OperatorCompiler` add the two laws, make `LindbladSolver` the default solver of the operator form, move their
   tests to `tests/core` on qubits built in `tests/core/engine/conftest.py`, rewrite their docstrings on a plain
   `Element` with a Hilbert space, and verify the Rabi, decay, and seeded jump checks pass with `physics-quantum`
 - [ ] 2.4 For each field, in its own commit, move each system class into its gallery script, after its prose and
-  before its run, call `check_system` on it, append its former test module as `assert` statements in a final
-  `# %% Checks` cell, delete the system module and its test module, and verify `nox -s "gallery-run(field='<field>')"`
-  passes. Fields: biology, chemistry, computer_science, economics, engineering, general, mathematics, physics, social
-- [ ] 2.5 Write self-contained stock-and-flow modules in the translator, built from `System`, `Interaction`, and rate
+  before its run, call `check_system` on it, and append its former test module as `assert` statements, with
+  `expect_error` of `shared.checks` for `pytest.raises`, in a final `# %% Checks` cell. A component that several
+  scripts use goes to `docs/examples/shared/<field>/<family>.py`, one that a single script uses stays in it. Leave the
+  ready-made package and `tests/systems` for task 3.1, and verify no script of the field imports `skcomplex.systems`
+  and `nox -s "gallery-run(field='<field>')"` passes. Fields: biology, chemistry, computer_science, economics,
+  engineering, mathematics, physics, social
+- [x] 2.5 Write self-contained stock-and-flow modules in the translator, built from `System`, `Interaction`, and rate
   laws with mapping targets, translate `social/organizations/plot_translated_world_population.py` again, and verify
   `pytest tests/core/engine/translators` passes and the written module imports only public names of the library
 - [ ] 2.6 Move the custom visuals of the systems, `GeometryVisual`, `CayleyVisual`, and `BackboneVisual`, with their
