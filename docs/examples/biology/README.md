@@ -1,3 +1,4 @@
 # Biology
 
-Examples of the systems of `skcomplex.systems.biology`.
+Examples of biological systems: collective behaviour, ecology, epidemiology, evolution, neuroscience, oncology,
+physiology, and systems biology.

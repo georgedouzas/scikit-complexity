@@ -10,12 +10,318 @@ drives the resident population to collapse, although no parameter of the system 
 # `alpha = beta = nu = 0.01`, and a mutation probability of 0.001 per step, and evolve for 2000 steps. The blueprint
 # shows the resident population above the invader.
 
+import math
+from collections.abc import Mapping, Sequence
+from types import SimpleNamespace
+from typing import Annotated
+
 import matplotlib.pyplot as plt
 import numpy as np
 import rerun.blueprint as rrb
+from sage.all__sagemath_symbolics import exp, oo, sqrt
+from sage.sets.real_set import RealSet
 
+from shared.checks import check_system
+from skcomplex.core.components.elements import Element
+from skcomplex.core.components.interactions import Interaction
+from skcomplex.core.components.laws import UpdateLaw
+from skcomplex.core.components.laws.utils import clip, draw, where
+from skcomplex.core.engine.backends import BaseBackend
+from skcomplex.core.engine.solvers import BaseSolver
 from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.systems.biology.ecology import IntrinsicInstabilitySystem
+from skcomplex.core.systems import BaseSystem, System
+from skcomplex.core.types import Observable, Role
+
+
+class UnstablePopulationsElement(Element):
+    """Resident population `x` and invading population `y`.
+
+    Args:
+        label:
+            The label of the populations.
+
+        x:
+            The initial resident population.
+
+        y:
+            The initial invading population.
+    """
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        x: Annotated[float, RealSet.closed_open(0, oo)] = 1.1,
+        y: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
+    ) -> None:
+        super().__init__(label)
+        self.x = x
+        self.y = y
+
+
+class ResidentMapInteraction(Interaction):
+    """Jensen's map of a resident population damped by an invader, equation (13.3).
+
+    At every step `x ← [x - eta (x - X)] exp(-alpha y) + √x sigma chi`, an Ornstein-Uhlenbeck step damped by the
+    invader `y`. The noise `chi` is a standard normal value, scaled by the square root of the population size as in
+    birth and death processes, and the size is cut at 0.
+
+    Args:
+        label:
+            The label of the interaction.
+
+        target:
+            The path of the populations, with the resident `x` and the invader `y`.
+
+        eta:
+            The restoring rate `eta` of the resident population.
+
+        mean:
+            The level `X` the resident population returns to.
+
+        alpha:
+            The suppression `alpha` of the resident population by the invader.
+
+        sigma:
+            The amplitude `sigma` of the noise.
+    """
+
+    _law_classes = (UpdateLaw,)
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        eta: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
+        mean: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
+        alpha: Annotated[float, RealSet.closed_open(0, oo)] = 0.01,
+        sigma: Annotated[float, RealSet.closed_open(0, oo)] = 0.01,
+    ) -> None:
+        super().__init__(label)
+        self.target = target
+        self.eta = eta
+        self.mean = mean
+        self.alpha = alpha
+        self.sigma = sigma
+
+    def _prepare(self, context: SimpleNamespace) -> None:
+        """Set the map of the resident population.
+
+        Args:
+            context:
+                The namespace of the populations, the time `t`, and the parameters.
+        """
+        super()._prepare(context)
+        s = context
+        x, y = s.target.x, s.target.y
+        resident = (x - s.eta * (x - s.mean)) * exp(-s.alpha * y) + sqrt(x) * s.sigma * draw('chi_x', 'norm')
+        self.laws_ = [UpdateLaw(x, clip(resident, low=0))]
+
+
+class InvaderMapInteraction(Interaction):
+    """Jensen's map of an invading population fed by mutations of a resident, equation (13.4).
+
+    With probability `p` a mutation from the resident `x` adds `nu x` to the invader `y`, and otherwise
+    `y ← y (1 + beta) + √y sigma chi'`. The noise `chi'` is a standard normal value, scaled by the square root of the
+    population size, and the size is cut at 0.
+
+    Args:
+        label:
+            The label of the interaction.
+
+        target:
+            The path of the populations, with the resident `x` and the invader `y`.
+
+        beta:
+            The growth rate `beta` of the invader.
+
+        nu:
+            The share `nu` of the resident population that a mutation moves to the invader.
+
+        p:
+            The probability of a mutation per step.
+
+        sigma:
+            The amplitude `sigma` of the noise.
+    """
+
+    _law_classes = (UpdateLaw,)
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        beta: Annotated[float, RealSet.closed_open(0, oo)] = 0.01,
+        nu: Annotated[float, RealSet.closed_open(0, oo)] = 0.01,
+        p: Annotated[float, RealSet.closed_open(0, oo)] = 0.001,
+        sigma: Annotated[float, RealSet.closed_open(0, oo)] = 0.01,
+    ) -> None:
+        super().__init__(label)
+        self.target = target
+        self.beta = beta
+        self.nu = nu
+        self.p = p
+        self.sigma = sigma
+
+    def _prepare(self, context: SimpleNamespace) -> None:
+        """Set the map of the invading population.
+
+        Args:
+            context:
+                The namespace of the populations, the time `t`, and the parameters.
+        """
+        super()._prepare(context)
+        s = context
+        x, y = s.target.x, s.target.y
+        grown = y * (1 + s.beta) + sqrt(y) * s.sigma * draw('chi_y', 'norm')
+        self.laws_ = [UpdateLaw(y, clip(where(draw('mutation', 'bernoulli', p=s.p) > 0, y + s.nu * x, grown), low=0))]
+
+
+class IntrinsicInstabilitySystem(BaseSystem):
+    """Jensen's coupled populations, whose steady state becomes unstable.
+
+    It becomes unstable without a change of the surroundings.
+
+    The resident population fluctuates about its level `X = 1` until a rare mutation seeds the invader. The invader then
+    grows by the factor `1 + beta` per step and suppresses the resident, so the trajectory leaves the fixed point `(X,
+    0)` along its unstable direction, with eigenvalue `beta`, and the resident declines although no parameter has
+    changed. The system has the populations `populations.x` and `populations.y`.
+
+    Args:
+        x:
+            The initial resident population.
+
+        eta:
+            The restoring rate of the resident population.
+
+        alpha:
+            The suppression of the resident population by the invader.
+
+        beta:
+            The growth rate of the invader.
+
+        nu:
+            The share of the resident population that a mutation moves to the invader.
+
+        p:
+            The probability of a mutation per step.
+
+        sigma:
+            The amplitude of the noise.
+
+        label:
+            The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers of the system, or `None` for fresh entropy.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
+
+        solver:
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
+
+        backend:
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Jensen 2023
+    """
+
+    _draws = True
+
+    _topics = ('tipping point', 'stochastic', 'discrete map', 'early warning')
+
+    def __init__(
+        self,
+        *,
+        x: float = 1.1,
+        eta: float = 0.1,
+        alpha: float = 0.01,
+        beta: float = 0.01,
+        nu: float = 0.01,
+        p: float = 0.001,
+        sigma: float = 0.01,
+        label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
+        solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
+        backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
+    ) -> None:
+        super().__init__(
+            label,
+            random_state=random_state,
+            observables=observables,
+            invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
+        self.x = x
+        self.eta = eta
+        self.alpha = alpha
+        self.beta = beta
+        self.nu = nu
+        self.p = p
+        self.sigma = sigma
+
+    def _build_system(self) -> System:
+        """Return the system of Jensen's coupled populations."""
+        return System(
+            self.label,
+            elements=[UnstablePopulationsElement('populations', x=self.x)],
+            interactions=[
+                ResidentMapInteraction(
+                    'resident',
+                    target='populations',
+                    eta=self.eta,
+                    alpha=self.alpha,
+                    sigma=self.sigma,
+                ),
+                InvaderMapInteraction(
+                    'invader',
+                    target='populations',
+                    beta=self.beta,
+                    nu=self.nu,
+                    p=self.p,
+                    sigma=self.sigma,
+                ),
+            ],
+        )
+
 
 SYSTEM = 'intrinsic_instability'
 
@@ -65,3 +371,40 @@ invader.set_title('Exponential growth of the invader')
 invader.legend()
 fig.tight_layout()
 plt.show()
+
+
+# %%
+# Checks
+# ------
+# The system works as every system of the library must, and the populations leave their fixed point once the invader
+# is seeded.
+
+
+def _horizon(until, dt=None):
+    """Return the frame times from 0 to `until` every `dt`, or `until` alone without `dt`."""
+    if dt is None or until is None:
+        return until
+    steps = math.ceil(until / dt - 1e-9)
+    return np.minimum(np.arange(steps + 1) * float(dt), until)
+
+
+def _series(system, until):
+    """Return the trajectory of the composite of a system with frames at every step and its observables."""
+    composite = system.prepare().system_
+    if composite.get_params(deep=False).get('random_state', 0) is None:
+        composite.set_params(random_state=0)
+    if system.observables:
+        composite.set_params(observables=list(system.observables))
+    return composite.prepare().simulate(_horizon(until, 1))
+
+
+check_system(IntrinsicInstabilitySystem(random_state=0))
+
+# Check that the resident population stays near 1 until the invader grows and then declines.
+trajectory = _series(IntrinsicInstabilitySystem(), 4000)
+x, y = trajectory.get_values('populations.x'), trajectory.get_values('populations.y')
+seeded = int(np.argmax(y > 0))
+assert 0 < seeded < 3000
+assert np.all(np.abs(x[100:seeded] - 1) < 0.15)
+assert x[-1] < 0.5
+assert y[-1] > 1
