@@ -39,6 +39,7 @@ from ._examples import (
     library_systems,
     scaffold_example,
     scaffold_examples,
+    shared_modules,
     system_references,
     system_sources,
 )
@@ -97,6 +98,7 @@ __all__: list[str] = [
     'run_stale',
     'scaffold_example',
     'scaffold_examples',
+    'shared_modules',
     'stale_scripts',
     'summarize',
     'system_references',

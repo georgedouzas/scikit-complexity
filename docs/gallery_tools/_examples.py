@@ -27,6 +27,8 @@ from ._settings import Budget
 
 SCAFFOLD_MARK = 'This example is scaffolded from the catalog and awaits curation.'
 EXAMPLE_PREFIX = 'plot_'
+SHARED_PACKAGE = 'shared'
+SHARED_CHECKS = 'shared.checks'
 CLASS_WORDS = re.compile(r'(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])')
 STEPWISE_DT = 1.0
 CONTINUOUS_DT = 0.01
@@ -175,6 +177,47 @@ def system_references(system_class: type[BaseSystem]) -> list[str]:
         else:
             references[-1] += f' {line.strip()}'
     return references
+
+
+def shared_modules(path: Path, examples: Path) -> dict[str, Path]:
+    """Return the modules of the gallery package `shared` a script imports, with their source files.
+
+    The checks every script imports, `shared.checks`, are left out.
+
+    Args:
+        path:
+            The path of the script.
+
+        examples:
+            The root of the examples, which holds the package `shared`.
+
+    Returns:
+        modules:
+            The source file of every imported module by its dotted name, sorted by name.
+
+    Examples:
+        >>> from pathlib import Path
+        >>> from gallery_tools import shared_modules
+        >>> shared_modules(Path('docs/examples/biology/ecology/plot_lotka_volterra.py'), Path('docs/examples'))
+        {}
+    """
+    names = set()
+    for node in ast.walk(ast.parse(path.read_text())):
+        if isinstance(node, ast.ImportFrom) and node.module is not None:
+            names.add(node.module)
+        elif isinstance(node, ast.Import):
+            names.update(alias.name for alias in node.names)
+    modules = {}
+    for name in sorted(names):
+        parts = name.split('.')
+        if parts[0] != SHARED_PACKAGE or name == SHARED_CHECKS:
+            continue
+        module = examples.joinpath(*parts).with_suffix('.py')
+        package = examples.joinpath(*parts, '__init__.py')
+        source = module if module.exists() else package
+        if source.exists():
+            modules[name] = source
+    return modules
 
 
 def find_examples(folder: Path) -> list[Example]:
