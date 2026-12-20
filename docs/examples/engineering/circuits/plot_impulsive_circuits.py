@@ -10,12 +10,157 @@ kicks the response repeats exactly from one impulse to the next: a periodic, non
 # `T = 2`, and runs for 150 time units, long enough for the weak damping to remove the transient. The blueprint
 # shows only the response `x`, leaving out its rate and the clock of the impulses.
 
+import math
+from collections.abc import Mapping, Sequence
+from types import SimpleNamespace
+
 import matplotlib.pyplot as plt
 import numpy as np
 import rerun.blueprint as rrb
 
+from shared.checks import check_system, expect_error
+from shared.engineering.circuits import KirchhoffVoltageInteraction
+from shared.engineering.signals import PulseInteraction
+from skcomplex.core.components.elements import Element
+from skcomplex.core.components.interactions import Interaction
+from skcomplex.core.components.laws import RateLaw
+from skcomplex.core.engine.backends import BaseBackend
+from skcomplex.core.engine.solvers import BaseSolver
 from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.systems.engineering.circuits import ImpulsiveCircuitsSystem
+from skcomplex.core.errors import ValidationError
+from skcomplex.core.systems import BaseSystem, System
+from skcomplex.core.types import Observable, Role
+
+
+class ImpulsiveCircuitsSystem(BaseSystem):
+    """An RLC circuit driven by a periodic train of current impulses.
+
+    It follows `L x'' + R x' + x / C = (A / C) Σ δ(t - k T)`. Every impulse is an event that raises the rate of
+    change `x'` by `A / (L C)`, and between impulses the circuit rings down freely. The response settles on a periodic,
+    non-sinusoidal waveform of period `T`. The system has the response `circuit.x` and its rate `circuit.x'`, kicked by
+    the impulses `impulse`, and the voltage law `free` holds the inductance `free.L`, the resistance `free.R`, and the
+    capacitance `free.C`.
+
+    Args:
+        x:
+            The initial value of the response, the current of the coil.
+
+        current:
+            The initial rate of change of the response.
+
+        L:
+            The inductance.
+
+        R:
+            The resistance.
+
+        C:
+            The capacitance.
+
+        A:
+            The strength of every impulse.
+
+        T:
+            The period of the impulses.
+
+        label:
+            The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
+
+        solver:
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
+
+        backend:
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Trzaska 2023
+    """
+
+    _topics = ('circuit', 'impulses', 'events', 'hybrid')
+
+    def __init__(
+        self,
+        *,
+        x: float = 0.0,
+        current: float = 0.0,
+        L: float = 1.0,
+        R: float = 0.1,
+        C: float = 1.0,
+        A: float = 1.0,
+        T: float = 2.0,
+        label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
+        solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
+        backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
+    ) -> None:
+        super().__init__(
+            label,
+            random_state=random_state,
+            observables=observables,
+            invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
+        self.x = x
+        self.current = current
+        self.L = L
+        self.R = R
+        self.C = C
+        self.A = A
+        self.T = T
+
+    def _build_system(self) -> System:
+        """Return the circuit, the impulses, and the voltage law of the free circuit."""
+        values = {'x': self.x, "x'": self.current}
+        kick = {"x'": lambda s: s.target.x.diff(s.t) + self.A / (s.free.L * s.free.C)}
+        return System(
+            self.label,
+            elements=[Element('circuit', values=values)],
+            interactions=[
+                PulseInteraction('impulse', target='circuit', reset=kick, period=self.T),
+                KirchhoffVoltageInteraction('free', target='circuit', state='x', L=self.L, R=self.R, C=self.C),
+            ],
+        )
+
 
 SYSTEM = 'impulsive_circuits'
 
@@ -61,3 +206,109 @@ shape.set_ylabel('x')
 shape.set_title('The last five periods coincide')
 fig.tight_layout()
 plt.show()
+
+
+# %%
+# Checks
+# ------
+# The system works as every system of the library must, every impulse fires once per period and raises the rate by
+# `A / (L C)`, and the pulses of `shared.engineering.signals` fire at given or periodic times.
+
+check_system(ImpulsiveCircuitsSystem())
+
+
+def _horizon(until, dt):
+    """Return the frame times from 0 to `until` every `dt`."""
+    steps = math.ceil(until / dt - 1e-9)
+    return np.minimum(np.arange(steps + 1) * float(dt), until)
+
+
+run = ImpulsiveCircuitsSystem(A=0.5, L=2.0, C=0.5, T=2.0).prepare().simulate(horizon=_horizon(10, 0.05))
+rate = run.names.index("circuit.x'")
+events = [event for event in run.events if event.label == 'impulse']
+assert [round(event.time, 6) for event in events] == [2.0, 4.0, 6.0, 8.0, 10.0][: len(events)]
+assert len(events) >= 4
+assert all(np.isclose(event.after[rate] - event.before[rate], 0.5) for event in events)
+
+
+class _DecayInteraction(Interaction):
+    """Decay of the amount `c` at rate 1."""
+
+    _law_classes = (RateLaw,)
+
+    def __init__(self, label: str, *, target: Role) -> None:
+        super().__init__(label)
+        self.target = target
+
+    def _prepare(self, context: SimpleNamespace) -> None:
+        super()._prepare(context)
+        c = context.target.c
+        self.laws_ = [RateLaw(c.diff(context.t), -c)]
+
+
+class _CoastInteraction(Interaction):
+    """Motion of `x` without force, `x'' = 0`."""
+
+    _law_classes = (RateLaw,)
+
+    def __init__(self, label: str, *, target: Role) -> None:
+        super().__init__(label)
+        self.target = target
+
+    def _prepare(self, context: SimpleNamespace) -> None:
+        super()._prepare(context)
+        self.laws_ = [RateLaw(context.target.x.diff(context.t, 2), 0)]
+
+
+def _run_pulses(pulse, until):
+    """Return the trajectory of a decaying amount with pulses."""
+    body = Element('body', values={'c': 0.0})
+    system = System(elements=[body], interactions=[_DecayInteraction('decay', target='body'), pulse])
+    return system.prepare().simulate(horizon=np.arange(0.0, until + 0.25 / 2, 0.25))
+
+
+def _dose(**arguments):
+    """Return pulses that add one unit to the amount."""
+    return PulseInteraction('dose', target='body', reset={'c': lambda s: s.target.c + 1.0}, **arguments)
+
+
+# Pulses at given times add their unit at exactly those times.
+run = _run_pulses(_dose(times=(1.0, 2.5)), 4.0)
+np.testing.assert_allclose([event.time for event in run.events], [1.0, 2.5], atol=1e-6)
+assert np.isclose(run.get_values('body.c')[-1], np.exp(-(4.0 - 2.5)) * (1 + np.exp(-1.5)), rtol=1e-3)
+
+# Three periodic pulses from time 1 with period 2 fire at 1, 3, and 5, and then stop.
+run = _run_pulses(_dose(start=1.0, period=2.0, count=3), 10.0)
+np.testing.assert_allclose([event.time for event in run.events], [1.0, 3.0, 5.0], atol=1e-6)
+assert all(event.label == 'dose' for event in run.events)
+
+# Periodic pulses without a count fire at every period after the initial time.
+run = _run_pulses(_dose(period=1.5), 7.0)
+np.testing.assert_allclose([event.time for event in run.events], [1.5, 3.0, 4.5, 6.0], atol=1e-6)
+
+# Pulses on a group set every member from its own state.
+bodies = Element('bodies', n_members=3, values={'c': [0.0, 1.0, 2.0]})
+dose = PulseInteraction('dose', target='bodies', reset={'c': lambda s: s.target.c + 1.0}, times=(1.0,))
+decay = _DecayInteraction('decay', target='bodies')
+run = System(elements=[bodies], interactions=[decay, dose]).prepare().simulate(horizon=_horizon(2, 0.25))
+expected = (np.array([0.0, 1.0, 2.0]) * np.exp(-1.0) + 1.0) * np.exp(-1.0)
+np.testing.assert_allclose(run.get_values('bodies.c')[-1], expected, rtol=1e-3)
+
+# A pulse on `x'` at time 1 sets a body at rest moving, so it travels 2 by time 3.
+kick = PulseInteraction('kick', target='body', reset={"x'": lambda s: s.target.x.diff(s.t) + 1.0}, times=(1.0,))
+coasting = System(
+    elements=[Element('body', values={'x': 0.0})],
+    interactions=[_CoastInteraction('coast', target='body'), kick],
+)
+assert np.isclose(coasting.prepare().simulate(horizon=_horizon(3, 0.5)).get_values('body.x')[-1], 2.0)
+
+# Pulses without states, without times, or with a bad period or count raise errors.
+for arguments, match in [
+    ({'reset': {}, 'times': (1.0,)}, 'Map state names'),
+    ({'reset': {'c': 1.0}, 'times': (1.0,)}, 'Map state names'),
+    ({'reset': {'c': lambda s: 0.0}}, 'have no time'),
+    ({'reset': {'c': lambda s: 0.0}, 'period': 0.0}, 'positive number'),
+    ({'reset': {'c': lambda s: 0.0}, 'period': 1.0, 'count': 0}, 'positive integer'),
+]:
+    with expect_error(ValidationError, match):
+        PulseInteraction('dose', target='body', **arguments).prepare()

@@ -11,12 +11,174 @@ starts to push current back.
 # for one minute. The blueprint shows the speed and the capacitor voltage in one time series view, leaving out the
 # current, which is a hundred times larger.
 
+from collections.abc import Mapping, Sequence
+
 import matplotlib.pyplot as plt
 import numpy as np
 import rerun.blueprint as rrb
 
+from shared.checks import check_system
+from shared.general.dynamics import DynamicalSystem
+from shared.general.dynamics.types import Equations
+from skcomplex.core.components.laws.utils import sign
+from skcomplex.core.engine.backends import BaseBackend
+from skcomplex.core.engine.solvers import BaseSolver
 from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.systems.engineering.power_systems import RegenerativeBrakingSystem
+from skcomplex.core.types import Observable
+
+
+class RegenerativeBrakingSystem(DynamicalSystem):
+    """A car braked by a Faraday disk generator on its wheel.
+
+    The generator charges a supercapacitor.
+
+    The disk generates the voltage `A v`, with the structural constant `A = |B| R^2 / (2 r_w)` of the disk and the
+    wheel, and drives the current through an inductor and a resistor into a supercapacitor, `L I' = A v - R I - V_s` and
+    `C V_s' = I`. The current brakes the car with the force `A I`, together with dry and viscous friction, `m v' = -A I
+    - alpha sign(v) - β v`, so the kinetic energy of the car ends up in the capacitor and in the losses. The system has
+    the speed `car.v`, the current `car.I`, and the capacitor voltage `car.Vs`.
+
+    Args:
+        v:
+            The initial speed of the car.
+
+        m:
+            The mass of the car.
+
+        A:
+            The structural constant of the generator, the voltage per unit speed.
+
+        L:
+            The inductance of the charging circuit.
+
+        R:
+            The resistance of the charging circuit.
+
+        C:
+            The capacitance of the supercapacitor.
+
+        alpha:
+            The dry friction force.
+
+        beta:
+            The viscous friction coefficient.
+
+        label:
+            The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
+
+        solver:
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
+
+        backend:
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Trzaska 2023
+    """
+
+    _topics = ('energy', 'electromechanics', 'vehicles', 'ode')
+
+    def __init__(
+        self,
+        *,
+        v: float = 20.0,
+        m: float = 1000.0,
+        A: float = 1.2,
+        L: float = 0.01,
+        R: float = 0.05,
+        C: float = 680.0,
+        alpha: float = 50.0,
+        beta: float = 5.0,
+        label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
+        solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
+        backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
+    ) -> None:
+        super().__init__(
+            element='car',
+            label=label,
+            random_state=random_state,
+            observables=observables,
+            invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
+        self.v = v
+        self.m = m
+        self.A = A
+        self.L = L
+        self.R = R
+        self.C = C
+        self.alpha = alpha
+        self.beta = beta
+
+    def _get_states(self) -> dict[str, object]:
+        """Return the initial value of every state by name."""
+        return {
+            'v': self.v,
+            'I': 0.0,
+            'Vs': 0.0,
+        }
+
+    def _get_parameters(self) -> dict[str, object]:
+        """Return the value of every parameter by name."""
+        return {
+            'm': self.m,
+            'A': self.A,
+            'L': self.L,
+            'R': self.R,
+            'C': self.C,
+            'alpha': self.alpha,
+            'beta': self.beta,
+        }
+
+    def _get_equations(self) -> Equations:
+        """Return the rates of the speed, the current, and the charge of the car."""
+        return {
+            'v': lambda s: (-(s.A * s.target.I + s.alpha * sign(s.target.v) + s.beta * s.target.v) / s.m),
+            'I': lambda s: (s.A * s.target.v - s.R * s.target.I - s.target.Vs) / s.L,
+            'Vs': lambda s: s.target.I / s.C,
+        }
+
 
 SYSTEM = 'regenerative_braking'
 
@@ -69,3 +231,19 @@ share.set_title('Share of the braking energy recovered')
 share.legend()
 fig.tight_layout()
 plt.show()
+
+
+# %%
+# Checks
+# ------
+# The system works as every system of the library must, and braking charges the capacitor, slows the car, and never
+# creates energy.
+
+check_system(RegenerativeBrakingSystem())
+
+run = RegenerativeBrakingSystem().prepare().simulate(horizon=np.arange(61) * 0.5)
+speed, current, voltage = run.get_values('car.v'), run.get_values('car.I'), run.get_values('car.Vs')
+energy = 1000.0 * speed**2 / 2 + 680.0 * voltage**2 / 2 + 0.01 * current**2 / 2
+assert np.all(np.diff(energy) < 1e-6)
+assert speed[-1] < speed[0] / 2
+assert voltage[-1] > 5.0
