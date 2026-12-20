@@ -1,16 +1,46 @@
 """Test the `_sites` module of `skcomplex.core.engine.viz`."""
 
-from skcomplex.core.components.spaces import LatticeSpace
+from types import SimpleNamespace
+
+import networkx as nx
+import numpy as np
+
+from skcomplex.core.components.elements import Element
+from skcomplex.core.components.interactions import Interaction
+from skcomplex.core.components.laws import BaseLaw, RateLaw
+from skcomplex.core.components.laws.utils import laplacian
+from skcomplex.core.components.spaces import BaseSpace, LatticeSpace, NetworkSpace
 from skcomplex.core.systems import System
-from skcomplex.systems.mathematics.networks import NetworkDiffusionSystem
-from skcomplex.systems.physics.heat import HeatElement
 
 from .conftest import _views, default_blueprint
 
 
+class HeatElement(Element):
+    """Sites of a plate with the temperature `u`."""
+
+    def __init__(self, label: str, *, u: object = 0.0, space: BaseSpace | None = None) -> None:
+        super().__init__(label, space=space)
+        self.u = u
+
+
+def _diffusion_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the diffusion of `u` along the edges of a network at the rate `D`."""
+    return [RateLaw(s.target.u, s.D * laplacian(s.target.u))]
+
+
+def _network_diffusion() -> System:
+    """Return a unit of `u` diffusing from the first node of the karate club network."""
+    graph = nx.karate_club_graph()
+    initial = np.zeros(graph.number_of_nodes())
+    initial[0] = 1.0
+    nodes = Element('nodes', values={'u': initial}, space=NetworkSpace(graph))
+    diffusion = Interaction('diffusion', roles={'target': 'nodes'}, params={'D': 1.0}, laws=_diffusion_laws)
+    return System(elements=[nodes], interactions=[diffusion])
+
+
 def test_fields_on_networks_are_drawn_as_colored_graphs():
     """Test that a field on a network without a visual is drawn as a colored graph, not one series per node."""
-    problem = NetworkDiffusionSystem().prepare().system_._problem
+    problem = _network_diffusion().prepare()._problem
     assert problem.elements[0].visual[0] == 'sites'
     assert any(type(view).__name__ == 'GraphView' for view in _views(default_blueprint(problem)))
 

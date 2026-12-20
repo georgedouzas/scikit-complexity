@@ -70,8 +70,14 @@ def build_system(
 
     Examples:
         >>> from skcomplex.core.experiments._utils import build_system
-        >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
-        >>> build_system(LogisticGrowthSystem(), {'r': 0.3}).r
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import RateLaw
+        >>> from skcomplex.core.systems import System
+        >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
+        ...     laws=lambda s: [RateLaw(s.target.x, s.r * s.target.x * (1 - s.target.x / s.K))])
+        >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
+        >>> build_system(system, {'growth__r': 0.3}).get_params()['growth__r']
         0.3
     """
     if isinstance(source, BaseSystem):
@@ -115,8 +121,8 @@ def takes_seed(system: BaseSystem) -> bool:
 
     Examples:
         >>> from skcomplex.core.experiments._utils import takes_seed
-        >>> from skcomplex.systems.biology.epidemiology import SIRSystem
-        >>> takes_seed(SIRSystem())
+        >>> from skcomplex.core.systems import System
+        >>> takes_seed(System())
         True
     """
     return 'random_state' in system.get_params(deep=False)
@@ -438,8 +444,14 @@ def get_problem(system: BaseSystem) -> BaseProblem:
 
     Examples:
         >>> from skcomplex.core.experiments._utils import get_problem
-        >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
-        >>> get_problem(LogisticGrowthSystem()).backend
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import RateLaw
+        >>> from skcomplex.core.systems import System
+        >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
+        ...     laws=lambda s: [RateLaw(s.target.x, s.r * s.target.x * (1 - s.target.x / s.K))])
+        >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
+        >>> get_problem(system).backend
         'numpy'
     """
     prepared = system if hasattr(system, 'system_') else system.prepare()
@@ -471,8 +483,14 @@ def prepare_system(system: BaseSystem, data: Data | None) -> BaseSystem:
 
     Examples:
         >>> from skcomplex.core.experiments._utils import prepare_system
-        >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
-        >>> prepare_system(LogisticGrowthSystem(), {'population.x': 5.0}).initial_state_
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import RateLaw
+        >>> from skcomplex.core.systems import System
+        >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
+        ...     laws=lambda s: [RateLaw(s.target.x, s.r * s.target.x * (1 - s.target.x / s.K))])
+        >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
+        >>> prepare_system(system, {'population.x': 5.0}).initial_state_
         {'population.x': 5.0}
     """
     prepared = system if hasattr(system, 'system_') else system.prepare()
@@ -506,10 +524,15 @@ def get_compared(system: BaseSystem, dataset: xr.Dataset) -> dict[str, tuple[Arr
 
     Examples:
         >>> from skcomplex.core.experiments._utils import get_compared, prepare_system
-        >>> from skcomplex.core.systems import as_dataset
-        >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import RateLaw
+        >>> from skcomplex.core.systems import System, as_dataset
+        >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
+        ...     laws=lambda s: [RateLaw(s.target.x, s.r * s.target.x * (1 - s.target.x / s.K))])
+        >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
         >>> dataset = as_dataset({'population.x': ([0.0, 1.0], [2.0, 3.0])})
-        >>> list(get_compared(prepare_system(LogisticGrowthSystem(), dataset), dataset))
+        >>> list(get_compared(prepare_system(system, dataset), dataset))
         ['population.x']
     """
     series = {}
@@ -564,8 +587,14 @@ def simulate_system(
 
     Examples:
         >>> from skcomplex.core.experiments._utils import simulate_system
-        >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
-        >>> float(simulate_system(LogisticGrowthSystem(), 5.0).times[-1])
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import RateLaw
+        >>> from skcomplex.core.systems import System
+        >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
+        ...     laws=lambda s: [RateLaw(s.target.x, s.r * s.target.x * (1 - s.target.x / s.K))])
+        >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
+        >>> float(simulate_system(system, 5.0).times[-1])
         5.0
     """
     prepared = system if hasattr(system, 'system_') else system.prepare()

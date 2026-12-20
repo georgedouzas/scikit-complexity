@@ -61,9 +61,15 @@ class Frame:
 
     Examples:
         >>> from skcomplex.core.engine.runtime import RecorderObserver
-        >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import RateLaw
+        >>> from skcomplex.core.systems import System
+        >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
+        ...     laws=lambda s: [RateLaw(s.target.x, s.r * s.target.x * (1 - s.target.x / s.K))])
+        >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
         >>> recorder = RecorderObserver()
-        >>> _ = LogisticGrowthSystem().prepare().simulate(observers=[recorder], horizon=[0.0, 1.0])
+        >>> _ = system.prepare().simulate(observers=[recorder], horizon=[0.0, 1.0])
         >>> recorder.frames_[0].time, recorder.frames_[0].state.tolist()
         (0.0, [10.0])
     """

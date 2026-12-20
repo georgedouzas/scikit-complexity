@@ -230,11 +230,19 @@ class OptimalControlSolver(Solver):
         RungeKuttaSolver: Steps the rates without controls.
 
     Examples:
-        >>> from skcomplex.systems.biology.epidemiology import SIRVaccinationSystem
-        >>> system = SIRVaccinationSystem().prepare()
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import ObjectiveLaw, RateLaw
+        >>> from skcomplex.core.engine.solvers import OptimalControlSolver
+        >>> from skcomplex.core.systems import System
+        >>> control = Interaction('control', roles={'target': 'plant'}, laws=lambda s: [
+        ...     RateLaw(s.target.x, s.target.u), ObjectiveLaw(s.target.x**2 + s.target.u**2, controls=[s.target.u])])
+        >>> plant = Element('plant', values={'x': 1.0, 'u': 0.0})
+        >>> solver = OptimalControlSolver(method='pontryagin')
+        >>> system = System(elements=[plant], interactions=[control], solver=solver).prepare()
         >>> trajectory = system.simulate(horizon=5.0)
-        >>> system.system_.solver_.method, float(trajectory.get_values('population.u')[0].round(3))
-        ('pontryagin', 0.153)
+        >>> system.system_.solver_.method, float(trajectory.get_values('plant.u')[0].round(3))
+        ('pontryagin', -1.0)
     """
 
     _methods: ClassVar[Mapping[str, Mapping[str, object]]] = {

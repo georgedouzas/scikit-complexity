@@ -34,12 +34,22 @@ class InvariantObserver(BaseObserver):
         ConservationObserver: Checks that conserved quantities hold.
 
     Examples:
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import RateLaw
+        >>> from skcomplex.core.components.laws.utils import reduction
         >>> from skcomplex.core.engine.runtime import InvariantObserver
-        >>> from skcomplex.systems.physics.nonlinear_oscillators import HenonHeilesSystem
-        >>> observer = InvariantObserver({'star.energy': 1e-6})
-        >>> _ = HenonHeilesSystem().prepare().simulate(1.0, observers=[observer])
-        >>> round(observer.initial_['star.energy'], 4)
-        0.0659
+        >>> from skcomplex.core.systems import System
+        >>> from skcomplex.core.types import Observable
+        >>> mixing = Interaction('mixing', roles={'target': 'tanks'},
+        ...     laws=lambda s: [RateLaw(s.target.x, reduction(s.target.x, 'mean') - s.target.x)])
+        >>> tanks = Element('tanks', values={'x': [1.0, 3.0]}, n_members=2)
+        >>> total = Observable('total', group='tanks', variable='x', kind='sum')
+        >>> system = System(elements=[tanks], interactions=[mixing], observables=[total])
+        >>> observer = InvariantObserver({'total': 1e-6})
+        >>> _ = system.prepare().simulate(1.0, observers=[observer])
+        >>> observer.initial_['total']
+        4.0
     """
 
     def __init__(self, invariants: Mapping[str, float]) -> None:

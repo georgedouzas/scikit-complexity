@@ -23,8 +23,18 @@ class RenewalSolver(Solver):
         GillespieSolver: Runs jumps whose waiting times have no memory.
 
     Examples:
-        >>> from skcomplex.systems.physics.soft_matter import ContinuousTimeRandomWalkSystem
-        >>> system = ContinuousTimeRandomWalkSystem(n_walkers=3).prepare()
+        >>> import numpy as np
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import JumpLaw
+        >>> from skcomplex.core.components.laws.utils import draw
+        >>> from skcomplex.core.components.spaces import ContinuousSpace
+        >>> from skcomplex.core.systems import System
+        >>> jumps = Interaction('jumps', roles={'target': 'walkers'}, laws=lambda s: [JumpLaw(
+        ...     waiting=draw('wait', 'pareto', b=0.5, scale=1.0),
+        ...     reset={x: x + draw(f'jump{i}', 'norm', loc=0, scale=1.0) for i, x in enumerate(s.target.x)})])
+        >>> walkers = Element('walkers', values={'x': np.zeros((3, 2))}, n_members=3)
+        >>> system = System(elements=[walkers], interactions=[jumps], space=ContinuousSpace(n_dim=2)).prepare()
         >>> run = system.simulate(horizon=[0.0, 10.0])
         >>> type(system.system_.solver_).__name__, run.get_values('walkers.x').shape
         ('RenewalSolver', (2, 3, 2))

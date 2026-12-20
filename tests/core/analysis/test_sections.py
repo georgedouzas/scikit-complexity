@@ -5,18 +5,32 @@ from types import SimpleNamespace
 
 import numpy as np
 import pytest
+from sage.all__sagemath_symbolics import cos
 
 from skcomplex.core.analysis import section
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
+from skcomplex.core.components.laws import BaseLaw, RateLaw
 from skcomplex.core.errors import AnalysisError, TagError
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
-from skcomplex.systems.biology.ecology import LogisticGrowthSystem
-from skcomplex.systems.mathematics.dynamical_systems import LogisticMapSystem
-from skcomplex.systems.physics.mechanics import HarmonicOscillatorSystem
-from skcomplex.systems.physics.nonlinear_oscillators import DuffingSystem
+
+from ...conftest import _logistic_growth, _logistic_map
+from .conftest import _harmonic_oscillator
+
+
+def _duffing_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the forced Duffing equation `x'' = -delta x' - alpha x - beta x^3 + gamma cos(omega t)`."""
+    x = s.target.x
+    acceleration = -s.delta * x.diff(s.t) - s.alpha * x - s.beta * x**3 + s.gamma * cos(s.omega * s.t)
+    return [RateLaw(x.diff(s.t, 2), acceleration)]
+
+
+def _duffing(gamma: float = 0.5) -> System:
+    """Return the forced Duffing oscillator `duffing` from `x = 1` at rest, forced at the amplitude `gamma`."""
+    settings = {'delta': 0.3, 'alpha': -1.0, 'beta': 1.0, 'gamma': gamma, 'omega': 1.2}
+    equations = Interaction('equations', roles={'target': 'duffing'}, params=settings, laws=_duffing_laws)
+    return System(elements=[Element('duffing', values={'x': 1.0, "x'": 0.0})], interactions=[equations])
 
 
 def _section(kind, source, variables=None, **settings):
@@ -27,7 +41,7 @@ def _section(kind, source, variables=None, **settings):
 @pytest.mark.slow
 def test_forced_duffing_stroboscopic_section_is_fractal():
     """Test that the chaotic forced Duffing section has thousands of distinct points, not a periodic orbit."""
-    section = _section('stroboscopic', DuffingSystem().prepare().system_, period=2 * math.pi / 1.2, n_points=2000)
+    section = _section('stroboscopic', _duffing(), period=2 * math.pi / 1.2, n_points=2000)
     points = np.round(np.column_stack([section.values['duffing.x'], section.values["duffing.x'"]]), 4)
     assert len(section.times) == 2000
     assert len(np.unique(points, axis=0)) > 1900
@@ -38,7 +52,7 @@ def test_periodic_duffing_section_is_finite():
     """Test that a weakly forced Duffing oscillator settles on a periodic orbit with a single section point."""
     section = _section(
         'stroboscopic',
-        DuffingSystem(gamma=0.1).prepare().system_,
+        _duffing(gamma=0.1),
         period=2 * math.pi / 1.2,
         n_points=50,
         n_transient=200,
@@ -51,14 +65,14 @@ def test_harmonic_oscillator_section_crosses_upward():
     """Test that upward crossings of x = 0 by the harmonic oscillator come once per period with the full speed."""
     section = _section(
         'poincare',
-        HarmonicOscillatorSystem().prepare().system_,
+        _harmonic_oscillator(),
         state='mass.x',
         direction=1,
         until=20.0,
     )
     assert np.diff(section.times) == pytest.approx(2 * math.pi, abs=1e-5)
     assert section.values["mass.x'"] == pytest.approx(np.ones(len(section.times)), abs=1e-5)
-    both = _section('poincare', HarmonicOscillatorSystem().prepare().system_, state='mass.x', direction=0, until=20.0)
+    both = _section('poincare', _harmonic_oscillator(), state='mass.x', direction=0, until=20.0)
     assert len(both.times) == 2 * len(section.times)
 
 
@@ -66,7 +80,7 @@ def test_section_discards_transient():
     """Test that crossings before the transient are discarded."""
     section = _section(
         'poincare',
-        HarmonicOscillatorSystem().prepare().system_,
+        _harmonic_oscillator(),
         state='mass.x',
         until=20.0,
         transient=10.0,
@@ -78,7 +92,7 @@ def test_section_reads_the_named_variables():
     """Test that a section reads the values of the named states only."""
     section = _section(
         'poincare',
-        HarmonicOscillatorSystem().prepare().system_,
+        _harmonic_oscillator(),
         variables=["mass.x'"],
         state='mass.x',
         until=20.0,
@@ -89,17 +103,17 @@ def test_section_reads_the_named_variables():
 def test_section_rejects_maps_and_unknown_states():
     """Test that maps and names that are not scalar states are rejected."""
     with pytest.raises(TagError, match='does not fit the time discrete'):
-        _section('stroboscopic', LogisticMapSystem(), period=1.0)
+        _section('stroboscopic', _logistic_map(), period=1.0)
     with pytest.raises(AnalysisError, match='not a scalar state'):
-        _section('poincare', LogisticGrowthSystem().prepare().system_, state='population.r')
+        _section('poincare', _logistic_growth(), state='population.r')
 
 
 def test_section_needs_its_settings():
     """Test that a stroboscopic section without a period, and a setting another kind reads, are rejected."""
     with pytest.raises(AnalysisError, match='needs period'):
-        section(HarmonicOscillatorSystem().prepare().system_, kind='stroboscopic')
+        section(_harmonic_oscillator(), kind='stroboscopic')
     with pytest.raises(AnalysisError, match="does not read 'period'"):
-        section(HarmonicOscillatorSystem().prepare().system_, kind_params={'state': 'mass.x', 'period': 3.0})
+        section(_harmonic_oscillator(), kind_params={'state': 'mass.x', 'period': 3.0})
 
 
 class _Spring(Interaction):

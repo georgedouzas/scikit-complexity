@@ -1,21 +1,59 @@
 """Test the event analysis of avalanches, event counts in windows, laminar phases, excursions, and branching."""
 
+from types import SimpleNamespace
+
 import numpy as np
 import pytest
 
 from skcomplex.core.analysis import EventsResult, FitLawResult, distribution, events, fit_law, spectrum
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.laws.utils import where
+from skcomplex.core.components.laws import BaseLaw, UpdateLaw
+from skcomplex.core.components.laws.utils import relax, where
+from skcomplex.core.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.core.errors import AnalysisError
 from skcomplex.core.systems import System
-from skcomplex.systems.mathematics.stochastic_processes import PoissonProcessSystem
-from skcomplex.systems.physics.criticality import SandpileSystem
+from skcomplex.core.types import Array, check_random_state
 
-from ...conftest import _horizon
+from ...conftest import DrawingInteraction, _horizon, _poisson_process
 
 MAX_GENERATIONS = 5000
+TOPPLING_THRESHOLD = 4
+NEAREST = Neighborhood('radius', {'radius': 1, 'metric': 'manhattan', 'center': True})
+
+
+def _drop_grain(heights: Array, *, random: np.random.Generator, **kwargs: object) -> Array:
+    """Return the heights after one grain falls on a site drawn at random."""
+    following = heights.copy()
+    following[tuple(random.integers(size) for size in heights.shape)] += 1
+    return following
+
+
+def _topple(value: Array, *around: Array, **kwargs: object) -> Array:
+    """Return the height of a site after every site at the threshold sends one grain to each of its neighbours."""
+    gains = sum((np.where(item >= TOPPLING_THRESHOLD, 1.0, 0.0) for item in around), 0.0)
+    return np.asarray(value - TOPPLING_THRESHOLD * (value >= TOPPLING_THRESHOLD) + gains, dtype=float)
+
+
+def _avalanche_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the drop of a grain followed by the topplings of the pile until every site is below the threshold."""
+    height = s.target.height
+    relaxation = relax(
+        height,
+        [UpdateLaw(height, _topple, neighborhood=NEAREST)],
+        lambda values: bool((values < TOPPLING_THRESHOLD).all()),
+        drive=[UpdateLaw(height, _drop_grain, arrays=True, stochastic=True)],
+        activity=lambda values: values >= TOPPLING_THRESHOLD,
+    )
+    return [UpdateLaw(height, relaxation, label='avalanche')]
+
+
+def _sandpile(shape: tuple[int, int], random_state: int) -> System:
+    """Return the Bak-Tang-Wiesenfeld sandpile `pile` on a lattice with open edges, from random stable heights."""
+    heights = check_random_state(random_state).integers(0, TOPPLING_THRESHOLD, size=shape).astype(float)
+    pile = Element('pile', values={'height': heights.ravel()}, space=LatticeSpace(shape, boundary='fixed'))
+    avalanche = DrawingInteraction('avalanche', roles={'target': 'pile'}, laws=_avalanche_laws)
+    return System(elements=[pile], interactions=[avalanche], random_state=random_state)
 
 
 def _events(kind: str, source: object, variables: list[str] | None = None, **settings: object) -> EventsResult:
@@ -69,7 +107,7 @@ def test_avalanche_sizes():
 
 def test_events_of_a_trajectory_use_its_times():
     """Test that the events of a trajectory start at its times."""
-    trajectory = PoissonProcessSystem(n_processes=1, random_state=0).prepare().simulate(50.0)
+    trajectory = _poisson_process(n_processes=1, random_state=0).prepare().simulate(50.0)
     events = _events('detect', trajectory, variables=['counters.count'])
     assert set(events.starts) <= set(trajectory.times)
 
@@ -224,7 +262,7 @@ def test_activity_and_shapes_of_two_avalanches():
 @pytest.mark.slow
 def test_activity_spectrum_of_a_sandpile():
     """Test that the fast-time activity of a sandpile has a round per round and per avalanche, and red power."""
-    records = SandpileSystem(shape=(50, 50), random_state=0).prepare().simulate(horizon=_horizon(100000, 100000)).events
+    records = _sandpile((50, 50), 0).prepare().simulate(horizon=_horizon(100000, 100000)).events
     activity = _events('activity', records)
     assert activity.activity.size == sum(record.duration for record in records) + len(records)
     power = spectrum(activity.activity, kind_params={'segment_length': 8192})

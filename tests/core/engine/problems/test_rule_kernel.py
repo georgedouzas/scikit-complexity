@@ -4,6 +4,7 @@ import itertools
 from typing import Annotated
 
 import numpy as np
+import numpy.typing as npt
 import pytest
 from sage.all__sagemath_symbolics import ZZ
 
@@ -14,11 +15,12 @@ from skcomplex.core.components.spaces import BaseSpace, LatticeSpace, Neighborho
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 from skcomplex.core.types import PowerSeries
-from skcomplex.systems.computer_science.automata import PowerSeriesCellElement
-from skcomplex.systems.computer_science.common.automata import CayleySpace, StateTranslationNeighborhood
+
+from .conftest import TranslatedNeighborhood, _free_group, _permutation_group
 
 SYMMETRIC = [[(1, 2)], [(1, 2, 3)], [(3, 4)]]
 FORWARD = Neighborhood('lattice', {'offsets': ((0,), (1,))})
+RATIONAL_SERIES = PowerSeries()
 
 
 class GroupValuedElement(Element):
@@ -27,6 +29,26 @@ class GroupValuedElement(Element):
     def __init__(self, label, *, value: Annotated[int, ZZ] = 0, space: BaseSpace | None = None):
         super().__init__(label, space=space)
         self.value = value
+
+
+class PowerSeriesCellElement(Element):
+    """Cell whose value is a power series of a ring, one row of coefficients per site."""
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        ring: PowerSeries = RATIONAL_SERIES,
+        value: npt.ArrayLike = 0.0,
+        space: BaseSpace | None = None,
+    ) -> None:
+        super().__init__(label, space=space)
+        self.ring = ring
+        self.value = value
+
+    def _get_hints(self) -> dict[str, object]:
+        """Return the hint of the value, in the ring of the cell."""
+        return {'value': Annotated[object, self.ring]}
 
 
 def _local_rule(label, rule, neighborhood, schedule=None):
@@ -42,7 +64,7 @@ def _translated(space, values, schedule='synchronous', rule=lambda value, **kwar
     """Return the system of a rule over the memory translated by the values of the cells."""
     return System(
         elements=[GroupValuedElement('cells', value=values, space=space)],
-        interactions=[_local_rule('shift', rule, StateTranslationNeighborhood(), schedule)],
+        interactions=[_local_rule('shift', rule, TranslatedNeighborhood(), schedule)],
     )
 
 
@@ -56,11 +78,10 @@ def _values(system, until, schedule_random_state=0):
     return trajectory.get_values('cells.value')
 
 
-@pytest.mark.extra('algebra')
-def test_translated_memory_reads_the_product_of_every_site_and_its_value(gap):
+def test_translated_memory_reads_the_product_of_every_site_and_its_value():
     """Test that the compiled rule computes `x(g · x(g))` at every step on a finite group."""
-    space = CayleySpace(gap.PermutationGroup(SYMMETRIC)).prepare()
-    products = space._get_translation_table(StateTranslationNeighborhood())[:, :, 0]
+    space = _permutation_group(SYMMETRIC, 4).prepare()
+    products = space._get_translation_table(TranslatedNeighborhood())[:, :, 0]
     values = np.random.default_rng(1).integers(0, space.size_, space.size_).astype(float)
     trajectory = _values(_translated(space, values), 3)
     sites = np.arange(space.size_)
@@ -68,11 +89,10 @@ def test_translated_memory_reads_the_product_of_every_site_and_its_value(gap):
         np.testing.assert_array_equal(after, before[products[sites, before.astype(int)]])
 
 
-@pytest.mark.extra('algebra')
-def test_translated_memory_commutes_with_translations_of_a_finite_group(gap):
+def test_translated_memory_commutes_with_translations_of_a_finite_group():
     """Test that translating a configuration by a group element translates its image, the equivariance of the map."""
-    space = CayleySpace(gap.PermutationGroup(SYMMETRIC)).prepare()
-    products = space._get_translation_table(StateTranslationNeighborhood())[:, :, 0]
+    space = _permutation_group(SYMMETRIC, 4).prepare()
+    products = space._get_translation_table(TranslatedNeighborhood())[:, :, 0]
     values = np.random.default_rng(2).integers(0, space.size_, space.size_).astype(float)
     element = 5
     inverse = int(np.flatnonzero(products[element] == 0)[0])
@@ -81,10 +101,9 @@ def test_translated_memory_commutes_with_translations_of_a_finite_group(gap):
     np.testing.assert_array_equal(_values(_translated(space, translated), 1)[-1], image[products[inverse]])
 
 
-@pytest.mark.extra('algebra')
-def test_translated_memory_reads_the_fill_on_a_ball(gap):
+def test_translated_memory_reads_the_fill_on_a_ball():
     """Test that a product outside a ball of the free group reads the fill value, which then stays."""
-    space = CayleySpace(gap.libgap.FreeGroup(['a', 'b']), ball=2, fill=-1).prepare()
+    space = _free_group(2, ball=2, fill=-1).prepare()
     values = np.full(space.size_, space.size_ - 1, dtype=float)
     trajectory = _values(_translated(space, values), 2)
     assert trajectory[1, 0] == space.size_ - 1
@@ -92,8 +111,7 @@ def test_translated_memory_reads_the_fill_on_a_ball(gap):
     assert set(np.unique(trajectory[2][trajectory[1] == -1])) == {-1}
 
 
-@pytest.mark.extra('algebra')
-def test_translated_memory_gives_no_degree(gap):
+def test_translated_memory_gives_no_degree():
     """Test that a rule over a translated memory receives `degree` as `None`."""
     degrees = []
 
@@ -101,25 +119,23 @@ def test_translated_memory_gives_no_degree(gap):
         degrees.append(degree)
         return value
 
-    space = CayleySpace(gap.PermutationGroup(SYMMETRIC)).prepare()
+    space = _permutation_group(SYMMETRIC, 4).prepare()
     _values(_translated(space, np.zeros(space.size_), rule=keep), 1)
     assert degrees == [None]
 
 
-@pytest.mark.extra('algebra')
-def test_translated_memory_runs_random_sequentially(gap):
+def test_translated_memory_runs_random_sequentially():
     """Test that a random sequential schedule updates every site once from the latest values."""
-    space = CayleySpace(gap.PermutationGroup(SYMMETRIC)).prepare()
+    space = _permutation_group(SYMMETRIC, 4).prepare()
     values = np.zeros(space.size_)
     values[0] = 3
     trajectory = _values(_translated(space, values, schedule='random-sequential'), 1)
     assert set(np.unique(trajectory[-1])) <= set(np.unique(values))
 
 
-@pytest.mark.extra('algebra')
-def test_translated_memory_rejects_colorings_and_lookups_of_series(gap):
+def test_translated_memory_rejects_colorings_and_lookups_of_series():
     """Test that a colored schedule, which needs a fixed table, is rejected with a translated memory."""
-    space = CayleySpace(gap.PermutationGroup(SYMMETRIC)).prepare()
+    space = _permutation_group(SYMMETRIC, 4).prepare()
     with pytest.raises(ValidationError, match='has no coloring'):
         _translated(space, np.zeros(space.size_), schedule='colored').prepare().simulate(horizon=0)
 

@@ -63,8 +63,13 @@ class LowerComplexPass(BasePass):
     Examples:
         >>> from sage.all__sagemath_symbolics import I
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-        >>> from skcomplex.systems.general.dynamics import DynamicalSystem
-        >>> system = DynamicalSystem(states={'z': 0.5 + 0.2j}, equations={'z': lambda s: I * s.target.z})
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import RateLaw
+        >>> from skcomplex.core.systems import System
+        >>> rotation = Interaction('rotation', roles={'target': 'state'},
+        ...     laws=lambda s: [RateLaw(s.target.z, I * s.target.z)])
+        >>> system = System(elements=[Element('state', values={'z': 0.5 + 0.2j})], interactions=[rotation])
         >>> [law.target for _, laws, _ in PassCompiler().prepare(system).compilation_.lowered for law in laws]
         [z_state_re, z_state_im]
     """

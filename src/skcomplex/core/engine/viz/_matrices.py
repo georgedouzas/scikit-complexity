@@ -53,11 +53,17 @@ class MatrixVisual(BaseVisual):
         ImageVisual: Draws the values of a grid as images.
 
     Examples:
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import RateLaw
         >>> from skcomplex.core.engine.viz import MatrixVisual
-        >>> from skcomplex.systems.computer_science.neural_networks import ElmanNetworkSystem
-        >>> problem = ElmanNetworkSystem(n_bits=30, random_state=0).prepare().simulate(horizon=0).problem
-        >>> MatrixVisual('A', path='net/recurrence').prepare(problem).name_
-        'net/recurrence.A'
+        >>> from skcomplex.core.systems import System
+        >>> coupling = Interaction('coupling', roles={'target': 'cells'}, params={'A': [[0.0, 1.0], [1.0, 0.0]]},
+        ...     laws=lambda s: [RateLaw(s.target.x, -s.target.x)])
+        >>> cells = Element('cells', values={'x': [1.0, 2.0]}, n_members=2)
+        >>> problem = System(elements=[cells], interactions=[coupling]).prepare().simulate(horizon=0).problem
+        >>> MatrixVisual('A', path='coupling').prepare(problem).name_
+        'coupling.A'
     """
 
     _numeric_options = ('color_range',)

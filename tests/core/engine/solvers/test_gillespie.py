@@ -2,34 +2,33 @@
 
 import dataclasses
 import time
-from typing import Annotated
+from functools import partial
 
 import numpy as np
 import pytest
-from sage.all__sagemath_symbolics import oo
-from sage.sets.real_set import RealSet
 
 from skcomplex.core.components.elements import Element
+from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.engine.backends import NumbaBackend
 from skcomplex.core.engine.solvers import GillespieSolver
 from skcomplex.core.systems import System
 from skcomplex.core.types import Step
-from skcomplex.systems.biology.epidemiology import InfectionInteraction, RecoveryInteraction, SIRSystem
 
-
-class AmountElement(Element):
-    """Element that holds one nonnegative scalar `x`, an amount."""
-
-    def __init__(self, label: str, *, x: Annotated[float, RealSet.closed_open(0, oo)] = 0.0) -> None:
-        super().__init__(label)
-        self.x = x
+from ....conftest import _recovery_laws, _sir
 
 
 def test_gillespie_conserves_individuals():
     """Test that recoveries move individuals without creating or destroying them."""
     system = System(
-        elements=[AmountElement('I', x=50), AmountElement('R')],
-        interactions=[RecoveryInteraction('rec', infected='I', recovered='R', gamma=0.5, mode='jump')],
+        elements=[Element('I', values={'x': 50.0}), Element('R', values={'x': 0.0})],
+        interactions=[
+            Interaction(
+                'rec',
+                roles={'infected': 'I', 'recovered': 'R'},
+                params={'gamma': 0.5},
+                laws=partial(_recovery_laws, 'jump'),
+            ),
+        ],
     )
     problem = system.prepare()._problem
     stepper = GillespieSolver()
@@ -42,15 +41,7 @@ def test_gillespie_conserves_individuals():
 
 def _epidemic(backend):
     """Return a stochastic epidemic of 1000 individuals run by Gillespie's method on a backend."""
-    return System(
-        elements=[AmountElement('S', x=990), AmountElement('I', x=10), AmountElement('R')],
-        interactions=[
-            InfectionInteraction('infection', susceptible='S', infected='I', beta=0.0003, mode='jump'),
-            RecoveryInteraction('recovery', infected='I', recovered='R', gamma=0.1, mode='jump'),
-        ],
-        solver=GillespieSolver(),
-        backend=backend,
-    )
+    return _sir(beta=0.0003, mode='jump', solver=GillespieSolver(), backend=backend)
 
 
 def _gillespie_run(backend):
@@ -72,7 +63,7 @@ def test_compiled_gillespie_runs_serial_kernels():
 
 def _sir_firings():
     """Return a recorded Gillespie run of the stochastic SIR system and the law of infection."""
-    trajectory = SIRSystem(mode='jump', random_state=1).prepare().simulate(record_draws=True, horizon=60)
+    trajectory = _sir(mode='jump', random_state=1).prepare().simulate(record_draws=True, horizon=60)
     problem = trajectory.problem
     rates = problem.propensities(0.0, problem.initial_state, problem.initial_parameters)
     infection = int(np.argmax(np.isclose(rates, 0.0003 * 990 * 10)))
@@ -99,7 +90,7 @@ def test_gillespie_replay_gives_the_path_log_likelihood_at_other_rates():
     trajectory, infection = _sir_firings()
     beta, gamma = 0.0004, 0.15
     replayed = (
-        SIRSystem(mode='jump', beta=beta, gamma=gamma, random_state=0).prepare().simulate(replay=trajectory, horizon=60)
+        _sir(mode='jump', beta=beta, gamma=gamma, random_state=0).prepare().simulate(replay=trajectory, horizon=60)
     )
     np.testing.assert_array_equal(replayed.states, trajectory.states)
     susceptible, infected, last, expected = 990.0, 10.0, 0.0, 0.0

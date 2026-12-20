@@ -18,7 +18,8 @@ from skcomplex.core.engine.solvers import AgentView, SystemView
 from skcomplex.core.errors import AnalysisError
 from skcomplex.core.systems import System
 from skcomplex.core.types import Visual
-from skcomplex.systems.biology.evolution import ReplicatorDynamicsSystem
+
+from ...conftest import _logistic_map
 
 
 def _displacement(source: object, **settings: object) -> DisplacementResult:
@@ -57,7 +58,7 @@ def test_displacement_keeps_its_reference_values():
 
 def test_displacement_refuses_states_that_are_no_positions():
     """Test that a group whose states are series has no displacement, and the error names what it holds."""
-    trajectory = ReplicatorDynamicsSystem().prepare().simulate(horizon=1.0)
+    trajectory = _logistic_map(x=[0.2, 0.5]).prepare().simulate(horizon=1.0)
     with pytest.raises(AnalysisError, match='Its data kinds are: series'):
         _displacement(trajectory)
 

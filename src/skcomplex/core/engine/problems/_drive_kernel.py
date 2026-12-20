@@ -48,8 +48,24 @@ class DriveKernel(BaseKernel):
         CascadeKernel: Runs a drive, then relaxes the lattice.
 
     Examples:
-        >>> from skcomplex.systems.physics.criticality import SandpileSystem
-        >>> kernel = SandpileSystem().prepare().simulate(horizon=0).problem.lattice[0].drive[0]
+        >>> import numpy as np
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import UpdateLaw
+        >>> from skcomplex.core.components.laws.utils import relax
+        >>> from skcomplex.core.components.spaces import LatticeSpace
+        >>> from skcomplex.core.systems import System
+        >>> def drop(h, *, random, **kwargs):
+        ...     return h + (np.arange(h.size) == random.integers(h.size))
+        >>> def laws(s):
+        ...     grain = UpdateLaw(s.target.h, drop, arrays=True, stochastic=True)
+        ...     topple = UpdateLaw(s.target.h, lambda h, **kwargs: np.where(h >= 2, h - 2, h), arrays=True)
+        ...     cascade = relax(s.target.h, topple, lambda h: bool((h < 2).all()), drive=grain)
+        ...     return [UpdateLaw(s.target.h, cascade, label='avalanche')]
+        >>> pile = Element('pile', values={'h': [0.0, 1.0, 0.0]}, space=LatticeSpace(3))
+        >>> avalanche = Interaction('avalanche', roles={'target': 'pile'}, laws=laws)
+        >>> system = System(elements=[pile], interactions=[avalanche])
+        >>> kernel = system.prepare().simulate(horizon=0).problem.lattice[0].drive[0]
         >>> type(kernel).__name__, kernel.stochastic
         ('DriveKernel', True)
     """

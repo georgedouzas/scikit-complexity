@@ -34,9 +34,17 @@ class BaseKernel(BaseConfig[object, RunState]):
 
     Examples:
         >>> from skcomplex.core.engine.problems import BaseKernel
+        >>> import numpy as np
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.engine.compile import OperatorCompiler
         >>> from skcomplex.core.systems import System
-        >>> from skcomplex.systems.physics.common.quantum import QubitElement
-        >>> problem = System(elements=[QubitElement('a')]).prepare().simulate(horizon=0).problem
+        >>> class Qubit:
+        ...     dimension, basis, display = 2, {'up': 0, 'down': 1}, 'z'
+        ...     operators = {'z': (np.diag([1.0, -1.0]), True)}
+        ...     def _get_compiler(self):
+        ...         return OperatorCompiler()
+        >>> system = System(elements=[Element('a', values={'psi': 'up', 'hilbert': Qubit()})])
+        >>> problem = OperatorCompiler().prepare(system).apply().problem_
         >>> isinstance(problem.generator[0], BaseKernel)
         True
     """
@@ -143,8 +151,18 @@ class BaseRecord:
 
     Examples:
         >>> from skcomplex.core.engine.problems import BaseRecord
-        >>> from skcomplex.systems.physics.soft_matter import ContinuousTimeRandomWalkSystem
-        >>> trajectory = ContinuousTimeRandomWalkSystem(n_walkers=3, random_state=0).prepare().simulate(horizon=10)
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import JumpLaw
+        >>> from skcomplex.core.components.laws.utils import draw
+        >>> from skcomplex.core.systems import System
+        >>> def laws(s):
+        ...     step = {s.target.x: s.target.x + draw('step', 'norm')}
+        ...     return [JumpLaw(waiting=draw('wait', 'pareto', b=0.5), reset=step, label='jumps')]
+        >>> jumps = Interaction('jumps', roles={'target': 'walkers'}, laws=laws)
+        >>> walkers = Element('walkers', values={'x': 0.0}, n_members=3)
+        >>> system = System(elements=[walkers], interactions=[jumps], random_state=0)
+        >>> trajectory = system.prepare().simulate(horizon=10)
         >>> isinstance(trajectory.events[0], BaseRecord), trajectory.events[0].label
         (True, 'jumps')
     """

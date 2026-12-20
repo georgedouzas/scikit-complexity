@@ -52,8 +52,18 @@ class Partition:
         Problem: The problem of a partition.
 
     Examples:
-        >>> from skcomplex.systems.biology.systems_biology import DynamicFBASystem
-        >>> partition = DynamicFBASystem().prepare().simulate(horizon=0).problem.partitions[0]
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import ConstraintLaw, ObjectiveLaw, RateLaw
+        >>> from skcomplex.core.engine.solvers import CoSimulationSolver
+        >>> from skcomplex.core.systems import System
+        >>> best = Interaction('best', roles={'target': 'cell'},
+        ...     laws=lambda s: [ConstraintLaw(s.target.v <= 1), ObjectiveLaw(-s.target.v, s.target.v)])
+        >>> decay = Interaction('decay', roles={'target': 'pool'}, laws=lambda s: [RateLaw(s.target.y, -s.target.y)])
+        >>> fba = System('fba', elements=[Element('cell', values={'v': 0.0})], interactions=[best])
+        >>> culture = System('culture', elements=[Element('pool', values={'y': 1.0})], interactions=[decay])
+        >>> system = System(systems=[fba, culture], solver=CoSimulationSolver())
+        >>> partition = system.prepare().simulate(horizon=0).problem.partitions[0]
         >>> partition.name, sorted(partition.owners)
         ('fba', ['fba/cell'])
     """

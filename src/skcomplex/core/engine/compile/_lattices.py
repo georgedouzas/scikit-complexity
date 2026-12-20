@@ -116,8 +116,19 @@ class LatticeProblemPass(BasePass):
 
     Examples:
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-        >>> from skcomplex.systems.physics.statistical_mechanics import IsingSystem
-        >>> compilation = PassCompiler().prepare(IsingSystem()).apply().compilation_
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import ObjectiveLaw
+        >>> from skcomplex.core.components.laws.utils import neighbors
+        >>> from skcomplex.core.components.spaces import LatticeSpace
+        >>> from skcomplex.core.engine.solvers import MetropolisSolver
+        >>> from skcomplex.core.systems import System
+        >>> spins = Element('spins', values={'spin': 1.0}, space=LatticeSpace((4, 4)))
+        >>> sampling = Interaction('sampling', roles={'target': 'spins'}, params={'T': 2.0},
+        ...     laws=lambda s: [ObjectiveLaw(-s.target.spin * neighbors(s.target.other.spin) / s.T, s.target.spin)])
+        >>> solver = MetropolisSolver(moves={'spins.spin': 'flip'})
+        >>> system = System(elements=[spins], interactions=[sampling], solver=solver)
+        >>> compilation = PassCompiler().prepare(system).apply().compilation_
         >>> [type(step).__name__ for step in compilation.problem.lattice]
         ['MonteCarloKernel']
     """

@@ -10,8 +10,9 @@ from skcomplex.core.errors import ValidationError
 from skcomplex.core.experiments import sensitivity
 from skcomplex.core.systems import System
 from skcomplex.core.types import Observable
-from skcomplex.systems.biology.ecology import LogisticGrowthSystem
-from skcomplex.systems.mathematics.dynamical_systems import HenonMapInteraction
+
+from ...conftest import _logistic_growth
+from .conftest import GrowthParamsSystem, _henon
 
 
 def _ishigami(s):
@@ -40,7 +41,7 @@ def test_morris_and_one_at_a_time_rank_parameters(method):
     """Test that Morris screening and one-at-a-time effects rank the carrying capacity first for the final size."""
     bounds = {'growth.r': (0.5, 1.0), 'growth.K': (50.0, 150.0)}
     analysis = sensitivity(
-        LogisticGrowthSystem(),
+        _logistic_growth(),
         bounds,
         scoring='population.x',
         method=method,
@@ -54,27 +55,18 @@ def test_morris_and_one_at_a_time_rank_parameters(method):
 def test_model_parameters_are_inputs():
     """Test that model parameters rank like the dotted paths of the parameters they set."""
     bounds = {'r': (0.5, 1.0), 'K': (50.0, 150.0)}
-    analysis = sensitivity(LogisticGrowthSystem(), bounds, scoring='population.x', method='oat', horizon=20)
+    analysis = sensitivity(GrowthParamsSystem(), bounds, scoring='population.x', method='oat', horizon=20)
     assert analysis.ranking == ['K', 'r']
 
 
 def test_sensitivity_check_rejects_an_unknown_method_and_a_bad_scorer():
     """Test that an unknown method, an unknown setting, or a scorer that is no path or function fail with an error."""
     with pytest.raises(ValidationError, match="sensitivity has method='fast'"):
-        sensitivity(LogisticGrowthSystem(), {'r': (0.5, 1.0)}, method='fast', scoring='y')
+        sensitivity(_logistic_growth(), {'growth__r': (0.5, 1.0)}, method='fast', scoring='y')
     with pytest.raises(ValidationError, match="which the method 'oat' does not take"):
-        sensitivity(LogisticGrowthSystem(), {'r': (0.5, 1.0)}, method='oat', method_params={'n': 4}, scoring='y')
+        sensitivity(_logistic_growth(), {'growth__r': (0.5, 1.0)}, method='oat', method_params={'n': 4}, scoring='y')
     with pytest.raises(ValidationError, match="The scorer 'score' of `scoring` is None"):
-        sensitivity(LogisticGrowthSystem(), {'r': (0.5, 1.0)}, method='oat', scoring=None)
-
-
-def _henon():
-    """Return the Hénon map as a `System` of one element and one interaction."""
-    return System(
-        'henon_map',
-        elements=[Element('map', values={'x': 0.0, 'y': 0.0})],
-        interactions=[HenonMapInteraction('henon', target='map')],
-    )
+        sensitivity(_logistic_growth(), {'growth__r': (0.5, 1.0)}, method='oat', scoring=None)
 
 
 def test_sensitivity_of_a_system_by_nested_name_and_path():

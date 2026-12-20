@@ -61,10 +61,16 @@ class SymplecticSolver(Solver):
         LammpsSolver: Runs large systems of particles in LAMMPS.
 
     Examples:
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import RateLaw
         >>> from skcomplex.core.engine.solvers import SymplecticSolver
-        >>> from skcomplex.systems.physics.mechanics import HarmonicOscillatorSystem
+        >>> from skcomplex.core.systems import System
+        >>> spring = Interaction('spring', roles={'target': 'mass'},
+        ...     laws=lambda s: [RateLaw(s.target.x.diff(s.t, 2), -s.target.x)])
+        >>> mass = Element('mass', values={'x': 1.0, "x'": 0.0})
         >>> solver = SymplecticSolver(order=4, dt=0.01)
-        >>> system = HarmonicOscillatorSystem(solver=solver).prepare()
+        >>> system = System(elements=[mass], interactions=[spring], solver=solver).prepare()
         >>> system.simulate(horizon=[0.0, 3.1416]).get_values('mass.x').round(3).tolist()
         [1.0, -1.0]
     """

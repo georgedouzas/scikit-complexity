@@ -1,6 +1,7 @@
 """Test the Rerun observer and the visuals."""
 
 import sys
+from types import SimpleNamespace
 
 import networkx as nx
 import numpy as np
@@ -11,7 +12,8 @@ from sage.all__sagemath_symbolics import I
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw, UpdateLaw
+from skcomplex.core.components.laws import BaseLaw, RateLaw, UpdateLaw
+from skcomplex.core.components.laws.utils import contraction
 from skcomplex.core.components.spaces import ContinuousSpace, LatticeSpace, NetworkSpace
 from skcomplex.core.engine.problems import Frame
 from skcomplex.core.engine.viz import (
@@ -25,21 +27,142 @@ from skcomplex.core.engine.viz import (
 )
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
-from skcomplex.systems.biology.collective_behaviour import BoidsSystem
-from skcomplex.systems.biology.common.populations import ExponentialGrowthInteraction, PopulationElement
-from skcomplex.systems.biology.ecology import HigherOrderRandomLotkaVolterraSystem, LotkaVolterraSystem, WolfSheepSystem
-from skcomplex.systems.biology.epidemiology import SIRSystem
-from skcomplex.systems.biology.evolution import MoranProcessSystem
-from skcomplex.systems.chemistry.pattern_formation import GrayScottSystem
-from skcomplex.systems.computer_science.automata import ElementaryAutomatonSystem
-from skcomplex.systems.economics.resources import HilsaFisherySystem
-from skcomplex.systems.physics.common.particles import ConstantForceInteraction, InertiaInteraction
-from skcomplex.systems.physics.statistical_mechanics import IdealGasSystem
-from skcomplex.systems.social.opinion_dynamics import VoterSystem
-from skcomplex.systems.social.segregation import SchellingSystem
+from skcomplex.core.types import Observable
 
-from ....conftest import BodyElement, _horizon
+from ....conftest import (
+    BodyElement,
+    _boids,
+    _exponential_growth_laws,
+    _gray_scott,
+    _horizon,
+    _ideal_gas,
+    _lotka_volterra,
+    _schelling,
+    _sir,
+)
 from .conftest import _prepared, _problem_of, _views, default_blueprint
+
+GAS_VISUALS = {'gas': ('points', {'position': 'x', 'color_by': "x'", 'states': ()})}
+N_SPECIES = 4
+N_CELLS = 21
+
+
+class PopulationElement(Element):
+    """Population whose state `x` holds its size."""
+
+    def __init__(self, label: str, *, x: float = 1.0) -> None:
+        super().__init__(label)
+        self.x = x
+
+
+class VoterElement(Element):
+    """Voter with a binary opinion, drawn as an agent colored by its opinion."""
+
+    _visual = ('agents', {'color_by': 'opinion', 'color_range': (0.0, 1.0)})
+
+    def __init__(self, label: str, *, opinion: object = 0.0, n_members: int | None = None) -> None:
+        super().__init__(label, n_members=n_members)
+        self.opinion = opinion
+
+
+class IndividualElement(Element):
+    """Individual of a finite population with a trait, drawn as an agent colored by its trait."""
+
+    _visual = ('agents', {'color_by': 'trait'})
+
+    def __init__(self, label: str, *, trait: object = 0.0, n_members: int | None = None) -> None:
+        super().__init__(label, n_members=n_members)
+        self.trait = trait
+
+
+def _stay(agent: SimpleNamespace, system: SimpleNamespace) -> None:
+    """Leave an agent as it is."""
+
+
+def _staying(label: str) -> Interaction:
+    """Return the rule of the agents of a group that leaves them as they are."""
+    return Interaction(f'{label}_rule', roles={'target': label}, laws=lambda s: [UpdateLaw(s.target, _stay)])
+
+
+def _growth(label: str = 'g', target: str = 'a') -> Interaction:
+    """Return the exponential growth at the rate `r` of the size `x` of a population."""
+    return Interaction(label, roles={'target': target}, params={'r': 1.0}, laws=_exponential_growth_laws)
+
+
+def _growing() -> System:
+    """Return a population `a` that grows exponentially."""
+    return System(elements=[PopulationElement('a')], interactions=[_growth()])
+
+
+def _triplet_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the growth of every species from the pairs of other species, read through a tensor of order 3."""
+    x = s.target.x
+    return [RateLaw(x, x * contraction(s.a, x, x) / 2)]
+
+
+def _higher_order_community() -> System:
+    """Return a community of species with a growth rate and a coupling tensor of order 3."""
+    rng = np.random.default_rng(0)
+    tensor = rng.normal(0.0, 0.1, (N_SPECIES,) * 3)
+    tensor = (tensor + tensor.transpose(0, 2, 1)) / 2
+    species = Element('species', values={'x': rng.random(N_SPECIES)}, n_members=N_SPECIES)
+    target = {'target': 'species'}
+    return System(
+        elements=[species],
+        interactions=[
+            Interaction('growth', roles=target, params={'r': 1.0}, laws=_exponential_growth_laws),
+            Interaction('triplets', roles=target, params={'a': tensor}, laws=_triplet_laws),
+        ],
+    )
+
+
+def _doubled_prey(s: SimpleNamespace) -> object:
+    """Return twice the prey."""
+    return 2 * s.prey.x
+
+
+def _wolves_and_sheep() -> System:
+    """Return the agents `grass`, `sheep`, and `wolves` on a periodic lattice, each with a rule of its own."""
+    space = LatticeSpace((5, 5), boundary='periodic')
+    labels = ('grass', 'sheep', 'wolves')
+    return System(
+        elements=[Element(label, n_members=3, space=space) for label in labels],
+        interactions=[_staying(label) for label in labels],
+    )
+
+
+def _voters(graph: nx.Graph) -> System:
+    """Return one voter per node of a network, half of them of opinion 1."""
+    size = graph.number_of_nodes()
+    voters = VoterElement('voters', opinion=(np.arange(size) % 2).astype(float), n_members=size)
+    return System(elements=[voters], interactions=[_staying('voters')], space=NetworkSpace(graph))
+
+
+def _flip_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the update that flips every cell."""
+    return [UpdateLaw(s.target.alive, 1 - s.target.alive)]
+
+
+def _push_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the acceleration of a body by the constant force `F`."""
+    return [RateLaw(s.target.x.diff(s.t, 2), s.F)]
+
+
+def _elementary_automaton() -> System:
+    """Return a ring of cells, one alive in the middle, whose rule flips every cell every step."""
+    alive = np.zeros(N_CELLS)
+    alive[N_CELLS // 2] = 1.0
+    cells = Element('cells', values={'alive': alive}, space=LatticeSpace(N_CELLS))
+    rule = Interaction('rule', roles={'target': 'cells'}, laws=_flip_laws)
+    return System(elements=[cells], interactions=[rule])
+
+
+def _moran_population() -> System:
+    """Return a population without a space of ten individuals, one of them a mutant, with a rule of its own."""
+    traits = np.zeros(10)
+    traits[0] = 1.0
+    population = IndividualElement('population', trait=traits, n_members=10)
+    return System(elements=[population], interactions=[_staying('population')])
 
 
 class LoggedPaths:
@@ -78,10 +201,7 @@ def _whole_run_series(blueprint):
 def test_rerun_observer_saves_recording(tmp_path):
     """Test that a recording file is written."""
     path = tmp_path / 'run.rrd'
-    system = System(
-        elements=[PopulationElement('a')],
-        interactions=[ExponentialGrowthInteraction('g', target='a')],
-    )
+    system = _growing()
     _run(system, RerunObserver('test', save_path=path))
     assert path.exists()
     assert path.stat().st_size > 0
@@ -94,10 +214,7 @@ def test_rerun_observers_release_the_threads_of_finished_recordings(tmp_path):
     The recordings have a default blueprint, as in the gallery, which Rerun writes through a stream of its own.
     """
     psutil = pytest.importorskip('psutil')
-    system = System(
-        elements=[PopulationElement('a')],
-        interactions=[ExponentialGrowthInteraction('g', target='a')],
-    )
+    system = _growing()
     _run(system, RerunObserver('test', save_path=tmp_path / 'first.rrd', blueprint='default'))
     before = psutil.Process().num_threads()
     for index in range(20):
@@ -108,10 +225,7 @@ def test_rerun_observers_release_the_threads_of_finished_recordings(tmp_path):
 def test_rerun_observer_interval_thins_frames(tmp_path):
     """Test that only every n-th frame is logged."""
     observer = RerunObserver('test', save_path=tmp_path / 'run.rrd', interval=10)
-    system = System(
-        elements=[PopulationElement('a')],
-        interactions=[ExponentialGrowthInteraction('g', target='a')],
-    )
+    system = _growing()
     _run(system, observer, until=0.99, dt=0.01)
     assert observer.logged_frames_ == 10
 
@@ -133,10 +247,7 @@ def test_points_visual_logs_positions(n_dim, archetype):
     """Test that positions are logged as points of their dimension."""
     system = System(
         elements=[BodyElement('ball', x=np.zeros(n_dim))],
-        interactions=[
-            InertiaInteraction('inertia', target='ball'),
-            ConstantForceInteraction('push', target='ball', F=1.0),
-        ],
+        interactions=[Interaction('push', roles={'target': 'ball'}, params={'F': 1.0}, laws=_push_laws)],
         space=ContinuousSpace(n_dim=n_dim),
     )
     trajectory = system.prepare().simulate(horizon=0.0)
@@ -162,10 +273,7 @@ def test_rerun_observer_logs_parameters(monkeypatch, tmp_path):
         return original(self, path, *args, **kwargs)
 
     monkeypatch.setattr(rr.RecordingStream, 'log', log)
-    system = System(
-        elements=[PopulationElement('a')],
-        interactions=[ExponentialGrowthInteraction('g', target='a')],
-    )
+    system = _growing()
     _run(system, RerunObserver('test', save_path=tmp_path / 'run.rrd'), until=0.2)
     assert logged.count('parameters/g.r') == 1
     assert logged.count('a/x') == 3
@@ -181,10 +289,7 @@ def test_rerun_observer_logs_a_parameter_again_when_it_changes(monkeypatch, tmp_
             logged.append(path)
         return original(self, path, *args, **kwargs)
 
-    system = System(
-        elements=[PopulationElement('a')],
-        interactions=[ExponentialGrowthInteraction('g', target='a')],
-    )
+    system = _growing()
     trajectory = _run(system, RerunObserver('test', save_path=tmp_path / 'first.rrd'), until=0.1)
     problem, states, parameters = trajectory.problem, trajectory.states[-1], np.asarray(trajectory.parameters[-1])
     monkeypatch.setattr(rr.RecordingStream, 'log', log)
@@ -207,7 +312,7 @@ def test_rerun_observer_leaves_out_a_coupling_tensor(monkeypatch, tmp_path):
 
     monkeypatch.setattr(rr.RecordingStream, 'log', log)
     _run(
-        HigherOrderRandomLotkaVolterraSystem(n_species=4, random_state=0).prepare().system_,
+        _higher_order_community(),
         RerunObserver('test', save_path=tmp_path / 'run.rrd'),
         until=0.2,
     )
@@ -322,7 +427,7 @@ def test_rerun_observer_rejects_visuals_of_an_unknown_path():
 
 def test_visual_base_log_is_abstract():
     """Test that the base visual must be subclassed."""
-    trajectory = LotkaVolterraSystem().prepare().simulate(horizon=0.0)
+    trajectory = _lotka_volterra().prepare().simulate(horizon=0.0)
     problem = trajectory.problem
     frame = Frame(0, 0.0, trajectory.states[-1], trajectory.parameters[-1], problem)
     recording = rr.RecordingStream('test_visual_base_log_is_abstract')
@@ -341,8 +446,8 @@ def test_group_is_logged_as_one_batch(monkeypatch, tmp_path):
         return original(self, path, archetype, *args, **kwargs)
 
     monkeypatch.setattr(rr.RecordingStream, 'log', log)
-    observer = RerunObserver('test', save_path=tmp_path / 'gas.rrd')
-    IdealGasSystem(n_molecules=10_000, random_state=0).prepare().simulate(
+    observer = RerunObserver('test', save_path=tmp_path / 'gas.rrd', visuals=GAS_VISUALS)
+    _ideal_gas(n_molecules=10_000, random_state=0).prepare().simulate(
         observers=[observer],
         horizon=_horizon(0.02, 0.01),
     )
@@ -395,7 +500,7 @@ def _agent_logs(monkeypatch, tmp_path, system, until=2):
 
 def test_schelling_grid_logs_one_batch_per_frame(monkeypatch, tmp_path):
     """Test that Schelling residents are logged as one Points2D batch per frame at their cells."""
-    logged = _agent_logs(monkeypatch, tmp_path, SchellingSystem(shape=(20, 20), random_state=0).prepare().system_)
+    logged = _agent_logs(monkeypatch, tmp_path, _schelling(shape=(20, 20), random_state=0))
     batches = [archetype for path, archetype in logged if path == 'residents']
     assert len(batches) == 3
     assert all(type(archetype).__name__ == 'Points2D' for archetype in batches)
@@ -404,7 +509,7 @@ def test_schelling_grid_logs_one_batch_per_frame(monkeypatch, tmp_path):
 
 def test_voter_network_logs_graph_with_opinion_colors(monkeypatch, tmp_path):
     """Test that a voter network is logged as graph edges once and colored graph nodes every frame."""
-    logged = _agent_logs(monkeypatch, tmp_path, VoterSystem(graph=nx.cycle_graph(10), random_state=0).prepare().system_)
+    logged = _agent_logs(monkeypatch, tmp_path, _voters(nx.cycle_graph(10)))
     kinds = [type(archetype).__name__ for path, archetype in logged if path == 'voters']
     assert kinds.count('GraphEdges') == 1
     assert kinds.count('GraphNodes') == 3
@@ -498,15 +603,15 @@ def _logged_paths(monkeypatch, tmp_path, system, horizon):
 
 def test_rerun_observer_logs_observables_of_elements_under_their_element(monkeypatch, tmp_path):
     """Test that an observable of an element of a stock and flow system is logged under its element, not blank."""
-    system = HilsaFisherySystem().prepare().system_
+    system = _lotka_volterra(observables=(Observable('prey.doubled', _doubled_prey),))
     logged, _ = _logged_paths(monkeypatch, tmp_path, system, np.arange(11.0))
-    assert 'hilsa/adult_weight' in logged
-    assert 'hilsa.adult_weight' not in logged
+    assert 'prey/doubled' in logged
+    assert 'prey.doubled' not in logged
 
 
 def test_rerun_observer_logs_extra_entities_in_their_own_sanitised_namespace(monkeypatch, tmp_path):
     """Test that entities a user logs go under `extra/`, with spaces replaced so Rerun needs no escapes."""
-    logged, observer = _logged_paths(monkeypatch, tmp_path, LotkaVolterraSystem().prepare().system_, np.arange(3) * 0.5)
+    logged, observer = _logged_paths(monkeypatch, tmp_path, _lotka_volterra(), np.arange(3) * 0.5)
     observer._log_extra('chain angle/left side', rr.Scalars(1.0))
     assert logged[-1] == 'extra/chain_angle/left_side'
 
@@ -565,7 +670,7 @@ def test_changing_network_logs_present_nodes_and_changed_edges(on_system):
 
 def test_default_blueprint_shows_one_dimensional_points_over_whole_run():
     """Test that the time series view of the positions of a one-dimensional gas shows the whole run."""
-    blueprint = default_blueprint(IdealGasSystem(n_molecules=10, n_dim=1).prepare().system_)
+    blueprint = default_blueprint(_ideal_gas(n_molecules=10, n_dim=1), visuals=GAS_VISUALS)
     assert 'gas/x' in [str(view.origin) for view in _views(blueprint)]
     assert _whole_run_series(blueprint)
 
@@ -601,7 +706,7 @@ def test_default_blueprint_shows_other_states_of_points_over_whole_run():
 
 def test_default_blueprint_of_ode_system():
     """Test that the populations share one time series view, without parameters, collapsed, and following."""
-    blueprint = default_blueprint(LotkaVolterraSystem().prepare().system_)
+    blueprint = default_blueprint(_lotka_volterra())
     views = _views(blueprint)
     assert len(views) == 1
     assert isinstance(views[0], rrb.TimeSeriesView)
@@ -613,14 +718,14 @@ def test_default_blueprint_of_ode_system():
 
 def test_default_blueprint_of_field_system():
     """Test that each field state gets a 2D view side by side."""
-    blueprint = default_blueprint(GrayScottSystem(shape=(16, 16)).prepare().system_)
+    blueprint = default_blueprint(_gray_scott(shape=(16, 16)))
     assert isinstance(blueprint.root_container, rrb.Horizontal)
     assert [str(view.origin) for view in _views(blueprint)] == ['cells/u', 'cells/v']
 
 
 def test_default_blueprint_puts_spatial_views_above_series():
     """Test that agents share one spatial view above the time series of their counts."""
-    blueprint = default_blueprint(WolfSheepSystem().prepare().system_)
+    blueprint = default_blueprint(_wolves_and_sheep())
     assert isinstance(blueprint.root_container, rrb.Vertical)
     spatial, series = _views(blueprint)
     assert spatial.contents == ['/grass/**', '/sheep/**', '/wolves/**']
@@ -631,7 +736,7 @@ def test_default_blueprint_splits_series_by_six():
     """Test that a type with more than six series is split over several views named after the class."""
     system = System(
         elements=[PopulationElement(f'p{index}') for index in range(8)],
-        interactions=[ExponentialGrowthInteraction(f'g{index}', target=f'p{index}') for index in range(8)],
+        interactions=[_growth(f'g{index}', f'p{index}') for index in range(8)],
     )
     names = [str(view.name) for view in _views(default_blueprint(system))]
     assert names == ['PopulationElement 1', 'PopulationElement 2']
@@ -639,18 +744,18 @@ def test_default_blueprint_splits_series_by_six():
 
 def test_default_blueprint_with_parameters():
     """Test that parameters get a time series view on request."""
-    views = _views(default_blueprint(LotkaVolterraSystem().prepare().system_, parameters=True))
+    views = _views(default_blueprint(_lotka_volterra(), parameters=True))
     assert [str(view.origin) for view in views][-1] == '/'
     assert views[-1].contents == ['/parameters/**']
 
 
 @pytest.mark.parametrize(
-    ('system_class', 'kind', 'origin'),
-    [(GrayScottSystem, 'Spatial2DView', 'cells/u'), (SIRSystem, 'TimeSeriesView', '/')],
+    ('builder', 'kind', 'origin'),
+    [(_gray_scott, 'Spatial2DView', 'cells/u'), (_sir, 'TimeSeriesView', '/')],
 )
-def test_primary_view_is_first_view(system_class, kind, origin):
+def test_primary_view_is_first_view(builder, kind, origin):
     """Test that the primary view is the first view of the default blueprint."""
-    system = system_class().prepare().system_
+    system = builder()
     view = primary_view(system)
     assert (type(view).__name__, str(view.origin)) == (kind, origin)
     assert str(_views(default_blueprint(system))[0].origin) == origin
@@ -673,7 +778,7 @@ def test_rerun_observer_check_rejects_settings_without_the_default_blueprint(set
 def test_rerun_observer_saves_blueprint_next_to_recording(tmp_path):
     """Test that a saved recording gets its blueprint with the same stem."""
     observer = RerunObserver('test', save_path=tmp_path / 'run.rrd', blueprint='default')
-    LotkaVolterraSystem().prepare().simulate(observers=[observer], horizon=_horizon(1, 0.1))
+    _lotka_volterra().prepare().simulate(observers=[observer], horizon=_horizon(1, 0.1))
     assert (tmp_path / 'run.rrd').exists()
     assert (tmp_path / 'run.rbl').exists()
     assert isinstance(observer.blueprint_, rrb.Blueprint)
@@ -682,7 +787,7 @@ def test_rerun_observer_saves_blueprint_next_to_recording(tmp_path):
 def test_rerun_observer_without_blueprint_writes_recording_only(tmp_path):
     """Test that no blueprint is sent or saved when none is given."""
     observer = RerunObserver('test', save_path=tmp_path / 'run.rrd')
-    LotkaVolterraSystem().prepare().simulate(observers=[observer], horizon=_horizon(1, 0.1))
+    _lotka_volterra().prepare().simulate(observers=[observer], horizon=_horizon(1, 0.1))
     assert observer.blueprint_ is None
     assert not (tmp_path / 'run.rbl').exists()
 
@@ -691,7 +796,7 @@ def test_rerun_observer_accepts_given_blueprint(tmp_path):
     """Test that a given blueprint is sent unchanged."""
     blueprint = rrb.Blueprint(rrb.TimeSeriesView(origin='/prey'))
     observer = RerunObserver('test', save_path=tmp_path / 'run.rrd', blueprint=blueprint)
-    LotkaVolterraSystem().prepare().simulate(observers=[observer], horizon=_horizon(1, 0.1))
+    _lotka_volterra().prepare().simulate(observers=[observer], horizon=_horizon(1, 0.1))
     assert observer.blueprint_ is blueprint
 
 
@@ -699,24 +804,24 @@ def test_rerun_observer_rejects_unknown_blueprint(tmp_path):
     """Test that an unknown blueprint name is rejected."""
     observer = RerunObserver('test', save_path=tmp_path / 'run.rrd', blueprint='grid')
     with pytest.raises(ValidationError, match='default'):
-        LotkaVolterraSystem().prepare().simulate(observers=[observer], horizon=_horizon(1, 0.1))
+        _lotka_volterra().prepare().simulate(observers=[observer], horizon=_horizon(1, 0.1))
 
 
 def test_default_blueprint_puts_named_primary_view_first():
     """Test that a view named as primary comes first, with its row above the others."""
-    views = _views(default_blueprint(BoidsSystem().prepare().system_, primary='reporters'))
+    views = _views(default_blueprint(_boids(), primary='reporters'))
     assert [str(view.name) for view in views] == ['reporters', 'flock']
 
 
 def test_default_blueprint_rejects_unknown_primary_view():
     """Test that a primary view that matches no view is rejected with the names of the views."""
     with pytest.raises(ValidationError, match='The views are: u, v'):
-        default_blueprint(GrayScottSystem(shape=(16, 16)).prepare().system_, primary='cells/w')
+        default_blueprint(_gray_scott(shape=(16, 16)), primary='cells/w')
 
 
 def test_primary_view_of_one_dimensional_lattice_is_space_time():
     """Test that a one-dimensional lattice puts its space-time image first."""
-    view = primary_view(ElementaryAutomatonSystem())
+    view = primary_view(_elementary_automaton())
     assert type(view).__name__ == 'Spatial2DView'
     assert str(view.origin) == 'cells/space_time/alive'
     assert str(view.name) == 'alive history'
@@ -724,7 +829,7 @@ def test_primary_view_of_one_dimensional_lattice_is_space_time():
 
 def test_primary_view_of_agents_without_space_is_a_trait_series():
     """Test that agents without a space show the statistics of their colored trait first, not the reporters."""
-    problem = _problem_of(MoranProcessSystem())
+    problem = _problem_of(_moran_population())
     assert problem.agent_space is None
     assert AgentsVisual(path=problem.agents[0].path).prepare(problem).views_ == []
     view = primary_view(problem)

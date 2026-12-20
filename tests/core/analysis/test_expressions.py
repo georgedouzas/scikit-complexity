@@ -8,14 +8,14 @@ from sage.all__sagemath_symbolics import SR
 from skcomplex.core.analysis import express, invariants
 from skcomplex.core.errors import AnalysisError
 from skcomplex.core.types import Observable
-from skcomplex.systems.biology.ecology import LotkaVolterraSystem
-from skcomplex.systems.biology.epidemiology import SIRSystem
+
+from ...conftest import _lotka_volterra, _sir
 
 
 @pytest.fixture(scope='module')
 def namespace():
     """Return the namespace of the symbols of a food web of prey and predators."""
-    return invariants(LotkaVolterraSystem()).namespace
+    return invariants(_lotka_volterra()).namespace
 
 
 def test_express_gives_the_symbol_of_the_state_at_a_path(namespace):
@@ -37,7 +37,7 @@ def test_express_gives_the_formula_of_an_observable(namespace):
 
 def test_express_of_the_total_of_an_epidemic():
     """Test that the total population of an epidemic is the sum of the symbols of its compartments."""
-    namespace = invariants(SIRSystem()).namespace
+    namespace = invariants(_sir()).namespace
     total = express(namespace, Observable('total', lambda s: s.S.x + s.I.x + s.R.x))
     assert (total - SR('x_S + x_I + x_R')).is_zero()
 

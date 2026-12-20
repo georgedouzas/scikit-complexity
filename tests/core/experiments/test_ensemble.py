@@ -1,22 +1,25 @@
 """Test the `_ensemble` module of `skcomplex.core.experiments`."""
 
+from types import SimpleNamespace
 from typing import Annotated
 
 import numpy as np
 import pytest
-from sage.all__sagemath_symbolics import oo
+from sage.all__sagemath_symbolics import exp, oo
 from sage.sets.real_set import RealSet
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import NoiseLaw, RateLaw
+from skcomplex.core.components.laws import BaseLaw, JumpLaw, NoiseLaw, RateLaw
+from skcomplex.core.components.laws.utils import reduction, where
+from skcomplex.core.components.spaces import LatticeSpace
 from skcomplex.core.engine.solvers import KineticSolver, ScipyODESolver
 from skcomplex.core.errors import TagError
 from skcomplex.core.experiments import ensemble
-from skcomplex.core.systems import System
-from skcomplex.systems.biology.epidemiology import SIRSystem
-from skcomplex.systems.mathematics.stochastic_processes import PoissonProcessSystem
-from skcomplex.systems.physics.statistical_mechanics import CurieWeissSystem
+from skcomplex.core.systems import BaseSystem, System
+from skcomplex.core.types import check_random_state
+
+from ...conftest import _sir
 
 
 class AmountElement(Element):
@@ -25,6 +28,41 @@ class AmountElement(Element):
     def __init__(self, label: str, *, x: Annotated[float, RealSet.closed_open(0, oo)] = 0.0) -> None:
         super().__init__(label)
         self.x = x
+
+
+class EventsInteraction(Interaction):
+    """Interaction written without a class whose laws are jumps, which it declares before it is prepared."""
+
+    _law_classes = (JumpLaw,)
+
+
+class CurieWeissSystem(BaseSystem):
+    """Fully connected Ising spins with Glauber flips, whose random initial spins its seed draws when it is built."""
+
+    def __init__(self, *, n_spins: int = 500, temperature: float = 0.5, random_state: int | None = None) -> None:
+        super().__init__('system', random_state=random_state)
+        self.n_spins = n_spins
+        self.temperature = temperature
+
+    def _build_system(self) -> System:
+        """Return the spins and their Glauber flips."""
+        initial = check_random_state(self.random_state).choice([-1.0, 1.0], size=self.n_spins)
+        flips = Interaction('flips', roles={'target': 'spins'}, params={'temperature': self.temperature}, laws=_glauber)
+        spins = Element('spins', values={'spin': initial}, space=LatticeSpace(self.n_spins))
+        return System(self.label, elements=[spins], interactions=[flips])
+
+
+def _glauber(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the flips of up spins and of down spins at the Glauber rate in the mean field of the other spins."""
+    spin = s.target.spin
+    field = reduction(spin, kind='mean') - spin / reduction(1, kind='count')
+    rate = 1 / (1 + exp(2 * spin * field / s.temperature))
+    return [JumpLaw(where(spin > 0, rate, 0), {spin: -2}), JumpLaw(where(spin < 0, rate, 0), {spin: 2})]
+
+
+def _events(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the events that raise every counter by one at the rate one."""
+    return [JumpLaw(1.0, {s.target.count: 1})]
 
 
 def _ornstein_uhlenbeck(s):
@@ -52,7 +90,7 @@ def peak_time(trajectory):
 def test_scores_of_stochastic_sir_replicates():
     """Test that 20 stochastic SIR replicates give one peak and one peak time per run, from the series of that run."""
     scoring = {'peak': peak, 'peak_time': peak_time, 'I': infected}
-    result = ensemble(SIRSystem(mode='jump'), replicates=20, scoring=scoring, random_state=7, horizon=50)
+    result = ensemble(_sir(mode='jump'), replicates=20, scoring=scoring, random_state=7, horizon=50)
     assert result['score_peak'].shape == (20,)
     np.testing.assert_array_equal(result['score_peak'], result['score_I'].max(axis=1))
     assert np.all((result['score_peak_time'] >= 0) & (result['score_peak_time'] <= 50))
@@ -77,8 +115,8 @@ def test_ensemble_of_ornstein_uhlenbeck_replicates():
 @pytest.mark.slow
 def test_replicates_are_independent_and_reproducible():
     """Test that no two of 20 stochastic replicates are identical, and that the seed reproduces them."""
-    first = ensemble(SIRSystem(mode='jump'), replicates=20, scoring={'I': infected}, random_state=7, horizon=50)
-    second = ensemble(SIRSystem(mode='jump'), replicates=20, scoring={'I': infected}, random_state=7, horizon=50)
+    first = ensemble(_sir(mode='jump'), replicates=20, scoring={'I': infected}, random_state=7, horizon=50)
+    second = ensemble(_sir(mode='jump'), replicates=20, scoring={'I': infected}, random_state=7, horizon=50)
     assert len({tuple(series) for series in first['score_I']}) == 20
     np.testing.assert_array_equal(first['score_I'], second['score_I'])
 
@@ -86,7 +124,7 @@ def test_replicates_are_independent_and_reproducible():
 def test_ensemble_of_a_deterministic_system_names_the_randomness():
     """Test that an ensemble of the deterministic SIR system raises a tag error naming the randomness."""
     with pytest.raises(TagError, match='randomness stochastic'):
-        ensemble(SIRSystem(), replicates=2, horizon=5)
+        ensemble(_sir(), replicates=2, horizon=5)
 
 
 def test_ensemble_of_a_deterministic_system_with_a_solver_that_draws():
@@ -109,8 +147,10 @@ def test_ensemble_prepares_a_seeded_system_once_per_run(monkeypatch):
         prepare(self, context)
 
     monkeypatch.setattr(System, '_prepare', counted)
+    events = EventsInteraction('events', roles={'target': 'counters'}, laws=_events)
+    counters = System(elements=[Element('counters', values={'count': 0}, n_members=3)], interactions=[events])
     scoring = {'count': lambda trajectory: trajectory.get_values('counters.count')}
-    result = ensemble(PoissonProcessSystem(n_processes=3), replicates=5, scoring=scoring, random_state=0, horizon=10)
+    result = ensemble(counters, replicates=5, scoring=scoring, random_state=0, horizon=10)
     assert len(calls) == 5
     assert len({tuple(np.ravel(series)) for series in result['score_count']}) == 5
 

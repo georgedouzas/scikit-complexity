@@ -11,7 +11,8 @@ import pytest
 from skcomplex.core import get_tags
 from skcomplex.core.analysis import MarkovResult, applicable_analyses, markov
 from skcomplex.core.errors import AnalysisError
-from skcomplex.systems.mathematics.stochastic_processes import PoissonProcessSystem
+
+from ...conftest import _poisson_process
 
 THREE_STATES = np.asarray([[0.90, 0.08, 0.02], [0.04 / 0.3, 1 - 0.04 / 0.3 - 0.12, 0.12], [0.05, 0.18, 0.77]])
 FOUR_STATES = np.asarray(
@@ -41,9 +42,19 @@ class Blocker:
 sys.meta_path.insert(0, Blocker())
 import numpy as np
 from skcomplex.core.analysis import applicable_analyses, entropy, markov
+from skcomplex.core.components.elements import Element
+from skcomplex.core.components.interactions import Interaction
+from skcomplex.core.components.laws import JumpLaw
 from skcomplex.core.errors import MissingExtraError
-from skcomplex.systems.mathematics.stochastic_processes import PoissonProcessSystem
-trajectory = PoissonProcessSystem(n_processes=1, random_state=0).prepare().simulate(30.0)
+from skcomplex.core.systems import System
+
+def events(s):
+    return [JumpLaw(s.rate, {s.target.count: 1})]
+
+counters = Element('counters', values={'count': 0}, n_members=1)
+poisson = Interaction('events', roles={'target': 'counters'}, params={'rate': 1.0}, laws=events)
+system = System(elements=[counters], interactions=[poisson], random_state=0)
+trajectory = system.prepare().simulate(30.0)
 listed = []
 for item in applicable_analyses(trajectory).analyses['path']:
     listed.append((item.func.__name__, item.keywords.get('kind')))
@@ -320,7 +331,7 @@ def test_stationary_distribution_of_a_path():
 
 def test_markov_analysis_reads_the_jump_path_of_a_trajectory():
     """Test that a trajectory of a jump process gives the transition matrix of its jump path."""
-    trajectory = PoissonProcessSystem(n_processes=1, random_state=0).prepare().simulate(30.0)
+    trajectory = _poisson_process(n_processes=1, random_state=0).prepare().simulate(30.0)
     matrix = _markov('transition-matrix', trajectory).transition_matrix
     np.testing.assert_allclose(matrix.sum(axis=1), 1)
 
@@ -347,7 +358,7 @@ def test_markov_result_is_frozen():
 @pytest.mark.extra('analysis')
 def test_markov_state_model_of_a_jump_path_with_the_extra():
     """Test that a jump path lists the Markov state model, which the extra analysis estimates from the path."""
-    trajectory = PoissonProcessSystem(n_processes=1, random_state=0).prepare().simulate(30.0)
+    trajectory = _poisson_process(n_processes=1, random_state=0).prepare().simulate(30.0)
     listed = applicable_analyses(trajectory).analyses['path']
     assert any(item.func is markov and item.keywords == {'kind': 'state-system'} for item in listed)
     states = np.asarray(trajectory.get_values(trajectory.problem.states.names[0]), dtype=int).ravel() % 3
@@ -363,7 +374,7 @@ def test_markov_state_model_without_the_extra():
 
     The analyses and kinds of the core still run without the extra.
     """
-    process = multiprocessing.get_context('spawn').Process(target=exec, args=(WITHOUT_ANALYSIS_EXTRA,))
+    process = multiprocessing.get_context('spawn').Process(target=exec, args=(WITHOUT_ANALYSIS_EXTRA, {}))
     process.start()
     process.join()
     assert process.exitcode == 0

@@ -2,6 +2,7 @@
 
 import dataclasses
 import json
+from collections.abc import Callable
 from importlib.resources import files
 from types import SimpleNamespace
 from typing import Annotated
@@ -23,7 +24,7 @@ from skcomplex.core.components.spaces import (
 )
 from skcomplex.core.engine.compile._agents_problem import AGENT_RESERVED_NAMES
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-from skcomplex.core.engine.solvers import AgentView, MesaSolver
+from skcomplex.core.engine.solvers import AgentView, MesaSolver, SystemView
 from skcomplex.core.enums import FormKind
 from skcomplex.core.errors import (
     BackendError,
@@ -35,11 +36,8 @@ from skcomplex.core.errors import (
 )
 from skcomplex.core.systems import System
 from skcomplex.core.types import Member, Observable, PerMember, Role, Step
-from skcomplex.systems.biology.collective_behaviour import BoidsSystem
-from skcomplex.systems.biology.common.populations import ExponentialGrowthInteraction, PopulationElement
-from skcomplex.systems.general.agents import MovementInteraction
 
-from ....conftest import QueueInteraction, _horizon, _queue_run
+from ....conftest import QueueInteraction, _boids, _exponential_growth_laws, _horizon, _queue_run
 
 TOWNS = ['Bree', 'Dale', 'Esgaroth']
 SEEN: list[object] = []
@@ -56,6 +54,29 @@ def _rule(label, target, rule, phase=None, **roles):
         roles={'target': target, **roles},
         laws=lambda s: [UpdateLaw(s.target, rule, phase=phase)],
     )
+
+
+def _growing_herd() -> System:
+    """Return the herd `herd` that grows exponentially at the rate 1."""
+    growth = Interaction('growth', roles={'target': 'herd'}, params={'r': 1.0}, laws=_exponential_growth_laws)
+    return System(elements=[Element('herd', values={'x': 1.0})], interactions=[growth])
+
+
+def _moving(step: Callable[[AgentView, SystemView], object]) -> Callable[[AgentView, SystemView], None]:
+    """Return the rule that moves an agent to the destination a step returns, or keeps it in place for `None`."""
+
+    def move(agent: AgentView, system: SystemView) -> None:
+        destination = step(agent, system)
+        if destination is not None:
+            agent.move_to(destination)
+
+    return move
+
+
+def _gaussian_step(agent: AgentView, system: SystemView) -> npt.NDArray[np.float64]:
+    """Return the location of an agent plus a normal vector of deviation 0.1."""
+    position = np.asarray(agent.location, dtype=float)
+    return position + system.random_state.normal(0.0, 0.1, position.shape)
 
 
 def _breed(agent, system):
@@ -428,10 +449,7 @@ def test_rules_make_groups_and_elements_agents():
     walkers, wander = _walkers(3, LatticeSpace((5, 5), boundary='fixed'))
     coin = Element('coin', values={'heads': 0})
     flip = _rule('flip', 'coin', _idle)
-    herd = System(
-        elements=[PopulationElement('herd')],
-        interactions=[ExponentialGrowthInteraction('growth', target='herd')],
-    )
+    herd = _growing_herd()
     assert System(elements=[walkers], interactions=[wander]).prepare().form_ == FormKind.AGENT
     assert System(elements=[coin], interactions=[flip]).prepare().form_ == FormKind.AGENT
     assert _breeders(2).prepare().form_ == FormKind.AGENT
@@ -467,10 +485,8 @@ def test_rules_give_agent_form():
 def test_rules_mixed_with_rates_raise_error():
     """Test that rules and rates in one system raise the law kind error."""
     walkers, wander = _walkers(3, LatticeSpace((5, 5), boundary='fixed'))
-    system = System(
-        elements=[walkers, PopulationElement('herd')],
-        interactions=[wander, ExponentialGrowthInteraction('growth', target='herd')],
-    )
+    herd = _growing_herd()
+    system = System(elements=[walkers, *herd.elements], interactions=[wander, *herd.interactions])
     with pytest.raises(IncompatibleLawsError, match='RateLaw: herd; UpdateLaw: walkers'):
         system.prepare()
 
@@ -570,10 +586,7 @@ def test_mesa_declares_its_support():
 
 def test_mesa_validates_systems_against_its_support():
     """Test that validation reports a system of rate laws and continuous time for the Mesa backend."""
-    system = System(
-        elements=[PopulationElement('herd')],
-        interactions=[ExponentialGrowthInteraction('growth', target='herd')],
-    )
+    system = _growing_herd()
     issues = PassCompiler(solver=MesaSolver()).prepare(system).report_.issues
     assert [issue.code for issue in issues] == ['solver-unsupported']
     assert 'MesaSolver does not fit the time continuous' in issues[0].message
@@ -1201,7 +1214,7 @@ def test_two_dimensional_space_keeps_recorded_trajectories():
     """Test that a system on a two-dimensional continuous space repeats the trajectories recorded before the change."""
     recorded = json.loads((files(__package__) / RECORDED_BOIDS).read_text())
     for _ in range(2):
-        trajectory = BoidsSystem(n_boids=10, random_state=0).prepare().simulate(horizon=np.arange(21.0))
+        trajectory = _boids(n_boids=10, random_state=0).prepare().simulate(horizon=np.arange(21.0))
         for frame, values in recorded.items():
             snapshot = trajectory.get_agents('flock', int(frame))
             assert snapshot.ids.tolist() == values['ids']
@@ -1262,18 +1275,18 @@ def test_depth_counts_in_the_distance():
     assert [item[2:] for item in PROBED] == [(0, 1), (0, 1)]
 
 
-def _walk_in_box(size, step, **values):
-    """Return walkers in a periodic box of side 10 that a movement moves by a step."""
+def _walk_in_box(size, **values):
+    """Return walkers in a periodic box of side 10 that move by Gaussian steps of deviation 0.1."""
     space = ContinuousSpace(extent=(10.0, 10.0, 10.0), boundary='periodic')
     walkers = Element('walkers', values=values, n_members=size, space=space)
-    walk = MovementInteraction('walk', target='walkers', step=step, scale=0.1)
+    walk = _rule('walk', 'walkers', _moving(_gaussian_step))
     return System(elements=[walkers], interactions=[walk])
 
 
 @pytest.mark.slow
 def test_gaussian_steps_spread_in_depth():
     """Test that the variance of the third coordinate grows under Gaussian steps and positions stay in the box."""
-    trajectory = _simulate(_walk_in_box(100, 'gaussian', x=5.0, y=5.0, z=5.0), horizon=100)
+    trajectory = _simulate(_walk_in_box(100, x=5.0, y=5.0, z=5.0), horizon=100)
     variances = [trajectory.get_agents('walkers', frame).locations[:, 2].var() for frame in (0, 10, 100)]
     assert variances[0] < variances[1] < variances[2]
     for frame in (1, 50, 100):
@@ -1284,7 +1297,7 @@ def test_gaussian_steps_spread_in_depth():
 
 def test_trajectory_reports_three_coordinates_per_agent():
     """Test that a trajectory holds one row of 3 coordinates per agent alive at frame 5, with the agent ids."""
-    snapshot = _simulate(_walk_in_box(7, 'gaussian'), horizon=5).get_agents('walkers', 5)
+    snapshot = _simulate(_walk_in_box(7), horizon=5).get_agents('walkers', 5)
     assert snapshot.locations.shape == (7, 3)
     assert len(snapshot.ids) == 7
 
@@ -1311,7 +1324,7 @@ def test_move_to_of_the_wrong_length_raises_space_error():
     """Test that a move to a location that does not fit the space raises a named error during the run."""
     space = ContinuousSpace(extent=(5.0, 5.0, 5.0))
     walkers = Element('walkers', values={'x': 1.0, 'y': 1.0, 'z': 1.0}, n_members=1, space=space)
-    walk = MovementInteraction('walk', target='walkers', step=lambda agent, system: (2.0, 2.0))
+    walk = _rule('walk', 'walkers', _moving(lambda agent, system: (2.0, 2.0)))
     with pytest.raises(SpaceError, match='has 2 coordinates, and the space has 3 dimensions'):
         _simulate(System(elements=[walkers], interactions=[walk]), horizon=1)
 
@@ -1383,7 +1396,7 @@ def test_move_to_a_favourite_place():
 
     space = ContinuousSpace(extent=(10.0, 10.0), regions={'places': places, 'home': places[0]})
     people = Element('people', values={'region': 'home'}, n_members=30, space=space)
-    move = MovementInteraction('move', target='people', step=to_favourite, schedule='member')
+    move = _rule('move', 'people', _moving(to_favourite))
     system = System(elements=[people], interactions=[_rule('read', 'people', read), move])
     locations = _simulate(system, horizon=2).get_agents('people', 2).locations
     assert all(places[1].contains(Point(point)) for point in locations)
@@ -1418,7 +1431,7 @@ def test_region_queries_and_invalid_polygons_raise_named_errors(step, error, mes
     """Test that an unknown layer, an unknown region, and an invalid polygon raise errors that say what is wrong."""
     space = ContinuousSpace(extent=(5.0, 5.0), regions={'places': [box(0.0, 0.0, 1.0, 1.0)]})
     people = Element('people', values={'x': 1.0, 'y': 1.0}, n_members=1, space=space)
-    move = MovementInteraction('move', target='people', step=step)
+    move = _rule('move', 'people', _moving(step))
     with pytest.raises(error, match=message):
         _simulate(System(elements=[people], interactions=[_rule('live', 'people', _idle), move]), horizon=1)
 

@@ -358,8 +358,14 @@ class StabilityResult:
 
     Examples:
         >>> from skcomplex.core.analysis import stability
-        >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
-        >>> stability(LogisticGrowthSystem(), kind_params={'points': [{'population.x': 100.0}]}).classifications
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import RateLaw
+        >>> from skcomplex.core.systems import System
+        >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
+        ...     laws=lambda s: [RateLaw(s.target.x, s.r * s.target.x * (1 - s.target.x / s.K))])
+        >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
+        >>> stability(system, kind_params={'points': [{'population.x': 100.0}]}).classifications
         ['stable node']
     """
 
@@ -439,10 +445,15 @@ def stability(
 
     Examples:
         >>> from skcomplex.core.analysis import stability
-        >>> from skcomplex.systems.physics.climate import TippingCascadeNetworkSystem
-        >>> cascade = TippingCascadeNetworkSystem(c=[1.2, 0.0, 0.0, 0.0], d=0.17)
-        >>> point = {'elements.x': [1.199, -0.633, -0.967, -0.997]}
-        >>> stability(cascade, kind_params={'points': [point]}).classifications
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import RateLaw
+        >>> from skcomplex.core.systems import System
+        >>> well = Interaction('well', roles={'target': 'wells'},
+        ...     laws=lambda s: [RateLaw(s.target.x, s.target.x - s.target.x**3)])
+        >>> system = System(elements=[Element('wells', values={'x': [0.0, 0.0]}, n_members=2)], interactions=[well])
+        >>> point = {'wells.x': [1.0, -1.0]}
+        >>> stability(system, kind_params={'points': [point]}).classifications
         ['stable node']
     """
     _validate_source(stability, source)

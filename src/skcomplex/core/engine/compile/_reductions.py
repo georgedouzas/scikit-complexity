@@ -27,8 +27,19 @@ class ReductionsPass(BasePass):
 
     Examples:
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-        >>> from skcomplex.systems.physics.synchronization import KuramotoSystem
-        >>> compilation = PassCompiler().prepare(KuramotoSystem()).apply().compilation_
+        >>> from sage.all__sagemath_symbolics import cos, sin
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import RateLaw
+        >>> from skcomplex.core.components.laws.utils import reduction
+        >>> from skcomplex.core.systems import System
+        >>> oscillators = Element('oscillators', values={'theta': [0.0, 1.0, 2.0, 3.0]}, n_members=4)
+        >>> coupling = Interaction('coupling', roles={'target': 'oscillators'}, params={'K': 1.0},
+        ...     laws=lambda s: [RateLaw(s.target.theta.diff(s.t), s.K / reduction(1, kind='count')
+        ...     * (reduction(sin(s.target.theta)) * cos(s.target.theta)
+        ...     - reduction(cos(s.target.theta)) * sin(s.target.theta)))])
+        >>> system = System(elements=[oscillators], interactions=[coupling])
+        >>> compilation = PassCompiler().prepare(system).apply().compilation_
         >>> [(reduction.group, reduction.kind) for reduction in compilation.reductions.reductions]
         [('oscillators', 'count'), ('oscillators', 'sum'), ('oscillators', 'sum')]
     """

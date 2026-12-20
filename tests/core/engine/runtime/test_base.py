@@ -5,18 +5,18 @@ import inspect
 import numpy as np
 
 from skcomplex.core.base import BaseConfig
+from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.engine import runtime as package
 from skcomplex.core.engine.runtime import BaseClock, BaseObserver
 from skcomplex.core.systems import System
-from skcomplex.systems.biology.common.populations import PopulationElement
 
 
 def _held(x: float = 1.0) -> System:
     """Return a population `a` whose rate is zero, so it holds its value at every frame."""
     hold = Interaction('hold', roles={'target': 'a'}, laws=lambda s: [RateLaw(s.target.x.diff(s.t), 0)])
-    return System(elements=[PopulationElement('a', x=x)], interactions=[hold])
+    return System(elements=[Element('a', values={'x': x})], interactions=[hold])
 
 
 class _TimesObserver(BaseObserver):

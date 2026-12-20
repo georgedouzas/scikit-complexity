@@ -9,11 +9,11 @@ from typing import Annotated
 import networkx as nx
 import numpy as np
 import pytest
-from sage.all__sagemath_symbolics import RR, SR, Expression, cos, identity_matrix, oo, sin, sqrt
+from sage.all__sagemath_symbolics import NN, RR, SR, Expression, cos, identity_matrix, oo, sin, sqrt, vector
 from sage.modules.free_module_element import FreeModuleElement
 from sage.sets.real_set import RealSet
 
-from skcomplex.core import LawTags, Tags
+from skcomplex.core import LawTags, SolverTags, Tags
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import (
@@ -40,6 +40,7 @@ from skcomplex.core.components.laws.utils import (
     neighbors,
     reduction,
     tensor_divergence,
+    where,
 )
 from skcomplex.core.components.spaces import (
     BaseSpace,
@@ -52,13 +53,14 @@ from skcomplex.core.components.spaces import (
 )
 from skcomplex.core.engine._utils import domain_of, symbol
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
-from skcomplex.core.engine.compile import BasePass, Issue
+from skcomplex.core.engine.compile import BaseCompiler, BasePass, Issue
 from skcomplex.core.engine.compile._base import _ValidationReport
 from skcomplex.core.engine.compile._flatten import FlattenPass
 from skcomplex.core.engine.compile._operator_compiler import OperatorCompiler
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-from skcomplex.core.engine.problems import Problem
+from skcomplex.core.engine.problems import BaseProblem, CompiledElement, Entry, Layout, Problem
 from skcomplex.core.engine.solvers import (
+    BaseSolver,
     GillespieSolver,
     LammpsSolver,
     MetropolisSolver,
@@ -75,29 +77,13 @@ from skcomplex.core.errors import (
     RoleElementError,
     RoleError,
     SpaceError,
+    SpaceTooLargeError,
     TagError,
     UnregisteredLawError,
     ValidationError,
 )
 from skcomplex.core.systems import System
 from skcomplex.core.types import Observable, Role, Tensor, WienerProcess
-from skcomplex.systems.biology.common.populations import (
-    ExponentialGrowthInteraction,
-    LogisticGrowthInteraction,
-    PopulationElement,
-    PredationInteraction,
-)
-from skcomplex.systems.biology.ecology import LotkaVolterraSystem
-from skcomplex.systems.biology.epidemiology import InfectionInteraction, RecoveryInteraction
-from skcomplex.systems.computer_science.common.automata import CayleySpace, CayleyVisual, MemoryNeighborhood
-from skcomplex.systems.economics.common.assets import AssetElement, GeometricBrownianMotionInteraction
-from skcomplex.systems.economics.markets import CobwebInteraction, MarketElement
-from skcomplex.systems.general.rewriting import ProductionLaw, RewritingInteraction, WordElement
-from skcomplex.systems.physics.common.particles import ConstantForceInteraction, InertiaInteraction
-from skcomplex.systems.physics.common.quantum import QubitElement
-from skcomplex.systems.physics.statistical_mechanics import ZeroRangeHopInteraction
-from skcomplex.systems.physics.waves import HarmonicPotentialInteraction
-from skcomplex.systems.social.cooperation import SimplexSpace
 
 from ....conftest import (
     BodyElement,
@@ -105,6 +91,7 @@ from ....conftest import (
     HoldingElement,
     NodeElement,
     _correlated,
+    _lotka_volterra,
     _summed,
     _weighted,
 )
@@ -112,6 +99,8 @@ from .conftest import pair_system
 
 CUTOFF = 2.5
 RECEIVED: dict[str, object] = {}
+QUBIT_SPACE = SimpleNamespace(dimension=2, operators=None, basis=None, display=None, _get_compiler=OperatorCompiler)
+ALGAE_PRODUCTIONS = {'A': 'AB', 'B': 'A'}
 
 
 class AmountElement(Element):
@@ -133,11 +122,270 @@ def _rule(label: str, target: Role, make) -> Interaction:
     return Interaction(label, roles={'target': target}, laws=make)
 
 
+def _exponential_growth(label: str, target: Role, r: float = 1.0) -> Interaction:
+    """Return the growth of the amount `x` of a target at the per-capita rate `r`."""
+    return Interaction(
+        label,
+        roles={'target': target},
+        params={'r': r},
+        laws=lambda s: [RateLaw(s.target.x, s.r * s.target.x)],
+    )
+
+
+def _logistic_growth(label: str, target: Role, r: float = 1.0, K: float = 100.0) -> Interaction:
+    """Return the logistic growth of the amount `x` of a target towards the carrying capacity `K`."""
+    return Interaction(
+        label,
+        roles={'target': target},
+        params={'r': r, 'K': K},
+        laws=lambda s: [RateLaw(s.target.x, s.r * s.target.x * (1 - s.target.x / s.K))],
+    )
+
+
+def _predation(label: str, predator: Role, prey: Role, a: float = 0.1, b: float = 0.01) -> Interaction:
+    """Return the loss of prey and the gain of predators from their encounters."""
+
+    def laws(s: SimpleNamespace) -> list[BaseLaw]:
+        """Return the rates of the prey and the predators."""
+        encounters = s.predator.x * s.prey.x
+        return [RateLaw(s.prey.x, -s.a * encounters), RateLaw(s.predator.x, s.b * encounters)]
+
+    return Interaction(label, roles={'predator': predator, 'prey': prey}, params={'a': a, 'b': b}, laws=laws)
+
+
+def _infection(label: str, susceptible: Role, infected: Role, beta: float = 0.0003) -> Interaction:
+    """Return the infection `S + I -> 2 I` as a jump."""
+
+    def laws(s: SimpleNamespace) -> list[BaseLaw]:
+        """Return the jump of the infection."""
+        return [JumpLaw(SR(s.beta) * s.susceptible.x * s.infected.x, {s.susceptible.x: -1, s.infected.x: 1})]
+
+    return Interaction(
+        label,
+        roles={'susceptible': susceptible, 'infected': infected},
+        params={'beta': beta},
+        laws=laws,
+    )
+
+
+def _recovery(label: str, infected: Role, recovered: Role, gamma: float = 0.1) -> Interaction:
+    """Return the recovery `I -> R` as a jump."""
+
+    def laws(s: SimpleNamespace) -> list[BaseLaw]:
+        """Return the jump of the recovery."""
+        return [JumpLaw(SR(s.gamma) * s.infected.x, {s.infected.x: -1, s.recovered.x: 1})]
+
+    return Interaction(label, roles={'infected': infected, 'recovered': recovered}, params={'gamma': gamma}, laws=laws)
+
+
+def _geometric_brownian_motion(label: str, target: Role, mu: float = 0.05, sigma: float = 0.2) -> Interaction:
+    """Return the drift and the noise of the price of an asset, both proportional to the price."""
+
+    def laws(s: SimpleNamespace) -> list[BaseLaw]:
+        """Return the drift and the noise of the price."""
+        price = s.target.price
+        return [RateLaw(price, s.mu * price), NoiseLaw(price, s.sigma * price)]
+
+    return Interaction(label, roles={'target': target}, params={'mu': mu, 'sigma': sigma}, laws=laws)
+
+
+def _cobweb(label: str, target: Role, a: float = 10.0, b: float = 0.5) -> Interaction:
+    """Return the cobweb update of the price of a market, `price' = a - b price`."""
+    return Interaction(
+        label,
+        roles={'target': target},
+        params={'a': a, 'b': b},
+        laws=lambda s: [UpdateLaw(s.target.price, s.a - s.b * s.target.price)],
+    )
+
+
+def _inertia(label: str, target: Role, mass: float = 1.0) -> Interaction:
+    """Return the interaction that holds the mass of a body, which forces divide by."""
+    return Interaction(label, roles={'target': target}, params={'mass': mass}, laws=[])
+
+
+def _constant_force(label: str, target: Role, F: float = 0.0) -> Interaction:
+    """Return the constant force `F` on a body, divided by the mass of the interaction `inertia`."""
+
+    def laws(s: SimpleNamespace) -> list[BaseLaw]:
+        """Return the acceleration of the body."""
+        x = s.target.x
+        return [RateLaw(x.diff(s.t, 2), vector(SR, [s.F] * len(x)) / s.inertia.mass)]
+
+    return Interaction(label, roles={'target': target}, params={'F': F}, laws=laws)
+
+
+def _harmonic_potential(label: str, target: Role, k: float = 1.0, center: float = 0.0) -> Interaction:
+    """Return the force `-k (x - center)` of a harmonic trap on a body, divided by the mass of `inertia`."""
+
+    def laws(s: SimpleNamespace) -> list[BaseLaw]:
+        """Return the acceleration of the body."""
+        x = s.target.x
+        return [RateLaw(x.diff(s.t, 2), -s.k * (x - vector(SR, [s.center] * len(x))) / s.inertia.mass)]
+
+    return Interaction(label, roles={'target': target}, params={'k': k, 'center': center}, laws=laws)
+
+
+class ZeroRangeHopInteraction(Interaction):
+    """Hop of a particle along a link of two sites, at a rate that saturates with the occupation of the site."""
+
+    def __init__(self, label: str, *, link: tuple[Role, ...], p: float = 1.0, q: float = 0.0, b: float = 4.0) -> None:
+        super().__init__(label)
+        self.link = link
+        self.p = p
+        self.q = q
+        self.b = b
+
+    def _prepare(self, context: SimpleNamespace) -> None:
+        """Set the hops along the link in both directions."""
+        super()._prepare(context)
+        first, second = context.link
+        self.laws_ = [
+            JumpLaw(context.p * self._get_departure_rate(first.n, context.b), {first.n: -1, second.n: 1}),
+            JumpLaw(context.q * self._get_departure_rate(second.n, context.b), {second.n: -1, first.n: 1}),
+        ]
+
+    @staticmethod
+    def _get_departure_rate(n: Expression, b: Expression) -> Expression:
+        """Return the rate `1 + b / n` at which a particle leaves an occupied site, and 0 at an empty one."""
+        return where(n > 0, 1 + b / where(n > 0, n, 1), 0)
+
+
+class SimplexSpace(PhaseSpace):
+    """Phase space over frequencies that sum to at most one, whose partial cells take no local operator."""
+
+    def _supports_operator(self, name: str) -> bool:
+        """Check whether a field on the simplex takes an operator, which no finite-difference operator is."""
+        return name not in {'laplacian', 'partial', 'upwind', 'inverse_helmholtz'}
+
+
+def _free_group_ball(rank: int, ball: int) -> nx.Graph:
+    """Return the Cayley graph of a free group within a ball, a tree whose sites are its reduced words."""
+    letters = [letter for name in 'abcdefgh'[:rank] for letter in (name, name.upper())]
+    graph = nx.Graph()
+    graph.add_node('')
+    frontier = ['']
+    for _ in range(ball):
+        frontier = [word + letter for word in frontier for letter in letters if word[-1:] != letter.swapcase()]
+        graph.add_edges_from((word[:-1], word) for word in frontier)
+    return nx.convert_node_labels_to_integers(graph)
+
+
+class FreeGroupBallSpace(BaseSpace):
+    """Ball of the Cayley graph of a free group, which raises when it holds more sites than its limit."""
+
+    def __init__(self, rank: int, *, ball: int, max_sites: int = 100_000, label: str = 'space') -> None:
+        super().__init__(label)
+        self.rank = rank
+        self.ball = ball
+        self.max_sites = max_sites
+
+    def _prepare(self, context: None = None) -> None:
+        """Count the sites of the ball and raise when they are more than the limit."""
+        super()._prepare(context)
+        size = 1 + 2 * self.rank * sum((2 * self.rank - 1) ** length for length in range(self.ball))
+        if size > self.max_sites:
+            error_msg = f'The ball of radius {self.ball} has {size} sites, more than {self.max_sites} sites.'
+            raise SpaceTooLargeError(error_msg)
+        self.size_ = size
+
+
+class WordElement(Element):
+    """Word that the productions `productions` rewrite once per generation, compiled by `WordCompiler`."""
+
+    def __init__(self, label: str, *, axiom: str = 'A', productions: dict[str, str] | None = None) -> None:
+        super().__init__(label)
+        self.axiom = axiom
+        self.productions = productions
+
+    def _get_compiler(self) -> BaseCompiler:
+        """Return the compiler of words."""
+        return WordCompiler()
+
+
+class WordSolver(BaseSolver[BaseProblem]):
+    """Solver that rewrites every word of a problem once per generation."""
+
+    def _get_tags(self) -> Tags:
+        """Return the tags of a solver of rewriting systems that steps in discrete time."""
+        return Tags(
+            'solver',
+            solver_tags=SolverTags(
+                'rewriting system',
+                time=frozenset({'discrete'}),
+                law_forms=frozenset({'rewriting'}),
+                orders=frozenset({'integer'}),
+                stepwise=True,
+            ),
+        )
+
+    def _prepare(self, context: BaseProblem | None) -> None:
+        """Set the words at generation 0."""
+        super()._prepare(context)
+        self.words_ = {item.path: item.element.axiom for item in self.problem_.elements}
+
+    def _advance(self, t: float, x: np.ndarray, p: np.ndarray, until: float) -> np.ndarray:
+        """Rewrite every word once per generation from `t` to `until`, and return the counts of its letters."""
+        del x, p
+        counts = []
+        for item in self.problem_.elements:
+            productions = item.element.productions or {}
+            word = self.words_[item.path]
+            for _ in range(round(until - t)):
+                word = ''.join(productions.get(letter, letter) for letter in word)
+            self.words_[item.path] = word
+            counts += [word.count('A'), word.count('B'), len(word)]
+        return np.asarray(counts, dtype=float)
+
+
+class WordCompiler(BaseCompiler):
+    """Compiler of a system of words into a problem of the rewriting form, whose states count their letters."""
+
+    def _get_issues(self, system: object) -> list[Issue]:
+        """Return no issues."""
+        del system
+        return []
+
+    def _compile(self, initial_state: dict[str, object]) -> BaseProblem:
+        """Compile every word to the counts of its letters `A` and `B` and its size."""
+        del initial_state
+        system = self.system_
+        names = [f'{element.label}.{name}' for element in system.elements for name in ('A', 'B', 'size')]
+        initial = [
+            count for element in system.elements for count in (*map(element.axiom.count, 'AB'), len(element.axiom))
+        ]
+        elements = tuple(
+            CompiledElement(
+                path=element.label,
+                element=element,
+                states={name: f'{element.label}.{name}' for name in ('A', 'B', 'size')},
+                parameters={},
+                visual=('scalars', {}),
+            )
+            for element in system.elements
+        )
+        return BaseProblem(
+            form=FormKind.REWRITING,
+            states=Layout(tuple(Entry(name, index, (), NN) for index, name in enumerate(names))),
+            parameters=Layout(()),
+            initial_state=np.asarray(initial, dtype=float),
+            initial_parameters=np.zeros(0),
+            time=SR.symbol('t'),
+            elements=elements,
+            system=system,
+        )
+
+    def _get_solver(self, problem: BaseProblem) -> WordSolver:
+        """Return the solver of words."""
+        del problem
+        return WordSolver()
+
+
 def _growth():
     """Return a system of one growing population."""
     return System(
-        elements=[PopulationElement('rabbits', x=10)],
-        interactions=[ExponentialGrowthInteraction('growth', target='rabbits', r=0.5)],
+        elements=[AmountElement('rabbits', x=10)],
+        interactions=[_exponential_growth('growth', 'rabbits', r=0.5)],
     )
 
 
@@ -415,7 +663,7 @@ def test_compiler_rejects_a_target_that_is_not_a_system():
 @pytest.mark.extra('physics-quantum')
 def test_general_compiler_names_the_compiler_of_a_operator_system():
     """Test that the general compiler reports an operator system with the compiler it needs, which compiles it."""
-    system = System(elements=[QubitElement('q')])
+    system = System(elements=[Element('q', values={'psi': [1.0, 0.0], 'hilbert': QUBIT_SPACE})])
     assert OperatorCompiler().prepare(system).report_.ok
     compiler = PassCompiler().prepare(system)
     assert not compiler.report_.ok
@@ -747,7 +995,7 @@ def test_compiler_reports_a_bad_setting_before_a_missing_system():
 
 def _ecology(growth):
     """Return a system of one population under a growth interaction."""
-    return System(elements=[PopulationElement('rabbits', x=10)], interactions=[growth])
+    return System(elements=[AmountElement('rabbits', x=10)], interactions=[growth])
 
 
 def _hub_and_sites(interaction):
@@ -856,26 +1104,26 @@ class RecorderInteraction(Interaction):
 @pytest.mark.parametrize(
     ('system', 'form'),
     [
-        (_ecology(LogisticGrowthInteraction('growth', target='rabbits')), FormKind.ODE),
+        (_ecology(_logistic_growth('growth', 'rabbits')), FormKind.ODE),
         (
             System(
-                elements=[AssetElement('stock', price=100)],
-                interactions=[GeometricBrownianMotionInteraction('gbm', target='stock')],
+                elements=[Element('stock', values={'price': 100.0})],
+                interactions=[_geometric_brownian_motion('gbm', 'stock')],
             ),
             FormKind.SDE,
         ),
         (
             System(
                 elements=[AmountElement('I', x=5), AmountElement('R')],
-                interactions=[RecoveryInteraction('rec', infected='I', recovered='R', mode='jump')],
+                interactions=[_recovery('rec', 'I', 'R')],
             ),
             FormKind.JUMP,
         ),
         (
-            System(elements=[MarketElement('m')], interactions=[CobwebInteraction('c', target='m')]),
+            System(elements=[Element('m', values={'price': 1.0})], interactions=[_cobweb('c', 'm')]),
             FormKind.DISCRETE,
         ),
-        (System(elements=[PopulationElement('a')]), FormKind.STATIC),
+        (System(elements=[AmountElement('a', x=1.0)]), FormKind.STATIC),
     ],
 )
 def test_compiler_infers_form(system, form):
@@ -886,8 +1134,8 @@ def test_compiler_infers_form(system, form):
 def test_compiler_mixed_kinds_raises_error():
     """Test that updates and rates in one system are rejected."""
     system = System(
-        elements=[MarketElement('m'), PopulationElement('a')],
-        interactions=[CobwebInteraction('c', target='m'), ExponentialGrowthInteraction('g', target='a')],
+        elements=[Element('m', values={'price': 1.0}), AmountElement('a', x=1.0)],
+        interactions=[_cobweb('c', 'm'), _exponential_growth('g', 'a')],
     )
     with pytest.raises(IncompatibleLawsError, match='RateLaw: a; UpdateLaw: m'):
         PassCompiler().prepare(system).apply()
@@ -906,10 +1154,10 @@ def test_compiler_couples_subsystems():
     """Test that an interaction couples elements of two subsystems."""
     system = System(
         systems=[
-            System('forest', elements=[PopulationElement('foxes', x=2)]),
-            System('meadow', elements=[PopulationElement('rabbits', x=5)]),
+            System('forest', elements=[AmountElement('foxes', x=2)]),
+            System('meadow', elements=[AmountElement('rabbits', x=5)]),
         ],
-        interactions=[PredationInteraction('hunt', predator='forest/foxes', prey='meadow/rabbits', a=1.0, b=0.5)],
+        interactions=[_predation('hunt', 'forest/foxes', 'meadow/rabbits', a=1.0, b=0.5)],
     )
     problem = PassCompiler().prepare(system).apply().problem_
     drift = problem.drift(0.0, problem.initial_state, problem.initial_parameters)
@@ -918,7 +1166,7 @@ def test_compiler_couples_subsystems():
 
 def test_compiler_drift_takes_parameters():
     """Test that the drift reflects the parameter vector it receives."""
-    system = _ecology(ExponentialGrowthInteraction('growth', target='rabbits', r=1.0))
+    system = _ecology(_exponential_growth('growth', 'rabbits', r=1.0))
     problem = PassCompiler().prepare(system).apply().problem_
     x = problem.initial_state
     assert problem.drift(0.0, x, np.array([1.0])).tolist() == [10.0]
@@ -942,9 +1190,9 @@ def test_compiler_rates_add_up():
     system = System(
         elements=[BodyElement('p', x=[1.0])],
         interactions=[
-            InertiaInteraction('inertia', target='p', mass=2.0),
-            ConstantForceInteraction('push', target='p', F=4.0),
-            HarmonicPotentialInteraction('trap', target='p', k=6.0),
+            _inertia('inertia', 'p', mass=2.0),
+            _constant_force('push', 'p', F=4.0),
+            _harmonic_potential('trap', 'p', k=6.0),
         ],
         space=space,
     )
@@ -957,7 +1205,7 @@ def test_compiler_keeps_oscillator_equations():
     space = ContinuousSpace(n_dim=1)
     system = System(
         elements=[BodyElement('p', x=[0.0])],
-        interactions=[InertiaInteraction('inertia', target='p'), HarmonicPotentialInteraction('trap', target='p')],
+        interactions=[_inertia('inertia', 'p'), _harmonic_potential('trap', 'p')],
         space=space,
     )
     problem = PassCompiler().prepare(system).apply().problem_
@@ -1004,14 +1252,14 @@ def test_compiler_wrong_shape_raises_error():
 
 def test_compiler_unknown_role_raises_error():
     """Test that a role must name an element."""
-    system = _ecology(LogisticGrowthInteraction('growth', target='foxes'))
+    system = _ecology(_logistic_growth('growth', 'foxes'))
     with pytest.raises(RoleError, match="'target' to 'foxes'"):
         PassCompiler().prepare(system).apply()
 
 
 def test_compiler_duplicate_label_raises_error():
     """Test that siblings must have distinct labels."""
-    system = System(elements=[PopulationElement('a'), PopulationElement('a')])
+    system = System(elements=[AmountElement('a'), AmountElement('a')])
     with pytest.raises(LabelError, match="'a'"):
         PassCompiler().prepare(system).apply()
 
@@ -1019,7 +1267,7 @@ def test_compiler_duplicate_label_raises_error():
 def test_compiler_invalid_label_raises_error():
     """Test that labels must be words."""
     with pytest.raises(LabelError, match='not valid'):
-        PassCompiler().prepare(System(elements=[PopulationElement('a.b')])).apply()
+        PassCompiler().prepare(System(elements=[AmountElement('a.b')])).apply()
 
 
 def test_compiler_undeclared_symbol_raises_error():
@@ -1032,7 +1280,7 @@ def test_compiler_undeclared_symbol_raises_error():
 def test_compiler_double_update_raises_error():
     """Test that a state takes one update law."""
     twice = _rule('bad', 'm', lambda s: [UpdateLaw(s.target.price, 1), UpdateLaw(s.target.price, 2)])
-    system = System(elements=[MarketElement('m')], interactions=[twice])
+    system = System(elements=[Element('m', values={'price': 1.0})], interactions=[twice])
     with pytest.raises(ValidationError, match='second time'):
         PassCompiler().prepare(system).apply()
 
@@ -1041,7 +1289,7 @@ def test_compiler_jump_stoichiometry():
     """Test that jump changes become rows of the stoichiometry matrix."""
     system = System(
         elements=[AmountElement('S', x=9), AmountElement('I', x=1)],
-        interactions=[InfectionInteraction('inf', susceptible='S', infected='I', beta=0.5, mode='jump')],
+        interactions=[_infection('inf', 'S', 'I', beta=0.5)],
     )
     problem = PassCompiler().prepare(system).apply().problem_
     assert problem.stoichiometry.tolist() == [[-1.0, 1.0]]
@@ -1380,8 +1628,8 @@ def test_components_receive_sage_symbols_and_vectors():
 def test_small_system_drift_is_fast():
     """Test that the NumPy drift of 20 logistic populations takes at most 250 microseconds and is correct."""
     system = System(
-        elements=[PopulationElement(f'p{index}', x=1.0 + index) for index in range(20)],
-        interactions=[LogisticGrowthInteraction(f'g{index}', target=f'p{index}', r=1.0, K=100) for index in range(20)],
+        elements=[AmountElement(f'p{index}', x=1.0 + index) for index in range(20)],
+        interactions=[_logistic_growth(f'g{index}', f'p{index}', r=1.0, K=100) for index in range(20)],
     )
     problem = PassCompiler(backend=NumpyBackend()).prepare(system).apply().problem_
     x, p = problem.initial_state, problem.initial_parameters
@@ -1487,7 +1735,7 @@ def test_compiler_flattens_the_system_once(monkeypatch):
         calls.append(args[0])
         return flatten(*args, **kwargs)
 
-    system = LotkaVolterraSystem().prepare().system_
+    system = _lotka_volterra().prepare().system_
     monkeypatch.setattr(FlattenPass, 'flatten_system', staticmethod(counted))
     PassCompiler(backend=NumpyBackend()).prepare(system).apply()
     assert len(calls) == 1
@@ -1611,22 +1859,20 @@ class SpinElement(Element):
 
 
 def _ferromagnet(label: str = 'ferromagnet') -> Interaction:
-    """Return the ferromagnetic energy of a spin and its neighbours along the generators of a group."""
+    """Return the ferromagnetic energy of a spin and its neighbours along the edges of a Cayley graph."""
 
     def laws(s):
         """Return the energy over the temperature."""
-        memory = MemoryNeighborhood(('a', 'a^-1', 'b', 'b^-1'))
         spin = s.target.spin
-        energy = -spin * sum(neighbors(spin, kind='each', neighborhood=memory))
+        energy = -spin * neighbors(s.target.other.spin)
         return [ObjectiveLaw(energy / s.target.T, spin)]
 
     return _rule(label, 'spins', laws)
 
 
-@pytest.mark.extra('algebra')
-def test_group_space_reports_the_checkerboard_schedule(gap):
+def test_group_space_reports_the_checkerboard_schedule():
     """Test that a sample with the checkerboard schedule on a group space is one issue naming the other schedules."""
-    space = CayleySpace(gap.libgap.FreeGroup(['a', 'b']), ball=2)
+    space = NetworkSpace(_free_group_ball(2, 2))
     system = System(elements=[SpinElement('spins', space=space)], interactions=[_ferromagnet()])
     solver = MetropolisSolver(rule='glauber', moves={'spins.spin': 'flip'}, schedule='checkerboard')
     report = PassCompiler(solver=solver).prepare(system).report_
@@ -1636,8 +1882,7 @@ def test_group_space_reports_the_checkerboard_schedule(gap):
     assert "'random-sequential'" in issue.fix
 
 
-@pytest.mark.extra('algebra')
-def test_group_space_draws_an_image_member_as_the_group_space(gap):
+def test_group_space_draws_an_image_member_as_the_group_space():
     """Test that a member drawn as an image is drawn as the Cayley graph of a group space, with no visual issue."""
 
     class ImageSpinElement(SpinElement):
@@ -1645,16 +1890,15 @@ def test_group_space_draws_an_image_member_as_the_group_space(gap):
 
         _visual = ('image', {})
 
-    space = CayleySpace(gap.libgap.FreeGroup(['a', 'b']), ball=2)
+    space = NetworkSpace(_free_group_ball(2, 2))
     compiler = PassCompiler().prepare(System(elements=[ImageSpinElement('spins', space=space)]))
     assert not [issue for issue in compiler.report_.issues if 'visual' in issue.code]
-    assert compiler.apply().problem_.elements[0].visual[0] is CayleyVisual
+    assert compiler.apply().problem_.elements[0].visual[0] == 'sites'
 
 
-@pytest.mark.extra('algebra')
-def test_group_space_reports_a_ball_above_the_site_limit(gap):
+def test_group_space_reports_a_ball_above_the_site_limit():
     """Test that a ball of the free group of rank 3 with more sites than the limit is reported."""
-    space = CayleySpace(gap.libgap.FreeGroup(['a', 'b', 'c']), ball=12, max_sites=100)
+    space = FreeGroupBallSpace(3, ball=12, max_sites=100)
     issues = PassCompiler().prepare(System(space=space)).report_.issues
     assert [issue.code for issue in issues] == ['space-too-large']
     assert 'more than 100 sites' in issues[0].message
@@ -1952,8 +2196,7 @@ def test_compiler_reports_the_failure_of_the_probe_in_place_of_the_later_one():
 
 def _pond():
     """Return the algae of Lindenmayer as a system of one word, whose length is a Fibonacci number."""
-    growth = RewritingInteraction('growth', target='algae', laws=[ProductionLaw('A', 'AB'), ProductionLaw('B', 'A')])
-    return System('pond', elements=[WordElement('algae', axiom='A')], interactions=[growth])
+    return System('pond', elements=[WordElement('algae', axiom='A', productions=ALGAE_PRODUCTIONS)])
 
 
 @pytest.mark.parametrize(

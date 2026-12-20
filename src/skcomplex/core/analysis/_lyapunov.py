@@ -150,9 +150,16 @@ class LyapunovResult:
     Examples:
         >>> import numpy as np
         >>> from skcomplex.core.analysis import lyapunov
-        >>> from skcomplex.systems.mathematics.dynamical_systems import LorenzSystem
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import RateLaw
+        >>> from skcomplex.core.systems import System
+        >>> flow = Interaction('flow', roles={'p': 'point'}, params={'sigma': 10.0, 'rho': 28.0, 'beta': 8 / 3},
+        ...     laws=lambda s: [RateLaw(s.p.x, s.sigma * (s.p.y - s.p.x)),
+        ...         RateLaw(s.p.y, s.p.x * (s.rho - s.p.z) - s.p.y), RateLaw(s.p.z, s.p.x * s.p.y - s.beta * s.p.z)])
+        >>> system = System(elements=[Element('point', values={'x': 1.0, 'y': 1.0, 'z': 1.0})], interactions=[flow])
         >>> settings = {'coupling': np.eye(3), 'alphas': [0.0, 2.0]}
-        >>> lyapunov(LorenzSystem(), kind='master-stability', kind_params=settings).exponents.round(1).tolist()
+        >>> lyapunov(system, kind='master-stability', kind_params=settings).exponents.round(1).tolist()
         [0.9, -1.1]
     """
 
@@ -251,8 +258,14 @@ def lyapunov(
 
     Examples:
         >>> from skcomplex.core.analysis import lyapunov
-        >>> from skcomplex.systems.mathematics.dynamical_systems import LogisticMapSystem
-        >>> float(lyapunov(LogisticMapSystem(r=4.0), kind_params={'until': 20000}).exponents[0].round(2))
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import UpdateLaw
+        >>> from skcomplex.core.systems import System
+        >>> logistic = Interaction('logistic', roles={'target': 'map'}, params={'r': 4.0},
+        ...     laws=lambda s: [UpdateLaw(s.target.x, s.r * s.target.x * (1 - s.target.x))])
+        >>> system = System(elements=[Element('map', values={'x': 0.2})], interactions=[logistic])
+        >>> float(lyapunov(system, kind_params={'until': 20000}).exponents[0].round(2))
         0.69
     """
     _validate_source(lyapunov, source)

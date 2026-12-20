@@ -9,7 +9,8 @@ from scipy import stats
 
 from skcomplex.core.analysis import CorrelationNetworkResult, correlation_network, network_measures
 from skcomplex.core.errors import AnalysisError
-from skcomplex.systems.mathematics.dynamical_systems import LorenzSystem
+
+from ...conftest import _lorenz
 
 GROUP = 5
 STEPS = 500
@@ -58,7 +59,7 @@ def test_pearson_correlations_and_p_values_match_scipy():
 def test_labels_of_a_trajectory_follow_the_variables():
     """Test that the labels and the nodes of a trajectory network are the three named series in their order."""
     names = ['lorenz.z', 'lorenz.x', 'lorenz.y']
-    result = correlation_network(LorenzSystem().prepare().simulate(horizon=5.0), variables=names)
+    result = correlation_network(_lorenz().prepare().simulate(horizon=5.0), variables=names)
     assert result.labels == names
     assert list(result.graph.nodes) == names
 

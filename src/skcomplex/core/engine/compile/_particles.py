@@ -29,11 +29,19 @@ class BoundaryLawsPass(BasePass):
         ContinuousSpace: A space of real positions with its boundary.
 
     Examples:
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import RateLaw
+        >>> from skcomplex.core.components.spaces import ContinuousSpace
+        >>> from skcomplex.core.systems import System
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-        >>> from skcomplex.systems.physics.statistical_mechanics import LennardJonesFluidSystem
-        >>> compilation = PassCompiler().prepare(LennardJonesFluidSystem()).compilation_
+        >>> box = ContinuousSpace(extent=(10.0,), boundary='periodic')
+        >>> drift = Interaction('drift', roles={'target': 'gas'}, laws=lambda s: [RateLaw(s.target.x, 1.0)])
+        >>> gas = Element('gas', values={'x': [1.0, 2.0]}, n_members=2, space=box)
+        >>> system = System(elements=[gas], interactions=[drift], space=box)
+        >>> compilation = PassCompiler().prepare(system).compilation_
         >>> [str(law.value) for _, laws, _ in compilation.collected for law in laws][0]
-        'mod(x_fluid_0, 28.284271247461902)'
+        'mod(x_gas, 10.0)'
     """
 
     def _get_reads(self) -> tuple[str, ...]:

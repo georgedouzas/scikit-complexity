@@ -16,80 +16,49 @@ from skcomplex.core.components.interactions import BaseInteraction, Interaction
 from skcomplex.core.components.laws import BaseLaw, NoiseLaw, ObjectiveLaw, RateLaw, UpdateLaw
 from skcomplex.core.components.laws.utils import clip
 from skcomplex.core.components.spaces import ContinuousSpace, LatticeSpace, Neighborhood
+from skcomplex.core.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.core.engine.solvers import RungeKuttaSolver, SymplecticSolver
 from skcomplex.core.errors import LabelError, ParameterShapeError, SpaceError, ValidationError
 from skcomplex.core.systems import System
 from skcomplex.core.types import Call, Role, WienerProcess
-from skcomplex.systems.general.agents import (
-    BirthDeathInteraction,
-    ChoiceInteraction,
-    EvolutionInteraction,
-    ImitationInteraction,
-    MovementInteraction,
-)
-from skcomplex.systems.general.gradients import GradientInteraction
-from skcomplex.systems.general.matching import MatchingInteraction
-from skcomplex.systems.general.reactions import ReactionInteraction
-from skcomplex.systems.physics.common.avalanches import TopplingInteraction
 
 from ....conftest import _horizon
+from .conftest import ConversionInteraction, DescentInteraction, VoteInteraction
 
 RENAMED = {
-    'choice': (
-        ChoiceInteraction,
+    'vote': (
+        VoteInteraction,
         lambda role: {'state': 's', 'options': (0.0, 1.0), 'utility': lambda n, option: option},
         True,
     ),
 }
 AGENTS = {
-    'choice': (
-        ChoiceInteraction,
+    'vote': (
+        VoteInteraction,
         {'state': 's', 'options': (0.0, 1.0), 'utility': lambda agent, system, option: option},
     ),
-    'imitation': (ImitationInteraction, {'state': 's', 'payoff': 's', 'probability': 0.5}),
 }
 AGENT_ALIASES = {
-    'choice-intensity': ('choice', 'intensity', 2.0),
-    'choice-activity': ('choice', 'activity', 0.5),
-    'imitation-probability': ('imitation', 'probability', 0.5),
+    'vote-intensity': ('vote', 'intensity', 2.0),
+    'vote-activity': ('vote', 'activity', 0.5),
 }
 SYMBOLIC_ALIASES = {
-    'choice-intensity': (ChoiceInteraction, 'intensity', 2.0, RENAMED['choice'][1]('target'), True),
-    'choice-activity': (ChoiceInteraction, 'activity', 0.5, RENAMED['choice'][1]('target'), True),
+    'vote-intensity': (VoteInteraction, 'intensity', 2.0, RENAMED['vote'][1]('target'), True),
+    'vote-activity': (VoteInteraction, 'activity', 0.5, RENAMED['vote'][1]('target'), True),
 }
 GRID_ONLY = {
-    'movement': (MovementInteraction('walk', target='agents', step='neighbor'), 'step'),
-    'life cycle': (BirthDeathInteraction('life', target='agents', placement='neighbor'), 'placement'),
-    'matching': (
-        MatchingInteraction(
-            'market',
-            requesters='agents',
-            providers='agents',
-            rule='partner',
-            rule_params={'candidates': 'neighbors'},
-        ),
-        'candidates',
-    ),
+    'step': (VoteInteraction('walk', target='agents', step='neighbor'), 'step'),
+    'candidates': (VoteInteraction('market', target='agents', candidates='neighbors'), 'candidates'),
 }
 CUSTOM_VARIANTS = {
-    'choice rule': lambda variant: ChoiceInteraction(
-        'choice',
+    'vote rule': lambda variant: VoteInteraction(
+        'vote',
         target='members',
         state='s',
         options=(0, 1),
         utility=lambda s, o: o,
         rule=variant,
-    ),
-    'imitation rule': lambda variant: ImitationInteraction('imitation', target='players', rule=variant),
-    'evolution selection': lambda variant: EvolutionInteraction('evolution', target='agents', selection=variant),
-    'evolution replacement': lambda variant: EvolutionInteraction('evolution', target='agents', replacement=variant),
-    'cascade relaxation': lambda variant: TopplingInteraction(
-        'cascade',
-        target='sites',
-        state='h',
-        threshold=4,
-        relaxation=variant,
     ),
 }
 
@@ -296,10 +265,10 @@ def test_check_accepts_a_dataclass_for_a_variant_and_rejects_an_unknown_name(cas
         CUSTOM_VARIANTS[case]('unknown').prepare()
 
 
-class FixedChoiceInteraction(ChoiceInteraction):
-    """Choice that takes the value of a `FixedVariant` rule, a variant its dispatch method adds."""
+class FixedVoteInteraction(VoteInteraction):
+    """Vote that takes the value of a `FixedVariant` rule, a variant its dispatch method adds."""
 
-    def _draw_agent(self, agent, system, intensity):
+    def _draw_agent(self, agent: AgentViewProtocol, system: SystemViewProtocol, intensity: float) -> float:
         """Return the value of a `FixedVariant` rule, or the option the parent draws by its named rule."""
         if isinstance(self.rule, FixedVariant):
             return self.rule.value
@@ -307,10 +276,10 @@ class FixedChoiceInteraction(ChoiceInteraction):
 
 
 def test_dispatch_method_of_a_subclass_runs_its_dataclass_variant():
-    """Test that a choice subclass whose dispatch method handles a dataclass rule sets every agent to its value."""
+    """Test that a vote subclass whose dispatch method handles a dataclass rule sets every agent to its value."""
     group = Element('members', values={'s': np.zeros(3)}, n_members=3)
-    choice = FixedChoiceInteraction(
-        'choice',
+    vote = FixedVoteInteraction(
+        'vote',
         target='members',
         state='s',
         options=(0, 1, 2),
@@ -318,7 +287,7 @@ def test_dispatch_method_of_a_subclass_runs_its_dataclass_variant():
         rule=FixedVariant(2.0),
         schedule='synchronous',
     )
-    trajectory = System(elements=[group], interactions=[choice], random_state=0).prepare().simulate(horizon=1)
+    trajectory = System(elements=[group], interactions=[vote], random_state=0).prepare().simulate(horizon=1)
     assert trajectory.get_agents('members', 1).values['s'].tolist() == [2.0, 2.0, 2.0]
 
 
@@ -329,11 +298,11 @@ def _run_variant(*interactions):
     system.prepare().simulate(horizon=2)
 
 
-def _choice(schedule):
-    """Return a choice with an unhandled dataclass rule."""
+def _vote(schedule: str | None) -> VoteInteraction:
+    """Return a vote with an unhandled dataclass rule."""
     utility = (lambda namespace, option: option) if schedule is None else (lambda agent, system, option: option)
-    return ChoiceInteraction(
-        'choice',
+    return VoteInteraction(
+        'vote',
         target='nodes',
         state='s',
         options=(0, 1),
@@ -343,44 +312,9 @@ def _choice(schedule):
     )
 
 
-def _imitation(schedule, probability):
-    """Return an imitation with an unhandled dataclass rule."""
-    return ImitationInteraction(
-        'imitation',
-        target='nodes',
-        state='s',
-        options=(0, 1),
-        payoff='s',
-        probability=probability,
-        rule=FixedVariant(),
-        schedule=schedule,
-    )
-
-
 UNHANDLED_VARIANTS = {
-    'choice agent': (lambda: _run_variant(_choice('synchronous')), '_draw_agent'),
-    'choice symbolic': (lambda: _run_variant(_choice(None)), '_draw_symbolic'),
-    'imitation agent': (lambda: _run_variant(_imitation('synchronous', 1.0)), '_choose'),
-    'imitation rate': (lambda: _run_variant(_imitation(None, None)), '_get_jumps'),
-    'imitation probability': (lambda: _run_variant(_imitation(None, 1.0)), '_get_update'),
-    'evolution selection': (
-        lambda: _run_variant(
-            EvolutionInteraction('evolution', target='nodes', strategy='s', fitness=None, selection=FixedVariant()),
-        ),
-        '_select',
-    ),
-    'evolution replacement': (
-        lambda: _run_variant(
-            EvolutionInteraction('evolution', target='nodes', strategy='s', fitness=None, replacement=FixedVariant()),
-        ),
-        '_breed',
-    ),
-    'cascade': (
-        lambda: _run_variant(
-            TopplingInteraction('cascade', target='nodes', state='s', threshold=4, relaxation=FixedVariant()),
-        ),
-        '_relax',
-    ),
+    'vote agent': (lambda: _run_variant(_vote('synchronous')), '_draw_agent'),
+    'vote symbolic': (lambda: _run_variant(_vote(None)), '_draw_symbolic'),
 }
 
 
@@ -400,9 +334,9 @@ def _interaction_classes() -> list[type[BaseInteraction]]:
 
 def test_get_requirements_reads_the_names_of_a_tuple_of_states():
     """Test that an argument typed `tuple[str, ...]` names the states its role reads, and a mapping names none."""
-    gradient = GradientInteraction('flow', target='a', states=('x', 'y'), potential=lambda s: 0.0)
+    gradient = DescentInteraction('flow', target='a', states=('x', 'y'), potential=lambda s: 0.0)
     assert gradient.get_requirements().roles['target']['states'] == ('x', 'y')
-    reaction = ReactionInteraction('r', target='a', reactants={'S': 1, ('b', 'n'): 1}, products={'P': 1})
+    reaction = ConversionInteraction('r', target='a', reactants={'S': 1, ('b', 'n'): 1}, products={'P': 1})
     assert reaction.get_requirements().roles['target']['states'] == ()
 
 
@@ -415,7 +349,7 @@ def test_get_requirements_leaves_unknown_the_laws_a_subclass_sets():
 
 def test_get_tags_accepts_any_space_when_a_law_does():
     """Test that an interaction whose laws run in any space states no space."""
-    assert ReactionInteraction('decay', target='a', reactants={'x': 1}).get_tags().system_tags.space == frozenset()
+    assert ConversionInteraction('decay', target='a', reactants={'x': 1}).get_tags().system_tags.space == frozenset()
 
 
 def test_every_core_interaction_declares_its_roles():
@@ -438,10 +372,10 @@ def test_every_core_interaction_with_laws_lists_them():
 @pytest.mark.parametrize(
     ('interaction', 'laws', 'randomness'),
     [
-        (ReactionInteraction('decay', target='a', reactants={'x': 1}), {'rate'}, 'deterministic'),
-        (ReactionInteraction('decay', target='a', reactants={'x': 1}, mode='jump'), {'jump'}, 'stochastic'),
+        (ConversionInteraction('decay', target='a', reactants={'x': 1}), {'rate'}, 'deterministic'),
+        (ConversionInteraction('decay', target='a', reactants={'x': 1}, mode='jump'), {'jump'}, 'stochastic'),
         (
-            ReactionInteraction('decay', target='a', reactants={'x': 1}, mode='langevin'),
+            ConversionInteraction('decay', target='a', reactants={'x': 1}, mode='langevin'),
             {'rate', 'noise'},
             'stochastic',
         ),
@@ -455,10 +389,8 @@ def test_interaction_tags_follow_its_arguments(interaction, laws, randomness):
 
 def test_interaction_tags_give_the_times_and_structure_of_the_chosen_laws():
     """Test that an interaction gives the times its chosen laws run in, and how they change the structure."""
-    assert ReactionInteraction('decay', target='a', reactants={'x': 1}).get_tags().system_tags.time == {'continuous'}
-    assert TopplingInteraction('cascade', target='a', state='h', threshold=4).get_tags().system_tags.time == {
-        'discrete',
-    }
+    assert ConversionInteraction('decay', target='a', reactants={'x': 1}).get_tags().system_tags.time == {'continuous'}
+    assert VoteInteraction('vote', target='a').get_tags().system_tags.time == {'discrete'}
 
 
 def test_interaction_that_sets_unlisted_laws_has_unknown_law_kinds():

@@ -28,7 +28,8 @@ from skcomplex.systems.physics.active_matter import ActiveGelsSystem
 from skcomplex.systems.physics.statistical_mechanics import IdealGasSystem
 from skcomplex.systems.social.opinion_dynamics import AxelrodSystem
 
-from ..conftest import _horizon, _system_params
+from ..conftest import _horizon
+from .conftest import _system_params
 
 CONFORMANCE_FRAMES = 10
 EXTRA_CLASSES = """

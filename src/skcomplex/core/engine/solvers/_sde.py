@@ -45,10 +45,16 @@ class SDESolver(Solver):
         RungeKuttaSolver: Steps rates without noise.
 
     Examples:
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import NoiseLaw, RateLaw
         >>> from skcomplex.core.engine.solvers import SDESolver
-        >>> from skcomplex.systems.economics.finance import GeometricBrownianMotionSystem
+        >>> from skcomplex.core.systems import System
+        >>> gbm = Interaction('gbm', roles={'target': 'asset'}, params={'mu': 0.05, 'sigma': 0.2}, laws=lambda s: [
+        ...     RateLaw(s.target.price, s.mu * s.target.price), NoiseLaw(s.target.price, s.sigma * s.target.price)])
+        >>> asset = Element('asset', values={'price': 100.0})
         >>> solver = SDESolver('heun', dt=0.01)
-        >>> system = GeometricBrownianMotionSystem(solver=solver, random_state=0).prepare()
+        >>> system = System(elements=[asset], interactions=[gbm], solver=solver, random_state=0).prepare()
         >>> system.simulate(horizon=[0.0, 1.0]).get_values('asset.price').round(2).tolist()
         [100.0, 131.01]
     """

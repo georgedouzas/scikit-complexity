@@ -1,10 +1,12 @@
 """Test the `LatticeSolver` class."""
 
+import math
 import time
+from typing import Annotated
 
 import numpy as np
 import pytest
-from sage.all__sagemath_symbolics import var
+from sage.all__sagemath_symbolics import cos, var
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
@@ -13,19 +15,34 @@ from skcomplex.core.components.laws import (
     UpdateLaw,
 )
 from skcomplex.core.components.laws.utils import neighbors, relax, where
-from skcomplex.core.components.spaces import LatticeSpace, Neighborhood
+from skcomplex.core.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.core.engine.problems._monte_carlo_kernel import _Sampler
 from skcomplex.core.engine.solvers import MetropolisSolver
 from skcomplex.core.errors import SolverError, ValidationError
 from skcomplex.core.systems import System
-from skcomplex.systems.computer_science.automata import ElementaryAutomatonSystem, GameOfLifeSystem
-from skcomplex.systems.physics.criticality import ForestFireSystem, SandpileSystem
-from skcomplex.systems.physics.statistical_mechanics import IsingSystem, XYSystem
+from skcomplex.core.types import Period, check_random_state
 
-from ....conftest import _horizon
+from ....conftest import _horizon, _ising
 
 NEAREST = Neighborhood('radius', {'radius': 1, 'metric': 'manhattan', 'center': True})
+ELEMENTARY = Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))})
+MOORE = Neighborhood('radius', {'radius': 1, 'metric': 'chebyshev'})
+LIFE = {(0, 3): 1, (1, 2): 1, (1, 3): 1}
+
+
+class AngleElement(Element):
+    """Planar spins at the angles `theta`, of period `2 pi`."""
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        theta: Annotated[object, Period(2 * math.pi)] = 0.0,
+        space: BaseSpace | None = None,
+    ) -> None:
+        super().__init__(label, space=space)
+        self.theta = theta
 
 
 def _cells(space, laws, label='cells', **values):
@@ -65,6 +82,72 @@ def _rule_30(n_steps, size):
         row = np.roll(row, 1) ^ (row | np.roll(row, -1))
         rows.append(row)
     return np.asarray(rows)
+
+
+def _elementary(rule, n_cells):
+    """Return a ring of cells `cells.alive` from a single live cell, updated by the elementary rule of a number."""
+    table = {
+        (left, centre, right): (rule >> (4 * left + 2 * centre + right)) & 1
+        for left in (0, 1)
+        for centre in (0, 1)
+        for right in (0, 1)
+    }
+    alive = np.zeros(n_cells)
+    alive[n_cells // 2] = 1.0
+    return _cells(
+        LatticeSpace(n_cells),
+        lambda s: [UpdateLaw(s.target.alive, table, neighborhood=ELEMENTARY, rule='table', label='rule')],
+        alive=alive,
+    )
+
+
+def _life(shape, initial=None, random_state=None):
+    """Return the cells `cells.alive` of Conway's Game of Life on a torus, given or alive with probability 0.3."""
+    alive = check_random_state(random_state).random(shape) < 0.3 if initial is None else np.asarray(initial)
+    system = _cells(
+        LatticeSpace(shape),
+        lambda s: [UpdateLaw(s.target.alive, LIFE, neighborhood=MOORE, rule='outer-totalistic', label='rule')],
+        alive=alive.astype(float).ravel(),
+    )
+    return system.set_params(random_state=random_state)
+
+
+def _fire(shape, *, boundary='periodic', growth=0.05, lightning=1e-4, random_state=None):
+    """Return the Drossel-Schwabl forest `forest.cover` of empty sites, trees, and fires, half covered by trees."""
+
+    def burn(cover, *around, random, **kwargs):
+        """Return the covers after trees catch fire, fires burn out, and trees grow."""
+        ignites = np.any(np.stack(around) == 2, axis=0) | (random < lightning)
+        tree = np.where(ignites, 2.0, 1.0)
+        return np.where(cover == 2, 0.0, np.where(cover == 1, tree, np.where(random < growth, 1.0, 0.0)))
+
+    def laws(s):
+        """Return the stochastic rule of the fires, active at burning sites."""
+        cover = s.target.cover
+        activity = where(cover == 2, 1, 0)
+        return [UpdateLaw(cover, burn, neighborhood=NEAREST, stochastic=True, activity=activity, label='fire')]
+
+    cover = (check_random_state(random_state).random(shape) < 0.5).astype(float)
+    system = _cells(LatticeSpace(shape, boundary=boundary), laws, label='forest', cover=cover.ravel())
+    return system.set_params(random_state=random_state)
+
+
+def _xy_laws(s):
+    """Return the energy `-J sum_j cos(theta - theta_j)` of every planar spin over the temperature."""
+    theta = s.target.theta
+    return [ObjectiveLaw(-s.J * neighbors(cos(theta - s.target.other.theta)) / s.temperature, theta)]
+
+
+def _xy(shape, random_state=None):
+    """Return the planar spins `spins.theta` of the XY system on a torus at random angles, rotated by Monte Carlo."""
+    angles = check_random_state(random_state).uniform(0, 2 * np.pi, size=(shape, shape))
+    sampling = Interaction('sampling', roles={'target': 'spins'}, params={'J': 1.0, 'temperature': 1.0}, laws=_xy_laws)
+    return System(
+        elements=[AngleElement('spins', theta=angles.ravel(), space=LatticeSpace((shape, shape)))],
+        interactions=[sampling],
+        solver=MetropolisSolver(moves={'spins.theta': 'rotate'}, width=1.0),
+        random_state=random_state,
+    )
 
 
 def test_moore_neighbourhood_wraps_on_torus():
@@ -111,7 +194,7 @@ def test_neighborhoods_are_ordered():
 
 def test_rule_30_matches_published_pattern():
     """Test that rule 30 from a single live cell reproduces its space-time diagram for 15 steps."""
-    trajectory = ElementaryAutomatonSystem(rule=30, n_cells=41).prepare().simulate(horizon=np.arange(16.0))
+    trajectory = _elementary(30, 41).prepare().simulate(horizon=np.arange(16.0))
     assert np.array_equal(trajectory.get_lattice('cells.alive').astype(int), _rule_30(15, 41))
 
 
@@ -119,9 +202,7 @@ def test_glider_moves_diagonally():
     """Test that a glider on a periodic 20 x 20 lattice has the same shape one cell further after 4 steps."""
     glider = np.zeros((20, 20))
     glider[1, 2] = glider[2, 3] = glider[3, 1] = glider[3, 2] = glider[3, 3] = 1
-    trajectory = (
-        GameOfLifeSystem(shape=(20, 20), initial=glider, random_state=0).prepare().simulate(horizon=np.arange(5.0))
-    )
+    trajectory = _life((20, 20), initial=glider, random_state=0).prepare().simulate(horizon=np.arange(5.0))
     cells = trajectory.get_lattice('cells.alive')
     assert np.array_equal(cells[-1], np.roll(glider, (1, 1), axis=(0, 1)))
     assert not np.array_equal(cells[2], cells[0])
@@ -130,14 +211,8 @@ def test_glider_moves_diagonally():
 @pytest.mark.parametrize('backend', [NumpyBackend, NumbaBackend])
 def test_lookup_rules_agree_across_backends(backend):
     """Test that the fused and the NumPy lookup rules give the same Game of Life."""
-    trajectory = (
-        GameOfLifeSystem(shape=(30, 30), backend=backend(), random_state=0).prepare().simulate(horizon=np.arange(21.0))
-    )
-    reference = (
-        GameOfLifeSystem(shape=(30, 30), backend=NumpyBackend(), random_state=0)
-        .prepare()
-        .simulate(horizon=np.arange(21.0))
-    )
+    trajectory = _life((30, 30), random_state=0).set_params(backend=backend()).prepare().simulate(np.arange(21.0))
+    reference = _life((30, 30), random_state=0).set_params(backend=NumpyBackend()).prepare().simulate(np.arange(21.0))
     assert np.array_equal(trajectory.states, reference.states)
 
 
@@ -230,9 +305,9 @@ def test_unknown_schedule_is_rejected():
 
 def test_forest_fire_is_reproducible():
     """Test that two forest fires with the same seed give identical lattices at every step."""
-    first = ForestFireSystem(shape=(30, 30), random_state=7).prepare().simulate(horizon=np.arange(31.0)).states
-    second = ForestFireSystem(shape=(30, 30), random_state=7).prepare().simulate(horizon=np.arange(31.0)).states
-    third = ForestFireSystem(shape=(30, 30), random_state=8).prepare().simulate(horizon=np.arange(31.0)).states
+    first = _fire((30, 30), random_state=7).prepare().simulate(horizon=np.arange(31.0)).states
+    second = _fire((30, 30), random_state=7).prepare().simulate(horizon=np.arange(31.0)).states
+    third = _fire((30, 30), random_state=8).prepare().simulate(horizon=np.arange(31.0)).states
     assert np.array_equal(first, second)
     assert not np.array_equal(first, third)
 
@@ -311,7 +386,7 @@ def test_relaxation_records_avalanches():
 @pytest.mark.slow
 def test_relaxation_profiles_of_a_sandpile():
     """Test that every avalanche of a sandpile has a profile of positive counts that sums to its size."""
-    trajectory = SandpileSystem(shape=(20, 20), random_state=0).prepare().simulate(horizon=_horizon(5000, 5000))
+    trajectory = _pile(None, []).set_params(random_state=0).prepare().simulate(horizon=_horizon(5000, 5000))
     assert trajectory.events
     for event in trajectory.events:
         assert len(event.profile) == event.duration
@@ -324,7 +399,7 @@ def test_activity_of_two_fires_that_never_touch_gives_two_events():
     cover = np.ones((5, 9))
     cover[:, 4] = 0.0
     cover[2, 0] = cover[2, 8] = 2.0
-    forest = ForestFireSystem(shape=(5, 9), boundary='fixed', growth=0.0, lightning=0.0, random_state=0).prepare()
+    forest = _fire((5, 9), boundary='fixed', growth=0.0, lightning=0.0, random_state=0).prepare()
     trajectory = forest.prepare({'forest.cover': cover.ravel()}).simulate(horizon=np.arange(21.0))
     assert [event.label for event in trajectory.events] == ['fire', 'fire']
     assert sum(event.size for event in trajectory.events) == 40
@@ -416,12 +491,12 @@ def test_monte_carlo_energy_change_is_symbolic():
 def test_samplers_order_cold_ising(sampler):
     """Test that every sampler keeps a cold Ising lattice ordered and disorders a hot one."""
     cold = (
-        IsingSystem(shape=16, temperature=0.5, initial='up', sampler=sampler, random_state=0)
+        _ising(shape=16, temperature=0.5, initial='up', sampler=sampler, random_state=0)
         .prepare()
         .simulate(horizon=_horizon(200, 50))
     )
     hot = (
-        IsingSystem(shape=16, temperature=10.0, initial='up', sampler=sampler, random_state=0)
+        _ising(shape=16, temperature=10.0, initial='up', sampler=sampler, random_state=0)
         .prepare()
         .simulate(horizon=_horizon(200, 50))
     )
@@ -432,7 +507,7 @@ def test_samplers_order_cold_ising(sampler):
 def test_temperature_changes_live():
     """Test that raising the temperature of an ordered lattice during a run disorders it."""
     trajectory = (
-        IsingSystem(shape=16, temperature=0.5, initial='up', random_state=0)
+        _ising(shape=16, temperature=0.5, initial='up', random_state=0)
         .prepare()
         .simulate(
             _horizon(200, 50),
@@ -446,7 +521,7 @@ def test_temperature_changes_live():
 
 def test_monte_carlo_wraps_angles_after_every_sweep():
     """Test that Monte Carlo rotations of the XY system keep every angle in (-π, π]."""
-    values = XYSystem(shape=16, random_state=0).prepare().simulate(horizon=50).get_values('spins.theta')
+    values = _xy(16, random_state=0).prepare().simulate(horizon=50).get_values('spins.theta')
     assert np.all((values > -np.pi) & (values <= np.pi))
 
 

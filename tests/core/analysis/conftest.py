@@ -1,15 +1,74 @@
-"""Provide equilibrium samples of the two-dimensional Ising system shared by the field and criticality tests."""
+"""Provide the systems shared by the analysis tests and equilibrium samples of the two-dimensional Ising system."""
 
+import math
+from functools import partial
+from types import SimpleNamespace
+from typing import Annotated, Unpack
+
+import networkx as nx
 import numpy as np
+import numpy.typing as npt
 import pytest
+from sage.all__sagemath_symbolics import Expression, I, cos, exp, sin, sqrt
 from scipy import sparse
 from scipy.sparse import csgraph
+
+from skcomplex.core.components.elements import Element
+from skcomplex.core.components.interactions import Interaction
+from skcomplex.core.components.laws import BaseLaw, NoiseLaw, RateLaw, UpdateLaw
+from skcomplex.core.components.laws.utils import divergence, laplacian, neighbors, reduction
+from skcomplex.core.components.spaces import BaseSpace, ContinuousSpace, LatticeSpace, Neighborhood, NetworkSpace
+from skcomplex.core.components.types import AgentViewProtocol, SystemViewProtocol
+from skcomplex.core.engine.solvers import RungeKuttaSolver, SplitSolver
+from skcomplex.core.systems import System
+from skcomplex.core.types import Observable, Period, Role, check_random_state
+
+from ...conftest import DrawingInteraction, HeadingElement, SystemParams
 
 ISING_SIZES = (16, 32, 64)
 ISING_TEMPERATURES = (2.15, 2.20, 2.25, 2.30, 2.35, 2.40, 2.45)
 BURN_IN = 200
 MEASURED = 800
 FLIP = 0.5
+SWARM_CUTOFF = 1000000.0
+SWARM_SOLVER = RungeKuttaSolver(dt=0.1)
+KURAMOTO_SIVASHINSKY_SOLVER = SplitSolver(method='etdrk4', dt=0.25)
+
+
+class PhaseElement(Element):
+    """Oscillators with the phase `theta`, an angle of period `2 pi`."""
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        theta: Annotated[object, Period(2 * math.pi)] = 0.0,
+        n_members: int | None = None,
+        space: BaseSpace | None = None,
+    ) -> None:
+        super().__init__(label, n_members=n_members, space=space)
+        self.theta = theta
+
+
+class IntermittencyInteraction(Interaction):
+    """Drift `epsilon x - x^3` of positive variables across their bifurcation, driven by a multiplicative noise."""
+
+    _law_classes = (RateLaw, NoiseLaw)
+
+    def __init__(self, label: str, *, target: Role, epsilon: float = 0.0, D: float = 0.5) -> None:
+        super().__init__(label)
+        self.target = target
+        self.epsilon = epsilon
+        self.D = D
+
+    def _prepare(self, context: SimpleNamespace) -> None:
+        """Set the drift and the noise of the variables."""
+        super()._prepare(context)
+        x = context.target.x
+        self.laws_ = [
+            RateLaw(x, context.epsilon * x - x**3),
+            NoiseLaw(x, sqrt(2 * context.D) * x, convention='stratonovich'),
+        ]
 
 
 def _swendsen_wang_sweep(spins: np.ndarray, beta: float, rng: np.random.Generator) -> np.ndarray:
@@ -39,6 +98,273 @@ def _magnetizations(side: int, temperature: float, rng: np.random.Generator) -> 
         if sweep >= BURN_IN:
             samples.append(spins.mean())
     return np.asarray(samples)
+
+
+def _kuramoto_laws(kind: str, s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the rotation of every phase or its coupling `K mean_j sin(theta_j - theta_i)` to the group."""
+    theta = s.target.theta
+    if kind == 'rotation':
+        return [RateLaw(theta.diff(s.t), s.omega)]
+    summed = reduction(sin(theta)) * cos(theta) - reduction(cos(theta)) * sin(theta)
+    return [RateLaw(theta.diff(s.t), s.K * summed / reduction(1, kind='count'))]
+
+
+def _phase_vector(member: SimpleNamespace) -> Expression:
+    """Return the unit vector `exp(i theta)` of the phase of a member."""
+    return exp(I * member.theta)
+
+
+def _modulus(name: str, s: SimpleNamespace) -> Expression:
+    """Return the modulus of an observable of a system."""
+    return abs(getattr(s, name))
+
+
+def _kuramoto(
+    *,
+    n_oscillators: int = 50,
+    K: float = 4.0,
+    sigma: float = 1.0,
+    omega: float = 0.0,
+    **system_params: Unpack[SystemParams],
+) -> System:
+    """Return the Kuramoto oscillators `oscillators`, coupled all to all, with normal natural frequencies."""
+    _, states = check_random_state(system_params.get('random_state')).spawn(2)
+    phases = states.uniform(0, 2 * math.pi, n_oscillators)
+    omegas = states.normal(omega, sigma, n_oscillators)
+    rotation = Interaction(
+        'rotation',
+        roles={'target': 'oscillators'},
+        params={'omega': omegas},
+        per_member={'omega': 'target'},
+        laws=partial(_kuramoto_laws, 'rotation'),
+    )
+    coupling = Interaction(
+        'coupling',
+        roles={'target': 'oscillators'},
+        params={'K': K},
+        laws=partial(_kuramoto_laws, 'coupling'),
+    )
+    system_params.setdefault(
+        'observables',
+        (
+            Observable('order_field', _phase_vector, group='oscillators'),
+            Observable('order', partial(_modulus, 'order_field')),
+        ),
+    )
+    return System(
+        'system',
+        elements=[PhaseElement('oscillators', theta=phases, n_members=n_oscillators)],
+        interactions=[rotation, coupling],
+        **system_params,
+    )
+
+
+def _adler_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the Adler equation `phi' = detuning + epsilon sin(phi)` of a phase difference."""
+    phi = s.target.phi
+    return [RateLaw(phi.diff(s.t), s.detuning + s.epsilon * sin(phi))]
+
+
+def _adler(*, detuning: float, epsilon: float = 1.0) -> System:
+    """Return the phase difference `difference` of two oscillators that lock through the Adler equation."""
+    locking = Interaction(
+        'locking',
+        roles={'target': 'difference'},
+        params={'detuning': detuning, 'epsilon': epsilon},
+        laws=_adler_laws,
+    )
+    return System('system', elements=[Element('difference', values={'phi': 0.0})], interactions=[locking])
+
+
+def _van_der_pol_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the forced Van der Pol oscillator `x'' = mu (1 - x^2) x' - x + A cos(omega t)`."""
+    x, t = s.target.x, s.t
+    return [RateLaw(x.diff(t, 2), s.mu * (1 - x**2) * x.diff(t) - x + s.A * cos(s.omega * t))]
+
+
+def _van_der_pol(*, mu: float = 1.0, A: float = 0.0, omega: float = 1.0) -> System:
+    """Return the Van der Pol oscillator `oscillator`, started at `x = 2` at rest."""
+    drive = Interaction(
+        'drive',
+        roles={'target': 'oscillator'},
+        params={'mu': mu, 'A': A, 'omega': omega},
+        laws=_van_der_pol_laws,
+    )
+    return System('system', elements=[Element('oscillator', values={'x': 2.0, "x'": 0.0})], interactions=[drive])
+
+
+def _spring_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the restoring force `x'' = -k (x - center) / m` of a spring on a mass."""
+    x = s.target.x
+    return [RateLaw(x.diff(s.t, 2), -s.k * (x - s.center) / s.inertia.mass)]
+
+
+def _harmonic_oscillator(*, x: float = 1.0, v: float = 0.0, k: float = 1.0, mass: float = 1.0) -> System:
+    """Return the particle `mass` on a spring, with its mass held by the interaction `inertia`."""
+    inertia = Interaction(
+        'inertia',
+        roles={'target': 'mass'},
+        params={'mass': mass},
+        per_member={'mass': 'target'},
+        laws=[],
+    )
+    spring = Interaction('spring', roles={'target': 'mass'}, params={'k': k, 'center': 0.0}, laws=_spring_laws)
+    return System('system', elements=[Element('mass', values={'x': x, "x'": v})], interactions=[inertia, spring])
+
+
+def _glv_laws(kind: str, s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the growth `b_i x_i` or the coupling `x_i sum_j a_ij x_j` of the species of a community."""
+    x = s.target.x
+    if kind == 'growth':
+        return [RateLaw(x, s.b * x)]
+    return [RateLaw(x, x * reduction(x, weights=s.a))]
+
+
+def _generalized_lotka_volterra(*, x: npt.ArrayLike, b: npt.ArrayLike, a: npt.ArrayLike) -> System:
+    """Return the community `species` of the generalized Lotka-Volterra equations `x_i (b_i + sum_j a_ij x_j)`."""
+    size = len(np.asarray(b))
+    species = Element('species', values={'x': [float(value) for value in np.asarray(x)]}, n_members=size)
+    growth = Interaction(
+        'growth',
+        roles={'target': 'species'},
+        params={'b': [float(value) for value in np.asarray(b)]},
+        per_member={'b': 'target'},
+        laws=partial(_glv_laws, 'growth'),
+    )
+    coupling = Interaction(
+        'glv',
+        roles={'target': 'species'},
+        params={'a': np.asarray(a, dtype=float)},
+        laws=partial(_glv_laws, 'glv'),
+    )
+    return System('system', elements=[species], interactions=[growth, coupling])
+
+
+def _kuramoto_sivashinsky_laws(kind: str, s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the transport `-(u^2 / 2)_x` or the linear part `-u_xx - u_xxxx` of the Kuramoto Sivashinsky field."""
+    u = s.target.u
+    if kind == 'transport':
+        return [RateLaw(u, -divergence([u**2 / 2]))]
+    return [RateLaw(u.diff(s.t), -laplacian(u) - laplacian(laplacian(u)))]
+
+
+def _kuramoto_sivashinsky(n_modes: int = 128, length: float = 32 * math.pi) -> System:
+    """Return the Kuramoto Sivashinsky field `line` on a periodic spectral lattice."""
+    spacing = length / n_modes
+    positions = np.arange(1, n_modes + 1) * spacing
+    space = LatticeSpace(n_modes, spacing=spacing, discretization='spectral')
+    line = Element('line', values={'u': np.cos(positions / 16) * (1 + np.sin(positions / 16))}, space=space)
+    target = {'target': 'line'}
+    transport = Interaction('transport', roles=target, laws=partial(_kuramoto_sivashinsky_laws, 'transport'))
+    linear = Interaction('linear', roles=target, laws=partial(_kuramoto_sivashinsky_laws, 'linear'))
+    return System(elements=[line], interactions=[transport, linear], solver=KURAMOTO_SIVASHINSKY_SOLVER)
+
+
+def _replicator_laws(weights: npt.NDArray[np.float64], s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the growth of every strategy with its payoff above the mean payoff."""
+    x = s.target.x
+    fitness = reduction(x, weights=weights)
+    return [RateLaw(x, x * (fitness - reduction(x * reduction(x, weights=weights))))]
+
+
+def _replicator(*, V: float = 2.0, C: float = 3.0) -> System:
+    """Return the replicator dynamics of the hawks and doves of the group `population`, hawks first."""
+    weights = np.array([[(V - C) / 2, V], [0.0, V / 2]])
+    replication = Interaction('replication', roles={'target': 'population'}, laws=partial(_replicator_laws, weights))
+    return System(elements=[Element('population', values={'x': [0.5, 0.5]}, n_members=2)], interactions=[replication])
+
+
+def _exchange_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the exchange along an edge, which moves the values of its two ends toward each other."""
+    return [RateLaw(s.target.x, s.source.x - s.target.x), RateLaw(s.source.x, s.target.x - s.source.x)]
+
+
+def _network_diffusion() -> System:
+    """Return the nodes `nodes` of the karate club graph, whose values diffuse along its edges."""
+    graph = nx.karate_club_graph()
+    nodes = Element('nodes', values={'x': np.linspace(0.0, 1.0, graph.number_of_nodes())}, space=NetworkSpace(graph))
+    exchange = Interaction('exchange', among='nodes', along='edges', laws=_exchange_laws)
+    return System(elements=[nodes], interactions=[exchange])
+
+
+def _swarmalator_laws(n_units: int, s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the attraction and repulsion of every unit by the others, weighted by their phases, and its turning."""
+    unit, other = s.target, s.target.other
+    separation = other.x - unit.x
+    r = sqrt(separation.dot_product(separation))
+    difference = other.theta - unit.theta
+    over = Neighborhood('radius', {'radius': SWARM_CUTOFF})
+    move = neighbors(((s.A + s.J * cos(difference)) / r - s.B / r**2) * separation / n_units, neighborhood=over)
+    turn = neighbors(s.K * sin(difference) / (n_units * r), neighborhood=over)
+    return [RateLaw(unit.x.diff(s.t), move), RateLaw(unit.theta.diff(s.t), turn)]
+
+
+def _swarmalators(
+    *,
+    n_units: int = 100,
+    J: float = 1.0,
+    K: float = 0.0,
+    A: float = 1.0,
+    B: float = 1.0,
+    **system_params: Unpack[SystemParams],
+) -> System:
+    """Return the swarmalators `units`, which move and synchronize by their positions and phases."""
+    rng = check_random_state(system_params.get('random_state'))
+    units = HeadingElement(
+        'units',
+        x=rng.uniform(-1.0, 1.0, (n_units, 2)),
+        theta=rng.uniform(-np.pi, np.pi, n_units),
+        n_members=n_units,
+        space=ContinuousSpace(n_dim=2),
+    )
+    coupling = Interaction(
+        'coupling',
+        roles={'target': 'units'},
+        params={'A': A, 'B': B, 'J': J, 'K': K},
+        laws=partial(_swarmalator_laws, n_units),
+    )
+    system_params.setdefault('solver', SWARM_SOLVER)
+    return System('system', elements=[units], interactions=[coupling], **system_params)
+
+
+def _on_off(*, n_realizations: int = 20, random_state: int | None = None) -> System:
+    """Return the group `variables` of on-off intermittent variables, driven by a multiplicative noise."""
+    drift = IntermittencyInteraction('drift', target='variables')
+    variables = Element('variables', values={'x': 1.0}, n_members=n_realizations)
+    return System(elements=[variables], interactions=[drift], random_state=random_state)
+
+
+def _wander(ant: AgentViewProtocol, system: SystemViewProtocol) -> None:
+    """Move an ant to a random neighbouring cell."""
+    cells = list(ant.get_neighbor_cells())
+    ant.move_to(cells[int(system.random_state.integers(len(cells)))])
+
+
+def _wandering_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the random step of every ant."""
+    return [UpdateLaw(s.target, _wander)]
+
+
+def _pheromone_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the diffusion of the pheromone at the rate `D`."""
+    return [RateLaw(s.target.level, s.D * laplacian(s.target.level))]
+
+
+def _foraging(*, shape: tuple[int, int] = (20, 10), n_ants: int = 10, random_state: int | None = None) -> System:
+    """Return the ants `colony/ants`, which wander on a grid, over the pheromone `ground/pheromone.level`."""
+    grid = LatticeSpace(shape, boundary='fixed')
+    level = np.zeros(shape)
+    level[shape[0] // 2, shape[1] // 2] = 1.0
+    pheromone = Element('pheromone', values={'level': level}, space=LatticeSpace(shape, boundary='fixed'))
+    diffusion = Interaction('diffusion', roles={'target': 'pheromone'}, params={'D': 0.05}, laws=_pheromone_laws)
+    return System(
+        systems=[
+            System('colony', elements=[Element('ants', n_members=n_ants, space=grid)], space=grid),
+            System('ground', elements=[pheromone], interactions=[diffusion]),
+        ],
+        interactions=[DrawingInteraction('search', roles={'target': 'colony/ants'}, laws=_wandering_laws)],
+        random_state=random_state,
+    )
 
 
 @pytest.fixture(scope='session')

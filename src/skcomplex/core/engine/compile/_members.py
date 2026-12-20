@@ -52,10 +52,16 @@ class MemberLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         DrawLowering: Reads draws of other members too.
 
     Examples:
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import RateLaw
+        >>> from skcomplex.core.systems import System
         >>> from skcomplex.core.engine.compile._members import MemberLowering
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-        >>> from skcomplex.systems.biology.ecology import LotkaVolterraSystem
-        >>> compilation = PassCompiler().prepare(LotkaVolterraSystem()).compilation_
+        >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
+        ...     laws=lambda s: [RateLaw(s.target.x, s.r * s.target.x * (1 - s.target.x / s.K))])
+        >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
+        >>> compilation = PassCompiler().prepare(system).compilation_
         >>> MemberLowering(compilation.scopes[0][0]).prepare(compilation).time_
         t
     """
@@ -222,9 +228,17 @@ class MemberShiftPass(BasePass):
         MemberLowering: Rewrites the reads of one component.
 
     Examples:
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import RateLaw
+        >>> from skcomplex.core.components.laws.utils import shift_member
+        >>> from skcomplex.core.systems import System
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-        >>> from skcomplex.systems.engineering.traffic import OptimalVelocitySystem
-        >>> compilation = PassCompiler().prepare(OptimalVelocitySystem()).compilation_
+        >>> follow = Interaction('follow', roles={'target': 'cars'},
+        ...     laws=lambda s: [RateLaw(s.target.x, shift_member(s.target.x, 1) - s.target.x)])
+        >>> cars = Element('cars', values={'x': [0.0, 1.0, 3.0]}, n_members=3)
+        >>> system = System(elements=[cars], interactions=[follow])
+        >>> compilation = PassCompiler().prepare(system).compilation_
         >>> reads = [str(law.value) for _, laws in compilation.shifted for law in laws]
         >>> 'x_cars__shift0' in reads[-1]
         True

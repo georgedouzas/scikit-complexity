@@ -8,16 +8,16 @@ from typing import Annotated
 import networkx as nx
 import numpy as np
 import pytest
-from sage.all__sagemath_symbolics import oo
+from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
 
 from skcomplex.core.analysis import loops
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw, UpdateLaw
+from skcomplex.core.components.laws import BaseLaw, NoiseLaw, RateLaw, UpdateLaw
 from skcomplex.core.components.laws.utils import draw, neighbors, where
-from skcomplex.core.components.spaces import ContinuousSpace, NetworkSpace
+from skcomplex.core.components.spaces import ContinuousSpace, LatticeSpace, Neighborhood, NetworkSpace
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.core.engine.runtime import BaseObserver, ConservationObserver, RealTimeClock
 from skcomplex.core.engine.runtime._simulations import Simulation
@@ -26,23 +26,9 @@ from skcomplex.core.engine.solvers._defaults import DEFAULT_SOLVERS
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.core.errors import ParameterError, SimulationError, TagError, ValidationError
 from skcomplex.core.systems import System
-from skcomplex.core.types import Observable, Role
-from skcomplex.systems.biology.collective_behaviour import BoidsSystem
-from skcomplex.systems.biology.common.populations import (
-    ExponentialGrowthInteraction,
-    LogisticGrowthInteraction,
-    PopulationElement,
-)
-from skcomplex.systems.biology.epidemiology import InfectionInteraction, RecoveryInteraction
-from skcomplex.systems.computer_science.automata import GameOfLifeSystem
-from skcomplex.systems.economics.finance import GeometricBrownianMotionSystem
-from skcomplex.systems.economics.macroeconomics import StockFlowConsistentEconomySystem
-from skcomplex.systems.economics.markets import CobwebInteraction, MarketElement
-from skcomplex.systems.economics.resources import HilsaFisherySystem
-from skcomplex.systems.physics.common.particles import ConstantForceInteraction, InertiaInteraction
-from skcomplex.systems.physics.statistical_mechanics import IdealGasSystem
+from skcomplex.core.types import Observable, Quantity, Role, check_random_state
 
-from ....conftest import BodyElement, _correlated, _horizon, _summed, _weighted
+from ....conftest import BodyElement, _boids, _correlated, _horizon, _ideal_gas, _ising, _sir, _summed, _weighted
 
 STORED_GEOMETRIC_BROWNIAN_MOTION = [
     100.0,
@@ -58,29 +44,184 @@ STORED_GEOMETRIC_BROWNIAN_MOTION = [
     108.34081429617326,
 ]
 HEALTH = FiniteEnumeratedSet(['susceptible', 'infected', 'recovered'])
+MOORE = Neighborhood('radius', {'radius': 1, 'metric': 'chebyshev'})
+EULER = RungeKuttaSolver(method='euler', dt=1.0)
+LIFE_RULE = {(0, 3): 1, (1, 2): 1, (1, 3): 1}
 
 
-class AmountElement(Element):
-    """Element that holds one nonnegative scalar `x`, an amount."""
+class MarketElement(Element):
+    """Market of one good described by its price."""
+
+    def __init__(self, label: str, *, price: float = 1.0) -> None:
+        super().__init__(label)
+        self.price = price
+
+
+class CobwebInteraction(Interaction):
+    """Cobweb map of the price, `(a - c - d * price) / b`, whose demand slope `b` is positive."""
 
     def __init__(
         self,
         label: str,
         *,
-        x: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
+        target: Role = 'market',
+        a: float = 10.0,
+        b: Annotated[float, RealSet.open(0, oo)] = 2.0,
+        c: float = 1.0,
+        d: float = 1.0,
     ) -> None:
         super().__init__(label)
-        self.x = x
+        self.target = target
+        self.a = a
+        self.b = b
+        self.c = c
+        self.d = d
+
+    def _prepare(self, context: SimpleNamespace) -> None:
+        """Set the next price."""
+        super()._prepare(context)
+        s = context
+        self.laws_ = [UpdateLaw(s.target.price, (s.a - s.c - s.d * s.target.price) / s.b)]
+
+
+class SectorElement(Element):
+    """Sector of an economy whose deposits are money, with further values such as loans and sales."""
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        deposits: Annotated[object, RealSet.closed_open(0, oo), Quantity('money')] = 0.0,
+        values: dict[str, object] | None = None,
+    ) -> None:
+        super().__init__(label, values=values)
+        self.deposits = deposits
+
+
+class CellElement(Element):
+    """Cell of a lattice that is dead or alive."""
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        alive: Annotated[object, {0, 1}] = 0,
+        space: LatticeSpace | None = None,
+    ) -> None:
+        super().__init__(label, space=space)
+        self.alive = alive
+
+
+def _get_growth_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the exponential growth of the population of the target."""
+    return [RateLaw(s.target.x, s.r * s.target.x)]
+
+
+def _get_logistic_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the logistic growth of the population of the target."""
+    return [RateLaw(s.target.x, s.r * s.target.x * (1 - s.target.x / s.K))]
+
+
+def _get_brownian_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the drift `mu * price` and the noise `sigma * price` of the price of an asset."""
+    price = s.target.price
+    return [RateLaw(price, s.mu * price), NoiseLaw(price, s.sigma * price)]
+
+
+def _get_consumption(s: SimpleNamespace) -> Expression:
+    """Return the consumption of a period, out of the wages of the sales and the deposits of the households."""
+    return s.alpha_income * s.wage_share * s.firms.sales + s.alpha_wealth * s.households.deposits
+
+
+def _get_circuit_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the labelled flows of money of a period between households, firms, and a bank."""
+    households, firms, bank = s.households, s.firms, s.bank
+    flows = [
+        ({households.deposits: -1, firms.deposits: +1}, _get_consumption(s), 'consumption'),
+        ({firms.deposits: -1, households.deposits: +1}, s.wage_share * firms.sales, 'wages'),
+        ({firms.deposits: -1, bank.deposits: +1}, s.interest * firms.loans, 'interest'),
+        ({bank.deposits: -1, households.deposits: +1}, s.payout * bank.deposits, 'dividends'),
+        ({firms.deposits: -1, households.deposits: +1}, s.distribution * firms.deposits, 'profits'),
+        ({firms.deposits: +1}, s.credit * firms.sales, 'lending'),
+        ({firms.deposits: -1}, s.repayment * firms.loans, 'repayments'),
+    ]
+    return [RateLaw(target, amount, label=flow) for target, amount, flow in flows]
+
+
+def _get_ledger_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the loans of the firms after a period and their sales, the consumption of the period."""
+    firms, circuit = s.firms, s.circuit
+    loans = firms.loans + circuit.credit * firms.sales - circuit.repayment * firms.loans
+    consumption = _get_consumption(SimpleNamespace(**vars(circuit), firms=firms, households=s.households))
+    return [UpdateLaw(firms.loans, loans), UpdateLaw(firms.sales, consumption)]
+
+
+def _economy() -> System:
+    """Return a stock-flow consistent economy whose money only lending and repayment create and destroy."""
+    shares = {
+        'alpha_income': 0.6,
+        'alpha_wealth': 0.4,
+        'wage_share': 0.7,
+        'interest': 0.03,
+        'payout': 0.5,
+        'distribution': 0.3,
+        'credit': 0.1,
+        'repayment': 0.08,
+    }
+    sectors = {'households': 'households', 'firms': 'firms', 'bank': 'bank'}
+    return System(
+        elements=[
+            SectorElement('households', deposits=60.0),
+            SectorElement('firms', deposits=20.0, values={'loans': 50.0, 'sales': 40.0}),
+            SectorElement('bank', deposits=10.0),
+        ],
+        interactions=[
+            Interaction('circuit', roles=sectors, params=shares, laws=_get_circuit_laws),
+            Interaction('ledger', roles={'firms': 'firms', 'households': 'households'}, laws=_get_ledger_laws),
+        ],
+        solver=EULER,
+    )
+
+
+def _market() -> System:
+    """Return a market whose price follows the cobweb map."""
+    return System(elements=[MarketElement('m')], interactions=[CobwebInteraction('c', target='m')])
+
+
+def _asset(**system_params: object) -> System:
+    """Return an asset whose price follows geometric Brownian motion from 100."""
+    gbm = Interaction('gbm', roles={'target': 'asset'}, params={'mu': 0.05, 'sigma': 0.2}, laws=_get_brownian_laws)
+    return System(elements=[Element('asset', values={'price': 100.0})], interactions=[gbm], **system_params)
+
+
+def _life(shape: tuple[int, int], **system_params: object) -> System:
+    """Return Conway's Game of Life on a torus, every cell alive with the chance 0.3."""
+    alive = (check_random_state(system_params.get('random_state')).random(shape) < 0.3).astype(float)
+    life = Interaction(
+        'rule',
+        roles={'target': 'cells'},
+        laws=lambda s: [
+            UpdateLaw(s.target.alive, LIFE_RULE, neighborhood=MOORE, rule='outer-totalistic', label='rule'),
+        ],
+    )
+    cells = CellElement('cells', alive=alive.ravel(), space=LatticeSpace(shape))
+    return System(elements=[cells], interactions=[life], **system_params)
 
 
 def _pushed_gas(n=500):
     """Return a group pushed by a constant force, whose velocity change depends on the mass."""
     gas = BodyElement('gas', x=np.zeros((n, 2)), values={"x'": np.zeros((n, 2))}, n_members=n)
+    push = Interaction(
+        'push',
+        roles={'target': 'gas'},
+        params={'F': [1.0, 0.0]},
+        laws=lambda s: [RateLaw(s.target.x.diff(s.t, 2), s.F / s.inertia.mass)],
+    )
     return System(
         elements=[gas],
         interactions=[
-            InertiaInteraction('inertia', target='gas', mass=np.ones(n)),
-            ConstantForceInteraction('push', target='gas', F=[1.0, 0.0]),
+            Interaction('inertia', roles={'target': 'gas'}, params={'mass': np.ones(n)}, per_member={'mass': 'target'}),
+            push,
         ],
         space=ContinuousSpace(n_dim=2),
     )
@@ -112,28 +253,20 @@ def _compiled(system):
 def _growth(r=1.0):
     """Return a system of exponential growth."""
     return System(
-        elements=[PopulationElement('a', x=1)],
-        interactions=[ExponentialGrowthInteraction('g', target='a', r=r)],
+        elements=[Element('a', values={'x': 1.0})],
+        interactions=[Interaction('g', roles={'target': 'a'}, params={'r': r}, laws=_get_growth_laws)],
     )
 
 
 def _epidemic():
     """Return a stochastic SIR system."""
-    return System(
-        elements=[AmountElement('S', x=95), AmountElement('I', x=5), AmountElement('R')],
-        interactions=[
-            InfectionInteraction('infection', susceptible='S', infected='I', beta=0.01, mode='jump'),
-            RecoveryInteraction('recovery', infected='I', recovered='R', gamma=0.3, mode='jump'),
-        ],
-    )
+    return _sir(susceptible=95.0, infected=5.0, beta=0.01, gamma=0.3, mode='jump')
 
 
 def _logistic():
     """Return a logistic population."""
-    return System(
-        elements=[PopulationElement('rabbits', x=10)],
-        interactions=[LogisticGrowthInteraction('growth', target='rabbits', r=1.0, K=100)],
-    )
+    growth = Interaction('growth', roles={'target': 'rabbits'}, params={'r': 1.0, 'K': 100.0}, laws=_get_logistic_laws)
+    return System(elements=[Element('rabbits', values={'x': 10.0})], interactions=[growth])
 
 
 def _save(agent, system):
@@ -188,9 +321,7 @@ def test_simulation_updates_one_per_entry_weight_live():
 
 def test_closed_economy_changes_money_only_by_lending_and_repayment():
     """Test that total money changes by lending minus repayment, and every transaction-flow row sums to zero."""
-    trajectory = (
-        StockFlowConsistentEconomySystem().prepare().simulate(np.arange(101.0), observers=[ConservationObserver()])
-    )
+    trajectory = _economy().prepare().simulate(np.arange(101.0), observers=[ConservationObserver()])
     money = (
         trajectory.get_values('households.deposits')
         + trajectory.get_values('firms.deposits')
@@ -237,7 +368,7 @@ def test_group_parameter_with_wrong_shape_raises_error():
 @pytest.mark.slow
 def test_reflecting_box_keeps_members_inside_ode_run():
     """Test that no member crosses a wall of a reflecting box in an ODE system."""
-    trajectory = IdealGasSystem(n_molecules=500, kT=4.0, random_state=1).prepare().simulate(_horizon(2, 0.01))
+    trajectory = _ideal_gas(n_molecules=500, kT=4.0, random_state=1).prepare().simulate(_horizon(2, 0.01))
     positions = trajectory.get_values('gas.x')
     assert np.all((positions >= 0) & (positions <= 1))
 
@@ -246,7 +377,7 @@ def test_reflecting_box_keeps_members_inside_ode_run():
 def test_ideal_gas_runs_in_real_time():
     """Test that an ideal gas of 10000 molecules keeps a real-time clock within 0.1 seconds."""
     simulation = Simulation(
-        IdealGasSystem(n_molecules=10_000, random_state=0).prepare().system_._problem,
+        _compiled(_ideal_gas(n_molecules=10_000, random_state=0)),
         clock=RealTimeClock(speed=1.0),
         record=False,
     ).prepare()
@@ -264,21 +395,21 @@ def test_simulation_hands_frames_to_observers():
 
 def test_simulation_discrete_frames_are_integer_times():
     """Test that discrete maps produce frames at integer times."""
-    system = System(elements=[MarketElement('m')], interactions=[CobwebInteraction('c', target='m')])
+    system = _market()
     trajectory = system.prepare().simulate(horizon=10)
     assert trajectory.times.tolist() == list(map(float, range(11)))
 
 
 def test_simulation_discrete_fractional_times_raise_error():
     """Test that a discrete map takes frame times only at whole steps, naming the time and the form."""
-    system = System(elements=[MarketElement('m')], interactions=[CobwebInteraction('c', target='m')])
+    system = _market()
     with pytest.raises(ValidationError, match=r'time 0\.5, which is not a whole step of the discrete map form'):
         Simulation(_compiled(system)).prepare().apply([0.5, 1.0])
 
 
 def test_simulate_discrete_fractional_times_raise_error():
     """Test that simulating a discrete map at the times 1.5 and 3 names the time 1.5 and the form."""
-    system = System(elements=[MarketElement('m')], interactions=[CobwebInteraction('c', target='m')])
+    system = _market()
     with pytest.raises(ValidationError, match=r'time 1\.5, which is not a whole step of the discrete map form'):
         system.prepare().simulate(horizon=[1.5, 3.0])
 
@@ -312,7 +443,7 @@ def test_simulation_drive_unknown_parameter_raises_error():
 
 def test_simulate_drive_value_outside_domain_raises_error():
     """Test that driven values are checked against their domain, with the parameter and the time named."""
-    system = System(elements=[MarketElement('m')], interactions=[CobwebInteraction('c', target='m')])
+    system = _market()
     data = {'c.b': ([0.0, 3.0], [1.0, -1.0])}
     message = r'At t = 3\.0, the data drives c\.b = -1\.0, which is not a value .* in the domain \(0, \+oo\)'
     with pytest.raises(ValidationError, match=message):
@@ -406,15 +537,15 @@ def test_simulation_horizon_number_takes_default_frames(horizon, frames, spacing
 
 def test_trajectory_lists_its_names():
     """Test that a trajectory lists the names of its states, parameters, reporters, and observables."""
-    trajectory = HilsaFisherySystem().prepare().simulate(np.arange(3.0))
+    trajectory = _ising(shape=8, random_state=0).prepare().simulate(np.arange(3.0))
     names = trajectory.names
-    assert 'hilsa.adult_weight' in names
+    assert 'energy' in names
     assert all(name in names for name in trajectory.problem.states.names)
 
 
 def test_trajectory_gives_agent_locations_over_frames():
     """Test that the locations of a group of agents come as one array per frame."""
-    trajectory = BoidsSystem(random_state=0).prepare().simulate(horizon=3)
+    trajectory = _boids(random_state=0).prepare().simulate(horizon=3)
     locations = trajectory.get_agent_locations('flock')
     assert len(locations) == len(trajectory.times)
     np.testing.assert_allclose(locations[-1], trajectory.get_agents('flock', len(trajectory.times) - 1).locations)
@@ -422,10 +553,8 @@ def test_trajectory_gives_agent_locations_over_frames():
 
 def test_start_data_replace_the_values_of_components():
     """Test that a run starts from start data by state name, and a simulation rejects unknown initial names."""
-    system = System(
-        elements=[PopulationElement('rabbits', x=10)],
-        interactions=[ExponentialGrowthInteraction('growth', target='rabbits', r=0.0)],
-    )
+    growth = Interaction('growth', roles={'target': 'rabbits'}, params={'r': 0.0}, laws=_get_growth_laws)
+    system = System(elements=[Element('rabbits', values={'x': 10.0})], interactions=[growth])
     trajectory = system.prepare({'rabbits.x': 20.0}).simulate(np.arange(2.0))
     assert trajectory.get_values('rabbits.x')[0] == pytest.approx(20.0)
     with pytest.raises(ValidationError, match=r'foxes\.x'):
@@ -463,7 +592,7 @@ def test_perfect_correlation_keeps_states_equal():
 @pytest.mark.parametrize('backend', [NumpyBackend, NumbaBackend])
 def test_unnamed_noise_reproduces_stored_trajectory(backend):
     """Test that geometric Brownian motion with random state 0 repeats the stored trajectory on both backends."""
-    system = GeometricBrownianMotionSystem(backend=backend(), random_state=0).prepare()
+    system = _asset(backend=backend(), random_state=0).prepare()
     trajectory = system.simulate(_horizon(0.5, 0.05))
     np.testing.assert_array_equal(trajectory.get_values('asset.price'), STORED_GEOMETRIC_BROWNIAN_MOTION)
 
@@ -604,7 +733,7 @@ def test_large_game_of_life_runs_in_real_time(tmp_path):
     """Test that a 1000 x 1000 Game of Life on Numba sustains 30 steps per second while streaming images."""
     observer = RerunObserver('life', save_path=tmp_path / 'life.rrd')
     simulation = Simulation(
-        GameOfLifeSystem(shape=(1000, 1000), backend=NumbaBackend(), random_state=0).prepare().system_._problem,
+        _compiled(_life((1000, 1000), backend=NumbaBackend(), random_state=0)),
         record=False,
         observers=[observer],
     ).prepare()
@@ -623,20 +752,14 @@ def test_large_game_of_life_runs_in_real_time(tmp_path):
 
 def test_simulation_without_a_solver_runs_the_default_solver():
     """Test that a simulation without a solver runs the default solver of the system's form."""
-    system = System(
-        elements=[PopulationElement('a', x=1)],
-        interactions=[ExponentialGrowthInteraction('g', target='a', r=1.0)],
-    )
+    system = _growth()
     simulation = Simulation(_compiled(system)).prepare().apply(0.1)
     assert type(simulation.stepper_) is DEFAULT_SOLVERS[simulation.problem_.form] is ScipyODESolver
 
 
 def test_simulation_runs_a_copy_of_the_solver_passed():
     """Test that a simulation runs a copy of the solver it is given and never prepares the solver of the user."""
-    system = System(
-        elements=[PopulationElement('a', x=1)],
-        interactions=[ExponentialGrowthInteraction('g', target='a', r=1.0)],
-    )
+    system = _growth()
     solver = ScipyODESolver(method='RK45')
     stepper = Simulation(_compiled(system), solver=solver).prepare().apply(0.1).stepper_
     assert stepper is not solver

@@ -55,8 +55,14 @@ class SectionResult:
 
     Examples:
         >>> from skcomplex.core.analysis import section
-        >>> from skcomplex.systems.physics.mechanics import HarmonicOscillatorSystem
-        >>> crossings = section(HarmonicOscillatorSystem(), kind_params={'state': 'mass.x', 'until': 20.0})
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import RateLaw
+        >>> from skcomplex.core.systems import System
+        >>> spring = Interaction('spring', roles={'target': 'mass'}, params={'k': 1.0},
+        ...     laws=lambda s: [RateLaw(s.target.x.diff(s.t, 2), -s.k * s.target.x)])
+        >>> system = System(elements=[Element('mass', values={'x': 1.0, "x'": 0.0})], interactions=[spring])
+        >>> crossings = section(system, kind_params={'state': 'mass.x', 'until': 20.0})
         >>> crossings.values["mass.x'"].round(3).tolist()
         [1.0, 1.0, 1.0]
     """
@@ -130,8 +136,14 @@ def section(
 
     Examples:
         >>> from skcomplex.core.analysis import section
-        >>> from skcomplex.systems.physics.mechanics import HarmonicOscillatorSystem
-        >>> len(section(HarmonicOscillatorSystem(), kind_params={'state': 'mass.x', 'until': 20.0}).times) > 2
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import RateLaw
+        >>> from skcomplex.core.systems import System
+        >>> spring = Interaction('spring', roles={'target': 'mass'}, params={'k': 1.0},
+        ...     laws=lambda s: [RateLaw(s.target.x.diff(s.t, 2), -s.k * s.target.x)])
+        >>> system = System(elements=[Element('mass', values={'x': 1.0, "x'": 0.0})], interactions=[spring])
+        >>> len(section(system, kind_params={'state': 'mass.x', 'until': 20.0}).times) > 2
         True
     """
     _validate_source(section, source)

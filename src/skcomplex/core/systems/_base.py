@@ -140,11 +140,16 @@ class BaseSystem(BaseComponent[None]):
         System: The system of components that every ready-made system builds.
 
     Examples:
-        >>> from skcomplex.core.systems import BaseSystem
-        >>> from skcomplex.systems.biology.ecology import LotkaVolterraSystem
-        >>> system = LotkaVolterraSystem().prepare({'prey.x': 20.0})
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import RateLaw
+        >>> from skcomplex.core.systems import BaseSystem, System
+        >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
+        ...     laws=lambda s: [RateLaw(s.target.x, s.r * s.target.x * (1 - s.target.x / s.K))])
+        >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
+        >>> system = system.prepare({'population.x': 20.0})
         >>> isinstance(system, BaseSystem), float(system.simulate(horizon=5.0).times[-1]), system.bindings_
-        (True, 5.0, {'prey.x': ('prey.x', 'start')})
+        (True, 5.0, {'population.x': ('population.x', 'start')})
     """
 
     system_: BaseSystem
@@ -917,8 +922,14 @@ class BaseSystem(BaseComponent[None]):
                 it, named in the message.
 
         Examples:
-            >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
-            >>> system = LogisticGrowthSystem().prepare({'population.x': 50.0})
+            >>> from skcomplex.core.components.elements import Element
+            >>> from skcomplex.core.components.interactions import Interaction
+            >>> from skcomplex.core.components.laws import RateLaw
+            >>> from skcomplex.core.systems import System
+            >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
+            ...     laws=lambda s: [RateLaw(s.target.x, s.r * s.target.x * (1 - s.target.x / s.K))])
+            >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
+            >>> system = system.prepare({'population.x': 50.0})
             >>> system.initial_state_, round(float(system.simulate(horizon=1.0).get_values('population.x')[0]), 1)
             ({'population.x': 50.0}, 50.0)
         """
@@ -935,18 +946,18 @@ class BaseSystem(BaseComponent[None]):
     def get_field(cls) -> str:
         """Return the field path of a system, derived from the package of its module.
 
-        It is the path of the subfield below `skcomplex.systems`, such as `'biology/ecology'` for
-        `LotkaVolterraSystem`, which the catalog of `all_systems` reads, or the empty string for a system defined
-        elsewhere.
+        It is the path of the subfield below the package of ready-made systems, such as `'biology/ecology'` for a
+        system of its module `biology.ecology`, which the catalog of `all_systems` reads, or the empty string for a
+        system defined elsewhere.
 
         Returns:
             field:
                 The field path, or the empty string.
 
         Examples:
-            >>> from skcomplex.systems.biology.ecology import LotkaVolterraSystem
-            >>> LotkaVolterraSystem.get_field()
-            'biology/ecology'
+            >>> from skcomplex.core.systems import System
+            >>> System.get_field()
+            ''
         """
         parts = cls.__module__.split('.')
         if parts[: len(SYSTEMS_PACKAGE)] != list(SYSTEMS_PACKAGE):
@@ -1036,9 +1047,14 @@ class BaseSystem(BaseComponent[None]):
                 start or compare a variable, named in the message.
 
         Examples:
+            >>> from skcomplex.core.components.elements import Element
+            >>> from skcomplex.core.components.interactions import Interaction
+            >>> from skcomplex.core.components.laws import RateLaw
             >>> from skcomplex.core.systems import System
-            >>> from skcomplex.systems.biology.ecology import LotkaVolterraSystem
-            >>> system = System(systems=[LotkaVolterraSystem(label='meadow')]).prepare()
+            >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
+            ...     laws=lambda s: [RateLaw(s.target.x, s.r * s.target.x * (1 - s.target.x / s.K))])
+            >>> meadow = System('meadow', elements=[Element('population', values={'x': 10.0})], interactions=[growth])
+            >>> system = System(systems=[meadow]).prepare()
             >>> short, frames = system.simulate(horizon=5.0), system.simulate(horizon=[1.0, 2.5, 10.0])
             >>> float(short.times[-1]), frames.times.tolist()
             (5.0, [0.0, 1.0, 2.5, 10.0])

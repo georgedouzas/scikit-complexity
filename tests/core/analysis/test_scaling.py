@@ -2,6 +2,7 @@
 
 import math
 from collections.abc import Callable
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -10,8 +11,29 @@ from scipy.integrate import solve_ivp
 from scipy.spatial import cKDTree
 
 from skcomplex.core.analysis import ScalingResult, coarse_grain, scaling
+from skcomplex.core.components.elements import Element
+from skcomplex.core.components.interactions import Interaction
+from skcomplex.core.components.laws import BaseLaw, RateLaw
 from skcomplex.core.errors import AnalysisError
-from skcomplex.systems.physics.synchronization import OttAntonsenSystem
+from skcomplex.core.systems import System
+
+
+def _ott_antonsen_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the Stuart-Landau flow of the order parameter `z = x + i y` of non-rotating frequencies."""
+    x, y, t = s.target.x, s.target.y, s.t
+    saturation = s.kappa * (x**2 + y**2)
+    return [RateLaw(x.diff(t), s.mu * x - saturation * x), RateLaw(y.diff(t), s.mu * y - saturation * y)]
+
+
+def _ott_antonsen(r: float, K: float, Delta: float) -> System:
+    """Return the Ott-Antonsen order parameter `field` of Kuramoto oscillators with Lorentzian frequencies."""
+    flow = Interaction(
+        'flow',
+        roles={'target': 'field'},
+        params={'mu': K / 2 - Delta, 'kappa': K / 2},
+        laws=_ott_antonsen_laws,
+    )
+    return System(elements=[Element('field', values={'x': r, 'y': 0.0})], interactions=[flow])
 
 
 def _scaling(
@@ -196,7 +218,7 @@ def test_power_exponent_of_two_mean_field_transitions():
     assert power.exponent[0] == pytest.approx(0.5, abs=0.05)
     couplings = np.linspace(1.02, 1.2, 10)
     orders = [
-        OttAntonsenSystem(r=0.5, K=coupling, Delta=0.5).prepare().simulate(horizon=np.arange(401.0))
+        _ott_antonsen(r=0.5, K=coupling, Delta=0.5).prepare().simulate(horizon=np.arange(401.0))
         for coupling in couplings
     ]
     names = orders[0].problem.states.names

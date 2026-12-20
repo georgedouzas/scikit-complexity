@@ -1,21 +1,139 @@
 """Test the alignment of agents, fields, and series: mean vector, mean rotation, axial order, and mean phase."""
 
 import math
+from collections.abc import Callable, Mapping
 from dataclasses import FrozenInstanceError
-from typing import Any
+from functools import partial
+from types import SimpleNamespace
+from typing import Any, Unpack
 
 import numpy as np
+import numpy.typing as npt
 import pytest
+from sage.all__sagemath_symbolics import SR, cos, tanh
 from scipy.spatial import cKDTree
 
 from skcomplex.core.analysis import AlignmentResult, alignment
+from skcomplex.core.components.elements import Element
+from skcomplex.core.components.interactions import Interaction
+from skcomplex.core.components.laws import BaseLaw, ObjectiveLaw, RateLaw, UpdateLaw
+from skcomplex.core.components.laws.utils import draw, mod, neighbors, shift_member
+from skcomplex.core.components.spaces import ContinuousSpace, LatticeSpace
+from skcomplex.core.engine.solvers import MetropolisSolver
 from skcomplex.core.errors import AnalysisError
-from skcomplex.systems.biology.collective_behaviour import BoidsSystem
-from skcomplex.systems.engineering.traffic import OptimalVelocitySystem
-from skcomplex.systems.mathematics.stochastic_processes import PoissonProcessSystem, RandomWalkWithMemorySystem
-from skcomplex.systems.physics.active_matter import VicsekSystem
-from skcomplex.systems.physics.statistical_mechanics import XYSystem
-from skcomplex.systems.physics.synchronization import KuramotoSystem, SwarmalatorsSystem
+from skcomplex.core.systems import System
+from skcomplex.core.types import Observable, check_random_state
+
+from ...conftest import (
+    DrawingInteraction,
+    SystemParams,
+    _boids,
+    _lattice_pairs,
+    _poisson_process,
+    _vicsek,
+)
+from .conftest import PhaseElement, _kuramoto, _swarmalators
+
+
+def _xy_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the energy `-J sum cos(theta_i - theta_j)` of every spin over the temperature."""
+    angle = s.target.theta
+    energy = -s.J * neighbors(cos(angle - s.target.other.theta))
+    return [ObjectiveLaw(SR(energy) / SR(s.temperature), angle)]
+
+
+def _xy_energy(pairs: npt.NDArray[np.intp], J: float, t: float, values: Mapping[str, object]) -> float:
+    """Return the energy of the angles of an XY lattice over the pairs of neighbours."""
+    del t
+    angles = np.asarray(values['spins.theta'], dtype=float)
+    return float(-J * np.cos(angles[pairs[:, 0]] - angles[pairs[:, 1]]).sum())
+
+
+def _xy(
+    *,
+    shape: int = 64,
+    temperature: float = 0.5,
+    J: float = 1.0,
+    width: float = 1.0,
+    **system_params: Unpack[SystemParams],
+) -> System:
+    """Return the planar spins `spins` of an XY lattice, sampled by rotating one angle at a time."""
+    sides = (shape, shape)
+    angles = check_random_state(system_params.get('random_state')).uniform(0, 2 * np.pi, size=sides)
+    sampling = Interaction(
+        'sampling',
+        roles={'target': 'spins'},
+        params={'J': J, 'temperature': temperature},
+        laws=_xy_laws,
+    )
+    return System(
+        'system',
+        elements=[PhaseElement('spins', theta=angles.ravel(), space=LatticeSpace(sides))],
+        interactions=[sampling],
+        solver=MetropolisSolver(moves={'spins.theta': 'rotate'}, width=width),
+        observables=(Observable('energy', function=partial(_xy_energy, _lattice_pairs(sides), J)),),
+        **system_params,
+    )
+
+
+def _memory_step_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the step `x' = x + v` of every walker and its velocity `v' = alpha v + xi`, with a normal kick."""
+    x, v = s.target.x, s.target.v
+    return [UpdateLaw(x, x + v), UpdateLaw(v, s.alpha * v + draw('xi', 'norm', loc=0, scale=s.sigma))]
+
+
+def _random_walk_with_memory(
+    *,
+    n_walkers: int = 2000,
+    alpha: float = 0.5,
+    sigma: float = 1.0,
+    **system_params: Unpack[SystemParams],
+) -> System:
+    """Return the walkers `walkers` on a line, whose velocity remembers its last value."""
+    walkers = Element('walkers', values={'x': 0.0, 'v': 0.0}, n_members=n_walkers, space=ContinuousSpace(n_dim=1))
+    step = DrawingInteraction(
+        'step',
+        roles={'target': 'walkers'},
+        params={'alpha': alpha, 'sigma': sigma},
+        laws=_memory_step_laws,
+    )
+    return System('system', elements=[walkers], interactions=[step], **system_params)
+
+
+def _optimal_velocity_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the relaxation of every speed to the optimal speed `V0 (tanh(h - hc) + tanh(hc))` of its headway `h`."""
+    x, t = s.target.x, s.t
+    headway = mod(shift_member(x, 1) - x, s.road_length)
+    goal = s.V0 * (tanh(headway - s.hc) + tanh(s.hc))
+    return [RateLaw(x.diff(t, 2), (goal - x.diff(t)) / (1 / s.a))]
+
+
+def _optimal_velocity(
+    *,
+    n_cars: int = 20,
+    length: float = 40.0,
+    a: float = 1.0,
+    V0: float = 1.0,
+    hc: float = 2.0,
+    perturbation: float = 0.1,
+) -> System:
+    """Return the cars `cars` on a ring road, each adapting its speed to the optimal speed of its headway."""
+    positions = np.arange(n_cars) * length / n_cars
+    positions[0] += perturbation
+    speed = V0 * (np.tanh(length / n_cars - hc) + np.tanh(hc))
+    cars = Element(
+        'cars',
+        values={'x': [float(position) for position in positions], "x'": float(speed)},
+        n_members=n_cars,
+        space=ContinuousSpace(extent=(length,)),
+    )
+    following = Interaction(
+        'follow',
+        roles={'target': 'cars'},
+        params={'a': a, 'V0': V0, 'hc': hc, 'road_length': length},
+        laws=_optimal_velocity_laws,
+    )
+    return System('system', elements=[cars], interactions=[following])
 
 
 def _alignment(kind: str, source: object, variables: list[str] | None = None, **settings: object) -> AlignmentResult:
@@ -28,7 +146,7 @@ def _order(kind: str, source: object, **settings: Any) -> np.ndarray:
     return _alignment(kind, source, **settings).order
 
 
-def _vicsek(rng: np.random.Generator, agents: int, noise: float, steps: int) -> np.ndarray:
+def _vicsek_headings(rng: np.random.Generator, agents: int, noise: float, steps: int) -> np.ndarray:
     """Return the headings of Vicsek agents of speed 0.5 at density 1 after relaxation."""
     side = math.sqrt(agents)
     positions = rng.random((agents, 2)) * side
@@ -78,15 +196,15 @@ def _dorsogna_mill(rng: np.random.Generator, agents: int) -> tuple[np.ndarray, n
 def test_mean_vector_vicsek_ordering():
     """Test that 1000 Vicsek agents order at noise 0.1 and stay disordered at noise 5."""
     rng = np.random.default_rng(0)
-    assert _order('mean-vector', _vicsek(rng, 1000, 0.1, 400))[0] > 0.9
-    assert _order('mean-vector', _vicsek(rng, 1000, 5.0, 100))[0] < 3 / math.sqrt(1000)
+    assert _order('mean-vector', _vicsek_headings(rng, 1000, 0.1, 400))[0] > 0.9
+    assert _order('mean-vector', _vicsek_headings(rng, 1000, 5.0, 100))[0] < 3 / math.sqrt(1000)
 
 
 @pytest.mark.slow
 def test_mean_phase_same_on_oscillators_and_headings():
     """Test that Kuramoto phases and Vicsek headings give the same order as unit vectors at those angles."""
     rng = np.random.default_rng(1)
-    for angles in (_kuramoto_phases(rng, 2000, 4.0), _vicsek(rng, 1000, 0.1, 400)):
+    for angles in (_kuramoto_phases(rng, 2000, 4.0), _vicsek_headings(rng, 1000, 0.1, 400)):
         phases = _alignment('mean-phase', angles)
         order = phases.order[0]
         assert order > 0.6
@@ -106,7 +224,7 @@ def test_mean_rotation_of_a_mill():
 
 def test_alignment_of_every_frame_of_a_trajectory():
     """Test that a flock gives one mean-vector, mean-rotation, and axial order per frame between 0 and 1."""
-    trajectory = BoidsSystem(random_state=0).prepare().simulate(horizon=3)
+    trajectory = _boids(random_state=0).prepare().simulate(horizon=3)
     for kind in ('mean-vector', 'mean-rotation', 'axial'):
         order = _order(kind, trajectory)
         assert order.shape == (len(trajectory.times),)
@@ -126,9 +244,9 @@ def test_alignment_checks_its_settings():
 @pytest.mark.slow
 def test_alignment_on_three_domains():
     """Test the mean vector of a Vicsek flock and of an XY lattice, and the mean phase of Kuramoto oscillators."""
-    flock = VicsekSystem(random_state=0).prepare().simulate(horizon=3)
-    spins = XYSystem(random_state=0).prepare().simulate(horizon=3)
-    oscillators = KuramotoSystem(random_state=0).prepare().simulate(horizon=3)
+    flock = _vicsek(random_state=0).prepare().simulate(horizon=3)
+    spins = _xy(random_state=0).prepare().simulate(horizon=3)
+    oscillators = _kuramoto(random_state=0).prepare().simulate(horizon=3)
     runs = (
         (_alignment('mean-vector', flock), flock),
         (_alignment('mean-vector', spins), spins),
@@ -154,27 +272,27 @@ def test_alignment_of_a_field_of_vectors():
 
 def test_alignment_of_velocities_along_a_line():
     """Test that agents moving along a line align by the sign of their velocities, per frame and per member."""
-    trajectory = RandomWalkWithMemorySystem(n_walkers=200, random_state=0).prepare().simulate(horizon=5.0)
+    trajectory = _random_walk_with_memory(n_walkers=200, random_state=0).prepare().simulate(horizon=5.0)
     signs = np.sign(trajectory.get_values('walkers.v'))
     expected = np.abs(np.where(signs == 0, 0.0, signs).mean(axis=1))
     assert _alignment('mean-vector', trajectory).order == pytest.approx(expected, abs=1e-12)
-    assert _alignment('mean-phase', OptimalVelocitySystem().prepare().simulate(horizon=1.0)).order[-1] == 1.0
+    assert _alignment('mean-phase', _optimal_velocity().prepare().simulate(horizon=1.0)).order[-1] == 1.0
 
 
 @pytest.mark.parametrize(
     ('system', 'state'),
-    [pytest.param(SwarmalatorsSystem, 'units.theta', marks=pytest.mark.slow), (KuramotoSystem, 'oscillators.theta')],
+    [pytest.param(_swarmalators, 'units.theta', marks=pytest.mark.slow), (_kuramoto, 'oscillators.theta')],
 )
-def test_alignment_reads_phases(system, state):
+def test_alignment_reads_phases(system: Callable[..., System], state: str) -> None:
     """Test that particles and series of periodic values give the synchrony of their angles, not their observables."""
-    trajectory = system().set_params(random_state=0).prepare().simulate(horizon=1.0)
+    trajectory = system(random_state=0).prepare().simulate(horizon=1.0)
     expected = np.abs(np.exp(1j * trajectory.get_values(state)).mean(axis=1))
     assert _alignment('mean-vector', trajectory).order == pytest.approx(expected, abs=1e-12)
 
 
 def test_alignment_rejects_a_source_without_a_readable_kind():
     """Test that a trajectory with no agents, field, or series names the kinds read and the kinds held."""
-    trajectory = PoissonProcessSystem(n_processes=1, random_state=0).prepare().simulate(3.0)
+    trajectory = _poisson_process(n_processes=1, random_state=0).prepare().simulate(3.0)
     with pytest.raises(AnalysisError, match='reads agents, field, series, but the trajectory holds path'):
         _alignment('mean-vector', trajectory)
 

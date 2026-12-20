@@ -6,9 +6,11 @@ import time
 from typing import Annotated
 
 import numpy as np
+import numpy.typing as npt
 import pytest
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
+from scipy.stats import irwinhall
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
@@ -19,13 +21,12 @@ from skcomplex.core.engine.solvers import RungeKuttaSolver
 from skcomplex.core.errors import SolverError
 from skcomplex.core.systems import System
 from skcomplex.core.types import Step
-from skcomplex.systems.physics.fluids import BurgersSystem, ShallowWaterSystem
-from skcomplex.systems.social.cooperation import SimplexSpace
 
 from ....conftest import _horizon
 
 N_STATES = 5
 DAM_SPEED_UP = 15.0
+FINITE_VOLUME_SOLVER = RungeKuttaSolver(method='ssprk', dt=0.01)
 
 
 class AmountElement(Element):
@@ -40,6 +41,79 @@ class AmountElement(Element):
     ) -> None:
         super().__init__(label, space=space)
         self.x = x
+
+
+class SimplexSpace(PhaseSpace):
+    """Phase space whose class axes are frequencies summing to at most one, with partial cells on the slanted face."""
+
+    def _prepare(self, context: None = None) -> None:
+        """Set the fraction of every cell and face inside the simplex."""
+        super()._prepare(context)
+        dimensions, cells = len(self.axes), int(self.axes[0][1])
+        positions = (1,) * len(self.position_axes_)
+        indices = np.indices((cells,) * dimensions).sum(axis=0)
+        self.volumes_ = np.reshape(self._get_fraction(cells - indices, dimensions), (*positions, *indices.shape))
+        apertures = [np.ones((1,) * self.n_dim_) for _ in self.position_axes_]
+        for axis in range(dimensions):
+            faces = [cells] * dimensions
+            faces[axis] = cells + 1
+            grid = np.indices(faces)
+            fraction = self._get_fraction(cells - grid.sum(axis=0), dimensions - 1)
+            apertures.append(np.reshape(fraction, (*positions, *fraction.shape)))
+        self.apertures_ = tuple(apertures)
+
+    def _get_volumes(self) -> npt.NDArray[np.float64]:
+        """Return the fraction of the volume of every cell inside the simplex."""
+        return self.volumes_
+
+    def _get_apertures(self) -> tuple[npt.NDArray[np.float64], ...]:
+        """Return the fraction of every face inside the simplex along every axis."""
+        return self.apertures_
+
+    @staticmethod
+    def _get_fraction(room: npt.NDArray[np.int_], dimensions: int) -> npt.NDArray[np.float64]:
+        """Return the fraction of a unit cube of a dimension whose coordinates sum to at most the room."""
+        if dimensions == 0:
+            return (room > 0).astype(float)
+        return np.asarray(irwinhall(dimensions).cdf(room), dtype=float)
+
+
+def _shallow_water(n_cells, solver=FINITE_VOLUME_SOLVER):
+    """Return the dam break of still water at depths 2 and 1 on a channel of length 10, with open edges."""
+    depth = np.where(np.arange(n_cells) < n_cells // 2, 2.0, 1.0)
+    space = LatticeSpace(
+        n_cells,
+        spacing=10.0 / n_cells,
+        boundary={'h': 'zero-flux', 'q': 'zero-flux'},
+        discretization='finite-volume',
+    )
+    channel = Element('channel', values={'h': depth, 'q': np.zeros(n_cells)}, space=space)
+    mass = Interaction(
+        'mass',
+        roles={'target': 'channel'},
+        laws=lambda s: [RateLaw(s.target.h, -divergence([s.target.q]))],
+    )
+    momentum = Interaction(
+        'momentum',
+        roles={'target': 'channel'},
+        params={'g': 9.81},
+        laws=lambda s: [RateLaw(s.target.q, -divergence([s.target.q**2 / s.target.h + s.g * s.target.h**2 / 2]))],
+    )
+    return System(elements=[channel], interactions=[mass, momentum], solver=solver)
+
+
+def _burgers(n_cells):
+    """Return the Burgers sine `1.5 + sin(x)` on a periodic line of length `2 pi`, which steepens into a shock."""
+    spacing = 2 * math.pi / n_cells
+    centers = (np.arange(n_cells) + 0.5) * spacing
+    space = LatticeSpace(n_cells, spacing=spacing, discretization='finite-volume')
+    line = Element('line', values={'u': 1.5 + np.sin(centers)}, space=space)
+    transport = Interaction(
+        'transport',
+        roles={'target': 'line'},
+        laws=lambda s: [RateLaw(s.target.u, -divergence([s.target.u**2 / 2]))],
+    )
+    return System(elements=[line], interactions=[transport], solver=FINITE_VOLUME_SOLVER)
 
 
 def _cyclic_laws(s):
@@ -59,7 +133,7 @@ def _volume(system):
 
 def test_max_speed_matches_numerical_eigenvalues():
     """Test that the closed-form speeds of the dam break agree with the numerical eigenvalues."""
-    problem, volume = _volume(ShallowWaterSystem(n_cells=200))
+    problem, volume = _volume(_shallow_water(200))
     rng = np.random.default_rng(0)
     depth, discharge = volume.starts
     x = problem.initial_state.copy()
@@ -74,9 +148,7 @@ def test_max_speed_matches_numerical_eigenvalues():
 
 def _timed_dam_break(closed):
     """Return the time and the final state of the dam break on 1600 cells, with closed-form or numerical speeds."""
-    problem = (
-        ShallowWaterSystem(n_cells=1600, solver=RungeKuttaSolver(method='ssprk', dt=0.01)).prepare().system_._problem
-    )
+    problem = _shallow_water(1600, RungeKuttaSolver(method='ssprk', dt=0.01)).prepare().system_._problem
     if not closed:
         problem.volumes[0].set_params(speeds=())
     solver = RungeKuttaSolver(method='ssprk', dt=0.01).prepare(dataclasses.replace(problem, until=0.5))
@@ -99,8 +171,8 @@ def test_run_is_faster_with_closed_form_speeds():
 @pytest.mark.slow
 def test_run_keeps_burgers_shock_conservative_and_monotone():
     """Test that the Burgers shock keeps its total and forms no new extrema with the closed-form speeds."""
-    system = BurgersSystem(n_cells=400).prepare()
-    initial = np.asarray(system.system_.elements[0].u)
+    system = _burgers(400).prepare()
+    initial = np.asarray(system.system_.elements[0].values['u'])
     _, volume = _volume(system)
     values = system.simulate(horizon=_horizon(2, 2)).states[-1]
     assert volume.speeds
@@ -128,7 +200,7 @@ def test_run_falls_back_to_numerical_eigenvalues_without_closed_form():
 
 def test_max_speed_rejects_states_outside_the_hyperbolic_region():
     """Test that non-real closed-form speeds raise a solver error naming the field."""
-    problem, volume = _volume(ShallowWaterSystem(n_cells=20))
+    problem, volume = _volume(_shallow_water(20))
     x = problem.initial_state.copy()
     x[volume.starts[0] : volume.starts[0] + 20] = -1.0
     with pytest.raises(SolverError, match='channel'):

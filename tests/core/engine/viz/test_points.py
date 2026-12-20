@@ -1,20 +1,23 @@
 """Test the `_points` module of `skcomplex.core.engine.viz`."""
 
+from types import SimpleNamespace
+
 import numpy as np
 import pytest
 import rerun as rr
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
+from skcomplex.core.components.laws import BaseLaw, RateLaw
 from skcomplex.core.components.spaces import ContinuousSpace
 from skcomplex.core.engine.problems import Frame
 from skcomplex.core.engine.viz import PointsVisual
 from skcomplex.core.systems import System
-from skcomplex.systems.physics.statistical_mechanics import IdealGasSystem
-from skcomplex.systems.physics.waves import SpringChainSystem
 
+from ....conftest import BodyElement, _ideal_gas
 from .conftest import Logs, _first_frame, _frames, _problem_of, _radius
+
+N_MASSES = 15
 
 
 def _bodies(label, size, n_dim, values=None):
@@ -29,9 +32,34 @@ def _bodies(label, size, n_dim, values=None):
     return System(elements=[element], interactions=[inertia], space=ContinuousSpace(n_dim=n_dim))
 
 
+def _spring_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the pull of a spring of zero rest length and stiffness `k` on the masses `m` at its two ends."""
+    stretch = s.second.x - s.first.x
+    return [
+        RateLaw(s.first.x.diff(s.t, 2), s.k * stretch / s.m),
+        RateLaw(s.second.x.diff(s.t, 2), -s.k * stretch / s.m),
+    ]
+
+
+def _spring_chain() -> System:
+    """Return `N_MASSES` masses `mass_<index>` in a row of length 1, one particle per element, joined by springs."""
+    positions = np.arange(1, N_MASSES + 1) / (N_MASSES + 1)
+    masses = [BodyElement(f'mass_{index}', x=[float(position), 0.0]) for index, position in enumerate(positions)]
+    springs = [
+        Interaction(
+            f'spring_{index}',
+            roles={'first': f'mass_{index}', 'second': f'mass_{index + 1}'},
+            params={'k': 1.0, 'm': 0.01},
+            laws=_spring_laws,
+        )
+        for index in range(N_MASSES - 1)
+    ]
+    return System(elements=masses, interactions=springs, space=ContinuousSpace(n_dim=2))
+
+
 def test_views_of_points_log_other_states_as_series():
     """Test that the states other than the position get a time series view."""
-    problem = _problem_of(IdealGasSystem(n_molecules=10))
+    problem = _problem_of(_ideal_gas(n_molecules=10))
     views = PointsVisual(position='x', path=problem.elements[0].path).prepare(problem).views_
     assert [type(view).__name__ for view in views] == ['Spatial2DView', 'TimeSeriesView']
 
@@ -120,7 +148,7 @@ def test_points_visual_keeps_given_color_range():
 @pytest.mark.slow
 def test_points_visual_sizes_single_particles_by_the_whole_drawing():
     """Test that the masses of a spring chain, one particle per element, take a radius from the extent of the chain."""
-    problem, frame = _first_frame(SpringChainSystem())
+    problem, frame = _first_frame(_spring_chain())
     logs = Logs()
     (PointsVisual(position='x', states=(), path=problem.elements[0].path, recording=logs).prepare(problem).apply(frame))
     assert _radius(logs.of('mass_0')[0]) > 0.01

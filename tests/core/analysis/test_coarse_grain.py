@@ -1,5 +1,7 @@
 """Test the coarse-graining of agents into fields, and of members into densities over the values of a state."""
 
+import math
+from types import SimpleNamespace
 from typing import Annotated
 
 import numpy as np
@@ -11,14 +13,15 @@ from sage.sets.real_set import RealSet
 from skcomplex.core.analysis import coarse_grain, spectrum
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
+from skcomplex.core.components.laws import BaseLaw, RateLaw, UpdateLaw
 from skcomplex.core.components.laws.utils import moment
-from skcomplex.core.components.spaces import BaseSpace, LatticeSpace
+from skcomplex.core.components.spaces import BaseSpace, ContinuousSpace, LatticeSpace
+from skcomplex.core.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.core.errors import AnalysisError
 from skcomplex.core.systems import System
 from skcomplex.core.types import Observable
-from skcomplex.systems.physics.active_matter import RunAndTumbleSystem
-from skcomplex.systems.physics.statistical_mechanics import IsingSystem
+
+from ...conftest import DrawingInteraction, _ising
 
 CLASSES = np.arange(9.0)
 
@@ -47,6 +50,47 @@ def mean_class(s):
     return moment(s.x, 1, CLASSES, normalized=True)
 
 
+def _run_and_tumble_step(agent: AgentViewProtocol, system: SystemViewProtocol) -> None:
+    """Run an agent one step along its direction on the periodic square, then tumble it at random."""
+    speed, width = float(system.get_parameter('speed')), float(system.get_parameter('width'))
+    theta = float(agent.get_value('theta'))
+    position = np.asarray(agent.location, dtype=float) + speed * np.array([math.cos(theta), math.sin(theta)])
+    agent.move_to(tuple(float(item) for item in np.mod(position, width)))
+    if system.random_state.random() < -math.expm1(-float(system.get_parameter('tumble_rate'))):
+        agent.set_value('theta', float(system.random_state.uniform(0.0, 2 * math.pi)))
+
+
+def _run_and_tumble_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the run and tumble of every agent."""
+    return [UpdateLaw(s.target, _run_and_tumble_step)]
+
+
+def _run_and_tumble(
+    *,
+    n_agents: int = 100,
+    speed: float = 0.1,
+    tumble_rate: float = 0.1,
+    size: float = 10.0,
+    random_state: int | None = None,
+) -> System:
+    """Return the run-and-tumble agents `bacteria` on a periodic square, at uniform positions and directions."""
+    rng = np.random.default_rng(random_state)
+    positions, angles = rng.uniform(0.0, size, (n_agents, 2)), rng.uniform(0.0, 2 * math.pi, n_agents)
+    bacteria = Element(
+        'bacteria',
+        values={'x': positions[:, 0], 'y': positions[:, 1], 'theta': angles},
+        n_members=n_agents,
+        space=ContinuousSpace(extent=(size, size), boundary='periodic'),
+    )
+    run = DrawingInteraction(
+        'run',
+        roles={'target': 'bacteria'},
+        params={'speed': speed, 'tumble_rate': tumble_rate, 'width': size},
+        laws=_run_and_tumble_laws,
+    )
+    return System(elements=[bacteria], interactions=[run], random_state=random_state)
+
+
 def _coarse_grain(positions: object, shape: list[int], **settings: object) -> np.ndarray:
     """Return the field of agents coarse-grained on a grid."""
     return coarse_grain(positions, shape=shape, **settings).field
@@ -66,7 +110,7 @@ def test_coarse_grain_density():
 
 def test_coarse_grain_agents_of_a_trajectory():
     """Test that the walkers of a trajectory give one grid per frame in the box of their space."""
-    trajectory = RunAndTumbleSystem(n_agents=50, random_state=0).prepare().simulate(horizon=3)
+    trajectory = _run_and_tumble(n_agents=50, random_state=0).prepare().simulate(horizon=3)
     field = _coarse_grain(trajectory, [5, 5])
     assert field.shape == (4, 5, 5)
     assert np.all(field.sum(axis=(1, 2)) == 50)
@@ -161,7 +205,7 @@ def test_coarse_grain_needs_blocks_that_divide_the_lattice():
 
 def test_coarse_grain_gives_the_blocks_of_every_frame_of_a_trajectory():
     """Test that a trajectory of an Ising lattice gives one lattice of block spins per frame."""
-    trajectory = IsingSystem(shape=8, temperature=2.0, random_state=0).prepare().simulate(horizon=2)
+    trajectory = _ising(shape=8, temperature=2.0, random_state=0).prepare().simulate(horizon=2)
     field = coarse_grain(trajectory, blocks=2).field
     assert field.shape == (3, 4, 4)
     assert set(np.unique(field)) <= {-1.0, 1.0}

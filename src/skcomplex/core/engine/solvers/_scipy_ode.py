@@ -106,9 +106,15 @@ class ScipyODESolver(Solver):
 
     Examples:
         >>> import numpy as np
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import RateLaw
         >>> from skcomplex.core.engine.solvers import ScipyODESolver
-        >>> from skcomplex.systems.biology.ecology import ExponentialGrowthSystem
-        >>> system = ExponentialGrowthSystem(n=1.0, r=1.0, solver=ScipyODESolver(rtol=1e-8)).prepare()
+        >>> from skcomplex.core.systems import System
+        >>> growth = Interaction('growth', roles={'target': 'population'},
+        ...     laws=lambda s: [RateLaw(s.target.x, s.target.x)])
+        >>> population = Element('population', values={'x': 1.0})
+        >>> system = System(elements=[population], interactions=[growth], solver=ScipyODESolver(rtol=1e-8)).prepare()
         >>> system.simulate(horizon=np.arange(2.0)).get_values('population.x').round(4).tolist()
         [1.0, 2.7183]
     """

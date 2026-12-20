@@ -83,8 +83,15 @@ class DrawKernel(BaseKernel):
         RandomStream: The random generator the draws come from.
 
     Examples:
-        >>> from skcomplex.systems.physics.active_matter import VicsekSystem
-        >>> kernel = VicsekSystem().prepare().simulate(horizon=0).problem.draws
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import UpdateLaw
+        >>> from skcomplex.core.components.laws.utils import draw
+        >>> from skcomplex.core.systems import System
+        >>> walk = Interaction('walk', roles={'target': 'walker'},
+        ...     laws=lambda s: [UpdateLaw(s.target.x, s.target.x + draw('step', 'norm'))])
+        >>> system = System(elements=[Element('walker', values={'x': 0.0})], interactions=[walk])
+        >>> kernel = system.prepare().simulate(horizon=0).problem.draws
         >>> type(kernel).__name__, kernel.sampled
         ('DrawKernel', ())
     """

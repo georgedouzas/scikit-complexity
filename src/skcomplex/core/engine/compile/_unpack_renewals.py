@@ -21,9 +21,17 @@ class UnpackRenewalsPass(BasePass):
         _RenewalLaw: Renews states after random waiting times.
 
     Examples:
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import JumpLaw
+        >>> from skcomplex.core.components.laws.utils import draw
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-        >>> from skcomplex.systems.physics.soft_matter import ContinuousTimeRandomWalkSystem
-        >>> compilation = PassCompiler().prepare(ContinuousTimeRandomWalkSystem()).compilation_
+        >>> from skcomplex.core.systems import System
+        >>> jumps = Interaction('jumps', roles={'target': 'walkers'}, laws=lambda s: [JumpLaw(
+        ...     waiting=draw('wait', 'pareto', b=0.5), reset={s.target.x: s.target.x + draw('step', 'norm')},
+        ...     label='jumps')])
+        >>> system = System(elements=[Element('walkers', values={'x': 0.0})], interactions=[jumps])
+        >>> compilation = PassCompiler().prepare(system).compilation_
         >>> [type(law).__name__ for _, laws, _ in compilation.collected for law in laws]
         ['_RenewalLaw']
     """

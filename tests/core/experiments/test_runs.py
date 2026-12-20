@@ -15,9 +15,8 @@ from skcomplex.core.errors import ExperimentError, ValidationError
 from skcomplex.core.experiments import calibrate, ensemble, orbit_diagram, sweep
 from skcomplex.core.experiments._runs import _parse_index
 from skcomplex.core.systems import System
-from skcomplex.systems.biology.ecology import LogisticGrowthSystem
-from skcomplex.systems.biology.epidemiology import SIRSystem
-from skcomplex.systems.mathematics.dynamical_systems import LogisticMapSystem
+
+from ...conftest import _logistic_growth, _logistic_map, _sir
 
 
 def _logistic(s):
@@ -62,10 +61,10 @@ def test_system_and_factory_give_the_same_run():
     """Test that a model parameter set on a copy of a system, passed to a factory, or set by path gives one run."""
     scoring = {'population': population}
     results = [
-        sweep(LogisticGrowthSystem(), {'r': [0.7]}, scoring=scoring, horizon=np.arange(101) * 0.1),
-        sweep(LogisticGrowthSystem, {'r': [0.7]}, scoring=scoring, horizon=np.arange(101) * 0.1),
+        sweep(_logistic_growth(), {'growth__r': [0.7]}, scoring=scoring, horizon=np.arange(101) * 0.1),
+        sweep(_logistic_growth, {'r': [0.7]}, scoring=scoring, horizon=np.arange(101) * 0.1),
         sweep(
-            LogisticGrowthSystem().prepare().system_,
+            _logistic_growth().prepare().system_,
             {'growth.r': [0.7]},
             scoring=scoring,
             horizon=np.arange(101) * 0.1,
@@ -77,9 +76,9 @@ def test_system_and_factory_give_the_same_run():
 
 def test_a_sweep_leaves_the_system_unchanged():
     """Test that a sweep sets model parameters on copies, never on the system it is given."""
-    system = LogisticGrowthSystem(r=0.3)
-    sweep(system, {'r': [0.7, 0.9]}, horizon=1)
-    assert system.r == 0.3
+    system = _logistic_growth(r=0.3)
+    sweep(system, {'growth__r': [0.7, 0.9]}, horizon=1)
+    assert system.get_params()['growth__r'] == 0.3
 
 
 def test_paths_of_states_and_parameters_change_one_run():
@@ -97,39 +96,40 @@ def test_paths_of_states_and_parameters_change_one_run():
 @pytest.mark.slow
 def test_result_is_a_dict_of_one_entry_per_run():
     """Test that the result holds the rows, one array per name and per scorer, and reads as a data frame."""
-    result = sweep(SIRSystem(), {'gamma': [0.1, 0.2]}, replicates=2, scoring={'peak': peak, 'last': 'I.x'}, horizon=10)
-    assert result['params'] == [{'gamma': 0.1}] * 2 + [{'gamma': 0.2}] * 2
-    assert result['param_gamma'].tolist() == [0.1, 0.1, 0.2, 0.2]
+    scoring = {'peak': peak, 'last': 'I.x'}
+    result = sweep(_sir(), {'recovery__gamma': [0.1, 0.2]}, replicates=2, scoring=scoring, horizon=10)
+    assert result['params'] == [{'recovery__gamma': 0.1}] * 2 + [{'recovery__gamma': 0.2}] * 2
+    assert result['param_recovery__gamma'].tolist() == [0.1, 0.1, 0.2, 0.2]
     assert result['replicate'].tolist() == [0, 1, 0, 1]
     assert result['score_peak'].shape == result['score_last'].shape == (4,)
     assert result['score_peak'][0] > result['score_peak'][2]
     frame = pd.DataFrame({name: value for name, value in result.items() if name != 'params'})
-    assert frame.groupby('param_gamma')['score_peak'].mean().size == 2
+    assert frame.groupby('param_recovery__gamma')['score_peak'].mean().size == 2
 
 
 def test_default_scoring_reads_the_last_value_of_every_state():
     """Test that no scoring gives the last value of every state of a system without observables, by its path."""
-    result = sweep(SIRSystem(), [{}], horizon=10)
+    result = sweep(_sir(), [{}], horizon=10)
     assert {'score_S.x', 'score_I.x', 'score_R.x'} <= set(result)
 
 
 def test_series_of_one_length_are_stacked():
     """Test that a scorer that returns a series gives one row per run."""
-    result = ensemble(SIRSystem(mode='jump'), replicates=3, scoring={'I': infected}, horizon=np.arange(11.0))
+    result = ensemble(_sir(mode='jump'), replicates=3, scoring={'I': infected}, horizon=np.arange(11.0))
     assert result['score_I'].shape == (3, 11)
 
 
 def test_invalid_scoring_is_rejected():
     """Test that a scoring that is no dict, or a scorer that is no path or function, raises an error naming it."""
     with pytest.raises(ValidationError, match='It takes a dict of scorers by name'):
-        sweep(SIRSystem(), [{}], scoring=['I.x'], horizon=1)
+        sweep(_sir(), [{}], scoring=['I.x'], horizon=1)
     with pytest.raises(ValidationError, match="The scorer 'peak' of `scoring` is 3"):
-        sweep(SIRSystem(), [{}], scoring={'peak': 3}, horizon=1)
+        sweep(_sir(), [{}], scoring={'peak': 3}, horizon=1)
 
 
 def test_replicates_share_their_seed_across_rows():
     """Test that every row of a replicate runs with its seed, and the replicates with seeds of their own."""
-    result = sweep(SIRSystem(mode='jump'), {'gamma': [0.1, 0.2]}, replicates=2, random_state=0, horizon=5)
+    result = sweep(_sir(mode='jump'), {'recovery__gamma': [0.1, 0.2]}, replicates=2, random_state=0, horizon=5)
     assert result['random_state'].tolist()[:2] == result['random_state'].tolist()[2:]
     assert result['random_state'][0] != result['random_state'][1]
 
@@ -139,7 +139,7 @@ def test_serial_and_process_runs_are_identical():
     """Test that 20 stochastic runs with seed 7 give identical scores serially and on processes."""
     results = [
         ensemble(
-            SIRSystem(mode='jump'),
+            _sir(mode='jump'),
             replicates=20,
             scoring={'peak': peak, 'I': infected},
             random_state=7,
@@ -157,7 +157,7 @@ def test_thread_runs_equal_serial_runs():
     """Test that runs on threads give the same results as serial runs."""
     scoring = {'I': infected}
     results = [
-        ensemble(SIRSystem(mode='jump'), replicates=4, scoring=scoring, random_state=7, executor=item, horizon=20)
+        ensemble(_sir(mode='jump'), replicates=4, scoring=scoring, random_state=7, executor=item, horizon=20)
         for item in ('serial', 'thread')
     ]
     np.testing.assert_array_equal(results[0]['score_I'], results[1]['score_I'])
@@ -182,24 +182,24 @@ def test_unknown_names_are_rejected():
 
     A name that is no model parameter, and a path that is no state or parameter, are rejected.
     """
-    with pytest.raises(ValidationError, match=r'rate is not a parameter of LogisticGrowthSystem\. Its parameters'):
-        sweep(LogisticGrowthSystem(), {'rate': [1.0]}, horizon=1)
+    with pytest.raises(ValidationError, match=r'rate is not a parameter of System\. Its parameters'):
+        sweep(_logistic_growth(), {'rate': [1.0]}, horizon=1)
     with pytest.raises(ValidationError, match=r'growth\.rate is neither a state nor a parameter'):
-        sweep(LogisticGrowthSystem(), {'growth.rate': [1.0]}, horizon=1)
+        sweep(_logistic_growth(), {'growth.rate': [1.0]}, horizon=1)
 
 
 def test_invalid_settings_are_rejected():
     """Test that zero replicates and an unknown executor raise errors naming them."""
     with pytest.raises(ValidationError, match='replicates = 0'):
-        ensemble(SIRSystem(mode='jump'), replicates=0)
+        ensemble(_sir(mode='jump'), replicates=0)
     with pytest.raises(ValidationError, match="executor = 'gpu'"):
-        ensemble(SIRSystem(mode='jump'), replicates=1, executor='gpu')
+        ensemble(_sir(mode='jump'), replicates=1, executor='gpu')
 
 
 def test_a_system_of_the_library_runs_as_an_instance_or_its_class():
-    """Test that a catalog system runs as an instance or as its class, the factory of its instances."""
-    for source in (LogisticMapSystem(), LogisticMapSystem):
-        diagram = orbit_diagram(source, 'r', [2.9], 'map.x', transient=1000, keep=4)
+    """Test that a system runs as an instance or as a factory of its instances."""
+    for source in (_logistic_map(), _logistic_map):
+        diagram = orbit_diagram(source, 'logistic.r', [2.9], 'map.x', transient=1000, keep=4)
         assert diagram.periods.tolist() == [1]
 
 
@@ -207,21 +207,21 @@ def test_a_system_of_the_library_runs_as_an_instance_or_its_class():
 def test_runs_of_one_structure_compile_once_per_call(monkeypatch):
     """Test that runs differing by dotted paths share one preparation per seed, and model parameters prepare each."""
     calls = []
-    prepare = SIRSystem.prepare
+    prepare = System.prepare
 
     def counted(system, data=None):
         calls.append(system.get_params(deep=False))
         return prepare(system, data)
 
-    monkeypatch.setattr(SIRSystem, 'prepare', counted)
+    monkeypatch.setattr(System, 'prepare', counted)
     rows = [{'I.x': value} for value in (1.0, 5.0, 10.0)]
     start = {'start': lambda run: run.get_values('I.x')[0]}
-    result = sweep(SIRSystem(), rows, replicates=2, scoring=start, random_state=0, horizon=5)
+    result = sweep(_sir(), rows, replicates=2, scoring=start, random_state=0, horizon=5)
     assert len(calls) == 2
     np.testing.assert_allclose(result['score_start'][::2], [1.0, 5.0, 10.0])
-    sweep(SIRSystem(), rows, horizon=5)
+    sweep(_sir(), rows, horizon=5)
     assert len(calls) == 3
-    sweep(SIRSystem(), [{'beta': 0.2}, {'beta': 0.4}, {'beta': 0.2}], horizon=5)
+    sweep(_sir(), [{'infection__beta': 0.2}, {'infection__beta': 0.4}, {'infection__beta': 0.2}], horizon=5)
     assert len(calls) == 5
 
 

@@ -2,7 +2,9 @@
 
 import inspect
 import sys
+from functools import partial
 
+import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import CC, RR, ZZ
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
@@ -20,7 +22,9 @@ from skcomplex.core import (
 )
 from skcomplex.core.analysis._discovery import ANALYSES
 from skcomplex.core.components.elements import Element
-from skcomplex.core.components.laws import BaseLaw
+from skcomplex.core.components.interactions import Interaction
+from skcomplex.core.components.laws import BaseLaw, UpdateLaw
+from skcomplex.core.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.core.engine.backends import BaseBackend
 from skcomplex.core.engine.runtime._simulations import Simulation
 from skcomplex.core.engine.solvers import (
@@ -44,17 +48,28 @@ from skcomplex.core.enums import (
 )
 from skcomplex.core.errors import TagError, ValidationError
 from skcomplex.core.experiments import basin_stability, calibrate, ensemble, orbit_diagram, sensitivity, sweep
-from skcomplex.systems.biology.ecology import LotkaVolterraSystem
-from skcomplex.systems.biology.epidemiology import SIRSystem
-from skcomplex.systems.computer_science.automata import GameOfLifeSystem
-from skcomplex.systems.physics.statistical_mechanics import IsingSystem
-from skcomplex.systems.social.segregation import SchellingSystem
+from skcomplex.core.systems import System
 
+from ..conftest import _ising, _lotka_volterra, _schelling, _sir
+
+LIFE_SHAPE = (16, 16)
+LIFE_RULE = {(0, 3): 1, (1, 2): 1, (1, 3): 1}
+MOORE = Neighborhood('radius', {'radius': 1, 'metric': 'chebyshev'})
+CELLS = Element(
+    'cells',
+    values={'alive': np.random.default_rng(0).integers(0, 2, LIFE_SHAPE).astype(float)},
+    space=LatticeSpace(LIFE_SHAPE),
+)
+LIFE = Interaction(
+    'life',
+    roles={'target': 'cells'},
+    laws=lambda s: [UpdateLaw(s.target.alive, LIFE_RULE, neighborhood=MOORE, rule='outer-totalistic')],
+)
 SAMPLE_SYSTEMS = {
-    'ode': LotkaVolterraSystem,
-    'lattice': GameOfLifeSystem,
-    'agents': SchellingSystem,
-    'sampling': IsingSystem,
+    'ode': _lotka_volterra,
+    'lattice': partial(System, elements=[CELLS], interactions=[LIFE]),
+    'agents': _schelling,
+    'sampling': _ising,
 }
 
 
@@ -89,8 +104,8 @@ def test_tags_name_the_extras_of_runners():
 
 def test_tags_of_a_system_name_the_extras_of_its_backend():
     """Test that a system given a backend of an extra names it, and the same system on the core names none."""
-    assert get_tags(LotkaVolterraSystem(backend='jax')).extras == {'learning'}
-    assert get_tags(LotkaVolterraSystem()).extras == frozenset()
+    assert get_tags(_lotka_volterra(backend='jax')).extras == {'learning'}
+    assert get_tags(_lotka_volterra()).extras == frozenset()
 
 
 def test_tags_accept_every_value_of_the_public_vocabularies():
@@ -323,7 +338,7 @@ def test_check_tags_of_systems_against_the_compiled_problem(name):
 
 def test_check_tags_of_a_stochastic_system_choose_its_solver():
     """Test that a stochastic system of jumps is stochastic before and after it is prepared, and runs on Gillespie."""
-    system = SIRSystem(mode='jump')
+    system = _sir(mode='jump')
     assert system.get_tags().system_tags.randomness in {None, 'stochastic'}
     learned = system.prepare().get_tags().system_tags
     assert (learned.randomness, learned.form, type(system.solver_).__name__) == (

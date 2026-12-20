@@ -75,8 +75,21 @@ class LearningProblem(BaseProblem):
         GradientDescentSolver: Runs the epochs.
 
     Examples:
-        >>> from skcomplex.systems.computer_science.neural_networks import ElmanNetworkSystem
-        >>> problem = ElmanNetworkSystem(random_state=0).prepare().simulate(horizon=0).problem
+        >>> import numpy as np
+        >>> import xarray as xr
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import UpdateLaw
+        >>> from skcomplex.core.engine.solvers import GradientDescentSolver
+        >>> from skcomplex.core.systems import System
+        >>> from skcomplex.core.types import Observable
+        >>> readout = Interaction('readout', roles={'target': 'unit'}, params={'w': 0.5},
+        ...     laws=lambda s: [UpdateLaw(s.target.y, s.w * s.target.x)])
+        >>> net = System('net', elements=[Element('unit', values={'x': 1.0, 'y': 0.0})], interactions=[readout])
+        >>> loss = Observable('error', group='unit', kind='sum', expression=lambda unit: unit.y**2)
+        >>> solver = GradientDescentSolver(system='net', trained=['readout.w'], loss=loss)
+        >>> data = xr.Dataset({'net.unit.x': (('sample', 'step'), np.ones((2, 3)))})
+        >>> problem = System(systems=[net], solver=solver).prepare(data).simulate(horizon=0).problem
         >>> problem.form.value
         'learning by gradient steps'
     """

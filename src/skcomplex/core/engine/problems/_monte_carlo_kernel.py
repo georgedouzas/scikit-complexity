@@ -101,8 +101,19 @@ class MonteCarloKernel(BaseKernel):
         RuleKernel: Runs a local rule of a lattice.
 
     Examples:
-        >>> from skcomplex.systems.physics.statistical_mechanics import IsingSystem
-        >>> kernel = IsingSystem().prepare().simulate(horizon=0).problem.lattice[0]
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import ObjectiveLaw
+        >>> from skcomplex.core.components.laws.utils import neighbors
+        >>> from skcomplex.core.components.spaces import LatticeSpace
+        >>> from skcomplex.core.engine.solvers import MetropolisSolver
+        >>> from skcomplex.core.systems import System
+        >>> sampling = Interaction('sampling', roles={'target': 'spins'},
+        ...     laws=lambda s: [ObjectiveLaw(-s.target.spin * neighbors(s.target.other.spin), s.target.spin)])
+        >>> spins = Element('spins', values={'spin': [1.0] * 16}, space=LatticeSpace((4, 4)))
+        >>> solver = MetropolisSolver(moves={'spins.spin': 'flip'})
+        >>> system = System(elements=[spins], interactions=[sampling], solver=solver)
+        >>> kernel = system.prepare().simulate(horizon=0).problem.lattice[0]
         >>> kernel.sampler.kind, kernel.move.kind
         ('metropolis', 'flip')
     """

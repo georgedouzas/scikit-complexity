@@ -86,8 +86,14 @@ def compile_problem(
         run_problem: Runs a system from the problem it returns.
 
     Examples:
-        >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
-        >>> system = LogisticGrowthSystem().prepare().system_
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import RateLaw
+        >>> from skcomplex.core.systems import System
+        >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
+        ...     laws=lambda s: [RateLaw(s.target.x, s.r * s.target.x * (1 - s.target.x / s.K))])
+        >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
+        >>> system = system.prepare().system_
         >>> system.states_, type(system.solver_).__name__
         (('population.x',), 'ScipyODESolver')
     """
@@ -184,8 +190,14 @@ def run_problem(
         compile_problem: Compiles the problem it starts from.
 
     Examples:
-        >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
-        >>> system = LogisticGrowthSystem().prepare({'population.x': 2.0})
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import RateLaw
+        >>> from skcomplex.core.systems import System
+        >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
+        ...     laws=lambda s: [RateLaw(s.target.x, s.r * s.target.x * (1 - s.target.x / s.K))])
+        >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
+        >>> system = system.prepare({'population.x': 2.0})
         >>> system.simulate(horizon=[1.0, 2.0]).times.tolist()
         [0.0, 1.0, 2.0]
     """

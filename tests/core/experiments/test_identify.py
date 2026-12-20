@@ -18,10 +18,8 @@ from skcomplex.core.enums import FormKind
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.experiments import identify
 from skcomplex.core.systems import System
-from skcomplex.systems.biology.ecology import LotkaVolterraSystem
-from skcomplex.systems.mathematics.dynamical_systems import LorenzSystem
 
-from ...conftest import _horizon
+from ...conftest import _horizon, _lorenz, _lotka_volterra
 
 MATRIX = np.asarray([[-0.1, 2.0, 0.0], [-2.0, -0.3, 0.5], [0.0, 0.0, -0.5]])
 DRIVEN = np.asarray([[-0.1, 1.0], [-1.0, -0.2]])
@@ -117,16 +115,14 @@ def _linear_trajectory():
 def _lorenz_trajectory():
     """Return a noise-free trajectory of the Lorenz system, sampled every 0.002 for 10 time units."""
     solver = ScipyODESolver(method='DOP853', rtol=1e-10, atol=1e-10)
-    return LorenzSystem(solver=solver).prepare().simulate(horizon=_horizon(10, 0.002))
+    return _lorenz(solver=solver).prepare().simulate(horizon=_horizon(10, 0.002))
 
 
 def _lorenz_samples():
     """Return samples of the Lorenz attractor every 0.025 for 42 Lyapunov times after a transient."""
     solver = ScipyODESolver(method='DOP853', rtol=1e-9, atol=1e-9)
     until = TRANSIENT + 42 * LYAPUNOV_TIME
-    trajectory = (
-        LorenzSystem(solver=solver).prepare().simulate(horizon=np.arange(0.0, until + LORENZ_STEP / 2, LORENZ_STEP))
-    )
+    trajectory = _lorenz(solver=solver).prepare().simulate(horizon=np.arange(0.0, until + LORENZ_STEP / 2, LORENZ_STEP))
     values = np.column_stack([trajectory.get_values(f'lorenz.{name}') for name in 'xyz'])
     return values[round(TRANSIENT / LORENZ_STEP) :]
 
@@ -238,7 +234,7 @@ def test_identify_sindy_fits_an_array():
 def test_identify_sindy_system_continues_lotka_volterra():
     """Test that the system of SINDy run from the last sample continues a Lotka-Volterra run for 50 steps."""
     solver = ScipyODESolver(method='DOP853', rtol=1e-10, atol=1e-10)
-    trajectory = LotkaVolterraSystem(solver=solver).prepare().simulate(horizon=_horizon(20, 0.01))
+    trajectory = _lotka_volterra(solver=solver).prepare().simulate(horizon=_horizon(20, 0.01))
     names = ['prey.x', 'predators.x']
     values = np.column_stack([trajectory.get_values(name) for name in names])
     result = identify(_data(values[:1001], names, dt=0.01), method_params={'threshold': 0.01})

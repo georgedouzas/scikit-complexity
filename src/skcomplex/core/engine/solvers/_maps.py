@@ -38,9 +38,15 @@ class IterationSolver(Solver):
         MesaSolver: Runs agents one step per unit of time.
 
     Examples:
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import UpdateLaw
         >>> from skcomplex.core.engine.solvers import IterationSolver
-        >>> from skcomplex.systems.mathematics.dynamical_systems import LogisticMapSystem
-        >>> system = LogisticMapSystem(solver=IterationSolver()).prepare()
+        >>> from skcomplex.core.systems import System
+        >>> logistic = Interaction('logistic', roles={'target': 'map'},
+        ...     laws=lambda s: [UpdateLaw(s.target.x, 3.7 * s.target.x * (1 - s.target.x))])
+        >>> map_ = Element('map', values={'x': 0.2})
+        >>> system = System(elements=[map_], interactions=[logistic], solver=IterationSolver()).prepare()
         >>> system.simulate(horizon=2).get_values('map.x').round(3).tolist()
         [0.2, 0.592, 0.894]
     """

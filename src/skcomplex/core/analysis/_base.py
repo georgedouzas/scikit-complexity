@@ -20,7 +20,7 @@ from ..engine.problems._layout import Layout
 from ..engine.runtime import TrajectoryResult
 from ..engine.runtime._utils import compile_problem
 from ..enums import DataKind, DomainKind, FormKind
-from ..errors import AnalysisError, ValidationError
+from ..errors import AnalysisError, SkcomplexError, ValidationError
 from ..types import Array
 from .types import DataSource
 
@@ -119,7 +119,11 @@ class _Snapshots:
 def _get_source_tags(source: object) -> Tags | None:
     """Return the tags of a system, or of the system behind a trajectory or a problem.
 
-    The result is `None` for other sources.
+    The tags are those a compile learns, such as the kinds of laws that interactions written as functions return. A
+    trajectory or a problem gives the tags of the compile it came from. A system not prepared, or changed since
+    `prepare`, is prepared as a copy first, so the source is left as it is. A system that does not prepare gives the
+    tags its components declare, so the analysis reports what is wrong with it. The result is `None` for other
+    sources.
 
     Args:
         source:
@@ -132,8 +136,18 @@ def _get_source_tags(source: object) -> Tags | None:
     if isinstance(source, TrajectoryResult):
         source = source.problem
     if isinstance(source, BaseProblem):
+        if source.tags is not None:
+            return source.tags
         source = source.system
-    return source.get_tags() if isinstance(source, systems.BaseSystem | CompositeSystem) else None
+    if not isinstance(source, systems.BaseSystem | CompositeSystem):
+        return None
+    try:
+        if isinstance(source, CompositeSystem):
+            return compile_problem(source)[2]
+        prepared = source if source._prepared and not source._get_changed() else clone(source).prepare()
+        return prepared.get_tags()
+    except SkcomplexError:
+        return source.get_tags()
 
 
 def _check_choice(analysis: str, name: str, value: object, choices: Collection[object]) -> None:

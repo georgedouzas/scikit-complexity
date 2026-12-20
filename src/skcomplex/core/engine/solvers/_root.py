@@ -46,8 +46,15 @@ class RootSolver(Solver):
         MinimizeSolver: Finds the minimum of an objective.
 
     Examples:
-        >>> from skcomplex.systems.economics.markets import OligopolyEquilibriaSystem
-        >>> trajectory = OligopolyEquilibriaSystem().prepare().simulate()
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import ConstraintLaw
+        >>> from skcomplex.core.systems import System
+        >>> best_responses = Interaction('best_responses', roles={'target': 'cournot'}, laws=lambda s: [
+        ...     ConstraintLaw(10 - 2 * s.target.q_i - s.target.q_j == 1, target=s.target.q_i),
+        ...     ConstraintLaw(10 - 2 * s.target.q_j - s.target.q_i == 2, target=s.target.q_j)])
+        >>> cournot = Element('cournot', values={'q_i': 0.0, 'q_j': 0.0})
+        >>> trajectory = System(elements=[cournot], interactions=[best_responses]).prepare().simulate()
         >>> [round(float(trajectory.get_values(name)[0]), 4) for name in ('cournot.q_i', 'cournot.q_j')]
         [3.3333, 2.3333]
     """

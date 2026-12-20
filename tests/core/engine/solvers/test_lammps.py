@@ -4,17 +4,18 @@ import dataclasses
 import importlib
 import os
 import time
+from collections.abc import Callable
 from types import SimpleNamespace
 from typing import Annotated
 
 import numpy as np
 import pytest
-from sage.all__sagemath_symbolics import SR, arcsinh, exp, oo, sqrt
+from sage.all__sagemath_symbolics import SR, arcsinh, exp, oo, sqrt, vector
 from sage.sets.real_set import RealSet
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import ObjectiveLaw, RateLaw
+from skcomplex.core.components.laws import BaseLaw, NoiseLaw, ObjectiveLaw, RateLaw
 from skcomplex.core.components.laws.utils import where
 from skcomplex.core.components.spaces import ContinuousSpace, Neighborhood
 from skcomplex.core.engine._utils import symbol
@@ -22,28 +23,90 @@ from skcomplex.core.engine.compile._pass_compiler import PassCompiler
 from skcomplex.core.engine.solvers import BaseSolver, ExternalSolver, LammpsSolver, SymplecticSolver
 from skcomplex.core.errors import BackendError, SolverError
 from skcomplex.core.systems import System
-from skcomplex.core.types import Role, Step
-from skcomplex.systems.biology.common.populations import (
-    LogisticGrowthInteraction,
-    MortalityInteraction,
-    PopulationElement,
-    PredationInteraction,
-)
-from skcomplex.systems.physics.common.particles import (
-    LAMMPS_FIXES,
-    ConstantForceInteraction,
-    DampingInteraction,
-    InertiaInteraction,
-    LangevinThermostatInteraction,
-)
-from skcomplex.systems.physics.statistical_mechanics import IdealGasSystem
-from skcomplex.systems.physics.waves import HarmonicPotentialInteraction
+from skcomplex.core.types import Array, Role, Step
 
-from ....conftest import BodyElement, _horizon
+from ....conftest import BodyElement, _horizon, _ideal_gas, _lotka_volterra
 
 CUTOFF = 2.5
 
 pytestmark = pytest.mark.extra('physics-particles')
+
+
+def _inertia(mass: float | list[float] = 1.0) -> Interaction:
+    """Return the masses `mass` of the members of the gas, which every force on it divides by."""
+    return Interaction(
+        'inertia',
+        roles={'target': 'gas'},
+        params={'mass': mass},
+        per_member={'mass': 'target'},
+        laws=[],
+    )
+
+
+def _trap_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the pull `-k (x - center)` of a harmonic trap centred at `(6, 6)` on the gas."""
+    x = s.target.x
+    return [RateLaw(x.diff(s.t, 2), -s.k * (x - vector(SR, [6.0, 6.0])) / s.inertia.mass)]
+
+
+def _push_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the constant force `(0.5, -0.2)` on the gas."""
+    return [RateLaw(s.target.x.diff(s.t, 2), vector(SR, [0.5, -0.2]) / s.inertia.mass)]
+
+
+class DampingInteraction(Interaction):
+    """Linear drag `-gamma x'` on the velocity of the target."""
+
+    def __init__(self, label: str, *, target: Role, gamma: Annotated[float, RealSet.closed_open(0, oo)] = 0.1) -> None:
+        super().__init__(label)
+        self.target = target
+        self.gamma = gamma
+
+    def _prepare(self, context: SimpleNamespace) -> None:
+        """Set the drag divided by the mass of the target."""
+        super()._prepare(context)
+        x = context.target.x
+        self.laws_ = [RateLaw(x.diff(context.t, 2), -context.gamma * x.diff(context.t) / context.inertia.mass)]
+
+
+class LangevinThermostatInteraction(Interaction):
+    """Langevin thermostat, a drag and a random force that hold the target at the temperature `temperature`."""
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        temperature: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
+        gamma: Annotated[float, RealSet.open(0, oo)] = 1.0,
+    ) -> None:
+        super().__init__(label)
+        self.target = target
+        self.temperature = temperature
+        self.gamma = gamma
+
+    def _prepare(self, context: SimpleNamespace) -> None:
+        """Set the drag `-gamma x'` and the noise `sqrt(2 gamma temperature)`, divided by the mass of the target."""
+        super()._prepare(context)
+        s, t = context, context.t
+        x, m = s.target.x, s.inertia.mass
+        self.laws_ = [
+            RateLaw(x.diff(t, 2), -x.diff(t) / (1 / s.gamma) / m),
+            NoiseLaw(x.diff(t, 2), sqrt(2 * s.gamma * s.temperature) / m),
+        ]
+
+
+def _langevin(
+    name: str,
+    group: str,
+    value: Callable[[str], Array],
+    mass: Callable[[], float],
+    seed: Callable[[], int],
+    **kwargs: object,
+) -> str:
+    """Return the `fix langevin` command of a Langevin thermostat."""
+    temperature, gamma = float(value('temperature')[0]), float(value('gamma')[0])
+    return f'fix {name} {group} langevin {temperature} {temperature} {mass() / gamma} {seed()}'
 
 
 def _distance(s):
@@ -113,7 +176,7 @@ def _lennard_jones_gas(n=100, interactions=(), space=None):
     return System(
         elements=[BodyElement('gas', x=_lattice(n), n_members=n, values={"x'": velocities})],
         interactions=[
-            InertiaInteraction('inertia', target='gas'),
+            _inertia(),
             LennardJonesInteraction('lj', first='gas', second='gas', cutoff=CUTOFF),
             *interactions,
         ],
@@ -147,18 +210,10 @@ def test_lammps_trajectory_has_native_names_and_shapes():
 
 def test_lammps_rejects_population_system():
     """Test that a Lotka-Volterra system names the backend and every unsupported item."""
-    system = System(
-        elements=[PopulationElement('rabbits', x=40), PopulationElement('foxes', x=9)],
-        interactions=[
-            LogisticGrowthInteraction('growth', target='rabbits'),
-            PredationInteraction('hunt', predator='foxes', prey='rabbits'),
-            MortalityInteraction('death', target='foxes'),
-        ],
-        solver=LammpsSolver(),
-    )
+    system = _lotka_volterra(K=100.0, solver=LammpsSolver())
     with pytest.raises(BackendError, match='LAMMPS') as error:
         system.prepare().simulate(horizon=1)
-    for name in ('rabbits', 'foxes', 'growth', 'hunt', 'death'):
+    for name in ('prey', 'predators', 'growth', 'predation', 'death'):
         assert name in str(error.value)
 
 
@@ -180,7 +235,7 @@ def test_lammps_rejects_groups_with_different_masses():
     system = System(
         elements=[BodyElement('gas', x=_lattice(2), n_members=2)],
         interactions=[
-            InertiaInteraction('inertia', target='gas', mass=[1.0, 2.0]),
+            _inertia(mass=[1.0, 2.0]),
             LennardJonesInteraction('lj', first='gas', second='gas', cutoff=CUTOFF),
         ],
         space=ContinuousSpace(n_dim=2),
@@ -256,7 +311,7 @@ def test_lammps_walls_confine_atoms_on_their_own():
     """Test that LAMMPS walls keep atoms inside a reflecting box without the framework's boundary step."""
     problem = (
         PassCompiler()
-        .prepare(IdealGasSystem(n_molecules=500, kT=4.0, size=10.0, random_state=0).prepare().system_)
+        .prepare(_ideal_gas(n_molecules=500, kT=4.0, size=10.0, random_state=0).prepare().system_)
         .apply()
         .problem_
     )
@@ -272,8 +327,8 @@ def test_lammps_walls_confine_atoms_on_their_own():
 @pytest.mark.parametrize(
     'interaction',
     [
-        HarmonicPotentialInteraction('trap', target='gas', k=2.0, center=[6.0, 6.0]),
-        ConstantForceInteraction('push', target='gas', F=[0.5, -0.2]),
+        Interaction('trap', roles={'target': 'gas'}, params={'k': 2.0}, laws=_trap_laws),
+        Interaction('push', roles={'target': 'gas'}, laws=_push_laws),
         DampingInteraction('air', target='gas', gamma=0.3),
     ],
     ids=['external', 'addforce', 'viscous'],
@@ -288,7 +343,7 @@ def test_lammps_forces_match_native(interaction):
 
 def test_lammps_thermostat_temperature_changes_live():
     """Test that raising the thermostat temperature during a LAMMPS run heats the gas towards it."""
-    gas = IdealGasSystem(n_molecules=1000, kT=1.0, size=30.0, random_state=0).prepare().system_
+    gas = _ideal_gas(n_molecules=1000, kT=1.0, size=30.0, random_state=0).prepare().system_
     system = System(
         elements=gas.elements,
         interactions=[
@@ -296,7 +351,7 @@ def test_lammps_thermostat_temperature_changes_live():
             LangevinThermostatInteraction('bath', target='gas', temperature=1.0, gamma=2.0),
         ],
         space=gas.space,
-        solver=LammpsSolver(dt=0.01, fixes=LAMMPS_FIXES),
+        solver=LammpsSolver(dt=0.01, fixes={LangevinThermostatInteraction: _langevin}),
         random_state=0,
     )
     trajectory = system.prepare().simulate(

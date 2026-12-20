@@ -69,8 +69,14 @@ class LinearizationResult:
 
     Examples:
         >>> from skcomplex.core.analysis import linearization
-        >>> from skcomplex.systems.physics.mechanics import HarmonicOscillatorSystem
-        >>> linearization(HarmonicOscillatorSystem()).A.tolist()
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import RateLaw
+        >>> from skcomplex.core.systems import System
+        >>> spring = Interaction('spring', roles={'target': 'mass'}, params={'k': 1.0},
+        ...     laws=lambda s: [RateLaw(s.target.x.diff(s.t, 2), -s.k * s.target.x)])
+        >>> system = System(elements=[Element('mass', values={'x': 1.0, "x'": 0.0})], interactions=[spring])
+        >>> linearization(system).A.tolist()
         [[0.0, 1.0], [-1.0, 0.0]]
     """
 
@@ -148,8 +154,14 @@ def linearization(
 
     Examples:
         >>> from skcomplex.core.analysis import linearization
-        >>> from skcomplex.systems.physics.mechanics import HarmonicOscillatorSystem
-        >>> result = linearization(HarmonicOscillatorSystem(), controls=['spring.k'])
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import RateLaw
+        >>> from skcomplex.core.systems import System
+        >>> spring = Interaction('spring', roles={'target': 'mass'}, params={'k': 1.0},
+        ...     laws=lambda s: [RateLaw(s.target.x.diff(s.t, 2), -s.k * s.target.x)])
+        >>> system = System(elements=[Element('mass', values={'x': 1.0, "x'": 0.0})], interactions=[spring])
+        >>> result = linearization(system, controls=['spring.k'])
         >>> result.B.tolist(), result.controllability
         ([[0.0], [-1.0]], 2)
     """

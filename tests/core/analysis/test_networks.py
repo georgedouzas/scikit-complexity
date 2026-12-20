@@ -1,21 +1,96 @@
 """Test degrees, mixing, centralities, communities, spectra, neighbour degrees, and summaries of networks."""
 
 import math
+from functools import partial
+from types import SimpleNamespace
 
 import networkx as nx
 import numpy as np
 import pytest
+from sage.all__sagemath_symbolics import Expression
 
 from skcomplex.core.analysis import NetworkMeasuresResult, network_measures
+from skcomplex.core.components.elements import Element
+from skcomplex.core.components.interactions import Interaction
+from skcomplex.core.components.laws import BaseLaw, UpdateLaw
+from skcomplex.core.components.laws.utils import neighbors
+from skcomplex.core.components.spaces import NetworkSpace
 from skcomplex.core.errors import AnalysisError
-from skcomplex.systems.mathematics.networks import (
-    BarabasiAlbertSystem,
-    ConfigurationModelSystem,
-    NetworkDiffusionSystem,
-)
-from skcomplex.systems.social.segregation import SchellingSystem
+from skcomplex.core.systems import System
+from skcomplex.core.types import check_random_state
 
-from ...conftest import _horizon
+from ...conftest import _horizon, _schelling
+from .conftest import _network_diffusion
+
+
+def _attachment_weight(offset: float, node: SimpleNamespace) -> Expression:
+    """Return the weight `k + offset` of a node, its degree plus an offset, toward which new nodes attach."""
+    return neighbors(1) + offset
+
+
+def _growth_laws(edges: int, s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the request that adds one node at every step, attached preferentially by `edges` new edges."""
+    weight = partial(_attachment_weight, s.offset)
+    settings = {'edges': edges, 'values': (('age', 0.0),), 'toward': weight}
+    return [UpdateLaw(None, 1, request='add-node', request_params=settings)]
+
+
+def _ageing_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the ageing of every node by one at every step."""
+    return [UpdateLaw(s.target.age, s.target.age + 1, increment=True)]
+
+
+def _degree_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the degree of every node, recorded at every step."""
+    return [UpdateLaw(s.target.degree, neighbors(1))]
+
+
+def _barabasi_albert(*, edges: int = 2, seed_nodes: int = 3, offset: float = 0.0, random_state: int) -> System:
+    """Return a network that grows by preferential attachment from a complete seed graph, with its nodes and links."""
+    space = NetworkSpace(nx.complete_graph(seed_nodes))
+    nodes = Element('nodes', values={'age': 1.0, 'degree': 0.0}, space=space)
+    links = Element('links', space=space, on='edges')
+    interactions = [
+        Interaction('growth', params={'offset': offset}, laws=partial(_growth_laws, edges)),
+        Interaction('ageing', roles={'target': 'nodes'}, laws=_ageing_laws),
+        Interaction('degree', roles={'target': 'nodes'}, laws=_degree_laws),
+    ]
+    return System('system', elements=[nodes, links], interactions=interactions, space=space, random_state=random_state)
+
+
+def _simple_links(links: list[tuple[int, int]], rng: np.random.Generator) -> list[tuple[int, int]]:
+    """Return the links rewired in pairs until no link is a loop or a repeat."""
+    links = [(min(link), max(link)) for link in links]
+    while True:
+        seen: set[tuple[int, int]] = set()
+        bad = []
+        for index, link in enumerate(links):
+            if link[0] == link[1] or link in seen:
+                bad.append(index)
+            seen.add(link)
+        if not bad:
+            return links
+        first = bad[int(rng.integers(len(bad)))]
+        second = int(rng.integers(len(links)))
+        (a, b), (c, d) = links[first], links[second]
+        crossed = [(min(a, c), max(a, c)), (min(b, d), max(b, d))]
+        if first != second and all(x != y and (x, y) not in seen for x, y in crossed):
+            links[first], links[second] = crossed[0], crossed[1]
+
+
+def _configuration_graph(*, n_nodes: int, exponent: float, min_degree: int = 2, random_state: int) -> nx.Graph:
+    """Return a simple graph of the configuration model whose degrees follow a power law of the exponent."""
+    rng = check_random_state(random_state)
+    support = np.arange(min_degree, max(min_degree, int(np.sqrt(n_nodes))) + 1)
+    weights = support.astype(float) ** (-exponent)
+    degrees = np.asarray(rng.choice(support, size=n_nodes, p=weights / weights.sum()), dtype=np.int64)
+    degrees[int(rng.integers(n_nodes))] += int(degrees.sum() % 2)
+    stubs = rng.permutation(np.repeat(np.arange(degrees.size), degrees))
+    links = [(int(first), int(second)) for first, second in stubs.reshape(-1, 2)]
+    graph = nx.Graph()
+    graph.add_nodes_from(range(degrees.size))
+    graph.add_edges_from(_simple_links(links, rng))
+    return graph
 
 
 def _network(kind: str, source: object, random_state: int | None = None, **settings: object) -> NetworkMeasuresResult:
@@ -25,11 +100,11 @@ def _network(kind: str, source: object, random_state: int | None = None, **setti
 
 def _schelling_contacts() -> nx.Graph:
     """Return the network of neighbouring residents of a relaxed Schelling system, with their groups."""
-    system = SchellingSystem(shape=(30, 30), random_state=0).prepare()
-    trajectory = system.simulate(horizon=100)
+    system = _schelling(shape=(30, 30), random_state=0)
+    trajectory = system.prepare().simulate(horizon=100)
     residents = trajectory.get_agents('residents', -1)
     cells = {tuple(int(item) for item in place): index for index, place in enumerate(residents.locations)}
-    group = np.asarray(system.system_.get_params()['relocation__kind'])[residents.members]
+    group = np.asarray(system.get_params()['relocation__kind'])[residents.members]
     graph = nx.Graph()
     graph.add_nodes_from((index, {'state': int(group[index])}) for index in cells.values())
     shifts = [(dx, dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1) if (dx, dy) != (0, 0)]
@@ -199,7 +274,7 @@ def test_centralities():
 @pytest.mark.slow
 def test_network_analysis_of_every_frame_of_a_trajectory():
     """Test that a network trajectory gives one summary per frame and that an ignored setting raises an error."""
-    trajectory = NetworkDiffusionSystem().prepare().simulate(horizon=0.2)
+    trajectory = _network_diffusion().prepare().simulate(horizon=0.2)
     summary = _network('summary', trajectory)
     assert summary.n_nodes.tolist() == [34] * len(trajectory.times)
     with pytest.raises(AnalysisError, match="does not read 'centrality'"):
@@ -209,7 +284,7 @@ def test_network_analysis_of_every_frame_of_a_trajectory():
 @pytest.mark.slow
 def test_network_analysis_of_a_growing_network_reads_every_frame():
     """Test that the summary of a Barabási-Albert trajectory follows its growth and measures its last frame."""
-    trajectory = BarabasiAlbertSystem(random_state=1).prepare().simulate(horizon=_horizon(50, 10))
+    trajectory = _barabasi_albert(random_state=1).prepare().simulate(horizon=_horizon(50, 10))
     summary = _network('summary', trajectory)
     last = trajectory.get_network(-1).get_graph()
     assert summary.n_nodes.tolist() == [3, 13, 23, 33, 43, 53]
@@ -241,7 +316,7 @@ def test_transitivity_against_average_clustering():
 @pytest.mark.slow
 def test_sampled_paths_of_a_large_graph():
     """Test that sampled sources estimate the mean path length within 2 percent and bound the diameter from below."""
-    graph = ConfigurationModelSystem(n_nodes=1000, exponent=2.5, random_state=0).prepare().system_.space.graph
+    graph = _configuration_graph(n_nodes=1000, exponent=2.5, random_state=0)
     exact = _network('summary', graph, measures=['paths'])
     sampled = _network('summary', graph, measures=['paths'], n_samples=200, random_state=0)
     assert sampled.path_length[0] == pytest.approx(exact.path_length[0], rel=0.02)

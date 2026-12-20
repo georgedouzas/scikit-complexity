@@ -45,11 +45,21 @@ class HyperedgeTables:
         NetworkSpace: A space of nodes, edges, and hyperedges.
 
     Examples:
+        >>> import networkx as nx
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import JumpLaw
+        >>> from skcomplex.core.components.spaces import NetworkSpace
+        >>> from skcomplex.core.systems import System
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-        >>> from skcomplex.systems.social.spreading import SimplicialContagionSystem
-        >>> compilation = PassCompiler().prepare(SimplicialContagionSystem(random_state=0)).compilation_
+        >>> space = NetworkSpace(nx.path_graph(4), hyperedges=[(0, 1), (2, 3), (0, 1, 2)])
+        >>> nodes = Element('nodes', values={'infected': [1.0, 0.0, 0.0, 0.0]}, space=space)
+        >>> infection = Interaction('infection', among='nodes', along='hyperedges',
+        ...     laws=lambda s: [JumpLaw(0.1 * s.others[0].infected, {s.member.infected: 1})])
+        >>> system = System(elements=[nodes], interactions=[infection])
+        >>> compilation = PassCompiler().prepare(system).compilation_
         >>> [scope.rows for scope, _ in compilation.scopes if scope.hyperedge == 'hyperedge']
-        [1835, 364]
+        [2, 1]
     """
 
     @staticmethod

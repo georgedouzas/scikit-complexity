@@ -15,7 +15,8 @@ from skcomplex.core.engine.compile._pass_compiler import PassCompiler
 from skcomplex.core.engine.problems._neighborhood_kernel import NeighborhoodKernel
 from skcomplex.core.enums import VariableKind
 from skcomplex.core.systems import System
-from skcomplex.systems.computer_science.common.automata import CayleySpace
+
+from .conftest import _free_group
 
 
 def test_neighborhood_kernel_get_neighbor_sets():
@@ -95,12 +96,11 @@ def test_neighborhood_kernel_get_lattice_rows():
     assert [item.tolist() for item in rows] == [[0, 1, 3, 4], [1, 0, 2, 1]]
 
 
-@pytest.mark.extra('algebra')
-def test_neighborhood_kernel_get_default_neighborhood(gap):
+def test_neighborhood_kernel_get_default_neighborhood():
     """Test `NeighborhoodKernel._get_default_neighborhood` on a small case."""
     lattice = LatticeSpace((4, 4)).prepare()
     assert len(NeighborhoodKernel._get_default_neighborhood(lattice)._get_offsets(2)) == 8
-    cayley = CayleySpace(gap.libgap.FreeGroup(['a', 'b']), ball=1).prepare()
+    cayley = _free_group(2, ball=1).prepare()
     assert NeighborhoodKernel._get_default_neighborhood(cayley).elements == ('a', 'a^-1', 'b', 'b^-1')
 
 

@@ -98,9 +98,16 @@ def compare_scenarios(
 
     Examples:
         >>> from skcomplex.core.experiments import compare_scenarios
-        >>> from skcomplex.systems.biology.epidemiology import SIRSystem
-        >>> scenarios = {'baseline': {}, 'distancing': {'overrides': {'beta': 0.0001}}}
-        >>> result = compare_scenarios(SIRSystem(), scenarios, horizon=50, scoring={'infected': 'I.x'})
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import RateLaw
+        >>> from skcomplex.core.systems import System
+        >>> infection = Interaction('infection', roles={'S': 'S', 'I': 'I'}, params={'beta': 0.001},
+        ...     laws=lambda s: [RateLaw(s.S.x, -s.beta * s.S.x * s.I.x), RateLaw(s.I.x, s.beta * s.S.x * s.I.x)])
+        >>> elements = [Element('S', values={'x': 990.0}), Element('I', values={'x': 10.0})]
+        >>> system = System(elements=elements, interactions=[infection])
+        >>> scenarios = {'baseline': {}, 'distancing': {'overrides': {'infection__beta': 0.0001}}}
+        >>> result = compare_scenarios(system, scenarios, horizon=50, scoring={'infected': 'I.x'})
         >>> result['scenario'].tolist()
         ['baseline', 'distancing']
     """

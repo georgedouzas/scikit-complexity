@@ -175,3 +175,32 @@ as a Rerun recording, SHALL take the role of callbacks.
 - **WHEN** a user calls `simulate(until=10)`, `simulate(dt=0.1)`, `simulate(initial_state={...})` or
   `simulate(schedule={...})`
 - **THEN** Python raises a `TypeError` for the unexpected keyword
+
+## ADDED Requirements
+
+### Requirement: The library solves the operator form
+The library SHALL hold the solvers of the operator form in `skcomplex.core.engine.solvers`: `UnitarySolver` for the
+Schrödinger equation, `LindbladSolver` for the master equation, and `JumpTrajectoriesSolver` for quantum trajectories
+drawn from the run's random stream, on QuTiP from the `physics-quantum` extra. `OperatorCompiler` SHALL name
+`LindbladSolver` as its default, so an operator problem runs without the gallery.
+
+#### Scenario: Rabi oscillation
+- **WHEN** a two-level operator problem with Hamiltonian `omega / 2 * sigma_x` starts in the up state and runs with
+  `UnitarySolver` to time `pi / omega`
+- **THEN** the expectation of `sigma_z` goes from 1 to -1 as `cos(omega t)` within 1e-6 and the norm stays 1 within
+  1e-8
+
+#### Scenario: Spontaneous decay
+- **WHEN** a two-level operator problem starts excited with the dissipator `sigma_minus` of rate `gamma` and runs with
+  the default solver
+- **THEN** the run uses `LindbladSolver`, the excited population decays as `exp(-gamma t)` within 1e-6, and the trace
+  stays 1 within 1e-10
+
+#### Scenario: Reproducible jumps
+- **WHEN** the decaying two-level problem runs twice with `JumpTrajectoriesSolver` and the same seed
+- **THEN** the two trajectories are identical, including the jump times
+
+#### Scenario: Solvers without the gallery
+- **WHEN** `skcomplex.core.engine.solvers` is imported and an operator problem built from core names runs
+- **THEN** nothing is imported from `docs/examples/shared` or `skcomplex.systems`
+

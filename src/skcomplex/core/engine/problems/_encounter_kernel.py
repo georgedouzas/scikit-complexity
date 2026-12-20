@@ -103,8 +103,19 @@ class EncounterKernel(BaseKernel):
         Problem: The problem that holds encounters.
 
     Examples:
-        >>> from skcomplex.systems.social.opinion_dynamics import KineticOpinionSystem
-        >>> kernel = KineticOpinionSystem().prepare().simulate(horizon=0).problem.encounters[0]
+        >>> import numpy as np
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import RateLaw
+        >>> from skcomplex.core.components.laws.utils import bilinear
+        >>> from skcomplex.core.components.spaces import LatticeSpace
+        >>> from skcomplex.core.systems import System
+        >>> moves = np.full((3, 3, 3), 1 / 3)
+        >>> mixing = Interaction('mixing', roles={'target': 'opinions'},
+        ...     laws=lambda s: [RateLaw(s.target.x, bilinear(1.0, moves, s.target.x, s.target.x, conserved=True))])
+        >>> opinions = Element('opinions', values={'x': [0.2, 0.5, 0.3]}, space=LatticeSpace(3))
+        >>> system = System(elements=[opinions], interactions=[mixing])
+        >>> kernel = system.prepare().simulate(horizon=0).problem.encounters[0]
         >>> type(kernel).__name__, kernel.kind
         ('EncounterKernel', 'transition')
     """

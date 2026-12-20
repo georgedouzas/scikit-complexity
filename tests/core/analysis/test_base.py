@@ -3,12 +3,15 @@
 import dataclasses
 import inspect
 import sys
+from functools import partial
+from types import SimpleNamespace
 from typing import Annotated
 
 import networkx as nx
 import numpy as np
 import pytest
-from sage.all__sagemath_symbolics import NN, pi
+from sage.all__sagemath_symbolics import NN, cos, pi, sin
+from sklearn.base import clone
 
 import skcomplex.core.analysis
 from skcomplex.core import get_tags
@@ -30,41 +33,27 @@ from skcomplex.core.analysis._base import (
 from skcomplex.core.analysis._discovery import ANALYSES
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import JumpLaw, UpdateLaw
-from skcomplex.core.components.spaces import BaseSpace, ContinuousSpace
+from skcomplex.core.components.laws import BaseLaw, EventLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
+from skcomplex.core.components.laws.utils import neighbors, reduction, where
+from skcomplex.core.components.spaces import BaseSpace, ContinuousSpace, LatticeSpace, Neighborhood, NetworkSpace
+from skcomplex.core.components.types import SystemViewProtocol
 from skcomplex.core.errors import AnalysisError, TagError, ValidationError
-from skcomplex.core.systems import System
-from skcomplex.core.types import Period
-from skcomplex.systems.biology.ecology import (
-    GeneralizedLotkaVolterraSystem,
-    LogisticGrowthSystem,
-    LotkaVolterraSystem,
-    SequentiallyLinearEcosystemSystem,
-)
-from skcomplex.systems.biology.evolution import HypercyclesSystem, JainKrishnaSystem, ReplicatorDynamicsSystem
-from skcomplex.systems.biology.physiology import ClosedContourCellExchangeSystem
-from skcomplex.systems.chemistry.pattern_formation import BrusselatorSystem
-from skcomplex.systems.engineering.robotics import LightSeekingRobotsSystem
-from skcomplex.systems.engineering.traffic import OptimalVelocitySystem
-from skcomplex.systems.mathematics.dynamical_systems import DoublingMapSystem, SkewTentMapSystem
-from skcomplex.systems.mathematics.networks import NetworkDiffusionSystem
-from skcomplex.systems.mathematics.stochastic_processes import (
-    OnOffIntermittencySystem,
-    PoissonProcessSystem,
-    RandomWalkWithMemorySystem,
-    WeakeningOrnsteinUhlenbeckSystem,
-)
-from skcomplex.systems.physics.active_matter import RunAndTumbleSystem
-from skcomplex.systems.physics.statistical_mechanics import IdealGasSystem, IsingSystem
-from skcomplex.systems.physics.synchronization import (
-    MirolloStrogatzSystem,
-    NonlocalRingChimeraSystem,
-    SwarmalatorsSystem,
-)
-from skcomplex.systems.social.opinion_dynamics import VoterSystem
-from skcomplex.systems.social.spreading import SimonYuleSystem
+from skcomplex.core.systems import BaseSystem, System
+from skcomplex.core.types import Period, check_random_state
 
-from ...conftest import _horizon, _queue_run
+from ...conftest import (
+    HeadingElement,
+    _horizon,
+    _ideal_gas,
+    _ising,
+    _logistic_growth,
+    _logistic_map,
+    _lotka_volterra,
+    _poisson_process,
+    _queue_run,
+    _vicsek,
+)
+from .conftest import _network_diffusion, _on_off, _replicator, _swarmalators
 
 
 class BirthDeathElement(Element):
@@ -117,9 +106,214 @@ class PhasedElement(Element):
         self.bearing = bearing
 
 
+class RobotElement(Element):
+    """Robots at the points `(x, y)` of the plane, each with the periodic heading `phi`."""
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        x: object = 0.0,
+        y: object = 0.0,
+        phi: Annotated[object, Period(2 * pi)] = 0.0,
+        n_members: int | None = None,
+        space: BaseSpace | None = None,
+    ) -> None:
+        super().__init__(label, n_members=n_members, space=space)
+        self.x = x
+        self.y = y
+        self.phi = phi
+
+
+class ReactionSystem(BaseSystem):
+    """Cells of a lattice whose amount `u` grows by autocatalysis, built as a `System` once per preparation."""
+
+    def __init__(self, *, shape: tuple[int, ...] = (8,), label: str = 'system') -> None:
+        super().__init__(label)
+        self.shape = shape
+
+    def _build_system(self) -> System:
+        """Return the cells and their autocatalysis."""
+        cells = Element('cells', values={'u': np.ones(self.shape)}, space=LatticeSpace(self.shape))
+        autocatalysis = Interaction(
+            'autocatalysis',
+            roles={'target': 'cells'},
+            params={'k': 1.0},
+            laws=_autocatalysis_laws,
+        )
+        return System(self.label, elements=[cells], interactions=[autocatalysis])
+
+
+def _autocatalysis_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the growth of the amount of every cell at the rate `k`."""
+    return [RateLaw(s.target.u, s.k * s.target.u)]
+
+
+def _charging_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the charging of every oscillator toward `S / gamma`."""
+    x = s.target.x
+    return [RateLaw(x.diff(s.t), s.S - s.gamma * x)]
+
+
+def _firing_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the firing at the crossing of 1 by the largest charge, which resets it and kicks the others."""
+    x = s.target.x
+    reset = where(x >= reduction(x, kind='max'), 0, where(x + s.epsilon >= 1, 0, x + s.epsilon))
+    return [EventLaw(reduction(x, kind='max') - 1, {x: reset}, direction=1)]
+
+
+def _integrate_and_fire(*, n_oscillators: int = 5) -> System:
+    """Return the group `oscillators` of integrate-and-fire oscillators coupled by pulses."""
+    charges = check_random_state(0).uniform(0.0, 1.0, n_oscillators)
+    target = {'target': 'oscillators'}
+    return System(
+        elements=[Element('oscillators', values={'x': charges}, n_members=n_oscillators)],
+        interactions=[
+            Interaction('charging', roles=target, params={'S': 2.0, 'gamma': 1.0}, laws=_charging_laws),
+            Interaction('fire', roles=target, params={'epsilon': 0.1}, laws=_firing_laws),
+        ],
+    )
+
+
+def _species_network(request: str) -> System:
+    """Return the group `species` of the nodes of a network, which grows or loses nodes by the request `request`."""
+    space = NetworkSpace(nx.complete_graph(4))
+    species = Element('species', values={'x': [0.25] * 4}, space=space)
+    links = Element('links', space=space, on='edges')
+    if request == 'add-node':
+        values = {'values': (('x', _draw_abundance),)}
+        change = Interaction('change', laws=[UpdateLaw(None, 1, request=request, request_params=values)])
+    else:
+        change = Interaction('change', roles={'target': 'species'}, laws=_removal_laws)
+    return System(elements=[species, links], interactions=[change])
+
+
+def _removal_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the removal of every species with the probability 0.2 per step."""
+    del s
+    return [UpdateLaw(None, 0.2, request='remove-node')]
+
+
+def _draw_abundance(rng: np.random.Generator) -> float:
+    """Return the abundance of a new species."""
+    return float(rng.uniform(0.0, 1.0))
+
+
+def _drive_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the motion of every robot along its heading and the turn of its heading."""
+    robot = s.target
+    return [
+        RateLaw(robot.x, s.speed * cos(robot.phi)),
+        RateLaw(robot.y, s.speed * sin(robot.phi)),
+        RateLaw(robot.phi, s.turn),
+    ]
+
+
+def _robots(*, n_robots: int = 6) -> System:
+    """Return the robots `robots`, which leave the origin along their headings, spread around the circle."""
+    robots = RobotElement(
+        'robots',
+        x=np.zeros(n_robots),
+        y=np.zeros(n_robots),
+        phi=np.linspace(0.0, 2 * np.pi, n_robots, endpoint=False),
+        n_members=n_robots,
+        space=ContinuousSpace(n_dim=2),
+    )
+    drive = Interaction('drive', roles={'target': 'robots'}, params={'speed': 1.0, 'turn': 0.1}, laws=_drive_laws)
+    return System(elements=[robots], interactions=[drive])
+
+
+def _following_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the acceleration of every car toward the speed `v0`."""
+    x = s.target.x
+    return [RateLaw(x.diff(s.t, 2), s.a * (s.v0 - x.diff(s.t)))]
+
+
+def _cars(*, n_cars: int = 10, length: float = 50.0) -> System:
+    """Return the cars `cars` on a road of the length `length`, each with a scalar position and a speed."""
+    cars = Element(
+        'cars',
+        values={'x': np.linspace(0.0, length, n_cars, endpoint=False), "x'": np.ones(n_cars)},
+        n_members=n_cars,
+        space=ContinuousSpace(extent=(length,)),
+    )
+    following = Interaction('follow', roles={'target': 'cars'}, params={'a': 1.0, 'v0': 2.0}, laws=_following_laws)
+    return System(elements=[cars], interactions=[following])
+
+
+def _ring_coupling_laws(neighborhood: Neighborhood, s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the turn of every phase toward the phases of its neighbours on the ring."""
+    theta = s.target.theta
+    pull = neighbors(sin(s.target.other.theta - theta), neighborhood=neighborhood)
+    return [RateLaw(theta.diff(s.t), s.omega + s.K * pull)]
+
+
+def _ring(*, n_oscillators: int = 20, R: int = 3, random_state: int | None = None) -> System:
+    """Return the phase oscillators `ring` on a periodic ring, each coupled to its `R` nearest on either side."""
+    ring = HeadingElement(
+        'ring',
+        x=np.arange(n_oscillators, dtype=float).reshape(-1, 1),
+        theta=check_random_state(random_state).uniform(0, 2 * np.pi, n_oscillators),
+        n_members=n_oscillators,
+        space=ContinuousSpace((float(n_oscillators),), boundary='periodic'),
+    )
+    coupling = Interaction(
+        'coupling',
+        roles={'target': 'ring'},
+        params={'omega': 0.0, 'K': 1 / (2 * R)},
+        laws=partial(_ring_coupling_laws, Neighborhood('radius', {'radius': R + 0.5})),
+    )
+    return System(elements=[ring], interactions=[coupling], random_state=random_state)
+
+
+def _rewiring_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the rewiring of an edge whose two voters disagree."""
+    return [UpdateLaw(None, (s.source.opinion - s.target.opinion) ** 2, request='rewire')]
+
+
+def _coevolving_voters(*, random_state: int | None = None) -> System:
+    """Return the voters `voters` of a regular network, whose edges move away from voters who disagree."""
+    graph = nx.random_regular_graph(4, 30, seed=1)
+    voters = Element('voters', values={'opinion': np.array([0.0, 1.0] * 15)}, space=NetworkSpace(graph))
+    rewiring = Interaction('rewiring', among='voters', along='edges', laws=_rewiring_laws)
+    return System(elements=[voters], interactions=[rewiring], random_state=random_state)
+
+
+def _write(system: SystemViewProtocol) -> None:
+    """Repeat the first word and write a new one."""
+    words = system.get_agents('target')
+    words[0].set_value('count', words[0].get_value('count') + 1.0)
+    system.create('target', count=1.0)
+
+
+def _writing_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the writing of the words of one step."""
+    return [UpdateLaw(s, _write)]
+
+
+def _vocabulary(*, random_state: int | None = None) -> System:
+    """Return the words `words` of a text, which gains a new word and repeats its first word at every step."""
+    writing = Interaction('writing', roles={'target': 'words'}, laws=_writing_laws)
+    words = Element('words', values={'count': 1.0}, n_members=1)
+    return System(elements=[words], interactions=[writing], random_state=random_state)
+
+
+def _noisy_drift_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return a cubic drift and a multiplicative noise of the variables."""
+    x = s.target.x
+    return [RateLaw(x, 0.1 * x - x**3), NoiseLaw(x, x, convention='stratonovich')]
+
+
+def _noisy_drift(*, random_state: int | None = None) -> System:
+    """Return the group `variables` of noisy variables, whose interaction is written as a function of laws."""
+    drift = Interaction('drift', roles={'target': 'variables'}, laws=_noisy_drift_laws)
+    variables = Element('variables', values={'x': 1.0}, n_members=4)
+    return System(elements=[variables], interactions=[drift], random_state=random_state)
+
+
 def test_analysis_reads_a_trajectory():
     """Test that the series of a trajectory are read by name."""
-    trajectory = LotkaVolterraSystem().prepare().simulate(horizon=1.0)
+    trajectory = _lotka_volterra().prepare().simulate(horizon=1.0)
     series = _read_series(trajectory, ['prey.x'])
     assert series.labels == ['prey.x']
     assert series.values.mean(axis=0).tolist() == pytest.approx([trajectory.get_values('prey.x').mean()])
@@ -139,14 +333,14 @@ def test_analysis_reads_a_graph():
 
 def test_missing_data_kind_names_the_kinds():
     """Test that reading agents from an ODE trajectory names the data kinds it has."""
-    trajectory = LotkaVolterraSystem().prepare().simulate(horizon=1.0)
+    trajectory = _lotka_volterra().prepare().simulate(horizon=1.0)
     with pytest.raises(AnalysisError, match=r'no agent group.*Its data kinds are: series'):
         _read_snapshots(trajectory)
 
 
 def test_series_of_an_ode():
     """Test that the series of the prey and predators equal the trajectory's columns."""
-    trajectory = LotkaVolterraSystem().prepare().simulate(horizon=5.0)
+    trajectory = _lotka_volterra().prepare().simulate(horizon=5.0)
     series = _read_series(trajectory, ['prey.x', 'predators.x'])
     assert series.values.shape == (len(trajectory.times), 2)
     np.testing.assert_array_equal(series.values[:, 0], trajectory.get_values('prey.x'))
@@ -156,7 +350,7 @@ def test_series_of_an_ode():
 
 def test_series_labels_of_every_scalar_series():
     """Test that the series of a trajectory default to its scalar series, labelled by name."""
-    trajectory = LotkaVolterraSystem().prepare().simulate(horizon=1.0)
+    trajectory = _lotka_volterra().prepare().simulate(horizon=1.0)
     assert _read_series(trajectory).labels == ['prey.x', 'predators.x']
 
 
@@ -182,7 +376,7 @@ def test_jump_path_of_an_array_of_states():
 @pytest.mark.slow
 def test_fields_of_a_lattice():
     """Test that the frames of a 64 by 64 Ising run of 100 frames have the lattice shape."""
-    trajectory = IsingSystem(shape=64, random_state=0).prepare().simulate(horizon=99)
+    trajectory = _ising(shape=64, random_state=0).prepare().simulate(horizon=99)
     frames = _read_fields(trajectory, 'spins.spin')
     assert frames.shape == (100, 64, 64)
     np.testing.assert_array_equal(frames, trajectory.get_lattice('spins.spin'))
@@ -191,7 +385,7 @@ def test_fields_of_a_lattice():
 @pytest.mark.slow
 def test_snapshots_unwrap_agent_positions():
     """Test that walkers in a periodic square of side 10 are unwrapped so no step exceeds half the side."""
-    trajectory = RunAndTumbleSystem(n_agents=50, speed=1.0, random_state=0).prepare().simulate(horizon=200)
+    trajectory = _vicsek(n_particles=50, v0=1.0, random_state=0).prepare().simulate(horizon=200)
     snapshots = _read_snapshots(trajectory)
     steps = np.linalg.norm(np.diff(snapshots.positions, axis=0), axis=-1)
     assert snapshots.periodic
@@ -203,7 +397,7 @@ def test_snapshots_unwrap_agent_positions():
 @pytest.mark.slow
 def test_snapshots_of_particle_groups():
     """Test that a particle group gives its positions and velocities in its periodic box."""
-    trajectory = IdealGasSystem(random_state=0).prepare().simulate(horizon=0.2)
+    trajectory = _ideal_gas(random_state=0).prepare().simulate(horizon=0.2)
     snapshots = _read_snapshots(trajectory)
     assert snapshots.positions.shape == snapshots.velocities.shape
     assert snapshots.positions.shape[0] == len(trajectory.times)
@@ -211,7 +405,7 @@ def test_snapshots_of_particle_groups():
 
 def test_snapshots_of_scalar_positions():
     """Test that a scalar position and a velocity role give one dimension per frame and member."""
-    trajectory = OptimalVelocitySystem().prepare().simulate(horizon=0.5)
+    trajectory = _cars().prepare().simulate(horizon=0.5)
     snapshots = _read_snapshots(trajectory)
     assert snapshots.positions.ndim == 3
     assert snapshots.positions.shape == snapshots.velocities.shape
@@ -220,7 +414,7 @@ def test_snapshots_of_scalar_positions():
 
 def test_snapshots_stack_position_components():
     """Test that scalar states of the role position stack into dimensions, with a state of the role direction."""
-    trajectory = LightSeekingRobotsSystem(random_state=0).prepare().simulate(horizon=0.5)
+    trajectory = _robots().prepare().simulate(horizon=0.5)
     snapshots = _read_snapshots(trajectory)
     assert snapshots.positions.shape[-1] == 2
     assert snapshots.directions is not None
@@ -229,7 +423,7 @@ def test_snapshots_stack_position_components():
 
 def test_snapshots_refuse_a_group_without_a_position_role():
     """Test that a group with a state named `x` and no position role gives no snapshots."""
-    trajectory = ReplicatorDynamicsSystem().prepare().simulate(horizon=0.5)
+    trajectory = _replicator().prepare().simulate(horizon=0.5)
     with pytest.raises(AnalysisError, match='agent group'):
         _read_snapshots(trajectory)
 
@@ -237,14 +431,10 @@ def test_snapshots_refuse_a_group_without_a_position_role():
 @pytest.mark.parametrize(
     ('system', 'state'),
     [
-        (GeneralizedLotkaVolterraSystem, 'species.x'),
-        (HypercyclesSystem, 'soup.x'),
-        (ReplicatorDynamicsSystem, 'population.x'),
-        (ClosedContourCellExchangeSystem, 'cells.x'),
-        (DoublingMapSystem, 'points.x'),
-        (SkewTentMapSystem, 'points.x'),
-        (OnOffIntermittencySystem, 'variables.x'),
-        (MirolloStrogatzSystem, 'oscillators.x'),
+        (_replicator, 'population.x'),
+        (partial(_logistic_map, x=(0.2, 0.4, 0.6)), 'map.x'),
+        (_on_off, 'variables.x'),
+        (_integrate_and_fire, 'oscillators.x'),
     ],
 )
 def test_series_of_group_states(system, state):
@@ -257,8 +447,8 @@ def test_series_of_group_states(system, state):
 
 def test_series_leave_out_particles_and_jump_paths():
     """Test that a group of particles or of jump paths has no series, while a single jump state keeps one."""
-    particles = RandomWalkWithMemorySystem(n_walkers=5, random_state=0).prepare().simulate(horizon=1.0)
-    paths = PoissonProcessSystem(n_processes=2, random_state=0).prepare().simulate(1.0)
+    particles = _ideal_gas(n_molecules=5, random_state=0).prepare().simulate(horizon=1.0)
+    paths = _poisson_process(n_processes=2, random_state=0).prepare().simulate(1.0)
     for trajectory in (particles, paths):
         with pytest.raises(AnalysisError, match='no scalar series'):
             _read_series(trajectory)
@@ -266,10 +456,10 @@ def test_series_leave_out_particles_and_jump_paths():
     assert _read_series(single).labels == ['a.n']
 
 
-@pytest.mark.parametrize('system', [JainKrishnaSystem, SequentiallyLinearEcosystemSystem])
-def test_series_leave_out_variable_groups(system):
+@pytest.mark.parametrize('request_kind', ['add-node', 'remove-node'])
+def test_series_leave_out_variable_groups(request_kind):
     """Test that a variable group has no default series, its rows holding no one member, but can be read by name."""
-    trajectory = system().set_params(random_state=0).prepare().simulate(horizon=5.0)
+    trajectory = _species_network(request_kind).set_params(random_state=0).prepare().simulate(horizon=5.0)
     with pytest.raises(AnalysisError, match='no scalar series'):
         _read_series(trajectory)
     series = _read_series(trajectory, ['species.x'])
@@ -278,7 +468,7 @@ def test_series_leave_out_variable_groups(system):
 
 def test_places_are_positions_and_periodic_values_headings():
     """Test that oscillators placed in a space are particles whose periodic phases are read as their headings."""
-    trajectory = NonlocalRingChimeraSystem(n_oscillators=20, R=3, random_state=0).prepare().simulate(horizon=0.5)
+    trajectory = _ring(n_oscillators=20, R=3, random_state=0).prepare().simulate(horizon=0.5)
     assert trajectory.problem.elements[0].roles == {'theta': 'direction', 'x': 'position'}
     snapshots = _read_snapshots(trajectory)
     np.testing.assert_array_equal(snapshots.directions, trajectory.get_values('ring.theta'))
@@ -287,7 +477,7 @@ def test_places_are_positions_and_periodic_values_headings():
 @pytest.mark.slow
 def test_snapshots_of_headings():
     """Test that the periodic value of moving particles gives the headings of the snapshots, not another state."""
-    trajectory = SwarmalatorsSystem(random_state=0).prepare().simulate(horizon=0.5)
+    trajectory = _swarmalators(random_state=0).prepare().simulate(horizon=0.5)
     snapshots = _read_snapshots(trajectory)
     np.testing.assert_array_equal(snapshots.directions, trajectory.get_values('units.theta'))
     assert snapshots.phases is None
@@ -296,7 +486,7 @@ def test_snapshots_of_headings():
 
 def test_networks_of_a_network_space():
     """Test that a field on a network gives its graph at every frame."""
-    trajectory = NetworkDiffusionSystem().prepare().simulate(horizon=0.5)
+    trajectory = _network_diffusion().prepare().simulate(horizon=0.5)
     graphs = _read_networks(trajectory)
     assert len(graphs) == len(trajectory.times)
     assert nx.is_isomorphic(graphs[0], nx.karate_club_graph())
@@ -304,7 +494,7 @@ def test_networks_of_a_network_space():
 
 def test_networks_of_a_changing_network_snapshot():
     """Test that a snapshot of a network whose topology changes is read as its graph."""
-    trajectory = VoterSystem(network='coevolving', random_state=0).prepare().simulate(horizon=2.0)
+    trajectory = _coevolving_voters(random_state=0).prepare().simulate(horizon=2.0)
     snapshot = trajectory.get_network(-1)
     graph = _read_networks(snapshot)[0]
     assert sorted(graph.nodes()) == snapshot.nodes.tolist()
@@ -324,7 +514,7 @@ def test_surface_holds_analysis_functions_and_results():
 
 def test_a_system_class_is_read_as_the_composite_of_its_components():
     """Test that a system class that builds its components is read as its composite, other sources as they are."""
-    composite = _composite(BrusselatorSystem(shape=(8,)))
+    composite = _composite(ReactionSystem(shape=(8,)))
     assert [element.label for element in composite.elements] == ['cells']
     assert 'autocatalysis' in [interaction.label for interaction in composite.interactions]
     values = np.zeros(3)
@@ -343,16 +533,19 @@ def test_every_analysis_carries_valid_tags():
 
 
 def test_lyapunov_of_a_stochastic_system_names_the_randomness():
-    """Test that the Lyapunov exponents of a stochastic system, or of a trajectory of one, raise an error naming it."""
-    system = WeakeningOrnsteinUhlenbeckSystem(n_particles=4, random_state=0)
-    for source in (system, system.prepare().simulate(horizon=1.0)):
-        with pytest.raises(TagError, match='lyapunov does not fit the randomness stochastic'):
-            lyapunov(source)
+    """Test that the Lyapunov exponents of a stochastic system, or of a trajectory of one, raise an error naming it.
+
+    A system whose laws are a function learns that they draw only when it is compiled, so the check prepares it first.
+    """
+    for system in (_on_off(n_realizations=4, random_state=0), _noisy_drift(random_state=0)):
+        for source in (clone(system), system.prepare().simulate(horizon=1.0)):
+            with pytest.raises(TagError, match='lyapunov does not fit the randomness stochastic'):
+                lyapunov(source)
 
 
 def test_network_analyses_of_a_system_without_a_network_name_the_space():
     """Test that network analyses of a trajectory of a system without a network space raise an error naming it."""
-    trajectory = LogisticGrowthSystem().prepare().simulate(horizon=1.0)
+    trajectory = _logistic_growth().prepare().simulate(horizon=1.0)
     for analysis in (network_measures, motifs, renormalization):
         with pytest.raises(TagError, match=r'does not fit the space none'):
             analysis(trajectory)
@@ -388,7 +581,7 @@ def test_snapshots_read_headings_from_roles_alone():
 
 def test_series_of_a_growing_group_read_its_reported_size():
     """Test that the default series of a growing vocabulary is its reported number of words, one per frame."""
-    trajectory = SimonYuleSystem(random_state=0).prepare().simulate(horizon=20)
+    trajectory = _vocabulary(random_state=0).prepare().simulate(horizon=20)
     series = _read_series(trajectory)
     assert series.labels == ['words.count']
     assert series.values[:, 0].tolist() == [frame['words.count'] for frame in trajectory.reporters]

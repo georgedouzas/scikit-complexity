@@ -35,10 +35,20 @@ class MetropolisSolver(Solver):
         MinimizeSolver: Finds the minimum of the objective, the limit of zero temperature.
 
     Examples:
+        >>> import numpy as np
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import ObjectiveLaw
+        >>> from skcomplex.core.components.laws.utils import neighbors
+        >>> from skcomplex.core.components.spaces import LatticeSpace
         >>> from skcomplex.core.engine.solvers import MetropolisSolver
-        >>> from skcomplex.systems.physics.statistical_mechanics import IsingSystem
+        >>> from skcomplex.core.systems import System
+        >>> ising = Interaction('ising', roles={'target': 'spins'},
+        ...     laws=lambda s: [ObjectiveLaw(-s.target.spin * neighbors(s.target.other.spin), s.target.spin)])
+        >>> spin = np.random.default_rng(0).choice([-1.0, 1.0], 64)
+        >>> spins = Element('spins', values={'spin': spin}, space=LatticeSpace((8, 8)))
         >>> solver = MetropolisSolver(moves={'spins.spin': 'flip'})
-        >>> system = IsingSystem(shape=8, temperature=1.0, solver=solver).prepare()
+        >>> system = System(elements=[spins], interactions=[ising], solver=solver, random_state=0).prepare()
         >>> abs(float(system.simulate(horizon=50).get_values('spins.spin')[-1].mean()))
         1.0
     """

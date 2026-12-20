@@ -52,9 +52,21 @@ class ExtendProblemPass(BasePass):
         ProblemPass: Assembles the problem the pass extends.
 
     Examples:
+        >>> from typing import Annotated
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import RateLaw
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-        >>> from skcomplex.systems.engineering.processes import BathtubSystem
-        >>> PassCompiler().prepare(BathtubSystem()).apply().compilation_.problem.transfer_network.quantities
+        >>> from skcomplex.core.systems import System
+        >>> from skcomplex.core.types import Quantity
+        >>> class Tub(Element):
+        ...     def __init__(self, label, *, water: Annotated[float, Quantity('water')] = 50.0):
+        ...         super().__init__(label)
+        ...         self.water = water
+        >>> flows = Interaction('flows', roles={'target': 'tub'}, laws=lambda s: [
+        ...     RateLaw({s.target.water: 1}, 5.0, label='faucet'), RateLaw({s.target.water: -1}, 5.0, label='drain')])
+        >>> system = System(elements=[Tub('tub')], interactions=[flows])
+        >>> PassCompiler().prepare(system).apply().compilation_.problem.transfer_network.quantities
         {'water': ('tub.water',)}
     """
 

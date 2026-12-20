@@ -238,9 +238,16 @@ class LoopsResult:
 
     Examples:
         >>> from skcomplex.core.analysis import loops
-        >>> from skcomplex.systems.economics.innovation import BassDiffusionSystem
-        >>> loops(BassDiffusionSystem().prepare().system_).polarities
-        ['reinforcing', 'balancing']
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import RateLaw
+        >>> from skcomplex.core.systems import System
+        >>> adoption = Interaction('adoption', roles={'target': 'market'}, params={'p': 0.03, 'q': 0.38},
+        ...     laws=lambda s: [RateLaw(s.target.A, (s.p + s.q * s.target.A / (s.target.P + s.target.A)) * s.target.P),
+        ...         RateLaw(s.target.P, -(s.p + s.q * s.target.A / (s.target.P + s.target.A)) * s.target.P)])
+        >>> system = System(elements=[Element('market', values={'P': 1000.0, 'A': 0.0})], interactions=[adoption])
+        >>> loops(system.prepare().system_).polarities
+        ['reinforcing', 'balancing', 'balancing']
     """
 
     graph: nx.DiGraph | None = None
@@ -314,10 +321,17 @@ def loops(
     Examples:
         >>> import numpy as np
         >>> from skcomplex.core.analysis import loops
-        >>> from skcomplex.systems.economics.innovation import BassDiffusionSystem
-        >>> trajectory = BassDiffusionSystem().prepare().simulate(horizon=np.arange(3.0))
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import RateLaw
+        >>> from skcomplex.core.systems import System
+        >>> adoption = Interaction('adoption', roles={'target': 'market'}, params={'p': 0.03, 'q': 0.38},
+        ...     laws=lambda s: [RateLaw(s.target.A, (s.p + s.q * s.target.A / (s.target.P + s.target.A)) * s.target.P),
+        ...         RateLaw(s.target.P, -(s.p + s.q * s.target.A / (s.target.P + s.target.A)) * s.target.P)])
+        >>> system = System(elements=[Element('market', values={'P': 1000.0, 'A': 0.0})], interactions=[adoption])
+        >>> trajectory = system.prepare().simulate(horizon=np.arange(3.0))
         >>> loops(trajectory, kind='dominance').gains.shape
-        (3, 2)
+        (3, 3)
     """
     _validate_source(loops, source)
     source = _composite(source)

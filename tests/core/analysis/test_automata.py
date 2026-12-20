@@ -1,38 +1,366 @@
 """Test the automaton analysis: decisions, inverses, compositions, differences, entropies, subshifts, and cycles."""
 
+import dataclasses
 import functools
 import hashlib
 import itertools
-from types import SimpleNamespace
-from typing import Annotated
+import re
+from collections.abc import Hashable, Sequence
+from types import ModuleType, SimpleNamespace
+from typing import Annotated, ClassVar
 
 import numpy as np
+import numpy.typing as npt
 import pytest
-from sage.all__sagemath_symbolics import GF, matrix, var
+from sage.all__sagemath_symbolics import GF, SR, matrix, var
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from scipy.linalg import circulant
 from sklearn.base import clone
 
+from skcomplex.core import Tags
 from skcomplex.core.analysis import automaton, entropy
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import (
     UpdateLaw,
 )
-from skcomplex.core.components.spaces import LatticeSpace, Neighborhood
+from skcomplex.core.components.laws.utils import where
+from skcomplex.core.components.spaces import BaseNeighborhood, BaseSpace, LatticeSpace, Neighborhood
+from skcomplex.core.engine.backends import NumpyBackend
 from skcomplex.core.engine.compile import LocalRuleLaw
 from skcomplex.core.errors import AnalysisError
+from skcomplex.core.extras import load_extra
 from skcomplex.core.systems import System
-from skcomplex.core.types import Role, Subshift
-from skcomplex.systems.biology.systems_biology import RandomBooleanNetworkSystem, YeastCellCycleSystem
-from skcomplex.systems.computer_science.automata import ElementaryAutomatonSystem, lamplighter
-from skcomplex.systems.computer_science.common.automata import CayleySpace, MemoryNeighborhood
+from skcomplex.core.types import Call, IntArray, Role, Subshift, check_random_state
 
 LIFE = {(0, 3): 1, (1, 2): 1, (1, 3): 1}
 GOLDEN_RATIO = (1 + np.sqrt(5)) / 2
 QUOTIENT_EDEN = [0, 1, 2, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 25, 26, 28, 29, 30]
 LIFE_EDEN = [*QUOTIENT_EDEN, 33, 35]
 GOLDEN_PAIR = Neighborhood('lattice', {'offsets': ((0,), (1,))})
+
+
+IDENTITY = '1'
+IDENTITY_WORDS = ('', IDENTITY)
+IDENTIFIER = re.compile(r'^[A-Za-z_]\w*$')
+TOKEN = re.compile(r'^([A-Za-z_]\w*)(?:\^(-?\d+))?$')
+LAMPLIGHTER_RECURSION = 'a = (a, b)(1, 2), b = (a, b)'
+BOOLEAN = FiniteEnumeratedSet([0, 1])
+YEAST_NODES = ('Cln3', 'MBF', 'SBF', 'Cln1_2', 'Cdh1', 'Swi5', 'Cdc20', 'Clb5_6', 'Sic1', 'Clb1_2', 'Mcm1')
+YEAST_INPUTS = {
+    'Cln3': (),
+    'MBF': (('Cln3', 1), ('Clb1_2', -1)),
+    'SBF': (('Cln3', 1), ('Clb1_2', -1)),
+    'Cln1_2': (('SBF', 1),),
+    'Cdh1': (('Cln1_2', -1), ('Clb5_6', -1), ('Clb1_2', -1), ('Cdc20', 1)),
+    'Swi5': (('Clb1_2', -1), ('Mcm1', 1), ('Cdc20', 1)),
+    'Cdc20': (('Clb1_2', 1), ('Mcm1', 1)),
+    'Clb5_6': (('MBF', 1), ('Cdc20', -1), ('Sic1', -1)),
+    'Sic1': (('Cln1_2', -1), ('Clb5_6', -1), ('Clb1_2', -1), ('Cdc20', 1), ('Swi5', 1)),
+    'Clb1_2': (('Clb5_6', 1), ('Mcm1', 1), ('Cdc20', -1), ('Cdh1', -1), ('Sic1', -1)),
+    'Mcm1': (('Clb5_6', 1), ('Clb1_2', 1)),
+}
+YEAST_DECAYING = ('Cln3', 'Cln1_2', 'Swi5', 'Cdc20', 'Mcm1')
+YEAST_START = ('Cln3', 'Cdh1', 'Sic1')
+
+
+class MemoryNeighborhood(BaseNeighborhood):
+    """Memory set of a cellular automaton on a group, the words `s` whose cells `g s` the cell at `g` reads."""
+
+    def __init__(self, elements: Sequence[str], *, label: str = 'neighborhood') -> None:
+        super().__init__(label)
+        self.elements = elements
+
+    def _get_slots(self) -> tuple[str, ...]:
+        """Return the words of the memory set, in the order a rule reads them."""
+        return self.prepare().elements_
+
+    def _join_slots(self, base: Hashable, slot: Hashable) -> str:
+        """Return the word `b s` of a word `s` read after a word `b`, `1` for the identity."""
+        parts = [str(part) for part in (base, slot) if str(part).strip() not in IDENTITY_WORDS]
+        return '*'.join(parts) or IDENTITY
+
+    def _get_from_slots(self, slots: Sequence[Hashable]) -> 'MemoryNeighborhood':
+        """Return the memory set of other words."""
+        return MemoryNeighborhood(tuple(str(slot) for slot in slots))
+
+    def _get_centered(self) -> 'MemoryNeighborhood':
+        """Return the memory set with the identity, the cell itself, first."""
+        return MemoryNeighborhood((IDENTITY, *self.elements))
+
+    def _count_centers(self, n_dim: int | None = None) -> int:
+        """Return the number of words of the memory set that read the cell itself."""
+        del n_dim
+        return sum(element.strip() in IDENTITY_WORDS for element in self.prepare().elements_)
+
+    def _get_spaces(self) -> tuple[type, ...]:
+        """Return the classes of the spaces a memory set is read on."""
+        return (CayleySpace,)
+
+    def _prepare(self, context: None = None) -> None:
+        """Set `elements_`, the words of the memory set as strings."""
+        super()._prepare(context)
+        self.elements_ = tuple(str(element) for element in self.elements)
+
+
+class CayleySpace(BaseSpace):
+    """Space of the elements of a finite group, joined by its generators, numbered by word length and discovery."""
+
+    _space_tag: ClassVar[str] = 'lattice'
+
+    def __init__(self, group: object, *, label: str = 'space') -> None:
+        super().__init__(label)
+        self.group = group
+
+    def _get_tags(self) -> Tags:
+        """Return the tags of the space, with the extra `algebra`, whose GAP enumerates the group."""
+        return dataclasses.replace(super()._get_tags(), extras=frozenset({'algebra'}))
+
+    def _parse_word(self, text: str) -> list[int]:
+        """Return a word written as `a*b^-1*a^2` as signed generator numbers, generator `i` numbered `i + 1`."""
+        if text.strip() in IDENTITY_WORDS:
+            return []
+        letters: list[int] = []
+        for factor in text.replace(' ', '').split('*'):
+            match = TOKEN.match(factor)
+            assert match is not None
+            letter = self.generators_.index(match.group(1)) + 1
+            exponent = int(match.group(2) or 1)
+            letters += [letter if exponent > 0 else -letter] * abs(exponent)
+        return letters
+
+    @staticmethod
+    def _enumerate(identity: object, letters: list[object]) -> tuple[list[list[int]], list[list[int]], list[int]]:
+        """Return the word and the neighbours by letter of every site, and the ball sizes, by a breadth-first search."""
+        elements: list[object] = [identity]
+        words: list[list[int]] = [[]]
+        rows = [[-1] * len(letters)]
+        sites = {str(elements[0]): 0}
+        frontier, sizes = [0], [1]
+        while frontier:
+            found: list[int] = []
+            for site, column in ((site, column) for site in frontier for column in range(len(letters))):
+                if rows[site][column] != -1:
+                    continue
+                element = elements[site] * letters[column]
+                neighbour = sites.get(str(element))
+                if neighbour is None:
+                    elements.append(element)
+                    neighbour = sites[str(element)] = len(elements) - 1
+                    words.append([*words[site], (column // 2 + 1) * (-1 if column % 2 else 1)])
+                    rows.append([-1] * len(letters))
+                    found.append(neighbour)
+                rows[site][column] = neighbour
+                rows[neighbour][column + 1 if column % 2 == 0 else column - 1] = site
+            if found:
+                sizes.append(len(elements))
+            frontier = found
+        return words, rows, sizes
+
+    def _prepare(self, context: None = None) -> None:
+        """Enumerate the sites and set their words and their neighbours by generator."""
+        super()._prepare(context)
+        libgap = load_extra('sage.all__sagemath_gap', 'algebra', 'CayleySpace').libgap
+        group = self.group if hasattr(self.group, 'GeneratorsOfGroup') else libgap(self.group)
+        generators = list(libgap.GeneratorsOfGroup(group))
+        names = [str(generator) for generator in generators]
+        if not all(IDENTIFIER.match(name) for name in names) or len(set(names)) != len(names):
+            names = [chr(ord('a') + index) for index in range(len(names))]
+        self.generators_ = tuple(names)
+        letters = [generator**sign for generator in generators for sign in (1, -1)]
+        words, rows, sizes = self._enumerate(libgap.One(group), letters)
+        self.generator_table_ = np.asarray(rows, dtype=np.int64)
+        self.words_ = [
+            '*'.join(self.generators_[abs(letter) - 1] + ('' if letter > 0 else '^-1') for letter in word) or IDENTITY
+            for word in words
+        ]
+        self.lengths_ = np.asarray([len(word) for word in words], dtype=np.int64)
+        self.ball_sizes_ = sizes
+        self.edges_ = [
+            (site, int(self.generator_table_[site, 2 * generator]), generator)
+            for generator in range(self.generator_table_.shape[1] // 2)
+            for site in range(self.generator_table_.shape[0])
+        ]
+        self.size_ = len(self.words_)
+        self.n_dim_ = 1
+        self.shape_ = (self.size_,)
+        self.periodic_ = True
+        self.default_visual_ = None
+
+    def _has_sites(self) -> bool:
+        """Check whether the space has sites joined by neighbours, its group elements."""
+        return True
+
+    def _get_lacks(self) -> frozenset[str]:
+        """Return the options lattices offer that a Cayley graph does not: image visuals."""
+        return frozenset({'image'})
+
+    def _get_default_neighborhood(self) -> MemoryNeighborhood:
+        """Return the memory set of the generators and their inverses."""
+        return MemoryNeighborhood(tuple(word for name in self.generators_ for word in (name, f'{name}^-1')))
+
+    def _get_index_table(self, neighborhood: BaseNeighborhood) -> npt.NDArray[np.intp]:
+        """Return the site `g s` of every site `g` and element `s` of a memory set."""
+        assert isinstance(neighborhood, MemoryNeighborhood)
+        elements = neighborhood.prepare().elements_
+        table = np.empty((self.size_, len(elements)), dtype=np.intp)
+        for position, element in enumerate(elements):
+            sites = np.arange(self.size_)
+            for letter in self._parse_word(element):
+                sites = self.generator_table_[sites, 2 * (abs(letter) - 1) + (letter < 0)]
+            table[:, position] = sites
+        return table
+
+    def _get_ball(self, radius: int) -> MemoryNeighborhood:
+        """Return the memory set of the shortest words of the sites within a radius, the identity first."""
+        sizes = self.ball_sizes_
+        return MemoryNeighborhood(tuple(self.words_[: sizes[min(radius, len(sizes) - 1)]]))
+
+    def _get_neighbor_pairs(self, layer: str | None = None) -> list[tuple[int, int]]:
+        """Return the pairs of distinct sites joined by an edge of the Cayley graph, each pair once."""
+        del layer
+        found = {frozenset((first, second)): (first, second) for first, second, _ in self.edges_ if first != second}
+        return list(found.values())
+
+
+class BooleanNodeElement(Element):
+    """Nodes of a Boolean network, each 0 or 1."""
+
+    def __init__(self, label: str, *, x: Annotated[object, BOOLEAN] = 0, n_members: int | None = None) -> None:
+        super().__init__(label, n_members=n_members)
+        self.x = x
+
+
+class ThresholdFunctionInteraction(Interaction):
+    """Update of a node by the sign of the weighted sum of its active inputs, held or decayed at zero."""
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        inputs: tuple[Role, ...],
+        weights: Sequence[float] = (),
+        decays: bool = False,
+    ) -> None:
+        super().__init__(label)
+        self.target = target
+        self.inputs = inputs
+        self.weights = weights
+        self.decays = decays
+
+    def _prepare(self, context: SimpleNamespace) -> None:
+        """Set the next value of a node from its weighted input."""
+        super()._prepare(context)
+        weights = context.weights if self.inputs else ()
+        total = sum((weight * item.x for weight, item in zip(weights, context.inputs, strict=True)), start=SR(0))
+        unchanged = 0 if self.decays else context.target.x
+        self.laws_ = [UpdateLaw(context.target.x, where(total > 0, 1, where(total < 0, 0, unchanged)))]
+
+
+class TruthTablesInteraction(Interaction):
+    """Update of every node of a group by its own truth table of its `k` inputs, synchronous or one node at a time."""
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role = 'nodes',
+        k: int = 2,
+        update: str = 'synchronous',
+        annealed: bool = False,
+        bias: float = 0.5,
+        inputs: tuple[tuple[int, ...], ...] | None = None,
+        table: tuple[tuple[int, ...], ...] | None = None,
+    ) -> None:
+        super().__init__(label)
+        self.target = target
+        self.k = k
+        self.update = update
+        self.annealed = annealed
+        self.bias = bias
+        self.inputs = inputs
+        self.table = table
+
+    def _prepare(self, context: SimpleNamespace) -> None:
+        """Set the next values of the nodes by their tables, which draw when annealed or asynchronous."""
+        super()._prepare(context)
+        nodes = context.target
+        random = self.annealed or self.update == 'asynchronous'
+        self.laws_ = [UpdateLaw(nodes.x, Call(self._get_next, (nodes.x,), random=random, vectorized=True))]
+
+    def _get_next(self, t: float, x: npt.ArrayLike, random_state: np.random.Generator | None = None) -> IntArray:
+        """Return the next values of the nodes, which may come with leading axes of configurations."""
+        del t
+        values = np.asarray(x).astype(np.int64)
+        size = values.shape[-1]
+        if self.annealed and random_state is not None:
+            table = (random_state.random((size, 2**self.k)) < self.bias).astype(np.int64)
+            inputs = random_state.random((size, size)).argsort(axis=1)[:, : self.k]
+        else:
+            inputs = np.asarray(self.inputs, dtype=np.int64)
+            table = np.asarray(self.table, dtype=np.int64)
+        weights = 2 ** np.arange(self.k - 1, -1, -1)
+        if self.update == 'synchronous' or random_state is None:
+            return table[np.arange(size), values[..., inputs] @ weights]
+        values = values.copy()
+        for node in random_state.integers(size, size=(size,)):
+            values[node] = table[node, values[inputs[node]] @ weights]
+        return values
+
+
+def _random_boolean_network(
+    *,
+    n_nodes: int = 20,
+    k: int = 2,
+    bias: float = 0.5,
+    update: str = 'synchronous',
+    annealed: bool = False,
+    random_state: int | None = None,
+) -> System:
+    """Return a Kauffman random Boolean network `nodes` whose `functions` hold the inputs and truth tables."""
+    rng = check_random_state(random_state)
+    x = rng.integers(2, size=n_nodes)
+    nodes = BooleanNodeElement('nodes', x=x, n_members=n_nodes)
+    inputs = table = None
+    if not annealed:
+        drawn = [rng.choice(n_nodes, size=k, replace=False) for _ in range(n_nodes)]
+        inputs = tuple(tuple(int(item) for item in row) for row in drawn)
+        entries = rng.random((n_nodes, 2**k)) < bias
+        table = tuple(tuple(int(item) for item in row) for row in entries)
+    functions = TruthTablesInteraction(
+        'functions',
+        target='nodes',
+        k=k,
+        update=update,
+        annealed=annealed,
+        bias=bias,
+        inputs=inputs,
+        table=table,
+    )
+    return System(elements=[nodes], interactions=[functions], backend=NumpyBackend(), random_state=random_state)
+
+
+def _yeast_cell_cycle() -> System:
+    """Return the Boolean network of the budding yeast cell cycle of Li et al., started in the G1 state."""
+    nodes = [BooleanNodeElement(name, x=int(name in YEAST_START)) for name in YEAST_NODES]
+    functions = [
+        ThresholdFunctionInteraction(
+            f'regulation_{name}',
+            target=name,
+            inputs=tuple(source for source, _ in YEAST_INPUTS[name]),
+            weights=[float(weight) for _, weight in YEAST_INPUTS[name]],
+            decays=name in YEAST_DECAYING,
+        )
+        for name in YEAST_NODES
+    ]
+    return System(elements=nodes, interactions=functions)
+
+
+def _lamplighter(gap: ModuleType) -> object:
+    """Return the lamplighter group as the automaton group of Grigorchuk and Zuk."""
+    gap.libgap.LoadPackage('automgrp')
+    return gap.libgap.AutomatonGroup(LAMPLIGHTER_RECURSION)
 
 
 class CellElement(Element):
@@ -363,7 +691,8 @@ def test_reference_values_on_a_group(gap):
         (1, 0, 1),
         (1, 1, 1),
     ]
-    quotient = CayleySpace(gap.libgap.PermGroupOnLevel(lamplighter(), 3))
+    lamplighter = _lamplighter(gap)
+    quotient = CayleySpace(gap.libgap.PermGroupOnLevel(lamplighter, 3))
     memory = MemoryNeighborhood(('1', 'a', 'b'))
     parity = _automaton_system(quotient, memory, lambda total: total % 2, rule='totalistic')
     assert _automaton('injective', parity, kind_params={'method': 'sat'}).injective
@@ -717,8 +1046,8 @@ def _get_codes(configurations):
 
 def test_attractors_of_rule_90_on_a_ring():
     """Test that rule 90 maps every configuration of a ring of 8 to zero and has cycles of 1 or 2 on a ring of 6."""
-    eight = automaton(ElementaryAutomatonSystem(rule=90, n_cells=8), kind='attractors')
-    six = automaton(ElementaryAutomatonSystem(rule=90, n_cells=6), kind='attractors')
+    eight = automaton(_elementary(90, 8), kind='attractors')
+    six = automaton(_elementary(90, 6), kind='attractors')
     assert eight.attractors.size == 256
     assert [len(cycle) for cycle in eight.cycles] == [1]
     np.testing.assert_array_equal(eight.cycles[0], np.zeros((1, 8)))
@@ -729,7 +1058,7 @@ def test_attractors_of_rule_90_on_a_ring():
 @pytest.mark.slow
 def test_attractors_match_the_iteration_of_every_configuration():
     """Test that the transients and cycle lengths of rule 30 on a ring of 10 are those of iterating each one."""
-    result = automaton(ElementaryAutomatonSystem(rule=30, n_cells=10), kind='attractors')
+    result = automaton(_elementary(30, 10), kind='attractors')
     configurations = np.asarray(list(itertools.product((0, 1), repeat=10)))
 
     def step(cells):
@@ -748,7 +1077,7 @@ def test_attractors_match_the_iteration_of_every_configuration():
 @pytest.mark.slow
 def test_attractors_of_the_yeast_cell_cycle():
     """Test that the yeast network has seven fixed points and the stationary G1 state drains 1764 of 2048 states."""
-    system = YeastCellCycleSystem()
+    system = _yeast_cell_cycle()
     result = automaton(system, kind='attractors')
     basins = np.bincount(result.attractors)
     largest = int(np.argmax(basins))
@@ -760,7 +1089,7 @@ def test_attractors_of_the_yeast_cell_cycle():
 
 def test_attractors_of_a_random_boolean_network_follow_its_tables():
     """Test that the attractors of a random Boolean network come from iterating its tables on every configuration."""
-    system = RandomBooleanNetworkSystem(n_nodes=10, k=2, random_state=5)
+    system = _random_boolean_network(n_nodes=10, k=2, random_state=5)
     params = system.prepare().system_.get_params()
     table, inputs = np.asarray(params['functions__table']), np.asarray(params['functions__inputs'])
     result = automaton(system, kind='attractors')
@@ -779,14 +1108,14 @@ def test_attractors_of_a_random_boolean_network_follow_its_tables():
 def test_attractors_refuse_more_than_two_to_the_twenty_four_configurations():
     """Test that the attractors of a ring of 25 cells raise an error that names the number of configurations."""
     with pytest.raises(AnalysisError, match=r'2\^25 = 33554432 configurations'):
-        automaton(ElementaryAutomatonSystem(rule=30, n_cells=25), kind='attractors')
+        automaton(_elementary(30, 25), kind='attractors')
 
 
 def test_attractors_refuse_a_network_that_draws():
     """Test that an annealed or asynchronous network maps no configuration to one image."""
     for options in ({'annealed': True}, {'update': 'asynchronous'}):
         with pytest.raises(AnalysisError, match='draws nothing'):
-            automaton(RandomBooleanNetworkSystem(n_nodes=6, k=2, **options), kind='attractors')
+            automaton(_random_boolean_network(n_nodes=6, k=2, **options), kind='attractors')
 
 
 @pytest.mark.slow
@@ -794,7 +1123,7 @@ def test_difference_of_an_ordered_boolean_network_stays_small():
     """Test that one flipped node of a network with one input per node changes few nodes, unlike three inputs."""
     distances = {}
     for k in (1, 3):
-        system = RandomBooleanNetworkSystem(n_nodes=2000, k=k, random_state=2)
+        system = _random_boolean_network(n_nodes=2000, k=k, random_state=2)
         start = np.asarray(system.prepare().system_.elements[0].x)
         result = automaton(system, kind='difference', kind_params={'configuration': start, 'site': 7, 'n_steps': 50})
         distances[k] = result.differences.sum(axis=1)
@@ -805,7 +1134,7 @@ def test_difference_of_an_ordered_boolean_network_stays_small():
 
 def test_difference_of_a_network_changes_several_nodes():
     """Test that the copies of a network start apart at every given node and follow its tables."""
-    system = RandomBooleanNetworkSystem(n_nodes=30, k=2, random_state=1)
+    system = _random_boolean_network(n_nodes=30, k=2, random_state=1)
     params = system.prepare().system_.get_params()
     table, inputs = np.asarray(params['functions__table']), np.asarray(params['functions__inputs'])
     start = np.zeros(30, dtype=int)

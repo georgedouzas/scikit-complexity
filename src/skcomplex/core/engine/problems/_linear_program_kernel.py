@@ -194,8 +194,17 @@ class _LinearProgram:
         LinearProgramKernel: Solves the program.
 
     Examples:
-        >>> from skcomplex.systems.biology.systems_biology import FluxBalanceSystem
-        >>> program = FluxBalanceSystem().prepare().simulate(horizon=0).problem.programs[0].program
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import ConstraintLaw, ObjectiveLaw
+        >>> from skcomplex.core.systems import System
+        >>> def laws(s):
+        ...     v, w = s.target.v, s.target.w
+        ...     bounds = [ConstraintLaw(v + w <= 1), ConstraintLaw(v >= 0), ConstraintLaw(w >= 0)]
+        ...     return [*bounds, ObjectiveLaw(-v - 2 * w, [v, w])]
+        >>> fluxes = Interaction('fluxes', roles={'target': 'cell'}, laws=laws)
+        >>> system = System(elements=[Element('cell', values={'v': 0.0, 'w': 0.0})], interactions=[fluxes])
+        >>> program = system.prepare().simulate(horizon=0).problem.programs[0].program
         >>> program.path, program.members
         ('cell', 1)
     """
@@ -275,8 +284,17 @@ class LinearProgramKernel(BaseKernel):
         _LinearProgram: The program the kernel solves.
 
     Examples:
-        >>> from skcomplex.systems.biology.systems_biology import FluxBalanceSystem
-        >>> kernel = FluxBalanceSystem().prepare().simulate(horizon=0).problem.programs[0]
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import ConstraintLaw, ObjectiveLaw
+        >>> from skcomplex.core.systems import System
+        >>> def laws(s):
+        ...     v, w = s.target.v, s.target.w
+        ...     bounds = [ConstraintLaw(v + w <= 1), ConstraintLaw(v >= 0), ConstraintLaw(w >= 0)]
+        ...     return [*bounds, ObjectiveLaw(-v - 2 * w, [v, w])]
+        >>> fluxes = Interaction('fluxes', roles={'target': 'cell'}, laws=laws)
+        >>> system = System(elements=[Element('cell', values={'v': 0.0, 'w': 0.0})], interactions=[fluxes])
+        >>> kernel = system.prepare().simulate(horizon=0).problem.programs[0]
         >>> kernel.program.path, kernel.solves_
         ('cell', 1)
     """

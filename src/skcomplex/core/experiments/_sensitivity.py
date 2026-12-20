@@ -79,9 +79,15 @@ class SensitivityResult:
 
     Examples:
         >>> from skcomplex.core.experiments import sensitivity
-        >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import RateLaw
+        >>> from skcomplex.core.systems import System
+        >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
+        ...     laws=lambda s: [RateLaw(s.target.x, s.r * s.target.x * (1 - s.target.x / s.K))])
+        >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
         >>> bounds = {'growth.r': (0.1, 1.0), 'growth.K': (50, 150)}
-        >>> sensitivity(LogisticGrowthSystem(), bounds, scoring='population.x', method='oat', horizon=20).ranking[0]
+        >>> sensitivity(system, bounds, scoring='population.x', method='oat', horizon=20).ranking[0]
         'growth.K'
     """
 
@@ -179,9 +185,15 @@ def sensitivity(
 
     Examples:
         >>> from skcomplex.core.experiments import sensitivity
-        >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import RateLaw
+        >>> from skcomplex.core.systems import System
+        >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
+        ...     laws=lambda s: [RateLaw(s.target.x, s.r * s.target.x * (1 - s.target.x / s.K))])
+        >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
         >>> bounds = {'growth.r': (0.1, 1.0), 'growth.K': (50, 150)}
-        >>> result = sensitivity(LogisticGrowthSystem(), bounds, scoring='population.x', method='oat', horizon=20)
+        >>> result = sensitivity(system, bounds, scoring='population.x', method='oat', horizon=20)
         >>> result.ranking[0]
         'growth.K'
     """

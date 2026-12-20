@@ -3,39 +3,223 @@
 import dataclasses
 import importlib
 import math
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.laws.utils import laplacian
-from skcomplex.core.components.spaces import LatticeSpace
+from skcomplex.core.components.laws import BaseLaw, ConstraintLaw, ObjectiveLaw, RateLaw
+from skcomplex.core.components.laws.utils import divergence, gradient, inverse_helmholtz, laplacian
+from skcomplex.core.components.spaces import CellComplexSpace, LatticeSpace
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
 from skcomplex.core.engine.problems import Frame
-from skcomplex.core.engine.solvers import SplitSolver
+from skcomplex.core.engine.solvers import BaseSolver, RungeKuttaSolver, SplitSolver
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.core.errors import SolverError, ValidationError
 from skcomplex.core.systems import System
-from skcomplex.core.types import Step
-from skcomplex.systems.biology.ecology import CometsSystem, LogisticGrowthSystem
-from skcomplex.systems.physics.fluids import (
-    BurgersSystem,
-    DecayingTurbulenceSystem,
-    KuramotoSivashinskySystem,
-    RayleighBenardSystem,
-    ShallowWaterSystem,
-)
-from skcomplex.systems.physics.heat import HeatLShapeSystem, harmonic
-from skcomplex.systems.physics.pattern_formation import SwiftHohenbergSystem
+from skcomplex.core.types import Array, Step, check_random_state
 
-from ....conftest import _horizon
+from ....conftest import _horizon, _logistic_growth
+
+FINITE_VOLUME_SOLVER = RungeKuttaSolver(method='ssprk', dt=0.01)
+
+
+def harmonic(x: Array, y: Array) -> Array:
+    """Return the harmonic function `exp(x) sin(y)`, a steady temperature known in closed form."""
+    return np.exp(x) * np.sin(y)
+
+
+def _velocity(omega: object) -> tuple[object, object]:
+    """Return the velocity of a vorticity, from its streamfunction `psi` with `laplacian(psi) = -omega`."""
+    slopes = gradient(inverse_helmholtz(-omega), 2)
+    return slopes[1], -slopes[0]
+
+
+def _advection(u: object, drift: tuple[object, object]) -> object:
+    """Return the rate `-divergence(a u)` of a state carried by a drift, in conservative form."""
+    return -divergence([component * u for component in drift])
+
+
+def _turbulence_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the advection of the vorticity by its own velocity and its viscosity `nu`."""
+    omega = s.target.omega
+    return [RateLaw(omega, _advection(omega, _velocity(omega))), RateLaw(omega, s.nu * laplacian(omega))]
+
+
+def _decaying_turbulence(random_state: int, shape: tuple[int, int] = (64, 64), modes: int = 6) -> System:
+    """Return a smooth random vorticity on a periodic spectral square of side 2 pi, which decays."""
+    rng = check_random_state(random_state)
+    spectrum = np.fft.rfftn(rng.standard_normal(shape))
+    frequencies = np.meshgrid(
+        np.abs(np.fft.fftfreq(shape[0], d=1.0 / shape[0])),
+        np.fft.rfftfreq(shape[1], d=1.0 / shape[1]),
+        indexing='ij',
+    )
+    spectrum[np.sqrt(sum(item**2 for item in frequencies)) > modes] = 0
+    values = np.fft.irfftn(spectrum, s=shape, axes=range(2))
+    vorticity = 5 * values / np.abs(values).max()
+    space = LatticeSpace(shape, spacing=(2 * math.pi / shape[0], 2 * math.pi / shape[1]), discretization='spectral')
+    flow = Interaction('advection', roles={'target': 'flow'}, params={'nu': 1e-3}, laws=_turbulence_laws)
+    return System(
+        elements=[Element('flow', values={'omega': vorticity.ravel()}, space=space)],
+        interactions=[flow],
+        solver=SplitSolver(method='etdrk4', dt=0.05),
+    )
+
+
+def _convection_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return Boussinesq convection of the vorticity `omega` and the temperature departure `theta`."""
+    omega, theta = s.target.omega, s.target.theta
+    velocity = _velocity(omega)
+    return [
+        RateLaw(omega, _advection(omega, velocity)),
+        RateLaw(omega, s.Pr * laplacian(omega)),
+        RateLaw(omega.diff(s.t), s.Ra * s.Pr * gradient(theta, 2)[0]),
+        RateLaw(theta, _advection(theta, velocity)),
+        RateLaw(theta, velocity[1]),
+        RateLaw(theta, laplacian(theta)),
+    ]
+
+
+def _rayleigh_benard(Ra: float, shape: tuple[int, int]) -> System:
+    """Return convection between free-slip walls at a Rayleigh number from a perturbation of the critical mode."""
+    width, height = 2 * math.sqrt(2), 2.0
+    x = (np.arange(shape[0]) * width / shape[0])[:, None]
+    z = (np.arange(shape[1]) * height / shape[1])[None, :]
+    temperature = 0.001 * np.cos(math.pi / math.sqrt(2) * x) * np.sin(math.pi * z)
+    space = LatticeSpace(
+        shape,
+        spacing=(width / shape[0], height / shape[1]),
+        discretization='spectral',
+        symmetry={'omega': (None, 'odd'), 'theta': (None, 'odd')},
+    )
+    flow = Element('flow', values={'omega': 0.0, 'theta': temperature.ravel()}, space=space)
+    convection = Interaction(
+        'convection',
+        roles={'target': 'flow'},
+        params={'Ra': Ra, 'Pr': 1.0},
+        laws=_convection_laws,
+    )
+    return System(elements=[flow], interactions=[convection], solver=SplitSolver(method='etdrk4', dt=0.005))
+
+
+def _kuramoto_sivashinsky_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the transport of the flux `u^2 / 2` and the linear rate `-laplacian(u) - laplacian(laplacian(u))`."""
+    u = s.target.u
+    return [RateLaw(u, -divergence([u**2 / 2])), RateLaw(u.diff(s.t), -laplacian(u) - laplacian(laplacian(u)))]
+
+
+def _kuramoto_sivashinsky(solver: BaseSolver | None = None) -> System:
+    """Return the Kuramoto-Sivashinsky equation on 128 spectral modes from the start of Kassam and Trefethen."""
+    spacing = 32 * math.pi / 128
+    positions = np.arange(1, 129) * spacing
+    u = np.cos(positions / 16) * (1 + np.sin(positions / 16))
+    space = LatticeSpace(128, spacing=spacing, discretization='spectral')
+    return System(
+        elements=[Element('line', values={'u': u}, space=space)],
+        interactions=[Interaction('equation', roles={'target': 'line'}, laws=_kuramoto_sivashinsky_laws)],
+        solver=SplitSolver(method='etdrk4', dt=0.25) if solver is None else solver,
+    )
+
+
+def _burgers() -> System:
+    """Return a sine of mean 1.5 and amplitude 1 on 200 finite volumes, which steepens into a shock."""
+    spacing = 2 * math.pi / 200
+    centers = (np.arange(200) + 0.5) * spacing
+    space = LatticeSpace(200, spacing=spacing, discretization='finite-volume')
+    transport = Interaction(
+        'transport',
+        roles={'target': 'line'},
+        laws=lambda s: [RateLaw(s.target.u, -divergence([s.target.u**2 / 2]))],
+    )
+    line = Element('line', values={'u': 1.5 + np.sin(centers)}, space=space)
+    return System(elements=[line], interactions=[transport], solver=FINITE_VOLUME_SOLVER)
+
+
+def _shallow_water_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the conservation of the depth `h` and of the discharge `q` of shallow water."""
+    h, q = s.target.h, s.target.q
+    return [RateLaw(h, -divergence([q])), RateLaw(q, -divergence([q**2 / h + s.g * h**2 / 2]))]
+
+
+def _dam_break() -> System:
+    """Return still water of depths 2 and 1 on 400 finite volumes of a channel of length 10, released at the middle."""
+    depth = np.where(np.arange(400) < 200, 2.0, 1.0)
+    space = LatticeSpace(
+        400,
+        spacing=10.0 / 400,
+        boundary={'h': 'zero-flux', 'q': 'zero-flux'},
+        discretization='finite-volume',
+    )
+    channel = Element('channel', values={'h': depth, 'q': np.zeros(400)}, space=space)
+    water = Interaction('water', roles={'target': 'channel'}, params={'g': 9.81}, laws=_shallow_water_laws)
+    return System(elements=[channel], interactions=[water], solver=FINITE_VOLUME_SOLVER)
+
+
+def _swift_hohenberg_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the Swift-Hohenberg flow `u_t = r u - (1 + laplacian)^2 u - u^3`."""
+    u = s.target.u
+    return [RateLaw(u.diff(s.t), s.r * u - u - 2 * laplacian(u) - laplacian(laplacian(u)) - u**3)]
+
+
+def _swift_hohenberg(random_state: int) -> System:
+    """Return the Swift-Hohenberg equation at `r = 0.3` on a spectral square of side 16 pi from small noise."""
+    u = 0.01 * check_random_state(random_state).uniform(-1.0, 1.0, size=(64, 64))
+    space = LatticeSpace((64, 64), spacing=16 * math.pi / 64, discretization='spectral')
+    energy = Interaction('energy', roles={'target': 'cells'}, params={'r': 0.3}, laws=_swift_hohenberg_laws)
+    return System(elements=[Element('cells', values={'u': u.ravel()}, space=space)], interactions=[energy])
+
+
+def _l_shaped_plate(refine: int) -> System:
+    """Return heat on the L-shaped mesh of linear finite elements, with the harmonic temperature on its boundary."""
+    grid = importlib.import_module('skfem').MeshTri.init_lshaped().refined(refine)
+    mesh = CellComplexSpace(points=grid.p, cells=grid.t, boundary={'u': ('fixed', harmonic)})
+    conduction = Interaction(
+        'conduction',
+        roles={'target': 'plate'},
+        laws=lambda s: [RateLaw(s.target.u, laplacian(s.target.u))],
+    )
+    plate = Element('plate', values={'u': 0.0}, space=mesh)
+    return System(elements=[plate], interactions=[conduction], solver=SplitSolver(dt=0.05))
+
+
+def _colony_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the program of the uptake and growth of the cells, their Michaelis-Menten bound, and their rates."""
+    cells, glucose = s.cells, s.medium.glucose
+    return [
+        ConstraintLaw(cells.growth == 0.1 * cells.uptake),
+        ConstraintLaw(cells.uptake >= 0),
+        ConstraintLaw(cells.uptake <= 10 * glucose / (0.015 + glucose), target=cells.uptake),
+        ObjectiveLaw(-cells.growth, [cells.uptake, cells.growth], infeasible='zero'),
+        RateLaw(cells.biomass, cells.growth * cells.biomass),
+        RateLaw(glucose, -cells.uptake * cells.biomass),
+    ]
+
+
+def _colony(shape: tuple[int, int]) -> System:
+    """Return a colony that grows from the middle of a lattice by a program per site, and spreads with its food."""
+    space = LatticeSpace(shape)
+    biomass = np.zeros(shape)
+    biomass[shape[0] // 2, shape[1] // 2] = 1.0
+    cells = Element('cells', values={'uptake': 0.0, 'growth': 0.0, 'biomass': biomass.ravel()}, space=space)
+    medium = Element('medium', values={'glucose': np.full(math.prod(shape), 5.0)}, space=space)
+    spread = Interaction(
+        'spread',
+        roles={'cells': 'cells', 'medium': 'medium'},
+        laws=lambda s: [
+            RateLaw(s.cells.biomass, 0.1 * laplacian(s.cells.biomass)),
+            RateLaw(s.medium.glucose, laplacian(s.medium.glucose)),
+        ],
+    )
+    colony = Interaction('colony', roles={'cells': 'cells', 'medium': 'medium'}, laws=_colony_laws)
+    return System(elements=[cells, medium], interactions=[colony, spread], space=space)
 
 
 def test_split_solver_linear_part_matches_linear_rates():
     """Test that the linear part of the rates equals the rates of a small perturbation of the coupled convection."""
-    problem = PassCompiler().prepare(RayleighBenardSystem(Ra=1000.0, shape=(16, 16)).prepare().system_).apply().problem_
+    problem = PassCompiler().prepare(_rayleigh_benard(1000.0, (16, 16))).apply().problem_
     solver = SplitSolver().prepare(problem)
     solver._build_operator(problem.initial_parameters)
     noise = np.random.default_rng(0).standard_normal((2, 16, 16))
@@ -44,10 +228,9 @@ def test_split_solver_linear_part_matches_linear_rates():
     assert np.abs(rates - solver._get_linear(state)).max() < 1e-9 * np.abs(rates).max() + 1e-12
 
 
-@pytest.mark.extra('biology-metabolism')
 def test_split_solver_keeps_the_rates_of_a_linear_program_in_the_remainder():
     """Test that a solver prepares on linear programs and that only diffusion enters the linear part of their rates."""
-    problem = PassCompiler().prepare(CometsSystem(shape=(3, 3)).prepare().system_).apply().problem_
+    problem = PassCompiler().prepare(_colony((3, 3))).apply().problem_
     solver = SplitSolver().prepare(problem)
     solver._build_operator(problem.initial_parameters)
     assert abs(solver._get_linear(problem.initial_state).sum()) < 1e-9
@@ -60,7 +243,7 @@ def test_l_shaped_steady_state_converges_at_second_order():
     errors = []
     for refine in (2, 3, 4, 5):
         trajectory = (
-            (HeatLShapeSystem(refine=refine).prepare().system_)
+            _l_shaped_plate(refine)
             .set_params(solver=SplitSolver(dt=10.0))
             .prepare()
             .simulate(horizon=_horizon(500, 100))
@@ -75,7 +258,7 @@ def test_l_shaped_steady_state_converges_at_second_order():
 
 def test_imex2_second_call_restarts_history():
     """Test that IMEX2 gives the same state from the same start twice in a row, as a fresh stepper does."""
-    problem = PassCompiler().prepare(KuramotoSivashinskySystem().prepare().system_).apply().problem_
+    problem = PassCompiler().prepare(_kuramoto_sivashinsky()).apply().problem_
     x, p = problem.initial_state, problem.initial_parameters
     stepper, fresh = SplitSolver(method='imex2', dt=0.01), SplitSolver(method='imex2', dt=0.01)
     stepper.prepare(dataclasses.replace(problem, random_state=np.random.default_rng(0)))
@@ -137,7 +320,7 @@ def test_kuramoto_sivashinsky_is_fourth_order():
     """Test that ETDRK4 is stable at steps 0.25 and 0.125 and its error shrinks at fourth order."""
 
     def run(step, until, dt):
-        system = KuramotoSivashinskySystem(solver=SplitSolver(method='etdrk4', dt=step)).prepare()
+        system = _kuramoto_sivashinsky(SplitSolver(method='etdrk4', dt=step)).prepare()
         return system.simulate(horizon=np.arange(0.0, until + dt / 2, dt)).states[-1]
 
     reference = run(1 / 256, 1.0, 1.0)
@@ -160,11 +343,9 @@ def test_implicit_explicit_steppers_agree(stepper):
     The solution is that of the Kuramoto-Sivashinsky equation.
     """
     reference = (
-        KuramotoSivashinskySystem(solver=SplitSolver(method='etdrk4', dt=1 / 64))
-        .prepare()
-        .simulate(horizon=np.arange(2.0))
+        _kuramoto_sivashinsky(SplitSolver(method='etdrk4', dt=1 / 64)).prepare().simulate(horizon=np.arange(2.0))
     )
-    values = KuramotoSivashinskySystem(solver=stepper).prepare().simulate(horizon=np.arange(2.0))
+    values = _kuramoto_sivashinsky(stepper).prepare().simulate(horizon=np.arange(2.0))
     reference, values = reference.states[-1], values.states[-1]
     tolerance = 1e-2 if stepper.method == 'imex-euler' else 1e-5
     assert np.abs(values - reference).max() < tolerance
@@ -173,14 +354,14 @@ def test_implicit_explicit_steppers_agree(stepper):
 def test_steppers_need_linear_terms():
     """Test that split steppers reject problems without linear terms of fields, and ETDRK4 finite differences."""
     with pytest.raises(SolverError, match='no linear terms'):
-        LogisticGrowthSystem().prepare().system_.set_params(solver=SplitSolver()).prepare().simulate(horizon=1)
+        _logistic_growth(solver=SplitSolver()).prepare().simulate(horizon=1)
     with pytest.raises(SolverError, match='spectral'):
         _heat_rod(LatticeSpace(8), SplitSolver(method='etdrk4')).prepare().simulate(horizon=np.arange(2.0))
 
 
 def test_burgers_shock_is_conservative():
     """Test that the Burgers shock keeps its total within 1e-12 and forms no new extrema."""
-    trajectory = BurgersSystem().prepare().simulate(horizon=_horizon(2, 0.25))
+    trajectory = _burgers().prepare().simulate(horizon=_horizon(2, 0.25))
     values = trajectory.get_values('line.u')
     totals = values.sum(axis=1)
     assert np.abs(totals - totals[0]).max() < 1e-12 * totals[0]
@@ -193,7 +374,7 @@ def test_burgers_shock_is_conservative():
 @pytest.mark.slow
 def test_dam_break_conserves_water():
     """Test that the dam break conserves its water and keeps the depth between the two initial depths."""
-    values = ShallowWaterSystem().prepare().simulate(horizon=_horizon(0.5, 0.05)).get_values('channel.h')
+    values = _dam_break().prepare().simulate(horizon=_horizon(0.5, 0.05)).get_values('channel.h')
     assert values[-1].sum() == pytest.approx(values[0].sum(), rel=1e-12)
     assert 1.0 - 1e-9 <= values[-1].min() <= values[-1].max() <= 2.0 + 1e-9
 
@@ -209,22 +390,20 @@ def test_mesh_fields_stream_as_meshes(tmp_path):
         def log(self, path, archetype):
             self.logged.append((path, type(archetype).__name__))
 
-    trajectory = HeatLShapeSystem(refine=1).prepare().simulate(horizon=_horizon(0.1, 0.1))
+    trajectory = _l_shaped_plate(1).prepare().simulate(horizon=_horizon(0.1, 0.1))
     problem, recording = trajectory.problem, Meshes()
     visual = RerunObserver().prepare(problem).visuals_[0].set_params(recording=recording).prepare(problem)
     visual.apply(Frame(0, 0.0, trajectory.states[-1], trajectory.parameters[-1], problem))
     assert recording.logged == [('plate/u', 'Mesh3D')]
     observer = RerunObserver('mesh', save_path=tmp_path / 'mesh.rrd')
-    HeatLShapeSystem(refine=1).prepare().simulate(observers=[observer], horizon=_horizon(0.2, 0.1))
+    _l_shaped_plate(1).prepare().simulate(observers=[observer], horizon=_horizon(0.2, 0.1))
     assert observer.logged_frames_ == 3
 
 
 @pytest.mark.slow
 def test_decaying_turbulence_loses_energy():
     """Test that decaying turbulence loses energy monotonically and enstrophy faster than energy."""
-    vorticity = (
-        DecayingTurbulenceSystem(random_state=0).prepare().simulate(horizon=np.arange(21.0)).get_lattice('flow.omega')
-    )
+    vorticity = _decaying_turbulence(0).prepare().simulate(horizon=np.arange(21.0)).get_lattice('flow.omega')
     energy = _energies(vorticity)
     enstrophy = 0.5 * (vorticity**2).sum(axis=(1, 2))
     assert np.all(np.diff(energy) < 0)
@@ -238,7 +417,7 @@ def test_convection_onset():
     amplitudes = {}
     for rayleigh in (500.0, 1000.0):
         trajectory = (
-            (RayleighBenardSystem(Ra=rayleigh, shape=(16, 16)).prepare().system_)
+            _rayleigh_benard(rayleigh, (16, 16))
             .set_params(solver=SplitSolver(method='etdrk4', dt=0.01))
             .prepare()
             .simulate(horizon=np.arange(11.0))
@@ -260,7 +439,7 @@ def test_symmetry_needs_periodic_lattice():
 def test_swift_hohenberg_rolls():
     """Test that Swift-Hohenberg above onset forms rolls with a wavelength within 5% of 2 pi."""
     trajectory = (
-        (SwiftHohenbergSystem(random_state=0).prepare().system_)
+        _swift_hohenberg(0)
         .set_params(solver=SplitSolver(method='etdrk4', dt=0.5))
         .prepare()
         .simulate(horizon=_horizon(200, 10))

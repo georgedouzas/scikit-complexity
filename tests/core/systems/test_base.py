@@ -1,6 +1,6 @@
 """Test the `_base` module of `skcomplex.core.systems`."""
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Any
 
@@ -13,14 +13,84 @@ from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import BaseLaw, JumpLaw, ObjectiveLaw, RateLaw, UpdateLaw
 from skcomplex.core.engine.backends import BaseBackend, NumbaBackend, NumpyBackend
 from skcomplex.core.engine.runtime import TrajectoryResult
-from skcomplex.core.engine.solvers import BaseSolver, RungeKuttaSolver
+from skcomplex.core.engine.solvers import BaseSolver, GradientDescentSolver, RungeKuttaSolver
 from skcomplex.core.errors import NotPreparedError, ValidationError
 from skcomplex.core.systems import BaseSystem, System
 from skcomplex.core.types import Observable, Role
-from skcomplex.systems.biology.ecology import LotkaVolterraSystem
-from skcomplex.systems.computer_science.neural_networks import ElmanNetworkSystem
-from skcomplex.systems.economics.markets import BrockHommesSystem
-from skcomplex.systems.mathematics.dynamical_systems import LorenzSystem
+
+from ...conftest import QueueInteraction, _lorenz, _lotka_volterra
+
+
+def _decay_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the decay of the unit at the rate `k`."""
+    return [RateLaw(s.target.x, -s.k * s.target.x)]
+
+
+def _squared_level(s: SimpleNamespace) -> object:
+    """Return the square of the level of the unit."""
+    return s.unit.x**2
+
+
+class PredatorPreySystem(BaseSystem):
+    """System of prey and predators whose prey grow at the rate `r`, with every setting of a system."""
+
+    def __init__(
+        self,
+        *,
+        r: float = 1.1,
+        label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
+        solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
+        backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
+    ) -> None:
+        super().__init__(
+            label,
+            random_state=random_state,
+            observables=observables,
+            invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
+        self.r = r
+
+    def _build_system(self) -> System:
+        """Return the system of prey and predators."""
+        return _lotka_volterra(r=self.r, label=self.label)
+
+
+class LorenzFlowSystem(BaseSystem):
+    """System of the Lorenz flow started at `(x, y, z)`, which learns from data by the option `learning`."""
+
+    def __init__(
+        self,
+        *,
+        x: float = 1.0,
+        y: float = 1.0,
+        z: float = 1.0,
+        label: str = 'system',
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
+    ) -> None:
+        super().__init__(label, learning=learning, learning_params=learning_params)
+        self.x = x
+        self.y = y
+        self.z = z
+
+    def _build_system(self) -> System:
+        """Return the system of the Lorenz flow."""
+        return _lorenz(x=self.x, y=self.y, z=self.z, label=self.label)
 
 
 class MeadowSystem(BaseSystem):
@@ -47,7 +117,7 @@ class MeadowSystem(BaseSystem):
 
     def _build_system(self) -> System:
         """Return the system of the meadow."""
-        return System(self.label, systems=[LotkaVolterraSystem(label='meadow', r=self.r)])
+        return System(self.label, systems=[_lotka_volterra(label='meadow', r=self.r)])
 
 
 def test_simulate_returns_trajectory() -> None:
@@ -130,7 +200,7 @@ class TunedMeadowSystem(MeadowSystem):
         """Return the system of the meadow with the RK4 solver."""
         return System(
             self.label,
-            systems=[LotkaVolterraSystem(label='meadow', r=self.r)],
+            systems=[_lotka_volterra(label='meadow', r=self.r)],
             solver=RungeKuttaSolver(dt=0.01),
         )
 
@@ -242,7 +312,14 @@ def test_get_tags_drops_the_learned_tags_once_a_parameter_changes() -> None:
 @pytest.mark.extra('learning')
 def test_get_tags_of_a_system_that_trains_reads_its_form() -> None:
     """The tags of a prepared system that trains a nested network name the form of learning by gradient steps."""
-    assert ElmanNetworkSystem(random_state=0).prepare().get_tags().system_tags.form == 'learning by gradient steps'
+    net = System(
+        'net',
+        elements=[Element('unit', values={'x': 1.0})],
+        interactions=[Interaction('decay', roles={'target': 'unit'}, params={'k': 0.5}, laws=_decay_laws)],
+    )
+    solver = GradientDescentSolver(system='net', trained=['decay.k'], loss=Observable('error', _squared_level))
+    system = System('trainer', systems=[net], solver=solver, random_state=0)
+    assert system.prepare().get_tags().system_tags.form == 'learning by gradient steps'
 
 
 def test_simulate_a_static_system_needs_no_end_time():
@@ -264,7 +341,7 @@ def test_simulate_runs_through_the_frames_of_an_array_horizon():
 
 def test_get_params_of_a_ready_made_system_hold_no_run_setting():
     """Test that the settings of a ready-made system are parameters, with no end time, spacing, or schedule."""
-    params = LotkaVolterraSystem().get_params()
+    params = PredatorPreySystem().get_params()
     assert {'observables', 'invariants', 'random_state', 'bindings', 'learning', 'learning_params'} <= set(params)
     assert not {'until', 'dt', 'schedule'} & set(params)
     assert not hasattr(BaseSystem, 'schedule')
@@ -302,7 +379,7 @@ def test_ready_made_systems_keep_no_default_horizon():
     """Test that a ready-made system asks for a horizon, since no class keeps a default."""
     assert not hasattr(BaseSystem, '_horizon')
     with pytest.raises(ValidationError, match='runs to the horizon of the call'):
-        LotkaVolterraSystem().prepare().simulate()
+        PredatorPreySystem().prepare().simulate()
 
 
 @pytest.mark.parametrize(
@@ -402,9 +479,9 @@ def test_simulate_rejects_start_or_compare_data(data: dict[str, Any], role: str)
 
 def test_prepare_learns_nothing_by_default():
     """Test that the default learning option leaves the start alone, and compare data leave the run unchanged."""
-    system = LotkaVolterraSystem().prepare({'prey.x': ([0.0, 1.0, 2.0], [40.0, 50.0, 60.0])})
+    system = PredatorPreySystem().prepare({'prey.x': ([0.0, 1.0, 2.0], [40.0, 50.0, 60.0])})
     assert (system.learning, system.initial_state_, system.start_time_) == (None, None, 0.0)
-    plain = LotkaVolterraSystem().prepare().simulate(horizon=2.0)
+    plain = PredatorPreySystem().prepare().simulate(horizon=2.0)
     np.testing.assert_allclose(system.simulate(horizon=2.0).get_values('prey.x'), plain.get_values('prey.x'))
 
 
@@ -412,8 +489,8 @@ def test_prepare_learns_nothing_by_default():
 def test_prepare_nudges_a_lorenz_system_toward_its_observations():
     """Test that nudging a Lorenz system started far away toward observed `x` until 20 ends near the true state."""
     frames = np.arange(2001) * 0.01
-    truth = LorenzSystem().prepare().simulate(horizon=frames)
-    system = LorenzSystem(x=-8.0, y=7.0, z=15.0, learning='nudging', learning_params={'strength': 10.0})
+    truth = LorenzFlowSystem().prepare().simulate(horizon=frames)
+    system = LorenzFlowSystem(x=-8.0, y=7.0, z=15.0, learning='nudging', learning_params={'strength': 10.0})
     system.prepare({'lorenz.x': (frames, truth.get_values('lorenz.x'))})
     assert system.bindings_ == {'lorenz.x': ('lorenz.x', 'compare')}
     assert system.start_time_ == pytest.approx(20.0)
@@ -457,5 +534,9 @@ def test_prepare_rejects_nudging_of_a_form_without_rates():
 
 def test_data_compare_a_report_of_agent_based_rules():
     """Test that data over time named after a report of agent-based rules compare with it."""
-    system = BrockHommesSystem(n_traders=5).prepare({'pricing.deviation': ([1.0, 2.0], [0.1, 0.2])})
-    assert system.bindings_ == {'pricing.deviation': ('pricing.deviation', 'compare')}
+    orders = np.empty(2, dtype=object)
+    orders[:] = [(), (7,)]
+    queues = Element('queues', values={'orders': orders}, n_members=2)
+    system = System(elements=[queues], interactions=[QueueInteraction('queue', target='queues')], random_state=0)
+    system.prepare({'queue.longest': ([1.0, 2.0], [0.1, 0.2])})
+    assert system.bindings_ == {'queue.longest': ('queue.longest', 'compare')}

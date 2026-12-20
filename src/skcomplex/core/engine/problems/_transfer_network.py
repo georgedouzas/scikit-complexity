@@ -45,8 +45,14 @@ class LoopTerm:
         TransferNetwork: Holds the terms of the feedback graph.
 
     Examples:
-        >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
-        >>> term = LogisticGrowthSystem().prepare().simulate(horizon=0).problem.transfer_network.terms[0]
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import RateLaw
+        >>> from skcomplex.core.systems import System
+        >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
+        ...     laws=lambda s: [RateLaw(s.target.x, s.r * s.target.x * (1 - s.target.x / s.K))])
+        >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
+        >>> term = system.prepare().simulate(horizon=0).problem.transfer_network.terms[0]
         >>> term.kind, term.path
         ('rate', 'population.x')
     """
@@ -132,8 +138,14 @@ class TransferNetwork:
         LoopTerm: One term of the feedback graph.
 
     Examples:
-        >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
-        >>> network = LogisticGrowthSystem().prepare().simulate(horizon=0).problem.transfer_network
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import RateLaw
+        >>> from skcomplex.core.systems import System
+        >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
+        ...     laws=lambda s: [RateLaw(s.target.x, s.r * s.target.x * (1 - s.target.x / s.K))])
+        >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
+        >>> network = system.prepare().simulate(horizon=0).problem.transfer_network
         >>> network.discrete, network.terms[0].path
         (False, 'population.x')
     """

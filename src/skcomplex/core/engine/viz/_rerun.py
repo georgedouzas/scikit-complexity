@@ -141,10 +141,18 @@ class RerunObserver(BaseObserver):
         BaseVisual: Draws one element at every frame.
 
     Examples:
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import RateLaw
         >>> from skcomplex.core.engine.viz import RerunObserver
-        >>> from skcomplex.systems.biology.ecology import LotkaVolterraSystem
+        >>> from skcomplex.core.systems import System
+        >>> predation = Interaction('predation', roles={'prey': 'prey', 'predator': 'predators'}, laws=lambda s: [
+        ...     RateLaw(s.prey.x, 1.1 * s.prey.x - 0.4 * s.prey.x * s.predator.x),
+        ...     RateLaw(s.predator.x, 0.1 * s.prey.x * s.predator.x - 0.4 * s.predator.x)])
+        >>> populations = [Element('prey', values={'x': 40.0}), Element('predators', values={'x': 9.0})]
+        >>> system = System(elements=populations, interactions=[predation])
         >>> observer = RerunObserver(interval=10)
-        >>> _ = LotkaVolterraSystem().prepare().simulate(observers=[observer], horizon=[0.1 * k for k in range(11)])
+        >>> _ = system.prepare().simulate(observers=[observer], horizon=[0.1 * k for k in range(11)])
         >>> observer.logged_frames_
         2
     """

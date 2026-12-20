@@ -54,8 +54,18 @@ class EventKernel(BaseKernel):
         RenewalKernel: Events that happen at random waiting times.
 
     Examples:
-        >>> from skcomplex.systems.physics.mechanics import BouncingBallSystem
-        >>> kernel = BouncingBallSystem().prepare().simulate(horizon=0).problem.events[0]
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import EventLaw, RateLaw
+        >>> from skcomplex.core.systems import System
+        >>> gravity = Interaction('gravity', roles={'target': 'ball'},
+        ...     laws=lambda s: [RateLaw(s.target.h.diff(s.t, 2), -9.81)])
+        >>> def bounce(s):
+        ...     v = s.target.h.diff(s.t)
+        ...     return [EventLaw(s.target.h, {v: -0.8 * v}, direction=-1)]
+        >>> impact = Interaction('impact', roles={'target': 'ball'}, laws=bounce)
+        >>> system = System(elements=[Element('ball', values={'h': 1.0, "h'": 0.0})], interactions=[gravity, impact])
+        >>> kernel = system.prepare().simulate(horizon=0).problem.events[0]
         >>> kernel.label, kernel.direction
         ('impact', -1)
     """

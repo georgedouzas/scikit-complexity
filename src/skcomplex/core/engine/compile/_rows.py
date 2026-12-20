@@ -41,10 +41,16 @@ class RowsPass(BasePass):
 
     Examples:
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-        >>> from skcomplex.systems.physics.synchronization import KuramotoSystem
-        >>> compilation = PassCompiler().prepare(KuramotoSystem()).compilation_
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import RateLaw
+        >>> from skcomplex.core.systems import System
+        >>> cells = Element('cells', values={'x': [1.0, 2.0, 3.0, 4.0]}, n_members=4)
+        >>> decay = Interaction('decay', roles={'target': 'cells'}, laws=lambda s: [RateLaw(s.target.x, -s.target.x)])
+        >>> system = System(elements=[cells], interactions=[decay])
+        >>> compilation = PassCompiler().prepare(system).compilation_
         >>> [(scope.owner, scope.rows) for scope, _, _ in compilation.lowered]
-        [('oscillators', 50), ('rotation', 50), ('coupling', 50)]
+        [('cells', 4), ('decay', 4)]
     """
 
     def _get_reads(self) -> tuple[str, ...]:

@@ -49,10 +49,22 @@ class ConservationObserver(BaseObserver):
         InvariantObserver: Checks that observables stay near their first value.
 
     Examples:
+        >>> from typing import Annotated
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import RateLaw
         >>> from skcomplex.core.engine.runtime import ConservationObserver
-        >>> from skcomplex.systems.engineering.processes import BathtubSystem
+        >>> from skcomplex.core.systems import System
+        >>> from skcomplex.core.types import Quantity
+        >>> class Tub(Element):
+        ...     def __init__(self, label, *, water: Annotated[float, Quantity('water')] = 50.0):
+        ...         super().__init__(label)
+        ...         self.water = water
+        >>> flows = Interaction('flows', roles={'target': 'tub'}, laws=lambda s: [
+        ...     RateLaw({s.target.water: 1}, 2.5, label='faucet'), RateLaw({s.target.water: -1}, 5.0, label='drain')])
         >>> observer = ConservationObserver()
-        >>> _ = BathtubSystem().prepare().simulate(list(range(11)), observers=[observer])
+        >>> system = System(elements=[Tub('tub')], interactions=[flows]).prepare()
+        >>> _ = system.simulate(list(range(11)), observers=[observer])
         >>> round(observer.totals_['water'], 6)
         25.0
     """

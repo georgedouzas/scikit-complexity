@@ -27,9 +27,20 @@ class EncounterFunctionsPass(BasePass):
         CompileEncountersPass: Compiles the encounters.
 
     Examples:
+        >>> import numpy as np
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import RateLaw
+        >>> from skcomplex.core.components.laws.utils import bilinear
+        >>> from skcomplex.core.components.spaces import LatticeSpace
+        >>> from skcomplex.core.systems import System
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-        >>> from skcomplex.systems.social.opinion_dynamics import KineticOpinionSystem
-        >>> compilation = PassCompiler().prepare(KineticOpinionSystem()).apply().compilation_
+        >>> table = np.full((2, 2, 2), 0.5)
+        >>> talks = Interaction('talks', roles={'target': 'opinions'},
+        ...     laws=lambda s: [RateLaw(s.target.x, bilinear(1.0, table, s.target.x, s.target.x, conserved=True))])
+        >>> opinions = Element('opinions', values={'x': [0.5, 0.5]}, space=LatticeSpace(2, boundary='fixed'))
+        >>> system = System(elements=[opinions], interactions=[talks])
+        >>> compilation = PassCompiler().prepare(system).apply().compilation_
         >>> list(compilation.functions.equations)
         ['opinions.x[i]']
     """

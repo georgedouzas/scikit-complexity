@@ -67,10 +67,16 @@ class CoSimulationSolver(Solver):
         Solver: The base of the solvers each component may take.
 
     Examples:
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import RateLaw
         >>> from skcomplex.core.engine.solvers import CoSimulationSolver
         >>> from skcomplex.core.systems import System
-        >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
-        >>> system = System(systems=[LogisticGrowthSystem(label='a'), LogisticGrowthSystem(label='b')])
+        >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
+        ...     laws=lambda s: [RateLaw(s.target.x, s.r * s.target.x * (1 - s.target.x / s.K))])
+        >>> population = Element('population', values={'x': 10.0})
+        >>> a, b = (System(label, elements=[population], interactions=[growth]) for label in 'ab')
+        >>> system = System(systems=[a, b])
         >>> system.set_params(solver=CoSimulationSolver(split=True)).prepare().simulate(horizon=[1.0]).states.shape
         (2, 2)
     """

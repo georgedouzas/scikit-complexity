@@ -2,17 +2,19 @@
 
 import dataclasses
 import time
+from collections.abc import Callable
+from functools import partial
 from types import SimpleNamespace
 from typing import Annotated
 
 import numpy as np
 import pytest
-from sage.all__sagemath_symbolics import SR, oo, sqrt
+from sage.all__sagemath_symbolics import SR, Expression, oo, sqrt
 from sage.sets.real_set import RealSet
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
+from skcomplex.core.components.laws import BaseLaw, RateLaw
 from skcomplex.core.components.laws.utils import neighbors
 from skcomplex.core.components.spaces import ContinuousSpace, Neighborhood
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
@@ -20,9 +22,28 @@ from skcomplex.core.engine.solvers import SymplecticSolver
 from skcomplex.core.errors import SolverError
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role, Step
-from skcomplex.systems.physics.common.mechanics import HamiltonianInteraction
 
 from ....conftest import _horizon
+
+
+def _partial(hamiltonian: Expression, state: Expression) -> Expression:
+    """Return the partial derivative of a Hamiltonian with respect to a state, a symbol while it is taken."""
+    symbol = SR.symbol()
+    return hamiltonian.subs({state: symbol}).diff(symbol).subs({symbol: state})
+
+
+def _hamiltonian_laws(energy: Callable[[SimpleNamespace], Expression], s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the rates `dH/dp` of the coordinates `x` and `y` and `-dH/dq` of the momenta `px` and `py`."""
+    hamiltonian = SR(energy(s))
+    laws: list[BaseLaw] = []
+    for q, p in ((s.target.x, s.target.px), (s.target.y, s.target.py)):
+        laws += [RateLaw(q, _partial(hamiltonian, p)), RateLaw(p, -_partial(hamiltonian, q))]
+    return laws
+
+
+def _hamiltonian(label: str, energy: Callable[[SimpleNamespace], Expression]) -> Interaction:
+    """Return the canonical equations of the Hamiltonian `energy` of the plane coordinates of the element `mass`."""
+    return Interaction(label, roles={'target': 'mass'}, laws=partial(_hamiltonian_laws, energy))
 
 
 class SoftSphereInteraction(Interaction):
@@ -108,12 +129,9 @@ class PlaneElement(Element):
 
 def _oscillator() -> System:
     """Return a harmonic oscillator in the plane written with a Hamiltonian."""
-    energy = HamiltonianInteraction(
+    energy = _hamiltonian(
         'energy',
-        target='mass',
-        coordinates=('x', 'y'),
-        momenta=('px', 'py'),
-        hamiltonian=lambda s: (s.target.px**2 + s.target.py**2 + s.target.x**2 + s.target.y**2) / 2,
+        lambda s: (s.target.px**2 + s.target.py**2 + s.target.x**2 + s.target.y**2) / 2,
     )
     return System(elements=[PlaneElement('mass')], interactions=[energy])
 
@@ -149,13 +167,7 @@ def _rotating_energy(s):
 
 def test_prepare_rejects_a_hamiltonian_that_couples_momenta():
     """Test that a Coriolis term with a potential, whose momentum rates read momenta, raises an error with a fix."""
-    rotating = HamiltonianInteraction(
-        'rotating',
-        target='mass',
-        coordinates=('x', 'y'),
-        momenta=('px', 'py'),
-        hamiltonian=_rotating_energy,
-    )
+    rotating = _hamiltonian('rotating', _rotating_energy)
     system = System(elements=[PlaneElement('mass')], interactions=[rotating])
     with pytest.raises(SolverError, match=r'rate of mass\.p[xy] reads .*mass\.p[xy].*RungeKuttaSolver'):
         SymplecticSolver(order=4, dt=0.1).prepare(system.prepare()._problem)

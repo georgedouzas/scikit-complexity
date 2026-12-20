@@ -2,12 +2,16 @@
 
 import copy
 import multiprocessing
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
 from scipy import stats
 from sklearn.metrics import r2_score
 
+from skcomplex.core.components.elements import Element
+from skcomplex.core.components.laws import BaseLaw, UpdateLaw
+from skcomplex.core.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.experiments import CalibrationResult, calibrate
 from skcomplex.core.experiments._calibration import (
@@ -18,13 +22,13 @@ from skcomplex.core.experiments._calibration import (
     _numpyro_prior,
 )
 from skcomplex.core.experiments._utils import get_seeds
-from skcomplex.systems.biology.ecology import LogisticGrowthSystem
-from skcomplex.systems.biology.epidemiology import SIRSystem
-from skcomplex.systems.economics.markets import BrockHommesSystem
-from skcomplex.systems.mathematics.dynamical_systems import LogisticMapSystem
-from skcomplex.systems.social.opinion_dynamics import DeffuantSystem
+from skcomplex.core.systems import System
+from skcomplex.core.types import check_random_state
 
-LOGISTIC_BOUNDS = {'r': (0.1, 2.0), 'K': (100.0, 1000.0)}
+from ...conftest import DrawingInteraction, _logistic_growth, _logistic_map, _sir
+
+LOGISTIC_BOUNDS = {'growth__r': (0.1, 2.0), 'growth__K': (100.0, 1000.0)}
+SIR_BOUNDS = {'infection__beta': (0.0003, 0.005), 'recovery__gamma': (0.02, 0.4)}
 HIDE_INFERENCE = """
 import sys
 HIDDEN = {'SALib', 'optuna', 'pyabc', 'numpyro', 'pypesto', 'jax', 'jaxlib', 'optax', 'diffrax'}
@@ -35,6 +39,43 @@ class Blocker:
         return None
 sys.meta_path.insert(0, Blocker())
 """
+
+
+def _meet(system: SystemViewProtocol) -> None:
+    """Pair every agent with another at random, and let each pair compromise with a chance that falls with their gap."""
+    agents = system.get_agents('target')
+    pairs = [system.random_state.choice(len(agents), size=2, replace=False) for _ in agents]
+    for index in system.random_state.permutation(len(pairs)):
+        first, second = (agents[int(item)] for item in pairs[int(index)])
+        _compromise(first, second, system)
+
+
+def _compromise(first: AgentViewProtocol, second: AgentViewProtocol, system: SystemViewProtocol) -> None:
+    """Move two opinions towards each other with the probability of a logistic function of their gap."""
+    difference = second.opinion - first.opinion
+    gap = system.get_parameter('confidence') - abs(difference)
+    probability = float(1 / (1 + np.exp(-system.get_parameter('steepness') * gap)))
+    if system.draw('outcome', 'bernoulli', p=probability):
+        first.set_value('opinion', first.opinion + 0.5 * difference)
+        second.set_value('opinion', second.opinion - 0.5 * difference)
+
+
+def _meetings_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the meetings of random pairs of agents."""
+    return [UpdateLaw(s, _meet)]
+
+
+def _deffuant(*, confidence: float = 0.2, random_state: int | None = None) -> System:
+    """Return 100 agents of random opinions in Deffuant meetings of random pairs, with a smooth confidence."""
+    opinions = check_random_state(random_state).random(100)
+    meetings = DrawingInteraction(
+        'meetings',
+        roles={'target': 'people'},
+        params={'confidence': confidence, 'steepness': 50.0},
+        laws=_meetings_laws,
+    )
+    people = Element('people', values={'opinion': opinions}, n_members=100)
+    return System(elements=[people], interactions=[meetings], random_state=random_state)
 
 
 def _logistic_data(noise: float = 0.01, seed: int = 0):
@@ -52,15 +93,16 @@ def test_calibration_recovers_logistic_parameters():
     times = np.arange(0.0, 21.0)
     truth = 500 / (1 + 49 * np.exp(-0.8 * times))
     data = {'population.x': (times, truth * (1 + 0.01 * rng.standard_normal(times.size)))}
-    bounds = {'r': (0.1, 2.0), 'K': (100.0, 1000.0)}
-    system = LogisticGrowthSystem(n=10.0)
-    result = calibrate(system, data, bounds)
+    system = _logistic_growth(n=10.0)
+    result = calibrate(system, data, LOGISTIC_BOUNDS)
     assert isinstance(result, CalibrationResult)
-    assert result.estimates['r'] == pytest.approx(0.8, rel=0.05)
-    assert result.estimates['K'] == pytest.approx(500, rel=0.05)
-    assert isinstance(result.system, LogisticGrowthSystem)
-    assert result.system.get_params() == {**system.get_params(), **result.estimates}
-    assert system.r == 1.0
+    assert result.estimates['growth__r'] == pytest.approx(0.8, rel=0.05)
+    assert result.estimates['growth__K'] == pytest.approx(500, rel=0.05)
+    assert isinstance(result.system, System)
+    fitted = result.system.get_params()
+    kept = {name: value for name, value in system.get_params().items() if '__' in name and name != 'growth__params'}
+    assert {name: fitted[name] for name in kept} == {**kept, **result.estimates}
+    assert system.get_params()['growth__r'] == 1.0
     assert result.scores['r2'] > 0.99
     assert result.covariance is not None
     assert 0 < result.scores['mape'] < 0.05
@@ -70,11 +112,11 @@ def test_calibration_recovers_logistic_parameters():
 @pytest.mark.slow
 def test_calibration_scores_the_fit_with_given_metrics():
     """Test that `scoring` takes metrics of scikit-learn by name, and rejects what is no dict of functions."""
-    result = calibrate(LogisticGrowthSystem(n=10.0), _logistic_data(), LOGISTIC_BOUNDS, scoring={'r2': r2_score})
+    result = calibrate(_logistic_growth(n=10.0), _logistic_data(), LOGISTIC_BOUNDS, scoring={'r2': r2_score})
     assert list(result.scores) == ['r2']
     assert result.scores['r2'] > 0.99
     with pytest.raises(ValidationError, match='It takes a dict of metrics by name'):
-        calibrate(LogisticGrowthSystem(n=10.0), _logistic_data(), LOGISTIC_BOUNDS, scoring=['r2'])
+        calibrate(_logistic_growth(n=10.0), _logistic_data(), LOGISTIC_BOUNDS, scoring=['r2'])
 
 
 @pytest.mark.parametrize(
@@ -85,8 +127,8 @@ def test_calibration_scores_the_fit_with_given_metrics():
         ({'method': 'abc_smc', 'loss': 'events'}, "'abc_smc' takes the losses squares"),
         ({'method': 'mcmc', 'loss': 'squares'}, "'mcmc' takes the losses likelihood, events"),
         ({'loss': 'events'}, 'recorded with'),
-        ({'bounds': {'r': 'wide'}}, 'a pair'),
-        ({'bounds': {'r': (2.0, 0.1)}}, 'low < high'),
+        ({'bounds': {'growth__r': 'wide'}}, 'a pair'),
+        ({'bounds': {'growth__r': (2.0, 0.1)}}, 'low < high'),
         ({'replicates': 0}, 'replicates = 0'),
         ({'method_params': {'n_chains': 2}}, "n_chains in `method_params`, which the method 'local' does not take"),
         ({'method': 'mcmc', 'loss': 'likelihood', 'method_params': {'n_chains': 0}}, 'n_chains = 0'),
@@ -110,24 +152,23 @@ def test_calibration_scores_the_fit_with_given_metrics():
 )
 def test_calibration_rejects_invalid_settings(arguments, message):
     """Test that bad methods, settings, losses, bounds, replicates, data, or dotted paths raise a named error."""
-    settings = {'data': {'population.x': ([0.0, 1.0], [1.0, 2.0])}, 'bounds': {'r': (0.1, 2.0)}, **arguments}
+    settings = {'data': {'population.x': ([0.0, 1.0], [1.0, 2.0])}, 'bounds': {'growth__r': (0.1, 2.0)}, **arguments}
     with pytest.raises(ValidationError, match=message):
-        calibrate(LogisticGrowthSystem(), **settings)
+        calibrate(_logistic_growth(), **settings)
 
 
 @pytest.mark.slow
 def test_default_method_is_the_local_fit():
     """Test that a call without a method gives the estimates of `method='local'`."""
-    bounds = {'r': (0.1, 2.0), 'K': (100.0, 1000.0)}
-    default = calibrate(LogisticGrowthSystem(n=10.0), _logistic_data(), bounds)
-    local = calibrate(LogisticGrowthSystem(n=10.0), _logistic_data(), bounds, method='local')
+    default = calibrate(_logistic_growth(n=10.0), _logistic_data(), LOGISTIC_BOUNDS)
+    local = calibrate(_logistic_growth(n=10.0), _logistic_data(), LOGISTIC_BOUNDS, method='local')
     assert default.estimates == local.estimates
 
 
 @pytest.mark.slow
 def test_point_fit_holds_no_posterior():
     """Test that a local fit holds `None` in the posterior fields and the Jacobian covariance."""
-    result = calibrate(LogisticGrowthSystem(n=10.0), _logistic_data(), {'r': (0.1, 2.0), 'K': (100.0, 1000.0)})
+    result = calibrate(_logistic_growth(n=10.0), _logistic_data(), LOGISTIC_BOUNDS)
     assert result.samples is None
     assert result.weights is None
     assert result.predictive is None
@@ -138,22 +179,22 @@ def test_point_fit_holds_no_posterior():
 @pytest.mark.slow
 def test_point_fit_searches_the_central_part_of_a_scipy_prior():
     """Test that a normal prior gives the search box of its central 99.9% and still fits."""
-    priors = _check_priors({'r': stats.norm(0.8, 0.1), 'K': (100.0, 1000.0)})
-    series, dataset = _get_observations(LogisticGrowthSystem(n=10.0), _logistic_data(), 'squares')
-    objective = _CalibrationObjective(LogisticGrowthSystem(n=10.0), series, priors, data=dataset)
+    priors = _check_priors({'growth__r': stats.norm(0.8, 0.1), 'growth__K': (100.0, 1000.0)})
+    series, dataset = _get_observations(_logistic_growth(n=10.0), _logistic_data(), 'squares')
+    objective = _CalibrationObjective(_logistic_growth(n=10.0), series, priors, data=dataset)
     low, high = objective.box
     np.testing.assert_allclose(low, [stats.norm(0.8, 0.1).ppf(0.0005), 100.0])
     np.testing.assert_allclose(high, [stats.norm(0.8, 0.1).ppf(0.9995), 1000.0])
-    bounds = {'r': stats.norm(0.8, 0.1), 'K': (100.0, 1000.0)}
-    result = calibrate(LogisticGrowthSystem(n=10.0), _logistic_data(), bounds)
-    assert result.estimates['r'] == pytest.approx(0.8, rel=0.05)
+    bounds = {'growth__r': stats.norm(0.8, 0.1), 'growth__K': (100.0, 1000.0)}
+    result = calibrate(_logistic_growth(n=10.0), _logistic_data(), bounds)
+    assert result.estimates['growth__r'] == pytest.approx(0.8, rel=0.05)
 
 
 def test_objective_reuses_a_run_asked_for_again(monkeypatch):
     """Test that a candidate run again at the same parameters and seed is not built again, and a copy keeps no runs."""
-    series, dataset = _get_observations(LogisticGrowthSystem(n=10.0), _logistic_data(), 'squares')
+    series, dataset = _get_observations(_logistic_growth(n=10.0), _logistic_data(), 'squares')
     objective = _CalibrationObjective(
-        LogisticGrowthSystem(n=10.0),
+        _logistic_growth(n=10.0),
         series,
         _check_priors(LOGISTIC_BOUNDS),
         data=dataset,
@@ -169,60 +210,57 @@ def test_objective_reuses_a_run_asked_for_again(monkeypatch):
     assert not np.array_equal(other, objective.get_residuals([0.8, 500.0]))
 
 
-def _brock_hommes_data():
-    """Return the price deviations of a small Brock-Hommes market."""
-    truth = BrockHommesSystem(n_traders=20, intensity=4.0, strength=1.3, random_state=0).prepare().simulate(horizon=60)
-    return {'pricing.deviation': (truth.times[1:], truth.get_values('pricing.deviation')[1:])}
+def _epidemic_data():
+    """Return the infected counts of a small stochastic epidemic."""
+    truth = _sir(susceptible=198, infected=2, beta=0.0015, mode='jump', random_state=0).prepare().simulate(horizon=60)
+    times = np.arange(0.0, 61.0, 3.0)
+    return {'I.x': (times, np.interp(times, truth.times, truth.get_values('I.x')))}
 
 
 @pytest.mark.extra('inference')
 @pytest.mark.slow
 def test_global_fit_is_reproducible_and_beats_the_midpoints():
-    """Test that two seeded global fits of Brock-Hommes agree and beat the midpoints of the bounds."""
-    data, bounds = _brock_hommes_data(), {'intensity': (0.5, 8.0), 'strength': (1.0, 1.6)}
+    """Test that two seeded global fits of a stochastic epidemic agree and beat the midpoints of the bounds."""
+    data, bounds = _epidemic_data(), SIR_BOUNDS
     settings = {'method': 'global', 'method_params': {'n_trials': 200}, 'random_state': 0}
-    first = calibrate(BrockHommesSystem(n_traders=20), data, bounds, **settings)
-    second = calibrate(BrockHommesSystem(n_traders=20), data, bounds, **settings)
+    first = calibrate(_sir(susceptible=198, infected=2, mode='jump'), data, bounds, **settings)
+    second = calibrate(_sir(susceptible=198, infected=2, mode='jump'), data, bounds, **settings)
     assert first.estimates == second.estimates
-    series, dataset = _get_observations(BrockHommesSystem(n_traders=20), data, 'squares')
+    series, dataset = _get_observations(_sir(susceptible=198, infected=2, mode='jump'), data, 'squares')
     objective = _CalibrationObjective(
-        BrockHommesSystem(n_traders=20),
+        _sir(susceptible=198, infected=2, mode='jump'),
         series,
         _check_priors(bounds),
         data=dataset,
         seeds=get_seeds(0, 3)[:1],  # The seed of the single replicate of `random_state=0`.
     )
     best = objective.get_loss(list(first.estimates.values()), 'squares')
-    assert best < objective.get_loss([4.25, 1.3], 'squares')
+    assert best < objective.get_loss([0.00265, 0.21], 'squares')
 
 
 @pytest.mark.slow
 def test_event_likelihood_recovers_the_confidence_of_deffuant():
     """Test that the event likelihood of a recorded Deffuant run recovers the confidence within 0.02."""
-    recorded = (
-        DeffuantSystem(n_agents=100, confidence=0.25, steepness=50.0, random_state=0)
-        .prepare()
-        .simulate(record_draws=True, horizon=50)
-    )
+    recorded = _deffuant(confidence=0.25, random_state=0).prepare().simulate(record_draws=True, horizon=50)
     result = calibrate(
-        DeffuantSystem(n_agents=100, steepness=50.0, random_state=0),
+        _deffuant(random_state=0),
         recorded,
-        {'confidence': (0.05, 0.5)},
+        {'meetings__confidence': (0.05, 0.5)},
         loss='events',
         random_state=0,
     )
-    assert result.estimates['confidence'] == pytest.approx(0.25, abs=0.02)
+    assert result.estimates['meetings__confidence'] == pytest.approx(0.25, abs=0.02)
     assert result.covariance is None
 
 
 @pytest.mark.slow
 def test_event_likelihood_recovers_the_rates_of_a_gillespie_run():
     """Test that the event likelihood of one Gillespie run of 1000 people recovers beta and gamma within 10%."""
-    recorded = SIRSystem(mode='jump', random_state=0).prepare().simulate(record_draws=True, horizon=100)
-    bounds = {'beta': (0.0001, 0.001), 'gamma': (0.02, 0.5)}
-    result = calibrate(SIRSystem(mode='jump'), recorded, bounds, loss='events', random_state=0)
-    assert result.estimates['beta'] == pytest.approx(0.0003, rel=0.1)
-    assert result.estimates['gamma'] == pytest.approx(0.1, rel=0.1)
+    recorded = _sir(mode='jump', random_state=0).prepare().simulate(record_draws=True, horizon=100)
+    bounds = {'infection__beta': (0.0001, 0.001), 'recovery__gamma': (0.02, 0.5)}
+    result = calibrate(_sir(mode='jump'), recorded, bounds, loss='events', random_state=0)
+    assert result.estimates['infection__beta'] == pytest.approx(0.0003, rel=0.1)
+    assert result.estimates['recovery__gamma'] == pytest.approx(0.1, rel=0.1)
     assert result.scores['r2'] == pytest.approx(1.0)
 
 
@@ -250,9 +288,9 @@ def test_numpyro_priors_match_their_scipy_densities(prior):
 @pytest.mark.extra('inference')
 def test_mcmc_rejects_an_unsupported_prior_family():
     """Test that a Cauchy prior raises a named error for MCMC."""
-    bounds = {'r': stats.cauchy(0.8, 0.1), 'K': (100.0, 1000.0)}
+    bounds = {'growth__r': stats.cauchy(0.8, 0.1), 'growth__K': (100.0, 1000.0)}
     with pytest.raises(ValidationError, match='cauchy distribution, which MCMC and variational calibration'):
-        calibrate(LogisticGrowthSystem(n=10.0), _logistic_data(), bounds, method='mcmc', loss='likelihood')
+        calibrate(_logistic_growth(n=10.0), _logistic_data(), bounds, method='mcmc', loss='likelihood')
 
 
 @pytest.mark.extra('inference')
@@ -260,7 +298,7 @@ def test_mcmc_rejects_an_unsupported_prior_family():
 def test_mcmc_samples_the_logistic_posterior_with_converged_chains():
     """Test that four NUTS chains of 500 samples give a split R-hat below 1.05 and an ESS above 200."""
     result = calibrate(
-        LogisticGrowthSystem(n=10.0),
+        _logistic_growth(n=10.0),
         _logistic_data(0.02),
         LOGISTIC_BOUNDS,
         method='mcmc',
@@ -271,9 +309,9 @@ def test_mcmc_samples_the_logistic_posterior_with_converged_chains():
     assert result.diagnostics['sampler'] == 'nuts'
     assert all(value < 1.05 for value in result.diagnostics['rhat'].values())
     assert all(value > 200 for value in result.diagnostics['ess'].values())
-    assert result.samples['r'].size == 2000
+    assert result.samples['growth__r'].size == 2000
     assert result.weights.sum() == pytest.approx(1.0)
-    assert result.estimates['r'] == pytest.approx(0.8, rel=0.05)
+    assert result.estimates['growth__r'] == pytest.approx(0.8, rel=0.05)
     assert result.success
 
 
@@ -281,9 +319,9 @@ def test_mcmc_samples_the_logistic_posterior_with_converged_chains():
 @pytest.mark.slow
 def test_mcmc_with_a_normal_prior_narrows_it():
     """Test that MCMC under the prior norm(0.8, 0.05) on r gives samples narrower than the prior near 0.8."""
-    bounds = {'r': stats.norm(0.8, 0.05), 'K': (100.0, 1000.0)}
+    bounds = {'growth__r': stats.norm(0.8, 0.05), 'growth__K': (100.0, 1000.0)}
     result = calibrate(
-        LogisticGrowthSystem(n=10.0),
+        _logistic_growth(n=10.0),
         _logistic_data(0.02),
         bounds,
         method='mcmc',
@@ -291,29 +329,28 @@ def test_mcmc_with_a_normal_prior_narrows_it():
         method_params={'n_samples': 300},
         random_state=0,
     )
-    assert np.std(result.samples['r']) < 0.05
-    assert abs(np.mean(result.samples['r']) - 0.8) < 0.1
+    assert np.std(result.samples['growth__r']) < 0.05
+    assert abs(np.mean(result.samples['growth__r']) - 0.8) < 0.1
 
 
 @pytest.mark.extra('inference')
 @pytest.mark.slow
 def test_mcmc_of_the_event_likelihood_runs_the_ensemble_sampler():
     """Test that MCMC of a recorded Gillespie run uses the gradient-free ensemble sampler and recovers the rates."""
-    system = SIRSystem(susceptible=198, infected=2, beta=0.0015, gamma=0.1, mode='jump', random_state=3)
+    system = _sir(susceptible=198, infected=2, beta=0.0015, gamma=0.1, mode='jump', random_state=3)
     recorded = system.prepare().simulate(record_draws=True, horizon=60)
-    bounds = {'beta': (0.0003, 0.005), 'gamma': (0.02, 0.4)}
     result = calibrate(
-        SIRSystem(susceptible=198, infected=2, mode='jump'),
+        _sir(susceptible=198, infected=2, mode='jump'),
         recorded,
-        bounds,
+        SIR_BOUNDS,
         method='mcmc',
         loss='events',
         method_params={'n_samples': 100},
         random_state=0,
     )
     assert result.diagnostics['sampler'] == 'aies'
-    assert result.estimates['beta'] == pytest.approx(0.0015, rel=0.25)
-    assert result.estimates['gamma'] == pytest.approx(0.1, rel=0.25)
+    assert result.estimates['infection__beta'] == pytest.approx(0.0015, rel=0.25)
+    assert result.estimates['recovery__gamma'] == pytest.approx(0.1, rel=0.25)
 
 
 def _weighted_interval(values, weights, level=0.9):
@@ -331,20 +368,19 @@ def test_abc_smc_covers_the_rates_of_a_stochastic_epidemic():
 
     The transmission rate 0.3 per day of a well-mixed population of 200 is the mass-action rate 0.3 / 200.
     """
-    system = SIRSystem(susceptible=198, infected=2, beta=0.0015, gamma=0.1, mode='jump', random_state=3)
+    system = _sir(susceptible=198, infected=2, beta=0.0015, gamma=0.1, mode='jump', random_state=3)
     truth = system.prepare().simulate(horizon=60)
     times = np.arange(0.0, 61.0, 3.0)
     data = {'I.x': (times, np.interp(times, truth.times, truth.get_values('I.x')))}
-    bounds = {'beta': (0.0003, 0.005), 'gamma': (0.02, 0.4)}
     result = calibrate(
-        SIRSystem(susceptible=198, infected=2, mode='jump'),
+        _sir(susceptible=198, infected=2, mode='jump'),
         data,
-        bounds,
+        SIR_BOUNDS,
         method='abc_smc',
         method_params={'n_samples': 150, 'max_simulations': 3000},
         random_state=0,
     )
-    for name, value in (('beta', 0.0015), ('gamma', 0.1)):
+    for name, value in (('infection__beta', 0.0015), ('recovery__gamma', 0.1)):
         # One run on each platform, so the interval is wide enough that a true rate falls outside it by chance rarely.
         low, high = _weighted_interval(result.samples[name], result.weights, level=0.99)
         assert low <= value <= high
@@ -359,9 +395,7 @@ def test_abc_smc_covers_the_rates_of_a_stochastic_epidemic():
 @pytest.mark.slow
 def test_abc_smc_compares_summary_statistics():
     """Test that ABC-SMC compares the summaries of the series, here the three final counts."""
-    truth = (
-        SIRSystem(susceptible=48, infected=2, beta=0.006, mode='jump', random_state=0).prepare().simulate(horizon=30)
-    )
+    truth = _sir(susceptible=48, infected=2, beta=0.006, mode='jump', random_state=0).prepare().simulate(horizon=30)
     times = np.arange(0.0, 31.0, 5.0)
     data = {path: (times, np.interp(times, truth.times, truth.get_values(path))) for path in ('S.x', 'I.x', 'R.x')}
 
@@ -369,9 +403,9 @@ def test_abc_smc_compares_summary_statistics():
         return [series[path][-1] for path in ('S.x', 'I.x', 'R.x')]
 
     result = calibrate(
-        SIRSystem(susceptible=48, infected=2, mode='jump'),
+        _sir(susceptible=48, infected=2, mode='jump'),
         data,
-        {'beta': (0.001, 0.02)},
+        {'infection__beta': (0.001, 0.02)},
         method='abc_smc',
         method_params={'summary': finals, 'n_samples': 50, 'max_simulations': 300},
         random_state=0,
@@ -384,7 +418,7 @@ def test_abc_smc_runs_its_candidates_on_the_executor():
     """Test that ABC-SMC on a thread pool runs every candidate there and returns normalised weights."""
     data = _logistic_data()
     result = calibrate(
-        LogisticGrowthSystem(),
+        _logistic_growth(),
         data,
         LOGISTIC_BOUNDS,
         method='abc_smc',
@@ -400,7 +434,7 @@ def test_variational_calibration_needs_a_differentiable_system():
     """Test that variational calibration of a stochastic system names the tag and the other methods."""
     data = {'I.x': ([0.0, 1.0], [10.0, 12.0])}
     with pytest.raises(ValidationError, match=r'differentiable\. Use one of the methods local, global, abc_smc, mcmc'):
-        calibrate(SIRSystem(mode='jump'), data, {'beta': (0.0001, 0.001)}, method='variational')
+        calibrate(_sir(mode='jump'), data, {'infection__beta': (0.0001, 0.001)}, method='variational')
 
 
 @pytest.mark.extra('inference')
@@ -409,7 +443,7 @@ def test_variational_calibration_needs_a_differentiable_system():
 def test_variational_calibration_recovers_the_logistic_parameters(loss):
     """Test that variational calibration through the JAX run recovers r and K."""
     result = calibrate(
-        LogisticGrowthSystem(n=10.0),
+        _logistic_growth(n=10.0),
         _logistic_data(0.02),
         LOGISTIC_BOUNDS,
         method='variational',
@@ -417,8 +451,8 @@ def test_variational_calibration_recovers_the_logistic_parameters(loss):
         method_params={'n_samples': 300},
         random_state=0,
     )
-    assert result.estimates['r'] == pytest.approx(0.8, rel=0.05)
-    assert result.estimates['K'] == pytest.approx(500, rel=0.05)
+    assert result.estimates['growth__r'] == pytest.approx(0.8, rel=0.05)
+    assert result.estimates['growth__K'] == pytest.approx(500, rel=0.05)
     assert result.diagnostics['losses'].size == 2000
     assert result.success
 
@@ -432,12 +466,12 @@ def test_predictive_check_runs_when_first_read():
         return {'coverage': 0.9}
 
     fields = {'estimates': {}, 'scores': {}, 'covariance': None, 'simulated': {}, 'success': True}
-    result = CalibrationResult(LogisticGrowthSystem(), **fields, predictive_check=compute)
+    result = CalibrationResult(_logistic_growth(), **fields, predictive_check=compute)
     assert not calls
     assert result.predictive == {'coverage': 0.9}
     assert result.predictive['coverage'] == 0.9
     assert len(calls) == 1
-    assert CalibrationResult(LogisticGrowthSystem(), **fields).predictive is None
+    assert CalibrationResult(_logistic_growth(), **fields).predictive is None
 
 
 @pytest.mark.extra('inference')
@@ -445,7 +479,7 @@ def test_predictive_check_runs_when_first_read():
 def test_predictive_band_covers_a_well_specified_model():
     """Test that the 90% predictive band of MCMC on logistic data with 5% noise holds 75% to 100% of the data."""
     result = calibrate(
-        LogisticGrowthSystem(n=10.0),
+        _logistic_growth(n=10.0),
         _logistic_data(0.05, seed=1),
         LOGISTIC_BOUNDS,
         method='mcmc',
@@ -463,11 +497,11 @@ def test_predictive_band_covers_a_well_specified_model():
 def test_calibration_of_a_prepared_system_recovers_its_rate():
     """Test that calibration fits the growth rate of the logistic map from its own run and keeps the user's system."""
     times = np.arange(0.0, 9.0)
-    data = {'map.x': (times, LogisticMapSystem(r=2.6).prepare().simulate(8).get_values('map.x'))}
-    system = LogisticMapSystem(r=2.2)
-    result = calibrate(system, data, {'r': (2.0, 3.0)})
-    assert result.estimates['r'] == pytest.approx(2.6, abs=1e-4)
-    assert system.r == 2.2
+    data = {'map.x': (times, _logistic_map(r=2.6).prepare().simulate(8).get_values('map.x'))}
+    system = _logistic_map(r=2.2)
+    result = calibrate(system, data, {'logistic__r': (2.0, 3.0)})
+    assert result.estimates['logistic__r'] == pytest.approx(2.6, abs=1e-4)
+    assert system.get_params()['logistic__r'] == 2.2
 
 
 @pytest.mark.slow
@@ -476,12 +510,19 @@ def test_calibration_without_inference_names_the_extra():
     code = HIDE_INFERENCE + (
         'from skcomplex.core.errors import MissingExtraError\n'
         'from skcomplex.core.experiments import calibrate\n'
-        'from skcomplex.systems.biology.ecology import LogisticGrowthSystem\n'
+        'from skcomplex.core.components.elements import Element\n'
+        'from skcomplex.core.components.interactions import Interaction\n'
+        'from skcomplex.core.components.laws import RateLaw\n'
+        'from skcomplex.core.systems import System\n'
+        'def laws(s):\n'
+        '    return [RateLaw(s.target.x, s.r * s.target.x * (1 - s.target.x / s.K))]\n'
+        "growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0}, laws=laws)\n"
+        "system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])\n"
         "data = {'population.x': ([0.0, 1.0, 2.0], [10.0, 15.0, 22.0])}\n"
-        "local = calibrate(LogisticGrowthSystem(), data, {'r': (0.1, 2.0)})\n"
-        "assert 0.1 <= local.estimates['r'] <= 2.0\n"
+        "local = calibrate(system, data, {'growth__r': (0.1, 2.0)})\n"
+        "assert 0.1 <= local.estimates['growth__r'] <= 2.0\n"
         'try:\n'
-        "    calibrate(LogisticGrowthSystem(), data, {'r': (0.1, 2.0)}, method='mcmc', loss='likelihood')\n"
+        "    calibrate(system, data, {'growth__r': (0.1, 2.0)}, method='mcmc', loss='likelihood')\n"
         'except MissingExtraError as error:\n'
         "    assert 'calibrate' in str(error) and \"'inference'\" in str(error)\n"
         'else:\n'

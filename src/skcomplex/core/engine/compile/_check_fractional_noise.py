@@ -33,9 +33,15 @@ class CheckFractionalNoisePass(BasePass):
         ExtendProblemPass: Adds the fractional noise to the problem.
 
     Examples:
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import NoiseLaw
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-        >>> from skcomplex.systems.physics.soft_matter import FractionalBrownianMotionSystem
-        >>> compilation = PassCompiler().prepare(FractionalBrownianMotionSystem()).compilation_
+        >>> from skcomplex.core.systems import System
+        >>> noise = Interaction('noise', roles={'target': 'walkers'}, params={'H': 0.3},
+        ...     laws=lambda s: [NoiseLaw(s.target.x, 1.0, hurst=s.H)])
+        >>> system = System(elements=[Element('walkers', values={'x': 0.0})], interactions=[noise])
+        >>> compilation = PassCompiler().prepare(system).compilation_
         >>> [law.hurst for _, laws, _ in compilation.lowered for law in laws]
         [H_noise]
     """

@@ -133,10 +133,19 @@ def calibrate_individuals(
 
     Examples:
         >>> from skcomplex.core.experiments import calibrate_individuals
-        >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
-        >>> runs = {k: LogisticGrowthSystem(r=r).prepare().simulate(20) for k, r in [('a', 0.4), ('b', 0.7)]}
+        >>> from sklearn.base import clone
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import RateLaw
+        >>> from skcomplex.core.systems import System
+        >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
+        ...     laws=lambda s: [RateLaw(s.target.x, s.r * s.target.x * (1 - s.target.x / s.K))])
+        >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
+        >>> rates = {'a': 0.4, 'b': 0.7}
+        >>> runs = {k: clone(system).set_params(growth__r=r).prepare().simulate(20) for k, r in rates.items()}
         >>> data = {k: {'population.x': (run.times, run.get_values('population.x'))} for k, run in runs.items()}
-        >>> calibrate_individuals(LogisticGrowthSystem(), data, {'r': (0.1, 2.0)}).estimates['r'].round(2).to_dict()
+        >>> result = calibrate_individuals(system, data, {'growth__r': (0.1, 2.0)})
+        >>> result.estimates['growth__r'].round(2).to_dict()
         {'a': 0.4, 'b': 0.7}
     """
     with set_verbosity(verbose):

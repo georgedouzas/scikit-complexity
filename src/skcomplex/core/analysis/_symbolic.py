@@ -288,8 +288,14 @@ class SymbolicResult:
 
     Examples:
         >>> from skcomplex.core.analysis import symbolic
-        >>> from skcomplex.systems.biology.ecology import ExponentialGrowthSystem
-        >>> result = symbolic(ExponentialGrowthSystem(), kind='solve', kind_params={'use_initial_state': True})
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import RateLaw
+        >>> from skcomplex.core.systems import System
+        >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 0.1},
+        ...     laws=lambda s: [RateLaw(s.target.x, s.r * s.target.x)])
+        >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
+        >>> result = symbolic(system, kind='solve', kind_params={'use_initial_state': True})
         >>> result.solutions['population.x']
         x_population(t) == 10*e^(r_growth*t)
     """
@@ -362,8 +368,14 @@ def symbolic(
 
     Examples:
         >>> from skcomplex.core.analysis import symbolic
-        >>> from skcomplex.systems.biology.ecology import ExponentialGrowthSystem
-        >>> symbolic(ExponentialGrowthSystem()).equations['population.x']
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import RateLaw
+        >>> from skcomplex.core.systems import System
+        >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 0.1},
+        ...     laws=lambda s: [RateLaw(s.target.x, s.r * s.target.x)])
+        >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
+        >>> symbolic(system).equations['population.x']
         diff(x_population(t), t) == r_growth*x_population(t)
     """
     _validate_source(symbolic, source)

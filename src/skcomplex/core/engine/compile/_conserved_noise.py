@@ -36,8 +36,16 @@ class ConservedNoisePass(BasePass):
 
     Examples:
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-        >>> from skcomplex.systems.physics.pattern_formation import CahnHilliardSystem
-        >>> compilation = PassCompiler().prepare(CahnHilliardSystem(temperature=0.01)).apply().compilation_
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import NoiseLaw
+        >>> from skcomplex.core.components.spaces import LatticeSpace
+        >>> from skcomplex.core.systems import System
+        >>> mixture = Element('mixture', values={'phi': 0.0}, space=LatticeSpace((4, 4)))
+        >>> noise = Interaction('noise', roles={'target': 'mixture'},
+        ...     laws=lambda s: [NoiseLaw(s.target.phi, 0.1, conserved=True)])
+        >>> system = System(elements=[mixture], interactions=[noise])
+        >>> compilation = PassCompiler().prepare(system).apply().compilation_
         >>> len(compilation.outputs)
         1
     """

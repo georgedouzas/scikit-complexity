@@ -1,11 +1,75 @@
 """Test the visual of phases against positions of oscillator rings."""
 
-import numpy as np
+import math
+from types import SimpleNamespace
+from typing import Annotated
 
+import numpy as np
+from sage.all__sagemath_symbolics import SR, sin
+
+from skcomplex.core.components.elements import Element
+from skcomplex.core.components.interactions import Interaction
+from skcomplex.core.components.laws import BaseLaw, RateLaw
+from skcomplex.core.components.laws.utils import neighbors
+from skcomplex.core.components.spaces import BaseSpace, ContinuousSpace, Neighborhood
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
 from skcomplex.core.engine.problems import Frame
 from skcomplex.core.engine.viz import PhaseRingVisual, RerunObserver
-from skcomplex.systems.physics.synchronization import NonlocalRingChimeraSystem
+from skcomplex.core.systems import System
+from skcomplex.core.types import Period, check_random_state
+
+LAG = 1.46
+
+
+class RingOscillatorElement(Element):
+    """Phase oscillators at places on a ring, drawn as their phases against their places."""
+
+    _visual = ('phase_ring', {'phase': 'theta', 'position': 'x'})
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        theta: Annotated[object, Period(2 * math.pi)] = 0.0,
+        x: object = 0.0,
+        n_members: int | None = None,
+        space: BaseSpace | None = None,
+    ) -> None:
+        super().__init__(label, n_members=n_members, space=space)
+        self.theta = theta
+        self.x = x
+
+
+def _coupling_laws(neighborhood: Neighborhood, s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the lagged coupling of every phase to the phases within its neighbourhood, itself included."""
+    theta, other = s.target.theta, s.target.other.theta
+    summed = neighbors(sin(other - theta - s.alpha), neighborhood=neighborhood) - sin(s.alpha)
+    return [RateLaw(theta.diff(s.t), s.K * summed)]
+
+
+def _chimera_ring(n_oscillators: int, R: int, random_state: int | None = None) -> System:
+    """Return identical phase oscillators on a ring, each coupled to its `R` nearest neighbours on either side."""
+    ring = RingOscillatorElement(
+        'ring',
+        theta=check_random_state(random_state).uniform(0, 2 * math.pi, n_oscillators),
+        x=np.arange(n_oscillators, dtype=float).reshape(-1, 1),
+        n_members=n_oscillators,
+        space=ContinuousSpace((float(n_oscillators),), boundary='periodic'),
+    )
+    neighborhood = Neighborhood('radius', {'radius': R + 0.5})
+    coupling = Interaction(
+        'coupling',
+        roles={'target': 'ring'},
+        params={'K': 1 / (2 * R), 'alpha': LAG},
+        laws=lambda s: _coupling_laws(neighborhood, s),
+    )
+    rotation = Interaction(
+        'rotation',
+        roles={'target': 'ring'},
+        params={'omega': 0.0},
+        laws=lambda s: [RateLaw(s.target.theta.diff(s.t), SR(s.omega))],
+    )
+    return System(elements=[ring], interactions=[rotation, coupling], random_state=random_state)
 
 
 class Logs:
@@ -25,7 +89,7 @@ class Logs:
 
 def test_phase_ring_visual_logs_wrapped_phases_against_index():
     """Test that every oscillator of a chimera ring is a point at its index and its phase in (-π, π], drawn upward."""
-    trajectory = NonlocalRingChimeraSystem(n_oscillators=20, R=3, random_state=0).prepare().simulate(horizon=0.0)
+    trajectory = _chimera_ring(20, 3, random_state=0).prepare().simulate(horizon=0.0)
     problem = trajectory.problem
     frame = Frame(0, 0.0, trajectory.states[-1], trajectory.parameters[-1], problem)
     logs = Logs()
@@ -43,9 +107,7 @@ def test_phase_ring_visual_logs_wrapped_phases_against_index():
 
 def test_chimera_ring_shows_phases_first():
     """Test that the default blueprint of the nonlocal ring chimera shows the phases of the ring first."""
-    problem = (
-        PassCompiler().prepare(NonlocalRingChimeraSystem(n_oscillators=20, R=3).prepare().system_).apply().problem_
-    )
+    problem = PassCompiler().prepare(_chimera_ring(20, 3).prepare()).apply().problem_
     blueprint = RerunObserver(blueprint='default').prepare(problem).blueprint_
     stack, views = [blueprint.root_container], []
     while stack:

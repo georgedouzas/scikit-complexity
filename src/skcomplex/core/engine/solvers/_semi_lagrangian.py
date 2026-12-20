@@ -40,10 +40,20 @@ class SemiLagrangianSolver(Solver):
         StrangSplittingSolver: Splits transport and collisions.
 
     Examples:
+        >>> import numpy as np
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import RateLaw
+        >>> from skcomplex.core.components.laws.utils import coordinate, divergence
+        >>> from skcomplex.core.components.spaces import LatticeSpace, PhaseSpace
         >>> from skcomplex.core.engine.solvers import SemiLagrangianSolver
-        >>> from skcomplex.systems.physics.fluids import VlasovEquationSystem
+        >>> from skcomplex.core.systems import System
+        >>> space = PhaseSpace(LatticeSpace(16, discretization='finite-volume'), [('v', 8, -6.0, 6.0, False)])
+        >>> stream = Interaction('stream', roles={'target': 'gas'},
+        ...     laws=lambda s: [RateLaw(s.target.x, -divergence([coordinate('v') * s.target.x, 0]))])
+        >>> gas = Element('gas', values={'x': np.repeat([1.0, 0.5], 64)}, space=space)
         >>> solver = SemiLagrangianSolver(dt=0.5)
-        >>> run = VlasovEquationSystem(positions=16, velocities=8, solver=solver).prepare().simulate([0.0, 1.0])
+        >>> run = System(elements=[gas], interactions=[stream], solver=solver).prepare().simulate([0.0, 1.0])
         >>> round(float(run.get_values('gas.x')[-1].sum() / run.get_values('gas.x')[0].sum()), 4)
         1.0
     """

@@ -30,8 +30,18 @@ class ConservationLawsPass(BasePass):
 
     Examples:
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-        >>> from skcomplex.systems.physics.fluids import BurgersSystem
-        >>> compilation = PassCompiler().prepare(BurgersSystem()).compilation_
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import RateLaw
+        >>> from skcomplex.core.components.laws.utils import divergence
+        >>> from skcomplex.core.components.spaces import LatticeSpace
+        >>> from skcomplex.core.systems import System
+        >>> space = LatticeSpace(4, discretization='finite-volume')
+        >>> line = Element('line', values={'u': [1.0, 2.0, 1.0, 0.0]}, space=space)
+        >>> transport = Interaction('transport', roles={'target': 'line'},
+        ...     laws=lambda s: [RateLaw(s.target.u, -divergence([s.target.u**2 / 2]))])
+        >>> system = System(elements=[line], interactions=[transport])
+        >>> compilation = PassCompiler().prepare(system).compilation_
         >>> [law.flux for _, laws, _ in compilation.collected for law in laws]
         [[1/2*u_line^2]]
     """

@@ -5,9 +5,8 @@ import pytest
 
 from skcomplex.core.analysis import SpectrumResult, spectrum
 from skcomplex.core.errors import AnalysisError, ValidationError
-from skcomplex.systems.physics.statistical_mechanics import IsingSystem
 
-from ...conftest import _horizon
+from ...conftest import _horizon, _ising
 from ..engine.compile.conftest import phase_system
 
 
@@ -32,7 +31,7 @@ def test_structure_factor_of_stripes():
 
 def test_structure_factor_same_on_a_trajectory_and_its_last_frame():
     """Test that an Ising trajectory and the array of its last frame give the same structure factor."""
-    spins = IsingSystem(shape=32, random_state=0).prepare().simulate(horizon=5)
+    spins = _ising(shape=32, random_state=0).prepare().simulate(horizon=5)
     np.testing.assert_array_equal(
         _spectrum('structure-factor', spins).power,
         _spectrum('structure-factor', spins.get_lattice('spins.spin')[-1]).power,

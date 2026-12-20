@@ -1,18 +1,96 @@
 """Test domain sizes, domain growth, pattern wavelengths, and interface densities."""
 
 import math
+from types import SimpleNamespace
 
 import networkx as nx
 import numpy as np
 import pytest
+from sage.all__sagemath_symbolics import SR
 
 from skcomplex.core.analysis import DomainsResult, domains
+from skcomplex.core.components.elements import Element
+from skcomplex.core.components.interactions import Interaction
+from skcomplex.core.components.laws import BaseLaw, RateLaw
+from skcomplex.core.components.laws.utils import laplacian
+from skcomplex.core.components.spaces import LatticeSpace
+from skcomplex.core.engine.solvers import RungeKuttaSolver, SplitSolver
 from skcomplex.core.errors import AnalysisError
-from skcomplex.systems.chemistry.pattern_formation import BrusselatorSystem
-from skcomplex.systems.physics.pattern_formation import SwiftHohenbergSystem
-from skcomplex.systems.physics.statistical_mechanics import IsingSystem
+from skcomplex.core.systems import System
+from skcomplex.core.types import check_random_state
 
-from ...conftest import _horizon
+from ...conftest import _horizon, _ising
+
+SWIFT_HOHENBERG_SOLVER = SplitSolver(method='etdrk4', dt=0.5)
+BRUSSELATOR_SOLVER = RungeKuttaSolver(dt=0.01)
+
+
+def _swift_hohenberg_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the gradient flow `u_t = r u - (1 + laplacian)^2 u - u^3` of the Swift-Hohenberg free energy."""
+    u = s.target.u
+    return [RateLaw(u, -(u**3) + s.r * u - u - 2 * laplacian(u) - laplacian(laplacian(u)))]
+
+
+def _swift_hohenberg(random_state: int) -> System:
+    """Return the field `cells` of the Swift-Hohenberg equation at `r = 0.3` from small noise, on 64 x 64 sites."""
+    shape = (64, 64)
+    u = 0.01 * check_random_state(random_state).uniform(-1.0, 1.0, size=shape)
+    space = LatticeSpace(shape, spacing=16 * math.pi / shape[0], discretization='spectral')
+    energy = Interaction('energy', roles={'target': 'cells'}, params={'r': 0.3}, laws=_swift_hohenberg_laws)
+    return System(
+        elements=[Element('cells', values={'u': u.ravel()}, space=space)],
+        interactions=[energy],
+        random_state=random_state,
+        solver=SWIFT_HOHENBERG_SOLVER,
+    )
+
+
+def _feed_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the feed `A -> U` at the supply `k`."""
+    return [RateLaw(s.target.u, 1 * SR(s.k))]
+
+
+def _conversion_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the conversion `B + U -> V + D` at the supply `k`."""
+    propensity = SR(s.k) * s.target.u
+    return [RateLaw(s.target.u, -1 * propensity), RateLaw(s.target.v, 1 * propensity)]
+
+
+def _brusselator_autocatalysis_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the cubic autocatalysis `2U + V -> 3U`."""
+    propensity = SR(s.k) * s.target.v * s.target.u**2
+    return [RateLaw(s.target.v, -1 * propensity), RateLaw(s.target.u, 1 * propensity)]
+
+
+def _brusselator_decay_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the decay `U -> E`."""
+    return [RateLaw(s.target.u, -1 * (SR(s.k) * s.target.u))]
+
+
+def _brusselator_diffusion_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the diffusion of `u` and `v` at the diffusivities `Du` and `Dv`."""
+    u, v = s.target.u, s.target.v
+    return [RateLaw(u.diff(s.t), s.Du * laplacian(u)), RateLaw(v.diff(s.t), s.Dv * laplacian(v))]
+
+
+def _brusselator(b: float, random_state: int) -> System:
+    """Return the Brusselator field `cells` at the supplies `a = 1` and `b` on 64 x 64 sites, near its steady state."""
+    shape = (64, 64)
+    u = 1.0 + 0.01 * check_random_state(random_state).uniform(-1.0, 1.0, size=shape)
+    cells = Element('cells', values={'u': u, 'v': b + np.zeros(shape)}, space=LatticeSpace(shape))
+    target = {'target': 'cells'}
+    return System(
+        elements=[cells],
+        interactions=[
+            Interaction('feed', roles=target, params={'k': 1.0}, laws=_feed_laws),
+            Interaction('conversion', roles=target, params={'k': b}, laws=_conversion_laws),
+            Interaction('autocatalysis', roles=target, params={'k': 1.0}, laws=_brusselator_autocatalysis_laws),
+            Interaction('decay', roles=target, params={'k': 1.0}, laws=_brusselator_decay_laws),
+            Interaction('diffusion', roles=target, params={'Du': 1.0, 'Dv': 8.0}, laws=_brusselator_diffusion_laws),
+        ],
+        random_state=random_state,
+        solver=BRUSSELATOR_SOLVER,
+    )
 
 
 def _domains(kind: str, source: object, times: object = None, **settings: object) -> DomainsResult:
@@ -72,7 +150,7 @@ def test_domain_growth_two_coarsening_laws():
 
 def test_domain_growth_of_an_ising_trajectory():
     """Test that a quenched Ising trajectory gives one domain size per frame that grows."""
-    trajectory = IsingSystem(shape=64, temperature=1.0, random_state=0).prepare().simulate(horizon=np.arange(101.0))
+    trajectory = _ising(shape=64, temperature=1.0, random_state=0).prepare().simulate(horizon=np.arange(101.0))
     growth = _domains('growth', trajectory, fit_range=(10, 100))
     assert growth.size.shape == (len(trajectory.times),)
     assert growth.exponent > 0
@@ -81,12 +159,10 @@ def test_domain_growth_of_an_ising_trajectory():
 @pytest.mark.slow
 def test_pattern_wavelength_turing_patterns_on_two_domains():
     """Test that Swift-Hohenberg rolls have wavelength 2 pi and a Brusselator its critical Turing wavelength."""
-    rolls = (
-        SwiftHohenbergSystem(random_state=0).prepare().simulate(horizon=np.arange(41) * 5).get_lattice('cells.u')[-1]
-    )
+    rolls = _swift_hohenberg(0).prepare().simulate(horizon=np.arange(41) * 5).get_lattice('cells.u')[-1]
     wavelength = _domains('wavelength', rolls, spacing=16 * math.pi / 64).wavelength[0]
     assert wavelength == pytest.approx(2 * math.pi, rel=0.05)
-    brusselator = BrusselatorSystem(b=1.95, random_state=0).prepare().simulate(horizon=_horizon(400, 10))
+    brusselator = _brusselator(1.95, 0).prepare().simulate(horizon=_horizon(400, 10))
     spots = brusselator.get_lattice('cells.u')[-1]
     critical = 2 * math.pi / math.sqrt(1 / math.sqrt(1.0 * 8.0))
     assert _domains('wavelength', spots).wavelength[0] == pytest.approx(critical, rel=0.1)

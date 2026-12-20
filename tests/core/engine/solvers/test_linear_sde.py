@@ -11,7 +11,6 @@ from skcomplex.core.components.laws import EventLaw, NoiseLaw, RateLaw
 from skcomplex.core.engine.solvers import ExactLinearSDESolver, SDESolver
 from skcomplex.core.errors import SolverError, TagError
 from skcomplex.core.systems import System
-from skcomplex.systems.mathematics.stochastic_processes import WeakeningOrnsteinUhlenbeckSystem
 
 from ....conftest import _horizon
 
@@ -32,6 +31,12 @@ def _ornstein_uhlenbeck(s):
     """Return the Ornstein-Uhlenbeck process `dx = -x dt + sqrt(0.5) dW`."""
     x = s.target.x
     return [RateLaw(x.diff(s.t), -x), NoiseLaw(x, float(np.sqrt(0.5)))]
+
+
+def _weakening(s):
+    """Return the process `dx = -x / (1 + x^2) dt + dW`, whose restoring force weakens far from the origin."""
+    x = s.target.x
+    return [RateLaw(x, -x / (1 + x**2)), NoiseLaw(x, 1.0)]
 
 
 def _rotation(s):
@@ -86,8 +91,8 @@ def test_validation_rejects_an_event_law():
 
 def test_a_nonlinear_drift_is_refused():
     """Test that the weakening restoring force is refused, naming the state and suggesting SDESolver."""
-    system = WeakeningOrnsteinUhlenbeckSystem(n_particles=5, solver=ExactLinearSDESolver())
-    with pytest.raises(SolverError, match=r'particles\.x.*SDESolver'):
+    system = _system(_weakening, n_members=5, x=np.zeros(5))
+    with pytest.raises(SolverError, match=r'o\.x.*SDESolver'):
         system.set_params(random_state=0).prepare().simulate(horizon=np.arange(2.0))
 
 

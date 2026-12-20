@@ -6,45 +6,133 @@ import time
 import warnings
 from dataclasses import replace
 from types import SimpleNamespace
+from typing import Annotated
 
 import numpy as np
 import pytest
-from sage.all__sagemath_symbolics import ceil, sin
+from sage.all__sagemath_symbolics import ceil, oo, sin
+from sage.sets.real_set import RealSet
 from scipy.integrate import solve_ivp
-from sklearn.base import clone
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import BaseLaw, EventLaw, RateLaw
 from skcomplex.core.components.laws.utils import laplacian, reduction, step, where
 from skcomplex.core.components.spaces import LatticeSpace
-from skcomplex.core.engine.backends import NumpyBackend
+from skcomplex.core.engine.backends import BaseBackend, NumpyBackend
 from skcomplex.core.engine.problems import RunState
-from skcomplex.core.engine.solvers import RungeKuttaSolver, ScipyODESolver, SplitSolver, _scipy_ode
+from skcomplex.core.engine.solvers import BaseSolver, RungeKuttaSolver, ScipyODESolver, SplitSolver, _scipy_ode
 from skcomplex.core.errors import SolverError, ValidationError
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role, Step
-from skcomplex.systems.biology.common.populations import ExponentialGrowthInteraction, PopulationElement
-from skcomplex.systems.biology.ecology import FisherKPPSystem
-from skcomplex.systems.biology.neuroscience import FitzhughNagumoSystem
-from skcomplex.systems.chemistry.kinetics import NanoparticleCoronaSystem
-from skcomplex.systems.mathematics.dynamical_systems import FiniteTimeBlowUpSystem, TakensBogdanovFormSystem
-from skcomplex.systems.physics.heat import HeatDiffusionSystem
-from skcomplex.systems.physics.mechanics import HarmonicOscillatorSystem
 
 from ....conftest import _horizon
 
 STIFF_SIZE = 4000
 SIZE = 400
+PROTEINS = ('albumin', 'lipoprotein', 'fibrinogen')
+CORONA = ((6e5, 14.0, 5.0, 2.4e3, 2e-3), (1.5e4, 4.0, 4.0, 3e4, 3e-5), (8.8e3, 0.0, 8.3, 2e3, 2e-3))
+CORONA_SOLVER = ScipyODESolver(method='LSODA', rtol=1e-8, atol=1e-12)
+
+
+class SpeciesElement(Element):
+    """Chemical species with the nonnegative concentration `x`."""
+
+    def __init__(self, label: str, *, x: Annotated[float, RealSet.closed_open(0, oo)] = 0.0) -> None:
+        super().__init__(label)
+        self.x = x
+
+
+def _exponential_growth(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the growth of a population at the constant per-capita rate `r`."""
+    return [RateLaw(s.target.x, s.r * s.target.x)]
+
+
+def _population(r: float) -> System:
+    """Return the population `a` of size 1 that grows exponentially at the rate `r` of the interaction `g`."""
+    growth = Interaction('g', roles={'target': 'a'}, params={'r': r}, laws=_exponential_growth)
+    return System(elements=[Element('a', values={'x': 1.0})], interactions=[growth])
+
+
+def _mass_action(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the binding of a protein to a nanoparticle at the rate `k` and its release at the rate `delta`."""
+    net = s.k * s.nanoparticle.x * s.protein.x - s.delta * s.complex.x
+    return [RateLaw(s.nanoparticle.x, -net), RateLaw(s.protein.x, -net), RateLaw(s.complex.x, net)]
+
+
+def _corona(solver: BaseSolver | str = CORONA_SOLVER) -> System:
+    """Return the corona of three blood proteins on a nanoparticle of radius 35, a stiff mass-action network."""
+    elements = [SpeciesElement('nanoparticle', x=18.0)]
+    interactions = []
+    for name, (free, bound, protein_radius, alpha, delta) in zip(PROTEINS, CORONA, strict=True):
+        elements += [SpeciesElement(name, x=free), SpeciesElement(f'{name}_corona', x=bound)]
+        k = 4 * (35.0 + protein_radius) ** 2 / protein_radius**2 * alpha * 1e-9
+        roles = {'nanoparticle': 'nanoparticle', 'protein': name, 'complex': f'{name}_corona'}
+        interactions.append(
+            Interaction(f'{name}_binding', roles=roles, params={'k': k, 'delta': delta}, laws=_mass_action),
+        )
+    return System(elements=elements, interactions=interactions, solver=solver)
+
+
+def _oscillator_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the motion `x'' = -x` of a mass on a spring."""
+    return [RateLaw(s.target.x.diff(s.t, 2), -s.target.x)]
+
+
+def _takens_bogdanov_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the Takens-Bogdanov form `x' = y`, `y' = 0.1 - x + x^2 - x y`."""
+    x, y = s.target.x, s.target.y
+    return [RateLaw(x, y), RateLaw(y, 0.1 - x + x**2 - x * y)]
+
+
+def _fitzhugh_nagumo_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the FitzHugh-Nagumo kinetics at the current 0.5 and the diffusion of the potential `v`."""
+    v, w = s.target.v, s.target.w
+    return [
+        RateLaw(v.diff(s.t), v - v**3 / 3 - w + 0.5 + laplacian(v)),
+        RateLaw(w.diff(s.t), 0.08 * (v + 0.7 - 0.8 * w)),
+    ]
+
+
+def _fitzhugh_nagumo(shape: tuple[int, int]) -> System:
+    """Return a FitzHugh-Nagumo medium on a reflecting lattice, excited in one half and recovering in another."""
+    rows, columns = shape
+    v, w = np.full(shape, -1.2), np.full(shape, -0.6)
+    v[: rows // 2, :] = 1.5
+    w[:, : columns // 2] = 1.0
+    return _system('medium', _fitzhugh_nagumo_laws, space=LatticeSpace(shape, boundary='reflecting'), v=v, w=w)
+
+
+def _heat_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the diffusion of the temperature `u` of a plate."""
+    u = s.target.u
+    return [RateLaw(u.diff(s.t), s.target.D * laplacian(u))]
+
+
+def _heat(shape: tuple[int, int]) -> System:
+    """Return heat diffusing on a plate of zero-flux edges from a hot square in its middle."""
+    u = np.zeros(shape)
+    u[tuple(slice(size // 2 - max(size // 8, 1), size // 2 + max(size // 8, 1)) for size in shape)] = 1.0
+    space = LatticeSpace(shape, boundary={'u': 'zero-flux'})
+    return _system('plate', _heat_laws, space=space, u=u, D=1.0)
+
+
+def _fisher_line(
+    length: int,
+    *,
+    spacing: float = 0.25,
+    solver: BaseSolver | str = 'auto',
+    backend: BaseBackend | str = 'auto',
+) -> System:
+    """Return Fisher-KPP on a zero-flux line of a length, invaded from its first twentieth."""
+    space = LatticeSpace(length, spacing=spacing, boundary={'u': 'zero-flux'})
+    initial = (np.arange(length) < 0.05 * length).astype(float)
+    return _system('line', _fisher_kpp, space=space, u=initial, D=1.0, r=1.0, solver=solver, backend=backend)
 
 
 def _growth_problem():
     """Return the compiled problem of exponential growth."""
-    system = System(
-        elements=[PopulationElement('a', x=1)],
-        interactions=[ExponentialGrowthInteraction('g', target='a', r=1.0)],
-    )
-    return system.prepare()._problem
+    return _population(1.0).prepare()._problem
 
 
 def _system(label, laws, size=None, space=None, interactions=(), **settings):
@@ -101,7 +189,7 @@ class ExplosionInteraction(Interaction):
 
 def test_scipy_ode_failure_raises_error():
     """Test that an integrator failure raises a named error."""
-    system = System(elements=[PopulationElement('a', x=1)], interactions=[ExplosionInteraction('boom', target='a')])
+    system = System(elements=[Element('a', values={'x': 1.0})], interactions=[ExplosionInteraction('boom', target='a')])
     problem = system.prepare()._problem
     stepper = ScipyODESolver()
     stepper.prepare(dataclasses.replace(problem, random_state=np.random.default_rng(0)))
@@ -112,15 +200,14 @@ def test_scipy_ode_failure_raises_error():
 @pytest.mark.slow
 def test_simulation_runs_stiff_system_with_default_solver():
     """Test that a stiff system built directly runs with the default solver and matches its registered solver."""
-    built = clone(NanoparticleCoronaSystem().prepare().system_).set_params(solver='auto')
-    default = built.prepare().simulate(horizon=10800)
-    registered = NanoparticleCoronaSystem().prepare().simulate(horizon=10800)
+    default = _corona('auto').prepare().simulate(horizon=10800)
+    registered = _corona().prepare().simulate(horizon=10800)
     np.testing.assert_allclose(default.states[-1], registered.states[-1], rtol=1e-4, atol=1e-12)
 
 
 def test_simulation_default_solver_keeps_accuracy_of_non_stiff_system():
     """Test that a harmonic oscillator run with the default solver matches the analytic solution within 1e-5."""
-    trajectory = HarmonicOscillatorSystem().prepare().simulate(horizon=10)
+    trajectory = _system('mass', _oscillator_laws, x=1.0, **{"x'": 0.0}).prepare().simulate(horizon=10)
     np.testing.assert_allclose(trajectory.states[-1], [np.cos(10), -np.sin(10)], rtol=1e-5)
 
 
@@ -153,7 +240,7 @@ def test_default_solver_leaves_lsoda_for_states_its_dense_matrix_cannot_hold():
     start = np.linspace(0.0, 1.0, 10_000)
     np.testing.assert_allclose(trajectory.states[-1], 0.5 + (start - 0.5) * np.exp(-1), atol=1e-5)
     assert _stepped_solver(_relaxing_group(10).prepare()._problem, 1, 0.5).method_ == 'LSODA'
-    heat = HeatDiffusionSystem(shape=(80, 80)).prepare().system_._problem
+    heat = _heat((80, 80)).prepare()._problem
     banded = _stepped_solver(heat, 0.2, 0.1)
     assert banded.method_ == 'LSODA'
     assert 'lband' in banded.jacobian_options_
@@ -212,10 +299,7 @@ def test_default_solver_starts_from_rest_with_a_vanishing_drift():
 
 def _decay():
     """Return the system of exponential decay."""
-    return System(
-        elements=[PopulationElement('a', x=1)],
-        interactions=[ExponentialGrowthInteraction('g', target='a', r=-1.0)],
-    )
+    return _population(-1.0)
 
 
 def test_scipy_ode_keeps_integrator_across_frames():
@@ -264,7 +348,10 @@ def test_default_solver_names_a_state_sliding_along_a_discontinuity():
 def test_default_solver_names_a_blow_up():
     """Test that a solution that diverges in finite time ends in an error that names the blow-up."""
     with pytest.raises(SolverError, match='blows up'):
-        FiniteTimeBlowUpSystem().prepare().simulate(horizon=_horizon(2, 0.01))
+        System(
+            elements=[Element('growth', values={'x': 1.0})],
+            interactions=[ExplosionInteraction('boom', target='growth')],
+        ).prepare().simulate(horizon=_horizon(2, 0.01))
 
 
 def test_default_solver_follows_fast_exponential_growth():
@@ -272,20 +359,20 @@ def test_default_solver_follows_fast_exponential_growth():
 
     The state lies on a fast manifold, grows without a blow-up, and stays close to its growth rate.
     """
-    system = TakensBogdanovFormSystem(x=5.0, y=5.0, beta1=0.1, beta2=-1.0).prepare()
+    system = _system('form', _takens_bogdanov_laws, x=5.0, y=5.0).prepare()
     values = system.simulate(horizon=_horizon(20, 0.1)).get_values('form.x')
     assert np.log(values[-1] / values[-11]) == pytest.approx(1.0, rel=0.01)
 
 
 def test_default_solver_steps_large_diffusive_fields_explicitly():
     """Test that a large field whose frames span a few stable steps runs with RK45, not a costly implicit method."""
-    problem = FitzhughNagumoSystem(shape=(100, 100)).prepare().system_._problem
+    problem = _fitzhugh_nagumo((100, 100)).prepare()._problem
     assert _stepped_solver(problem, 4, 2.0).method_ == 'RK45'
 
 
 def _stiff_fisher_problem():
     """Return Fisher-KPP on 4000 points whose diffusion makes the largest eigenvalue about 1600."""
-    return FisherKPPSystem(length=STIFF_SIZE, D=1.0, spacing=0.05, backend=NumpyBackend()).prepare().system_._problem
+    return _fisher_line(STIFF_SIZE, spacing=0.05, backend=NumpyBackend()).prepare()._problem
 
 
 def _counted(problem):
@@ -312,7 +399,7 @@ def _timed_scipy(problem, method, jacobian, until=10.0):
 
 def _event_run(jacobian):
     """Return the duration and the event time of stiff Fisher-KPP that stops when its total grows by half."""
-    fisher = FisherKPPSystem(length=STIFF_SIZE, D=1.0, spacing=0.05).prepare().system_
+    fisher = _fisher_line(STIFF_SIZE, spacing=0.05)
     line = fisher.elements[0]
     level = 1.5 * line.values['u'].sum()
     system = System(
@@ -369,7 +456,7 @@ class LevelInteraction(Interaction):
 
 def _stiff_fisher(size=SIZE):
     """Return Fisher-KPP whose diffusion makes the largest eigenvalue about 1600."""
-    return FisherKPPSystem(length=size, D=1.0, spacing=0.05).prepare().system_._problem
+    return _fisher_line(size, spacing=0.05).prepare()._problem
 
 
 def _advance(problem, until=1.0, p=None, **options):
@@ -546,7 +633,7 @@ def test_dense_pattern_is_not_passed():
 @pytest.mark.parametrize('jacobian', ['auto', 'exact', 'dense'])
 def test_explicit_methods_ignore_the_option(jacobian):
     """Test that RK45 builds no structure and returns the same trajectory with every option."""
-    problem = FisherKPPSystem(length=100).prepare().system_._problem
+    problem = _fisher_line(100).prepare()._problem
     state, stepper = _advance(problem, method='RK45', jacobian=jacobian)
     reference, _ = _advance(problem, method='RK45')
     assert stepper.jacobian_pattern_ is None
@@ -556,7 +643,7 @@ def test_explicit_methods_ignore_the_option(jacobian):
 
 def test_unknown_option_raises():
     """Test that an unknown Jacobian option or method raises an error that names the option and lists the choices."""
-    problem = FisherKPPSystem(length=10).prepare().system_._problem
+    problem = _fisher_line(10).prepare()._problem
     with pytest.raises(ValidationError, match=r"jacobian of ScipyODESolver.*'auto', 'exact', 'dense'"):
         ScipyODESolver(jacobian='sparse').prepare(dataclasses.replace(problem, random_state=0))
     with pytest.raises(ValidationError, match=r'method of ScipyODESolver.*BDF'):
@@ -566,7 +653,7 @@ def test_unknown_option_raises():
 def test_unknown_method_raises_when_the_system_is_prepared():
     """Test that a system with a solver of an unknown method fails at `prepare`, before it compiles or simulates."""
     with pytest.raises(ValidationError, match="method of ScipyODESolver is 'bogus'"):
-        FisherKPPSystem(length=10, solver=ScipyODESolver(method='bogus')).prepare()
+        _fisher_line(10, solver=ScipyODESolver(method='bogus')).prepare()
 
 
 def test_exact_option_with_callable_law_raises_on_initialize():
@@ -592,7 +679,7 @@ def test_exact_jacobian_follows_parameter_changes():
         stepper.prepare(dataclasses.replace(problem, random_state=np.random.default_rng(0)))
         x = stepper.apply(Step(0.0, problem.initial_state, p, 0.5)).state_
         changed = p.copy()
-        changed[problem.parameters.get_entry('equations.D').indices] = 3.0
+        changed[problem.parameters.get_entry('line.D').indices] = 3.0
         states[option] = stepper.apply(Step(0.5, x, changed, 1.0)).state_
         if option == 'exact':
             jacobian = stepper._solver.jac(0.5, x).toarray()

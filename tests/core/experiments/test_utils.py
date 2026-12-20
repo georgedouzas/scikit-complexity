@@ -15,8 +15,8 @@ from skcomplex.core.experiments._utils import (
     map_calls,
     set_verbosity,
 )
-from skcomplex.systems.biology.ecology import LogisticGrowthSystem
-from skcomplex.systems.biology.epidemiology import SIRSystem
+
+from ...conftest import _logistic_growth, _sir
 
 
 @pytest.mark.parametrize('executor', ['serial', 'thread'])
@@ -47,8 +47,8 @@ def test_seeds_of_a_generator_follow_those_of_its_seed():
 
 def test_a_seed_becomes_the_seed_of_a_system():
     """Test that a seed sets `random_state` on every system, stochastic or not."""
-    assert build_system(SIRSystem(), {}, 5).random_state == 5
-    assert build_system(LogisticGrowthSystem(), {}, 5).random_state == 5
+    assert build_system(_sir(mode='jump'), {}, 5).random_state == 5
+    assert build_system(_logistic_growth(), {}, 5).random_state == 5
 
 
 def test_settings_of_a_method_update_its_defaults():

@@ -14,6 +14,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import Expression
 from sage.modules.free_module_element import FreeModuleElement
 
+from ..._tags import Tags
 from ...components.elements import Element
 from ...components.interactions import BaseInteraction
 from ...components.laws import BaseLaw
@@ -173,14 +174,24 @@ class BaseProblem:
             The end time of the run the problem is solved in, infinite for a run that goes on until it is stopped,
             which solvers that plan or draw a whole run read. The simulation sets it for every run.
 
+        tags:
+            The tags of the system with what its compile learned, such as the kinds of its laws and its randomness, or
+            `None` before a simulation compiles it. Analyses read them to check a trajectory.
+
     See Also:
         Problem: The problem of the general compiler.
         OperatorProblem: The problem of operator systems.
 
     Examples:
         >>> from skcomplex.core.engine.problems import BaseProblem
-        >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
-        >>> problem = LogisticGrowthSystem().prepare().simulate(horizon=0).problem
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import RateLaw
+        >>> from skcomplex.core.systems import System
+        >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
+        ...     laws=lambda s: [RateLaw(s.target.x, s.r * s.target.x * (1 - s.target.x / s.K))])
+        >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
+        >>> problem = system.prepare().simulate(horizon=0).problem
         >>> isinstance(problem, BaseProblem), problem.states.names
         (True, ['population.x'])
     """
@@ -205,6 +216,7 @@ class BaseProblem:
     observables: tuple[tuple[str, Observable], ...] = field(default=(), repr=False)
     random_state: int | np.random.Generator | None = field(default=None, repr=False)
     until: float = math.inf
+    tags: Tags | None = field(default=None, repr=False)
 
     @property
     def partition_problems(self) -> tuple[BaseProblem, ...]:

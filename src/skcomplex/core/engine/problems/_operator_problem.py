@@ -69,9 +69,17 @@ class OperatorProblem(BaseProblem):
         OperatorLowering: Lowers the operators of the problem to matrices.
 
     Examples:
+        >>> import numpy as np
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.engine.compile import OperatorCompiler
         >>> from skcomplex.core.systems import System
-        >>> from skcomplex.systems.physics.common.quantum import QubitElement
-        >>> problem = System(elements=[QubitElement('a'), QubitElement('b')]).prepare().simulate(horizon=0).problem
+        >>> class Qubit:
+        ...     dimension, basis, display = 2, {'up': 0, 'down': 1}, 'z'
+        ...     operators = {'z': (np.diag([1.0, -1.0]), True)}
+        ...     def _get_compiler(self):
+        ...         return OperatorCompiler()
+        >>> qubits = [Element(label, values={'psi': 'up', 'hilbert': Qubit()}) for label in ('a', 'b')]
+        >>> problem = OperatorCompiler().prepare(System(elements=qubits)).apply().problem_
         >>> type(problem).__name__, problem.dimensions, problem.subsystems
         ('OperatorProblem', (2, 2), ('a', 'b'))
     """

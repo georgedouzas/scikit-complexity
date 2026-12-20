@@ -1,5 +1,6 @@
 """Test the `_basin_stability` module of `skcomplex.core.experiments`."""
 
+from types import SimpleNamespace
 from typing import Annotated
 
 import networkx as nx
@@ -9,17 +10,17 @@ from sage.all__sagemath_symbolics import NN
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import JumpLaw, RateLaw
+from skcomplex.core.components.laws import BaseLaw, JumpLaw, RateLaw
+from skcomplex.core.components.laws.utils import neighbors
+from skcomplex.core.components.spaces import NetworkSpace
 from skcomplex.core.errors import ExperimentError, ValidationError
 from skcomplex.core.experiments import basin_stability
 from skcomplex.core.systems import System
-from skcomplex.systems.biology.ecology import LogisticGrowthSystem
-from skcomplex.systems.mathematics.dynamical_systems import LogisticMapSystem
-from skcomplex.systems.physics.climate import TippingCascadeNetworkSystem
-from skcomplex.systems.physics.mechanics import MagneticPendulumSystem
-from skcomplex.systems.physics.nonlinear_oscillators import DuffingSystem
+
+from ...conftest import _logistic_growth, _logistic_map
 
 BOUNDS = {'duffing.x': (-2.0, 2.0), "duffing.x'": (-2.0, 2.0)}
+MAGNETS = [(1.0, 0.0), (-0.5, 0.866025403784), (-0.5, -0.866025403784)]
 
 
 class ArrivalsElement(Element):
@@ -28,6 +29,51 @@ class ArrivalsElement(Element):
     def __init__(self, label, *, count: Annotated[float, NN] = 0) -> None:
         super().__init__(label)
         self.count = count
+
+
+def _double_well_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the damped double-well oscillator `x'' = -delta x' + x - x^3`."""
+    x = s.target.x
+    return [RateLaw(x.diff(s.t, 2), -s.delta * x.diff(s.t) + x - x**3)]
+
+
+def _double_well() -> System:
+    """Return the unforced Duffing oscillator `duffing` in a double well, at rest at `x = 1`."""
+    well = Interaction('well', roles={'target': 'duffing'}, params={'delta': 0.3}, laws=_double_well_laws)
+    return System(elements=[Element('duffing', values={'x': 1.0, "x'": 0.0})], interactions=[well])
+
+
+def _tipping_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the fold of every tipping element, pushed by its tipped neighbours."""
+    x = s.target.x
+    return [RateLaw(x.diff(s.t), -(x**3) + x + neighbors(s.d * (s.target.other.x + 1)))]
+
+
+def _tipping_network(graph: nx.Graph) -> System:
+    """Return the tipping elements `elements` on the nodes of a graph, all untipped at `x = -1`."""
+    elements = Element('elements', values={'x': np.full(len(graph), -1.0)}, space=NetworkSpace(graph))
+    coupling = Interaction('coupling', roles={'target': 'elements'}, params={'d': 0.2}, laws=_tipping_laws)
+    return System(elements=[elements], interactions=[coupling])
+
+
+def _magnet_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the swing of the bob on its string, with friction, above three magnets on the unit circle."""
+    x, y = s.target.x, s.target.y
+    forces = [
+        [s.gamma * (x0 - x) / ((x0 - x) ** 2 + (y0 - y) ** 2 + s.d**2) ** 1.5 for x0, y0 in MAGNETS],
+        [s.gamma * (y0 - y) / ((x0 - x) ** 2 + (y0 - y) ** 2 + s.d**2) ** 1.5 for x0, y0 in MAGNETS],
+    ]
+    return [
+        RateLaw(x.diff(s.t, 2), -s.k * x - s.q * x.diff(s.t) + sum(forces[0])),
+        RateLaw(y.diff(s.t, 2), -s.k * y - s.q * y.diff(s.t) + sum(forces[1])),
+    ]
+
+
+def magnetic_pendulum(*, x: float = 1.0, y: float = 1.5) -> System:
+    """Return the bob `bob` of a magnetic pendulum that starts at rest at `(x, y)`, the factory of the runs."""
+    params = {'k': 1.0, 'q': 0.2, 'gamma': 1.0, 'd': 0.3}
+    swing = Interaction('swing', roles={'target': 'bob'}, params=params, laws=_magnet_laws)
+    return System(elements=[Element('bob', values={'x': x, 'y': y, "x'": 0.0, "y'": 0.0})], interactions=[swing])
 
 
 def _decay(s):
@@ -65,7 +111,7 @@ def side(trajectory):
 @pytest.mark.slow
 def test_double_well_basins_are_symmetric():
     """Test that the damped double-well oscillator's two basins hold about half of the initial states each."""
-    result = basin_stability(DuffingSystem(gamma=0.0), BOUNDS, side, n=80, random_state=0, horizon=np.arange(81) * 0.5)
+    result = basin_stability(_double_well(), BOUNDS, side, n=80, random_state=0, horizon=np.arange(81) * 0.5)
     assert set(result.fractions) == {'left', 'right'}
     assert result.fractions['left'] == pytest.approx(0.5, abs=3 * result.errors['left'] + 0.05)
     assert len(result.labels) == 80
@@ -76,17 +122,17 @@ def test_double_well_basins_are_symmetric():
 def test_vectorised_basins_match_the_serial_runs():
     """Test that basin stability over 200 initial states run as one ensemble equals the serial runs."""
     settings = {'n': 200, 'horizon': np.arange(81) * 0.5, 'random_state': 0}
-    serial = basin_stability(DuffingSystem(gamma=0.0), BOUNDS, side, **settings)
-    vectorised = basin_stability(DuffingSystem(gamma=0.0), BOUNDS, side, vectorized=True, **settings)
+    serial = basin_stability(_double_well(), BOUNDS, side, **settings)
+    vectorised = basin_stability(_double_well(), BOUNDS, side, vectorized=True, **settings)
     assert vectorised.fractions == serial.fractions
 
 
 def test_invalid_number_of_initial_states_and_bounds():
     """Test that zero initial states or no bounds raise errors naming them."""
     with pytest.raises(ValidationError, match='n = 0'):
-        basin_stability(DuffingSystem(gamma=0.0), BOUNDS, side, n=0)
+        basin_stability(_double_well(), BOUNDS, side, n=0)
     with pytest.raises(ValidationError, match='bounds of at least one initial state'):
-        basin_stability(DuffingSystem(gamma=0.0), {}, side)
+        basin_stability(_double_well(), {}, side)
 
 
 def test_counting_states_start_from_integers():
@@ -114,8 +160,8 @@ def test_vectorised_basins_of_a_system_match_separate_runs():
         return 'high' if trajectory.get_values('map.x')[-1] > 0.6 else 'low'
 
     settings = {'n': 20, 'horizon': np.arange(102.0), 'random_state': 0}
-    serial = basin_stability(LogisticMapSystem(r=3.2), {'map.x': (0.05, 0.95)}, phase, **settings)
-    vectorised = basin_stability(LogisticMapSystem(r=3.2), {'map.x': (0.05, 0.95)}, phase, vectorized=True, **settings)
+    serial = basin_stability(_logistic_map(r=3.2), {'map.x': (0.05, 0.95)}, phase, **settings)
+    vectorised = basin_stability(_logistic_map(r=3.2), {'map.x': (0.05, 0.95)}, phase, vectorized=True, **settings)
     assert serial.labels == vectorised.labels
     assert set(serial.labels) == {'high', 'low'}
 
@@ -141,7 +187,7 @@ def test_vectorised_runs_of_a_vector_state_match_the_serial_runs():
 
 def test_nodes_of_a_network_element_start_from_their_own_values():
     """Test that the two nodes of a tipping network start from the two values of their row."""
-    system = TippingCascadeNetworkSystem(graph=nx.path_graph(2))
+    system = _tipping_network(nx.path_graph(2))
     result = basin_stability(system, {'elements.x': (-2, 2)}, start_of_nodes, n=5, horizon=0.1, random_state=0)
     assert result.labels == [(row['elements.x[0]'], row['elements.x[1]']) for row in result.rows]
     assert all(first != second for first, second in result.labels)
@@ -170,26 +216,26 @@ def test_an_index_out_of_range_is_rejected(vectorized):
 def test_an_index_on_a_scalar_is_rejected():
     """Test that an index on a scalar state raises an error naming the path and the shape."""
     with pytest.raises(ValidationError, match=r'population\.x\[0\].*\(\)'):
-        basin_stability(LogisticGrowthSystem(), {'population.x[0]': (0.1, 1)}, lambda run: 0, n=3, horizon=1)
+        basin_stability(_logistic_growth(), {'population.x[0]': (0.1, 1)}, lambda run: 0, n=3, horizon=1)
 
 
 def test_a_lambda_classifier_on_processes_is_rejected_before_any_run():
     """Test that a classifier that cannot be pickled raises an error saying what to do."""
     with pytest.raises(ExperimentError, match=r"<lambda>.*module level.*executor='thread'"):
-        basin_stability(LogisticGrowthSystem(), {'population.x': (0.1, 10)}, lambda run: 0, n=2, executor='process')
+        basin_stability(_logistic_growth(), {'population.x': (0.1, 10)}, lambda run: 0, n=2, executor='process')
 
 
 @pytest.mark.slow
 def test_a_module_level_classifier_runs_on_processes():
     """Test that a classifier defined at module level runs on processes, the regression of issue #121."""
     bounds = {'x': (-2, 2), 'y': (-2, 2)}
-    result = basin_stability(MagneticPendulumSystem, bounds, quadrant, n=4, horizon=1, executor='process')
+    result = basin_stability(magnetic_pendulum, bounds, quadrant, n=4, horizon=1, executor='process')
     assert sum(result.fractions.values()) == pytest.approx(1.0)
 
 
 def test_labels_keep_their_type():
     """Test that a classifier that returns a tuple gives tuple labels and fractions keyed by them."""
-    result = basin_stability(LogisticGrowthSystem(), {'population.x': (0.1, 10)}, lambda run: ('a', 1), n=3, horizon=1)
+    result = basin_stability(_logistic_growth(), {'population.x': (0.1, 10)}, lambda run: ('a', 1), n=3, horizon=1)
     assert result.labels == [('a', 1)] * 3
     assert result.fractions == {('a', 1): 1.0}
 
@@ -197,4 +243,4 @@ def test_labels_keep_their_type():
 def test_an_unhashable_label_is_rejected():
     """Test that a label that is not hashable raises an error naming it."""
     with pytest.raises(ValidationError, match=r"\['a'\]"):
-        basin_stability(LogisticGrowthSystem(), {'population.x': (0.1, 10)}, lambda run: ['a'], n=3, horizon=1)
+        basin_stability(_logistic_growth(), {'population.x': (0.1, 10)}, lambda run: ['a'], n=3, horizon=1)

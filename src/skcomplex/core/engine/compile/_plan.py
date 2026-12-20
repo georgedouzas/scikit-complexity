@@ -79,8 +79,14 @@ class PlanPass(BasePass):
 
     Examples:
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-        >>> from skcomplex.systems.biology.ecology import LotkaVolterraSystem
-        >>> compilation = PassCompiler().prepare(LotkaVolterraSystem()).compilation_
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import RateLaw
+        >>> from skcomplex.core.systems import System
+        >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 0.1},
+        ...     laws=lambda s: [RateLaw(s.target.x, s.r * s.target.x)])
+        >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
+        >>> compilation = PassCompiler().prepare(system).compilation_
         >>> [partition.name for partition in compilation.plan[0]]
         ['system']
     """

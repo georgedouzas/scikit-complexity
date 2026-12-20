@@ -2,6 +2,7 @@
 
 import re
 from types import SimpleNamespace
+from typing import ClassVar
 
 import networkx as nx
 import numpy as np
@@ -36,29 +37,39 @@ from skcomplex.core.engine.solvers import (
 from skcomplex.core.errors import LabelError, TagError, ValidationError
 from skcomplex.core.systems import System
 from skcomplex.core.types import Observable, Role
-from skcomplex.systems.biology.ecology import LotkaVolterraSystem
-from skcomplex.systems.general.reactions import ReactionInteraction
 
-from ...conftest import _horizon
+from ...conftest import _horizon, _lotka_volterra
+
+
+def _langevin_birth_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the birth of one unit of the stock at the rate `k`, as its mean rate and its Langevin noise."""
+    n = s.target.n
+    return [RateLaw(n, s.k), NoiseLaw(n, np.sqrt(s.k))]
+
+
+class LangevinInteraction(Interaction):
+    """Interaction written without a class whose laws are rates and noises."""
+
+    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (RateLaw, NoiseLaw)
 
 
 def meadow_system(solver: RungeKuttaSolver | str = 'auto') -> System:
     """Return a system of one nested Lotka-Volterra meadow."""
-    return System('ecology', systems=[LotkaVolterraSystem(label='meadow')], solver=solver)
+    return System('ecology', systems=[_lotka_volterra(label='meadow')], solver=solver)
 
 
 def test_get_params_lists_nested_names() -> None:
     """The parameters of a nested component appear under its label."""
     params = meadow_system().get_params()
-    assert params['meadow__r'] == pytest.approx(1.1)
+    assert params['meadow__growth__r'] == pytest.approx(1.1)
     assert params['solver'] == 'auto'
 
 
 def test_set_params_tunes_component() -> None:
     """A nested name sets the parameter of the component with that label."""
-    system = meadow_system().set_params(meadow__r=1.5)
-    assert system.systems[0].r == pytest.approx(1.5)
-    assert system.get_params()['meadow__r'] == pytest.approx(1.5)
+    system = meadow_system().set_params(meadow__growth__r=1.5)
+    assert system.systems[0].interactions[0].params['r'] == pytest.approx(1.5)
+    assert system.get_params()['meadow__growth__r'] == pytest.approx(1.5)
 
 
 def ball_system() -> System:
@@ -127,7 +138,7 @@ def test_clone_keeps_components() -> None:
     copy = clone(meadow_system(solver=RungeKuttaSolver()))
     assert copy.label == 'ecology'
     assert isinstance(copy.solver, RungeKuttaSolver)
-    assert copy.get_params()['meadow__prey'] == pytest.approx(40.0)
+    assert copy.get_params()['meadow__prey__x'] == pytest.approx(40.0)
 
 
 def test_prepare_compiles_once_for_many_runs() -> None:
@@ -165,7 +176,7 @@ def test_prepare_uses_named_solver() -> None:
 
 def test_prepare_compiles_for_the_named_backend() -> None:
     """A backend given to the system is the one its problem is compiled for, not only the one that runs it."""
-    system = System('ecology', systems=[LotkaVolterraSystem(label='meadow')], backend=NumbaBackend()).prepare()
+    system = System('ecology', systems=[_lotka_volterra(label='meadow')], backend=NumbaBackend()).prepare()
     assert isinstance(system.backend_, NumbaBackend)
     assert system._problem.backend == 'numba'
 
@@ -178,11 +189,11 @@ def test_prepare_rejects_bad_solver() -> None:
 
 def test_prepare_checks_the_options_of_its_solver_and_backend() -> None:
     """A solver or a backend with an invalid option fails when the system is prepared, before it compiles."""
-    system = System('ecology', systems=[LotkaVolterraSystem(label='meadow')], solver=ScipyODESolver(method='bogus'))
+    system = System('ecology', systems=[_lotka_volterra(label='meadow')], solver=ScipyODESolver(method='bogus'))
     with pytest.raises(ValidationError, match="method of ScipyODESolver is 'bogus'"):
         system.prepare()
     assert not hasattr(system, '_problem')
-    system = System('ecology', systems=[LotkaVolterraSystem(label='meadow')], backend=NumbaBackend(parallel='yes'))
+    system = System('ecology', systems=[_lotka_volterra(label='meadow')], backend=NumbaBackend(parallel='yes'))
     with pytest.raises(ValidationError, match='parallel of NumbaBackend'):
         system.prepare()
 
@@ -191,7 +202,7 @@ def test_prepare_compiles_for_a_backend_given_by_name() -> None:
     """A backend given by name is the one the problem is compiled for, and a solver by name runs it."""
     system = System(
         'ecology',
-        systems=[LotkaVolterraSystem(label='meadow')],
+        systems=[_lotka_volterra(label='meadow')],
         solver='runge_kutta',
         solver_params={'dt': 0.01},
         backend='numba',
@@ -568,7 +579,7 @@ def test_periodic_space_wraps_positions_and_keeps_velocities():
 
 def test_tags_follow_the_laws_of_the_components():
     """Test that a system of a rate and a noise interaction is stochastic, with both law kinds."""
-    noisy = ReactionInteraction('growth', target='stock', products={'n': 1}, mode='langevin')
+    noisy = LangevinInteraction('growth', roles={'target': 'stock'}, params={'k': 1.0}, laws=_langevin_birth_laws)
     tags = System(elements=[Element('stock', values={'n': 1.0})], interactions=[noisy]).get_tags().system_tags
     assert (tags.laws, tags.randomness, tags.time, tags.space, tags.domains) == (
         {'rate', 'noise'},

@@ -462,9 +462,17 @@ class OperatorLowering(BaseConfig[None, tuple[object, str]]):
         OperatorKernel: One term that the lowering builds.
 
     Examples:
+        >>> import numpy as np
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.engine.compile import OperatorCompiler
         >>> from skcomplex.core.systems import System
-        >>> from skcomplex.systems.physics.common.quantum import QubitElement
-        >>> problem = System(elements=[QubitElement('a')]).prepare().simulate(horizon=0).problem
+        >>> class Qubit:
+        ...     dimension, basis, display = 2, {'up': 0, 'down': 1}, 'z'
+        ...     operators = {'z': (np.diag([1.0, -1.0]), True)}
+        ...     def _get_compiler(self):
+        ...         return OperatorCompiler()
+        >>> system = System(elements=[Element('a', values={'psi': 'up', 'hilbert': Qubit()})])
+        >>> problem = OperatorCompiler().prepare(system).apply().problem_
         >>> type(problem.generator[0]).__name__
         'OperatorKernel'
     """

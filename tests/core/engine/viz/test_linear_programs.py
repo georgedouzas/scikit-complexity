@@ -1,27 +1,173 @@
 """Test the `_linear_programs` module of `skcomplex.core.engine.viz`."""
 
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
 import rerun as rr
 
+from skcomplex.core.components.elements import Element
+from skcomplex.core.components.interactions import Interaction
+from skcomplex.core.components.laws import BaseLaw, ConstraintLaw, ObjectiveLaw, RateLaw
+from skcomplex.core.components.laws.utils import laplacian, where
+from skcomplex.core.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
 from skcomplex.core.engine.problems import Frame
+from skcomplex.core.engine.solvers import CoSimulationSolver, RungeKuttaSolver, SplitSolver
 from skcomplex.core.engine.viz import LinearProgramVisual, RerunObserver
 from skcomplex.core.errors import ValidationError
-from skcomplex.systems.biology.ecology import CometsSystem, LotkaVolterraSystem
-from skcomplex.systems.biology.systems_biology import DynamicFBASystem, FluxBalanceSystem
+from skcomplex.core.systems import System
 
-from ....conftest import _horizon
+from ....conftest import _horizon, _lotka_volterra
 
 TOY_VARIABLES = 10
 TOY_ROWS = 8
+TOY_REACTIONS = {
+    'v1': ({'A': -1.0, 'ATP': 1.0, 'B': 1.0}, 0.0, 1000.0),
+    'v2': ({'A': -1.0, 'C': 1.0}, 0.0, 1000.0),
+    'v3': ({'C': -1.0, 'ATP': 1.0, 'B': 1.0}, 0.0, 1000.0),
+    'v4': ({'B': -1.0, 'D': 2.0}, -1000.0, 1000.0),
+    'v5': ({'B': -1.0, 'F': 1.0}, 0.0, 1000.0),
+    'v6': ({'D': -1.0, 'E': 1.0}, -1000.0, 1000.0),
+    'v7': ({'D': -1.0, 'ATP': -1.0, 'G': 1.0}, 0.0, 1000.0),
+    'b1': ({'A': 1.0}, 0.0, 1000.0),
+    'b2': ({'E': -1.0}, -1000.0, 1000.0),
+    'vbio': ({'F': -1.0, 'G': -2.0, 'ATP': -10.0}, 0.0, 1000.0),
+}
+TOY_VALUES = {
+    f'{kind}_{name}': value
+    for name, (_, lower, upper) in TOY_REACTIONS.items()
+    for kind, value in (('v', 0.0), ('lower', lower), ('upper', upper))
+}
+CULTURE_SOLVER = CoSimulationSolver(sync_dt=0.05, solvers={'culture': RungeKuttaSolver(dt=0.005)})
+COLONY_SOLVER = SplitSolver(dt=0.1)
+UPTAKE = {'vmax': 10.0, 'km': 0.015}
 
 
-def _prepared(**settings):
+class MetabolicCellElement(Element):
+    """Cell whose values hold the fluxes and the bounds of a metabolic network, drawn as its linear program."""
+
+    _visual = ('linear_program', {})
+
+
+class ColonyCellElement(Element):
+    """Cells of a colony whose values hold the fluxes of their network, drawn as an image of their growth flux."""
+
+    _visual = ('image', {'states': ['v_vbio']})
+
+
+class BiomassElement(Element):
+    """Biomass `x` of a culture."""
+
+    def __init__(self, label: str, *, x: object = 0.01, space: BaseSpace | None = None) -> None:
+        super().__init__(label, space=space)
+        self.x = x
+
+
+class SubstrateElement(Element):
+    """Concentration `c` of the nutrient `A` of a medium."""
+
+    def __init__(self, label: str, *, c: object = 10.0, space: BaseSpace | None = None) -> None:
+        super().__init__(label, space=space)
+        self.c = c
+
+
+def _network_laws(s: SimpleNamespace, infeasible: str = 'raise', threshold: float | None = None) -> list[BaseLaw]:
+    """Return the balances, the bounds, and the greatest growth of the toy network of Raman's Table 8.2."""
+    cell = s.cell
+    terms: dict[str, list[object]] = {}
+    laws: list[BaseLaw] = []
+    for name, (coefficients, *_) in TOY_REACTIONS.items():
+        flux = getattr(cell, f'v_{name}')
+        for metabolite, coefficient in coefficients.items():
+            terms.setdefault(metabolite, []).append(coefficient * flux)
+        laws += [
+            ConstraintLaw(flux >= getattr(cell, f'lower_{name}')),
+            ConstraintLaw(flux <= getattr(cell, f'upper_{name}')),
+        ]
+    balances: list[BaseLaw] = [ConstraintLaw(sum(items[1:], items[0]) == 0) for items in terms.values()]
+    fluxes = [getattr(cell, f'v_{name}') for name in TOY_REACTIONS]
+    active = None if threshold is None else s.biomass.x > threshold
+    return [*balances, *laws, ObjectiveLaw([-cell.v_vbio], fluxes, active=active, infeasible=infeasible)]
+
+
+def _culture_laws(s: SimpleNamespace, interval: float) -> list[BaseLaw]:
+    """Return the uptake of `A`, bounded by Michaelis-Menten and by the medium, and the growth of the biomass."""
+    uptake, growth, amount, biomass = s.cell.v_b1, s.cell.v_vbio, s.substrate.c, s.biomass.x
+    held = where(amount > 0, amount, 0)
+    return [
+        ConstraintLaw(uptake <= s.vmax * held / (s.km + held), target=uptake),
+        ConstraintLaw(uptake <= held / (biomass * interval), target=uptake),
+        RateLaw(amount, -uptake * biomass * where(amount > 0, 1, 0)),
+        RateLaw(biomass, growth * biomass),
+    ]
+
+
+def _toy_network() -> System:
+    """Return the flux balance of the toy network of Raman, which grows on `A` alone."""
+    network = Interaction('fba', roles={'cell': 'cell'}, laws=_network_laws)
+    return System(elements=[MetabolicCellElement('cell', values=TOY_VALUES)], interactions=[network])
+
+
+def _toy_culture() -> System:
+    """Return a batch culture of the toy network on `A`, its program and its medium moved by solvers of their own."""
+    network = Interaction('network', roles={'cell': 'cell'}, laws=lambda s: _network_laws(s, 'zero'))
+    culture = Interaction(
+        'exchange',
+        roles={'cell': 'fba/cell', 'biomass': 'culture/biomass', 'substrate': 'culture/glucose'},
+        params=UPTAKE,
+        laws=lambda s: _culture_laws(s, 0.05),
+    )
+    return System(
+        systems=[
+            System('fba', elements=[MetabolicCellElement('cell', values=TOY_VALUES)], interactions=[network]),
+            System('culture', elements=[BiomassElement('biomass'), SubstrateElement('glucose')]),
+        ],
+        interactions=[culture],
+        solver=CULTURE_SOLVER,
+    )
+
+
+def _toy_colony(shape: tuple[int, int]) -> System:
+    """Return a colony of the toy network on a lattice, inoculated in its middle, whose biomass and medium diffuse."""
+    space = LatticeSpace(shape, spacing=0.02)
+    initial = np.zeros(shape)
+    initial[shape[0] // 2, shape[1] // 2] = 0.01
+    network = Interaction(
+        'fba',
+        roles={'cell': 'cells', 'biomass': 'biomass'},
+        laws=lambda s: _network_laws(s, 'zero', 0.0),
+    )
+    culture = Interaction(
+        'exchange',
+        roles={'cell': 'cells', 'biomass': 'biomass', 'substrate': 'glucose'},
+        params=UPTAKE,
+        laws=lambda s: _culture_laws(s, 0.1),
+    )
+    spread = Interaction(
+        'spread',
+        roles={'biomass': 'biomass', 'substrate': 'glucose'},
+        laws=lambda s: [
+            RateLaw(s.biomass.x, 1e-6 * laplacian(s.biomass.x)),
+            RateLaw(s.substrate.c, 1e-2 * laplacian(s.substrate.c)),
+        ],
+    )
+    return System(
+        elements=[
+            ColonyCellElement('cells', values=TOY_VALUES, space=space),
+            BiomassElement('biomass', x=initial, space=space),
+            SubstrateElement('glucose', c=np.full(shape, 10.0), space=space),
+        ],
+        interactions=[network, culture, spread],
+        space=space,
+        solver=COLONY_SOLVER,
+    )
+
+
+def _prepared(**settings: object) -> tuple[object, LinearProgramVisual]:
     """Return the problem of the toy network and its visual, prepared with a recording."""
-    problem = PassCompiler().prepare(FluxBalanceSystem().prepare().system_).apply().problem_
+    problem = PassCompiler().prepare(_toy_network().prepare()).apply().problem_
     recording = rr.RecordingStream('linear_program')
     visual = LinearProgramVisual(path='cell', recording=recording, **settings)
     return problem, visual.prepare(problem)
@@ -76,26 +222,24 @@ def test_visual_leaves_the_graph_out_on_request():
 
 def test_visual_rejects_an_element_without_a_program():
     """Test that an element that no program sets raises an error."""
-    problem = PassCompiler().prepare(LotkaVolterraSystem().prepare().system_).apply().problem_
+    problem = PassCompiler().prepare(_lotka_volterra().prepare()).apply().problem_
     with pytest.raises(ValidationError, match='no program sets a state of prey'):
         LinearProgramVisual(path='prey', recording=rr.RecordingStream('none')).prepare(problem)
 
 
-@pytest.mark.extra('biology-metabolism')
 def test_observer_streams_a_batch_culture_to_a_file(tmp_path: Path):
     """Test that a dynamic FBA run saves its recording with the variables and the objective series."""
     observer = RerunObserver('culture', save_path=tmp_path / 'run.rrd', blueprint='default', interval=10)
-    trajectory = DynamicFBASystem().prepare().system_.simulate(observers=[observer], horizon=_horizon(1, 0.05))
+    trajectory = _toy_culture().prepare().simulate(observers=[observer], horizon=_horizon(1, 0.05))
     assert (tmp_path / 'run.rrd').exists()
     assert observer.logged_frames_ == 3
     objective = trajectory.get_values('fba/cell.objective_0')
-    assert -objective[-1] == pytest.approx(0.8739, rel=0.01)
+    assert -objective[-1] == pytest.approx(0.8321, rel=0.01)
 
 
-@pytest.mark.extra('biology-metabolism')
 def test_observer_logs_the_growth_of_every_site_as_an_image(tmp_path: Path):
     """Test that a lattice logs its growth variable through the image visual of its group."""
     observer = RerunObserver('colony', save_path=tmp_path / 'colony.rrd', interval=1)
-    system = CometsSystem(shape=(4, 4)).prepare().system_
+    system = _toy_colony((4, 4)).prepare()
     system.simulate(observers=[observer], horizon=_horizon(0.1, 0.1))
     assert (tmp_path / 'colony.rrd').exists()

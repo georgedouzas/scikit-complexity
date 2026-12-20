@@ -1,9 +1,16 @@
 """Test the `_learning_compiler` module of `skcomplex.core.engine.compile` through `PassCompiler`."""
 
+from types import SimpleNamespace
+
 import numpy as np
 import pytest
 import xarray as xr
+from sage.all__sagemath_symbolics import Expression, exp
 
+from skcomplex.core.components.elements import Element
+from skcomplex.core.components.interactions import Interaction
+from skcomplex.core.components.laws import BaseLaw, UpdateLaw
+from skcomplex.core.components.laws.utils import reduction
 from skcomplex.core.engine.backends import JaxBackend
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
 from skcomplex.core.engine.problems._learning_problem import LearningProblem
@@ -11,17 +18,86 @@ from skcomplex.core.engine.solvers import GradientDescentSolver, RungeKuttaSolve
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 from skcomplex.core.types import Observable
-from skcomplex.systems.computer_science.neural_networks import ElmanNetworkSystem
-from skcomplex.systems.computer_science.neural_networks._elman import TRAINED
 
 from ....conftest import CallableGrowthInteraction, HoldingElement
 
 pytestmark = pytest.mark.extra('learning')
 
+TRAINED = ('input.D', 'recurrence.A', 'readout.W', 'hidden.b', 'outputs.c')
+N_HIDDEN = 4
+
+
+def _drive_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the drive `u = D x` of the hidden units, in the phase `drive`."""
+    return [UpdateLaw(s.target.u, reduction(s.source.x, weights=s.D), phase='drive')]
+
+
+def _recurrence_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the activity `s <- sigmoid(A s + u + b)` of the hidden units, in the phase `hidden`."""
+    hidden = s.target
+    activity = 1 / (1 + exp(-(reduction(hidden.s, weights=s.A) + hidden.u + hidden.b)))
+    return [UpdateLaw(hidden.s, activity, phase='hidden')]
+
+
+def _readout_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the prediction `y <- sigmoid(W s + c)` of the output units, in the phase `readout`."""
+    outputs = s.target
+    return [UpdateLaw(outputs.y, 1 / (1 + exp(-(reduction(s.source.s, weights=s.W) + outputs.c))), phase='readout')]
+
+
+def _squared_error(member: SimpleNamespace) -> Expression:
+    """Return the squared error of the prediction of an output unit."""
+    return (member.y - member.target) ** 2
+
+
+def _elman_network(random_state: int) -> System:
+    """Return an Elman network `net` of one input, four hidden, and one output unit, which a solver trains."""
+    rng = np.random.default_rng(random_state)
+    net = System(
+        'net',
+        elements=[
+            Element('inputs', values={'x': 0.0}, n_members=1),
+            Element('hidden', values={'s': 0.5, 'u': 0.0, 'b': 0.0}, n_members=N_HIDDEN),
+            Element('outputs', values={'y': 0.5, 'c': 0.0, 'target': 0.0}, n_members=1),
+        ],
+        interactions=[
+            Interaction(
+                'input',
+                roles={'target': 'hidden', 'source': 'inputs'},
+                params={'D': rng.normal(0.0, 0.5, (N_HIDDEN, 1))},
+                laws=_drive_laws,
+            ),
+            Interaction(
+                'recurrence',
+                roles={'target': 'hidden'},
+                params={'A': rng.normal(0.0, 0.5, (N_HIDDEN, N_HIDDEN))},
+                laws=_recurrence_laws,
+            ),
+            Interaction(
+                'readout',
+                roles={'target': 'outputs', 'source': 'hidden'},
+                params={'W': rng.normal(0.0, 0.5, (1, N_HIDDEN))},
+                laws=_readout_laws,
+            ),
+        ],
+    )
+    solver = GradientDescentSolver(
+        system='net',
+        trained=TRAINED,
+        loss=Observable('error', group='outputs', kind='sum', expression=_squared_error),
+        optimizer_params={'learning_rate': 0.05},
+        batch_size=16,
+        metrics=(
+            Observable('xor_error', group='outputs', kind='sum', expression=_squared_error),
+            Observable('random_error', group='outputs', kind='sum', expression=_squared_error),
+        ),
+    )
+    return System(systems=[net], solver=solver)
+
 
 def _elman(**changes):
     """Return a small Elman network whose solver takes some changed settings."""
-    system = ElmanNetworkSystem(n_bits=60, random_state=0).prepare().system_
+    system = _elman_network(0).prepare().system_
     system.solver.set_params(**changes)
     return system
 
@@ -91,7 +167,7 @@ def test_shape_mismatch():
         },
     )
     with pytest.raises(ValidationError, match=r'inputs\.x the shape \(16, 12, 2\), but it needs \(16, 12, 1\)'):
-        ElmanNetworkSystem(n_bits=60, random_state=0).prepare(data)
+        _elman_network(0).prepare(data)
 
 
 def test_not_differentiable():

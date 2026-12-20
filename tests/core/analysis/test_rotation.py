@@ -1,24 +1,45 @@
 """Test the mean rotation frequency and the winding number of phases and of phase-plane angles."""
 
+from types import SimpleNamespace
+
 import numpy as np
 import pytest
+from sage.all__sagemath_symbolics import pi, sin
 
 from skcomplex.core.analysis import RotationNumberResult, rotation_number
+from skcomplex.core.components.elements import Element
+from skcomplex.core.components.interactions import Interaction
+from skcomplex.core.components.laws import BaseLaw, UpdateLaw
+from skcomplex.core.components.laws.utils import mod
+from skcomplex.core.engine.runtime import TrajectoryResult
 from skcomplex.core.errors import AnalysisError
-from skcomplex.systems.biology.ecology import LogisticGrowthSystem
-from skcomplex.systems.mathematics.dynamical_systems import CircleMapSystem
-from skcomplex.systems.physics.nonlinear_oscillators import AdlerEquationSystem, VanDerPolSystem
-from skcomplex.systems.physics.synchronization import KuramotoSystem
+from skcomplex.core.systems import System
+
+from ...conftest import _logistic_growth
+from .conftest import _adler, _kuramoto, _van_der_pol
 
 
-def _circle_map(Omega: float, K: float, until: int = 1000) -> object:
+def _circle_map_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the sine circle map `theta' = theta + Omega - K / (2 pi) sin 2 pi theta (mod 1)`."""
+    theta = s.target.theta
+    return [UpdateLaw(theta, mod(theta + s.Omega - s.K / (2 * pi) * sin(2 * pi * theta), 1))]
+
+
+def _circle_map(Omega: float, K: float, until: int = 1000) -> TrajectoryResult:
     """Return a run of the sine circle map."""
-    return CircleMapSystem(theta=0.1, Omega=Omega, K=K).prepare().simulate(horizon=until)
+    equations = Interaction(
+        'equations',
+        roles={'target': 'map'},
+        params={'Omega': Omega, 'K': K},
+        laws=_circle_map_laws,
+    )
+    system = System('system', elements=[Element('map', values={'theta': 0.1})], interactions=[equations])
+    return system.prepare().simulate(horizon=until)
 
 
 def test_rotation_number_adler_phase_slips():
     """Test that the phase difference of the Adler equation outside the tongue slips at `sqrt(3)`."""
-    trajectory = AdlerEquationSystem(detuning=2.0, epsilon=1.0).prepare().simulate(horizon=200.0)
+    trajectory = _adler(detuning=2.0, epsilon=1.0).prepare().simulate(horizon=200.0)
     result = rotation_number(trajectory, variables=['difference.phi'])
     assert isinstance(result, RotationNumberResult)
     assert result.labels == ['difference.phi']
@@ -27,7 +48,7 @@ def test_rotation_number_adler_phase_slips():
 
 def test_rotation_number_adler_locked_phase():
     """Test that the phase difference of the Adler equation inside the tongue does not turn once it has locked."""
-    trajectory = AdlerEquationSystem(detuning=0.5, epsilon=1.0).prepare().simulate(horizon=200.0)
+    trajectory = _adler(detuning=0.5, epsilon=1.0).prepare().simulate(horizon=200.0)
     result = rotation_number(trajectory, variables=['difference.phi'], kind_params={'transient': 20.0})
     assert result.frequencies[0] == pytest.approx(0.0, abs=1e-3)
 
@@ -36,7 +57,7 @@ def test_rotation_number_adler_locked_phase():
 def test_rotation_number_kuramoto_group():
     """Test that a Kuramoto group far above the critical coupling gives one frequency per oscillator, most locked."""
     critical = 2 * np.sqrt(2 / np.pi)
-    trajectory = KuramotoSystem(n_oscillators=50, K=4 * critical, random_state=0).prepare().simulate(horizon=150.0)
+    trajectory = _kuramoto(n_oscillators=50, K=4 * critical, random_state=0).prepare().simulate(horizon=150.0)
     result = rotation_number(trajectory, kind_params={'transient': 50.0})
     assert result.labels == [f'oscillators.theta[{index}]' for index in range(50)]
     median = np.median(result.frequencies)
@@ -45,7 +66,7 @@ def test_rotation_number_kuramoto_group():
 
 def test_rotation_number_without_phase_states():
     """Test that a trajectory with no phase state and no variables raises an error naming its states."""
-    trajectory = LogisticGrowthSystem().prepare().simulate(horizon=np.arange(201) * 0.1)
+    trajectory = _logistic_growth().prepare().simulate(horizon=np.arange(201) * 0.1)
     with pytest.raises(AnalysisError, match=r'no phase state.*population'):
         rotation_number(trajectory)
 
@@ -102,7 +123,7 @@ def test_rotation_number_harmonic_motion():
 @pytest.mark.slow
 def test_rotation_number_van_der_pol():
     """Test that the plane of the Van der Pol oscillator reads its velocity and turns near frequency 1."""
-    trajectory = VanDerPolSystem(mu=0.1).prepare().simulate(horizon=300.0)
+    trajectory = _van_der_pol(mu=0.1).prepare().simulate(horizon=300.0)
     result = rotation_number(trajectory, kind='plane', variables=['oscillator.x'], kind_params={'transient': 100.0})
     assert result.labels == ["oscillator.x, oscillator.x'"]
     assert result.frequencies[0] == pytest.approx(1.0, abs=1e-2)

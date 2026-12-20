@@ -22,6 +22,9 @@ can go.
   compiler, the rewriting laws and their compiler, the spacetimes, the metabolic models, and the particles. They live
   in a gallery package `docs/examples/shared`, which the gallery run puts on the import path and the distribution
   never contains.
+- The solvers of the operator form, `OperatorSolver`, `UnitarySolver`, `LindbladSolver`, and
+  `JumpTrajectoriesSolver`, move from `skcomplex.systems.physics.common.quantum` into the library's solvers, and
+  `OperatorCompiler` names `LindbladSolver` as its default, so the operator form the library compiles also runs.
 - **BREAKING** The `core` level is removed: `skcomplex.core.<name>` becomes `skcomplex.<name>` for the packages
   `components`, `engine`, `systems` (`BaseSystem` and `System`), `analysis`, and `experiments`, and for the root
   modules `base`, `types`, `extras`, `enums`, `errors`, and `_tags`. Every other package keeps its name and content.

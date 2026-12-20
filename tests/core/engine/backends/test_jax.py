@@ -15,10 +15,15 @@ from skcomplex.core.engine.compile._pass_compiler import PassCompiler
 from skcomplex.core.enums import FormKind
 from skcomplex.core.errors import BackendError, TagError, ValidationError, ValidationWarning
 from skcomplex.core.systems import System
-from skcomplex.systems.biology.ecology import LotkaVolterraSystem
-from skcomplex.systems.mathematics.dynamical_systems import LogisticMapSystem
 
-from ....conftest import CallableGrowthInteraction, HoldingElement, _correlated, _weighted
+from ....conftest import (
+    CallableGrowthInteraction,
+    HoldingElement,
+    _correlated,
+    _logistic_map,
+    _lotka_volterra,
+    _weighted,
+)
 
 SEED = 0
 
@@ -31,9 +36,9 @@ def _final(system, backend, until):
     return np.array([trajectory.get_values(name)[-1] for name in trajectory.names])
 
 
-@pytest.mark.parametrize(('factory', 'until'), [(LogisticMapSystem, 50), (LotkaVolterraSystem, 20.0)])
+@pytest.mark.parametrize(('factory', 'until'), [(_logistic_map, 50), (_lotka_volterra, 20.0)])
 def test_jax_agrees_with_numpy(factory, until):
-    """Test that the JAX backend runs `LogisticMapSystem` and `LotkaVolterraSystem` as NumPy does, within 1e-10."""
+    """Test that the JAX backend runs the logistic map and Lotka-Volterra as NumPy does, within 1e-10."""
     expected = _final(factory(), NumpyBackend(), until)
     np.testing.assert_allclose(_final(factory(), JaxBackend(), until), expected, atol=1e-10)
 

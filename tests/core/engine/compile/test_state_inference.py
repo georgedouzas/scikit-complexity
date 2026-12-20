@@ -8,8 +8,10 @@ from typing import Annotated, Any, Protocol
 
 import networkx as nx
 import numpy as np
+import numpy.typing as npt
 import pytest
 from sage.all__sagemath_symbolics import abs_symbolic, oo, sin, sqrt
+from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
 from scipy.linalg import expm
 from scipy.special import ive
@@ -49,7 +51,6 @@ from skcomplex.core.engine.solvers import AgentView, BaseSolver, RungeKuttaSolve
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 from skcomplex.core.types import Member, Observable, Period, Quantity, Role
-from skcomplex.systems.mathematics.networks import TriadicPercolationSystem
 
 from ....conftest import _horizon, _queue_run
 
@@ -72,6 +73,50 @@ FIELDS: dict[str, tuple[dict[str, Any], bool, BaseSolver]] = {
         RungeKuttaSolver(method='ssprk', dt=0.01),
     ),
 }
+
+
+class RegulatedNodeElement(Element):
+    """Nodes of a network, each active or not, whose state declares its allowed values."""
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        active: Annotated[object, FiniteEnumeratedSet([0, 1])] = 1.0,
+        space: BaseSpace | None = None,
+    ) -> None:
+        super().__init__(label, space=space)
+        self.active = active
+
+
+class RegulatedLinkElement(Element):
+    """Links of a network, each active or not with the sign of its regulator, whose states declare their values."""
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        active: Annotated[object, FiniteEnumeratedSet([0, 1])] = 1.0,
+        sign: Annotated[object, FiniteEnumeratedSet([-1, 1])] = 1,
+        space: BaseSpace | None = None,
+    ) -> None:
+        super().__init__(label, space=space, on='edges' if space is not None else None)
+        self.active = active
+        self.sign = sign
+
+
+def _regulated_network(n_nodes: int, random_state: int) -> tuple[NetworkSpace, npt.NDArray[np.int64]]:
+    """Return a random network whose links each have a hyperedge with a regulator, and the negative regulator signs."""
+    rng = np.random.default_rng(random_state)
+    graph = nx.gnp_random_graph(n_nodes, 4.0 / (n_nodes - 1), seed=rng)
+    hyperedges = []
+    for first, second in graph.edges:
+        regulator = int(rng.integers(n_nodes - 2))
+        for end in sorted((first, second)):
+            regulator += int(regulator >= end)
+        hyperedges.append((first, second, regulator))
+    signs = np.where(rng.uniform(size=len(hyperedges)) < 1.0, -1, 1)
+    return NetworkSpace(graph, hyperedges=hyperedges), signs
 
 
 class Particle(Element):
@@ -948,9 +993,13 @@ class Percolation(Interaction):
 @pytest.mark.slow
 def test_get_declared_gives_the_signed_links_of_triadic_percolation():
     """Test that signed links on the edges, regulated along the hyperedges, run triadic percolation step for step."""
-    ready = TriadicPercolationSystem(n_nodes=500, p=0.5, random_state=0).prepare().system_
-    expected = ready.set_params(random_state=0).prepare().simulate(horizon=10).get_values('nodes.active')
-    space, signs = ready.elements[0].space, ready.elements[1].sign
+    space, signs = _regulated_network(500, 0)
+    declared = System(
+        elements=[RegulatedNodeElement('nodes', space=space), RegulatedLinkElement('links', sign=signs, space=space)],
+        interactions=[Regulation('regulation', p=0.5), Percolation('percolation')],
+        random_state=0,
+    )
+    expected = declared.prepare().simulate(horizon=10).get_values('nodes.active')
     nodes = Element('nodes', values={'active': 1}, space=space)
     links = Element('links', values={'active': 1, 'sign': signs}, space=space, on='edges')
     system = System(

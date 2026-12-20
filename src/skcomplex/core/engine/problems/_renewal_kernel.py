@@ -63,8 +63,18 @@ class _RenewalRecord(BaseRecord):
         BaseRecord: The base of every record.
 
     Examples:
-        >>> from skcomplex.systems.physics.soft_matter import ContinuousTimeRandomWalkSystem
-        >>> trajectory = ContinuousTimeRandomWalkSystem(n_walkers=3, random_state=0).prepare().simulate(horizon=10)
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import JumpLaw
+        >>> from skcomplex.core.components.laws.utils import draw
+        >>> from skcomplex.core.systems import System
+        >>> def laws(s):
+        ...     step = {s.target.x: s.target.x + draw('step', 'norm')}
+        ...     return [JumpLaw(waiting=draw('wait', 'pareto', b=0.5), reset=step, label='jumps')]
+        >>> jumps = Interaction('jumps', roles={'target': 'walkers'}, laws=laws)
+        >>> walkers = Element('walkers', values={'x': 0.0}, n_members=3)
+        >>> system = System(elements=[walkers], interactions=[jumps], random_state=0)
+        >>> trajectory = system.prepare().simulate(horizon=10)
         >>> type(trajectory.events[0]).__name__, trajectory.events[0].label
         ('_RenewalRecord', 'jumps')
     """
@@ -139,10 +149,20 @@ class RenewalKernel(BaseKernel):
         EventKernel: Changes the state when a condition crosses zero.
 
     Examples:
-        >>> from skcomplex.systems.mathematics.stochastic_processes import ExponentialGrowthAtRandomTimesSystem
-        >>> kernel = ExponentialGrowthAtRandomTimesSystem().prepare().simulate(horizon=0).problem.renewals[0]
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import JumpLaw
+        >>> from skcomplex.core.components.laws.utils import draw
+        >>> from skcomplex.core.systems import System
+        >>> def laws(s):
+        ...     step = {s.target.x: s.target.x + draw('step', 'norm')}
+        ...     return [JumpLaw(waiting=draw('wait', 'pareto', b=0.5), reset=step, label='jumps')]
+        >>> jumps = Interaction('jumps', roles={'target': 'walkers'}, laws=laws)
+        >>> walkers = Element('walkers', values={'x': 0.0}, n_members=3)
+        >>> system = System(elements=[walkers], interactions=[jumps], random_state=0)
+        >>> kernel = system.prepare().simulate(horizon=0).problem.renewals[0]
         >>> kernel.label, kernel.members
-        ('observations', 2000)
+        ('jumps', 3)
     """
 
     values_: Array

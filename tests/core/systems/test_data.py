@@ -7,7 +7,8 @@ import xarray as xr
 
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import as_dataset
-from skcomplex.systems.biology.ecology import LogisticGrowthSystem
+
+from ...conftest import _logistic_growth
 
 
 def test_as_dataset_dict_series() -> None:
@@ -48,7 +49,7 @@ def test_as_dataset_dataset() -> None:
 
 def test_as_dataset_trajectory() -> None:
     """A trajectory converts with `to_dataset`."""
-    trajectory = LogisticGrowthSystem().prepare().simulate(horizon=[0.0, 1.0, 2.0])
+    trajectory = _logistic_growth().prepare().simulate(horizon=[0.0, 1.0, 2.0])
     dataset = as_dataset(trajectory)
     assert dataset['time'].to_numpy().tolist() == [0.0, 1.0, 2.0]
     assert 'population.x' in dataset

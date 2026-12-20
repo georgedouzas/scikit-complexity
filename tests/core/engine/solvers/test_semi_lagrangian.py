@@ -21,9 +21,23 @@ from skcomplex.core.components.spaces import BaseSpace, LatticeSpace, PhaseSpace
 from skcomplex.core.engine.solvers import SemiLagrangianSolver
 from skcomplex.core.errors import SolverError
 from skcomplex.core.systems import System
-from skcomplex.systems.social.cooperation import SimplexSpace
 
 from ....conftest import _horizon
+
+
+class TriangleSpace(PhaseSpace):
+    """Phase space over two class axes on `[0, 1]` whose cells hold the fraction of their volume below `x + y = 1`."""
+
+    def _prepare(self, context: None = None) -> None:
+        """Set the volume fraction of every cell, one below the anti-diagonal, a half on it, and zero above."""
+        super()._prepare(context)
+        cells = int(self.axes[0][1])
+        room = cells - np.indices((cells, cells)).sum(axis=0)
+        self.volumes_ = np.clip(room, 0, 2)[None] / 2
+
+    def _get_volumes(self) -> npt.NDArray[np.float64]:
+        """Return the fraction of the volume of every cell below the anti-diagonal."""
+        return self.volumes_
 
 
 class AmountElement(Element):
@@ -89,7 +103,7 @@ def test_nonlinear_flux_raises_a_named_error() -> None:
 def test_partial_cells_raise_a_named_error() -> None:
     """Raise a named error saying that a field on a simplex has partial cells that whole slices cannot shift."""
     position = LatticeSpace((1,), discretization='finite-volume')
-    space = SimplexSpace(position, [('x', 8, 0.0, 1.0, False), ('y', 8, 0.0, 1.0, False)])
+    space = TriangleSpace(position, [('x', 8, 0.0, 1.0, False), ('y', 8, 0.0, 1.0, False)])
     groups = AmountElement('groups', x=2.0 * (space.prepare().volumes_ > 0), space=space)
     flow = _transport('flow', 'groups', lambda s: [0, 1.0 * s.target.x, -1.0 * s.target.x])
     system = System(elements=[groups], interactions=[flow], solver=SemiLagrangianSolver(dt=0.1))

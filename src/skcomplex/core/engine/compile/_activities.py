@@ -41,9 +41,17 @@ class ActivitiesPass(BasePass):
         LatticeProblemPass: Adds the steps of the laws of a lattice.
 
     Examples:
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import UpdateLaw
+        >>> from skcomplex.core.components.spaces import LatticeSpace
+        >>> from skcomplex.core.systems import System
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-        >>> from skcomplex.systems.physics.criticality import ForestFireSystem
-        >>> compilation = PassCompiler().prepare(ForestFireSystem(shape=(4, 4)).prepare().system_).apply().compilation_
+        >>> fire = Interaction('fire', roles={'target': 'forest'},
+        ...     laws=lambda s: [UpdateLaw(s.target.x, 0 * s.target.x, activity=s.target.x, label='fire')])
+        >>> forest = Element('forest', values={'x': [1.0, 1.0, 0.0, 1.0]}, space=LatticeSpace((2, 2)))
+        >>> system = System(elements=[forest], interactions=[fire])
+        >>> compilation = PassCompiler().prepare(system).apply().compilation_
         >>> [recorder.label for recorder in compilation.problem.activities]
         ['fire']
     """

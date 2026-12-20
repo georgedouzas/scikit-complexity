@@ -4,17 +4,20 @@ import dataclasses
 import inspect
 import math
 import warnings
+from types import SimpleNamespace
+from typing import Annotated
 
 import numpy as np
 import pytest
-from sage.all__sagemath_symbolics import RR
+from sage.all__sagemath_symbolics import RR, oo, sin
+from sage.sets.real_set import RealSet
 from sklearn.base import clone
 
 from skcomplex.core import SolverTags, Tags
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import EventLaw, NoiseLaw, RateLaw
-from skcomplex.core.components.laws.utils import pulse_train, series, step
+from skcomplex.core.components.laws import BaseLaw, EventLaw, NoiseLaw, RateLaw
+from skcomplex.core.components.laws.utils import pulse_train, series, sign, step, where
 from skcomplex.core.engine import solvers
 from skcomplex.core.engine._utils import symbol
 from skcomplex.core.engine.problems import BaseProblem, Entry, Layout
@@ -38,10 +41,6 @@ from skcomplex.core.enums import FormKind, OrderKind
 from skcomplex.core.errors import SkcomplexError, SolverError, TagError, ValidationError
 from skcomplex.core.systems import System
 from skcomplex.core.types import Step
-from skcomplex.systems.biology.ecology import HutchinsonSystem
-from skcomplex.systems.biology.physiology import MackeyGlassSystem
-from skcomplex.systems.engineering.processes import BathtubSystem
-from skcomplex.systems.physics.mechanics import BouncingBallSystem, HuygensClocksSystem
 
 from ....conftest import _horizon
 
@@ -54,6 +53,100 @@ SOLVERS = [
     and item not in {BaseSolver, Solver}
 ]
 VIEWS = {AgentView, SystemView}
+
+
+class TubElement(Element):
+    """Tub that holds the nonnegative amount of water `water`."""
+
+    def __init__(self, label: str, *, water: Annotated[float, RealSet.closed_open(0, oo)] = 50.0) -> None:
+        super().__init__(label)
+        self.water = water
+
+
+def _mackey_glass_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the delayed production and loss of blood cells, `x' = beta x_tau / (1 + x_tau^n) - gamma x`."""
+    x = s.target.x
+    history = x(t=s.t - s.tau)
+    return [RateLaw(x, s.beta * history / (1 + history**s.n) - s.gamma * x)]
+
+
+def _mackey_glass(*, x: float = 0.5, tau: float = 17.0) -> System:
+    """Return the Mackey-Glass equation of the concentration `cells.x`, whose history is its initial value."""
+    production = Interaction(
+        'production',
+        roles={'target': 'cells'},
+        params={'beta': 0.2, 'gamma': 0.1, 'n': 10.0, 'tau': tau},
+        laws=_mackey_glass_laws,
+    )
+    return System(elements=[Element('cells', values={'x': x})], interactions=[production])
+
+
+def _delayed_logistic_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return Hutchinson's delayed logistic growth `x' = r x (1 - x(t - tau) / K)`."""
+    x = s.target.x
+    return [RateLaw(x, s.r * x * (1 - x(t=s.t - s.tau) / s.K))]
+
+
+def _hutchinson(*, r: float = 1.0, tau: float = 2.0) -> System:
+    """Return Hutchinson's delayed logistic equation of the population `population`, from 50 towards 100."""
+    growth = Interaction(
+        'growth',
+        roles={'target': 'population'},
+        params={'r': r, 'K': 100.0, 'tau': tau},
+        laws=_delayed_logistic_laws,
+    )
+    return System(elements=[Element('population', values={'x': 50.0})], interactions=[growth])
+
+
+def _bouncing_ball_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the fall of the height `h` under gravity and the impact on the floor that scales its speed by `e`."""
+    height = s.target.h
+    velocity = height.diff(s.t)
+    return [
+        RateLaw(height.diff(s.t, 2), -s.g),
+        EventLaw(height, {velocity: velocity - (1 + s.e) * velocity}, direction=-1, label='impact'),
+    ]
+
+
+def _bouncing_ball(solver: BaseSolver | str = 'auto') -> System:
+    """Return a ball dropped from the height 1 that falls under gravity and bounces with restitution 0.8."""
+    ball = Element('ball', values={'h': 1.0, "h'": 0.0})
+    motion = Interaction('motion', roles={'target': 'ball'}, params={'g': 9.81, 'e': 0.8}, laws=_bouncing_ball_laws)
+    return System(elements=[ball], interactions=[motion], solver=solver)
+
+
+def _bathtub_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the faucet that opens after five minutes and the drain that empties the tub while there is water."""
+    water = s.target.water
+    return [RateLaw(water, s.inflow * step(s.t, 5.0)), RateLaw(water, -where(water > 0, s.outflow, 0))]
+
+
+def _bathtub(water: float) -> System:
+    """Return a tub of water `tub.water` with equal inflow and outflow of 5 gallons per minute."""
+    flows = Interaction('flows', roles={'target': 'tub'}, params={'inflow': 5.0, 'outflow': 5.0}, laws=_bathtub_laws)
+    return System(elements=[TubElement('tub', water=water)], interactions=[flows])
+
+
+def _clock_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return a pendulum clock whose escapement `2 lam sign(|theta| - theta_c)` damps or pumps its swing."""
+    theta = s.target.theta
+    escapement = 2 * s.lam * sign(abs(theta) - s.theta_c)
+    return [RateLaw(theta.diff(s.t, 2), -s.g * sin(theta) - escapement * theta.diff(s.t))]
+
+
+def _clocks(n_clocks: int = 2) -> System:
+    """Return pendulum clocks with escapements, the first starting at the angle 0.2 and the others at rest."""
+    clocks = [Element(f'clock_{index}', values={'theta': 0.2 if index == 0 else 0.0}) for index in range(n_clocks)]
+    motions = [
+        Interaction(
+            f'motion_{index}',
+            roles={'target': f'clock_{index}'},
+            params={'g': 9.8, 'lam': 0.1, 'theta_c': 0.1},
+            laws=_clock_laws,
+        )
+        for index in range(n_clocks)
+    ]
+    return System(elements=clocks, interactions=motions)
 
 
 def test_get_tags_of_a_solver_without_tags_raises():
@@ -271,16 +364,14 @@ def _divergence_rate(tau, until=1500.0, window=100.0):
     """
     solver = ScipyODESolver(rtol=1e-9, atol=1e-12)
     first = (
-        MackeyGlassSystem(tau=tau)
-        .prepare()
-        .system_.set_params(solver=solver)
+        _mackey_glass(tau=tau)
+        .set_params(solver=solver)
         .prepare()
         .simulate(horizon=np.arange(0.0, until + 0.5 / 2, 0.5))
     )
     second = (
-        MackeyGlassSystem(x=0.5 + 1e-8, tau=tau)
-        .prepare()
-        .system_.set_params(solver=clone(solver))
+        _mackey_glass(x=0.5 + 1e-8, tau=tau)
+        .set_params(solver=clone(solver))
         .prepare()
         .simulate(horizon=np.arange(0.0, until + 0.5 / 2, 0.5))
     )
@@ -299,13 +390,7 @@ def test_mackey_glass_is_chaotic_at_seventeen():
 @pytest.mark.slow
 def test_mackey_glass_is_periodic_at_six():
     """Test that Mackey-Glass at tau = 6 settles on a periodic orbit whose maxima repeat."""
-    values = (
-        MackeyGlassSystem(tau=6.0)
-        .prepare()
-        .system_.prepare()
-        .simulate(horizon=_horizon(600, 0.1))
-        .get_values('cells.x')[3000:]
-    )
+    values = _mackey_glass(tau=6.0).prepare().simulate(horizon=_horizon(600, 0.1)).get_values('cells.x')[3000:]
     peaks = values[1:-1][(values[1:-1] > values[:-2]) & (values[1:-1] > values[2:])]
     assert peaks.size > 10
     assert np.ptp(peaks) < 1e-3
@@ -314,13 +399,7 @@ def test_mackey_glass_is_periodic_at_six():
 
 def test_hutchinson_oscillates_above_threshold():
     """Test that the delayed logistic oscillates around K with a stable amplitude when r tau is above pi/2."""
-    values = (
-        HutchinsonSystem(r=1.0, tau=2.0)
-        .prepare()
-        .system_.prepare()
-        .simulate(horizon=_horizon(200, 0.1))
-        .get_values('population.x')
-    )
+    values = _hutchinson(r=1.0, tau=2.0).prepare().simulate(horizon=_horizon(200, 0.1)).get_values('population.x')
     middle, late = values[1000:1500], values[1500:]
     assert np.ptp(late) > 50
     assert np.ptp(late) == pytest.approx(np.ptp(middle), rel=0.01)
@@ -329,13 +408,7 @@ def test_hutchinson_oscillates_above_threshold():
 
 def test_hutchinson_settles_below_threshold():
     """Test that the delayed logistic settles at K when r tau is below pi/2."""
-    values = (
-        HutchinsonSystem(r=1.0, tau=1.0)
-        .prepare()
-        .system_.prepare()
-        .simulate(horizon=_horizon(200, 0.1))
-        .get_values('population.x')
-    )
+    values = _hutchinson(r=1.0, tau=1.0).prepare().simulate(horizon=_horizon(200, 0.1)).get_values('population.x')
     assert values[-1] == pytest.approx(100, abs=1e-3)
 
 
@@ -364,7 +437,7 @@ def test_history_is_keyed_by_state():
 @pytest.mark.parametrize('solver', [ScipyODESolver, pytest.param(RungeKuttaSolver, marks=pytest.mark.slow)])
 def test_bouncing_ball_impact_times(solver):
     """Test that the impact times of a ball with restitution 0.8 match the analytic times within 1e-6."""
-    trajectory = BouncingBallSystem(solver=solver()).prepare().simulate(horizon=_horizon(3.3, 0.01))
+    trajectory = _bouncing_ball(solver()).prepare().simulate(horizon=_horizon(3.3, 0.01))
     times = np.asarray([event.time for event in trajectory.events])
     assert times.size == 7
     assert times == pytest.approx(_impact_times(times.size), abs=1e-6)
@@ -487,7 +560,7 @@ def test_milstein_and_heun_converge_on_additive_noise():
 
 def test_steppers_without_hybrid_path_reject_events():
     """Test that velocity Verlet and Gillespie name the steppers to use for events and delays."""
-    problem = BouncingBallSystem().prepare().system_._problem
+    problem = _bouncing_ball().prepare()._problem
     with pytest.raises(SolverError, match='does not integrate delays or events'):
         SymplecticSolver().prepare(dataclasses.replace(problem, random_state=0))
     with pytest.raises(TagError, match='GillespieSolver'):
@@ -509,7 +582,7 @@ def test_events_are_attached_to_frames():
             if inputs is not None:
                 frames.append(inputs)
 
-    BouncingBallSystem().prepare().simulate(observers=[Collector()], horizon=_horizon(1.5, 0.5))
+    _bouncing_ball().prepare().simulate(observers=[Collector()], horizon=_horizon(1.5, 0.5))
     assert [len(frame.events) for frame in frames] == [0, 1, 0, 1]
 
 
@@ -560,14 +633,14 @@ def test_state_conditions_restart_the_integrator_without_stalling():
     """Test that the bathtub drains without a stall warning, keeps its water nonnegative, and records no events."""
     with warnings.catch_warnings():
         warnings.simplefilter('error')
-        trajectory = BathtubSystem(water=20.0).prepare().simulate(horizon=np.arange(7.0))
+        trajectory = _bathtub(20.0).prepare().simulate(horizon=np.arange(7.0))
     assert np.all(np.asarray(trajectory.get_values('tub.water')) >= -1e-6)
     assert not trajectory.events
 
 
 def test_state_conditions_compile_into_hidden_events():
     """Test that the condition of a rate law compiles into a hidden event without a reset."""
-    problem = BathtubSystem(water=20.0).prepare().system_._problem
+    problem = _bathtub(20.0).prepare()._problem
     hidden = [event for event in problem.events if event.hidden]
     assert len(hidden) == 1
     assert hidden[0].reset is None
@@ -575,7 +648,7 @@ def test_state_conditions_compile_into_hidden_events():
 
 def test_sign_conditions_compile_into_hidden_events():
     """Test that the escapement `sign(|theta| - theta_c)` of each clock compiles into a hidden event."""
-    problem = HuygensClocksSystem().prepare().system_._problem
+    problem = _clocks().prepare()._problem
     assert sum(event.hidden for event in problem.events) == 2
 
 

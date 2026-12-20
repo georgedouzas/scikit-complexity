@@ -27,8 +27,14 @@ class FormPass(BasePass):
 
     Examples:
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-        >>> from skcomplex.systems.mathematics.dynamical_systems import LogisticMapSystem
-        >>> compilation = PassCompiler().prepare(LogisticMapSystem()).apply().compilation_
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import UpdateLaw
+        >>> from skcomplex.core.systems import System
+        >>> logistic = Interaction('logistic', roles={'target': 'population'}, params={'r': 3.7},
+        ...     laws=lambda s: [UpdateLaw(s.target.x, s.r * s.target.x * (1 - s.target.x))])
+        >>> system = System(elements=[Element('population', values={'x': 0.2})], interactions=[logistic])
+        >>> compilation = PassCompiler().prepare(system).apply().compilation_
         >>> compilation.form.value
         'discrete map'
     """

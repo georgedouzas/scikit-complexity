@@ -15,7 +15,7 @@ from sage.sets.real_set import RealSet
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import JumpLaw, NoiseLaw, RateLaw, UpdateLaw
-from skcomplex.core.components.spaces import ContinuousSpace, Neighborhood
+from skcomplex.core.components.spaces import ContinuousSpace, LatticeSpace, Neighborhood
 from skcomplex.core.engine import backends as package
 from skcomplex.core.engine._utils import vector
 from skcomplex.core.engine.backends import (
@@ -37,13 +37,8 @@ from skcomplex.core.enums import FormKind, OrderKind
 from skcomplex.core.errors import BackendWarning, SolverError
 from skcomplex.core.systems import BaseSystem, System
 from skcomplex.core.types import Call, Role, Step
-from skcomplex.systems.biology.common.populations import PopulationElement
-from skcomplex.systems.biology.epidemiology import InfectionInteraction, RecoveryInteraction
-from skcomplex.systems.physics.common.particles import InertiaInteraction
-from skcomplex.systems.physics.statistical_mechanics import ContactProcessSystem
-from skcomplex.systems.physics.waves import HarmonicPotentialInteraction
 
-from ....conftest import BodyElement
+from ....conftest import BodyElement, _sir
 
 CUTOFF = 2.5
 
@@ -73,6 +68,27 @@ def _inertia(label):
         roles={'target': label},
         laws=lambda s: [RateLaw(s.target.x.diff(s.t, 2), 0)],
     )
+
+
+def _trap(label):
+    """Return the unit harmonic force `-x` on the positions `x` of a group of unit mass."""
+    return Interaction(
+        f'{label}_trap',
+        roles={'target': label},
+        laws=lambda s: [RateLaw(s.target.x.diff(s.t, 2), -s.target.x)],
+    )
+
+
+def _ring():
+    """Return a periodic ring of cells whose rule copies the value of the left neighbour, a lattice dynamics form."""
+    shift = Neighborhood('lattice', {'offsets': ((-1,),)})
+    rule = Interaction(
+        'rule',
+        roles={'target': 'ring'},
+        laws=lambda s: [UpdateLaw(s.target.value, lambda left, **kwargs: left, neighborhood=shift)],
+    )
+    ring = Element('ring', values={'value': np.arange(6.0)}, space=LatticeSpace(6))
+    return System(elements=[ring], interactions=[rule])
 
 
 def _problem(system, backend='auto'):
@@ -252,17 +268,6 @@ def _herds(interaction, n=5):
     )
 
 
-def _epidemic():
-    """Return a stochastic epidemic over a group of towns."""
-    return System(
-        elements=[AmountElement('S', x=990), AmountElement('I', x=10), AmountElement('R')],
-        interactions=[
-            InfectionInteraction('infection', susceptible='S', infected='I', beta=0.0005, mode='jump'),
-            RecoveryInteraction('recovery', infected='I', recovered='R', gamma=0.1, mode='jump'),
-        ],
-    )
-
-
 @pytest.mark.parametrize('backend', [NumpyBackend, NumbaBackend])
 def test_backend_runs_the_kernels_of_a_form(backend):
     """Test that a checked and prepared backend returns the functions of the form of the kernels it runs."""
@@ -279,7 +284,10 @@ def test_compile_auto_backend_depends_on_group_size():
         interactions=[_inertia('gas')],
         space=ContinuousSpace(n_dim=2),
     )
-    small = System(elements=[PopulationElement('a'), PopulationElement('b')], interactions=[_still('a'), _still('b')])
+    small = System(
+        elements=[AmountElement('a', x=1.0), AmountElement('b', x=1.0)],
+        interactions=[_still('a'), _still('b')],
+    )
     assert _problem(large).backend == 'numba'
     assert _problem(small).backend == 'numpy'
 
@@ -453,7 +461,10 @@ def test_rk4_matches_exponential(backend, numba_backend):
 @pytest.mark.slow
 def test_compiled_gillespie_is_reproducible(numba_backend):
     """Test that the compiled Gillespie loop gives equal trajectories for equal random states."""
-    runs = [_run(_epidemic(), 30, GillespieSolver(), numba_backend, dt=1.0, random_state=0) for _ in range(2)]
+    runs = [
+        _run(_sir(beta=0.0005, mode='jump'), 30, GillespieSolver(), numba_backend, dt=1.0, random_state=0)
+        for _ in range(2)
+    ]
     assert runs[0].problem.accelerated is not None
     assert np.array_equal(runs[0].states, runs[1].states)
     assert np.allclose(runs[0].states.sum(axis=1), 1000)
@@ -499,7 +510,7 @@ def test_velocity_verlet_conserves_energy(backend, numba_backend):
     """Test that velocity Verlet keeps the energy of an oscillator within 1e-3 over 1000 time units."""
     system = System(
         elements=[BodyElement('p', x=[[1.0]], values={"x'": [[0.0]]}, n_members=1)],
-        interactions=[InertiaInteraction('inertia', target='p'), HarmonicPotentialInteraction('trap', target='p')],
+        interactions=[_trap('p')],
         space=ContinuousSpace(n_dim=1),
     )
     runner = numba_backend if backend == 'numba' else NumpyBackend()
@@ -517,7 +528,7 @@ def test_velocity_verlet_needs_position_pairs():
 def test_backend_substituted_for_a_form_is_reported():
     """Test that a lattice system compiled with Numba warns that its form runs on NumPy, and records NumPy for it."""
     with pytest.warns(BackendWarning, match='lattice dynamics form runs on the numpy backend'):
-        problem = _problem(ContactProcessSystem(), NumbaBackend())
+        problem = _problem(_ring(), NumbaBackend())
     assert problem.backends['LATTICE'] == 'numpy'
 
 

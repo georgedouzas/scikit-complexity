@@ -5,12 +5,12 @@ from types import SimpleNamespace
 
 import numpy as np
 import pytest
-from sage.all__sagemath_symbolics import sin
+from sage.all__sagemath_symbolics import Expression, sin
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import JumpLaw, RateLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import shift_member
+from skcomplex.core.components.laws.utils import shift_member, where
 from skcomplex.core.components.spaces import LatticeSpace
 from skcomplex.core.engine._utils import symbol
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
@@ -19,13 +19,65 @@ from skcomplex.core.engine.solvers import RungeKuttaSolver
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role
-from skcomplex.systems.physics.statistical_mechanics import (
-    ZeroRangeHopInteraction,
-    ZeroRangeHopsInteraction,
-    ZeroRangeProcessSystem,
-)
 
 from ....conftest import _horizon
+
+
+def _departure_rate(n: Expression, b: Expression) -> Expression:
+    """Return the zero-range rate `u(n) = 1 + b / n` of a site with `n` particles."""
+    return where(n > 0, 1 + b / where(n > 0, n, 1), 0)
+
+
+class ZeroRangeHopInteraction(Interaction):
+    """Hop of one particle along a link, forward at the rate `p u(n)` and back at the rate `q u(n')`."""
+
+    def __init__(self, label: str, *, link: tuple[Role, ...], p: float = 1.0, q: float = 0.0, b: float = 4.0) -> None:
+        super().__init__(label)
+        self.link = link
+        self.p = p
+        self.q = q
+        self.b = b
+
+    def _prepare(self, context: SimpleNamespace) -> None:
+        """Set the hops forward from the first site of the link and back from the second."""
+        super()._prepare(context)
+        first, second = context.link
+        self.laws_ = [
+            JumpLaw(context.p * _departure_rate(first.n, context.b), {first.n: -1, second.n: 1}),
+            JumpLaw(context.q * _departure_rate(second.n, context.b), {second.n: -1, first.n: 1}),
+        ]
+
+
+class ZeroRangeHopsInteraction(Interaction):
+    """Hops of one particle from every site of a ring to the right at the rate `p u(n)` and back at `q u(n')`."""
+
+    def __init__(self, label: str, *, sites: Role, p: float = 1.0, q: float = 0.0, b: float = 4.0) -> None:
+        super().__init__(label)
+        self.sites = sites
+        self.p = p
+        self.q = q
+        self.b = b
+
+    def _prepare(self, context: SimpleNamespace) -> None:
+        """Set the hops of a particle to the site on the right and back."""
+        super()._prepare(context)
+        n = context.sites.n
+        right = shift_member(n, 1)
+        self.laws_ = [
+            JumpLaw(context.p * _departure_rate(n, context.b), {n: -1, right: 1}),
+            JumpLaw(context.q * _departure_rate(right, context.b), {right: -1, n: 1}),
+        ]
+
+
+def _zero_range_process(n_sites: int, random_state: int) -> System:
+    """Return the zero-range process of three particles per site, scattered at random on a ring, run on Numba."""
+    sites = np.random.default_rng(random_state).integers(0, n_sites, 3 * n_sites)
+    occupations = np.bincount(sites, minlength=n_sites).astype(float)
+    return System(
+        elements=[Element('sites', values={'n': occupations}, space=LatticeSpace(n_sites))],
+        interactions=[ZeroRangeHopsInteraction('hops', sites='sites')],
+        backend=NumbaBackend(),
+    )
 
 
 class LookAheadInteraction(Interaction):
@@ -247,9 +299,7 @@ def test_jump_at_member_offset_matches_per_link_interactions(backend):
 def test_jump_at_member_offset_compiles_many_sites_fast():
     """Test that a zero-range process of 1000 sites compiles one group law and runs until 5 within 10 seconds."""
     start = time.perf_counter()
-    trajectory = (
-        ZeroRangeProcessSystem(n_sites=1000, backend=NumbaBackend(), random_state=0).prepare().simulate(horizon=5)
-    )
+    trajectory = _zero_range_process(1000, 0).prepare().simulate(horizon=5)
     assert time.perf_counter() - start < 10
     assert len(trajectory.problem.interactions) == 1
     assert [channels.size for channels in trajectory.problem.jumps] == [1000, 1000]

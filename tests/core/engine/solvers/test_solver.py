@@ -10,7 +10,7 @@ import rerun as rr
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, JumpLaw, NoiseLaw, ObjectiveLaw, RateLaw
+from skcomplex.core.components.laws import BaseLaw, JumpLaw, NoiseLaw, ObjectiveLaw, RateLaw, UpdateLaw
 from skcomplex.core.components.laws.utils import draw, reduction
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.core.engine.problems._renewal_kernel import _RenewalRecord
@@ -34,15 +34,20 @@ from skcomplex.core.enums import FormKind
 from skcomplex.core.errors import SolverError, TagError
 from skcomplex.core.systems import System
 from skcomplex.core.types import Role, Step
-from skcomplex.systems.biology.common.populations import ExponentialGrowthInteraction, PopulationElement
-from skcomplex.systems.economics.markets import CobwebInteraction, MarketElement
+
+from ....conftest import _exponential_growth_laws
+
+
+def _cobweb_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the next price `(a - c - d * price) / b`, at which demand buys the supply of the last price."""
+    return [UpdateLaw(s.target.price, (s.a - s.c - s.d * s.target.price) / s.b)]
 
 
 def _growth_problem():
     """Return the compiled problem of exponential growth."""
     system = System(
-        elements=[PopulationElement('a', x=1)],
-        interactions=[ExponentialGrowthInteraction('g', target='a', r=1.0)],
+        elements=[Element('a', values={'x': 1.0})],
+        interactions=[Interaction('g', roles={'target': 'a'}, params={'r': 1.0}, laws=_exponential_growth_laws)],
     )
     return system.prepare()._problem
 
@@ -86,8 +91,10 @@ def _system(kind, backend):
         motion = Interaction('motion', roles={'target': 'walkers'}, laws=_walker_laws)
         return System(elements=[walkers], interactions=[motion], backend=backend)
     return System(
-        elements=[MarketElement('m', price=1.0)],
-        interactions=[CobwebInteraction('c', target='m', a=10, b=2, c=1, d=1)],
+        elements=[Element('m', values={'price': 1.0})],
+        interactions=[
+            Interaction('c', roles={'target': 'm'}, params={'a': 10, 'b': 2, 'c': 1, 'd': 1}, laws=_cobweb_laws),
+        ],
         backend=backend,
     )
 

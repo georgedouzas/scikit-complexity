@@ -80,8 +80,14 @@ def get_general_problem(system: CompositeSystem | BaseProblem, purpose: str) -> 
 
     Examples:
         >>> from skcomplex.core.analysis._utils import get_general_problem
-        >>> from skcomplex.systems.physics.mechanics import HarmonicOscillatorSystem
-        >>> trajectory = HarmonicOscillatorSystem().prepare().simulate(horizon=1.0)
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import RateLaw
+        >>> from skcomplex.core.systems import System
+        >>> spring = Interaction('spring', roles={'target': 'mass'}, params={'k': 1.0},
+        ...     laws=lambda s: [RateLaw(s.target.x.diff(s.t, 2), -s.k * s.target.x)])
+        >>> system = System(elements=[Element('mass', values={'x': 1.0, "x'": 0.0})], interactions=[spring])
+        >>> trajectory = system.prepare().simulate(horizon=1.0)
         >>> get_general_problem(trajectory.problem, 'Linear stability').states.names
         ['mass.x', 'mass.x_d1']
     """

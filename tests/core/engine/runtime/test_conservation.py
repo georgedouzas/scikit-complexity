@@ -14,7 +14,6 @@ from skcomplex.core.engine.runtime import ConservationObserver
 from skcomplex.core.errors import SimulationError, ValidationError
 from skcomplex.core.systems import System
 from skcomplex.core.types import Quantity
-from skcomplex.systems.biology.common.populations import PopulationElement
 
 
 class TubElement(Element):
@@ -46,7 +45,7 @@ def test_conservation_observer_keeps_the_totals():
 
 def test_conservation_observer_needs_a_transfer_network():
     """Test that a problem without a transfer network, such as a partitioned one, cannot be monitored."""
-    problem = System(elements=[PopulationElement('a')]).prepare().simulate(horizon=0).problem
+    problem = System(elements=[Element('a', values={'x': 1.0})]).prepare().simulate(horizon=0).problem
     with pytest.raises(SimulationError, match='transfer network'):
         ConservationObserver().prepare(replace(problem, transfer_network=None))
 

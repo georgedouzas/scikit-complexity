@@ -9,12 +9,9 @@ import pytest
 
 from skcomplex.core.analysis import entropy, markov
 from skcomplex.core.errors import AnalysisError
-from skcomplex.systems.biology.ecology import LotkaVolterraSystem
-from skcomplex.systems.chemistry.pattern_formation import GrayScottSystem
-from skcomplex.systems.physics.nonlinear_oscillators import VanDerPolSystem
-from skcomplex.systems.physics.statistical_mechanics import IsingSystem
 
-from ...conftest import _horizon
+from ...conftest import _gray_scott, _horizon, _ising, _lotka_volterra
+from .conftest import _van_der_pol
 
 RUNS = 20_000
 
@@ -110,9 +107,9 @@ def test_permutation_entropy_matches_previous_values():
 def test_permutation_entropy_of_fields_of_two_domains():
     """Test that a hot Ising lattice gives above 0.98 and a Gray-Scott pattern at least 0.1 less."""
     settings = {'dimension': (2, 2), 'ties': 'random', 'random_state': 0}
-    spins = IsingSystem(shape=64, temperature=10.0, random_state=0).prepare().simulate(horizon=20)
+    spins = _ising(shape=64, temperature=10.0, random_state=0).prepare().simulate(horizon=20)
     hot = _entropy('permutation', spins, **settings)[-1]
-    spots = GrayScottSystem(random_state=0).prepare().simulate(horizon=np.arange(101) * 20)
+    spots = _gray_scott(random_state=0).prepare().simulate(horizon=np.arange(101) * 20)
     pattern = _entropy('permutation', spots, **settings)[-1]
     assert hot > 0.98
     assert pattern < hot - 0.1
@@ -151,7 +148,7 @@ def test_sample_entropy_of_white_noise():
 @pytest.mark.extra('analysis')
 def test_sample_entropy_of_periodic_orbits_on_two_domains():
     """Test that the Van der Pol limit cycle and the logistic map at r = 3.2 give sample entropies below 0.05."""
-    trajectory = VanDerPolSystem().prepare().simulate(horizon=_horizon(100, 0.01))
+    trajectory = _van_der_pol().prepare().simulate(horizon=_horizon(100, 0.01))
     cycle = trajectory.get_values('oscillator.x')[len(trajectory.times) // 2 :]
     assert _entropy('sample', cycle, dimension=2)[0] < 0.05
     assert _entropy('sample', _logistic(3.2, 3000), dimension=2)[0] < 0.05
@@ -178,7 +175,7 @@ def test_spectral_entropy_of_a_tone_and_of_noise():
 @pytest.mark.extra('analysis')
 def test_every_series_of_a_trajectory_gets_an_entropy():
     """Test that the named series of a trajectory each get an entropy, labelled by name."""
-    trajectory = LotkaVolterraSystem().prepare().simulate(horizon=5.0)
+    trajectory = _lotka_volterra().prepare().simulate(horizon=5.0)
     analysis = entropy(trajectory, kind='sample', kind_params={'dimension': 2}, variables=['prey.x', 'predators.x'])
     assert analysis.labels == ['prey.x', 'predators.x']
     assert analysis.entropy.shape == (2,)

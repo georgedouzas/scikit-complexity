@@ -187,9 +187,18 @@ class AutomatonResult:
         automaton: Returns this result.
 
     Examples:
+        >>> import numpy as np
         >>> from skcomplex.core.analysis import automaton
-        >>> from skcomplex.systems.computer_science.automata import ElementaryAutomatonSystem
-        >>> automaton(ElementaryAutomatonSystem(rule=170, n_cells=8)).injective
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import UpdateLaw
+        >>> from skcomplex.core.components.spaces import LatticeSpace, Neighborhood
+        >>> from skcomplex.core.systems import System
+        >>> line = Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))})
+        >>> rule = Interaction('rule', roles={'target': 'cells'},
+        ...     laws=lambda s: [UpdateLaw(s.target.x, (0, 0, 1), neighborhood=line, rule='linear')])
+        >>> cells = Element('cells', values={'x': np.zeros(8)}, space=LatticeSpace(8))
+        >>> automaton(System(elements=[cells], interactions=[rule])).injective
         True
     """
 
@@ -368,9 +377,19 @@ def automaton(
         symbolic: Turns a series into symbols and measures their patterns.
 
     Examples:
+        >>> import numpy as np
         >>> from skcomplex.core.analysis import automaton
-        >>> from skcomplex.systems.computer_science.automata import ElementaryAutomatonSystem
-        >>> automaton(ElementaryAutomatonSystem(rule=30, n_cells=8), kind='injective').injective
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import UpdateLaw
+        >>> from skcomplex.core.components.spaces import LatticeSpace, Neighborhood
+        >>> from skcomplex.core.systems import System
+        >>> line = Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))})
+        >>> table = {(1, 0, 0): 1, (0, 1, 1): 1, (0, 1, 0): 1, (0, 0, 1): 1}
+        >>> rule = Interaction('rule', roles={'target': 'cells'},
+        ...     laws=lambda s: [UpdateLaw(s.target.x, table, neighborhood=line, rule='table')])
+        >>> cells = Element('cells', values={'x': np.zeros(8)}, space=LatticeSpace(8))
+        >>> automaton(System(elements=[cells], interactions=[rule]), kind='injective').injective
         False
     """
     _validate_source(automaton, source)

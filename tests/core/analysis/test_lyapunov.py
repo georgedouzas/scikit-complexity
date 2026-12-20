@@ -2,32 +2,72 @@
 
 import math
 import time
+from types import SimpleNamespace
 
 import numba
 import numpy as np
 import pytest
+from sage.all__sagemath_symbolics import abs_symbolic
 from scipy.integrate import solve_ivp
 
 from skcomplex.core.analysis import lyapunov
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
+from skcomplex.core.components.laws import BaseLaw, RateLaw, UpdateLaw
 from skcomplex.core.errors import AnalysisError
 from skcomplex.core.systems import System
-from skcomplex.systems.mathematics.dynamical_systems import (
-    HenonMapSystem,
-    LogisticMapSystem,
-    LorenzSystem,
-    RosslerSystem,
-    SprottJerkSystem,
-)
-from skcomplex.systems.physics.fluids import KuramotoSivashinskySystem
-from skcomplex.systems.physics.nonlinear_oscillators import VanDerPolSystem
+
+from ...conftest import _logistic_map, _lorenz
+from .conftest import _kuramoto_sivashinsky, _van_der_pol
 
 
 def _spectrum(source, **settings):
     """Return the Lyapunov exponents of a system."""
     return lyapunov(source, **settings).exponents
+
+
+def _henon_map(a: float = 1.4, b: float = 0.3) -> System:
+    """Return the Hénon map `x' = 1 - a x^2 + y`, `y' = b x` of the element `map`."""
+    henon = Interaction(
+        'henon',
+        roles={'target': 'map'},
+        params={'a': a, 'b': b},
+        laws=lambda s: [
+            UpdateLaw(s.target.x, 1 - s.a * s.target.x**2 + s.target.y),
+            UpdateLaw(s.target.y, s.b * s.target.x),
+        ],
+    )
+    return System(elements=[Element('map', values={'x': 0.0, 'y': 0.0})], interactions=[henon])
+
+
+def _rossler_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the Rössler flow `x' = -omega y - z`, `y' = omega x + a y`, `z' = b + z (x - c)`."""
+    x, y, z = s.target.x, s.target.y, s.target.z
+    return [RateLaw(x, -s.omega * y - z), RateLaw(y, s.omega * x + s.a * y), RateLaw(z, s.b + z * (x - s.c))]
+
+
+def _rossler() -> System:
+    """Return the Rössler flow of the element `rossler`."""
+    flow = Interaction(
+        'flow',
+        roles={'target': 'rossler'},
+        params={'omega': 1.0, 'a': 0.2, 'b': 0.2, 'c': 5.7},
+        laws=_rossler_laws,
+    )
+    return System(elements=[Element('rossler', values={'x': 1.0, 'y': 1.0, 'z': 1.0})], interactions=[flow])
+
+
+def _jerk_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return Sprott's jerk equation, the third derivative `-A x'' - x' + |x| - 1` of `x`."""
+    x, t = s.target.x, s.t
+    return [RateLaw(x.diff(t, 3), -s.A * x.diff(t, 2) - x.diff(t) + abs_symbolic(x) - 1)]
+
+
+def _sprott_jerk(A: float = 0.6) -> System:
+    """Return Sprott's jerk equation of the element `jerk`."""
+    jerk = Element('jerk', values={'x': 0.0, "x'": 0.0, "x''": 1.0})
+    law = Interaction('jerk_law', roles={'target': 'jerk'}, params={'A': A}, laws=_jerk_laws)
+    return System(elements=[jerk], interactions=[law])
 
 
 def _lorenz_states(rho: float, step: float, duration: float) -> np.ndarray:
@@ -68,7 +108,7 @@ def _logistic(r: float, size: int) -> np.ndarray:
 @pytest.mark.slow
 def test_lorenz_largest_exponent():
     """Test that the largest exponent of Lorenz-63 with the standard parameters is within 0.05 of 0.906."""
-    exponents = _spectrum(LorenzSystem())
+    exponents = _spectrum(_lorenz())
     assert exponents[0] == pytest.approx(0.906, abs=0.05)
     assert exponents[1] == pytest.approx(0.0, abs=0.02)
     assert exponents.sum() == pytest.approx(-(10 + 1 + 8 / 3), abs=0.05)
@@ -77,32 +117,32 @@ def test_lorenz_largest_exponent():
 @pytest.mark.slow
 def test_logistic_map_at_four():
     """Test that the logistic map at r = 4 has exponent ln 2 within 0.01."""
-    assert _spectrum(LogisticMapSystem(r=4.0), kind_params={'until': 100_000})[0] == pytest.approx(np.log(2), abs=0.01)
+    assert _spectrum(_logistic_map(r=4.0), kind_params={'until': 100_000})[0] == pytest.approx(np.log(2), abs=0.01)
 
 
 @pytest.mark.slow
 def test_henon_map_spectrum():
     """Test that the Hénon map's exponents match the published 0.419 and -1.62."""
-    exponents = _spectrum(HenonMapSystem(), kind_params={'until': 100_000})
+    exponents = _spectrum(_henon_map(), kind_params={'until': 100_000})
     assert exponents == pytest.approx([0.419, -1.623], abs=0.01)
 
 
 @pytest.mark.slow
 def test_limit_cycle_is_not_chaotic():
     """Test that the Van der Pol limit cycle has a largest exponent of 0, not a positive one."""
-    exponents = _spectrum(VanDerPolSystem().prepare().system_, kind_params={'n_exponents': 1, 'until': 500})
+    exponents = _spectrum(_van_der_pol(), kind_params={'n_exponents': 1, 'until': 500})
     assert exponents[0] == pytest.approx(0.0, abs=0.01)
 
 
 @pytest.mark.benchmark
 def test_sweep_of_a_map_reuses_its_compiled_tangent_dynamics():
     """Test that ten spectra of the logistic map after a first call take under a second and match fresh values."""
-    _spectrum(LogisticMapSystem(r=3.9), kind_params={'until': 2000})
+    _spectrum(_logistic_map(r=3.9), kind_params={'until': 2000})
     rates = np.linspace(3.5, 4.0, 10)
     start = time.perf_counter()
-    exponents = [_spectrum(LogisticMapSystem(r=r), kind_params={'until': 2000})[0] for r in rates]
+    exponents = [_spectrum(_logistic_map(r=r), kind_params={'until': 2000})[0] for r in rates]
     assert time.perf_counter() - start < 1.0
-    assert exponents[-1] == pytest.approx(_spectrum(LogisticMapSystem(r=4.0), kind_params={'until': 2000})[0])
+    assert exponents[-1] == pytest.approx(_spectrum(_logistic_map(r=4.0), kind_params={'until': 2000})[0])
 
 
 @pytest.mark.slow
@@ -111,7 +151,7 @@ def test_laws_with_absolute_values_have_a_spectrum():
 
     The three exponents of its law are finite and of negative sum.
     """
-    exponents = _spectrum(SprottJerkSystem(), kind_params={'until': 200})
+    exponents = _spectrum(_sprott_jerk(), kind_params={'until': 200})
     assert exponents.shape == (3,)
     assert np.all(np.isfinite(exponents))
     assert exponents.sum() < 0
@@ -120,8 +160,8 @@ def test_laws_with_absolute_values_have_a_spectrum():
 @pytest.mark.slow
 def test_kolmogorov_sinai_entropy_of_a_map_and_a_flow():
     """Test that the logistic map at r = 4 gives ln 2 and the Lorenz flow 0.906."""
-    logistic = lyapunov(LogisticMapSystem(r=4.0, x=0.3), kind_params={'until': 20_000, 'dt': 1})
-    flow = lyapunov(LorenzSystem(), kind_params={'until': 500})
+    logistic = lyapunov(_logistic_map(r=4.0, x=0.3), kind_params={'until': 20_000, 'dt': 1})
+    flow = lyapunov(_lorenz(), kind_params={'until': 500})
     assert logistic.kolmogorov_sinai_entropy == pytest.approx(math.log(2), abs=0.01)
     assert flow.kolmogorov_sinai_entropy == pytest.approx(0.906, abs=0.05)
 
@@ -129,8 +169,8 @@ def test_kolmogorov_sinai_entropy_of_a_map_and_a_flow():
 @pytest.mark.slow
 def test_kaplan_yorke_dimension_of_a_map_and_a_flow():
     """Test that the Hénon map gives 1.26 and the Lorenz flow 2.06, and that exponents pass through as a spectrum."""
-    henon = lyapunov(HenonMapSystem(), kind_params={'until': 20_000, 'dt': 1})
-    flow = lyapunov(LorenzSystem(), kind_params={'until': 500})
+    henon = lyapunov(_henon_map(), kind_params={'until': 20_000, 'dt': 1})
+    flow = lyapunov(_lorenz(), kind_params={'until': 500})
     assert henon.kaplan_yorke_dimension == pytest.approx(1.26, abs=0.02)
     assert flow.kaplan_yorke_dimension == pytest.approx(2.06, abs=0.03)
     assert lyapunov([-1.0, -2.0]).kaplan_yorke_dimension == 0
@@ -167,7 +207,7 @@ def test_spectrum_of_a_group_below_and_above_the_member_limit(size):
 @pytest.mark.slow
 def test_spectrum_of_a_spectral_field_with_the_default_modes():
     """Test that Kuramoto Sivashinsky with its 128 modes gives finite exponents in decreasing order."""
-    exponents = _spectrum(KuramotoSivashinskySystem(), kind_params={'n_exponents': 2, 'until': 1, 'transient': 0})
+    exponents = _spectrum(_kuramoto_sivashinsky(), kind_params={'n_exponents': 2, 'until': 1, 'transient': 0})
     assert exponents.shape == (2,)
     assert np.all(np.isfinite(exponents))
     assert exponents[0] >= exponents[1]
@@ -176,7 +216,7 @@ def test_spectrum_of_a_spectral_field_with_the_default_modes():
 @pytest.mark.slow
 def test_largest_exponent_of_kuramoto_sivashinsky_at_length_22():
     """Test that Kuramoto Sivashinsky on a line of length 22 has a largest exponent near 0.04."""
-    system = KuramotoSivashinskySystem(n_modes=24, length=22.0)
+    system = _kuramoto_sivashinsky(n_modes=24, length=22.0)
     exponents = _spectrum(system, kind_params={'n_exponents': 1, 'until': 200, 'dt': 0.02, 'transient': 50})
     assert exponents[0] == pytest.approx(0.04, abs=0.02)
 
@@ -195,17 +235,17 @@ def _master_stability(source, **settings):
 def test_lyapunov_master_stability_missing_settings():
     """Test that the master stability function without a coupling or without values of it names the missing one."""
     with pytest.raises(AnalysisError, match="'coupling'"):
-        _master_stability(LorenzSystem(), alphas=[0.0])
+        _master_stability(_lorenz(), alphas=[0.0])
     with pytest.raises(AnalysisError, match="'alphas'"):
-        _master_stability(LorenzSystem(), coupling=np.eye(3))
+        _master_stability(_lorenz(), coupling=np.eye(3))
 
 
 @pytest.mark.slow
 def test_lyapunov_master_stability_names_and_matrix_agree():
     """Test that the names of the coupled components give the matrix with ones on them."""
     settings = {'alphas': [0.0, 1.0], 'until': 50, 'transient': 5}
-    named = _master_stability(RosslerSystem(), coupling=['rossler.x'], **settings)
-    matrix = _master_stability(RosslerSystem(), coupling=np.diag([1, 0, 0]), **settings)
+    named = _master_stability(_rossler(), coupling=['rossler.x'], **settings)
+    matrix = _master_stability(_rossler(), coupling=np.diag([1, 0, 0]), **settings)
     np.testing.assert_allclose(named.exponents, matrix.exponents, atol=1e-12)
     assert named.alphas.tolist() == [0.0, 1.0]
 
@@ -213,15 +253,15 @@ def test_lyapunov_master_stability_names_and_matrix_agree():
 def test_lyapunov_master_stability_rejects_matrix_of_the_wrong_size():
     """Test that a coupling matrix of another size names the size and the components it needs."""
     with pytest.raises(AnalysisError, match=r'3 by 3.*rossler\.x, rossler\.y, rossler\.z'):
-        _master_stability(RosslerSystem(), coupling=np.eye(2), alphas=[0.0])
+        _master_stability(_rossler(), coupling=np.eye(2), alphas=[0.0])
     with pytest.raises(AnalysisError, match=r'rossler\.w'):
-        _master_stability(RosslerSystem(), coupling=['rossler.w'], alphas=[0.0])
+        _master_stability(_rossler(), coupling=['rossler.w'], alphas=[0.0])
 
 
 @pytest.mark.slow
 def test_lyapunov_master_stability_identity_shifts_the_spectrum():
     """Test that the identity coupling of the Lorenz flow shifts its largest exponent by the coupling."""
-    result = _master_stability(LorenzSystem(), coupling=np.eye(3), alphas=[0.0, 1.0, 2.0])
+    result = _master_stability(_lorenz(), coupling=np.eye(3), alphas=[0.0, 1.0, 2.0])
     assert result.exponents == pytest.approx([0.906, -0.094, -1.094], abs=0.05)
     assert result.kaplan_yorke_dimension is None
     assert result.kolmogorov_sinai_entropy is None
@@ -231,15 +271,15 @@ def test_lyapunov_master_stability_identity_shifts_the_spectrum():
 def test_lyapunov_master_stability_compiles_once(monkeypatch):
     """Test that a sweep of 50 couplings after one call compiles nothing and matches single calls."""
     settings = {'coupling': ['rossler.x'], 'until': 20, 'transient': 2}
-    _master_stability(RosslerSystem(), alphas=[0.0], **settings)
+    _master_stability(_rossler(), alphas=[0.0], **settings)
     compiled = []
     original = numba.njit
     monkeypatch.setattr(numba, 'njit', lambda *args, **kwargs: compiled.append(args) or original(*args, **kwargs))
     alphas = np.linspace(0.0, 10.0, 50)
-    sweep = _master_stability(RosslerSystem(), alphas=alphas, **settings)
+    sweep = _master_stability(_rossler(), alphas=alphas, **settings)
     assert not compiled
     for index in (0, 17, 49):
-        single = _master_stability(RosslerSystem(), alphas=[alphas[index]], **settings)
+        single = _master_stability(_rossler(), alphas=[alphas[index]], **settings)
         assert sweep.exponents[index] == pytest.approx(single.exponents[0], abs=1e-12)
 
 
@@ -247,7 +287,7 @@ def test_lyapunov_master_stability_compiles_once(monkeypatch):
 def test_lyapunov_master_stability_of_coupled_maps():
     """Test that the logistic map coupled through its own derivative loses the logarithm of one minus the coupling."""
     result = _master_stability(
-        LogisticMapSystem(r=4.0),
+        _logistic_map(r=4.0),
         coupling=lambda x: [[4 - 8 * x[0]]],
         alphas=[0.0, 0.5],
         until=100_000,
@@ -259,8 +299,8 @@ def test_lyapunov_master_stability_of_coupled_maps():
 def test_lyapunov_master_stability_of_the_rossler_flow():
     """Test that the Rössler flow coupled through x is stable at coupling 1 and unstable at 0 and 10."""
     settings = {'until': 300, 'transient': 50}
-    largest = _spectrum(RosslerSystem(), kind_params={'n_exponents': 1, **settings})[0]
-    result = _master_stability(RosslerSystem(), coupling=['rossler.x'], alphas=[0.0, 1.0, 10.0], **settings)
+    largest = _spectrum(_rossler(), kind_params={'n_exponents': 1, **settings})[0]
+    result = _master_stability(_rossler(), coupling=['rossler.x'], alphas=[0.0, 1.0, 10.0], **settings)
     assert result.exponents[0] == pytest.approx(largest, abs=0.03)
     assert result.exponents[1] < -0.2
     assert result.exponents[2] > 0.05

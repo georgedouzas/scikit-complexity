@@ -1,24 +1,31 @@
 """Test the iteration of discrete maps."""
 
 import dataclasses
+from types import SimpleNamespace
 
 import numpy as np
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
+from skcomplex.core.components.laws import BaseLaw, UpdateLaw
 from skcomplex.core.components.laws.utils import where
 from skcomplex.core.engine.solvers import IterationSolver
 from skcomplex.core.systems import System
 from skcomplex.core.types import Step
-from skcomplex.systems.economics.markets import CobwebInteraction, MarketElement
+
+
+def _cobweb_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the next price `(a - c - d * price) / b`, at which demand buys the supply of the last price."""
+    return [UpdateLaw(s.target.price, (s.a - s.c - s.d * s.target.price) / s.b)]
 
 
 def test_iteration_applies_one_step_per_unit_time():
     """Test that the discrete stepper applies the map once per integer step."""
     system = System(
-        elements=[MarketElement('m', price=1.0)],
-        interactions=[CobwebInteraction('c', target='m', a=10, b=2, c=1, d=1)],
+        elements=[Element('m', values={'price': 1.0})],
+        interactions=[
+            Interaction('c', roles={'target': 'm'}, params={'a': 10, 'b': 2, 'c': 1, 'd': 1}, laws=_cobweb_laws),
+        ],
     )
     problem = system.prepare()._problem
     stepper = IterationSolver()

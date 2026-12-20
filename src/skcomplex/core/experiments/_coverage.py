@@ -217,10 +217,16 @@ def posterior_coverage(
 
     Examples:
         >>> from skcomplex.core.experiments import posterior_coverage
-        >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import RateLaw
+        >>> from skcomplex.core.systems import System
+        >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
+        ...     laws=lambda s: [RateLaw(s.target.x, s.r * s.target.x * (1 - s.target.x / s.K))])
+        >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
         >>> settings = dict(method='variational', method_params={'n_samples': 100, 'n_steps': 300}, n=3, noise=5.0)
-        >>> result = posterior_coverage(LogisticGrowthSystem(n=10.0), {'r': (0.5, 1.0)}, list(range(11)), **settings)
-        >>> result.ranks['r'].shape
+        >>> result = posterior_coverage(system, {'growth__r': (0.5, 1.0)}, list(range(11)), **settings)
+        >>> result.ranks['growth__r'].shape
         (3,)
     """
     with set_verbosity(verbose):

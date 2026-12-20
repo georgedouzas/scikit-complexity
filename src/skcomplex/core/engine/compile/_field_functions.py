@@ -48,10 +48,19 @@ class FieldFunctionsPass(BasePass):
 
     Examples:
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-        >>> from skcomplex.systems.physics.heat import HeatDiffusionSystem
-        >>> compilation = PassCompiler().prepare(HeatDiffusionSystem()).apply().compilation_
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import RateLaw
+        >>> from skcomplex.core.components.laws.utils import laplacian
+        >>> from skcomplex.core.components.spaces import LatticeSpace
+        >>> from skcomplex.core.systems import System
+        >>> plate = Element('plate', values={'u': 0.0}, space=LatticeSpace((8, 8)))
+        >>> conduction = Interaction('conduction', roles={'target': 'plate'}, params={'D': 1.0},
+        ...     laws=lambda s: [RateLaw(s.target.u, s.D * laplacian(s.target.u))])
+        >>> system = System(elements=[plate], interactions=[conduction])
+        >>> compilation = PassCompiler().prepare(system).apply().compilation_
         >>> compilation.functions.equations
-        {'plate.u[i]': coefficient_conduction*laplacian(u_plate)}
+        {'plate.u[i]': D_conduction*laplacian(u_plate)}
     """
 
     def _get_reads(self) -> tuple[str, ...]:

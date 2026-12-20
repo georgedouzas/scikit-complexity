@@ -80,9 +80,14 @@ class OperatorCompiler(BaseCompiler):
         HilbertSpaceError: Raised for a space past its limit.
 
     Examples:
+        >>> from types import SimpleNamespace
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.engine.compile import OperatorCompiler
         >>> from skcomplex.core.systems import System
-        >>> from skcomplex.systems.physics.common.quantum import QubitElement
-        >>> problem = System(elements=[QubitElement('a'), QubitElement('b')]).prepare().simulate(horizon=0).problem
+        >>> space = SimpleNamespace(dimension=2, operators=None, basis=None, display=None,
+        ...     _get_compiler=OperatorCompiler)
+        >>> qubits = [Element(label, values={'psi': [1.0, 0.0], 'hilbert': space}) for label in 'ab']
+        >>> problem = OperatorCompiler().prepare(System(elements=qubits)).apply().problem_
         >>> problem.dimensions
         (2, 2)
     """

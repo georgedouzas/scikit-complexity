@@ -7,8 +7,9 @@ from scipy import stats
 from skcomplex.core.errors import ExperimentError, ValidationError
 from skcomplex.core.experiments import VirtualPopulationResult, virtual_population
 from skcomplex.core.experiments._virtual_population import _get_inclusion
-from skcomplex.systems.biology.ecology import LogisticGrowthSystem
-from skcomplex.systems.biology.oncology import ImmunoOncologyQspSystem
+
+from ...conftest import _logistic_growth
+from .conftest import TumourSystem
 
 QSP_BOUNDS = {
     'growth': (0.005, 0.1),
@@ -26,15 +27,15 @@ def log_ratio(trajectory):
 
 def _get_patient():
     """Return a small tumour whose treatment starts at the baseline."""
-    return ImmunoOncologyQspSystem(cancer=1e8, effector=1e6, treg=1e6, start=BASELINE)
+    return TumourSystem(cancer=1e8, effector=1e6, treg=1e6, start=BASELINE)
 
 
 @pytest.mark.slow
 def test_virtual_population_keeps_the_rows_inside_the_constraints():
     """Test that plausible logistic populations reach the range, with their share as the acceptance rate."""
     result = virtual_population(
-        LogisticGrowthSystem(),
-        {'r': (0.1, 1.0)},
+        _logistic_growth(),
+        {'growth__r': (0.1, 1.0)},
         {'population.x': 'population.x'},
         {'population.x': (50.0, 100.0)},
         n=20,
@@ -42,7 +43,7 @@ def test_virtual_population_keeps_the_rows_inside_the_constraints():
         horizon=5.0,
     )
     assert isinstance(result, VirtualPopulationResult)
-    assert list(result.plausible.columns) == ['r', 'population.x']
+    assert list(result.plausible.columns) == ['growth__r', 'population.x']
     assert result.plausible['population.x'].between(50.0, 100.0).all()
     assert result.acceptance == len(result.plausible) / 20
     assert result.selected is None
@@ -54,8 +55,8 @@ def test_virtual_population_names_the_constraint_that_rejects_most_rows():
     """Test that a population with no plausible row raises an error naming the strictest constraint."""
     with pytest.raises(ExperimentError, match=r"'population.x' in \(1000, 2000\) rejected 10 of 10"):
         virtual_population(
-            LogisticGrowthSystem(),
-            {'r': (0.1, 1.0)},
+            _logistic_growth(),
+            {'growth__r': (0.1, 1.0)},
             {'population.x': 'population.x'},
             {'population.x': (1000.0, 2000.0)},
             n=10,
@@ -79,8 +80,8 @@ def test_virtual_population_rejects_bad_settings(settings, match):
     arguments = {'constraints': {'population.x': (0.0, 200.0)}, **settings}
     with pytest.raises(ValidationError, match=match):
         virtual_population(
-            LogisticGrowthSystem(),
-            {'r': (0.1, 1.0)},
+            _logistic_growth(),
+            {'growth__r': (0.1, 1.0)},
             {'population.x': 'population.x'},
             n=10,
             random_state=0,
@@ -93,8 +94,8 @@ def test_virtual_population_needs_ten_plausible_rows_for_a_target():
     """Test that selection by inclusion with fewer than ten plausible rows raises an error."""
     with pytest.raises(ExperimentError, match='at least 10 plausible rows'):
         virtual_population(
-            LogisticGrowthSystem(),
-            {'r': (0.1, 1.0)},
+            _logistic_growth(),
+            {'growth__r': (0.1, 1.0)},
             {'population.x': 'population.x'},
             {'population.x': (0.0, 200.0)},
             n=5,

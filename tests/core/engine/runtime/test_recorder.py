@@ -3,19 +3,20 @@
 import numpy as np
 import pytest
 
+from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.engine.runtime import RecorderObserver
 from skcomplex.core.errors import SimulationError
 from skcomplex.core.systems import System
-from skcomplex.systems.biology.common.populations import PopulationElement
-from skcomplex.systems.biology.epidemiology import SIRSystem
+
+from ....conftest import _sir
 
 
 def _held(x: float = 1.0) -> System:
     """Return a population `a` whose rate is zero, so it holds its value at every frame."""
     hold = Interaction('hold', roles={'target': 'a'}, laws=lambda s: [RateLaw(s.target.x.diff(s.t), 0)])
-    return System(elements=[PopulationElement('a', x=x)], interactions=[hold])
+    return System(elements=[Element('a', values={'x': x})], interactions=[hold])
 
 
 def test_recorder_builds_the_trajectory_of_its_frames():
@@ -30,7 +31,7 @@ def test_recorder_builds_the_trajectory_of_its_frames():
 def test_recorder_keeps_one_row_of_parameters_that_stay_the_same():
     """Test that frames share unchanged parameters, so large constant parameters take no memory per frame."""
     recorder = RecorderObserver()
-    SIRSystem(random_state=0).prepare().simulate(observers=[recorder], horizon=np.arange(3.0))
+    _sir(random_state=0).prepare().simulate(observers=[recorder], horizon=np.arange(3.0))
     parameters = recorder.trajectory_.parameters
     assert parameters.shape[0] == 3
     assert parameters.shape[1] > 0

@@ -6,7 +6,8 @@ import pytest
 
 from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-from skcomplex.systems.physics.statistical_mechanics import IdealGasSystem
+
+from ....conftest import _ideal_gas
 
 
 def _step_time(problem, repeats=20):
@@ -24,7 +25,7 @@ def _step_time(problem, repeats=20):
 @pytest.mark.benchmark
 def test_numba_is_three_times_faster_on_million_member_gas():
     """Test that one step of a million-member gas takes Numba at most a third of the NumPy time."""
-    gas = IdealGasSystem(n_molecules=1_000_000, random_state=0).prepare().system_
+    gas = _ideal_gas(n_molecules=1_000_000, random_state=0)
     numpy_time = _step_time(PassCompiler(backend=NumpyBackend()).prepare(gas).apply().problem_)
     numba_time = _step_time(PassCompiler(backend=NumbaBackend()).prepare(gas).apply().problem_)
     assert numba_time <= numpy_time / 3

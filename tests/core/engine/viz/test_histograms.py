@@ -1,22 +1,164 @@
 """Test the histogram visual of the variables of agents and of the states of groups without a space."""
 
+from types import SimpleNamespace
+from typing import Annotated
+
 import numpy as np
+import numpy.typing as npt
 import rerun as rr
 import rerun.blueprint as rrb
+from sage.all__sagemath_symbolics import ZZ, oo
+from sage.sets.real_set import RealSet
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import UpdateLaw
 from skcomplex.core.components.laws.utils import draw
+from skcomplex.core.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.core.engine.problems import AgentSnapshotResult
 from skcomplex.core.engine.viz import AgentsVisual, HistogramVisual, RerunObserver
 from skcomplex.core.systems import System
-from skcomplex.systems.biology.evolution import MoranProcessSystem, TangledNatureSystem
-from skcomplex.systems.engineering.traffic import CharbonneauTrafficSystem
-from skcomplex.systems.social.opinion_dynamics import DeffuantSystem
-from skcomplex.systems.social.organizations import BonabeauHierarchiesSystem
 
 from .conftest import _problem_of
+
+N_INDIVIDUALS = 50
+N_DISCUSSANTS = 200
+N_CARS = 100
+LATTICE_SHAPE = (20, 20)
+
+
+class IndividualElement(Element):
+    """Individual of a finite population, with an integer trait and its fitness."""
+
+    _visual = ('agents', {'color_by': 'trait'})
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        trait: Annotated[float | npt.ArrayLike, ZZ] = 0.0,
+        fitness: Annotated[float | npt.ArrayLike, RealSet.closed_open(0, oo)] = 1.0,
+        n_members: int | None = None,
+        space: BaseSpace | None = None,
+    ) -> None:
+        super().__init__(label, n_members=n_members, space=space)
+        self.trait = trait
+        self.fitness = fitness
+
+
+class OrganismElement(IndividualElement):
+    """Organism drawn by its distinct genomes."""
+
+    _visual = ('histograms', {'color_by': 'trait', 'shown': ('distinct',)})
+
+
+class DiscussantElement(Element):
+    """Agent with an opinion in the unit interval, drawn by the histogram of opinions first."""
+
+    _visual = ('histograms', {'color_by': 'opinion', 'color_range': (0.0, 1.0), 'histogram_first': True})
+
+    def __init__(self, label: str, *, opinion: object = 0.0, n_members: int | None = None) -> None:
+        super().__init__(label, n_members=n_members)
+        self.opinion = opinion
+
+
+class ContenderElement(Element):
+    """Agent on a lattice with a strength, drawn as an agent colored by its strength."""
+
+    _visual = ('agents', {'color_by': 'strength'})
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        strength: object = 0.0,
+        x: object = 0.0,
+        y: object = 0.0,
+        n_members: int | None = None,
+        space: BaseSpace | None = None,
+    ) -> None:
+        super().__init__(label, n_members=n_members, space=space)
+        self.strength = strength
+        self.x = x
+        self.y = y
+
+
+class MotoristElement(Element):
+    """Car on a road at the position `x` with the speed `v`, drawn as an agent at its position."""
+
+    _visual = ('agents', {'position': 'x', 'color_by': 'v'})
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        x: object = 0.0,
+        v: object = 0.0,
+        rank: object = 0.0,
+        n_members: int | None = None,
+    ) -> None:
+        super().__init__(label, n_members=n_members)
+        self.x = x
+        self.v = v
+        self.rank = rank
+
+
+def _stay(agent: SimpleNamespace, system: SimpleNamespace) -> None:
+    """Leave an agent as it is."""
+
+
+def _staying(label: str) -> Interaction:
+    """Return the rule of the agents of a group that leaves them as they are."""
+    return Interaction(f'{label}_rule', roles={'target': label}, laws=lambda s: [UpdateLaw(s.target, _stay)])
+
+
+def _moran_population(random_state: int | None = None) -> System:
+    """Return a population without a space of `N_INDIVIDUALS` individuals, one of them a fitter mutant."""
+    traits = np.zeros(N_INDIVIDUALS)
+    traits[0] = 1.0
+    population = IndividualElement('population', trait=traits, fitness=1.1**traits, n_members=N_INDIVIDUALS)
+    return System(elements=[population], interactions=[_staying('population')], random_state=random_state)
+
+
+def _organisms(n_organisms: int) -> System:
+    """Return organisms without a space, all with one genome."""
+    organisms = OrganismElement('organisms', trait=5.0, n_members=n_organisms)
+    return System(elements=[organisms], interactions=[_staying('organisms')])
+
+
+def _discussants() -> System:
+    """Return `N_DISCUSSANTS` agents without a space with random opinions."""
+    opinions = np.random.default_rng(0).random(N_DISCUSSANTS)
+    people = DiscussantElement('people', opinion=opinions, n_members=N_DISCUSSANTS)
+    return System(elements=[people], interactions=[_staying('people')])
+
+
+def _contenders() -> System:
+    """Return contenders on half the cells of a periodic lattice."""
+    width, height = LATTICE_SHAPE
+    size = width * height // 2
+    cells = np.random.default_rng(0).permutation(width * height)[:size]
+    contenders = ContenderElement(
+        'contenders',
+        x=cells % width,
+        y=cells // width,
+        n_members=size,
+        space=LatticeSpace(LATTICE_SHAPE, boundary='periodic', capacity=1),
+    )
+    return System(elements=[contenders], interactions=[_staying('contenders')])
+
+
+def _cars() -> System:
+    """Return `N_CARS` cars without a space at random gaps along a road, all at rest."""
+    positions = np.cumsum(np.random.default_rng(0).uniform(3.0, 17.0, N_CARS))
+    cars = MotoristElement(
+        'cars',
+        x=positions,
+        v=np.zeros(N_CARS),
+        rank=np.arange(N_CARS, dtype=float),
+        n_members=N_CARS,
+    )
+    return System(elements=[cars], interactions=[_staying('cars')])
 
 
 class Logs:
@@ -60,9 +202,9 @@ def default_blueprint(problem):
 
 def test_traits_visual_is_the_default_of_agents_without_space():
     """Test that agents without a space take the traits visual, and agents in a space keep the agents visual."""
-    problem = _problem_of(MoranProcessSystem())
+    problem = _problem_of(_moran_population())
     assert isinstance(_agents_visual(problem), HistogramVisual)
-    problem = _problem_of(BonabeauHierarchiesSystem(random_state=0))
+    problem = _problem_of(_contenders())
     assert not isinstance(_agents_visual(problem), HistogramVisual)
 
 
@@ -88,7 +230,7 @@ def test_traits_visual_counts_collections(log_agents):
 
 def test_default_blueprint_of_moran_process_shows_trait_statistics_and_histogram(monkeypatch, tmp_path):
     """Test that the Moran process shows its trait over time and its histogram, and logs the mean of every trait."""
-    problem = _problem_of(MoranProcessSystem())
+    problem = _problem_of(_moran_population())
     views = [type(view).__name__ for view in _views(default_blueprint(problem))]
     assert views[:2] == ['TimeSeriesView', 'BarChartView']
     logged = []
@@ -100,7 +242,7 @@ def test_default_blueprint_of_moran_process_shows_trait_statistics_and_histogram
 
     monkeypatch.setattr(rr.RecordingStream, 'log', log)
     observer = RerunObserver('moran', save_path=tmp_path / 'moran.rrd')
-    MoranProcessSystem(random_state=0).prepare().simulate(observers=[observer], horizon=10)
+    _moran_population(random_state=0).prepare().simulate(observers=[observer], horizon=10)
     assert 'population/trait/mean' in logged
     assert 'population/fitness/mean' in logged
 
@@ -124,7 +266,7 @@ def test_traits_visual_logs_each_agent_of_small_groups(log_agents):
 
 def test_traits_visual_shows_chosen_statistics_first():
     """Test that the first view shows the chosen statistics of the colored trait."""
-    problem = _problem_of(TangledNatureSystem(organisms=20))
+    problem = _problem_of(_organisms(20))
     view = (
         HistogramVisual(color_by='trait', shown=('distinct',), path=problem.agents[0].path).prepare(problem).views_[0]
     )
@@ -133,7 +275,7 @@ def test_traits_visual_shows_chosen_statistics_first():
 
 def test_traits_visual_can_show_the_histogram_first():
     """Test that a traits visual can put the histogram of its trait before its time series."""
-    problem = _problem_of(DeffuantSystem(random_state=0))
+    problem = _problem_of(_discussants())
     views = (
         HistogramVisual(color_by='opinion', histogram_first=True, path=problem.agents[0].path).prepare(problem).views_
     )
@@ -158,7 +300,7 @@ def test_agents_visual_logs_one_dimensional_positions_as_series(log_agents):
 
 def test_charbonneau_traffic_has_a_space_time_view():
     """Test that the cars of Charbonneau's traffic system keep the agents visual and get a space-time view."""
-    problem = _problem_of(CharbonneauTrafficSystem(random_state=0))
+    problem = _problem_of(_cars())
     visual = _agents_visual(problem)
     assert not isinstance(visual, HistogramVisual)
     views = visual.views_

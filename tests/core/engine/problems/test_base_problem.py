@@ -2,12 +2,12 @@
 
 import numpy as np
 
+from skcomplex.core.components.elements import Element
 from skcomplex.core.engine._utils import symbol
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
 from skcomplex.core.engine.problems import BaseProblem, Layout
 from skcomplex.core.enums import FormKind
 from skcomplex.core.systems import System
-from skcomplex.systems.biology.common.populations import PopulationElement
 
 
 def test_a_problem_answers_the_runtime_trivially_by_default():
@@ -19,7 +19,7 @@ def test_a_problem_answers_the_runtime_trivially_by_default():
 
 def test_get_namespace_nests_the_symbols_by_element():
     """The namespace of a problem holds the symbol of every state under its element, and the time."""
-    system = System(elements=[PopulationElement('rabbits')])
+    system = System(elements=[Element('rabbits', values={'x': 1.0})])
     problem = PassCompiler().prepare(system).apply().problem_
     namespace = problem.get_namespace()
     assert (str(namespace.rabbits.x), str(namespace.t)) == ('x_rabbits', 't')

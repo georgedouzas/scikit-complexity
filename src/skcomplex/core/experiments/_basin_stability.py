@@ -266,12 +266,16 @@ def basin_stability(
         ensemble: Runs a system many times with independent random streams.
 
     Examples:
-        >>> import networkx as nx
         >>> from skcomplex.core.experiments import basin_stability
-        >>> from skcomplex.systems.physics.climate import TippingCascadeNetworkSystem
-        >>> chain = TippingCascadeNetworkSystem(graph=nx.path_graph(2))
-        >>> sorted(basin_stability(chain, {'elements.x[1]': (5, 6)}, lambda run: 'tipped', n=3, horizon=1.0).rows[0])
-        ['elements.x[1]']
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import RateLaw
+        >>> from skcomplex.core.systems import System
+        >>> well = Interaction('well', roles={'target': 'ball'},
+        ...     laws=lambda s: [RateLaw(s.target.x, s.target.x - s.target.x**3)])
+        >>> system = System(elements=[Element('ball', values={'x': 0.5})], interactions=[well])
+        >>> sorted(basin_stability(system, {'ball.x': (-2, 2)}, lambda run: 'tipped', n=3, horizon=1.0).rows[0])
+        ['ball.x']
     """
     with set_verbosity(verbose):
         _check_experiment(basin_stability, _check_source(system))

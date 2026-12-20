@@ -69,10 +69,15 @@ class System(BaseSystem):
         BaseSystem: The base of ready-made systems, which build a system from the parameters of their model.
 
     Examples:
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import RateLaw
         >>> from skcomplex.core.systems import System
-        >>> from skcomplex.systems.biology.ecology import LotkaVolterraSystem
-        >>> system = System(systems=[LotkaVolterraSystem(label='meadow')]).set_params(meadow__r=1.5)
-        >>> system.get_params()['meadow__r'], float(system.prepare().simulate(horizon=5.0).times[-1])
+        >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
+        ...     laws=lambda s: [RateLaw(s.target.x, s.r * s.target.x * (1 - s.target.x / s.K))])
+        >>> meadow = System('meadow', elements=[Element('population', values={'x': 10.0})], interactions=[growth])
+        >>> system = System(systems=[meadow]).set_params(meadow__growth__r=1.5)
+        >>> system.get_params()['meadow__growth__r'], float(system.prepare().simulate(horizon=5.0).times[-1])
         (1.5, 5.0)
     """
 
@@ -379,10 +384,15 @@ class System(BaseSystem):
                 The parameters by name.
 
         Examples:
+            >>> from skcomplex.core.components.elements import Element
+            >>> from skcomplex.core.components.interactions import Interaction
+            >>> from skcomplex.core.components.laws import RateLaw
             >>> from skcomplex.core.systems import System
-            >>> from skcomplex.systems.biology.ecology import LotkaVolterraSystem
-            >>> System(systems=[LotkaVolterraSystem(label='meadow')]).get_params()['meadow__prey']
-            40.0
+            >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
+            ...     laws=lambda s: [RateLaw(s.target.x, s.r * s.target.x * (1 - s.target.x / s.K))])
+            >>> meadow = System('meadow', elements=[Element('population', values={'x': 10.0})], interactions=[growth])
+            >>> System(systems=[meadow]).get_params()['meadow__population__x']
+            10.0
         """
         params = super().get_params(deep=False)
         if not deep:
@@ -412,11 +422,16 @@ class System(BaseSystem):
                 A name matches no parameter, no setting, and no component, named in the message.
 
         Examples:
+            >>> from skcomplex.core.components.elements import Element
+            >>> from skcomplex.core.components.interactions import Interaction
+            >>> from skcomplex.core.components.laws import RateLaw
             >>> from skcomplex.core.systems import System
-            >>> from skcomplex.systems.biology.ecology import LotkaVolterraSystem
-            >>> system = System(systems=[LotkaVolterraSystem(label='meadow')]).set_params(meadow__a=0.5)
-            >>> system.get_params()['meadow__a']
-            0.5
+            >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
+            ...     laws=lambda s: [RateLaw(s.target.x, s.r * s.target.x * (1 - s.target.x / s.K))])
+            >>> meadow = System('meadow', elements=[Element('population', values={'x': 10.0})], interactions=[growth])
+            >>> system = System(systems=[meadow]).set_params(meadow__growth__K=50.0)
+            >>> system.get_params()['meadow__growth__K']
+            50.0
         """
         own = super().get_params(deep=False)
         nested: dict[str, dict[str, object]] = {}

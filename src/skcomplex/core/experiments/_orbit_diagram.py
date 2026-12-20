@@ -46,8 +46,14 @@ class OrbitDiagramResult:
 
     Examples:
         >>> from skcomplex.core.experiments import orbit_diagram
-        >>> from skcomplex.systems.mathematics.dynamical_systems import LogisticMapSystem
-        >>> orbit_diagram(LogisticMapSystem(), 'r', [2.9, 3.2], 'map.x', transient=1000, keep=20).periods.tolist()
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import UpdateLaw
+        >>> from skcomplex.core.systems import System
+        >>> logistic = Interaction('logistic', roles={'target': 'map'}, params={'r': 3.0},
+        ...     laws=lambda s: [UpdateLaw(s.target.x, s.r * s.target.x * (1 - s.target.x))])
+        >>> system = System(elements=[Element('map', values={'x': 0.2})], interactions=[logistic])
+        >>> orbit_diagram(system, 'logistic__r', [2.9, 3.2], 'map.x', transient=1000, keep=20).periods.tolist()
         [1, 2]
     """
 
@@ -143,8 +149,14 @@ def orbit_diagram(
 
     Examples:
         >>> from skcomplex.core.experiments import orbit_diagram
-        >>> from skcomplex.systems.mathematics.dynamical_systems import LogisticMapSystem
-        >>> diagram = orbit_diagram(LogisticMapSystem(), 'r', [2.9, 3.2], 'map.x', transient=1000, keep=20)
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import UpdateLaw
+        >>> from skcomplex.core.systems import System
+        >>> logistic = Interaction('logistic', roles={'target': 'map'}, params={'r': 3.0},
+        ...     laws=lambda s: [UpdateLaw(s.target.x, s.r * s.target.x * (1 - s.target.x))])
+        >>> system = System(elements=[Element('map', values={'x': 0.2})], interactions=[logistic])
+        >>> diagram = orbit_diagram(system, 'logistic__r', [2.9, 3.2], 'map.x', transient=1000, keep=20)
         >>> diagram.periods.tolist()
         [1, 2]
     """

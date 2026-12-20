@@ -51,10 +51,25 @@ class StrangSplittingSolver(Solver):
         RungeKuttaSolver: Moves transport with shocks.
 
     Examples:
-        >>> from skcomplex.systems.physics.fluids import BGKEquationSystem
-        >>> solver = BGKEquationSystem(positions=8, velocities=16).prepare().system_.solver_
-        >>> type(solver).__name__, type(solver.transport).__name__, type(solver.collision).__name__
-        ('StrangSplittingSolver', 'RungeKuttaSolver', 'RungeKuttaSolver')
+        >>> import numpy as np
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import RateLaw
+        >>> from skcomplex.core.components.laws.utils import coordinate, divergence, maximum_entropy
+        >>> from skcomplex.core.components.spaces import LatticeSpace, PhaseSpace
+        >>> from skcomplex.core.engine.solvers import StrangSplittingSolver
+        >>> from skcomplex.core.systems import System
+        >>> position = LatticeSpace(8, boundary='reflecting', discretization='finite-volume')
+        >>> space = PhaseSpace(position, [('v', 16, -6.0, 6.0, False)])
+        >>> gas = Element('gas', values={'x': np.repeat([1.0, 0.125], 64)}, space=space)
+        >>> stream = Interaction('stream', roles={'target': 'gas'},
+        ...     laws=lambda s: [RateLaw(s.target.x, -divergence([coordinate('v') * s.target.x, 0]))])
+        >>> relax = Interaction('relax', roles={'target': 'gas'},
+        ...     laws=lambda s: [RateLaw(s.target.x, maximum_entropy(s.target.x, axes=('v',)) - s.target.x)])
+        >>> system = System(elements=[gas], interactions=[stream, relax], solver=StrangSplittingSolver(dt=0.005))
+        >>> run = system.prepare().simulate([0.0, 0.1])
+        >>> round(float(run.get_values('gas.x')[-1].sum() / run.get_values('gas.x')[0].sum()), 4)
+        1.0
     """
 
     def _get_tags(self) -> Tags:

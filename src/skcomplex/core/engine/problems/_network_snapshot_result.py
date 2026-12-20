@@ -15,8 +15,8 @@ class NetworkSnapshotResult:
     """A result of the nodes, links, and hyperedges of a network at one frame.
 
     It holds the nodes, the sources and targets of the links, the links themselves, and the hyperedges of a network
-    whose links change, such as the 50 links added to 100 nodes by explosive percolation. `TrajectoryResult.get_network`
-    returns one, for a growing web, a changing friendship network, and a power grid that fails.
+    whose links change, such as the 50 random links added to 100 nodes. `TrajectoryResult.get_network` returns one,
+    for a growing web, a changing friendship network, and a power grid that fails.
 
     Read more in the user guide, under Analyse.
 
@@ -41,8 +41,16 @@ class NetworkSnapshotResult:
         TrajectoryResult: Returns it from `get_network`.
 
     Examples:
-        >>> from skcomplex.systems.mathematics.networks import ExplosivePercolationSystem
-        >>> trajectory = ExplosivePercolationSystem(n_nodes=100, random_state=0).prepare().simulate(horizon=50)
+        >>> import networkx as nx
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import UpdateLaw
+        >>> from skcomplex.core.components.spaces import NetworkSpace
+        >>> from skcomplex.core.systems import System
+        >>> linking = Interaction('linking', laws=[UpdateLaw(None, 1, request='add-edge')])
+        >>> nodes = Element('nodes', values={'k': 0.0}, space=NetworkSpace(nx.empty_graph(100)))
+        >>> system = System(elements=[nodes], interactions=[linking], random_state=0)
+        >>> trajectory = system.prepare().simulate(horizon=50)
         >>> len(trajectory.get_network(-1).sources)
         50
     """

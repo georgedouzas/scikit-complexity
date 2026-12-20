@@ -110,9 +110,14 @@ class SystemView:
         MesaSolver: Runs the rules that read it.
 
     Examples:
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import UpdateLaw
         >>> from skcomplex.core.engine.solvers import MesaSolver, SystemView
-        >>> from skcomplex.systems.economics.econophysics import BoltzmannWealthSystem
-        >>> problem = BoltzmannWealthSystem(n_agents=5).prepare().simulate(horizon=0).problem
+        >>> from skcomplex.core.systems import System
+        >>> idle = Interaction('idle', roles={'target': 'traders'}, laws=lambda s: [UpdateLaw(s, lambda system: None)])
+        >>> traders = Element('traders', values={'wealth': 1.0}, n_members=5)
+        >>> problem = System(elements=[traders], interactions=[idle]).prepare().simulate(horizon=0).problem
         >>> len(SystemView(MesaSolver().prepare(problem), 'traders').get_agents('traders'))
         5
     """
@@ -907,9 +912,14 @@ class AgentView:
         SystemView: The view of the whole system.
 
     Examples:
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import UpdateLaw
         >>> from skcomplex.core.engine.solvers import AgentView, MesaSolver, SystemView
-        >>> from skcomplex.systems.economics.econophysics import BoltzmannWealthSystem
-        >>> problem = BoltzmannWealthSystem(n_agents=5).prepare().simulate(horizon=0).problem
+        >>> from skcomplex.core.systems import System
+        >>> idle = Interaction('idle', roles={'target': 'traders'}, laws=lambda s: [UpdateLaw(s, lambda system: None)])
+        >>> traders = Element('traders', values={'wealth': 1.0}, n_members=5)
+        >>> problem = System(elements=[traders], interactions=[idle]).prepare().simulate(horizon=0).problem
         >>> agent = SystemView(MesaSolver().prepare(problem), 'traders').get_agents('traders')[0]
         >>> isinstance(agent, AgentView), agent.wealth
         (True, 1.0)
@@ -1380,10 +1390,21 @@ class MesaSolver(ExternalSolver):
         GillespieSolver: The solver of jump processes, for populations counted rather than followed one by one.
 
     Examples:
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import UpdateLaw
+        >>> from skcomplex.core.components.laws.utils import transfer
         >>> from skcomplex.core.engine.solvers import MesaSolver
-        >>> from skcomplex.systems.economics.econophysics import BoltzmannWealthSystem
+        >>> from skcomplex.core.systems import System
+        >>> def give(system):
+        ...     traders = system.get_agents('target')
+        ...     for giver in traders:
+        ...         if giver.wealth > 0:
+        ...             transfer(giver, traders[system.random_state.integers(len(traders))], 1.0, 'wealth')
+        >>> gifts = Interaction('gifts', roles={'target': 'traders'}, laws=lambda s: [UpdateLaw(s, give)])
+        >>> traders = Element('traders', values={'wealth': 1.0}, n_members=10)
         >>> solver = MesaSolver(activation='random-sequential')
-        >>> system = BoltzmannWealthSystem(n_agents=10, solver=solver, random_state=0).prepare()
+        >>> system = System(elements=[traders], interactions=[gifts], solver=solver, random_state=0).prepare()
         >>> int(system.simulate(horizon=5).get_agents('traders', 5).values['wealth'].sum())
         10
     """

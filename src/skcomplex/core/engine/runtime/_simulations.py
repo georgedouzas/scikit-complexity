@@ -175,9 +175,15 @@ class Simulation(BaseConfig[None, float]):
         System: Builds a simulation for every call of `simulate`.
 
     Examples:
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import RateLaw
+        >>> from skcomplex.core.systems import System
+        >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
+        ...     laws=lambda s: [RateLaw(s.target.x, s.r * s.target.x * (1 - s.target.x / s.K))])
+        >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
         >>> from skcomplex.core.engine.runtime._simulations import Simulation
-        >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
-        >>> problem = LogisticGrowthSystem().prepare().simulate(horizon=0).problem
+        >>> problem = system.prepare().simulate(horizon=0).problem
         >>> simulation = Simulation(problem).prepare().apply([1.0, 2.0])
         >>> simulation.trajectory_.times.tolist()
         [0.0, 1.0, 2.0]
@@ -282,6 +288,8 @@ class Simulation(BaseConfig[None, float]):
             self.problem_ = compiler.apply(initial).problem_
             named = compiler.solver_
         self.tags_ = self._get_learned_tags(compiler)
+        given = self.system.tags if isinstance(self.system, BaseProblem) else None
+        self.problem_ = dataclasses.replace(self.problem_, tags=given or self.tags_)
         if self.solver is not None:
             check_compatible(self.solver, self.tags_)
         if named is not None and not isinstance(named, BaseSolver):

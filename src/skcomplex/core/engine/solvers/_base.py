@@ -388,9 +388,15 @@ class BaseSolver[P: BaseProblem](BaseConfig[P, Step]):
         Step: The step a solver moves.
 
     Examples:
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import RateLaw
+        >>> from skcomplex.core.systems import System
+        >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
+        ...     laws=lambda s: [RateLaw(s.target.x, s.r * s.target.x * (1 - s.target.x / s.K))])
+        >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
         >>> from skcomplex.core.engine.solvers import BaseSolver
-        >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
-        >>> solver = LogisticGrowthSystem().prepare().system_.solver_
+        >>> solver = system.prepare().system_.solver_
         >>> isinstance(solver, BaseSolver), type(solver).__name__
         (True, 'ScipyODESolver')
     """

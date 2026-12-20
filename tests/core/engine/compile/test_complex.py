@@ -20,7 +20,6 @@ from skcomplex.core.engine.solvers import (
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
 from skcomplex.core.types import Call
-from skcomplex.systems.physics.pattern_formation import GinzburgLandauElement, GinzburgLandauInteraction
 
 from ....conftest import _horizon
 from .conftest import QuadraticElement, phase_system, quadratic_system
@@ -82,10 +81,15 @@ def _ginzburg_landau(shape=(32, 32), discretization='spectral'):
         field,
         lambda m, t: [RateLaw(m.A, m.A + (1 + I * m.b) * laplacian(m.A) - (1 + I * m.c) * abs(m.A) ** 2 * m.A)],
     )
-    split = System(
-        elements=[GinzburgLandauElement('m', u=u.ravel(), v=v.ravel(), space=lattice)],
-        interactions=[GinzburgLandauInteraction('dynamics', target='m')],
-    )
+
+    def laws(m, t):
+        square = m.u**2 + m.v**2
+        return [
+            RateLaw(m.u.diff(t), m.u + laplacian(m.u) - m.b * laplacian(m.v) - square * (m.u - m.c * m.v)),
+            RateLaw(m.v.diff(t), m.v + m.b * laplacian(m.u) + laplacian(m.v) - square * (m.c * m.u + m.v)),
+        ]
+
+    split = _system(Element('m', values={'u': u.ravel(), 'v': v.ravel(), 'b': 1.0, 'c': -1.5}, space=lattice), laws)
     return joined, split
 
 

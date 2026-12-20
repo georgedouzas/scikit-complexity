@@ -58,10 +58,17 @@ class FractionalSolver(Solver):
         FractionalEulerMaruyamaSolver: Steps noise with long memory.
 
     Examples:
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import RateLaw
+        >>> from skcomplex.core.components.laws.utils import fractional
         >>> from skcomplex.core.engine.solvers import FractionalSolver
-        >>> from skcomplex.systems.mathematics.fractional_dynamics import FractionalRelaxationSystem
+        >>> from skcomplex.core.systems import System
+        >>> decay = Interaction('decay', roles={'target': 'relaxation'},
+        ...     laws=lambda s: [RateLaw(fractional(s.target.x, 0.5), -s.target.x)])
         >>> solver = FractionalSolver('l1', dt=0.001)
-        >>> system = FractionalRelaxationSystem(order=0.5, solver=solver).prepare()
+        >>> system = System(elements=[Element('relaxation', values={'x': 1.0})], interactions=[decay], solver=solver)
+        >>> system = system.prepare()
         >>> system.simulate(horizon=[0.0, 1.0]).get_values('relaxation.x').round(2).tolist()
         [1.0, 0.43]
     """

@@ -13,19 +13,35 @@ from skcomplex.core.engine.problems import AgentSnapshotResult
 from skcomplex.core.engine.viz import AgentsVisual
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
-from skcomplex.systems.social.organizations import ObesitySystem
-from skcomplex.systems.social.segregation import SchellingSystem
 
+from ....conftest import _schelling
 from .conftest import Logs, _frames, _radius
+
+TOWN_SIZE = 280.0
+N_PEOPLE = 10
 
 
 def _rest(agent, system):
     """Test helper rule that does nothing."""
 
 
+def _town() -> System:
+    """Return `N_PEOPLE` people at random places of a continuous square town of side `TOWN_SIZE`, with their weights."""
+    rng = np.random.default_rng(0)
+    x, y = rng.uniform(0.0, TOWN_SIZE, (2, N_PEOPLE))
+    people = Element(
+        'people',
+        values={'x': x, 'y': y, 'weight': rng.normal(70.0, 10.0, N_PEOPLE)},
+        n_members=N_PEOPLE,
+        space=ContinuousSpace(extent=(TOWN_SIZE, TOWN_SIZE)),
+    )
+    resting = Interaction('resting', roles={'target': 'people'}, laws=lambda s: [UpdateLaw(s.target, _rest)])
+    return System(elements=[people], interactions=[resting])
+
+
 def test_agents_visual_radius_scales_with_continuous_space(log_agents):
     """Test that agents in a continuous space take a share of its side, and agents on a grid 0.4 cells."""
-    problem, frames = _frames(ObesitySystem(n_people=10, n_places=4, random_state=0), steps=1, dt=1.0)
+    problem, frames = _frames(_town(), steps=1, dt=1.0)
     space = problem.agent_space
     assert isinstance(space, ContinuousSpace)
     logs = Logs()
@@ -55,7 +71,7 @@ def test_agents_visual_draws_continuous_spaces_with_vertical_axis_up(log_agents)
     logs = Logs()
     log_agents(AgentsVisual(), logs, 'birds', [snapshot], space)
     assert logs.of('birds')[0].positions.as_arrow_array().to_pylist() == [[3.0, -4.0]]
-    problem, _ = _frames(ObesitySystem(n_people=10, n_places=4, random_state=0), steps=1, dt=1.0)
+    problem, _ = _frames(_town(), steps=1, dt=1.0)
     view = AgentsVisual(path=problem.agents[0].path).prepare(problem).views_[0]
     bounds = view.properties['VisualBounds2D']
     assert bounds is not None
@@ -116,8 +132,8 @@ def test_agents_visual_draws_regions_once_under_the_agents(log_agents):
 
 def test_agents_visual_colors_agents_by_a_parameter_per_member():
     """Test that agents colored by a parameter per member take the value of their starting place, by either name."""
-    system = SchellingSystem(shape=(6, 6), random_state=0)
-    kinds = np.asarray(system.prepare().system_.get_params()['relocation__kind'])
+    system = _schelling(shape=(6, 6), random_state=0)
+    kinds = np.asarray(system.get_params()['relocation__kind'])
     problem, frames = _frames(system, steps=2, dt=1.0)
     shown = kinds[frames[-1].agents['residents'].members].tolist()
     for name in ('relocation.kind', 'kind'):
@@ -132,6 +148,6 @@ def test_agents_visual_colors_agents_by_a_parameter_per_member():
 
 def test_agents_visual_rejects_an_unknown_value_to_color_by():
     """Test that a value to color by that is neither a state nor a parameter raises."""
-    problem = SchellingSystem(shape=(6, 6), random_state=0).prepare().system_._problem
+    problem = _schelling(shape=(6, 6), random_state=0).prepare()._problem
     with pytest.raises(ValidationError, match=r"colors by 'relocation\.size', which is neither a state"):
         AgentsVisual(color_by='relocation.size', path='residents').prepare(problem)

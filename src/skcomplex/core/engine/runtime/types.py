@@ -33,9 +33,15 @@ class ProblemRecordProtocol(Protocol):
         TrajectoryResult: The record of a run that `simulate` returns.
 
     Examples:
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import RateLaw
+        >>> from skcomplex.core.systems import System
+        >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
+        ...     laws=lambda s: [RateLaw(s.target.x, s.r * s.target.x * (1 - s.target.x / s.K))])
+        >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
         >>> from skcomplex.core.engine.runtime.types import ProblemRecordProtocol
-        >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
-        >>> record: ProblemRecordProtocol = LogisticGrowthSystem().prepare().simulate(horizon=0)
+        >>> record: ProblemRecordProtocol = system.prepare().simulate(horizon=0)
         >>> record.problem.states.names
         ['population.x']
     """
@@ -58,11 +64,17 @@ class DatasetSourceProtocol(Protocol):
         TrajectoryResult: The record of a run that `simulate` returns.
 
     Examples:
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import RateLaw
+        >>> from skcomplex.core.systems import System
+        >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
+        ...     laws=lambda s: [RateLaw(s.target.x, s.r * s.target.x * (1 - s.target.x / s.K))])
+        >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
         >>> from skcomplex.core.engine.runtime.types import DatasetSourceProtocol
-        >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
-        >>> record: DatasetSourceProtocol = LogisticGrowthSystem().prepare().simulate(horizon=1)
+        >>> record: DatasetSourceProtocol = system.prepare().simulate(horizon=1)
         >>> list(record.to_dataset().data_vars)
-        ['population.x', 'growth.r', 'growth.K', 'growth.tau']
+        ['population.x', 'growth.r', 'growth.K']
     """
 
     def to_dataset(self) -> xr.Dataset:
@@ -87,9 +99,15 @@ class SimulatorProtocol(Protocol):
         TrajectoryResult: The record whose members it lays out.
 
     Examples:
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import RateLaw
+        >>> from skcomplex.core.systems import System
+        >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
+        ...     laws=lambda s: [RateLaw(s.target.x, s.r * s.target.x * (1 - s.target.x / s.K))])
         >>> from skcomplex.core.engine.runtime.types import SimulatorProtocol
-        >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
-        >>> system: SimulatorProtocol = LogisticGrowthSystem().prepare()
+        >>> population = Element('population', values={'x': 10.0})
+        >>> system: SimulatorProtocol = System(elements=[population], interactions=[growth]).prepare()
         >>> system.simulate(horizon=0).problem.states.names
         ['population.x']
     """

@@ -77,8 +77,8 @@ class NotPreparedError(SkcomplexError, NotFittedError):
         ContextError: Raised for an object prepared without what it needs.
 
     Examples:
-        >>> from skcomplex.systems.biology.ecology import LotkaVolterraSystem
-        >>> LotkaVolterraSystem().simulate(horizon=1.0)
+        >>> from skcomplex.core.systems import System
+        >>> System().simulate(horizon=1.0)
         Traceback (most recent call last):
             ...
         skcomplex.core.errors.NotPreparedError: The system 'system' must be prepared before it simulates...

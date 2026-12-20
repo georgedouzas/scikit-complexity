@@ -30,9 +30,20 @@ class TowardsPass(BasePass):
         MaskRequestsPass: Silences the requests of free rows.
 
     Examples:
+        >>> import networkx as nx
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import UpdateLaw
+        >>> from skcomplex.core.components.laws.utils import neighbors
+        >>> from skcomplex.core.components.spaces import NetworkSpace
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-        >>> from skcomplex.systems.mathematics.networks import BarabasiAlbertSystem
-        >>> compilation = PassCompiler().prepare(BarabasiAlbertSystem(random_state=0)).apply().compilation_
+        >>> from skcomplex.core.systems import System
+        >>> space = NetworkSpace(nx.complete_graph(3))
+        >>> growth = Interaction('growth', laws=[UpdateLaw(None, 1, request='add-node',
+        ...     request_params={'edges': 2, 'toward': lambda node: neighbors(1)})])
+        >>> nodes = Element('nodes', values={'x': 0.0}, space=space)
+        >>> system = System(elements=[nodes], interactions=[growth], space=space)
+        >>> compilation = PassCompiler().prepare(system).apply().compilation_
         >>> [scope.owner for scope, _ in compilation.drawn_apart]
         ['growth', 'nodes']
     """

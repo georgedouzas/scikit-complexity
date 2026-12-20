@@ -44,9 +44,14 @@ class JaxBackend(BaseBackend):
 
     Examples:
         >>> from skcomplex.core.engine.backends import JaxBackend
-        >>> from skcomplex.systems.biology.ecology import LotkaVolterraSystem
-        >>> system = LotkaVolterraSystem(backend=JaxBackend()).prepare()
-        >>> system.simulate(horizon=1.0).problem.backend
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import RateLaw
+        >>> from skcomplex.core.systems import System
+        >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
+        ...     laws=lambda s: [RateLaw(s.target.x, s.r * s.target.x * (1 - s.target.x / s.K))])
+        >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
+        >>> system.set_params(backend=JaxBackend()).prepare().simulate(horizon=1.0).problem.backend
         'jax'
     """
 

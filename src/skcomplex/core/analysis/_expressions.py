@@ -46,10 +46,16 @@ def express(namespace: SimpleNamespace, expression: Observable | str) -> Express
     Examples:
         >>> from skcomplex.core.analysis import express, invariants
         >>> from skcomplex.core.types import Observable
-        >>> from skcomplex.systems.biology.epidemiology import SIRSystem
-        >>> namespace = invariants(SIRSystem()).namespace
-        >>> express(namespace, Observable('total', lambda s: s.S.x + s.I.x + s.R.x)), express(namespace, 'I.x')
-        (x_I + x_R + x_S, x_I)
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import RateLaw
+        >>> from skcomplex.core.systems import System
+        >>> infection = Interaction('infection', roles={'S': 'S', 'I': 'I'}, params={'beta': 0.001},
+        ...     laws=lambda s: [RateLaw(s.S.x, -s.beta * s.S.x * s.I.x), RateLaw(s.I.x, s.beta * s.S.x * s.I.x)])
+        >>> elements = [Element('S', values={'x': 990.0}), Element('I', values={'x': 10.0})]
+        >>> namespace = invariants(System(elements=elements, interactions=[infection])).namespace
+        >>> express(namespace, Observable('total', lambda s: s.S.x + s.I.x)), express(namespace, 'I.x')
+        (x_I + x_S, x_I)
     """
     if isinstance(expression, Observable):
         formula = expression.expression

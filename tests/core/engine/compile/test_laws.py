@@ -1,10 +1,12 @@
 """Test the `_laws` module of `skcomplex.core.engine.compile`."""
 
 import itertools
+from collections.abc import Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
 import numpy as np
+import numpy.typing as npt
 import pytest
 from sage.all__sagemath_symbolics import var
 
@@ -17,7 +19,7 @@ from skcomplex.core.components.laws import (
     UpdateLaw,
 )
 from skcomplex.core.components.laws.utils import bilinear, shift_member, where
-from skcomplex.core.components.spaces import BaseSpace, CellComplexSpace, LatticeSpace, Neighborhood
+from skcomplex.core.components.spaces import BaseNeighborhood, BaseSpace, CellComplexSpace, LatticeSpace, Neighborhood
 from skcomplex.core.engine.compile._laws import (
     LinearRule,
     LocalRuleLaw,
@@ -38,12 +40,6 @@ from skcomplex.core.engine.runtime import ConservationObserver
 from skcomplex.core.errors import ConservationError, ValidationError
 from skcomplex.core.systems import System
 from skcomplex.core.types import MatrixGroup, Quantity, Role
-from skcomplex.systems.computer_science.automata import Wolfram
-from skcomplex.systems.computer_science.common.automata import (
-    CayleySpace,
-    MemoryNeighborhood,
-    StateTranslationNeighborhood,
-)
 
 U1 = MatrixGroup('U', 1)
 F, G, H, MU, Q = var('f g h mu q')
@@ -54,6 +50,67 @@ ROW = LatticeSpace(5)
 AROUND = Neighborhood('radius', {'radius': 1, 'center': True})
 LIFE = OuterTotalisticRule({(0, 3): 1, (1, 2): 1, (1, 3): 1})
 alive, dead, d = var('alive dead d')
+
+
+class Wolfram:
+    """Elementary cellular automaton by its Wolfram number, which a local rule reads through `get_table()`."""
+
+    def __init__(self, number: int) -> None:
+        self.number = number
+
+    def get_table(self) -> dict[tuple[int, ...], int]:
+        """Return the next value of every pattern of the left, centre, and right cells."""
+        patterns = itertools.product((0, 1), repeat=3)
+        return {pattern: (self.number >> (4 * pattern[0] + 2 * pattern[1] + pattern[2])) & 1 for pattern in patterns}
+
+
+class CyclicMemoryNeighborhood(BaseNeighborhood):
+    """Memory set of a cyclic group, the powers `k` of its generator that a cell at `g` reads at `g a^k`."""
+
+    def __init__(self, powers: Sequence[int], *, label: str = 'neighborhood') -> None:
+        super().__init__(label)
+        self.powers = powers
+
+    def _get_centered(self) -> BaseNeighborhood:
+        """Return the memory set with the identity, the cell itself, first."""
+        return CyclicMemoryNeighborhood((0, *self.powers))
+
+
+class CyclicTranslationNeighborhood(BaseNeighborhood):
+    """Memory set of a cyclic group that moves with the group element each cell holds."""
+
+    def __init__(self, powers: Sequence[int] = (0,), *, label: str = 'neighborhood') -> None:
+        super().__init__(label)
+        self.powers = powers
+
+    def _is_translated(self) -> bool:
+        """Check whether the sites read move with the values of the cells, which they do."""
+        return True
+
+
+class CyclicSpace(LatticeSpace):
+    """Sites of a cyclic group of an order, one per power of its generator, those outside them reading the fill."""
+
+    def __init__(self, powers: Sequence[int], *, order: int, fill: float = 0.0) -> None:
+        super().__init__(len(powers), fill=fill)
+        self.powers = powers
+        self.order = order
+
+    def _get_site_of(self, powers: npt.NDArray[np.intp]) -> npt.NDArray[np.intp]:
+        """Return the site of every power, `size_` for a power of no site."""
+        sites = {power % self.order: site for site, power in enumerate(self.powers)}
+        return np.vectorize(lambda power: sites.get(int(power) % self.order, len(self.powers)))(powers).astype(np.intp)
+
+    def _get_index_table(self, neighborhood: BaseNeighborhood) -> npt.NDArray[np.intp]:
+        """Return the site `g a^k` of every site `g` and power `k` of a memory set."""
+        if not isinstance(neighborhood, CyclicMemoryNeighborhood):
+            return super()._get_index_table(neighborhood)
+        return self._get_site_of(np.add.outer(np.asarray(self.powers), np.asarray(neighborhood.powers)))
+
+    def _get_translation_table(self, neighborhood: BaseNeighborhood) -> npt.NDArray[np.intp]:
+        """Return the site of `g h a^k` for every site `g`, site `h`, and power `k`."""
+        products = np.add.outer(np.add.outer(np.asarray(self.powers), np.asarray(self.powers)), neighborhood.powers)
+        return self._get_site_of(products)
 
 
 def lower(target, form):
@@ -664,31 +721,28 @@ def test_run_rejects_invalid_inputs_and_rules():
         _run(LIFE, graph, LatticeSpace(3), [0, 1, 0])
 
 
-@pytest.mark.extra('algebra')
-def test_run_outer_rule_on_a_memory_set_reads_the_identity_first(gap):
+def test_run_outer_rule_on_a_memory_set_reads_the_identity_first():
     """Test that an outer totalistic rule on a group space reads the site itself before its memory."""
-    space = CayleySpace(gap.PermutationGroup([[(1, 2, 3)]]))
+    space = CyclicSpace((0, 1, 2), order=3)
     rule = OuterTotalisticRule({(1, 0): 1, (0, 1): 1})
-    assert sorted(_run(rule, MemoryNeighborhood(('a',)), space, [1, 0, 0]).tolist()) == [0, 1, 1]
+    assert sorted(_run(rule, CyclicMemoryNeighborhood((1,)), space, [1, 0, 0]).tolist()) == [0, 1, 1]
 
 
-@pytest.mark.extra('algebra')
-def test_run_translated_memory_reads_the_product_of_a_site_and_its_value(gap):
+def test_run_translated_memory_reads_the_product_of_a_site_and_its_value():
     """Test that `x(g · x(g))` reads the product of every site and its value, row by row of configurations."""
-    space = CayleySpace(gap.PermutationGroup([[(1, 2)], [(1, 2, 3)]])).prepare()
-    products = space._get_translation_table(StateTranslationNeighborhood())[:, :, 0]
+    space = CyclicSpace((0, 1, 2, 3, 4, 5), order=6).prepare()
+    products = space._get_translation_table(CyclicTranslationNeighborhood())[:, :, 0]
     configurations = np.random.default_rng(0).integers(0, space.size_, (4, space.size_))
-    images = _run(lambda value: value, StateTranslationNeighborhood(), space, configurations)
+    images = _run(lambda value: value, CyclicTranslationNeighborhood(), space, configurations)
     sites = np.arange(space.size_)
     for configuration, image in zip(configurations, images, strict=True):
         np.testing.assert_array_equal(image, configuration[products[sites, configuration]])
 
 
-@pytest.mark.extra('algebra')
-def test_run_translated_memory_reads_the_fill_outside_a_ball_or_for_no_element(gap):
+def test_run_translated_memory_reads_the_fill_outside_a_ball_or_for_no_element():
     """Test that a product outside a ball, or a value that names no site, reads the fill value."""
-    space = CayleySpace(gap.PermutationGroup([[(1, 2, 3, 4, 5, 6)]]), ball=1, fill=-1).prepare()
-    image = _run(lambda value: value, StateTranslationNeighborhood(), space, [1, 1, -1])
+    space = CyclicSpace((0, 1, -1), order=6, fill=-1).prepare()
+    image = _run(lambda value: value, CyclicTranslationNeighborhood(), space, [1, 1, -1])
     assert image.tolist() == [1, -1, -1]
 
 

@@ -248,10 +248,20 @@ class RuleKernel(BaseKernel):
         MonteCarloKernel: Accepts random moves of a lattice by the change they cause.
 
     Examples:
-        >>> from skcomplex.systems.computer_science.automata import GameOfLifeSystem
-        >>> kernel = GameOfLifeSystem(random_state=0).prepare().simulate(horizon=0).problem.lattice[0]
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import UpdateLaw
+        >>> from skcomplex.core.components.spaces import LatticeSpace, Neighborhood
+        >>> from skcomplex.core.systems import System
+        >>> moore = Neighborhood('radius', {'radius': 1, 'metric': 'chebyshev'})
+        >>> life = {(0, 3): 1, (1, 2): 1, (1, 3): 1}
+        >>> rule = Interaction('rule', roles={'target': 'cells'},
+        ...     laws=lambda s: [UpdateLaw(s.target.alive, life, neighborhood=moore, rule='outer-totalistic')])
+        >>> cells = Element('cells', values={'alive': [0, 1, 0] * 3}, space=LatticeSpace((3, 3)))
+        >>> system = System(elements=[cells], interactions=[rule])
+        >>> kernel = system.prepare().simulate(horizon=0).problem.lattice[0]
         >>> kernel.schedule, kernel.fused
-        ('synchronous', True)
+        ('synchronous', False)
     """
 
     values_: None

@@ -99,9 +99,15 @@ class ExactLinearSDESolver(Solver):
         RungeKuttaSolver: Steps rates without noise.
 
     Examples:
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import NoiseLaw, RateLaw
         >>> from skcomplex.core.engine.solvers import ExactLinearSDESolver
-        >>> from skcomplex.systems.mathematics.stochastic_processes import OrnsteinUhlenbeckSystem
-        >>> system = OrnsteinUhlenbeckSystem(n_particles=4000, solver=ExactLinearSDESolver())
+        >>> from skcomplex.core.systems import System
+        >>> relaxation = Interaction('relaxation', roles={'target': 'particles'},
+        ...     laws=lambda s: [RateLaw(s.target.x, -s.target.x), NoiseLaw(s.target.x, 0.5**0.5)])
+        >>> particles = Element('particles', values={'x': 0.0}, n_members=4000)
+        >>> system = System(elements=[particles], interactions=[relaxation], solver=ExactLinearSDESolver())
         >>> values = system.set_params(random_state=0).prepare().simulate(horizon=[0.0, 1.0]).get_values('particles.x')
         >>> bool(abs(values[-1].var() - 0.25 * (1 - 0.1353)) < 0.02)
         True

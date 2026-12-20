@@ -83,8 +83,14 @@ class TrajectoryResult:
         RecorderObserver: Gathers the frames of a run into one.
 
     Examples:
-        >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
-        >>> trajectory = LogisticGrowthSystem().prepare().simulate([1.0, 2.0])
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import RateLaw
+        >>> from skcomplex.core.systems import System
+        >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
+        ...     laws=lambda s: [RateLaw(s.target.x, s.r * s.target.x * (1 - s.target.x / s.K))])
+        >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
+        >>> trajectory = system.prepare().simulate([1.0, 2.0])
         >>> trajectory.times.tolist(), trajectory.get_values('population.x').round(2).tolist()
         ([0.0, 1.0, 2.0], [10.0, 23.2, 45.09])
     """
@@ -146,10 +152,19 @@ class TrajectoryResult:
         Examples:
             A text of words grows its vocabulary, so the counts of the words are one array per frame.
 
-            >>> from skcomplex.systems.social.spreading import SimonYuleSystem
-            >>> trajectory = SimonYuleSystem(words_per_step=10, random_state=0).prepare().simulate(2)
+            >>> from skcomplex.core.components.elements import Element
+            >>> from skcomplex.core.components.interactions import Interaction
+            >>> from skcomplex.core.components.laws import UpdateLaw
+            >>> from skcomplex.core.systems import System
+            >>> def write(system):
+            ...     for word in system.get_agents('target'):
+            ...         word.count += 1
+            ...     system.create('target', count=1.0)
+            >>> writing = Interaction('writing', roles={'target': 'words'}, laws=lambda s: [UpdateLaw(s, write)])
+            >>> words = Element('words', values={'count': 1.0}, n_members=1)
+            >>> trajectory = System(elements=[words], interactions=[writing]).prepare().simulate(2)
             >>> [counts.tolist() for counts in trajectory.get_values('words.count')]
-            [[1.0], [10.0, 1.0], [18.0, 2.0, 1.0]]
+            [[1.0], [2.0, 1.0], [3.0, 2.0, 1.0]]
         """
         if name in self._get_agent_names():
             return self._get_agent_values(name)
@@ -198,9 +213,11 @@ class TrajectoryResult:
             Three logistic maps run as one group, and the second member is the map that starts at 0.2.
 
             >>> from skcomplex.core.components.elements import Element
+            >>> from skcomplex.core.components.interactions import Interaction
+            >>> from skcomplex.core.components.laws import UpdateLaw
             >>> from skcomplex.core.systems import System
-            >>> from skcomplex.systems.mathematics.dynamical_systems import LogisticMapInteraction
-            >>> logistic = LogisticMapInteraction('logistic', target='map')
+            >>> logistic = Interaction('logistic', roles={'target': 'map'},
+            ...     laws=lambda s: [UpdateLaw(s.target.x, 3.7 * s.target.x * (1 - s.target.x))])
             >>> single = System(elements=[Element('map', values={'x': 0.2})], interactions=[logistic])
             >>> maps = Element('map', values={'x': [0.1, 0.2, 0.3]}, n_members=3)
             >>> trajectory = System(elements=[maps], interactions=[logistic]).prepare().simulate(2)
@@ -264,8 +281,14 @@ class TrajectoryResult:
                 The values of the run as an `xarray.Dataset` with the coordinate `time`.
 
         Examples:
-            >>> from skcomplex.systems.biology.ecology import LogisticGrowthSystem
-            >>> dataset = LogisticGrowthSystem().prepare().simulate(horizon=[1.0, 2.0]).to_dataset()
+            >>> from skcomplex.core.components.elements import Element
+            >>> from skcomplex.core.components.interactions import Interaction
+            >>> from skcomplex.core.components.laws import RateLaw
+            >>> from skcomplex.core.systems import System
+            >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
+            ...     laws=lambda s: [RateLaw(s.target.x, s.r * s.target.x * (1 - s.target.x / s.K))])
+            >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
+            >>> dataset = system.prepare().simulate(horizon=[1.0, 2.0]).to_dataset()
             >>> dataset['population.x'].dims, dataset['time'].values.tolist()
             (('time',), [0.0, 1.0, 2.0])
         """
@@ -295,8 +318,18 @@ class TrajectoryResult:
                 The locations at every frame, empty arrays for frames without locations.
 
         Examples:
-            >>> from skcomplex.systems.biology.collective_behaviour import BoidsSystem
-            >>> trajectory = BoidsSystem().prepare().system_.set_params(random_state=0).prepare().simulate(2)
+            >>> from skcomplex.core.components.elements import Element
+            >>> from skcomplex.core.components.interactions import Interaction
+            >>> from skcomplex.core.components.laws import UpdateLaw
+            >>> from skcomplex.core.components.spaces import ContinuousSpace
+            >>> from skcomplex.core.systems import System
+            >>> def fly(system):
+            ...     for bird in system.get_agents('target'):
+            ...         bird.x += 1.0
+            >>> flight = Interaction('flight', roles={'target': 'flock'}, laws=lambda s: [UpdateLaw(s, fly)])
+            >>> space = ContinuousSpace(extent=(10.0, 10.0))
+            >>> flock = Element('flock', values={'x': [1.0, 2.0, 3.0], 'y': [1.0, 2.0, 3.0]}, n_members=3, space=space)
+            >>> trajectory = System(elements=[flock], interactions=[flight]).prepare().simulate(2)
             >>> [locations.shape[1] for locations in trajectory.get_agent_locations('flock')]
             [2, 2, 2]
         """
@@ -430,8 +463,20 @@ class TrajectoryResult:
                 interactions read.
 
         Examples:
-            >>> from skcomplex.systems.physics.statistical_mechanics import IsingSystem
-            >>> trajectory = IsingSystem(shape=5, random_state=0).prepare().simulate(1)
+            >>> import numpy as np
+            >>> from skcomplex.core.components.elements import Element
+            >>> from skcomplex.core.components.interactions import Interaction
+            >>> from skcomplex.core.components.laws import ObjectiveLaw
+            >>> from skcomplex.core.components.laws.utils import neighbors
+            >>> from skcomplex.core.components.spaces import LatticeSpace
+            >>> from skcomplex.core.engine.solvers import MetropolisSolver
+            >>> from skcomplex.core.systems import System
+            >>> ising = Interaction('ising', roles={'target': 'spins'},
+            ...     laws=lambda s: [ObjectiveLaw(-s.target.spin * neighbors(s.target.other.spin), s.target.spin)])
+            >>> spins = Element('spins', values={'spin': np.ones(25)}, space=LatticeSpace((5, 5)))
+            >>> solver = MetropolisSolver(moves={'spins.spin': 'flip'})
+            >>> system = System(elements=[spins], interactions=[ising], solver=solver, random_state=0)
+            >>> trajectory = system.prepare().simulate(1)
             >>> network = trajectory.get_network(0)
             >>> network.nodes.size, network.sources.size
             (25, 50)
@@ -476,10 +521,18 @@ class TrajectoryResult:
                 The path is not a rewritten element of the system.
 
         Examples:
-            >>> from skcomplex.systems.mathematics.fractals import CantorSetSystem
-            >>> trajectory = CantorSetSystem().set_params(random_state=0).prepare().simulate(4)
-            >>> trajectory.get_structure('cantor', 2).parts
-            4
+            >>> from dataclasses import replace
+            >>> from skcomplex.core.components.elements import Element
+            >>> from skcomplex.core.components.interactions import Interaction
+            >>> from skcomplex.core.components.laws import RateLaw
+            >>> from skcomplex.core.systems import System
+            >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
+            ...     laws=lambda s: [RateLaw(s.target.x, s.r * s.target.x * (1 - s.target.x / s.K))])
+            >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
+            >>> trajectory = system.prepare().simulate([1.0, 2.0])
+            >>> trajectory = replace(trajectory, structures=[{'word': 'A'}, {'word': 'AB'}, {'word': 'ABA'}])
+            >>> trajectory.get_structure('word', 2)
+            'ABA'
         """
         structures = self.structures[frame] if self.structures else {}
         if path not in structures:

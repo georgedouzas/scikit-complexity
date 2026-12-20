@@ -3,17 +3,18 @@
 import dataclasses
 import math
 import warnings
+from types import SimpleNamespace
 from typing import Annotated
 
 import numpy as np
 import pytest
-from sage.all__sagemath_symbolics import oo
+from sage.all__sagemath_symbolics import Expression, cos, oo, sin
 from sage.sets.real_set import RealSet
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.laws.utils import divergence, laplacian, step
+from skcomplex.core.components.laws import BaseLaw, RateLaw
+from skcomplex.core.components.laws.utils import divergence, laplacian, sign, step
 from skcomplex.core.components.spaces import LatticeSpace
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
 from skcomplex.core.engine.solvers import (
@@ -23,11 +24,38 @@ from skcomplex.core.engine.solvers import (
 )
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
-from skcomplex.systems.engineering.control import PendulumSwingUpSystem
 
 from ....conftest import _horizon
 
 HANG_TIMEOUT = 300
+
+
+def _swing_up_control(s: SimpleNamespace) -> Expression:
+    """Return the bang-bang control `-mu sign(theta' cos theta) sign(omega^2 - E)` of the energy of a pendulum."""
+    theta = s.target.theta
+    energy = theta.diff(s.t) ** 2 / 2 - s.omega**2 * cos(theta)
+    return -s.mu * sign(theta.diff(s.t) * cos(theta)) * sign(s.omega**2 - energy)
+
+
+def _swing_up_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the pendulum `theta'' = -omega^2 sin theta - u cos theta` and its pivot `f'' = u` under the control."""
+    theta, f, control = s.target.theta, s.target.f, _swing_up_control(s)
+    return [
+        RateLaw(theta.diff(s.t, 2), -(s.omega**2) * sin(theta) - control * cos(theta)),
+        RateLaw(f.diff(s.t, 2), control),
+    ]
+
+
+def _swing_up(solver: BaseSolver) -> System:
+    """Return a pendulum whose pivot a bang-bang control of its energy swings up to the inverted position."""
+    pendulum = Element('pendulum', values={'theta': 0.0, "theta'": 0.5, 'f': 0.0, "f'": 0.0})
+    equations = Interaction(
+        'equations',
+        roles={'target': 'pendulum'},
+        params={'omega': 1.5652475842498528, 'mu': 0.1},
+        laws=_swing_up_laws,
+    )
+    return System(elements=[pendulum], interactions=[equations], solver=solver)
 
 
 class AmountElement(Element):
@@ -104,8 +132,8 @@ def test_run_steps_over_a_signal():
 @pytest.mark.timeout(HANG_TIMEOUT)
 def test_fixed_step_integrators_step_over_switches_of_the_drift():
     """Test that RK4 steps over the swing-up controller switch instead of firing its hidden event forever."""
-    system = PendulumSwingUpSystem(solver=RungeKuttaSolver(dt=0.01))
-    assert any(event.hidden for event in PassCompiler().prepare(system.prepare().system_).apply().problem_.events)
+    system = _swing_up(RungeKuttaSolver(dt=0.01))
+    assert any(event.hidden for event in PassCompiler().prepare(system.prepare()).apply().problem_.events)
     trajectory = system.prepare().simulate(horizon=_horizon(75, 0.1))
     assert trajectory.times[-1] == pytest.approx(75)
 

@@ -1,18 +1,19 @@
 """Test the `_observables` module of `skcomplex.core.engine.compile`."""
 
 import dataclasses
+from functools import partial
 from types import SimpleNamespace
 from typing import Annotated
 
 import networkx as nx
 import numpy as np
 import pytest
-from sage.all__sagemath_symbolics import I, exp
+from sage.all__sagemath_symbolics import Expression, I, exp
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import distributed_delay, inverse_helmholtz, reduction
+from skcomplex.core.components.laws import BaseLaw, RateLaw, UpdateLaw
+from skcomplex.core.components.laws.utils import distributed_delay, inverse_helmholtz, reduction, step
 from skcomplex.core.components.spaces import LatticeSpace, NetworkSpace
 from skcomplex.core.engine._utils import symbol
 from skcomplex.core.engine.backends import NumpyBackend
@@ -21,18 +22,48 @@ from skcomplex.core.engine.compile._operator_compiler import OperatorCompiler
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
 from skcomplex.core.engine.solvers import MesaSolver
 from skcomplex.core.errors import RoleError, ValidationError
-from skcomplex.core.systems import BaseSystem, System
+from skcomplex.core.systems import System
 from skcomplex.core.types import Observable, PerMember, Role
-from skcomplex.systems import all_systems
-from skcomplex.systems.biology.common.populations import PopulationElement
-from skcomplex.systems.economics.resources import HarvestingSystem
-from skcomplex.systems.engineering.mechatronics import QuarterCarSystem
-from skcomplex.systems.physics.waves import LatticeGaugeFieldsSystem
 
-from ....conftest import GrowthInteraction, HoldingElement, _horizon, _system_params, _total, _two_populations
+from ....conftest import (
+    GrowthInteraction,
+    HoldingElement,
+    _boids,
+    _gray_scott,
+    _horizon,
+    _ideal_gas,
+    _ising,
+    _logistic_growth,
+    _logistic_map,
+    _lorenz,
+    _lotka_volterra,
+    _poisson_process,
+    _schelling,
+    _sir,
+    _total,
+    _two_populations,
+    _vicsek,
+)
 from .conftest import phase_system
 
 FIELD_WEIGHTS = np.ones((4, 4)) - np.eye(4)
+BUILDERS = [
+    pytest.param(builder, observables, id=getattr(builder, 'func', builder).__name__.strip('_'))
+    for builder, observables in (
+        (_logistic_growth, (Observable('size', group='population', variable='x', kind='sum'),)),
+        (_lotka_volterra, (Observable('prey_size', group='prey', variable='x', kind='sum'),)),
+        (partial(_logistic_map, x=[0.2, 0.3, 0.4]), (Observable('mean_x', group='map', variable='x'),)),
+        (_sir, (Observable('infected', group='I', variable='x', kind='sum'),)),
+        (_lorenz, (Observable('mean_x', group='lorenz', variable='x'),)),
+        (_poisson_process, (Observable('events', group='counters', variable='count', kind='sum'),)),
+        (_ising, (Observable('magnetization', group='spins', variable='spin'),)),
+        (_ideal_gas, ()),
+        (_boids, ()),
+        (_schelling, ()),
+        (_vicsek, ()),
+        (_gray_scott, (Observable('mean_u', group='cells', variable='u'),)),
+    )
+]
 
 
 def _rule(label, laws):
@@ -58,21 +89,46 @@ def _growing(*elements, interactions=(), label='system'):
     return System(label, elements=list(elements), interactions=[*growth, *interactions])
 
 
+def _road_energy(s: SimpleNamespace) -> Expression:
+    """Return the energy of the tire of a car on a road that steps up at a time."""
+    return s.tire.kt * (s.car.y - step(s.t, s.tire.at, s.tire.height)) ** 2 / 2
+
+
+def _road_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the rise of a car towards a road that steps up at a time."""
+    return [RateLaw(s.target.y, s.kt * (step(s.t, s.at, s.height) - s.target.y))]
+
+
+def _road_step() -> System:
+    """Return a car that rises towards a road step, with the energy of its tire, which reads the time, observed."""
+    tire = Interaction('tire', roles={'target': 'car'}, params={'kt': 2.0, 'at': 0.5, 'height': 0.1}, laws=_road_laws)
+    return System(
+        elements=[Element('car', values={'y': 0.0})],
+        interactions=[tire],
+        observables=[Observable('energy', _road_energy)],
+    )
+
+
+def _harvest_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the harvest of the soil at a rate proportional to the number of farmers."""
+    return [RateLaw(s.target.x, -0.1 * reduction(1, kind='count', over=s.harvesters) * s.target.x)]
+
+
 def _tuned_observables(system):
-    """Return the observables a ready-made system records by default, on either base of ready-made systems."""
+    """Return the observables a system records by default."""
     return list(system.prepare().observables_)
 
 
 def _composite(system):
-    """Return the composite system a ready-made system builds, on either base of ready-made systems."""
-    built = system.prepare()
-    return built._get_composite() if isinstance(built, BaseSystem) else built.system_
+    """Return the composite system a system builds."""
+    return system.prepare()._get_composite()
 
 
-def _observed(system_class):
+def _observed(builder, observables):
     """Return a system with its observables, and the paths of those that laws read at the current state."""
-    system = _composite(system_class())
-    observables = _tuned_observables(system_class())
+    built = builder(**({'observables': observables} if observables else {}))
+    system = _composite(built)
+    observables = _tuned_observables(built)
     compiler = PassCompiler(observables=observables).prepare(system)
     if compiler.learning_ is not None:
         pytest.skip('A system that trains a nested system records no observables of its own.')
@@ -228,16 +284,14 @@ def _decaying_group(*observables, until=0.0):
 
 
 @pytest.mark.slow
-@pytest.mark.parametrize('system_class', _system_params(sample=False))
-def test_reductions_agree_with_observables(system_class):
+@pytest.mark.parametrize(('builder', 'observables'), BUILDERS)
+def test_reductions_agree_with_observables(builder, observables):
     """Test that laws reading a system's observables at a state read the values the observable evaluator records."""
-    observed, observables, paths = _observed(system_class)
+    observed, observables, paths = _observed(builder, observables)
     if OperatorCompiler._contains_operator(observed):
         pytest.skip('An operator system cannot share a co-simulation with classical readers.')
     if str(PassCompiler().prepare(observed).apply().problem_.form) == 'static solution':
         pytest.skip('A static system has no time axis, so rate laws of a continuous system cannot read its values.')
-    if system_class in dict(all_systems(topics='distribution')).values():
-        pytest.skip('The observables of a distribution take its moments, which laws read only inside its reductions.')
     if not paths:
         pytest.skip('The system has no observable that laws read at the current state.')
     observed.label = 'system'
@@ -261,11 +315,9 @@ def test_reductions_agree_with_observables(system_class):
 
 def test_laws_read_an_observable_of_time():
     """Test that a law reads an observable written with the time of the system, as the evaluator records it."""
-    observed = _composite(QuarterCarSystem())
+    observed = _composite(_road_step())
     observed.label = 'system'
-    observables = [
-        dataclasses.replace(item, label=f'system/{item.label}') for item in _tuned_observables(QuarterCarSystem())
-    ]
+    observables = [dataclasses.replace(item, label=f'system/{item.label}') for item in _tuned_observables(_road_step())]
     reader = ReadInteraction('read', probe='probe', source='system/energy')
     system = System(elements=[Element('probe', values={'y': 0.0})], systems=[observed], interactions=[reader])
     problem = PassCompiler(backend=NumpyBackend(), observables=observables).prepare(system).apply().problem_
@@ -279,8 +331,8 @@ def test_laws_read_an_observable_of_time():
 
 def test_function_observable_reads_the_names_of_its_own_system():
     """Test that a function observable of a nested system reads its values by their names within that system."""
-    system = _composite(LatticeGaugeFieldsSystem(shape=4))
-    observables = _tuned_observables(LatticeGaugeFieldsSystem(shape=4))
+    system = _composite(_ising(shape=4, random_state=0))
+    observables = _tuned_observables(_ising(shape=4, random_state=0))
     alone = PassCompiler(backend=NumpyBackend(), observables=observables).prepare(system).apply().problem_
     expected = ObservableEvaluator(alone).prepare().evaluate(0.0, alone.initial_state, alone.initial_parameters)
     system.label = 'system'
@@ -289,7 +341,7 @@ def test_function_observable_reads_the_names_of_its_own_system():
         PassCompiler(backend=NumpyBackend(), observables=nested).prepare(System(systems=[system])).apply().problem_
     )
     recorded = ObservableEvaluator(problem).prepare().evaluate(0.0, problem.initial_state, problem.initial_parameters)
-    assert recorded['system/mean_plaquette'] == pytest.approx(expected['mean_plaquette'])
+    assert recorded['system/energy'] == pytest.approx(expected['energy'])
 
 
 class MixedReductionInteraction(Interaction):
@@ -343,7 +395,7 @@ def _village(interaction):
         elements=[Element('a', values={'wealth': 1.0}, n_members=2), Element('b', values={'wealth': 1.0}, n_members=2)],
         interactions=[_rule('a', lambda a: [UpdateLaw(a, _keep)]), _rule('b', lambda b: [UpdateLaw(b, _keep)])],
     )
-    land = System('land', elements=[PopulationElement('soil')])
+    land = System('land', elements=[Element('soil', values={'x': 1.0})])
     return System(systems=[land, village], interactions=[interaction])
 
 
@@ -458,7 +510,19 @@ def test_field_observable_with_an_operator_reads_a_parameter_per_member_of_an_in
 
 def test_observable_evaluator_get_held_reductions_of():
     """Test `ObservableEvaluator._get_held_reductions_of` on a small case."""
-    problem = PassCompiler().prepare(HarvestingSystem().prepare().system_).apply().problem_
+    village = System(
+        'village',
+        elements=[Element('farmers', values={'wealth': 0.0}, n_members=3)],
+        interactions=[_rule('farmers', lambda farmers: [UpdateLaw(farmers, _save)])],
+    )
+    harvest = Interaction(
+        'harvest',
+        roles={'target': 'land/soil', 'harvesters': 'village/farmers'},
+        laws=_harvest_laws,
+    )
+    land = System('land', elements=[Element('soil', values={'x': 1.0})])
+    system = System(systems=[land, village], interactions=[harvest])
+    problem = PassCompiler().prepare(system).apply().problem_
     assert [path for path, _ in ObservableEvaluator._get_held_reductions_of(problem)] == ['village/farmers_count']
 
 

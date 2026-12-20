@@ -76,8 +76,17 @@ class LinearOperatorKind(StrEnum):
 
     Examples:
         >>> from skcomplex.core.engine._enums import LinearOperatorKind
-        >>> from skcomplex.systems.physics.heat import HeatDiffusionSystem
-        >>> chain = HeatDiffusionSystem().prepare().simulate(horizon=0).problem.linear[0].chain
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import RateLaw
+        >>> from skcomplex.core.components.laws.utils import laplacian
+        >>> from skcomplex.core.components.spaces import LatticeSpace
+        >>> from skcomplex.core.systems import System
+        >>> conduction = Interaction('conduction', roles={'target': 'rod'}, params={'D': 1.0},
+        ...     laws=lambda s: [RateLaw(s.target.u, s.D * laplacian(s.target.u))])
+        >>> rod = Element('rod', values={'u': [0.0, 1.0, 0.0]}, space=LatticeSpace(3))
+        >>> system = System(elements=[rod], interactions=[conduction])
+        >>> chain = system.prepare().simulate(horizon=0).problem.linear[0].chain
         >>> LinearOperatorKind(chain[0][0])
         <LinearOperatorKind.LAPLACIAN: 'laplacian'>
     """

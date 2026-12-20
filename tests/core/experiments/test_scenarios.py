@@ -1,15 +1,32 @@
 """Test the `_scenarios` module of `skcomplex.core.experiments`."""
 
+from types import SimpleNamespace
+
 import numpy as np
 import pytest
 
 from skcomplex.core.components.elements import Element
+from skcomplex.core.components.interactions import Interaction
+from skcomplex.core.components.laws import BaseLaw, RateLaw
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.experiments import compare_scenarios
 from skcomplex.core.systems import System
-from skcomplex.systems.biology.epidemiology import SIRSystem
-from skcomplex.systems.economics.resources import HarvestingSystem
-from skcomplex.systems.mathematics.dynamical_systems import HenonMapInteraction
+
+from ...conftest import _sir
+from .conftest import _henon
+
+N_FARMERS = 10
+
+
+def _stock_growth_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the logistic growth of the stock `n` towards its carrying capacity."""
+    n = s.target.n
+    return [RateLaw(n, s.r * n * (1 - n / s.K))]
+
+
+def _harvest_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the catch of the stock by every farmer at the rate `effort`."""
+    return [RateLaw(s.target.n, -s.effort * N_FARMERS * s.target.n)]
 
 
 def series_of(path):
@@ -25,9 +42,9 @@ def times(trajectory):
 @pytest.mark.slow
 def test_scenarios_override_model_parameters():
     """Test that a scenario that lowers the infection rate lowers the peak of the infected, from the same seeds."""
-    scenarios = {'baseline': {}, 'distancing': {'overrides': {'beta': 0.0001}}}
+    scenarios = {'baseline': {}, 'distancing': {'overrides': {'infection__beta': 0.0001}}}
     scoring = {'I': series_of('I.x')}
-    result = compare_scenarios(SIRSystem(), scenarios, replicates=2, scoring=scoring, random_state=0, horizon=100)
+    result = compare_scenarios(_sir(), scenarios, replicates=2, scoring=scoring, random_state=0, horizon=100)
     assert result['scenario'].tolist() == ['baseline', 'baseline', 'distancing', 'distancing']
     baseline, _, distancing, _ = result['score_I']
     assert distancing.max() < baseline.max()
@@ -47,12 +64,20 @@ def test_scenarios_override_model_parameters():
 def test_scenarios_must_be_a_dict_of_settings(scenarios, match):
     """Test that no scenario, no dict, settings that are no dict, or an unknown setting raise an error."""
     with pytest.raises(ValidationError, match=match):
-        compare_scenarios(SIRSystem(), scenarios)
+        compare_scenarios(_sir(), scenarios)
 
 
 def _harvesting() -> System:
-    """Return the components of the harvesting system, the factory of the scenario experiments."""
-    return HarvestingSystem().prepare().system_
+    """Return a stock of the land that grows logistically and that the farmers harvest, the factory of the scenarios."""
+    land = System(
+        'land',
+        elements=[Element('stock', values={'n': 1000.0})],
+        interactions=[
+            Interaction('growth', roles={'target': 'stock'}, params={'r': 1.0, 'K': 1000.0}, laws=_stock_growth_laws),
+        ],
+    )
+    harvest = Interaction('harvest', roles={'target': 'land/stock'}, params={'effort': 0.05}, laws=_harvest_laws)
+    return System(interactions=[harvest], systems=[land])
 
 
 @pytest.mark.slow
@@ -79,15 +104,6 @@ def test_scenario_keeps_the_initial_value_before_its_first_change():
     frames = result['score_times'][0]
     assert np.array_equal(baseline[frames <= 20], late[frames <= 20])
     assert not np.array_equal(baseline[frames > 21], late[frames > 21])
-
-
-def _henon():
-    """Return the Hénon map as a `System` of one element and one interaction."""
-    return System(
-        'henon_map',
-        elements=[Element('map', values={'x': 0.0, 'y': 0.0})],
-        interactions=[HenonMapInteraction('henon', target='map')],
-    )
 
 
 def test_scenarios_of_a_system_set_nested_parameters_and_drive_data():

@@ -66,10 +66,20 @@ class SplitSolver(Solver):
         ScipyODESolver: Steps stiff fields with the implicit methods of SciPy.
 
     Examples:
+        >>> import numpy as np
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import RateLaw
+        >>> from skcomplex.core.components.laws.utils import laplacian
+        >>> from skcomplex.core.components.spaces import LatticeSpace
         >>> from skcomplex.core.engine.solvers import SplitSolver
-        >>> from skcomplex.systems.physics.pattern_formation import SwiftHohenbergSystem
+        >>> from skcomplex.core.systems import System
+        >>> reaction = Interaction('reaction', roles={'target': 'cells'},
+        ...     laws=lambda s: [RateLaw(s.target.u, laplacian(s.target.u) + s.target.u - s.target.u**3)])
+        >>> space = LatticeSpace((32, 32), discretization='spectral')
+        >>> cells = Element('cells', values={'u': np.random.default_rng(0).normal(0.0, 0.01, 1024)}, space=space)
         >>> solver = SplitSolver('etdrk4', dt=0.25)
-        >>> system = SwiftHohenbergSystem(shape=(32, 32), solver=solver).prepare()
+        >>> system = System(elements=[cells], interactions=[reaction], solver=solver).prepare()
         >>> system.simulate(horizon=[0.0, 1.0]).get_values('cells.u').shape
         (2, 1024)
     """

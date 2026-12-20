@@ -334,8 +334,16 @@ class _CompiledRequest:
         TopologyKernel: Applies the requests between steps.
 
     Examples:
-        >>> from skcomplex.systems.mathematics.networks import BarabasiAlbertSystem
-        >>> request = BarabasiAlbertSystem(random_state=0).prepare().simulate(horizon=0).problem.topology.requests[0]
+        >>> import networkx as nx
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import UpdateLaw
+        >>> from skcomplex.core.components.spaces import NetworkSpace
+        >>> from skcomplex.core.systems import System
+        >>> growth = Interaction('growth', laws=[UpdateLaw(None, 1, request='add-node', request_params={'edges': 1})])
+        >>> nodes = Element('nodes', values={'k': 0.0}, space=NetworkSpace(nx.complete_graph(3)))
+        >>> system = System(elements=[nodes], interactions=[growth])
+        >>> request = system.prepare().simulate(horizon=0).problem.topology.requests[0]
         >>> request.owner, request.rows
         ('growth', 'single')
     """
@@ -381,8 +389,16 @@ class TopologyKernel(BaseKernel):
         UpdateLaw: Requests a change of the network with a chance at every step.
 
     Examples:
-        >>> from skcomplex.systems.mathematics.networks import BarabasiAlbertSystem
-        >>> kernel = BarabasiAlbertSystem(random_state=0).prepare().simulate(horizon=0).problem.topology
+        >>> import networkx as nx
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import UpdateLaw
+        >>> from skcomplex.core.components.spaces import NetworkSpace
+        >>> from skcomplex.core.systems import System
+        >>> growth = Interaction('growth', laws=[UpdateLaw(None, 1, request='add-node', request_params={'edges': 1})])
+        >>> nodes = Element('nodes', values={'k': 0.0}, space=NetworkSpace(nx.complete_graph(3)))
+        >>> system = System(elements=[nodes], interactions=[growth])
+        >>> kernel = system.prepare().simulate(horizon=0).problem.topology
         >>> type(kernel).__name__, kernel.requests[0].owner
         ('TopologyKernel', 'growth')
     """

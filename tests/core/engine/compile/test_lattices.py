@@ -27,8 +27,8 @@ from skcomplex.core.errors import ValidationError
 from skcomplex.core.experiments import sweep
 from skcomplex.core.systems import System
 from skcomplex.core.types import Array, PerMember, Role
-from skcomplex.systems.physics.criticality import HexagonalForestFireSystem
-from skcomplex.systems.physics.statistical_mechanics import IsingSystem
+
+from ....conftest import _ising
 
 LIFE = {(0, 3): 1, (1, 2): 1, (1, 3): 1}
 MOORE = Neighborhood('radius', {'radius': 1, 'metric': 'chebyshev'})
@@ -45,6 +45,18 @@ def _local(label, state, function, neighborhood, space, *, rule=None, schedule=N
         ],
     )
     return System(elements=[Element(label, values={state: 0.0} | values, space=space)], interactions=[local])
+
+
+def _forest_fire() -> System:
+    """Return a forest on a 12 x 10 triangular lattice whose covers spread to the hexagonal neighbours of every cell."""
+    return _local(
+        'forest',
+        'cover',
+        lambda *values, **kwargs: np.max(values, axis=0),
+        Neighborhood('radius', {'radius': 1, 'metric': 'hexagonal', 'center': True}),
+        LatticeSpace((12, 10), geometry='triangular'),
+        cover=np.random.default_rng(0).integers(0, 3, (12, 10)).astype(float),
+    )
 
 
 def _ising_magnetization(trajectory):
@@ -223,7 +235,7 @@ def test_ising_on_grid_graph_has_transition():
     graph = nx.grid_2d_graph(64, 64, periodic=True)
     temperatures = [1.5, 2.2, 2.4, 3.5]
     result = sweep(
-        lambda temperature: IsingSystem(graph=graph, temperature=temperature, initial='up'),
+        lambda temperature: _ising(graph=graph, temperature=temperature, initial='up'),
         {'temperature': temperatures},
         replicates=4,
         scoring={'magnetization': _ising_magnetization},
@@ -300,7 +312,7 @@ def test_checkerboard_rejected_where_it_does_not_apply(space):
 
 def test_triangular_forest_fire_streams_hexagonal_cells(tmp_path):
     """Test that a triangular forest fire logs one colored cell per site at its position at every logged step."""
-    trajectory = HexagonalForestFireSystem(shape=(12, 10), random_state=0).prepare().simulate(horizon=np.arange(2.0))
+    trajectory = _forest_fire().prepare().simulate(horizon=np.arange(2.0))
     frame = Frame(0, 0.0, trajectory.states[-1], trajectory.parameters[-1], trajectory.problem)
     recording = Recording()
     (SiteVisual(path=trajectory.problem.elements[0].path, recording=recording).prepare(trajectory.problem).apply(frame))
@@ -311,17 +323,14 @@ def test_triangular_forest_fire_streams_hexagonal_cells(tmp_path):
     assert np.allclose(positions, LatticeSpace((12, 10), geometry='triangular').prepare().positions_)
     assert len(points.colors.as_arrow_array()) == 120
     observer = RerunObserver('forest', save_path=tmp_path / 'forest.rrd')
-    HexagonalForestFireSystem(shape=(12, 10), random_state=0).prepare().simulate(
-        observers=[observer],
-        horizon=np.arange(4.0),
-    )
+    _forest_fire().prepare().simulate(observers=[observer], horizon=np.arange(4.0))
     assert observer.logged_frames_ == 4
     assert (tmp_path / 'forest.rrd').stat().st_size > 0
 
 
 def test_graph_lattices_stream_nodes_and_static_edges():
     """Test that a lattice group on a graph logs its edges once and its nodes at every frame."""
-    trajectory = IsingSystem(graph=nx.cycle_graph(8), random_state=0).prepare().simulate(horizon=np.arange(2.0))
+    trajectory = _ising(graph=nx.cycle_graph(8), random_state=0).prepare().simulate(horizon=np.arange(2.0))
     frame = Frame(0, 0.0, trajectory.states[-1], trajectory.parameters[-1], trajectory.problem)
     recording = Recording()
     visual = SiteVisual(low=-1, high=1, path=trajectory.problem.elements[0].path, recording=recording)

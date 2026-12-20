@@ -29,9 +29,19 @@ class LatticeSolver(Solver):
         IterationSolver: Applies a map without a lattice.
 
     Examples:
+        >>> import numpy as np
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import UpdateLaw
+        >>> from skcomplex.core.components.spaces import LatticeSpace, Neighborhood
         >>> from skcomplex.core.engine.solvers import LatticeSolver
-        >>> from skcomplex.systems.computer_science.automata import ElementaryAutomatonSystem
-        >>> system = ElementaryAutomatonSystem(rule=30, n_cells=11, solver=LatticeSolver()).prepare()
+        >>> from skcomplex.core.systems import System
+        >>> rule_30 = {(1, 0, 0): 1, (0, 1, 1): 1, (0, 1, 0): 1, (0, 0, 1): 1}
+        >>> row = Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))})
+        >>> rule = Interaction('rule', roles={'target': 'cells'},
+        ...     laws=lambda s: [UpdateLaw(s.target.alive, rule_30, neighborhood=row, rule='table')])
+        >>> cells = Element('cells', values={'alive': np.eye(11)[5]}, space=LatticeSpace(11))
+        >>> system = System(elements=[cells], interactions=[rule], solver=LatticeSolver()).prepare()
         >>> system.simulate(horizon=1).get_values('cells.alive')[-1].astype(int).tolist()
         [0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0]
     """

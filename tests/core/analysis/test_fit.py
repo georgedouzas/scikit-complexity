@@ -10,7 +10,8 @@ from scipy import stats
 
 from skcomplex.core.analysis import FitLawResult, fit_law
 from skcomplex.core.errors import AnalysisError
-from skcomplex.systems.physics.statistical_mechanics import IdealGasSystem
+
+from ...conftest import _ideal_gas
 
 
 def _fit(kind: str, source: object, random_state: int | None = 0, **settings: object) -> FitLawResult:
@@ -159,7 +160,7 @@ def test_stable_law_of_normal_samples_has_no_skewness():
 def test_named_law_boltzmann_law_on_two_domains():
     """Test that gas energies and exchanged money are exponential at the energy per molecule and money per agent."""
     velocities = np.asarray(
-        IdealGasSystem(random_state=0).prepare().simulate(horizon=np.arange(201) * 0.01).get_values("gas.x'"),
+        _ideal_gas(random_state=0).prepare().simulate(horizon=np.arange(201) * 0.01).get_values("gas.x'"),
         dtype=float,
     )
     energies = 0.5 * np.sum(velocities**2, axis=-1)
@@ -175,7 +176,7 @@ def test_named_law_boltzmann_law_on_two_domains():
 @pytest.mark.slow
 def test_maxwell_law_of_the_speeds_of_an_ideal_gas():
     """Test that the speeds of a three-dimensional ideal gas follow the Maxwell law of its kinetic temperature."""
-    trajectory = IdealGasSystem(n_dim=3, random_state=0).prepare().simulate(horizon=1.0)
+    trajectory = _ideal_gas(n_dim=3, random_state=0).prepare().simulate(horizon=1.0)
     velocities = np.asarray(trajectory.get_values("gas.x'"), dtype=float)
     pooled = fit_law(trajectory, kind='maxwell', group='gas', random_state=0)
     speeds = _fit('maxwell', np.linalg.norm(velocities, axis=-1).ravel())

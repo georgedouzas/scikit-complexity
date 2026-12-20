@@ -31,9 +31,21 @@ class AgentsPass(BasePass):
         AgentsProblemPass: Adds the agents to the problem.
 
     Examples:
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import UpdateLaw
+        >>> from skcomplex.core.components.laws.utils import transfer
+        >>> from skcomplex.core.systems import System
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-        >>> from skcomplex.systems.economics.econophysics import BoltzmannWealthSystem
-        >>> compilation = PassCompiler().prepare(BoltzmannWealthSystem()).compilation_
+        >>> def give(view):
+        ...     traders = list(view.get_agents('target'))
+        ...     for giver in traders:
+        ...         if giver.wealth > 0:
+        ...             transfer(giver, traders[view.random_state.integers(len(traders))], 1.0, 'wealth')
+        >>> gifts = Interaction('gifts', roles={'target': 'traders'}, laws=lambda s: [UpdateLaw(s, give)])
+        >>> traders = Element('traders', values={'wealth': 1.0}, n_members=10)
+        >>> system = System(elements=[traders], interactions=[gifts])
+        >>> compilation = PassCompiler().prepare(system).compilation_
         >>> [node.path for node in compilation.nodes if node.agent]
         ['traders']
     """

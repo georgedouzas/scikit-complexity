@@ -1,16 +1,40 @@
 """Share the run helpers and the event observer of the system tests."""
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 
 import numpy as np
 import numpy.typing as npt
+import pytest
 
 from skcomplex.core.engine.problems import BaseProblem, Frame
 from skcomplex.core.engine.runtime import BaseObserver, ConservationObserver, TrajectoryResult
 from skcomplex.core.systems import BaseSystem
 from skcomplex.core.types import Observable
+from skcomplex.systems import all_systems
 
 from ..conftest import _horizon
+
+
+def _system_params(slow: Collection[str] = (), *, sample: bool = True) -> list[object]:
+    """Return a test parameter per ready-made system, with the slow ones and the extras they need marked.
+
+    A system is slow when it is named in `slow` or, with `sample`, when it is not the sampled system of its subfield,
+    the first by name of those that need no extra, or of all when every one needs one, so a test over every system
+    runs one system of each subfield by default, in the core install where the subfield has one, and the rest with
+    `--slow`. A system is marked with the extras that it declares in `_extras`, which its tags name.
+    """
+    systems = all_systems()
+    first: dict[str, str] = {}
+    for name, system in sorted(systems, key=lambda pair: (bool(getattr(pair[1], '_extras', ())), pair[0])):
+        first.setdefault(system.get_field(), name)
+    sampled = set(first.values())
+    params = []
+    for name, system in systems:
+        marks = [pytest.mark.extra(*extras)] if (extras := getattr(system, '_extras', ())) else []
+        if name in slow or (sample and name not in sampled):
+            marks.append(pytest.mark.slow)
+        params.append(pytest.param(system, id=name, marks=marks))
+    return params
 
 
 def _configured(system: BaseSystem, **settings: object) -> BaseSystem:

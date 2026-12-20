@@ -1,14 +1,40 @@
 """Test the defects of a field of axes or vectors."""
 
+import math
+from types import SimpleNamespace
+from typing import Annotated
+
 import numpy as np
 import pytest
 
 from skcomplex.core.analysis import defects
+from skcomplex.core.components.elements import Element
+from skcomplex.core.components.interactions import Interaction
+from skcomplex.core.components.laws import BaseLaw, RateLaw
 from skcomplex.core.errors import AnalysisError
 from skcomplex.core.systems import System
-from skcomplex.systems.physics.common.oscillators import PhaseOscillatorElement, PhaseRotationInteraction
+from skcomplex.core.types import Period
 
 from ...conftest import _horizon
+
+
+class PhaseOscillatorElement(Element):
+    """Phase oscillators, phases `theta` on the circle."""
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        theta: Annotated[object, Period(2 * math.pi)] = 0.0,
+        n_members: int | None = None,
+    ) -> None:
+        super().__init__(label, n_members=n_members)
+        self.theta = theta
+
+
+def _rotation_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the rotation of the phase at its natural frequency, `theta' = omega`."""
+    return [RateLaw(s.target.theta.diff(s.t), s.omega)]
 
 
 def _defect_pair(size):
@@ -182,7 +208,7 @@ def test_winding_reads_the_state_of_a_group_on_a_ring():
     size = 20
     theta = np.mod(2 * np.pi * 2 * np.arange(size) / size, 2 * np.pi)
     ring = PhaseOscillatorElement('ring', theta=theta.tolist(), n_members=size)
-    turn = PhaseRotationInteraction('turn', target='ring', omega=1.0)
+    turn = Interaction('turn', roles={'target': 'ring'}, params={'omega': 1.0}, laws=_rotation_laws)
     trajectory = System(elements=[ring], interactions=[turn]).prepare().simulate(horizon=_horizon(2, 0.5))
     found = defects(trajectory, period=2 * np.pi, kind='winding', variables=['ring.theta'])
     assert found.windings.tolist() == [2.0] * len(trajectory.times)

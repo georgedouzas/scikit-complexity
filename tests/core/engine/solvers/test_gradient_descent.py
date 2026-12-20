@@ -6,35 +6,130 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 import xarray as xr
+from sage.all__sagemath_symbolics import exp
 from scipy.integrate import solve_ivp
 from sklearn.base import clone
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, RateLaw
-from skcomplex.core.components.laws.utils import contraction
+from skcomplex.core.components.laws import BaseLaw, RateLaw, UpdateLaw
+from skcomplex.core.components.laws.utils import contraction, reduction
 from skcomplex.core.engine.backends import NumpyBackend
 from skcomplex.core.engine.solvers import GradientDescentSolver
 from skcomplex.core.engine.solvers._defaults import DEFAULT_SOLVERS
 from skcomplex.core.enums import OptimizerKind
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
-from skcomplex.core.types import Observable, Role, Step
-from skcomplex.systems.computer_science.neural_networks import ElmanNetworkSystem
+from skcomplex.core.types import Array, Observable, Role, Step, check_random_state
 
 from ....conftest import _horizon
 
 RATES = {'alpha': 1.1, 'beta': 0.4, 'gamma': 0.4, 'delta': 0.1}
 TIMES = np.linspace(0.4, 20.0, 50)
 LOSS = Observable('error', 0.0)
+TRAINED = ('input.D', 'recurrence.A', 'readout.W', 'hidden.b', 'outputs.c')
+WEIGHT_SCALE = 0.5
 
 pytestmark = pytest.mark.extra('learning')
 
 
-def _elman(**settings):
-    """Return the system of an Elman network that trains and its training data, by variable."""
-    network = ElmanNetworkSystem(**{'random_state': 0, **settings}).prepare()
-    return network.system_, dict(network._get_default_data().data_vars)
+def _input_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the drive `u <- D x` of the hidden units in the phase `drive`."""
+    return [UpdateLaw(s.target.u, reduction(s.source.x, weights=s.D), phase='drive')]
+
+
+def _recurrence_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the next activity `s <- sigmoid(A s + u + b)` of the hidden units in the phase `hidden`."""
+    hidden = s.target
+    activity = 1 / (1 + exp(-(reduction(hidden.s, weights=s.A) + hidden.u + hidden.b)))
+    return [UpdateLaw(hidden.s, activity, phase='hidden')]
+
+
+def _readout_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the next prediction `y <- sigmoid(W s + c)` of the output units in the phase `readout`."""
+    outputs = s.target
+    prediction = 1 / (1 + exp(-(reduction(s.source.s, weights=s.W) + outputs.c)))
+    return [UpdateLaw(outputs.y, prediction, phase='readout')]
+
+
+def _temporal_xor(n_bits: int, rng: np.random.Generator) -> Array:
+    """Return a stream of bits in which every third bit is the exclusive or of the two bits before it."""
+    bits = rng.integers(0, 2, n_bits).astype(float)
+    triples = n_bits // 3
+    bits[2 : 3 * triples : 3] = np.logical_xor(bits[0 : 3 * triples : 3], bits[1 : 3 * triples : 3])
+    return bits
+
+
+def _xor_data(bits: Array, window: int) -> dict[str, xr.DataArray]:
+    """Return the windows of a stream that start at every third bit, the next bits as targets, and the metric masks."""
+    starts = np.arange(0, len(bits) - window, 3)
+    inputs = np.stack([bits[start : start + window] for start in starts])
+    targets = np.stack([bits[start + 1 : start + window + 1] for start in starts])
+    xor = np.broadcast_to(np.arange(window) % 3 == 1, inputs.shape).astype(float)
+    return {
+        'net.inputs.x': xr.DataArray(inputs[..., np.newaxis], dims=('sample', 'step', 'member')),
+        'net.outputs.target': xr.DataArray(targets[..., np.newaxis], dims=('sample', 'step', 'member')),
+        'solver/xor_error': xr.DataArray(xor, dims=('sample', 'step')),
+        'solver/random_error': xr.DataArray(1.0 - xor, dims=('sample', 'step')),
+    }
+
+
+def _elman(
+    *,
+    n_hidden: int = 4,
+    n_bits: int = 3000,
+    window: int = 12,
+    learning_rate: float = 0.05,
+    truncation: int | None = None,
+) -> tuple[System, dict[str, xr.DataArray]]:
+    """Return the system of an Elman network that trains on a temporal XOR stream and its training data, by variable.
+
+    The nested system `net` holds one input unit, the hidden units, and one output unit, and its solver trains the
+    weights and the biases with Adam on the squared error of predicting the next bit, in batches of 16 sequences.
+    """
+    rng = check_random_state(0)
+    bits = _temporal_xor(n_bits, rng)
+    net = System(
+        'net',
+        elements=[
+            Element('inputs', values={'x': 0.0}, n_members=1),
+            Element('hidden', values={'s': 0.5, 'u': 0.0, 'b': 0.0}, n_members=n_hidden),
+            Element('outputs', values={'y': 0.5, 'c': 0.0, 'target': 0.0}, n_members=1),
+        ],
+        interactions=[
+            Interaction(
+                'input',
+                roles={'target': 'hidden', 'source': 'inputs'},
+                params={'D': rng.normal(0.0, WEIGHT_SCALE, (n_hidden, 1))},
+                laws=_input_laws,
+            ),
+            Interaction(
+                'recurrence',
+                roles={'target': 'hidden'},
+                params={'A': rng.normal(0.0, WEIGHT_SCALE, (n_hidden, n_hidden))},
+                laws=_recurrence_laws,
+            ),
+            Interaction(
+                'readout',
+                roles={'target': 'outputs', 'source': 'hidden'},
+                params={'W': rng.normal(0.0, WEIGHT_SCALE, (1, n_hidden))},
+                laws=_readout_laws,
+            ),
+        ],
+    )
+    solver = GradientDescentSolver(
+        system='net',
+        trained=TRAINED,
+        loss=Observable('error', group='outputs', kind='sum', expression=_output_error),
+        optimizer_params={'learning_rate': learning_rate},
+        batch_size=16,
+        truncation=truncation,
+        metrics=(
+            Observable('xor_error', group='outputs', kind='sum', expression=_output_error),
+            Observable('random_error', group='outputs', kind='sum', expression=_output_error),
+        ),
+    )
+    return System(systems=[net], solver=solver), _xor_data(bits, window)
 
 
 def _solver(**arguments):
@@ -259,7 +354,7 @@ def test_learning_solver_runs_on_jax():
 def test_epochs_as_frames():
     """Test that every frame is one epoch and frame 0 holds the initial weights of the inner system."""
     system, data = _elman(n_bits=60)
-    weights = system.systems[0].interactions[2].W
+    weights = system.systems[0].interactions[2].params['W']
     trajectory = _trajectory(system, data, 5)
     assert trajectory.times.tolist() == [0.0, 1.0, 2.0, 3.0, 4.0, 5.0]
     assert trajectory.get_values('net/readout.W').shape == (6, 1, 4)

@@ -98,8 +98,18 @@ class FiniteVolumeKernel(BaseKernel):
         LinearTerm: A fixed linear operator in the rate of a field.
 
     Examples:
-        >>> from skcomplex.systems.physics.fluids import BurgersSystem
-        >>> kernel = BurgersSystem().prepare().simulate(horizon=0).problem.volumes[0]
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import RateLaw
+        >>> from skcomplex.core.components.laws.utils import divergence
+        >>> from skcomplex.core.components.spaces import LatticeSpace
+        >>> from skcomplex.core.systems import System
+        >>> transport = Interaction('transport', roles={'target': 'line'},
+        ...     laws=lambda s: [RateLaw(s.target.u, -divergence([s.target.u**2 / 2]))])
+        >>> space = LatticeSpace(4, discretization='finite-volume')
+        >>> line = Element('line', values={'u': [1.0, 0.0, 0.0, 0.0]}, space=space)
+        >>> system = System(elements=[line], interactions=[transport])
+        >>> kernel = system.prepare().simulate(horizon=0).problem.volumes[0]
         >>> kernel.riemann, kernel.limiter
         ('rusanov', 'minmod')
     """

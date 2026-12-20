@@ -2,15 +2,17 @@
 
 ## 1. Build systems inline in the core's docstrings and tests
 
-- [ ] 1.1 Add to `tests/core/conftest.py` the builders of small systems the tests need, logistic growth,
-  Lotka-Volterra, an Ising lattice, an SIR jump process, a logistic map, an ideal gas, and an agent population, each
-  returning a `System` built from `Element`, `Interaction`, and laws, and verify each builder's system simulates in a
-  test of its own
-- [ ] 1.2 Rewrite the 110 files of `tests/core` that import `skcomplex.systems` to use the builders or a system of
+- [x] 1.1 Add to `tests/conftest.py`, which the tests already import their helpers from, the builders of the small
+  systems the tests use most, logistic growth, Lotka-Volterra, an Ising lattice, an SIR process, a logistic map, the
+  Lorenz flow, a Poisson process, an ideal gas, and agent populations, each returning a `System` built from `Element`,
+  `Interaction`, and laws with the labels and parameters of the ready-made system it replaces, and verify, while the
+  ready-made systems still exist, that each builder gives the same trajectory as its ready-made system with the same
+  seed
+- [x] 1.2 Rewrite the 110 files of `tests/core` that import `skcomplex.systems` to use the builders or a system of
   their own, and verify `grep -rln "skcomplex.systems" tests/core` finds nothing and `nox -s fast-3.14` passes
-- [ ] 1.3 Rewrite `tests/core/engine/compile/test_observables.py`, which runs every ready-made system, to run the
+- [x] 1.3 Rewrite `tests/core/engine/compile/test_observables.py`, which runs every ready-made system, to run the
   builders, remove `_system_params` and the use of `all_systems` from `tests/conftest.py`, and verify the module passes
-- [ ] 1.4 Rewrite the 194 docstring lines in 146 files of `src/skcomplex/core` that import a ready-made system to
+- [x] 1.4 Rewrite the 194 docstring lines in 146 files of `src/skcomplex/core` that import a ready-made system to
   build the system inline, and verify `pytest src/skcomplex/core --doctest-modules` passes and
   `grep -rn "skcomplex.systems" src/skcomplex/core` finds only `SYSTEMS_PACKAGE` and `STOCK_FLOW_MODULE`
 
@@ -27,6 +29,10 @@
 - [ ] 2.3 Move the 50 modules of `systems/general` to `docs/examples/shared/general/<concept>.py` and the 139 modules
   of `systems/<field>/common` to `docs/examples/shared/<field>/<family>.py`, with their tests as assertions in the
   scripts that use them, and verify every script that imports them runs
+- [ ] 2.3a Move `OperatorSolver`, `UnitarySolver`, `LindbladSolver`, and `JumpTrajectoriesSolver` to
+  `src/skcomplex/core/engine/solvers`, export them there, make `OperatorCompiler` name `LindbladSolver` as its default,
+  move their tests to `tests/core/engine/solvers/test_operator.py` on small operator systems built in the tests, and
+  verify the Rabi, decay, and seeded jump checks pass with `physics-quantum` and skip without it
 - [ ] 2.4 For each field, in its own commit, move each system class into its gallery script, after its prose and
   before its run, call `check_system` on it, append its former test module as `assert` statements in a final
   `# %% Checks` cell, delete the system module and its test module, and verify `nox -s "gallery-run(field='<field>')"`

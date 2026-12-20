@@ -1,31 +1,37 @@
 """Test co-simulation: partitioning, held inputs, held reductions, agent inputs, scheduling, and convergence."""
 
+from types import SimpleNamespace
+
 import numpy as np
 import pytest
 
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import ObjectiveLaw, RateLaw, UpdateLaw
+from skcomplex.core.components.laws import BaseLaw, ObjectiveLaw, RateLaw, UpdateLaw
 from skcomplex.core.components.laws.utils import neighbors, reduction
 from skcomplex.core.components.spaces import LatticeSpace
+from skcomplex.core.components.types import AgentViewProtocol
 from skcomplex.core.engine.compile._observables import ObservableEvaluator
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-from skcomplex.core.engine.solvers import CoSimulationSolver, MetropolisSolver, ScipyODESolver
+from skcomplex.core.engine.solvers import (
+    BaseSolver,
+    CoSimulationSolver,
+    MetropolisSolver,
+    ScipyODESolver,
+    SystemView,
+)
 from skcomplex.core.enums import FormKind
 from skcomplex.core.errors import IncompatibleLawsError, SolverError, ValidationError
 from skcomplex.core.systems import System
 from skcomplex.core.types import Observable
-from skcomplex.systems.biology.common.populations import (
-    ExponentialGrowthInteraction,
-    LogisticGrowthInteraction,
-    MortalityInteraction,
-    PopulationElement,
-    PredationInteraction,
-)
-from skcomplex.systems.economics.markets import CobwebInteraction, MarketElement
-from skcomplex.systems.economics.resources import HarvestingSystem
 
-from ....conftest import _horizon
+from ....conftest import (
+    _exponential_growth_laws,
+    _horizon,
+    _logistic_growth_laws,
+    _mortality_laws,
+    _predation_laws,
+)
 
 
 def breed(agent, system):
@@ -47,6 +53,73 @@ def tend(system):
 def _rule(label, target, rule):
     """Return a one-off interaction that runs a rule on every member of a group."""
     return Interaction(label, roles={'target': target}, laws=lambda s: [UpdateLaw(s.target, rule)])
+
+
+def _population(label: str, x: float = 1.0) -> Element:
+    """Return a population of the size `x`."""
+    return Element(label, values={'x': x})
+
+
+def _growth(target: str, r: float = 1.0) -> Interaction:
+    """Return the exponential growth `growth` of a population at the rate `r`."""
+    return Interaction('growth', roles={'target': target}, params={'r': r}, laws=_exponential_growth_laws)
+
+
+def _cobweb_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the next price `(a - c - d * price) / b`, at which demand buys the supply of the last price."""
+    return [UpdateLaw(s.target.price, (s.a - s.c - s.d * s.target.price) / s.b)]
+
+
+def _cobweb(target: str) -> Interaction:
+    """Return the cobweb map `cobweb` of the price of a market."""
+    params = {'a': 10.0, 'b': 2.0, 'c': 1.0, 'd': 1.0}
+    return Interaction('cobweb', roles={'target': target}, params=params, laws=_cobweb_laws)
+
+
+def _stock_growth_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the logistic growth `n' = r n (1 - n / K)` of a stock."""
+    stock = s.target.n
+    return [RateLaw(stock, s.r * stock * (1 - stock / s.K))]
+
+
+def _harvest_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the harvest `-effort * N * n` of a stock by the `N` members of the harvesters."""
+    stock = s.target.n
+    return [RateLaw(stock, -s.effort * reduction(1, kind='count', over=s.harvesters) * stock)]
+
+
+def catch(agent: AgentViewProtocol, system: SystemView) -> None:
+    """Add the effort times the stock at the last synchronisation point to the wealth of a farmer."""
+    agent.wealth += system.parameters['harvest.effort'] * float(system.inputs.get('land/stock.n', 0.0))
+
+
+def _harvesting(
+    n_farmers: int = 10,
+    effort: float = 0.05,
+    r: float = 1.0,
+    K: float = 1000.0,
+    solver: BaseSolver | str = 'auto',
+) -> System:
+    """Return the stock of the ODE subsystem `land` that the farmer agents of the subsystem `village` harvest."""
+    land = System(
+        'land',
+        elements=[Element('stock', values={'n': K})],
+        interactions=[
+            Interaction('growth', roles={'target': 'stock'}, params={'r': r, 'K': K}, laws=_stock_growth_laws),
+        ],
+    )
+    village = System(
+        'village',
+        elements=[Element('farmers', values={'wealth': 0.0}, n_members=n_farmers)],
+        interactions=[_rule('catch', 'farmers', catch)],
+    )
+    harvest = Interaction(
+        'harvest',
+        roles={'target': 'land/stock', 'harvesters': 'village/farmers'},
+        params={'effort': effort},
+        laws=_harvest_laws,
+    )
+    return System(interactions=[harvest], systems=[land, village], solver=solver)
 
 
 def _counting(label, target, source):
@@ -82,23 +155,37 @@ def _lotka_volterra(solver='auto'):
         systems=[
             System(
                 'prey',
-                elements=[PopulationElement('rabbits', x=40)],
-                interactions=[LogisticGrowthInteraction('growth', target='rabbits', r=1.1, K=1000)],
+                elements=[_population('rabbits', 40.0)],
+                interactions=[
+                    Interaction(
+                        'growth',
+                        roles={'target': 'rabbits'},
+                        params={'r': 1.1, 'K': 1000.0, 'tau': 0.0},
+                        laws=_logistic_growth_laws,
+                    ),
+                ],
             ),
             System(
                 'predators',
-                elements=[PopulationElement('foxes', x=9)],
-                interactions=[MortalityInteraction('death', target='foxes', d=0.4)],
+                elements=[_population('foxes', 9.0)],
+                interactions=[Interaction('death', roles={'target': 'foxes'}, params={'d': 0.4}, laws=_mortality_laws)],
             ),
         ],
-        interactions=[PredationInteraction('hunt', predator='predators/foxes', prey='prey/rabbits', a=0.4, b=0.1)],
+        interactions=[
+            Interaction(
+                'hunt',
+                roles={'predator': 'predators/foxes', 'prey': 'prey/rabbits'},
+                params={'a': 0.4, 'b': 0.1},
+                laws=_predation_laws,
+            ),
+        ],
         solver=solver,
     )
 
 
 def _counting_system(agents=3, solver='auto', village_first=False):
     """Return land and a village of breeders whose count a land rate reads."""
-    land = System('land', elements=[PopulationElement('soil', x=0.0)])
+    land = System('land', elements=[_population('soil', 0.0)])
     village = System(
         'village',
         elements=[Element('farmers', n_members=agents)],
@@ -119,7 +206,7 @@ def _ledger(interaction):
             System(
                 'herds',
                 elements=[Element('herd', values={'x': [1.0, 2.0, 3.0]}, n_members=3)],
-                interactions=[ExponentialGrowthInteraction('growth', target='herd')],
+                interactions=[_growth('herd')],
             ),
         ],
         interactions=[interaction],
@@ -128,7 +215,7 @@ def _ledger(interaction):
 
 def test_agents_and_ode_split_into_two_partitions():
     """Test that agents and differential equations in sibling subsystems give an agent and an ODE partition."""
-    problem = HarvestingSystem().prepare().system_._problem
+    problem = _harvesting().prepare()._problem
     assert problem.form == FormKind.COUPLED
     assert [(item.name, item.problem.form) for item in problem.partitions] == [
         ('land', FormKind.ODE),
@@ -145,7 +232,7 @@ def test_laws_join_the_partition_of_their_target():
     )
     system = System(
         systems=[
-            System('land', elements=[PopulationElement('soil', x=0.0)]),
+            System('land', elements=[_population('soil', 0.0)]),
             System('village', elements=[Element('farmers', values={'wealth': 1.0}, n_members=2)]),
         ],
         interactions=[tending],
@@ -162,10 +249,10 @@ def test_mixed_leaf_subsystem_names_itself():
         systems=[
             System(
                 'economy',
-                elements=[MarketElement('market'), PopulationElement('herd')],
+                elements=[Element('market', values={'price': 1.0}), _population('herd')],
                 interactions=[
-                    CobwebInteraction('cobweb', target='market'),
-                    ExponentialGrowthInteraction('growth', target='herd'),
+                    _cobweb('market'),
+                    _growth('herd'),
                 ],
             ),
         ],
@@ -180,13 +267,13 @@ def test_mix_across_subsystems_gives_partitions():
         systems=[
             System(
                 'market',
-                elements=[MarketElement('wheat')],
-                interactions=[CobwebInteraction('cobweb', target='wheat')],
+                elements=[Element('wheat', values={'price': 1.0})],
+                interactions=[_cobweb('wheat')],
             ),
             System(
                 'herd',
-                elements=[PopulationElement('sheep')],
-                interactions=[ExponentialGrowthInteraction('growth', target='sheep')],
+                elements=[_population('sheep')],
+                interactions=[_growth('sheep')],
             ),
         ],
     ).prepare()
@@ -212,7 +299,7 @@ def test_held_reduction_counts_agents():
 def test_held_reductions_of_agent_states(kind, expected):
     """Test that laws read the total, the mean, and the largest value of an agent state across partitions."""
     system = System(
-        systems=[System('land', elements=[PopulationElement('soil')]), _farmers(3)],
+        systems=[System('land', elements=[_population('soil')]), _farmers(3)],
         interactions=[_wealth('accumulate', 'land/soil', 'village/farmers', kind)],
     )
     trajectory = system.prepare().simulate(horizon=np.arange(2.0))
@@ -223,7 +310,7 @@ def test_held_reductions_of_agent_states(kind, expected):
 def test_held_reductions_of_one_group_share_an_element():
     """Test that two laws reading the same reduction of agents read one element, and other reductions get their own."""
     system = System(
-        systems=[System('land', elements=[PopulationElement('soil'), PopulationElement('dust')]), _farmers(3)],
+        systems=[System('land', elements=[_population('soil'), _population('dust')]), _farmers(3)],
         interactions=[
             _wealth('first', 'land/soil', 'village/farmers'),
             _wealth('second', 'land/dust', 'village/farmers'),
@@ -265,7 +352,7 @@ def test_held_observable_reduces_element_group():
 
 def test_subsystem_partitions_hold_reductions_of_agents():
     """Test that compiling one partition per subsystem holds the reductions of agents that laws read."""
-    problem = PassCompiler(partition='subsystems').prepare(HarvestingSystem()._get_composite()).apply().problem_
+    problem = PassCompiler(partition='subsystems').prepare(_harvesting()._get_composite()).apply().problem_
     assert [partition.name for partition in problem.partitions] == ['land', 'village']
 
 
@@ -275,8 +362,8 @@ def test_agent_rules_read_other_partitions():
         systems=[
             System(
                 'land',
-                elements=[PopulationElement('soil', x=5.0)],
-                interactions=[ExponentialGrowthInteraction('growth', target='soil', r=1.0)],
+                elements=[_population('soil', 5.0)],
+                interactions=[_growth('soil', r=1.0)],
             ),
             _farmers(2),
         ],
@@ -298,7 +385,7 @@ def test_sync_interval_must_divide_frame():
 def test_sync_interval_must_be_whole_steps_for_agents():
     """Test that agent partitions need a whole number of steps between synchronisation points."""
     with pytest.raises(ValidationError, match='whole number of steps'):
-        HarvestingSystem(solver=CoSimulationSolver(sync_dt=0.5)).prepare().simulate(horizon=np.arange(2.0))
+        _harvesting(solver=CoSimulationSolver(sync_dt=0.5)).prepare().simulate(horizon=np.arange(2.0))
 
 
 def test_gauss_seidel_reads_already_advanced_values():
@@ -314,7 +401,7 @@ def test_gauss_seidel_reads_already_advanced_values():
 def test_unknown_scheme_raises_error():
     """Test that an unknown scheme is rejected when the system is prepared."""
     with pytest.raises(ValidationError, match=r'scheme of CoSimulationSolver.*gauss-seidel, jacobi'):
-        HarvestingSystem(solver=CoSimulationSolver(scheme='newton')).prepare()
+        _harvesting(solver=CoSimulationSolver(scheme='newton')).prepare()
 
 
 def test_single_form_needs_split():
@@ -339,7 +426,7 @@ def test_split_lotka_volterra_converges():
 
 def test_mixed_trajectory_holds_states_and_agents():
     """Test that a co-simulation trajectory returns ODE states per frame and agent states per agent."""
-    trajectory = HarvestingSystem(n_farmers=5).prepare().simulate(horizon=10)
+    trajectory = _harvesting(n_farmers=5).prepare().simulate(horizon=10)
     assert trajectory.get_values('land/stock.n').shape == (11,)
     snapshot = trajectory.get_agents('village/farmers', 10)
     assert len(snapshot.values['wealth']) == 5
@@ -356,7 +443,7 @@ def test_cosimulation_is_reproducible():
 def test_live_parameter_reaches_partitions():
     """Test that a parameter change during a run applies inside the partitions."""
     trajectory = (
-        HarvestingSystem(n_farmers=10, effort=0.05)
+        _harvesting(n_farmers=10, effort=0.05)
         .prepare()
         .simulate(30, data={'harvest.effort': (np.array([0.0, 12.0]), np.array([0.05, 0.0]))})
     )

@@ -35,8 +35,20 @@ class OwnersPass(BasePass):
 
     Examples:
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-        >>> from skcomplex.systems.biology.ecology import LotkaVolterraSystem
-        >>> compilation = PassCompiler().prepare(LotkaVolterraSystem()).compilation_
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import RateLaw
+        >>> from skcomplex.core.systems import System
+        >>> prey, predators = Element('prey', values={'x': 40.0}), Element('predators', values={'x': 9.0})
+        >>> growth = Interaction('growth', roles={'target': 'prey'}, params={'r': 1.0},
+        ...     laws=lambda s: [RateLaw(s.target.x, s.r * s.target.x)])
+        >>> predation = Interaction('predation', roles={'prey': 'prey', 'predators': 'predators'},
+        ...     params={'a': 0.1, 'b': 0.02}, laws=lambda s: [RateLaw(s.prey.x, -s.a * s.prey.x * s.predators.x),
+        ...     RateLaw(s.predators.x, s.b * s.prey.x * s.predators.x)])
+        >>> death = Interaction('death', roles={'target': 'predators'}, params={'d': 0.5},
+        ...     laws=lambda s: [RateLaw(s.target.x, -s.d * s.target.x)])
+        >>> system = System(elements=[prey, predators], interactions=[growth, predation, death])
+        >>> compilation = PassCompiler().prepare(system).compilation_
         >>> {owner: [kind.__name__ for kind in kinds] for owner, kinds in compilation.kinds.items()}
         {'prey': ['RateLaw'], 'predators': ['RateLaw']}
     """

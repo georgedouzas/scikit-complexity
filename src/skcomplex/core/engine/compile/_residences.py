@@ -38,9 +38,13 @@ class ResidencesPass(BasePass):
 
     Examples:
         >>> from skcomplex.core.components.laws.utils import residence
-        >>> from skcomplex.systems.general.dynamics import DynamicalSystem
-        >>> equations = {'x': lambda s: residence(s.target.x)}
-        >>> system = DynamicalSystem(states={'x': 0.0}, equations=equations, time='discrete')
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import UpdateLaw
+        >>> from skcomplex.core.systems import System
+        >>> stay = Interaction('stay', roles={'target': 'state'},
+        ...     laws=lambda s: [UpdateLaw(s.target.x, residence(s.target.x))])
+        >>> system = System(elements=[Element('state', values={'x': 0.0})], interactions=[stay])
         >>> system.prepare().states_
         ('state.x', '__residence_0.previous', '__residence_0.count')
     """

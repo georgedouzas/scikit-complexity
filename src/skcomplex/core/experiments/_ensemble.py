@@ -88,8 +88,14 @@ def ensemble(
 
     Examples:
         >>> from skcomplex.core.experiments import ensemble
-        >>> from skcomplex.systems.biology.epidemiology import SIRSystem
-        >>> result = ensemble(SIRSystem(mode='jump'), replicates=3, horizon=10, random_state=0)
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import JumpLaw
+        >>> from skcomplex.core.systems import System
+        >>> death = Interaction('death', roles={'target': 'population'}, params={'d': 0.1},
+        ...     laws=lambda s: [JumpLaw(s.d * s.target.x, {s.target.x: -1})])
+        >>> system = System(elements=[Element('population', values={'x': 100})], interactions=[death])
+        >>> result = ensemble(system, replicates=3, horizon=10, random_state=0)
         >>> result['replicate'].tolist()
         [0, 1, 2]
     """

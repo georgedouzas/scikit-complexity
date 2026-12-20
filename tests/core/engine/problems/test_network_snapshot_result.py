@@ -1,12 +1,47 @@
 """Test the `_network_snapshot_result` module of `skcomplex.core.engine.problems`."""
 
 import dataclasses
+from types import SimpleNamespace
 
+import networkx as nx
 import numpy as np
 import pytest
 
+from skcomplex.core.components.elements import Element
+from skcomplex.core.components.interactions import Interaction
+from skcomplex.core.components.laws import BaseLaw, UpdateLaw
+from skcomplex.core.components.laws.utils import components
+from skcomplex.core.components.spaces import NetworkSpace
 from skcomplex.core.engine.problems import NetworkSnapshotResult
-from skcomplex.systems.mathematics.networks import ExplosivePercolationSystem
+from skcomplex.core.systems import System
+
+
+def _get_product(node: SimpleNamespace) -> object:
+    """Return the product of the sizes of the components a candidate edge joins."""
+    return node.cluster_size * node.source.cluster_size
+
+
+def _size_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the size of the component of every node."""
+    return [UpdateLaw(s.target.cluster_size, components(1, kind='size'))]
+
+
+def _percolation(n_nodes: int, random_state: int) -> System:
+    """Return a network of isolated nodes that adds one edge a step by the product rule of two candidates."""
+    space = NetworkSpace(nx.empty_graph(n_nodes))
+    linking = UpdateLaw(None, 1, request='add-edge', request_params={'candidates': 2, 'score': _get_product})
+    return System(
+        elements=[
+            Element('nodes', values={'cluster_size': 1.0}, space=space),
+            Element('links', space=space, on='edges'),
+        ],
+        interactions=[
+            Interaction('size', roles={'target': 'nodes'}, laws=_size_laws),
+            Interaction('linking', laws=[linking]),
+        ],
+        space=space,
+        random_state=random_state,
+    )
 
 
 def test_network_snapshot_builds_the_graph_of_its_edges():
@@ -20,7 +55,7 @@ def test_network_snapshot_builds_the_graph_of_its_edges():
 
 def test_trajectory_returns_a_network_snapshot_result():
     """Test that the network of a run of a growing network is a result with the edges added so far."""
-    trajectory = ExplosivePercolationSystem(n_nodes=20, random_state=0).prepare().simulate(horizon=5)
+    trajectory = _percolation(20, 0).prepare().simulate(horizon=5)
     snapshot = trajectory.get_network(-1)
     assert isinstance(snapshot, NetworkSnapshotResult)
     assert len(snapshot.sources) == len(snapshot.targets) == 5

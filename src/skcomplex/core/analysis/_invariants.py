@@ -61,9 +61,15 @@ class InvariantsResult:
     Examples:
         >>> from skcomplex.core.analysis import invariants
         >>> from skcomplex.core.types import Observable
-        >>> from skcomplex.systems.physics.mechanics import HarmonicOscillatorSystem
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import RateLaw
+        >>> from skcomplex.core.systems import System
+        >>> spring = Interaction('spring', roles={'target': 'mass'}, params={'k': 1.0},
+        ...     laws=lambda s: [RateLaw(s.target.x.diff(s.t, 2), -s.k * s.target.x)])
+        >>> system = System(elements=[Element('mass', values={'x': 1.0, "x'": 0.0})], interactions=[spring])
         >>> position = Observable('position', lambda s: s.mass.x)
-        >>> invariants(HarmonicOscillatorSystem(), expressions=[position]).rates['position']
+        >>> invariants(system, expressions=[position]).rates['position']
         x_d1_mass
     """
 
@@ -124,9 +130,15 @@ def invariants(
     Examples:
         >>> from skcomplex.core.analysis import invariants
         >>> from skcomplex.core.types import Observable
-        >>> from skcomplex.systems.physics.mechanics import HarmonicOscillatorSystem
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import RateLaw
+        >>> from skcomplex.core.systems import System
+        >>> spring = Interaction('spring', roles={'target': 'mass'}, params={'k': 1.0},
+        ...     laws=lambda s: [RateLaw(s.target.x.diff(s.t, 2), -s.k * s.target.x)])
+        >>> system = System(elements=[Element('mass', values={'x': 1.0, "x'": 0.0})], interactions=[spring])
         >>> energy = Observable('energy', lambda s: s.mass.x**2 + s.mass.x_d1**2)
-        >>> invariants(HarmonicOscillatorSystem(), expressions=[energy]).conserved
+        >>> invariants(system, expressions=[energy]).conserved
         {'energy': True}
     """
     _validate_source(invariants, source)

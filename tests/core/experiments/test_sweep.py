@@ -10,8 +10,9 @@ from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import RateLaw, UpdateLaw
 from skcomplex.core.experiments import sweep
 from skcomplex.core.systems import System
-from skcomplex.systems.biology.ecology import LogisticGrowthSystem
-from skcomplex.systems.mathematics.dynamical_systems import HenonMapInteraction, HenonMapSystem
+
+from ...conftest import _logistic_growth
+from .conftest import HenonParamsSystem, _henon
 
 HIDE_EXTRAS = """
 import sys
@@ -55,15 +56,6 @@ def start(trajectory):
     return np.asarray(trajectory.get_values('bob.x')[0], dtype=float)
 
 
-def henon():
-    """Return the Hénon map as a `System` of one element and one interaction."""
-    return System(
-        'henon_map',
-        elements=[Element('map', values={'x': 0.0, 'y': 0.0})],
-        interactions=[HenonMapInteraction('henon', target='map')],
-    )
-
-
 def count_prepares(monkeypatch):
     """Return the list that records the label of every system `System._prepare` compiles."""
     calls = []
@@ -89,8 +81,8 @@ def map_series(trajectory):
 
 def test_sweep_of_one_parameter_gives_one_entry_per_value():
     """Test that a sweep over one model parameter gives one entry per value with its score."""
-    result = sweep(LogisticGrowthSystem(), {'K': [50.0, 100.0]}, scoring={'size': 'population.x'}, horizon=40)
-    assert result['param_K'].tolist() == [50.0, 100.0]
+    result = sweep(_logistic_growth(), {'growth__K': [50.0, 100.0]}, scoring={'size': 'population.x'}, horizon=40)
+    assert result['param_growth__K'].tolist() == [50.0, 100.0]
     np.testing.assert_allclose(result['score_size'], [50.0, 100.0], rtol=1e-3)
 
 
@@ -107,14 +99,14 @@ def test_orbit_diagram_sweep():
 
 def test_sampled_sweep_stays_within_bounds():
     """Test that a sampled sweep runs `n` rows within the bounds."""
-    result = sweep(LogisticGrowthSystem(), {'r': (0.5, 1.0)}, design='sobol', n=4, random_state=0, horizon=1)
+    result = sweep(_logistic_growth(), {'growth__r': (0.5, 1.0)}, design='sobol', n=4, random_state=0, horizon=1)
     assert len(result['params']) == 4
-    assert all(0.5 <= value <= 1.0 for value in result['param_r'])
+    assert all(0.5 <= value <= 1.0 for value in result['param_growth__r'])
 
 
 def test_sweep_leaves_the_system_of_the_user_unchanged():
     """Test that a sweep of a nested parameter runs clones, so the system keeps its parameters and is not prepared."""
-    system = henon()
+    system = _henon()
     before = system.get_params()
     result = sweep(system, {'henon__a': [1.2, 1.4]}, horizon=20)
     assert system.get_params() == before
@@ -132,20 +124,20 @@ def test_sweep_of_one_value_of_an_element():
 
 
 def test_sweep_of_nested_parameters_matches_the_ready_made_system():
-    """Test that the nested parameter `henon__a` of a `System` gives the runs of `HenonMapSystem(a=...)`."""
-    result = sweep(henon(), {'henon__a': [1.2, 1.4]}, scoring={'x': map_series}, horizon=20)
+    """Test that the nested parameter `henon__a` of a `System` gives the runs of `HenonParamsSystem(a=...)`."""
+    result = sweep(_henon(), {'henon__a': [1.2, 1.4]}, scoring={'x': map_series}, horizon=20)
     for a, series in zip([1.2, 1.4], result['score_x'], strict=True):
-        expected = HenonMapSystem(a=a).prepare().simulate(20).get_values('map.x')
+        expected = HenonParamsSystem(a=a).prepare().simulate(20).get_values('map.x')
         np.testing.assert_array_equal(series, expected)
 
 
 def test_sweep_prepares_per_parameter_and_once_for_initial_states(monkeypatch):
     """Test that a sweep prepares once per value of a nested parameter and once for many initial states."""
     calls = count_prepares(monkeypatch)
-    sweep(henon(), {'henon__a': [1.1, 1.2, 1.3]}, horizon=5)
+    sweep(_henon(), {'henon__a': [1.1, 1.2, 1.3]}, horizon=5)
     assert len(calls) == 3
     calls.clear()
-    sweep(henon(), {'map.x': [0.0, 0.1, 0.2], 'henon.b': [0.2, 0.3]}, horizon=5)
+    sweep(_henon(), {'map.x': [0.0, 0.1, 0.2], 'henon.b': [0.2, 0.3]}, horizon=5)
     assert len(calls) == 1
 
 
@@ -153,26 +145,26 @@ def test_sweep_of_start_values_compiles_once(monkeypatch):
     """Test that a sweep of a dotted state over 10 values starts every run from its value and compiles once."""
     calls = count_prepares(monkeypatch)
     starts = np.linspace(-0.5, 0.5, 10)
-    result = sweep(HenonMapSystem(), {'map.x': starts.tolist()}, scoring={'x': map_series}, horizon=3)
+    result = sweep(HenonParamsSystem(), {'map.x': starts.tolist()}, scoring={'x': map_series}, horizon=3)
     assert len(calls) == 1
     np.testing.assert_allclose([series[0] for series in result['score_x']], starts)
-    expected = HenonMapSystem().prepare({'map.x': float(starts[3])}).simulate(3).get_values('map.x')
+    expected = HenonParamsSystem().prepare({'map.x': float(starts[3])}).simulate(3).get_values('map.x')
     np.testing.assert_array_equal(result['score_x'][3], expected)
 
 
 def test_sweep_of_a_ready_made_system_by_model_parameter_and_path():
     """Test that a model parameter and the dotted path of the same parameter give the same runs."""
-    by_parameter = sweep(HenonMapSystem(), {'a': [1.2, 1.4]}, scoring={'x': map_series}, horizon=20)
-    by_path = sweep(HenonMapSystem(), {'henon.a': [1.2, 1.4]}, scoring={'x': map_series}, horizon=20)
+    by_parameter = sweep(HenonParamsSystem(), {'a': [1.2, 1.4]}, scoring={'x': map_series}, horizon=20)
+    by_path = sweep(HenonParamsSystem(), {'henon.a': [1.2, 1.4]}, scoring={'x': map_series}, horizon=20)
     np.testing.assert_allclose(by_parameter['score_x'], by_path['score_x'], atol=1e-12)
 
 
 def test_verbose_sweep_logs_its_runs_and_a_quiet_one_logs_nothing(caplog):
     """Test that `verbose=1` logs every run done out of the total and the default logs nothing."""
     with caplog.at_level('INFO', logger='skcomplex'):
-        sweep(LogisticGrowthSystem(), {'r': [0.5, 1.0]}, horizon=1)
+        sweep(_logistic_growth(), {'growth__r': [0.5, 1.0]}, horizon=1)
     assert not caplog.records
-    sweep(LogisticGrowthSystem(), {'r': [0.5, 1.0]}, verbose=1, horizon=1)
+    sweep(_logistic_growth(), {'growth__r': [0.5, 1.0]}, verbose=1, horizon=1)
     assert [record.getMessage() for record in caplog.records] == ['1 of 2 calls done.', '2 of 2 calls done.']
 
 
@@ -188,8 +180,14 @@ def test_grid_sweep_runs_without_the_extras():
     code = HIDE_EXTRAS + (
         'import skcomplex.core.engine.translators\n'
         'from skcomplex.core.experiments import sweep\n'
-        'from skcomplex.systems.biology.ecology import LogisticGrowthSystem\n'
-        "result = sweep(LogisticGrowthSystem(), {'r': [0.5, 1.0]}, horizon=5)\n"
+        'from skcomplex.core.components.elements import Element\n'
+        'from skcomplex.core.components.interactions import Interaction\n'
+        'from skcomplex.core.components.laws import RateLaw\n'
+        'from skcomplex.core.systems import System\n'
+        "growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},\n"
+        "    laws=lambda s: [RateLaw(s.target.x, s.r * s.target.x * (1 - s.target.x / s.K))])\n"
+        "system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])\n"
+        "result = sweep(system, {'growth__r': [0.5, 1.0]}, horizon=5)\n"
         'assert len(result["params"]) == 2\n'
         'assert not HIDDEN & {name.partition(".")[0] for name in sys.modules}\n'
     )

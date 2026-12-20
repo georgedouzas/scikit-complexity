@@ -33,22 +33,22 @@ gallery, and `QuantumHeisenbergSystem` becomes a gallery script.
 checks.
 
 ### Requirement: Unitary evolution follows the Schrödinger equation
-**Reason**: The quantum subsystems, the operator laws, `QuantumCompiler`, the quantum solvers, and the measures are code
-of `skcomplex.systems.physics.common.quantum`, which moves to the gallery.
+**Reason**: The solver moves to `skcomplex.core.engine.solvers`. The requirement "The library solves the operator form"
+of `simulation` holds it.
 
-**Migration**: Import them from the gallery module `shared.physics.quantum`, and install the `physics-quantum` extra.
+**Migration**: Import the solver from `skcomplex.core.engine.solvers`, and install the `physics-quantum` extra.
 
 ### Requirement: Open systems follow the Lindblad master equation
-**Reason**: The quantum subsystems, the operator laws, `QuantumCompiler`, the quantum solvers, and the measures are code
-of `skcomplex.systems.physics.common.quantum`, which moves to the gallery.
+**Reason**: The solver moves to `skcomplex.core.engine.solvers`. The requirement "The library solves the operator form"
+of `simulation` holds it.
 
-**Migration**: Import them from the gallery module `shared.physics.quantum`, and install the `physics-quantum` extra.
+**Migration**: Import the solver from `skcomplex.core.engine.solvers`, and install the `physics-quantum` extra.
 
 ### Requirement: Quantum trajectories sample the master equation
-**Reason**: The quantum subsystems, the operator laws, `QuantumCompiler`, the quantum solvers, and the measures are code
-of `skcomplex.systems.physics.common.quantum`, which moves to the gallery.
+**Reason**: The solver moves to `skcomplex.core.engine.solvers`. The requirement "The library solves the operator form"
+of `simulation` holds it.
 
-**Migration**: Import them from the gallery module `shared.physics.quantum`, and install the `physics-quantum` extra.
+**Migration**: Import the solver from `skcomplex.core.engine.solvers`, and install the `physics-quantum` extra.
 
 ### Requirement: Expectation values are observables
 **Reason**: The quantum subsystems, the operator laws, `QuantumCompiler`, the quantum solvers, and the measures are code

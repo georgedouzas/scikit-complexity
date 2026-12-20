@@ -20,11 +20,21 @@ from skcomplex.core.engine.compile._base import _ValidationReport
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
 from skcomplex.core.enums import FormKind
 from skcomplex.core.errors import MissingExtraError, RoleElementError, ValidationError, ValidationWarning
-from skcomplex.core.systems import System
+from skcomplex.core.systems import BaseSystem, System
 from skcomplex.core.types import Role
-from skcomplex.systems.engineering.control import PidInvertedPendulumSystem
-from skcomplex.systems.mathematics.dynamical_systems import LorenzSystem
-from skcomplex.systems.physics.heat import HeatElement
+
+from ....conftest import _lorenz
+
+
+class LorenzSystem(BaseSystem):
+    """Ready-made system of the Lorenz flow."""
+
+    def __init__(self, label: str = 'system') -> None:
+        super().__init__(label)
+
+    def _build_system(self) -> System:
+        """Return the system of the Lorenz flow."""
+        return _lorenz(label=self.label)
 
 
 def test_base_compiler_resolve_backend():
@@ -70,14 +80,14 @@ def test_bases_and_the_operator_compiler_are_public():
 
 def test_base_compiler_prepares_on_a_system():
     """Test that a compiler compiles a `System` and a ready-made system through their composites."""
-    pendulum = PidInvertedPendulumSystem(label='pendulum')
-    for system in (pendulum, System(systems=[pendulum])):
+    lorenz = LorenzSystem(label='lorenz')
+    for system in (lorenz, System(systems=[lorenz])):
         assert PassCompiler().prepare(system).apply().problem_.form == FormKind.ODE
 
 
 def test_compiler_run_raises_every_error_of_its_report():
     """Test that running a compiler raises every error of its report with its path and code, and emits its warnings."""
-    compiler = PassCompiler().prepare(PidInvertedPendulumSystem(label='pendulum'))
+    compiler = PassCompiler().prepare(_lorenz(label='lorenz'))
     compiler.report_ = _ValidationReport(
         (
             Issue('role', 'growth', 'The role is unbound.', 'Bind it.'),
@@ -195,7 +205,7 @@ def test_prepare_reports_the_missing_extra_of_a_component(monkeypatch):
     """Test that an element on a mesh without scikit-fem stops `prepare` with one issue naming the extra."""
     monkeypatch.setattr(extras, 'find_spec', lambda name: None)
     mesh = CellComplexSpace(points=np.array([[0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]), cells=np.array([[0], [1], [2]]))
-    system = System(elements=[HeatElement('plate', space=mesh)])
+    system = System(elements=[Element('plate', values={'u': 0.0}, space=mesh)])
     with pytest.raises(
         MissingExtraError,
         match=r"(?s)with 1 error.*A component of system needs the extra 'finite-elements'",
@@ -207,5 +217,5 @@ def test_prepare_reports_a_missing_extra_before_compiling(monkeypatch):
     """Test that a backend of an extra that is not installed stops `prepare` with one issue naming the install."""
     monkeypatch.setattr(extras, 'find_spec', lambda name: None)
     with pytest.raises(MissingExtraError, match=r"(?s)with 1 error.*JaxBackend needs the extra 'learning'") as error:
-        LorenzSystem(backend='jax').prepare()
+        _lorenz(backend='jax').prepare()
     assert "pip install 'scikit-complexity[learning]' [missing-extra]" in str(error.value)

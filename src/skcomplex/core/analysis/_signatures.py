@@ -83,8 +83,14 @@ class SignatureResult:
 
     Examples:
         >>> from skcomplex.core.analysis import signatures
-        >>> from skcomplex.systems.biology.ecology import LotkaVolterraSystem
-        >>> trajectory = LotkaVolterraSystem().prepare().simulate(horizon=20.0)
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import RateLaw
+        >>> from skcomplex.core.systems import System
+        >>> spring = Interaction('spring', roles={'target': 'mass'}, params={'k': 1.0},
+        ...     laws=lambda s: [RateLaw(s.target.x.diff(s.t, 2), -s.k * s.target.x)])
+        >>> system = System(elements=[Element('mass', values={'x': 1.0, "x'": 0.0})], interactions=[spring])
+        >>> trajectory = system.prepare().simulate(horizon=20.0)
         >>> signatures(trajectory).signatures[0].xlabel
         'frequency'
     """
@@ -126,8 +132,14 @@ class SignaturesResult:
 
     Examples:
         >>> from skcomplex.core.analysis import signatures
-        >>> from skcomplex.systems.biology.ecology import LotkaVolterraSystem
-        >>> trajectory = LotkaVolterraSystem().prepare().simulate(horizon=20.0)
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import RateLaw
+        >>> from skcomplex.core.systems import System
+        >>> spring = Interaction('spring', roles={'target': 'mass'}, params={'k': 1.0},
+        ...     laws=lambda s: [RateLaw(s.target.x.diff(s.t, 2), -s.k * s.target.x)])
+        >>> system = System(elements=[Element('mass', values={'x': 1.0, "x'": 0.0})], interactions=[spring])
+        >>> trajectory = system.prepare().simulate(horizon=20.0)
         >>> [kind.value for kind in signatures(trajectory).kinds]
         ['series']
     """
@@ -168,8 +180,14 @@ def signatures(source: DataSource) -> SignaturesResult:
 
     Examples:
         >>> from skcomplex.core.analysis import signatures
-        >>> from skcomplex.systems.biology.ecology import LotkaVolterraSystem
-        >>> trajectory = LotkaVolterraSystem().prepare().simulate(horizon=20.0)
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import RateLaw
+        >>> from skcomplex.core.systems import System
+        >>> spring = Interaction('spring', roles={'target': 'mass'}, params={'k': 1.0},
+        ...     laws=lambda s: [RateLaw(s.target.x.diff(s.t, 2), -s.k * s.target.x)])
+        >>> system = System(elements=[Element('mass', values={'x': 1.0, "x'": 0.0})], interactions=[spring])
+        >>> trajectory = system.prepare().simulate(horizon=20.0)
         >>> [signature.title for signature in signatures(trajectory).signatures]
         ['Power spectrum']
     """

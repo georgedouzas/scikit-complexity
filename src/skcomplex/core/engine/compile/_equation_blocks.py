@@ -109,11 +109,19 @@ class EquationBlocksLowering(BaseLowering[Laws, Sequence[tuple[KernelScope, list
         OrdersPass: The pass that runs this lowering.
 
     Examples:
+        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.core.components.laws import ConstraintLaw
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-        >>> from skcomplex.systems.engineering.mechatronics import DcMotorSystem
-        >>> compilation = PassCompiler().prepare(DcMotorSystem()).compilation_
+        >>> from skcomplex.core.systems import System
+        >>> circuit = Interaction('circuit', roles={'target': 'capacitor'}, params={'V': 1.0, 'R': 2.0},
+        ...     laws=lambda s: [
+        ...         ConstraintLaw(s.target.q.diff(s.t), s.target.i, target=s.target.q),
+        ...         ConstraintLaw(s.R * s.target.i, s.V - s.target.q, target=s.target.i)])
+        >>> system = System(elements=[Element('capacitor', values={'q': 0.0, 'i': 0.0})], interactions=[circuit])
+        >>> compilation = PassCompiler().prepare(system).compilation_
         >>> [type(law).__name__ for _, laws in compilation.ordered for law in laws].count('_AlgebraicLaw')
-        7
+        1
     """
 
     guesses_: dict[Expression, float]

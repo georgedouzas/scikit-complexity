@@ -12,6 +12,7 @@ from skcomplex.core.components.laws import RateLaw
 from skcomplex.core.components.laws.utils import (
     convolve,
     displacement,
+    divergence,
     inverse_helmholtz,
     laplacian,
     neighbors,
@@ -26,14 +27,12 @@ from skcomplex.core.engine.problems import RunState
 from skcomplex.core.engine.solvers import ScipyODESolver, SplitSolver
 from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import System
-from skcomplex.systems.chemistry.pattern_formation import GrayScottSystem
-from skcomplex.systems.physics.fluids import KuramotoSivashinskySystem
-from skcomplex.systems.physics.heat import HeatDiffusionSystem, HeatLShapeSystem
 
-from ....conftest import _horizon
+from ....conftest import _gray_scott, _horizon
 
 RNG = np.random.default_rng(1)
 PAYOFF = RNG.normal(size=(20, 20))
+KURAMOTO_SIVASHINSKY_SOLVER = SplitSolver(method='etdrk4', dt=0.25)
 
 
 def _system(label, laws, values, size=None, space=None, **settings):
@@ -47,7 +46,7 @@ def _system(label, laws, values, size=None, space=None, **settings):
 
 
 def _problem(system):
-    """Return the problem a system or a ready-made system compiles to."""
+    """Return the problem a system compiles to."""
     return system.prepare().system_._problem
 
 
@@ -148,6 +147,49 @@ def _reactive_mesh(refine=2):
     return _system('plate', _reactive_heat, {'u': 0.0, 'D': 1.0, 'r': 1.0}, space=space)
 
 
+def _heat(s):
+    """Return the diffusion of heat, `du/dt = D laplacian(u)`."""
+    return [RateLaw(s.target.u, s.target.D * laplacian(s.target.u))]
+
+
+def _heat_square(shape):
+    """Return heat diffusing from a hot square in the middle of a plate with zero-flux edges."""
+    u = np.zeros(shape)
+    u[tuple(slice(size // 2 - max(size // 8, 1), size // 2 + max(size // 8, 1)) for size in shape)] = 1.0
+    space = LatticeSpace(shape, spacing=1.0, boundary={'u': 'zero-flux'})
+    return _system('plate', _heat, {'u': u.ravel(), 'D': 1.0}, space=space)
+
+
+def _heat_mesh(refine=2):
+    """Return heat on the L-shaped mesh with fixed boundary temperatures."""
+    grid = importlib.import_module('skfem').MeshTri.init_lshaped().refined(refine)
+    space = CellComplexSpace(points=grid.p, cells=grid.t, boundary={'u': ('fixed', 0.5)})
+    return _system('plate', _heat, {'u': 0.0, 'D': 1.0}, space=space)
+
+
+def _kuramoto_sivashinsky(n_modes, length=32 * np.pi):
+    """Return the Kuramoto-Sivashinsky front on a spectral line, from the start of Kassam and Trefethen."""
+    spacing = length / n_modes
+    positions = np.arange(1, n_modes + 1) * spacing
+    u = np.cos(positions / 16) * (1 + np.sin(positions / 16))
+    space = LatticeSpace(n_modes, spacing=spacing, discretization='spectral')
+    transport = Interaction(
+        'transport',
+        roles={'target': 'line'},
+        laws=lambda s: [RateLaw(s.target.u, -divergence([s.target.u**2 / 2]))],
+    )
+    linear = Interaction(
+        'linear',
+        roles={'target': 'line'},
+        laws=lambda s: [RateLaw(s.target.u.diff(s.t), -laplacian(s.target.u) - laplacian(laplacian(s.target.u)))],
+    )
+    return System(
+        elements=[Element('line', values={'u': u}, space=space)],
+        interactions=[transport, linear],
+        solver=KURAMOTO_SIVASHINSKY_SOLVER,
+    )
+
+
 def _fisher_line(size, boundary):
     """Return Fisher-KPP on a line with an edge condition."""
     space = LatticeSpace(size, spacing=0.25, boundary={'u': boundary})
@@ -178,16 +220,16 @@ def test_mesh_pattern():
 
 
 @pytest.mark.parametrize(
-    'system',
+    'build',
     [
-        HeatDiffusionSystem(shape=(12, 12)),
-        pytest.param(HeatLShapeSystem(refine=2), marks=pytest.mark.extra('finite-elements')),
+        lambda: _heat_square((12, 12)),
+        pytest.param(_heat_mesh, marks=pytest.mark.extra('finite-elements')),
     ],
     ids=['lattice', 'mesh'],
 )
-def test_pattern_agrees_with_split_solver(system):
+def test_pattern_agrees_with_split_solver(build):
     """Test that the pattern holds every entry of the sparse linear part of linear lattice and mesh fields."""
-    problem = _problem(system)
+    problem = _problem(build())
     solver = SplitSolver().prepare(problem)
     solver._build_operator(problem.initial_parameters)
     operator = solver.sparse_
@@ -199,7 +241,7 @@ def test_pattern_agrees_with_split_solver(system):
     ('system', 'block'),
     [
         (_pair_ring(12), 12),
-        (KuramotoSivashinskySystem(n_modes=16), 16),
+        (_kuramoto_sivashinsky(16), 16),
     ],
     ids=['pairs', 'spectral'],
 )
@@ -221,7 +263,7 @@ def _relative_error(problem, rng):
 @pytest.mark.slow
 def test_exact_jacobian_of_gray_scott():
     """Test that the exact Jacobian of Gray-Scott on a 64 by 64 lattice agrees with central finite differences."""
-    problem = _problem(GrayScottSystem(shape=(64, 64), backend=NumpyBackend()))
+    problem = _problem(_gray_scott(shape=(64, 64), backend=NumpyBackend()))
     assert _relative_error(problem, np.random.default_rng(0)) < 1e-6
 
 

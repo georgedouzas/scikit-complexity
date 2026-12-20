@@ -2,18 +2,23 @@
 
 from collections.abc import Callable, Sequence
 from dataclasses import replace
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
 import rerun as rr
 import rerun.blueprint as rrb
 
+from skcomplex.core.components.elements import Element
+from skcomplex.core.components.interactions import Interaction
+from skcomplex.core.components.laws import BaseLaw, UpdateLaw
 from skcomplex.core.components.spaces import BaseSpace
 from skcomplex.core.engine.problems import AgentSnapshotResult, BaseProblem, Frame, Problem
 from skcomplex.core.engine.runtime import BaseObserver, TrajectoryResult
 from skcomplex.core.engine.viz import BaseVisual, RerunObserver
 from skcomplex.core.systems import BaseSystem, System
-from skcomplex.systems.biology.evolution import MoranProcessSystem
+
+N_INDIVIDUALS = 10
 
 
 class Logs:
@@ -32,6 +37,24 @@ class Logs:
     def of(self, path: str) -> list[object]:
         """Return the archetypes logged under a path."""
         return [archetype for logged, archetype in self.logs if logged == path]
+
+
+def _stay(agent: SimpleNamespace, system: SimpleNamespace) -> None:
+    """Leave an agent as it is."""
+
+
+def _stay_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    """Return the rule that leaves every agent of the target as it is."""
+    return [UpdateLaw(s.target, _stay)]
+
+
+def _population() -> System:
+    """Return a population without a space of individuals with a trait, whose rule leaves them as they are."""
+    population = Element('population', values={'trait': np.zeros(N_INDIVIDUALS)}, n_members=N_INDIVIDUALS)
+    return System(
+        elements=[population],
+        interactions=[Interaction('rule', roles={'target': 'population'}, laws=_stay_laws)],
+    )
 
 
 def _simulate(system: System | BaseSystem, **settings: object) -> TrajectoryResult:
@@ -106,7 +129,7 @@ def _views(blueprint: rrb.Blueprint) -> list[rrb.View]:
 @pytest.fixture(scope='module')
 def log_agents() -> Callable[..., BaseVisual]:
     """Return a function that prepares a visual for agents in a space and logs one frame per snapshot."""
-    problem = _problem_of(MoranProcessSystem())
+    problem = _problem_of(_population())
     assert isinstance(problem, Problem)
 
     def log(
