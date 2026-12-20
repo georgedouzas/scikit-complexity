@@ -17,9 +17,11 @@ of punishers on the right.
 import matplotlib.pyplot as plt
 import numpy as np
 
+from shared.checks import check_system, expect_error
+from shared.social.cooperation import NonlinearPairwiseGroupConflictSystem
 from skcomplex.core.engine.solvers import RungeKuttaSolver
 from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.systems.social.cooperation import NonlinearPairwiseGroupConflictSystem
+from skcomplex.core.errors import ValidationError
 
 SYSTEM = 'nonlinear_pairwise_group_conflict'
 CELLS = 100
@@ -63,3 +65,43 @@ means.set_title('Victory rules')
 means.legend()
 fig.tight_layout()
 plt.show()
+
+# %%
+# Checks
+# ------
+# The system works as every system of the library must, every victory probability keeps the integral of the density
+# at one, strong conflict sustains the punishers while weak conflict loses them, and an unknown victory probability is
+# rejected.
+
+
+def _final_density(system, until, dt=0.02):
+    """Return the initial and final density of a system of group compositions."""
+    trajectory = (
+        system.set_params(solver=RungeKuttaSolver(dt=dt))
+        .prepare()
+        .simulate(horizon=np.arange(0.0, until + until / 2, until))
+    )
+    values = trajectory.get_values('groups.x')
+    return values[0], values[-1]
+
+
+check_system(NonlinearPairwiseGroupConflictSystem(n_cells=CELLS, group_strength=2.0))
+for victory in ('fermi', 'local', 'tullock'):
+    start, final = _final_density(
+        NonlinearPairwiseGroupConflictSystem(n_cells=40, victory=victory, exponent=2.0).prepare().system_,
+        3.0,
+    )
+    assert abs(final.sum() / 40 - 1.0) < 1e-10
+    assert not np.allclose(final, start)
+cell_centres = (np.arange(50) + 0.5) / 50
+means = {}
+for strength in (0.1, 2.0):
+    _, final = _final_density(
+        NonlinearPairwiseGroupConflictSystem(n_cells=50, group_strength=strength).prepare().system_,
+        10.0,
+    )
+    means[strength] = float((final * cell_centres).sum() / 50)
+assert means[2.0] > 0.8
+assert means[0.1] < 0.1
+with expect_error(ValidationError, 'fermi'):
+    NonlinearPairwiseGroupConflictSystem(victory='majority').prepare()

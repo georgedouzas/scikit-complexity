@@ -1,3 +1,3 @@
 # Social
 
-Examples of the systems of `skcomplex.systems.social`.
+Examples of social systems, each defined in its own script.
