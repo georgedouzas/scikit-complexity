@@ -10,12 +10,148 @@ centre adds two leaves, so the tree grows hubs whose degree tail steepens as bra
 # The tree starts from one edge and grows to 602 nodes with `alpha = 0.3`, logged every second step. The graph view
 # places the nodes with its force layout and colors them by degree.
 
+import math
+from collections.abc import Mapping, Sequence
+
 import matplotlib.pyplot as plt
+import networkx as nx
 import numpy as np
 import rerun.blueprint as rrb
 
+from shared.checks import check_system
+from shared.mathematics.growth import BarabasiAlbertSystem
+from shared.mathematics.networks import VertexElement
+from skcomplex.core.components.interactions import Interaction
+from skcomplex.core.components.laws import UpdateLaw
+from skcomplex.core.components.laws.utils import neighbors, where
+from skcomplex.core.components.spaces import NetworkSpace
+from skcomplex.core.engine.backends import BaseBackend
+from skcomplex.core.engine.solvers import BaseSolver
 from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.systems.mathematics.networks import GraphletArrivalSystem
+from skcomplex.core.systems import BaseSystem, System
+from skcomplex.core.types import Observable
+
+JOINING_AGE = 0.5
+
+
+class GraphletArrivalSystem(BaseSystem):
+    """Growth by the arrival of three-node graphlets.
+
+    The tree has a degree exponent that rises with `alpha`.
+
+    The network starts from one edge, and every step a graphlet of a central node and two peripheral nodes joined to it
+    arrives and merges one of its nodes with an existing node drawn with probability proportional to its degree: a
+    peripheral node with probability `alpha`, so the existing node gains the central node, which carries the other
+    peripheral node, and the central node otherwise, so the existing node gains both peripheral nodes (Filkov et al.
+    2009, as Raman 2021, section 3.2.4.2, describes). Every step adds two nodes and two edges, and the shares of nodes
+    of degree 1 and 2 are `2 (2 - alpha) / 5` and `alpha (7 - alpha) / 15`. After `t` steps the tree holds `2 + 2 t`
+    nodes. The system has the groups `nodes` and `links` and the arrivals `growth` and `graphlet`.
+
+    Args:
+        alpha:
+            The probability that the graphlet attaches by a peripheral node.
+
+        label:
+            The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
+
+        solver:
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
+
+        backend:
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Filkov et al. 2009
+        - Raman 2021
+    """
+
+    _topics = ('network', 'growth', 'graphlet', 'preferential attachment', 'tree')
+
+    def __init__(
+        self,
+        *,
+        alpha: float = 0.3,
+        label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
+        solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
+        backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
+    ) -> None:
+        super().__init__(
+            label,
+            random_state=random_state,
+            observables=observables,
+            invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
+        self.alpha = alpha
+
+    def _build_system(self) -> System:
+        """Return growth by the arrival of three-node graphlets, a tree of exponent rising with alpha."""
+        nodes = VertexElement('nodes', age=1.0, space=NetworkSpace(nx.path_graph(2)))
+        attachment = {'values': (('age', 0.0),), 'toward': BarabasiAlbertSystem._get_degree}
+        growth = Interaction('growth', laws=[UpdateLaw(None, 1, request='add-node', request_params=attachment)])
+        graphlet = Interaction(
+            'graphlet',
+            params={'alpha': self.alpha},
+            laws=lambda s: [
+                UpdateLaw(
+                    None,
+                    1,
+                    request='add-node',
+                    request_params={
+                        'values': (('age', 0.0),),
+                        'toward': lambda node: (
+                            s.alpha * where(node.age < JOINING_AGE, 1, 0)
+                            + (1 - s.alpha)
+                            * where(node.age > JOINING_AGE, 1, 0)
+                            * neighbors(where(node.other.age < JOINING_AGE, 1, 0))
+                        ),
+                    },
+                ),
+            ],
+        )
+        return BarabasiAlbertSystem._get_grown(nodes, growth, [graphlet], label=self.label)
+
 
 SYSTEM = 'graphlet_arrival'
 
@@ -63,3 +199,64 @@ axis.set_title('Simulated shares (marks) and theory (lines)')
 axis.legend()
 fig.tight_layout()
 plt.show()
+
+
+# %%
+# Checks
+# ------
+# The system works as every system of the library must, and graphlets grow a tree with Filkov's degree shares, and
+# the weight `alpha` moves with `set_params`.
+
+
+def _horizon(until, dt=None):
+    """Return the frame times from 0 to `until` every `dt`, or `until` alone without `dt`."""
+    if dt is None or until is None:
+        return until
+    steps = math.ceil(until / dt - 1e-9)
+    return np.minimum(np.arange(steps + 1) * float(dt), until)
+
+
+def _configured(system, **settings):
+    """Return a system with the run settings it takes, keeping a seed it holds and leaving out empty settings."""
+    accepted = system.get_params(deep=False)
+    given = {
+        name: value
+        for name, value in settings.items()
+        if name in accepted
+        and value is not None
+        and not (name == 'observables' and not value)
+        and not (name == 'random_state' and accepted[name] is not None)
+    }
+    return system.set_params(**given) if given else system
+
+
+def _run(system, until, dt=1, random_state=0, observables=()):
+    """Return the trajectory of a system run with a frame duration and a random state, with its tuned solver."""
+    return (
+        _configured(system, random_state=random_state, observables=observables).prepare().simulate(_horizon(until, dt))
+    )
+
+
+def _final_graph(system, until, seed=0):
+    """Return the graph of the last frame of a run of a network whose topology changes."""
+    trajectory = _run(system, until, dt=max(1, until // 10), random_state=seed)
+    return trajectory.get_network(-1).get_graph(), trajectory
+
+
+check_system(GraphletArrivalSystem(random_state=0))
+
+# Check that graphlets grow a tree with the degree shares `2 (2 - alpha) / 5` and `alpha (7 - alpha) / 15`.
+for alpha in [0.0, 0.3, 1.0]:
+    graph, _ = _final_graph(GraphletArrivalSystem(alpha=alpha), 1000)
+    assert nx.is_tree(graph)
+    assert graph.number_of_nodes() == 2002
+    degrees = np.array([degree for _, degree in graph.degree])
+    np.testing.assert_allclose(np.mean(degrees == 1), 2 * (2 - alpha) / 5, rtol=0.0, atol=0.03)
+    np.testing.assert_allclose(np.mean(degrees == 2), alpha * (7 - alpha) / 15, rtol=0.0, atol=0.03)
+
+# Check that the weight of the graphlet reads `alpha` of its interaction, which `set_params` moves.
+built = GraphletArrivalSystem(alpha=0.0).prepare().system_
+assert built.get_params()['graphlet__alpha'] == 0.0
+trajectory = built.set_params(graphlet__alpha=1.0, random_state=0).prepare().simulate(horizon=_horizon(500, 500))
+degrees = np.array([degree for _, degree in trajectory.get_network(-1).get_graph().degree])
+np.testing.assert_allclose(np.mean(degrees == 2), 6 / 15, rtol=0.0, atol=0.05)

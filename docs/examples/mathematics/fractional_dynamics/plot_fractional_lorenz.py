@@ -10,14 +10,223 @@ at irregular times.
 # The system logs its three states as time series. After the run, the whole trajectory is logged once more as a line in
 # three dimensions, and the blueprint puts that view of the attractor first, as the primary view.
 
+import math
+from collections.abc import Mapping, Sequence
+from types import SimpleNamespace
+
 import matplotlib.pyplot as plt
 import numpy as np
 import rerun as rr
 import rerun.blueprint as rrb
 from scipy.signal import find_peaks
 
+from shared.checks import check_system
+from skcomplex.core.components.elements import Element
+from skcomplex.core.components.interactions import Interaction
+from skcomplex.core.components.laws import BaseLaw, RateLaw
+from skcomplex.core.components.laws.utils import fractional
+from skcomplex.core.engine.backends import BaseBackend
+from skcomplex.core.engine.solvers import BaseSolver
 from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.systems.mathematics.fractional_dynamics import FractionalLorenzSystem
+from skcomplex.core.systems import BaseSystem, System
+from skcomplex.core.types import Observable, Role
+
+
+class FractionalLorenzInteraction(Interaction):
+    """The laws of the fractional Lorenz flow of Grigorenko and Grigorenko.
+
+    The flow is `D^q x = sigma (y - x)`, `D^q y = x (rho - z) - y`, `D^q z = x y - beta z`.
+
+    Args:
+        label:
+            The label of the interaction.
+
+        target:
+            The element whose states `x`, `y`, and `z` the flow moves.
+
+        order:
+            The order `q` of the Caputo derivatives of all three states, in `(0, 1]`.
+
+        sigma:
+            The Prandtl number.
+
+        rho:
+            The Rayleigh number relative to its critical value.
+
+        beta:
+            The geometric factor.
+    """
+
+    _law_classes = (RateLaw,)
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role = 'lorenz',
+        order: float = 0.995,
+        sigma: float = 10.0,
+        rho: float = 28.0,
+        beta: float = 8 / 3,
+    ) -> None:
+        super().__init__(label)
+        self.target = target
+        self.order = order
+        self.sigma = sigma
+        self.rho = rho
+        self.beta = beta
+
+    def _prepare(self, context: SimpleNamespace) -> None:
+        """Set the fractional derivatives of the three coordinates as the laws.
+
+        Args:
+            context:
+                The namespace of the elements a binding of the roles names.
+        """
+        super()._prepare(context)
+        x, y, z = context.target.x, context.target.y, context.target.z
+        self.laws_: list[BaseLaw] = [
+            RateLaw(fractional(x, self.order), context.sigma * (y - x)),
+            RateLaw(fractional(y, self.order), x * (context.rho - z) - y),
+            RateLaw(fractional(z, self.order), x * y - context.beta * z),
+        ]
+
+
+class FractionalLorenzSystem(BaseSystem):
+    """The fractional Lorenz flow of Grigorenko and Grigorenko.
+
+    The flow is chaotic for orders close enough to 1.
+
+    Grigorenko and Grigorenko report chaos down to the total order 2.97. With Caputo derivatives from rest and the
+    predictor-corrector, the flow is chaotic for the order 0.995 of every state, a total of 2.985, and settles on a
+    fixed point of the two wings for 0.99 after a chaotic transient. The system has the states `lorenz.x`, `lorenz.y`,
+    and `lorenz.z`.
+
+    Args:
+        x:
+            The initial convection intensity.
+
+        y:
+            The initial temperature difference between rising and falling currents.
+
+        z:
+            The initial deviation of the vertical temperature profile.
+
+        order:
+            The order `q` of the Caputo derivatives of all three states, in `(0, 1]`.
+
+        sigma:
+            The Prandtl number.
+
+        rho:
+            The Rayleigh number relative to its critical value.
+
+        beta:
+            The geometric factor.
+
+        label:
+            The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
+
+        solver:
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
+
+        backend:
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Grigorenko and Grigorenko 2003
+        - Trzaska 2023
+    """
+
+    _topics = ('fractional', 'memory', 'chaos', 'strange attractor')
+
+    def __init__(
+        self,
+        *,
+        x: float = 1.0,
+        y: float = 1.0,
+        z: float = 1.0,
+        order: float = 0.995,
+        sigma: float = 10.0,
+        rho: float = 28.0,
+        beta: float = 8 / 3,
+        label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
+        solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
+        backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
+    ) -> None:
+        super().__init__(
+            label,
+            random_state=random_state,
+            observables=observables,
+            invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
+        self.x = x
+        self.y = y
+        self.z = z
+        self.order = order
+        self.sigma = sigma
+        self.rho = rho
+        self.beta = beta
+
+    def _build_system(self) -> System:
+        """Return the system of the flow."""
+        return System(
+            self.label,
+            elements=[Element('lorenz', values={'x': self.x, 'y': self.y, 'z': self.z})],
+            interactions=[
+                FractionalLorenzInteraction(
+                    'flow',
+                    target='lorenz',
+                    order=float(self.order),
+                    sigma=self.sigma,
+                    rho=self.rho,
+                    beta=self.beta,
+                ),
+            ],
+        )
+
 
 SYSTEM = 'fractional_lorenz'
 
@@ -61,3 +270,27 @@ ax.set_xlabel('maximum $z_n$')
 ax.set_ylabel('next maximum $z_{n+1}$')
 ax.set_title(f'Lorenz map of {len(maxima)} maxima of z, order 0.995')
 plt.show()
+
+
+# %%
+# Checks
+# ------
+# The system works as every system of the library must, and the fractional Lorenz flow stays bounded and keeps
+# switching wings.
+
+
+def _horizon(until, dt=None):
+    """Return the frame times from 0 to `until` every `dt`, or `until` alone without `dt`."""
+    if dt is None or until is None:
+        return until
+    steps = math.ceil(until / dt - 1e-9)
+    return np.minimum(np.arange(steps + 1) * float(dt), until)
+
+
+check_system(FractionalLorenzSystem())
+
+# Check that the fractional Lorenz flow of order 0.995 stays bounded and keeps switching between both wings.
+trajectory = FractionalLorenzSystem().prepare().simulate(horizon=_horizon(40, 0.05)).get_values('lorenz.x')
+late = trajectory[-200:]
+assert np.all(np.abs(trajectory) < 30)
+assert np.sum(np.diff(np.sign(late)) != 0) >= 2

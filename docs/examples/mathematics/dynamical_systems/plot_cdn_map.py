@@ -9,15 +9,144 @@ simpler again: period doubling into chaos is followed by reverse period doubling
 # The map iterates 200 steps at `alpha = 2.8` and `β = -0.5`, inside the chaotic window, and the system logs `x` as a
 # time series. The orbit diagram over `β` is logged once as points, and the blueprint puts it first.
 
+from collections.abc import Mapping, Sequence
+
 import matplotlib.pyplot as plt
 import numpy as np
 import rerun as rr
 import rerun.blueprint as rrb
+from sage.all__sagemath_symbolics import exp
 
+from shared.checks import check_system
+from shared.general.dynamics import DynamicalSystem
+from shared.general.dynamics.types import Equations
 from skcomplex.core.analysis import lyapunov
+from skcomplex.core.engine.backends import BaseBackend
+from skcomplex.core.engine.solvers import BaseSolver
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.core.experiments import orbit_diagram
-from skcomplex.systems.mathematics.dynamical_systems import CDNMapSystem
+from skcomplex.core.types import Observable
+
+
+class CDNMapSystem(DynamicalSystem):
+    """The Cascais-Dilão-Noronha Gaussian map `x' = exp(-alpha² x²) + β`.
+
+    The map acts on an interval.
+
+    For `alpha = 2.8` the map is chaotic over most of `β` between about -0.8 and -0.25, with periodic windows, and its
+    complexity rises and falls again with `β` through period doubling and reverse period doubling, as in the bifurcation
+    diagram and the topological entropy of Dilão (2023, Fig. 3.17). Dilão's Exercises 3.4 and 3.5 write the exponent as
+    `-alpha² x² / 2π`, the same family with `alpha` scaled by `√(2π)`. The system has the state `map.x`.
+
+    Args:
+        x:
+            The initial value.
+
+        alpha:
+            The steepness of the Gaussian.
+
+        beta:
+            The shift of the Gaussian.
+
+        label:
+            The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
+
+        solver:
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
+
+        backend:
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Cascais, Dilão, and Noronha da Costa 1983
+        - Dilão 2023
+    """
+
+    _topics = ('chaos', 'discrete map', 'interval map', 'period doubling', 'reverse bifurcations')
+
+    def __init__(
+        self,
+        *,
+        x: float = 0.1,
+        alpha: float = 2.8,
+        beta: float = -0.5,
+        label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
+        solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
+        backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
+    ) -> None:
+        super().__init__(
+            element='map',
+            time='discrete',
+            label=label,
+            random_state=random_state,
+            observables=observables,
+            invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
+        self.x = x
+        self.alpha = alpha
+        self.beta = beta
+
+    def _get_states(self) -> dict[str, object]:
+        """Return the initial value of every state."""
+        return {
+            'x': self.x,
+        }
+
+    def _get_parameters(self) -> dict[str, object]:
+        """Return the parameters of the equations."""
+        return {
+            'alpha': self.alpha,
+            'beta': self.beta,
+        }
+
+    def _get_equations(self) -> Equations:
+        """Return the Cascais-Dilão-Noronha Gaussian map `x' = exp(-alpha² x²) + β`."""
+        return {
+            'x': lambda s: exp(-(s.alpha**2) * s.target.x**2) + s.beta,
+        }
+
 
 SYSTEM = 'cdn_map'
 
@@ -73,3 +202,18 @@ exponent_axes.set_xlabel('shift β')
 exponent_axes.set_ylabel('Lyapunov exponent')
 fig.tight_layout()
 plt.show()
+
+
+# %%
+# Checks
+# ------
+# The system works as every system of the library must, and the Gaussian map is chaotic at `beta = -0.5` and
+# periodic at `beta = -0.1`.
+
+check_system(CDNMapSystem())
+
+# Check that the Gaussian map at `alpha = 2.8` has a positive exponent at `β = -0.5` and a negative one at -0.1.
+chaotic = lyapunov(CDNMapSystem(beta=-0.5), kind_params={'until': 10000}).exponents[0]
+periodic = lyapunov(CDNMapSystem(beta=-0.1), kind_params={'until': 10000}).exponents[0]
+assert chaotic > 0.3
+assert periodic < -0.5

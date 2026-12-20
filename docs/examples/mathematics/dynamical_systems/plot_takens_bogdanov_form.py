@@ -11,14 +11,201 @@ touches the saddle and disappears in a homoclinic bifurcation, after which orbit
 # limit cycle. The system logs `x` and `y` as time series. After the run, its orbit is logged once as a line in the
 # phase plane together with the separatrix of the saddle, and the blueprint puts this view first, as the primary view.
 
+import math
+from collections.abc import Mapping, Sequence
+from types import SimpleNamespace
+
 import matplotlib.pyplot as plt
 import numpy as np
 import rerun as rr
 import rerun.blueprint as rrb
 from scipy.signal import find_peaks
 
+from shared.checks import check_system
+from skcomplex.core.components.elements import Element
+from skcomplex.core.components.interactions import Interaction
+from skcomplex.core.components.laws import BaseLaw, RateLaw
+from skcomplex.core.engine.backends import BaseBackend
+from skcomplex.core.engine.solvers import BaseSolver
 from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.systems.mathematics.dynamical_systems import TakensBogdanovFormSystem
+from skcomplex.core.systems import BaseSystem, System
+from skcomplex.core.types import Observable, Role
+
+
+class TakensBogdanovFormInteraction(Interaction):
+    """The laws of the Takens-Bogdanov normal form `x' = y`, `y' = β1 + β2 x + x² + s x y`.
+
+    Args:
+        label:
+            The label of the interaction.
+
+        target:
+            The element whose states `x` and `y` the flow moves.
+
+        beta1:
+            The first unfolding parameter.
+
+        beta2:
+            The second unfolding parameter.
+
+        sign:
+            The sign `s` of the mixed term, `-1` or `1`.
+    """
+
+    _law_classes = (RateLaw,)
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role = 'form',
+        beta1: float = 0.1,
+        beta2: float = -1.0,
+        sign: float = -1.0,
+    ) -> None:
+        super().__init__(label)
+        self.target = target
+        self.beta1 = beta1
+        self.beta2 = beta2
+        self.sign = sign
+
+    def _prepare(self, context: SimpleNamespace) -> None:
+        """Set the rate of every state as the laws.
+
+        Args:
+            context:
+                The namespace of the elements a binding of the roles names.
+        """
+        super()._prepare(context)
+        x, y = context.target.x, context.target.y
+        beta1, beta2, sign = context.beta1, context.beta2, context.sign
+        self.laws_: list[BaseLaw] = [
+            RateLaw(x, y),
+            RateLaw(y, beta1 + beta2 * x + x**2 + sign * x * y),
+        ]
+
+
+class TakensBogdanovFormSystem(BaseSystem):
+    """The Takens-Bogdanov normal form `x' = y`, `y' = β1 + β2 x + x² + s x y`.
+
+    In this form a saddle-node meets a Hopf.
+
+    The system has the states `form.x` and `form.y`.
+
+    Args:
+        x:
+            The initial position.
+
+        y:
+            The initial velocity.
+
+        beta1:
+            The first unfolding parameter.
+
+        beta2:
+            The second unfolding parameter.
+
+        sign:
+            The sign `s` of the mixed term, `-1` or `1`.
+
+        label:
+            The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
+
+        solver:
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
+
+        backend:
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Gros 2015
+        - Dilão 2023
+    """
+
+    _topics = ('bifurcation', 'normal form', 'ode', 'codimension two')
+
+    def __init__(
+        self,
+        *,
+        x: float = 0.2,
+        y: float = 0.0,
+        beta1: float = 0.1,
+        beta2: float = -1.0,
+        sign: float = -1.0,
+        label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
+        solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
+        backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
+    ) -> None:
+        super().__init__(
+            label,
+            random_state=random_state,
+            observables=observables,
+            invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
+        self.x = x
+        self.y = y
+        self.beta1 = beta1
+        self.beta2 = beta2
+        self.sign = sign
+
+    def _build_system(self) -> System:
+        """Return the system of the flow and its laws."""
+        return System(
+            self.label,
+            elements=[Element('form', values={'x': self.x, 'y': self.y})],
+            interactions=[
+                TakensBogdanovFormInteraction(
+                    'takens_bogdanov_form',
+                    target='form',
+                    beta1=self.beta1,
+                    beta2=self.beta2,
+                    sign=self.sign,
+                ),
+            ],
+        )
+
 
 SYSTEM = 'takens_bogdanov_form'
 
@@ -107,3 +294,50 @@ growth.set_title('The cycle grows and slows towards the saddle')
 growth.legend(loc='upper center', fontsize=8)
 fig.tight_layout()
 plt.show()
+
+
+# %%
+# Checks
+# ------
+# The system works as every system of the library must, and the Takens-Bogdanov form settles on its stable focus.
+
+
+def _horizon(until, dt=None):
+    """Return the frame times from 0 to `until` every `dt`, or `until` alone without `dt`."""
+    if dt is None or until is None:
+        return until
+    steps = math.ceil(until / dt - 1e-9)
+    return np.minimum(np.arange(steps + 1) * float(dt), until)
+
+
+def _configured(system, **settings):
+    """Return a system with the run settings it takes, keeping a seed it holds and leaving out empty settings."""
+    accepted = system.get_params(deep=False)
+    given = {
+        name: value
+        for name, value in settings.items()
+        if name in accepted
+        and value is not None
+        and not (name == 'observables' and not value)
+        and not (name == 'random_state' and accepted[name] is not None)
+    }
+    return system.set_params(**given) if given else system
+
+
+def _run(system, until, dt=1, random_state=0, observables=()):
+    """Return the trajectory of a system run with a frame duration and a random state, with its tuned solver."""
+    return (
+        _configured(system, random_state=random_state, observables=observables).prepare().simulate(_horizon(until, dt))
+    )
+
+
+check_system(TakensBogdanovFormSystem(x=focus(-0.1) + 0.02, y=0.0, beta1=-0.1))
+
+# Check the stable focus of the Takens-Bogdanov form.
+stable_focus = (1 - math.sqrt(0.6)) / 2
+np.testing.assert_allclose(
+    _run(TakensBogdanovFormSystem(), 200, dt=0.5).get_values('form.x')[-1],
+    stable_focus,
+    rtol=0.0,
+    atol=0.001,
+)

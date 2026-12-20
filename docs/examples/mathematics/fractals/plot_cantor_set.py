@@ -10,13 +10,185 @@ on, as every interval is substituted by its two outer thirds at every generation
 # run the first seven generations are logged once more as an image of stacked bars, the first at the top, and the
 # blueprint shows them as the primary view.
 
+from collections.abc import Mapping, Sequence
+from types import SimpleNamespace
+from typing import Annotated
+
 import matplotlib.pyplot as plt
 import numpy as np
 import rerun as rr
 import rerun.blueprint as rrb
+from sage.all__sagemath_symbolics import oo
+from sage.sets.real_set import RealSet
 
+from shared.checks import check_system, expect_error
+from shared.general.rewriting import PatchElement, SubstitutionLaw
+from skcomplex.core.components.interactions import Interaction
+from skcomplex.core.components.laws import BaseLaw
+from skcomplex.core.engine.backends import BaseBackend
+from skcomplex.core.engine.solvers import BaseSolver
 from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.systems.mathematics.fractals import CantorSetSystem
+from skcomplex.core.errors import ValidationError
+from skcomplex.core.systems import BaseSystem, System
+from skcomplex.core.types import Observable, Role
+
+LARGEST_RATIO = 0.5
+
+
+class CantorInteraction(Interaction):
+    """Removal of the middle of every interval of a patch.
+
+    Each interval is replaced by its first and its last part of the length `ratio`.
+
+    Args:
+        label:
+            The label of the interaction.
+
+        target:
+            The path of the patch of intervals.
+
+        ratio:
+            The length of each kept part relative to its interval.
+    """
+
+    _law_classes = (SubstitutionLaw,)
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role,
+        ratio: Annotated[float, RealSet.open(0, oo)] = 1 / 3,
+    ) -> None:
+        super().__init__(label)
+        self.target = target
+        self.ratio = ratio
+
+    def _prepare(self, context: SimpleNamespace) -> None:
+        """Set the substitution of every interval by its two outer parts.
+
+        Args:
+            context:
+                The namespace of the elements a binding of the roles names.
+        """
+        super()._prepare(context)
+        pieces = [
+            ('interval', {'scale': context.ratio}),
+            ('interval', {'scale': context.ratio, 'translation': (1 - context.ratio, 0)}),
+        ]
+        self.laws_: list[BaseLaw] = [SubstitutionLaw('interval', pieces)]
+
+
+class CantorSetSystem(BaseSystem):
+    """The Cantor set as the substitution of every interval by its two outer parts.
+
+    Every generation keeps the first and the last part of each interval, each `ratio` of its length, and removes the
+    middle. With the ratio of one third, generation `n` has `2^n` intervals of total length `(2/3)^n`, and the limit set
+    has the similarity dimension `log 2 / log 3`, about 0.631. The system has the patch `cantor` and its number of
+    intervals `cantor.size`.
+
+    Args:
+        ratio:
+            The length of each kept part relative to its interval, below one half.
+
+        label:
+            The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
+
+        solver:
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
+
+        backend:
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    Raises:
+        ValidationError:
+            The ratio is not between 0 and 1/2.
+
+    References:
+        - Cantor 1883
+        - Thurner, Hanel, and Klimek 2018
+        - Trzaska 2023
+    """
+
+    _topics = ('fractal', 'substitution', 'rewriting system')
+
+    def __init__(
+        self,
+        *,
+        ratio: float = 1 / 3,
+        label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
+        solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
+        backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
+    ) -> None:
+        super().__init__(
+            label,
+            random_state=random_state,
+            observables=observables,
+            invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
+        self.ratio = ratio
+
+    def _build_system(self) -> System:
+        """Return the components of the system built from its model parameters.
+
+        Returns:
+            system:
+                The system of the Cantor set.
+
+        Raises:
+            ValidationError:
+                The ratio is not between 0 and 1/2.
+        """
+        if not 0 < self.ratio < LARGEST_RATIO:
+            error_msg = f'ratio = {self.ratio!r} must lie between 0 and 1/2.'
+            raise ValidationError(error_msg)
+        interval = [(0.0, 0.0), (1.0, 0.0)]
+        cantor = PatchElement('cantor', prototiles={'interval': interval}, bounds=(-0.03, -0.1, 1.03, 0.1))
+        removal = CantorInteraction('removal', target='cantor', ratio=self.ratio)
+        return System(self.label, elements=[cantor], interactions=[removal])
+
 
 SYSTEM = 'cantor_set'
 
@@ -68,3 +240,38 @@ boxes.set_title(f'Box counting, D = {-np.polyfit(np.log(sizes), np.log(counts), 
 boxes.legend()
 fig.tight_layout()
 plt.show()
+
+
+# %%
+# Checks
+# ------
+# The system works as every system of the library must, and the Cantor set has its counts, lengths, and intervals at
+# every generation.
+
+check_system(CantorSetSystem())
+
+# Check the number and the total length of the Cantor intervals at every generation.
+trajectory = CantorSetSystem().prepare().simulate(horizon=8)
+generations = np.arange(9)
+assert np.array_equal(trajectory.get_values('cantor.size'), 2.0**generations)
+assert np.allclose(trajectory.get_values('cantor.length'), (2 / 3) ** generations, rtol=0, atol=1e-12)
+with expect_error(ValidationError, 'between 0 and 1/2'):
+    CantorSetSystem(ratio=0.6).prepare()
+
+# Check the counts, the lengths, and the intervals of the Cantor set at generation 2 against literal values.
+trajectory = CantorSetSystem().prepare().simulate(horizon=2)
+assert trajectory.get_values('cantor.size').tolist() == [1.0, 2.0, 4.0]
+np.testing.assert_allclose(
+    trajectory.get_values('cantor.length').tolist(),
+    [1.0, 0.6666666666666665, 0.4444444444444444],
+    rtol=1e-06,
+    atol=1e-12,
+)
+intervals = trajectory.get_structure('cantor', 2).get_segments()[:, :, 0].tolist()
+expected = [
+    [0.0, 0.111111111111],
+    [0.222222222222, 0.333333333333],
+    [0.666666666667, 0.777777777778],
+    [0.888888888889, 1.0],
+]
+assert np.allclose(intervals, expected, rtol=0, atol=1e-11)

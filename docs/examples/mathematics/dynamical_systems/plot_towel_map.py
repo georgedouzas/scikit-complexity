@@ -10,14 +10,189 @@ squeezed in the third at every step: hyperchaos, with two positive Lyapunov expo
 # run, the orbit is logged once more as points in three dimensions, with `y` stretched four times to show the
 # folds, and the blueprint puts this view of the attractor first, as the primary view.
 
+from collections.abc import Mapping, Sequence
+from types import SimpleNamespace
+
 import matplotlib.pyplot as plt
 import numpy as np
 import rerun as rr
 import rerun.blueprint as rrb
 
+from shared.checks import check_system
 from skcomplex.core.analysis import lyapunov
+from skcomplex.core.components.elements import Element
+from skcomplex.core.components.interactions import Interaction
+from skcomplex.core.components.laws import BaseLaw, UpdateLaw
+from skcomplex.core.engine.backends import BaseBackend
+from skcomplex.core.engine.solvers import BaseSolver
 from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.systems.mathematics.dynamical_systems import TowelMapSystem
+from skcomplex.core.systems import BaseSystem, System
+from skcomplex.core.types import Observable, Role
+
+
+class TowelMapInteraction(Interaction):
+    """The laws of rössler's towel map.
+
+    Args:
+        label:
+            The label of the interaction.
+
+        target:
+            The element whose states `x`, `y`, and `z` the map moves.
+
+        a:
+            The growth rate of the first logistic coordinate.
+
+        b:
+            The growth rate of the third logistic coordinate.
+    """
+
+    _law_classes = (UpdateLaw,)
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role = 'map',
+        a: float = 3.8,
+        b: float = 3.78,
+    ) -> None:
+        super().__init__(label)
+        self.target = target
+        self.a = a
+        self.b = b
+
+    def _prepare(self, context: SimpleNamespace) -> None:
+        """Set the next value of every state as the laws.
+
+        Args:
+            context:
+                The namespace of the elements a binding of the roles names.
+        """
+        super()._prepare(context)
+        x, y, z = context.target.x, context.target.y, context.target.z
+        a, b = context.a, context.b
+        self.laws_: list[BaseLaw] = [
+            UpdateLaw(x, a * x * (1 - x) - 0.05 * (y + 0.35) * (1 - 2 * z)),
+            UpdateLaw(y, 0.1 * ((y + 0.35) * (1 - 2 * z) - 1) * (1 - 1.9 * x)),
+            UpdateLaw(z, b * z * (1 - z) + 0.2 * y),
+        ]
+
+
+class TowelMapSystem(BaseSystem):
+    """Rössler's towel map.
+
+    It is a three-dimensional map with two positive Lyapunov exponents.
+
+    `x' = a x (1 - x) - 0.05 (y + 0.35)(1 - 2z)`, `y' = 0.1 ((y + 0.35)(1 - 2z) - 1)(1 - 1.9 x)`, and `z' = b z (1 - z)
+    + 0.2 y`. The system has the states `map.x`, `map.y`, and `map.z`.
+
+    Args:
+        x:
+            The initial first coordinate.
+
+        y:
+            The initial second coordinate.
+
+        z:
+            The initial third coordinate.
+
+        a:
+            The growth rate of the first logistic coordinate.
+
+        b:
+            The growth rate of the third logistic coordinate.
+
+        label:
+            The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
+
+        solver:
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
+
+        backend:
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Rössler 1979
+        - Datseris and Parlitz 2022
+    """
+
+    _topics = ('chaos', 'discrete map', 'hyperchaos')
+
+    def __init__(
+        self,
+        *,
+        x: float = 0.085,
+        y: float = -0.121,
+        z: float = 0.075,
+        a: float = 3.8,
+        b: float = 3.78,
+        label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
+        solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
+        backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
+    ) -> None:
+        super().__init__(
+            label,
+            random_state=random_state,
+            observables=observables,
+            invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
+        self.x = x
+        self.y = y
+        self.z = z
+        self.a = a
+        self.b = b
+
+    def _build_system(self) -> System:
+        """Return the system of the map and its laws."""
+        return System(
+            self.label,
+            elements=[Element('map', values={'x': self.x, 'y': self.y, 'z': self.z})],
+            interactions=[TowelMapInteraction('towel', target='map', a=self.a, b=self.b)],
+        )
+
 
 SYSTEM = 'towel_map'
 
@@ -66,3 +241,16 @@ spectrum.set_title(
 )
 fig.tight_layout()
 plt.show()
+
+
+# %%
+# Checks
+# ------
+# The system works as every system of the library must, and Rössler's towel map is hyperchaotic.
+
+check_system(TowelMapSystem())
+
+# Check that Rössler's towel map has two positive Lyapunov exponents.
+exponents = lyapunov(TowelMapSystem(), kind_params={'until': 5000}).exponents
+assert exponents[1] > 0.1
+assert exponents[2] < 0

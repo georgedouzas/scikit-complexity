@@ -9,14 +9,248 @@ Langford's flow at the reference parameters of Dilão is chaotic on a doughnut-s
 # The flow runs for 200 time units, and the system logs its three states as time series. After the run, the orbit is
 # logged once more as a line in three dimensions, and the blueprint puts that view first, as the primary view.
 
+from collections.abc import Mapping, Sequence
+from types import SimpleNamespace
+
 import matplotlib.pyplot as plt
 import numpy as np
 import rerun as rr
 import rerun.blueprint as rrb
 from scipy.signal import find_peaks
 
+from shared.checks import check_system
+from skcomplex.core.analysis import lyapunov
+from skcomplex.core.components.elements import Element
+from skcomplex.core.components.interactions import Interaction
+from skcomplex.core.components.laws import BaseLaw, RateLaw
+from skcomplex.core.engine.backends import BaseBackend
+from skcomplex.core.engine.solvers import BaseSolver
 from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.systems.mathematics.dynamical_systems import LangfordSystem
+from skcomplex.core.systems import BaseSystem, System
+from skcomplex.core.types import Observable, Role
+
+
+class LangfordInteraction(Interaction):
+    """The laws of the Langford flow, a rotation in `x, y` with the height `z`.
+
+    Its radius and height couple into a torus that breaks into chaos. The flow is `x' = (z - b) x - d y`,
+    `y' = d x + (z - b) y`, and `z' = c + a z - z³ / 3 - (x² + y²)(1 + e z) + f z x³`.
+
+    Args:
+        label:
+            The label of the interaction.
+
+        target:
+            The element whose coordinates `x`, `y`, and `z` the flow moves.
+
+        a:
+            The linear growth of the height.
+
+        b:
+            The height above which the rotation grows.
+
+        c:
+            The constant drive of the height.
+
+        d:
+            The angular frequency of the rotation.
+
+        e:
+            The coupling of the radius and the height.
+
+        f:
+            The term that breaks the rotational symmetry.
+    """
+
+    _law_classes = (RateLaw,)
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        target: Role = 'langford',
+        a: float = 0.95,
+        b: float = 0.7,
+        c: float = 0.6,
+        d: float = 3.5,
+        e: float = 0.25,
+        f: float = 0.1,
+    ) -> None:
+        super().__init__(label)
+        self.target = target
+        self.a = a
+        self.b = b
+        self.c = c
+        self.d = d
+        self.e = e
+        self.f = f
+
+    def _prepare(self, context: SimpleNamespace) -> None:
+        """Set the rates of the three coordinates as the laws.
+
+        Args:
+            context:
+                The namespace of the elements a binding of the roles names.
+        """
+        super()._prepare(context)
+        x, y, z = context.target.x, context.target.y, context.target.z
+        a, b, c, d, e, f = context.a, context.b, context.c, context.d, context.e, context.f
+        radius = x**2 + y**2
+        self.laws_: list[BaseLaw] = [
+            RateLaw(x, (z - b) * x - d * y),
+            RateLaw(y, d * x + (z - b) * y),
+            RateLaw(z, c + a * z - z**3 / 3 - radius * (1 + e * z) + f * z * x**3),
+        ]
+
+
+class LangfordSystem(BaseSystem):
+    """The Langford flow, a rotation whose torus breaks into a strange attractor.
+
+    The torus breaks for the defaults of Dilão.
+
+    The flow is `x' = (z - b) x - d y`, `y' = d x + (z - b) y`, and
+    `z' = c + a z - z³ / 3 - (x² + y²)(1 + e z) + f z x³`, with the reference parameters of Dilão (2023, Exercise
+    3.22). Without `f` the flow is symmetric under rotations about the `z` axis.
+
+    The system has the states `langford.x`, `langford.y`, and `langford.z`.
+
+    Args:
+        x:
+            The initial first coordinate.
+
+        y:
+            The initial second coordinate.
+
+        z:
+            The initial height.
+
+        a:
+            The linear growth of the height.
+
+        b:
+            The height above which the rotation grows.
+
+        c:
+            The constant drive of the height.
+
+        d:
+            The angular frequency of the rotation.
+
+        e:
+            The coupling of the radius and the height.
+
+        f:
+            The term that breaks the rotational symmetry.
+
+        label:
+            The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
+
+        solver:
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
+
+        backend:
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Langford 1984
+        - Dilão 2023
+    """
+
+    _topics = ('chaos', 'ode', 'torus', 'strange attractor')
+
+    def __init__(
+        self,
+        *,
+        x: float = 0.1,
+        y: float = 0.0,
+        z: float = 0.0,
+        a: float = 0.95,
+        b: float = 0.7,
+        c: float = 0.6,
+        d: float = 3.5,
+        e: float = 0.25,
+        f: float = 0.1,
+        label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
+        solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
+        backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
+    ) -> None:
+        super().__init__(
+            label,
+            random_state=random_state,
+            observables=observables,
+            invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
+        self.x = x
+        self.y = y
+        self.z = z
+        self.a = a
+        self.b = b
+        self.c = c
+        self.d = d
+        self.e = e
+        self.f = f
+
+    def _build_system(self) -> System:
+        """Return the system of the flow and its laws."""
+        return System(
+            self.label,
+            elements=[Element('langford', values={'x': self.x, 'y': self.y, 'z': self.z})],
+            interactions=[
+                LangfordInteraction(
+                    'flow',
+                    target='langford',
+                    a=self.a,
+                    b=self.b,
+                    c=self.c,
+                    d=self.d,
+                    e=self.e,
+                    f=self.f,
+                ),
+            ],
+        )
+
 
 SYSTEM = 'langford'
 
@@ -58,3 +292,18 @@ for axis, f in zip(axes, (0.0, 0.1), strict=True):
     axis.set_title(f'Return map of the maxima of z, f = {f}')
 fig.tight_layout()
 plt.show()
+
+
+# %%
+# Checks
+# ------
+# The system works as every system of the library must, and the Langford flow has a positive and a zero Lyapunov
+# exponent.
+
+check_system(LangfordSystem())
+
+# Check that the Langford flow has a positive and a zero exponent at Dilão's parameters.
+exponents = lyapunov(LangfordSystem(), kind_params={'until': 1000}).exponents
+assert exponents[0] > 0.01
+assert abs(exponents[1]) < 0.01
+assert exponents[2] < 0

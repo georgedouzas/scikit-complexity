@@ -12,13 +12,182 @@ every point to 0.
 # bins of `x` (rows, 0 at the bottom) that hold a point at each of the first 30 steps (columns) are logged once as an
 # image, a thin line that fans out to fill the column, and the blueprint puts it first, as the primary view.
 
+import math
+from collections.abc import Mapping, Sequence
+from types import SimpleNamespace
+
 import matplotlib.pyplot as plt
 import numpy as np
 import rerun as rr
 import rerun.blueprint as rrb
+from sage.all__sagemath_symbolics import floor
 
+from shared.checks import check_system
+from shared.mathematics.chaotic_ensembles import SkewTentMapSystem
+from skcomplex.core.components.elements import Element
+from skcomplex.core.components.interactions import Interaction
+from skcomplex.core.components.laws import BaseLaw, UpdateLaw
+from skcomplex.core.components.laws.utils import mod
+from skcomplex.core.engine.backends import BaseBackend
+from skcomplex.core.engine.solvers import BaseSolver
 from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.systems.mathematics.dynamical_systems import DoublingMapSystem
+from skcomplex.core.systems import BaseSystem, System
+from skcomplex.core.types import Observable, Role
+
+DOUBLING_DENOMINATOR = 1125899906840747.0
+
+
+class DoublingMapInteraction(Interaction):
+    """The doubling map `x' = 2 x (mod 1)` on the grid of the fractions of denominator `q`.
+
+    Args:
+        label:
+            The label of the interaction.
+
+        target:
+            The element whose values `x` the map moves.
+
+        q:
+            The denominator of the grid.
+    """
+
+    _law_classes = (UpdateLaw,)
+
+    def __init__(self, label: str, *, target: Role = 'points', q: float = DOUBLING_DENOMINATOR) -> None:
+        super().__init__(label)
+        self.target = target
+        self.q = q
+
+    def _prepare(self, context: SimpleNamespace) -> None:
+        """Set the next value, rounded to the grid, as the law.
+
+        Args:
+            context:
+                The namespace of the elements a binding of the roles names.
+        """
+        super()._prepare(context)
+        x, q = context.target.x, context.q
+        self.laws_: list[BaseLaw] = [UpdateLaw(x, mod(2 * floor(q * x + 1 / 2), q) / q)]
+
+
+class DoublingMapSystem(BaseSystem):
+    """An ensemble of the doubling map `x' = 2x (mod 1)`.
+
+    The map is iterated exactly on fractions with an odd denominator.
+
+    In floating point `2x (mod 1)` shifts out one binary digit per step, and every orbit reaches 0 within 53 steps. The
+    system keeps every point on the fractions `k / q` of an odd denominator `q` and applies the map to them exactly, `k'
+    = 2k (mod q)`, through the update `x' = (2 round(q x) mod q) / q`. The orbits are the exact orbits of these
+    fractions. The default `q` is a prime below `2^50` of which 2 is a primitive root, so every orbit except that of 0
+    has the period `q - 1`, about `10^15`. The points start in a narrow interval and spread until their histogram
+    matches the uniform invariant density. The system has the states `points.x`.
+
+    Args:
+        n_points:
+            The number of points of the ensemble.
+
+        x:
+            The left end of the interval of initial points, which are rounded to the nearest fraction `k / q`.
+
+        spread:
+            The width of the interval of initial points.
+
+        q:
+            The odd denominator of the fractions the points stay on, an integer below `2^51`.
+
+        label:
+            The label of the system, which names it when it is nested in another one.
+
+        random_state:
+            The seed or the generator of the random numbers, or `None` for fresh entropy.
+
+        observables:
+            The observables recorded at every frame.
+
+        invariants:
+            The tolerance of each observable that must stay constant, or `None` for none.
+
+        bindings:
+            The system variable and the role of data variables, by the name of the data variable, or `None` to bind
+            every data variable to the system variable of its name.
+
+        learning:
+            What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
+
+        learning_params:
+            The settings of the learning option, or `None` for its defaults.
+
+        solver:
+            The solver of the problem: `'auto'` for the one the system chooses, the name of a solver, such as
+            `'runge_kutta'`, or a solver.
+
+        solver_params:
+            The arguments of the solver a name gives, or `None` for its defaults.
+
+        backend:
+            The backend that evaluates the compiled functions: `'auto'` for the one the system chooses, the name of a
+            backend, such as `'numba'`, or a backend.
+
+        backend_params:
+            The arguments of the backend a name gives, or `None` for its defaults.
+
+    References:
+        - Bertin 2021
+    """
+
+    _topics = ('chaos', 'discrete map', 'bernoulli shift', 'invariant density')
+
+    def __init__(
+        self,
+        *,
+        n_points: int = 100,
+        x: float = 0.4,
+        spread: float = 0.01,
+        q: float = DOUBLING_DENOMINATOR,
+        label: str = 'system',
+        random_state: int | np.random.Generator | None = None,
+        observables: Sequence[Observable] = (),
+        invariants: Mapping[str, float] | None = None,
+        bindings: Mapping[str, tuple[str, str]] | None = None,
+        learning: str | None = None,
+        learning_params: Mapping[str, object] | None = None,
+        solver: BaseSolver | str = 'auto',
+        solver_params: Mapping[str, object] | None = None,
+        backend: BaseBackend | str = 'auto',
+        backend_params: Mapping[str, object] | None = None,
+    ) -> None:
+        super().__init__(
+            label,
+            random_state=random_state,
+            observables=observables,
+            invariants=invariants,
+            bindings=bindings,
+            learning=learning,
+            learning_params=learning_params,
+            solver=solver,
+            solver_params=solver_params,
+            backend=backend,
+            backend_params=backend_params,
+        )
+        self.n_points = n_points
+        self.x = x
+        self.spread = spread
+        self.q = q
+
+    def _build_system(self) -> System:
+        """Return the system of the points and their map."""
+        start = (
+            np.floor(
+                self.q * SkewTentMapSystem._draw_cloud(self.n_points, self.x, self.spread, self.random_state) + 1 / 2,
+            )
+            / self.q
+        )
+        return System(
+            self.label,
+            elements=[Element('points', values={'x': start}, n_members=self.n_points)],
+            interactions=[DoublingMapInteraction('doubling', target='points', q=self.q)],
+        )
+
 
 SYSTEM = 'doubling_map'
 
@@ -75,3 +244,43 @@ density.set_title('The exact orbits stay uniform')
 density.legend(loc='lower center')
 fig.tight_layout()
 plt.show()
+
+
+# %%
+# Checks
+# ------
+# The system works as every system of the library must, and the doubling map iterates exact fractions and spreads
+# its points uniformly.
+
+STEPS = 200
+
+
+def _assert_uniform(points):
+    """Assert that every bin of the histogram of points on the unit interval is within the sampling error."""
+    counts, _ = np.histogram(points, bins=BINS, range=(0.0, 1.0))
+    expected = points.size / BINS
+    error = math.sqrt(points.size * (1 / BINS) * (1 - 1 / BINS))
+    assert np.all(np.abs(counts - expected) < STANDARD_DEVIATIONS * error)
+
+
+BINS = 20
+
+
+STANDARD_DEVIATIONS = 4
+
+
+ENSEMBLE_SIZE = 10000
+
+
+check_system(DoublingMapSystem(n_points=100, random_state=0))
+
+# Check that the doubling map follows `k' = 2k mod q` exactly well beyond the floating-point collapse.
+system = DoublingMapSystem(n_points=ENSEMBLE_SIZE, random_state=2).prepare()
+denominator = int(system.q)
+points = system.simulate(np.arange(STEPS + 1.0)).get_values('points.x')
+numerators = [round(value * denominator) for value in points[0]]
+for _ in range(STEPS):
+    numerators = [2 * numerator % denominator for numerator in numerators]
+assert np.array_equal(points[-1], np.array(numerators) / denominator)
+assert np.all(points[-1] > 0)
+_assert_uniform(points[-1])
