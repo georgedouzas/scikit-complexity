@@ -1,0 +1,113 @@
+# Tasks
+
+## 1. Build systems inline in the core's docstrings and tests
+
+- [ ] 1.1 Add to `tests/core/conftest.py` the builders of small systems the tests need, logistic growth,
+  Lotka-Volterra, an Ising lattice, an SIR jump process, a logistic map, an ideal gas, and an agent population, each
+  returning a `System` built from `Element`, `Interaction`, and laws, and verify each builder's system simulates in a
+  test of its own
+- [ ] 1.2 Rewrite the 110 files of `tests/core` that import `skcomplex.systems` to use the builders or a system of
+  their own, and verify `grep -rln "skcomplex.systems" tests/core` finds nothing and `nox -s fast-3.14` passes
+- [ ] 1.3 Rewrite `tests/core/engine/compile/test_observables.py`, which runs every ready-made system, to run the
+  builders, remove `_system_params` and the use of `all_systems` from `tests/conftest.py`, and verify the module passes
+- [ ] 1.4 Rewrite the 194 docstring lines in 146 files of `src/skcomplex/core` that import a ready-made system to
+  build the system inline, and verify `pytest src/skcomplex/core --doctest-modules` passes and
+  `grep -rn "skcomplex.systems" src/skcomplex/core` finds only `SYSTEMS_PACKAGE` and `STOCK_FLOW_MODULE`
+
+## 2. Move the systems into the gallery
+
+- [ ] 2.1 Create `docs/examples/shared` with `checks.py` holding `check_system`, which builds, validates, compiles,
+  simulates the default horizon, clones, logs to Rerun, repeats with a seed when the system is stochastic, and
+  compares the Jacobian with finite differences for an ODE form, and runs the observers it is given beside the
+  default `RerunObserver`, put `docs/examples` on `sys.path` in `gallery_tools`,
+  `docs/gallery_conf.py`, and the nox gallery sessions, exclude `shared` from mkdocs-gallery, and verify a script that
+  imports `shared.checks` runs through `python -m gallery_tools run --only <name>`
+- [ ] 2.2 Add the session `gallery-run` to `noxfile.py`, parametrised by field, which runs the scripts of a field and
+  their checks without building the site, and verify `nox -l` lists it per field
+- [ ] 2.3 Move the 50 modules of `systems/general` to `docs/examples/shared/general/<concept>.py` and the 139 modules
+  of `systems/<field>/common` to `docs/examples/shared/<field>/<family>.py`, with their tests as assertions in the
+  scripts that use them, and verify every script that imports them runs
+- [ ] 2.4 For each field, in its own commit, move each system class into its gallery script, after its prose and
+  before its run, call `check_system` on it, append its former test module as `assert` statements in a final
+  `# %% Checks` cell, delete the system module and its test module, and verify `nox -s "gallery-run(field='<field>')"`
+  passes. Fields: biology, chemistry, computer_science, economics, engineering, general, mathematics, physics, social
+- [ ] 2.5 Write self-contained stock-and-flow modules in the translator, built from `System`, `Interaction`, and rate
+  laws with mapping targets, translate `social/organizations/plot_translated_world_population.py` again, and verify
+  `pytest tests/core/engine/translators` passes and the written module imports only public names of the library
+- [ ] 2.6 Move the custom visuals of the systems, `GeometryVisual`, `CayleyVisual`, and `BackboneVisual`, with their
+  observers into the scripts that use them or into `docs/examples/shared`, add a gallery script whose custom observer
+  records the largest cluster beside the default `RerunObserver`, and verify its page shows both outputs and
+  `check_system` fails when a planted observer raises
+- [ ] 2.7 Show on the gallery page of a script the source link of each shared module it imports, in place of the
+  "About the system" block, and verify the built page of a script that imports `shared.physics.quantum` links it
+
+## 3. Remove the systems package and its tooling
+
+- [ ] 3.1 Delete `src/skcomplex/systems`, `tests/systems`, `docs/generate_systems.py`, `docs/inventory_checks.py`, and
+  `docs/overview/inventory.toml`, remove `BaseSystem.get_field`, `SYSTEMS_PACKAGE`, and the `_topics` reads, and verify
+  `nox -s fast-3.14` passes and `src/skcomplex` holds `core` alone
+- [ ] 3.2 Remove the 13 systems contracts of import-linter and the contract that forbids the core to import the
+  systems, the systems paths of ruff, vulture, and deptry, the Systems section and the `generate_systems.py` script of
+  `properdocs.yml`, and the catalogue reads of `docs/gallery_tools`, `docs/gallery_hooks.py`, and
+  `docs/generate_components.py`, and verify `lint-imports`, `deptry`, `vulture`, and `nox -s docs` pass
+- [ ] 3.3 Remove the 16 systems rules of `check_conventions.py` and their constants, add a rule that every module of
+  `docs/examples/shared` is imported by at least two gallery scripts, and verify `pdm checks conventions` passes and
+  fails on a planted shared module that one script imports
+- [ ] 3.4 Remove the extras `physics-relativity`, `biology-metabolism`, `biology-structures`, `biology-rna`, and
+  `optimization` from `pyproject.toml` and `EXTRAS`, add their libraries to the `gallery` group, relock with
+  `pdm lock -G :all --update-reuse`, move the `extra('biology-metabolism')` marks of
+  `tests/core/engine/solvers/test_split.py` and `tests/core/engine/viz/test_linear_programs.py` to systems that need
+  no extra, and verify `pdm lock --check` passes and `nox -s extras` passes for every remaining extra
+- [ ] 3.5 Remove the reads of system extras from the root `conftest.py`, keep the doctest extras of library modules,
+  and verify `pytest src/skcomplex --doctest-modules` passes in the core install
+- [ ] 3.6 Reduce `TEST_GROUPS` to `core` and `documents`, update `nightly.yml` to run the test groups and one
+  `gallery-run` job per field, `ci.yml` to drop the catalogue steps and hash `docs/examples/**` in the gallery cache
+  key, and `docs.yml` and `release.yml` to install the `gallery` group in place of the removed extras, and verify
+  `actionlint` passes on the four files
+
+## 4. Remove the core level
+
+- [ ] 4.1 Move every file of `src/skcomplex/core` up one level with `git mv`, so `skcomplex.core.<name>` becomes
+  `skcomplex.<name>`, move the re-exports and the docstring of `skcomplex/core/__init__.py` into
+  `skcomplex/__init__.py`, move `tests/core/*` up to `tests/`, and commit the moves alone, and verify `git show --stat`
+  lists renames and the two `__init__` files only
+- [ ] 4.2 Rewrite `skcomplex.core.` to `skcomplex.` and `skcomplex/core/` to `skcomplex/` in the sources, including
+  the module strings of `engine/translators/_module_writer.py`, `_expressions.py`, `_system_dynamics.py`,
+  `engine/backends/_jax.py`, `engine/solvers/_gradient_descent.py`, and `engine/compile/_learning_compiler.py`, and in
+  the tests, the README, the user guide, the gallery, `docs/*.py`, `docs/gallery_tools`, `noxfile.py`, `conftest.py`,
+  `pyproject.toml` (with `testpaths` set to `tests`), and the workflows, and verify
+  `grep -rn "skcomplex\.core\|skcomplex/core\|tests/core"` finds nothing outside `openspec/changes/archive` and the
+  changelog
+- [ ] 4.3 Rename the four layering contracts of import-linter to the new package names, update the rules of
+  `check_conventions.py` that name `core` (`LAYOUT_PACKAGES`, `COMPUTED_READ_FOLDERS`, the placement maps,
+  `GENERATED_CLASSES_ALLOWED`), and verify `lint-imports` and `pdm checks conventions` pass
+- [ ] 4.4 Run `nox -s tests` and `nox -s gallery` once in full, and verify both pass
+
+## 5. Documentation and constitution
+
+- [ ] 5.1 Rewrite the README and the user guide without ready-made systems: remove `select_a_ready_made_system.md`
+  and `system_classes.md`, move `core_components/general.md` into the gallery page of the general field, point every
+  example at the gallery, and verify `nox -s docs` passes and
+  `grep -rn "skcomplex\.systems\.[a-z]" README.md docs/overview` finds nothing
+- [ ] 5.2 Add a changelog entry that lists the removed package, the moved paths, and the removed extras, and say on
+  the first page of the user guide where the systems went and how to copy one, and verify the built page shows it
+- [ ] 5.3 Amend `openspec/constitution.md`: the shared-leaf and top-level rules of the body, the placement rule
+  without `skcomplex.systems`, the Project Profile without the model library, its extension points of
+  `skcomplex.systems.general`, and the removed extras, the new paths throughout, version 2.0.0, and verify
+  `grep -n "skcomplex\.core\|skcomplex\.systems\.[a-z]" openspec/constitution.md` finds nothing
+- [ ] 5.4 Update `CONTRIBUTING.md` and `docs/development/index.md` for the gallery checks and the new paths, and
+  verify the commands they name run as written
+
+## 6. Active changes
+
+- [ ] 6.1 Rewrite the 26 active changes that add or edit systems: a system becomes a gallery script with its checks,
+  a `model-library` delta becomes a `model-gallery` delta, a module of `systems/general` or `<field>/common` becomes a
+  module of `docs/examples/shared`, and verify `openspec validate --all --strict` passes
+- [ ] 6.2 Rewrite `skcomplex.core.` to `skcomplex.` in every active change, and verify
+  `grep -rn "skcomplex\.core" openspec/changes --exclude-dir=archive` finds nothing
+- [ ] 6.3 Post every edited change again to its issue with `openspec/scripts/change_issues.py post`, and verify each
+  issue body matches its change with `change_issues.py render`
+
+## Workflow follow-up
+
+- Archive the change, commit, and close its issue.
