@@ -1,4 +1,4 @@
-"""Test the `_expression_printer` module of `skcomplex.core.engine.problems`."""
+"""Test the `_expression_printer` module of `skcomplex.engine.problems`."""
 
 import multiprocessing
 from concurrent.futures import ProcessPoolExecutor
@@ -27,9 +27,9 @@ from sage.all__sagemath_symbolics import (
     tanh,
 )
 
-from skcomplex.core.components.laws.utils import both, either, mod, where
-from skcomplex.core.engine._utils import symbol
-from skcomplex.core.engine.problems._expression_printer import ExpressionPrinter
+from skcomplex.components.laws.utils import both, either, mod, where
+from skcomplex.engine._utils import symbol
+from skcomplex.engine.problems._expression_printer import ExpressionPrinter
 
 X, Y = symbol('x'), symbol('y')
 OPERATORS = {

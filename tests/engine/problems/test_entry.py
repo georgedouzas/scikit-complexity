@@ -1,14 +1,14 @@
-"""Test the `_entry` module of `skcomplex.core.engine.problems`."""
+"""Test the `_entry` module of `skcomplex.engine.problems`."""
 
 import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import CC, RR, ZZ, oo
 from sage.sets.real_set import RealSet
 
-from skcomplex.core.components.spaces import Neighborhood
-from skcomplex.core.engine.problems import Entry, TensorEntries
-from skcomplex.core.enums import DomainKind
-from skcomplex.core.types import Subshift
+from skcomplex.components.spaces import Neighborhood
+from skcomplex.engine.problems import Entry, TensorEntries
+from skcomplex.enums import DomainKind
+from skcomplex.types import Subshift
 
 
 def test_kind_is_tensor_for_a_tensor_entry():

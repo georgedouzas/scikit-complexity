@@ -1,4 +1,4 @@
-"""Test the `_layout` module of `skcomplex.core.engine.compile`."""
+"""Test the `_layout` module of `skcomplex.engine.compile`."""
 
 from typing import Annotated
 
@@ -8,14 +8,14 @@ import pytest
 from sage.all__sagemath_symbolics import NN, oo
 from sage.sets.real_set import RealSet
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import JumpLaw, RateLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import reduction, where
-from skcomplex.core.components.spaces import LatticeSpace, NetworkSpace
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.systems import System
-from skcomplex.core.types import PerMember, Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import JumpLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws.utils import reduction, where
+from skcomplex.components.spaces import LatticeSpace, NetworkSpace
+from skcomplex.errors import ValidationError
+from skcomplex.systems import System
+from skcomplex.types import PerMember, Role
 
 from .conftest import QuadraticElement, phase_system, quadratic_system
 

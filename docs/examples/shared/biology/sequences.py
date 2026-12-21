@@ -15,12 +15,12 @@ import numpy as np
 import numpy.typing as npt
 from sage.all__sagemath_symbolics import RR, SR, ConditionSet, Expression
 
-from skcomplex.core import Tags
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, UpdateLaw
-from skcomplex.core.enums import MoveKind
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.types import Array, Role
+from skcomplex import Tags
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.enums import MoveKind
+from skcomplex.errors import ValidationError
+from skcomplex.types import Array, Role
 
 MOVES = (MoveKind.FLIP, MoveKind.RANDOM_VALUE, MoveKind.ROTATE, MoveKind.GAUSSIAN)
 RULES = ('metropolis', 'glauber', 'heat-bath')

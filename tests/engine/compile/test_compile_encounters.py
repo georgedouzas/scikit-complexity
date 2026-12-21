@@ -8,20 +8,20 @@ import pytest
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.laws.utils import bilinear
-from skcomplex.core.components.spaces import LatticeSpace
-from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
-from skcomplex.core.engine.compile._compile_encounters import CompileEncountersPass
-from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-from skcomplex.core.engine.solvers import RungeKuttaSolver
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws.utils import bilinear
+from skcomplex.components.spaces import LatticeSpace
+from skcomplex.engine.backends import NumbaBackend, NumpyBackend
+from skcomplex.engine.compile._compile_encounters import CompileEncountersPass
+from skcomplex.engine.compile._pass_compiler import PassCompiler
+from skcomplex.engine.solvers import RungeKuttaSolver
+from skcomplex.errors import ValidationError
+from skcomplex.systems import System
+from skcomplex.types import Role
 
-from ....conftest import _horizon
+from ...conftest import _horizon
 
 CLASSES = 9
 

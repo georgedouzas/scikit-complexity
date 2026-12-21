@@ -86,7 +86,7 @@ class EmbeddingResult:
 
     Examples:
         >>> import numpy as np
-        >>> from skcomplex.core.analysis import embedding
+        >>> from skcomplex.analysis import embedding
         >>> pair = np.sin(np.arange(1000)[:, None] / [5, 7])
         >>> embedding(pair, kind='cross-mapping', delay=1, kind_params={'dimension': 2}).library_sizes.tolist()
         [5, 9, 16, 29, 53, 95, 171, 308, 555, 1000]
@@ -197,7 +197,7 @@ def embedding(
 
     Examples:
         >>> import numpy as np
-        >>> from skcomplex.core.analysis import embedding
+        >>> from skcomplex.analysis import embedding
         >>> sine = np.sin(np.arange(1000) / 5)
         >>> skill = embedding(sine, kind='prediction', delay=1, kind_params={'dimension': 2, 'horizons': 3}).skill
         >>> bool(skill[0] > 0.99)

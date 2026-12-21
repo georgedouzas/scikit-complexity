@@ -7,20 +7,20 @@ import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import SR, Expression, cos, diff, function, sin, sqrt, vector
 
-from skcomplex.core.analysis import symbolic
-from skcomplex.core.analysis._symbolic import _MittagLefflerFunction
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, GeneratorLaw, NoiseLaw, RateLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import fractional, local_operator, neighbors
-from skcomplex.core.components.spaces import ContinuousSpace, LatticeSpace, Neighborhood
-from skcomplex.core.engine.compile import OperatorCompiler
-from skcomplex.core.engine.solvers import GradientDescentSolver
-from skcomplex.core.errors import AnalysisError
-from skcomplex.core.systems import System
-from skcomplex.core.types import Observable, Role
+from skcomplex.analysis import symbolic
+from skcomplex.analysis._symbolic import _MittagLefflerFunction
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, GeneratorLaw, NoiseLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws.utils import fractional, local_operator, neighbors
+from skcomplex.components.spaces import ContinuousSpace, LatticeSpace, Neighborhood
+from skcomplex.engine.compile import OperatorCompiler
+from skcomplex.engine.solvers import GradientDescentSolver
+from skcomplex.errors import AnalysisError
+from skcomplex.systems import System
+from skcomplex.types import Observable, Role
 
-from ...conftest import (
+from ..conftest import (
     BodyElement,
     CallableGrowthInteraction,
     HoldingElement,

@@ -67,7 +67,7 @@ class ErgodicityResult:
         ergodicity: Returns this result.
 
     Examples:
-        >>> from skcomplex.core.analysis import ergodicity
+        >>> from skcomplex.analysis import ergodicity
         >>> ergodicity([[0.0, 0.0], [1.0, 1.0]], kind='distance').ergodicity_distance
         0.5
     """
@@ -148,7 +148,7 @@ def ergodicity(
         markov: Estimates a Markov chain from a run.
 
     Examples:
-        >>> from skcomplex.core.analysis import ergodicity
+        >>> from skcomplex.analysis import ergodicity
         >>> runs = [[1.0, -1.0, 1.0, -1.0], [-1.0, 1.0, -1.0, 1.0]]
         >>> ergodicity(runs).ergodicity_breaking
         0.0

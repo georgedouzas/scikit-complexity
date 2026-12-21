@@ -28,18 +28,18 @@ from scipy.sparse import csgraph
 from shared.checks import check_system, expect_error
 from shared.physics.spins import ThermalSamplingInteraction
 from shared.physics.statistical_mechanics_spins import IsingSamplingInteraction, IsingSystem
-from skcomplex.core.analysis import distribution, information
-from skcomplex.core.analysis.types import DataSource
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.laws.utils import neighbors
-from skcomplex.core.components.spaces import LatticeSpace
-from skcomplex.core.engine.problems import Frame
-from skcomplex.core.engine.solvers import MetropolisSolver
-from skcomplex.core.engine.viz import ImageVisual, RerunObserver
-from skcomplex.core.errors import AnalysisError, ValidationError
-from skcomplex.core.experiments import sweep
-from skcomplex.core.systems import System
-from skcomplex.core.types import Array
+from skcomplex.analysis import distribution, information
+from skcomplex.analysis.types import DataSource
+from skcomplex.components.elements import Element
+from skcomplex.components.laws.utils import neighbors
+from skcomplex.components.spaces import LatticeSpace
+from skcomplex.engine.problems import Frame
+from skcomplex.engine.solvers import MetropolisSolver
+from skcomplex.engine.viz import ImageVisual, RerunObserver
+from skcomplex.errors import AnalysisError, ValidationError
+from skcomplex.experiments import sweep
+from skcomplex.systems import System
+from skcomplex.types import Array
 
 
 @dataclass(frozen=True)

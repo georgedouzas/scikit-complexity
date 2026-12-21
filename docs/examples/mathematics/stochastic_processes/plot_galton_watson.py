@@ -23,16 +23,16 @@ import rerun.blueprint as rrb
 from sage.all__sagemath_symbolics import NN
 
 from shared.checks import check_system, expect_error
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, UpdateLaw
-from skcomplex.core.components.types import AgentViewProtocol
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver, SystemView
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Call, Observable, Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.types import AgentViewProtocol
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver, SystemView
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.errors import ValidationError
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Call, Observable, Role
 
 OFFSPRING_LAWS = ('poisson', 'geometric')
 

@@ -21,16 +21,16 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import ZZ
 
 from shared.checks import check_system, expect_error
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, UpdateLaw
-from skcomplex.core.components.types import AgentViewProtocol, SystemViewProtocol
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import AnyArray, Observable, Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.errors import ValidationError
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import AnyArray, Observable, Role
 
 MOVES = ((-1, 0), (0, 1), (1, 0), (0, -1))
 

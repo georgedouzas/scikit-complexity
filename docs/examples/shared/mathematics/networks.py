@@ -13,12 +13,12 @@ from sage.all__sagemath_symbolics import NN, oo
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import neighbors
-from skcomplex.core.components.spaces import BaseSpace
-from skcomplex.core.types import Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws.utils import neighbors
+from skcomplex.components.spaces import BaseSpace
+from skcomplex.types import Role
 
 
 class NetworkNodeElement(Element):

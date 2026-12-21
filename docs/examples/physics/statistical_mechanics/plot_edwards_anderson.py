@@ -16,7 +16,7 @@ import numpy as np
 
 from shared.checks import check_system
 from shared.physics.spin_glasses import EdwardsAndersonSystem
-from skcomplex.core.engine.viz import RerunObserver
+from skcomplex.engine.viz import RerunObserver
 
 SYSTEM = 'edwards_anderson'
 

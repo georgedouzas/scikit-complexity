@@ -57,7 +57,7 @@ def symbol(name: str, domain: object = RR) -> Expression:
 
     Examples:
         >>> from sage.all__sagemath_symbolics import CC
-        >>> from skcomplex.core.engine._utils import symbol
+        >>> from skcomplex.engine._utils import symbol
         >>> symbol('z').is_real(), symbol('z', CC).is_real()
         (True, False)
     """
@@ -92,7 +92,7 @@ def domain_of(item: Expression) -> object:
 
     Examples:
         >>> from sage.all__sagemath_symbolics import ZZ
-        >>> from skcomplex.core.engine._utils import domain_of, symbol
+        >>> from skcomplex.engine._utils import domain_of, symbol
         >>> domain_of(symbol('k', ZZ))
         Integer Ring
     """
@@ -122,7 +122,7 @@ def vector(components: Iterable[object]) -> FreeModuleElement:
         components_of: Returns the components of a vector.
 
     Examples:
-        >>> from skcomplex.core.engine._utils import symbol, vector
+        >>> from skcomplex.engine._utils import symbol, vector
         >>> vector([symbol('x'), 2 * symbol('y')])
         (x, 2*y)
     """
@@ -149,7 +149,7 @@ def components_of(value: object) -> list[object]:
         vector: Builds a vector from its components.
 
     Examples:
-        >>> from skcomplex.core.engine._utils import components_of, symbol, vector
+        >>> from skcomplex.engine._utils import components_of, symbol, vector
         >>> components_of(vector([symbol('x'), symbol('y')])), components_of(3)
         ([x, y], [3])
     """
@@ -177,7 +177,7 @@ def symbols_of(expressions: Iterable[object]) -> set[Expression]:
         symbol: Declares a symbol.
 
     Examples:
-        >>> from skcomplex.core.engine._utils import symbol, symbols_of
+        >>> from skcomplex.engine._utils import symbol, symbols_of
         >>> sorted(map(str, symbols_of([symbol('x') + symbol('y'), 2 * symbol('x')])))
         ['x', 'y']
     """
@@ -206,7 +206,7 @@ def bound_labels(value: object) -> list[str]:
         binding_of: Returns the value a role of a component binds.
 
     Examples:
-        >>> from skcomplex.core.engine._utils import bound_labels
+        >>> from skcomplex.engine._utils import bound_labels
         >>> bound_labels({('cell', 'u'): 2.0, 'v': 1.0}), bound_labels(['cell', 'tank'])
         (['cell'], ['cell', 'tank'])
     """
@@ -244,8 +244,8 @@ def binding_of(component: object, role: str) -> object:
         bound_labels: Returns the labels a role binds.
 
     Examples:
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.engine._utils import binding_of
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.engine._utils import binding_of
         >>> binding_of(Interaction('gravity', roles={'target': 'ball'}), 'target')
         'ball'
     """
@@ -357,8 +357,8 @@ def declared_value(component: BaseComponent, name: str, fields: Declaration) -> 
         own_declarations: Returns the declarations a component makes from data.
 
     Examples:
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.engine._utils import declared_value
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.engine._utils import declared_value
         >>> pull = Interaction('pull', roles={'target': 'ball'})
         >>> declared_value(pull, 'target', pull.get_declarations()['target'])
         'ball'
@@ -393,8 +393,8 @@ def own_declarations(component: BaseComponent) -> dict[str, Declaration]:
         declared_value: Returns the value of one of them.
 
     Examples:
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.engine._utils import own_declarations
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.engine._utils import own_declarations
         >>> list(own_declarations(Interaction('pull', roles={'target': 'ball'})))
         ['target']
     """
@@ -448,8 +448,8 @@ def declared_variables(component: object) -> dict[str, tuple[_Variable, object]]
         default_of: Returns the default of one value.
 
     Examples:
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.engine._utils import declared_variables
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.engine._utils import declared_variables
         >>> drain = Interaction('drain', roles={'target': 'tub'}, params={'rate': 2.0})
         >>> list(declared_variables(drain))
         ['rate', 'target']
@@ -500,9 +500,9 @@ def declarations_of(component: object, kind: VariableKind) -> dict[str, _Variabl
         declared_variables: Returns every declaration with its default.
 
     Examples:
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.engine._utils import declarations_of
-        >>> from skcomplex.core.enums import VariableKind
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.engine._utils import declarations_of
+        >>> from skcomplex.enums import VariableKind
         >>> drain = Interaction('drain', roles={'target': 'tub'}, params={'rate': 2.0})
         >>> list(declarations_of(drain, VariableKind.ROLE))
         ['target']
@@ -534,8 +534,8 @@ def default_of(component: object, name: str) -> object:
         declared_variables: Returns every declaration with its default.
 
     Examples:
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.engine._utils import default_of
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.engine._utils import default_of
         >>> drain = Interaction('drain', roles={'target': 'tub'}, params={'rate': 2.0})
         >>> default_of(drain, 'rate')
         2.0
@@ -569,8 +569,8 @@ def all_declarations_of(component: BaseComponent) -> dict[str, Declaration]:
         declared_variables: Returns every declaration as the engine reads it, with its default.
 
     Examples:
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.engine._utils import all_declarations_of
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.engine._utils import all_declarations_of
         >>> list(all_declarations_of(Interaction('pull', roles={'target': 'ball'})))
         ['target']
     """
@@ -599,8 +599,8 @@ def probe_laws(component: object) -> list[object] | None:
         declared_variables: Returns the values a component declares.
 
     Examples:
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.engine._utils import probe_laws
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.engine._utils import probe_laws
         >>> probe_laws(Element('ball'))
         []
     """

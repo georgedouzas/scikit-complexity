@@ -162,13 +162,13 @@ The network is a path of three people with the opinions 0, 3, and 9.
 ```python
 import networkx as nx
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.laws.utils import neighbors
-from skcomplex.core.components.spaces import NetworkSpace
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws.utils import neighbors
+from skcomplex.components.spaces import NetworkSpace
+from skcomplex.systems import System
+from skcomplex.types import Role
 
 
 class AveragingInteraction(Interaction):

@@ -131,8 +131,8 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
         BaseElement: The base of the components that hold values.
 
     Examples:
-        >>> from skcomplex.core.components.base import BaseComponent
-        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.components.base import BaseComponent
+        >>> from skcomplex.components.elements import Element
         >>> ball = Element('ball', values={'x': 10.0, 'm': 1.0}).prepare()
         >>> isinstance(ball, BaseComponent), ball.label
         (True, 'ball')
@@ -390,7 +390,7 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
         Examples:
             A component whose rules draw random numbers declares it, so its randomness is stochastic:
 
-            >>> from skcomplex.core.components.elements import Element
+            >>> from skcomplex.components.elements import Element
             >>> class WalkerElement(Element):
             ...     _draws = True
             >>> WalkerElement('walker').get_tags().system_tags.randomness
@@ -561,8 +561,8 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
             get_params: Returns the values of the arguments.
 
         Examples:
-            >>> from skcomplex.core.components.interactions import Interaction
-            >>> from skcomplex.core.types import Role
+            >>> from skcomplex.components.interactions import Interaction
+            >>> from skcomplex.types import Role
             >>> class PullInteraction(Interaction):
             ...     def __init__(self, label: str, target: Role = 'ball') -> None:
             ...         super().__init__(label)

@@ -21,11 +21,11 @@ from scipy.optimize import linprog
 from shared.checks import check_system
 from shared.economics.banking import DEFAULTED, BalanceSheetElement, BalanceSheetView
 from shared.economics.policy import PolicyRuleInteraction
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver, SystemView
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Observable, Role, check_random_state
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver, SystemView
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Observable, Role, check_random_state
 
 
 class PaymentClearingInteraction(PolicyRuleInteraction[SystemView]):

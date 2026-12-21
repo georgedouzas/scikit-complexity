@@ -1,12 +1,12 @@
-"""Test the `_individuals` module of `skcomplex.core.experiments`."""
+"""Test the `_individuals` module of `skcomplex.experiments`."""
 
 import numpy as np
 import pytest
 
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.experiments import IndividualCalibrationResult, calibrate_individuals
+from skcomplex.errors import ValidationError
+from skcomplex.experiments import IndividualCalibrationResult, calibrate_individuals
 
-from ...conftest import _logistic_growth
+from ..conftest import _logistic_growth
 from .conftest import TumourSystem
 
 TIMES = np.arange(0.0, 21.0)

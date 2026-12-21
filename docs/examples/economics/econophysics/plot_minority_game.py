@@ -26,16 +26,16 @@ from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from shared.checks import check_system, expect_error
 from shared.economics.learning import PayoffLearningInteraction
 from shared.general.agents import ChoiceInteraction, EvolutionInteraction
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, UpdateLaw
-from skcomplex.core.components.types import AgentViewProtocol
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import AgentView, BaseSolver, MesaSolver, SystemView
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import IntArray, Observable, Role, check_random_state
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.types import AgentViewProtocol
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import AgentView, BaseSolver, MesaSolver, SystemView
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.errors import ValidationError
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import IntArray, Observable, Role, check_random_state
 
 MAX_SEED = 2**31
 

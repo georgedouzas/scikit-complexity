@@ -20,12 +20,12 @@ from sage.sets.real_set import RealSet
 from shared.biology.evolution_finite_populations import IndividualElement
 from shared.checks import check_system
 from shared.general.agents import EvolutionInteraction
-from skcomplex.core.components.types import SystemViewProtocol
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Array, Observable, Role
+from skcomplex.components.types import SystemViewProtocol
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Array, Observable, Role
 
 
 class ClimbingIndividualElement(IndividualElement):

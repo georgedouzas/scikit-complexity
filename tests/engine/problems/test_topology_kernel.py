@@ -5,13 +5,13 @@ import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import var
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import JumpLaw, UpdateLaw
-from skcomplex.core.components.spaces import NetworkSpace
-from skcomplex.core.engine.problems._topology_kernel import TopologyKernel, _TopologyRequest
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import JumpLaw, UpdateLaw
+from skcomplex.components.spaces import NetworkSpace
+from skcomplex.engine.problems._topology_kernel import TopologyKernel, _TopologyRequest
+from skcomplex.errors import ValidationError
+from skcomplex.systems import System
 
 
 def test_topology_kernel_get_independent():

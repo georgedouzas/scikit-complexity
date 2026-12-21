@@ -24,18 +24,18 @@ from scipy import stats
 from shared.checks import check_system, expect_error
 from shared.general.elements import PointElement
 from shared.physics.particles import LAMMPS_FIXES, LAMMPS_PAIRS, InertiaInteraction, LangevinThermostatInteraction
-from skcomplex.core.analysis import alignment, distribution, fit_law
-from skcomplex.core.analysis.types import DataSource
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.spaces import ContinuousSpace
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.runtime import TrajectoryResult
-from skcomplex.core.engine.solvers import BaseSolver, LammpsSolver, SDESolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.errors import AnalysisError
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Array, Observable, check_random_state
+from skcomplex.analysis import alignment, distribution, fit_law
+from skcomplex.analysis.types import DataSource
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.components.spaces import ContinuousSpace
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.runtime import TrajectoryResult
+from skcomplex.engine.solvers import BaseSolver, LammpsSolver, SDESolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.errors import AnalysisError
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Array, Observable, check_random_state
 
 
 class GasMoleculeElement(PointElement):

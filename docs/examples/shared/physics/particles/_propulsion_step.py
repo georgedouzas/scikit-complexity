@@ -13,9 +13,9 @@ from sage.all__sagemath_symbolics import SR, cos, oo, sin, vector
 from sage.modules.free_module_element import FreeModuleElement
 from sage.sets.real_set import RealSet
 
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.types import Role
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.types import Role
 
 
 class PropulsionStepInteraction(Interaction):

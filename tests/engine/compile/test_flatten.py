@@ -1,9 +1,9 @@
-"""Test the `_flatten` module of `skcomplex.core.engine.compile`."""
+"""Test the `_flatten` module of `skcomplex.engine.compile`."""
 
-from skcomplex.core.engine.compile._compilation import Compilation
-from skcomplex.core.engine.compile._flatten import FlattenPass
+from skcomplex.engine.compile._compilation import Compilation
+from skcomplex.engine.compile._flatten import FlattenPass
 
-from ....conftest import _lotka_volterra
+from ...conftest import _lotka_volterra
 
 
 def test_pass_is_prepared_on_its_compilation_and_runs_on_it():

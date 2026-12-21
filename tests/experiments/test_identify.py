@@ -1,4 +1,4 @@
-"""Test the `_identify` module of `skcomplex.core.experiments`."""
+"""Test the `_identify` module of `skcomplex.experiments`."""
 
 import math
 from typing import Annotated
@@ -10,16 +10,16 @@ from sage.all__sagemath_symbolics import RealSet
 from sklearn.metrics import max_error
 from sklearn.preprocessing import PolynomialFeatures
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.engine.solvers import ScipyODESolver
-from skcomplex.core.enums import FormKind
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.experiments import identify
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.engine.solvers import ScipyODESolver
+from skcomplex.enums import FormKind
+from skcomplex.errors import ValidationError
+from skcomplex.experiments import identify
+from skcomplex.systems import System
 
-from ...conftest import _horizon, _lorenz, _lotka_volterra
+from ..conftest import _horizon, _lorenz, _lotka_volterra
 
 MATRIX = np.asarray([[-0.1, 2.0, 0.0], [-2.0, -0.3, 0.5], [0.0, 0.0, -0.5]])
 DRIVEN = np.asarray([[-0.1, 1.0], [-1.0, -0.2]])

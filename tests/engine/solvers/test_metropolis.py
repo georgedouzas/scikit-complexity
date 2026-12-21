@@ -1,16 +1,16 @@
-"""Test the `_metropolis` module of `skcomplex.core.engine.solvers`."""
+"""Test the `_metropolis` module of `skcomplex.engine.solvers`."""
 
 import numpy as np
 import pytest
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import ObjectiveLaw
-from skcomplex.core.components.laws.utils import neighbors, where
-from skcomplex.core.components.spaces import LatticeSpace
-from skcomplex.core.engine.solvers import MetropolisSolver
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import ObjectiveLaw
+from skcomplex.components.laws.utils import neighbors, where
+from skcomplex.components.spaces import LatticeSpace
+from skcomplex.engine.solvers import MetropolisSolver
+from skcomplex.errors import ValidationError
+from skcomplex.systems import System
 
 from .test_solver import Well
 

@@ -64,7 +64,7 @@ class LinearProgramVisual(BaseVisual):
         MatrixVisual: Draws a matrix value as an image.
 
     Examples:
-        >>> from skcomplex.core.engine.viz import LinearProgramVisual
+        >>> from skcomplex.engine.viz import LinearProgramVisual
         >>> LinearProgramVisual(graph=False)
         LinearProgramVisual(graph=False)
     """

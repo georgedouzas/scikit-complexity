@@ -44,7 +44,7 @@ class Issue:
         ValidationError: The error raised for a system that does not check.
 
     Examples:
-        >>> from skcomplex.core.engine.compile import Issue
+        >>> from skcomplex.engine.compile import Issue
         >>> issue = Issue('empty', 'system', 'It has no element.', 'Add one.')
         >>> issue.severity.value
         'error'

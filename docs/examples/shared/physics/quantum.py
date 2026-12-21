@@ -2,8 +2,8 @@
 
 The module holds the elements of subsystems in their Hilbert spaces, qubits and bosonic modes, and it measures operator
 systems: their spectra, ground states, purity, and entanglement. The generator and dissipator laws, the operator
-compiler, and the operator solvers are the library's, in `skcomplex.core.components.laws`,
-`skcomplex.core.engine.compile`, and `skcomplex.core.engine.solvers`.
+compiler, and the operator solvers are the library's, in `skcomplex.components.laws`,
+`skcomplex.engine.compile`, and `skcomplex.engine.solvers`.
 """
 
 # Author: Georgios Douzas <gdouzas@icloud.com>
@@ -21,15 +21,15 @@ import numpy.typing as npt
 import scipy.sparse as sp
 from sage.all__sagemath_symbolics import CC
 
-from skcomplex.core import systems
-from skcomplex.core.analysis.types import DataSource
-from skcomplex.core.components.elements import Element
-from skcomplex.core.engine.compile import OperatorCompiler
-from skcomplex.core.engine.problems import BaseProblem, OperatorProblem, RunState
-from skcomplex.core.engine.runtime import TrajectoryResult
-from skcomplex.core.errors import AnalysisError, ParameterError, ValidationError
-from skcomplex.core.extras import load_extra
-from skcomplex.core.types import Array
+from skcomplex import systems
+from skcomplex.analysis.types import DataSource
+from skcomplex.components.elements import Element
+from skcomplex.engine.compile import OperatorCompiler
+from skcomplex.engine.problems import BaseProblem, OperatorProblem, RunState
+from skcomplex.engine.runtime import TrajectoryResult
+from skcomplex.errors import AnalysisError, ParameterError, ValidationError
+from skcomplex.extras import load_extra
+from skcomplex.types import Array
 
 KINDS = ('spectrum', 'ground-state', 'purity', 'entanglement')
 SETTINGS = {

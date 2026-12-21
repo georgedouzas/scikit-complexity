@@ -121,7 +121,7 @@ class _BaseEstimator[ContextT](BaseEstimator, ABC):
                 The tags, known before the object is prepared.
 
         Examples:
-            >>> from skcomplex.core.engine.solvers import RungeKuttaSolver
+            >>> from skcomplex.engine.solvers import RungeKuttaSolver
             >>> RungeKuttaSolver().get_tags().solver_tags.form
             'ordinary differential equations'
         """
@@ -169,8 +169,8 @@ class BaseConfig[ContextT, InputT](_BaseEstimator[ContextT]):
         BaseComponent: The base of the components of a system, which have no `apply`.
 
     Examples:
-        >>> from skcomplex.core.base import BaseConfig
-        >>> from skcomplex.core.engine.solvers import RungeKuttaSolver
+        >>> from skcomplex.base import BaseConfig
+        >>> from skcomplex.engine.solvers import RungeKuttaSolver
         >>> solver = RungeKuttaSolver(dt=0.01).set_params(dt=0.1)
         >>> isinstance(solver, BaseConfig), solver.dt
         (True, 0.1)

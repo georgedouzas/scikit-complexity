@@ -75,7 +75,7 @@ class Element(BaseElement):
         Interaction: States the laws that change the values of elements.
 
     Examples:
-        >>> from skcomplex.core.components.elements import Element
+        >>> from skcomplex.components.elements import Element
         >>> ball = Element('ball', values={'x': 10.0, 'm': 1.0})
         >>> ball.get_params()['x']
         10.0
@@ -115,7 +115,7 @@ class Element(BaseElement):
                 The parameters by name.
 
         Examples:
-            >>> from skcomplex.core.components.elements import Element
+            >>> from skcomplex.components.elements import Element
             >>> params = Element('ball', values={'x': 10.0, "x'": 3.0}).get_params()
             >>> params['x'], "x'" in params
             (10.0, False)
@@ -142,7 +142,7 @@ class Element(BaseElement):
                 The element.
 
         Examples:
-            >>> from skcomplex.core.components.elements import Element
+            >>> from skcomplex.components.elements import Element
             >>> values = {'x': 10.0}
             >>> Element('ball', values=values).set_params(x=2.0).values, values
             ({'x': 2.0}, {'x': 10.0})

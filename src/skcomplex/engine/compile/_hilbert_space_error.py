@@ -20,8 +20,8 @@ class HilbertSpaceError(SkcomplexError):
         SpaceTooLargeError: Raised for a space with too many sites.
 
     Examples:
-        >>> from skcomplex.core.engine.compile import HilbertSpaceError
-        >>> from skcomplex.core.errors import SkcomplexError
+        >>> from skcomplex.engine.compile import HilbertSpaceError
+        >>> from skcomplex.errors import SkcomplexError
         >>> issubclass(HilbertSpaceError, SkcomplexError)
         True
     """

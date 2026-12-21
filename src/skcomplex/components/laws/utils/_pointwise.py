@@ -89,7 +89,7 @@ def maximum(*expressions: object) -> Expression:
 
     Examples:
         >>> from sage.all__sagemath_symbolics import var
-        >>> from skcomplex.core.components.laws.utils import maximum
+        >>> from skcomplex.components.laws.utils import maximum
         >>> x, y = var('x y')
         >>> maximum(x, y).subs(x=1, y=2)
         2
@@ -126,7 +126,7 @@ def minimum(*expressions: object) -> Expression:
 
     Examples:
         >>> from sage.all__sagemath_symbolics import var
-        >>> from skcomplex.core.components.laws.utils import minimum
+        >>> from skcomplex.components.laws.utils import minimum
         >>> x, y = var('x y')
         >>> minimum(x, y).subs(x=1, y=2)
         1
@@ -166,7 +166,7 @@ def hill(x: object, half: object, n: object = 1) -> Expression:
 
     Examples:
         >>> from sage.all__sagemath_symbolics import var
-        >>> from skcomplex.core.components.laws.utils import hill
+        >>> from skcomplex.components.laws.utils import hill
         >>> hill(var('x'), 2, 3)
         x^3/(x^3 + 8)
     """
@@ -202,7 +202,7 @@ def logistic(x: object, center: object = 0, width: object = 1) -> Expression:
 
     Examples:
         >>> from sage.all__sagemath_symbolics import var
-        >>> from skcomplex.core.components.laws.utils import logistic
+        >>> from skcomplex.components.laws.utils import logistic
         >>> logistic(var('x'), 1, 2)
         1/2*tanh(1/4*x - 1/4) + 1/2
     """
@@ -237,7 +237,7 @@ def clip(x: object, low: object = None, high: object = None) -> Expression:
 
     Examples:
         >>> from sage.all__sagemath_symbolics import var
-        >>> from skcomplex.core.components.laws.utils import clip
+        >>> from skcomplex.components.laws.utils import clip
         >>> x = var('x')
         >>> [clip(x, 0, 1).subs(x=value) for value in (-2, 0.5, 3)]
         [0, 0.5, 1]
@@ -272,7 +272,7 @@ def sign(x: object) -> Expression:
 
     Examples:
         >>> from sage.all__sagemath_symbolics import var
-        >>> from skcomplex.core.components.laws.utils import sign
+        >>> from skcomplex.components.laws.utils import sign
         >>> x = var('x')
         >>> [sign(x).subs(x=value) for value in (-2, 0, 3)]
         [-1, 0, 1]
@@ -304,7 +304,7 @@ def stop_gradient(x: object) -> Expression:
 
     Examples:
         >>> from sage.all__sagemath_symbolics import var
-        >>> from skcomplex.core.components.laws.utils import stop_gradient
+        >>> from skcomplex.components.laws.utils import stop_gradient
         >>> x = var('x')
         >>> (x * stop_gradient(x)).diff(x)
         stop_gradient(x)

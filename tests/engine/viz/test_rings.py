@@ -7,16 +7,16 @@ from typing import Annotated
 import numpy as np
 from sage.all__sagemath_symbolics import SR, sin
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, RateLaw
-from skcomplex.core.components.laws.utils import neighbors
-from skcomplex.core.components.spaces import BaseSpace, ContinuousSpace, Neighborhood
-from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-from skcomplex.core.engine.problems import Frame
-from skcomplex.core.engine.viz import PhaseRingVisual, RerunObserver
-from skcomplex.core.systems import System
-from skcomplex.core.types import Period, check_random_state
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, RateLaw
+from skcomplex.components.laws.utils import neighbors
+from skcomplex.components.spaces import BaseSpace, ContinuousSpace, Neighborhood
+from skcomplex.engine.compile._pass_compiler import PassCompiler
+from skcomplex.engine.problems import Frame
+from skcomplex.engine.viz import PhaseRingVisual, RerunObserver
+from skcomplex.systems import System
+from skcomplex.types import Period, check_random_state
 
 LAG = 1.46
 

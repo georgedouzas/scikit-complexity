@@ -20,13 +20,13 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from shared.general.dynamics import StockFlowSystem
 from shared.general.dynamics.types import FlowTable
-from skcomplex.core.components.laws.utils import step, where
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.runtime import ConservationObserver
-from skcomplex.core.engine.solvers import BaseSolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.types import Observable
+from skcomplex.components.laws.utils import step, where
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.runtime import ConservationObserver
+from skcomplex.engine.solvers import BaseSolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.errors import ValidationError
+from skcomplex.types import Observable
 
 INFLOW_START = 5.0
 

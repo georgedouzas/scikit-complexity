@@ -40,7 +40,7 @@ class DiffusiveLimit:
 
     Examples:
         >>> import numpy as np
-        >>> from skcomplex.core.engine.problems._diffusive_limit import DiffusiveLimit
+        >>> from skcomplex.engine.problems._diffusive_limit import DiffusiveLimit
         >>> DiffusiveLimit(lambda t, *parameters: [0.5], (), 4.0).step(np.zeros(0))
         0.5
     """

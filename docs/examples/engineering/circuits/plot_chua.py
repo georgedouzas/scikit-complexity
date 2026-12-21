@@ -35,17 +35,17 @@ from shared.engineering.electrical import (
     ResistorInteraction,
     VoltageSourceInteraction,
 )
-from skcomplex.core.analysis import lyapunov
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, RateLaw
-from skcomplex.core.components.laws.utils import where
-from skcomplex.core.engine.backends import BaseBackend, NumbaBackend
-from skcomplex.core.engine.solvers import BaseSolver, RungeKuttaSolver, ScipyODESolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.errors import ParameterError
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Observable, Role
+from skcomplex.analysis import lyapunov
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, RateLaw
+from skcomplex.components.laws.utils import where
+from skcomplex.engine.backends import BaseBackend, NumbaBackend
+from skcomplex.engine.solvers import BaseSolver, RungeKuttaSolver, ScipyODESolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.errors import ParameterError
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Observable, Role
 
 CHUA_NONLINEARITIES = ('piecewise-linear', 'sine')
 

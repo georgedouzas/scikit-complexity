@@ -18,11 +18,11 @@ import numpy as np
 
 from shared.biology.systems_biology_boolean import Rule, ThreeGeneBooleanNetworkSystem
 from shared.checks import check_system
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Observable
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Observable
 
 CELL_CYCLE_RULES: dict[str, tuple[tuple[str, ...], Rule]] = {
     'CycD': (('CycD',), lambda cycd: cycd),

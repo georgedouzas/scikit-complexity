@@ -52,12 +52,12 @@ class MemberLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         DrawLowering: Reads draws of other members too.
 
     Examples:
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import RateLaw
-        >>> from skcomplex.core.systems import System
-        >>> from skcomplex.core.engine.compile._members import MemberLowering
-        >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.components.laws import RateLaw
+        >>> from skcomplex.systems import System
+        >>> from skcomplex.engine.compile._members import MemberLowering
+        >>> from skcomplex.engine.compile._pass_compiler import PassCompiler
         >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
         ...     laws=lambda s: [RateLaw(s.target.x, s.r * s.target.x * (1 - s.target.x / s.K))])
         >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
@@ -228,12 +228,12 @@ class MemberShiftPass(BasePass):
         MemberLowering: Rewrites the reads of one component.
 
     Examples:
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import RateLaw
-        >>> from skcomplex.core.components.laws.utils import shift_member
-        >>> from skcomplex.core.systems import System
-        >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.components.laws import RateLaw
+        >>> from skcomplex.components.laws.utils import shift_member
+        >>> from skcomplex.systems import System
+        >>> from skcomplex.engine.compile._pass_compiler import PassCompiler
         >>> follow = Interaction('follow', roles={'target': 'cars'},
         ...     laws=lambda s: [RateLaw(s.target.x, shift_member(s.target.x, 1) - s.target.x)])
         >>> cars = Element('cars', values={'x': [0.0, 1.0, 3.0]}, n_members=3)

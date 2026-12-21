@@ -367,7 +367,7 @@ def reduction(
 
     Examples:
         >>> from sage.all__sagemath_symbolics import var
-        >>> from skcomplex.core.components.laws.utils import reduction
+        >>> from skcomplex.components.laws.utils import reduction
         >>> x = var('x')
         >>> reduction(x, kind='mean', where=x > 0.5)
         reduction(x, kind='mean', where=x > 0.5)
@@ -468,8 +468,8 @@ def neighbors(
 
     Examples:
         >>> from sage.all__sagemath_symbolics import sin, var
-        >>> from skcomplex.core.components.laws.utils import neighbors
-        >>> from skcomplex.core.components.spaces import Neighborhood
+        >>> from skcomplex.components.laws.utils import neighbors
+        >>> from skcomplex.components.spaces import Neighborhood
         >>> neighbors(sin(var('theta_other')), neighborhood=Neighborhood('radius', {'radius': 1.0}), kind='mean')
         neighbors(sin(theta_other), neighborhood=Neighborhood(kind='radius', kind_params={'radius': 1.0}), kind='mean')
     """
@@ -554,7 +554,7 @@ def hyperedges(
 
     Examples:
         >>> from sage.all__sagemath_symbolics import sin, var
-        >>> from skcomplex.core.components.laws.utils import hyperedges
+        >>> from skcomplex.components.laws.utils import hyperedges
         >>> theta, first, second = var('theta first second')
         >>> hyperedges(sin(first + second - 2 * theta), size=3)
         hyperedges(sin(first + second - 2*theta), kind='sum', size=3)
@@ -629,7 +629,7 @@ def shift_member(expression: Expression, offset: int, *, boundary: str = 'period
 
     Examples:
         >>> from sage.all__sagemath_symbolics import var
-        >>> from skcomplex.core.components.laws.utils import shift_member
+        >>> from skcomplex.components.laws.utils import shift_member
         >>> x = var('x')
         >>> shift_member(x, 1) - x
         -x + shift_member(x, 1, 0, 0.0)
@@ -688,8 +688,8 @@ def reductions_in(expression: object) -> list[SimpleNamespace]:
 
     Examples:
         >>> from sage.all__sagemath_symbolics import var
-        >>> from skcomplex.core.components.laws.utils import reduction
-        >>> from skcomplex.core.components.laws.utils._reductions import reductions_in
+        >>> from skcomplex.components.laws.utils import reduction
+        >>> from skcomplex.components.laws.utils._reductions import reductions_in
         >>> x = var('x')
         >>> [item.kind for item in reductions_in(reduction(x * reduction(x, kind='mean')))]
         ['sum']
@@ -769,8 +769,8 @@ def neighborhoods_in(expression: object) -> list[SimpleNamespace]:
 
     Examples:
         >>> from sage.all__sagemath_symbolics import var
-        >>> from skcomplex.core.components.laws.utils import neighbors
-        >>> from skcomplex.core.components.laws.utils._reductions import neighborhoods_in
+        >>> from skcomplex.components.laws.utils import neighbors
+        >>> from skcomplex.components.laws.utils._reductions import neighborhoods_in
         >>> [item.kind for item in neighborhoods_in(neighbors(var('x'), kind='mean'))]
         ['mean']
     """
@@ -818,8 +818,8 @@ def hyperedges_in(expression: object) -> list[SimpleNamespace]:
 
     Examples:
         >>> from sage.all__sagemath_symbolics import var
-        >>> from skcomplex.core.components.laws.utils import hyperedges
-        >>> from skcomplex.core.components.laws.utils._reductions import hyperedges_in
+        >>> from skcomplex.components.laws.utils import hyperedges
+        >>> from skcomplex.components.laws.utils._reductions import hyperedges_in
         >>> [(item.kind, item.size) for item in hyperedges_in(hyperedges(var('x'), kind='mean', size=3))]
         [('mean', 3)]
     """

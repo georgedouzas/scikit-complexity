@@ -36,21 +36,21 @@ from shared.general.rewriting._patch_structure import PatchStructure
 from shared.general.rewriting._rewriting_compiler import RewritingCompiler
 from shared.general.rewriting._rewriting_problem import RewritingProblem
 from shared.general.rewriting._word_structure import WordStructure
-from skcomplex.core.analysis import scaling
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.engine._utils import symbol
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.problems import BaseProblem, Problem
-from skcomplex.core.engine.runtime import RecorderObserver
-from skcomplex.core.engine.solvers import (
+from skcomplex.analysis import scaling
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.engine._utils import symbol
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.problems import BaseProblem, Problem
+from skcomplex.engine.runtime import RecorderObserver
+from skcomplex.engine.solvers import (
     BaseSolver,
 )
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.enums import FormKind
-from skcomplex.core.errors import IncompatibleLawsError, ValidationError
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Observable, Role
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.enums import FormKind
+from skcomplex.errors import IncompatibleLawsError, ValidationError
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Observable, Role
 
 
 class KochCurveSystem(BaseSystem):

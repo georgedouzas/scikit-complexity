@@ -18,12 +18,12 @@ series as training data, and `simulate` runs 300 epochs.
 import numpy as np
 import xarray as xr
 
-from skcomplex.core.types import Observable
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.engine.solvers import GradientDescentSolver
-from skcomplex.core.systems import System
+from skcomplex.types import Observable
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.engine.solvers import GradientDescentSolver
+from skcomplex.systems import System
 
 
 def squared_error(s):
@@ -95,7 +95,7 @@ This section describes each component of a training run and the options it takes
 - **Truncation.** `truncation` cuts backpropagation through time after that many inner steps, and `None` follows the
   gradient through the whole run. A truncation of 1 holds the previous inner states as constant inputs, the original
   rule of Elman.
-- **The solver.** `GradientDescentSolver`, of `skcomplex.core.engine.solvers`, holds every setting above and makes
+- **The solver.** `GradientDescentSolver`, of `skcomplex.engine.solvers`, holds every setting above and makes
   a system train. It unrolls a discrete map with `jax.lax.scan` and an ODE with diffrax, computes in double precision
   by default, and keeps the state of the optimizer between frames. The inner system always compiles with
   `JaxBackend`, so a backend passed to `simulate` is ignored.
@@ -114,7 +114,7 @@ The solver checks its settings when the system is prepared. The optimizer is one
 `'rmsprop'`, and `'adam'`, and any other raises a `ValidationError`.
 
 ```python continuation fixture:extra_learning
-from skcomplex.core.errors import ValidationError
+from skcomplex.errors import ValidationError
 
 try:
     System('fitting', systems=[system], solver=solver.set_params(optimizer='lbfgs')).prepare()
@@ -137,12 +137,12 @@ sum of two inputs through an [`Interaction`](../core_components/interactions.md#
 ```python
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.laws.utils import contraction, reduction
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws.utils import contraction, reduction
+from skcomplex.systems import System
+from skcomplex.types import Role
 
 
 class Drive(Interaction):
@@ -182,7 +182,7 @@ doubling, they sit at 2.0, 3.0, and 8.0. A shaped parameter behaves like any par
 
 This section couples the members of a group by a tensor of higher order. An array with `k` indices, one per member,
 gives a coupling tensor of order `k` among the members of a group.
-`contraction(T, a, b)`, of `skcomplex.core.components.laws.utils`, returns `sum_jk T_ijk a_j b_k` for every member
+`contraction(T, a, b)`, of `skcomplex.components.laws.utils`, returns `sum_jk T_ijk a_j b_k` for every member
 `i`, with one expression per index after the first. Matrices keep `reduction(x, weights=W)`. Four species grow
 logistically and compete in triplets, each triplet with the coefficient -1.
 

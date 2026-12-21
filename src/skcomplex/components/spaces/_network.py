@@ -87,7 +87,7 @@ class NetworkSpace(BaseSpace):
 
     Examples:
         >>> import networkx as nx
-        >>> from skcomplex.core.components.spaces import NetworkSpace
+        >>> from skcomplex.components.spaces import NetworkSpace
         >>> space = NetworkSpace(nx.path_graph(3)).prepare()
         >>> space.size_, [edge.tolist() for edge in space.edges_[None]]
         (3, [[0, 1], [1, 2]])

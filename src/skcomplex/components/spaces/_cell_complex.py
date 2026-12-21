@@ -136,7 +136,7 @@ class CellComplexSpace(NetworkSpace):
         LatticeSpace: Places members on a grid of sites, from which a complex can derive.
 
     Examples:
-        >>> from skcomplex.core.components.spaces import CellComplexSpace, LatticeSpace
+        >>> from skcomplex.components.spaces import CellComplexSpace, LatticeSpace
         >>> square = CellComplexSpace(LatticeSpace((8, 8))).prepare()
         >>> [matrix.shape for matrix in square.incidences_]
         [(128, 64), (64, 128)]

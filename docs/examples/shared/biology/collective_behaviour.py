@@ -10,11 +10,11 @@ from typing import ClassVar, cast
 import numpy as np
 import numpy.typing as npt
 
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, UpdateLaw
-from skcomplex.core.components.types import AgentViewProtocol, SystemViewProtocol
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.types import Array, Role
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
+from skcomplex.errors import ValidationError
+from skcomplex.types import Array, Role
 
 REDUCTIONS = ('sum', 'mean')
 

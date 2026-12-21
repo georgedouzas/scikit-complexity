@@ -49,7 +49,7 @@ class MeshVisual(BaseVisual):
         ImageVisual: Draws the values of a regular grid as images.
 
     Examples:
-        >>> from skcomplex.core.engine.viz import MeshVisual
+        >>> from skcomplex.engine.viz import MeshVisual
         >>> MeshVisual(low=0.0)
         MeshVisual(low=0.0)
     """

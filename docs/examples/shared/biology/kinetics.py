@@ -15,9 +15,9 @@ from sage.sets.real_set import RealSet
 
 from shared.general.elements import NonnegativeElement
 from shared.general.reactions import ReactionInteraction, Stoichiometry
-from skcomplex.core.components.laws.utils import hill
-from skcomplex.core.components.spaces import BaseSpace
-from skcomplex.core.errors import ValidationError
+from skcomplex.components.laws.utils import hill
+from skcomplex.components.spaces import BaseSpace
+from skcomplex.errors import ValidationError
 
 
 class CompartmentElement(NonnegativeElement):

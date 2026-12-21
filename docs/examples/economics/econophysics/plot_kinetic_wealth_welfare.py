@@ -27,14 +27,14 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from shared.general.elements import NonnegativeElement
 from shared.general.kinetics import EncounterInteraction
-from skcomplex.core.components.interactions import BaseInteraction
-from skcomplex.core.components.laws.utils import moment, reduction
-from skcomplex.core.components.spaces import BaseSpace, LatticeSpace
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver, KineticSolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Observable
+from skcomplex.components.interactions import BaseInteraction
+from skcomplex.components.laws.utils import moment, reduction
+from skcomplex.components.spaces import BaseSpace, LatticeSpace
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver, KineticSolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Observable
 
 
 class WealthDensityElement(NonnegativeElement):

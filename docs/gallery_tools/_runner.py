@@ -20,7 +20,7 @@ from pathlib import Path
 import matplotlib as mpl
 import matplotlib.pyplot as plt
 
-from skcomplex.core.engine.viz import RerunObserver
+from skcomplex.engine.viz import RerunObserver
 
 from ._build import GalleryBuild
 from ._errors import GalleryError

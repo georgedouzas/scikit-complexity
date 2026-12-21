@@ -116,8 +116,8 @@ def relax(
 
     Examples:
         >>> from sage.all__sagemath_symbolics import var
-        >>> from skcomplex.core.components.laws import UpdateLaw
-        >>> from skcomplex.core.components.laws.utils import relax
+        >>> from skcomplex.components.laws import UpdateLaw
+        >>> from skcomplex.components.laws.utils import relax
         >>> burn = UpdateLaw(var('fire'), lambda fire, **kwargs: fire, arrays=True)
         >>> relax(var('fire'), burn, lambda fire: True)
         relax(fire)
@@ -158,7 +158,7 @@ def relaxation_of(value: object) -> _Relaxation | None:
 
     Examples:
         >>> from sage.all__sagemath_symbolics import var
-        >>> from skcomplex.core.components.laws.utils._relaxations import relaxation_of
+        >>> from skcomplex.components.laws.utils._relaxations import relaxation_of
         >>> relaxation_of(var('fire') + 1) is None
         True
     """

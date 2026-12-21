@@ -1,18 +1,18 @@
-"""Test the `_agents` module of `skcomplex.core.components.laws.utils`."""
+"""Test the `_agents` module of `skcomplex.components.laws.utils`."""
 
 from types import SimpleNamespace
 from typing import Annotated
 
 import pytest
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.laws.utils import transfer
-from skcomplex.core.engine.solvers import AgentView
-from skcomplex.core.errors import ConservationError, ValidationError
-from skcomplex.core.systems import System
-from skcomplex.core.types import Observable, Quantity, Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws.utils import transfer
+from skcomplex.engine.solvers import AgentView
+from skcomplex.errors import ConservationError, ValidationError
+from skcomplex.systems import System
+from skcomplex.types import Observable, Quantity, Role
 
 
 def _balance(agent):

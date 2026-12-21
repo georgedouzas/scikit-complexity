@@ -2,10 +2,10 @@
 
 import pytest
 
-from skcomplex.core.components.laws import DissipatorLaw, GeneratorLaw
-from skcomplex.core.components.laws.utils import local_operator
-from skcomplex.core.engine._utils import symbol
-from skcomplex.core.errors import ValidationError
+from skcomplex.components.laws import DissipatorLaw, GeneratorLaw
+from skcomplex.components.laws.utils import local_operator
+from skcomplex.engine._utils import symbol
+from skcomplex.errors import ValidationError
 
 
 def test_check_names_dissipators_as_symbolic_only():

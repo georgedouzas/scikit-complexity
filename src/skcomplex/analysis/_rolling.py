@@ -44,7 +44,7 @@ class RollingResult:
         rolling: Returns this result.
 
     Examples:
-        >>> from skcomplex.core.analysis import rolling
+        >>> from skcomplex.analysis import rolling
         >>> rolling([0, 1, 0, 2, 0, 3], window=3).statistic.round(2).tolist()
         [[nan, nan, 0.22, 0.67, 0.89, 1.56]]
     """
@@ -106,7 +106,7 @@ def rolling(
         events: Finds the runs of a series above a threshold.
 
     Examples:
-        >>> from skcomplex.core.analysis import rolling
+        >>> from skcomplex.analysis import rolling
         >>> rolling([0, 1, 0, 2, 0, 3], window=3).trend.tolist()
         [1.0]
         >>> rolling([3, -3, 3, -2, 2, -1, 1, 0, 1, 1], kind='reddening', window=4).trend.round(2).tolist()

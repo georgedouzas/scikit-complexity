@@ -17,7 +17,7 @@ The running example is the catalog class `LotkaVolterraSystem` with the rates th
 pelt records of the Hudson's Bay Company, run for a hundred years from the records of 1900.
 
 ```python
-from skcomplex.core.analysis import applicable_analyses
+from skcomplex.analysis import applicable_analyses
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 
 system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80)
@@ -26,15 +26,15 @@ found = applicable_analyses(trajectory)
 found.kinds, found.readings['series'], len(found.analyses['series']) > 10
 ```
 
-[applicable_analyses][skcomplex.core.analysis.applicable_analyses] reads the [kinds of data](glossary.md#kind-of-data) a source holds and lists the
+[applicable_analyses][skcomplex.analysis.applicable_analyses] reads the [kinds of data](glossary.md#kind-of-data) a source holds and lists the
 analyses that apply to each. The trajectory holds one kind, `series`, read as "a series of values, or the columns of an
 array as series", and many analyses apply under it, such as `spectrum`, `recurrence`, and `entropy`. The analyses of
 the equations, such as `symbolic`, `stability`, and `lyapunov`, take the system itself. They check its [tags](glossary.md#tag) first, so
 they refuse a system they cannot read.
 
 ```python continuation
-from skcomplex.core.analysis import lyapunov
-from skcomplex.core.errors import TagError
+from skcomplex.analysis import lyapunov
+from skcomplex.errors import TagError
 from skcomplex.systems.general.reactions import ReactionNetworkSystem
 
 reactions = {
@@ -58,11 +58,11 @@ randomness `stochastic`. A [Lyapunov exponent](glossary.md#lyapunov-exponent) me
 
 ## The equations
 
-[symbolic][skcomplex.core.analysis.symbolic] reads the equations a system stands for. It works on the symbolic [laws](glossary.md#law),
+[symbolic][skcomplex.analysis.symbolic] reads the equations a system stands for. It works on the symbolic [laws](glossary.md#law),
 so it needs no run.
 
 ```python continuation
-from skcomplex.core.analysis import symbolic
+from skcomplex.analysis import symbolic
 
 symbolic(system).equations
 ```
@@ -76,12 +76,12 @@ The kind `'solve'` solves the equations exactly where a closed form exists. The 
 so a harmonic oscillator shows it, a particle on a spring whose acceleration is `-4 x`.
 
 ```python continuation
-from skcomplex.core.analysis import symbolic
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.spaces import ContinuousSpace
-from skcomplex.core.systems import System
+from skcomplex.analysis import symbolic
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.components.spaces import ContinuousSpace
+from skcomplex.systems import System
 
 
 def trap(s):
@@ -109,11 +109,11 @@ The equation is `diff(x_p_0(t), t, t) == -4.0*x_p_0(t)`, and its solution from t
 ## Fixed points and stability
 
 A [fixed point](glossary.md#fixed-point) is a state where every rate is zero, so a system that starts there stays there. Its stability says
-whether nearby states move toward it, away from it, or around it. [stability][skcomplex.core.analysis.stability] finds
+whether nearby states move toward it, away from it, or around it. [stability][skcomplex.analysis.stability] finds
 the fixed points of the symbolic equations and classifies them.
 
 ```python continuation
-from skcomplex.core.analysis import stability
+from skcomplex.analysis import stability
 
 fixed = stability(system)
 fixed.fixed_points, fixed.classifications, [values.round(3).tolist() for values in fixed.eigenvalues]
@@ -137,7 +137,7 @@ A plain equation needs no system class of its own. The normal form `dm/dt = a m 
 is a `DynamicalSystem` of one line:
 
 ```python continuation
-from skcomplex.core.analysis import stability
+from skcomplex.analysis import stability
 from skcomplex.systems.general.dynamics import DynamicalSystem
 
 pitchfork = DynamicalSystem(
@@ -158,7 +158,7 @@ Sage solves `Δω + ε sin φ = 0` of the Adler equation for its principal branc
 branch of the period:
 
 ```python continuation
-from skcomplex.core.analysis import stability
+from skcomplex.analysis import stability
 from skcomplex.systems.physics.nonlinear_oscillators import AdlerEquationSystem
 
 locked = stability(AdlerEquationSystem(phi=0.0, detuning=0.5, epsilon=1.0))
@@ -175,7 +175,7 @@ member. Four tipping elements on a path, the first forced past its fold, sit at 
 ```python continuation
 import numpy as np
 
-from skcomplex.core.analysis import stability
+from skcomplex.analysis import stability
 from skcomplex.systems.physics.climate import TippingCascadeNetworkSystem
 
 cascade = TippingCascadeNetworkSystem(c=[1.2, 0.0, 0.0, 0.0], d=0.17)
@@ -201,8 +201,8 @@ attract nor repel. `lyapunov` integrates the tangent dynamics, compiled with Num
 doubles its period show the other readings.
 
 ```python continuation
-from skcomplex.core.analysis import lyapunov
-from skcomplex.core.experiments import orbit_diagram
+from skcomplex.analysis import lyapunov
+from skcomplex.experiments import orbit_diagram
 from skcomplex.systems.mathematics.dynamical_systems import LogisticMapSystem, LorenzSystem
 
 exponents = lyapunov(LorenzSystem(), kind_params={'until': 200}).exponents.round(2).tolist()
@@ -223,7 +223,7 @@ number, the turns per unit time or per iteration. The sine circle map `θ -> θ 
 its winding number to rational values over intervals of `Ω`, the Arnold tongues.
 
 ```python continuation
-from skcomplex.core.analysis import rotation_number
+from skcomplex.analysis import rotation_number
 from skcomplex.systems.mathematics.dynamical_systems import CircleMapSystem
 
 windings = []
@@ -270,7 +270,7 @@ A section reduces a flow to a map by keeping the states at chosen moments. A [Po
 state crosses a value in a direction, here the hares crossing the 33.33 thousand of the centre.
 
 ```python continuation
-from skcomplex.core.analysis import section
+from skcomplex.analysis import section
 
 crossings = section(system, kind='poincare', kind_params={'state': 'prey.x', 'value': 33.33, 'until': 100})
 gaps = crossings.times[1:] - crossings.times[:-1]
@@ -287,7 +287,7 @@ import math
 
 import numpy as np
 
-from skcomplex.core.analysis import section
+from skcomplex.analysis import section
 from skcomplex.systems.physics.nonlinear_oscillators import DuffingSystem
 
 points = section(DuffingSystem(), kind='stroboscopic', kind_params={'period': 2 * math.pi / 1.2, 'n_points': 200})
@@ -306,7 +306,7 @@ answer the same question. Here the question is the length of the cycle.
 ```python continuation
 import numpy as np
 
-from skcomplex.core.analysis import spectrum
+from skcomplex.analysis import spectrum
 
 hares = np.array(
     [30.0, 47.2, 70.2, 77.4, 36.3, 20.6, 18.1, 21.4, 22.0, 25.4, 27.1]
@@ -336,7 +336,7 @@ of the series, which is twenty years for the records.
 Two more series analyses describe the shape of the cycle.
 
 ```python continuation fixture:extra_analysis
-from skcomplex.core.analysis import embedding, entropy, recurrence
+from skcomplex.analysis import embedding, entropy, recurrence
 
 prey = system.prepare().simulate(horizon=np.arange(1001) * 0.1).get_values('prey.x')
 delayed = embedding(prey)
@@ -351,12 +351,12 @@ delayed.delay, delayed.dimension, round(recurrence(delayed.points).determinism, 
 - `entropy(x, kind='permutation')` counts the orders of four consecutive values. Its normalized value, 0.28, is low,
   because a smooth cycle repeats few orders. Noise would give a value near 1.
 
-[signatures][skcomplex.core.analysis.signatures] computes one default analysis per kind of data of a trajectory, with
+[signatures][skcomplex.analysis.signatures] computes one default analysis per kind of data of a trajectory, with
 its curves, axis labels, title, and measured values. The gallery draws it for every example that names no analysis of
 its own.
 
 ```python continuation fixture:extra_analysis
-from skcomplex.core.analysis import signatures
+from skcomplex.analysis import signatures
 
 [(item.kind.value, item.title, item.xscale, list(item.values)) for item in signatures(trajectory).signatures]
 ```
@@ -373,13 +373,13 @@ lag at which the series stops resembling itself. The signature of each kind of d
 ## Equations learned from data
 
 A [surrogate](glossary.md#surrogate) is a system learned from data, which runs, forecasts, and is analysed like a system written by hand.
-Learning one is an experiment, [`identify`][skcomplex.core.experiments.identify] of
-`skcomplex.core.experiments`, which fits the data and scores the fit, as `cross_validate` of scikit-learn fits an
+Learning one is an experiment, [`identify`][skcomplex.experiments.identify] of
+`skcomplex.experiments`, which fits the data and scores the fit, as `cross_validate` of scikit-learn fits an
 estimator and scores it. Its method `'sindy'`, the sparse identification of nonlinear dynamics, fits the rates of every
 variable as a sparse sum of candidate terms, here the monomials of the hares and the lynx up to degree 2.
 
 ```python continuation fixture:extra_analysis fixture:extra_learning
-from skcomplex.core.experiments import identify
+from skcomplex.experiments import identify
 
 learned = identify(trajectory, method_params={'threshold': 0.01}, variables=['prey.x', 'predators.x'])
 learned['features'], learned['coefficients'].round(3).tolist()
@@ -407,7 +407,7 @@ Two more methods learn other forms. A decaying spiral shows them, since it is li
 ```python fixture:extra_learning
 import numpy as np
 
-from skcomplex.core.experiments import identify
+from skcomplex.experiments import identify
 
 times = np.arange(1000) * 0.01
 spiral = np.exp(-0.1 * times)[:, None] * np.column_stack([np.cos(times), np.sin(times)])
@@ -489,7 +489,7 @@ kind.
 ```python
 import numpy as np
 
-from skcomplex.core.analysis import applicable_analyses, spectrum
+from skcomplex.analysis import applicable_analyses, spectrum
 from skcomplex.systems.physics.statistical_mechanics import IsingSystem
 
 spins = IsingSystem(shape=32).prepare().simulate(horizon=20)
@@ -521,7 +521,7 @@ their own measures.
 ```python fixture:extra_analysis
 import numpy as np
 
-from skcomplex.core.analysis import distribution, events, fit_law
+from skcomplex.analysis import distribution, events, fit_law
 
 samples = (1 - np.random.default_rng(0).random(5000)) ** (-1 / 1.5)
 fit = fit_law(samples, kind='power', kind_params={'n_resamples': 20}, random_state=0)
@@ -548,7 +548,7 @@ The memory, the diffusion, the entropy, and the flow of information of series ea
 ```python fixture:extra_analysis
 import numpy as np
 
-from skcomplex.core.analysis import entropy, information, scaling
+from skcomplex.analysis import entropy, information, scaling
 
 noise = np.random.default_rng(1).standard_normal(20_000)
 exponents = scaling(np.column_stack([noise, np.cumsum(noise)])).exponent.round(2).tolist()
@@ -612,7 +612,7 @@ convergent cross mapping of Sugihara et al. (2012). Both come from kEDM. Here a 
 map `y`.
 
 ```python continuation fixture:extra_analysis
-from skcomplex.core.analysis import embedding
+from skcomplex.analysis import embedding
 
 coupled = np.empty((1000, 2))
 coupled[0] = 0.4, 0.2
@@ -645,7 +645,7 @@ Clusters, fractals, and graphs are measured from grids, point sets, and NetworkX
 import networkx as nx
 import numpy as np
 
-from skcomplex.core.analysis import clusters, network_measures, scaling
+from skcomplex.analysis import clusters, network_measures, scaling
 
 labelled = clusters(np.random.default_rng(3).random((100, 100)) < 0.6, kind='labels')
 rows, columns = np.indices((512, 512))
@@ -671,7 +671,7 @@ import math
 
 import numpy as np
 
-from skcomplex.core.analysis import complexity, entropy, information
+from skcomplex.analysis import complexity, entropy, information
 
 rng = np.random.default_rng(0)
 renyi = entropy(np.full(8, 1 / 8), kind='renyi', kind_params={'order': 2, 'probabilities': True})
@@ -719,7 +719,7 @@ kind `'entropy-class'` of `scaling` reads the exponents from how the logarithm o
 the size `N`.
 
 ```python continuation fixture:extra_analysis
-from skcomplex.core.analysis import scaling
+from skcomplex.analysis import scaling
 
 dyadic = [0.5, 0.25, 0.125, 0.125]
 shannon_class = entropy(dyadic, kind='cd', kind_params={'probabilities': True, 'c': 1, 'd': 1})
@@ -807,7 +807,7 @@ combination tells it. The measures of many variables take one row per sample and
 ```python continuation fixture:extra_analysis
 from functools import partial
 
-from skcomplex.core.analysis import partial_information, surrogate_test
+from skcomplex.analysis import partial_information, surrogate_test
 
 bits = rng.integers(0, 2, (5000, 2))
 xor = np.column_stack([bits, bits[:, 0] ^ bits[:, 1]])
@@ -884,7 +884,7 @@ A macro feature, such as the parity of several bits, may have a life of its own,
 the bits predict.
 
 ```python continuation fixture:extra_analysis
-from skcomplex.core.analysis import emergence, epsilon_machine
+from skcomplex.analysis import emergence, epsilon_machine
 
 parity = rng.integers(0, 2, (5000, 4))
 parity[:, -1] = (parity[:, :-1].sum(axis=1) + np.arange(5000) // 100) % 2
@@ -935,7 +935,7 @@ recurrences.
 ```python
 import numpy as np
 
-from skcomplex.core.analysis import embedding, ergodicity, lyapunov, recurrence, scaling
+from skcomplex.analysis import embedding, ergodicity, lyapunov, recurrence, scaling
 
 points = np.random.default_rng(1).random((3000, 2))
 dimension = round(scaling(points, kind='correlation-dimension', random_state=0).exponent, 1)
@@ -967,7 +967,7 @@ Passage times, Markov chains, fluctuations, irreversibility, and rare events des
 ```python
 import numpy as np
 
-from skcomplex.core.analysis import irreversibility, large_deviations, markov
+from skcomplex.analysis import irreversibility, large_deviations, markov
 
 ring = 2 * np.roll(np.eye(5), 1, axis=1) + np.roll(np.eye(5), -1, axis=1)
 stationary = markov(ring, kind='stationary', kind_params={'matrix': 'rate'}).stationary
@@ -1012,11 +1012,11 @@ effective size collapses, a sign that the estimate is biased.
 ```python
 import numpy as np
 
-from skcomplex.core.analysis import irreversibility, large_deviations
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import JumpLaw
-from skcomplex.core.systems import System
+from skcomplex.analysis import irreversibility, large_deviations
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import JumpLaw
+from skcomplex.systems import System
 
 tick = Interaction('tick', roles={'target': 'counter'}, laws=lambda s: [JumpLaw(1.0, {s.target.n: 1})])
 counter = System(elements=[Element('counter', values={'n': 0.0})], interactions=[tick])
@@ -1039,7 +1039,7 @@ the same states.
 ```python
 import numpy as np
 
-from skcomplex.core.analysis import emergence
+from skcomplex.analysis import emergence
 
 noisy = np.zeros((8, 8))
 noisy[:7, :7], noisy[7, 7] = 1 / 7, 1.0
@@ -1069,7 +1069,7 @@ the same states. The ensemble has one row per run, as `ExperimentResult.get_ense
 ```python
 import numpy as np
 
-from skcomplex.core.analysis import ergodicity
+from skcomplex.analysis import ergodicity
 
 rng = np.random.default_rng(0)
 mixing = rng.standard_normal((100, 5000))
@@ -1099,7 +1099,7 @@ Patterns can be predicted before a run, and their domains, wavelengths, clusters
 ```python
 import numpy as np
 
-from skcomplex.core.analysis import clusters, distribution, domains, stability
+from skcomplex.analysis import clusters, distribution, domains, stability
 from skcomplex.systems.chemistry.pattern_formation import BrusselatorSystem
 
 relation = stability(BrusselatorSystem(shape=(128,), b=1.9), kind='dispersion')
@@ -1144,7 +1144,7 @@ of the angles along a closed ring, the number of whole turns the angle makes aro
 ```python
 import numpy as np
 
-from skcomplex.core.analysis import defects
+from skcomplex.analysis import defects
 
 sites = np.arange(50)
 twisted = np.stack([np.mod(2 * np.pi * q * sites / 50, 2 * np.pi) for q in (0, 2, -3)])
@@ -1163,7 +1163,7 @@ Agents align, spread in [space](glossary.md#space), and segregate into groups, a
 ```python
 import numpy as np
 
-from skcomplex.core.analysis import alignment, coarse_grain, neighbors
+from skcomplex.analysis import alignment, coarse_grain, neighbors
 from skcomplex.systems.biology.collective_behaviour import BoidsSystem
 
 flock = BoidsSystem().prepare().simulate(horizon=5)
@@ -1198,7 +1198,7 @@ laws.
 ```python fixture:extra_analysis
 import numpy as np
 
-from skcomplex.core.analysis import events
+from skcomplex.analysis import events
 
 found = events([0, 1, 3, 2, 0, 0, 4, 1, 0], kind='excursions')
 rng = np.random.default_rng(5)
@@ -1230,7 +1230,7 @@ The structure of a network, its communities, its motifs, and its shape at coarse
 ```python fixture:extra_analysis
 import networkx as nx
 
-from skcomplex.core.analysis import motifs, network_measures
+from skcomplex.analysis import motifs, network_measures
 
 club = nx.karate_club_graph()
 communities = network_measures(club, kind='communities', random_state=0)
@@ -1260,7 +1260,7 @@ The settings of a kind go in `kind_params`. The communities, the modularity, and
 import networkx as nx
 import numpy as np
 
-from skcomplex.core.analysis import network_measures
+from skcomplex.analysis import network_measures
 
 club = nx.karate_club_graph()
 factions = network_measures(club, kind='modularity', kind_params={'partition': 'club', 'weight': None})
@@ -1281,7 +1281,7 @@ correlation as `weight`.
 ```python
 import numpy as np
 
-from skcomplex.core.analysis import correlation_network, network_measures
+from skcomplex.analysis import correlation_network, network_measures
 
 rng = np.random.default_rng(1)
 series = np.repeat(rng.standard_normal((500, 2)), 5, axis=1) + rng.standard_normal((500, 10))
@@ -1301,7 +1301,7 @@ as attributes. It sets `graphs`, `degrees`, `exponents`, and `clustering` per sc
 ```python
 import networkx as nx
 
-from skcomplex.core.analysis import renormalization
+from skcomplex.analysis import renormalization
 
 blocks = nx.disjoint_union(nx.complete_graph(20), nx.complete_graph(20))
 blocks.add_edge(0, 20)
@@ -1325,8 +1325,8 @@ from a network snapshot or from chosen `frames` of a trajectory.
 ```python
 import numpy as np
 
-from skcomplex.core.analysis import autocatalytic_sets
-from skcomplex.core.engine.problems import NetworkSnapshotResult
+from skcomplex.analysis import autocatalytic_sets
+from skcomplex.engine.problems import NetworkSnapshotResult
 
 reactions = np.array([[0, 1, 2], [2, 0, 3], [3, 1, 4]])
 snapshot = NetworkSnapshotResult(np.arange(5), np.array([3, 4, 0]), np.array([2, 3, 4]), np.arange(3), reactions)
@@ -1350,7 +1350,7 @@ from size to samples, such as the results of a `sweep` over a grid, or two colum
 ```python
 import numpy as np
 
-from skcomplex.core.analysis import scaling
+from skcomplex.analysis import scaling
 
 rng = np.random.default_rng(0)
 samples = {size: size**1.15 * rng.lognormal(0.0, 0.3, 4) for size in np.geomspace(100, 1e5, 50)}

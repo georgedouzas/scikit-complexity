@@ -61,11 +61,11 @@ the initial populations, so a run that starts from the counts of 1900 drifts out
 
 A calibration returns its own scores of fit, computed over all data points at the fitted rates, as the metrics of
 scikit-learn score a model. The local fit of
-[calibrate][skcomplex.core.experiments.calibrate] below estimates the four rates by least squares. `fit.simulated`
+[calibrate][skcomplex.experiments.calibrate] below estimates the four rates by least squares. `fit.simulated`
 holds the fitted values at the data times, so the residuals of the fit come without a new run.
 
 ```python continuation
-from skcomplex.core.experiments import calibrate
+from skcomplex.experiments import calibrate
 
 fit = calibrate(system, data, bounds)
 fitted = fit.simulated['prey.x'] - hares
@@ -73,7 +73,7 @@ measures = {name: round(score, 3) for name, score in fit.scores.items()}
 measures, round(float(np.sqrt(np.mean(fitted**2))), 1)
 ```
 
-The [CalibrationResult][skcomplex.core.experiments.CalibrationResult] holds its scores by name in `scores`. The
+The [CalibrationResult][skcomplex.experiments.CalibrationResult] holds its scores by name in `scores`. The
 argument `scoring` of `calibrate` takes any metrics of the observed and the simulated values, such as those of
 `sklearn.metrics`, and by default it gives four.
 
@@ -108,7 +108,7 @@ a share near 100% a band wider than the noise. `q05`, `q50`, and `q95` map each 
 ## Posterior coverage
 
 A [credible interval](glossary.md#credible-interval) of level 90% should hold the true rate in 90% of studies.
-[posterior_coverage][skcomplex.core.experiments.posterior_coverage] checks this with simulated truths. It draws true
+[posterior_coverage][skcomplex.experiments.posterior_coverage] checks this with simulated truths. It draws true
 rates from the [prior](glossary.md#prior), simulates data at each with Gaussian noise, calibrates every data set with a posterior method,
 and counts how often the central interval of each level holds the truth. It also gives the rank of every truth among
 its samples, the check of simulation-based calibration (Talts et al. 2018). Every calibration costs a full run of the
@@ -118,7 +118,7 @@ times of the data but not the records, so its block starts afresh.
 ```python fixture:extra_inference
 import numpy as np
 
-from skcomplex.core.experiments import posterior_coverage
+from skcomplex.experiments import posterior_coverage
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 
 check = posterior_coverage(
@@ -137,14 +137,14 @@ check.levels, check.ranks['r'].shape, len(check.results)
 
 `coverage` maps each level to the share of data sets whose interval holds the truth, by parameter. `ranks` holds the
 weighted share of samples below the truth, one per data set, and `truths` the true rates. `results` holds the
-[CalibrationResult][skcomplex.core.experiments.CalibrationResult] of every data set. A calibrated method covers the
+[CalibrationResult][skcomplex.experiments.CalibrationResult] of every data set. A calibrated method covers the
 truth at about the rate of each level, and its ranks spread evenly between 0 and 1. Three data sets cannot show that.
 A real check uses 40 data sets, the default, or more, and a histogram of the ranks.
 
 ## Practical identifiability
 
 A calibration returns estimates even when the data cannot pin them down. Practical [identifiability](glossary.md#identifiability) asks whether the
-data at hand fix each rate within its bounds. [identifiability][skcomplex.core.experiments.identifiability] answers it
+data at hand fix each rate within its bounds. [identifiability][skcomplex.experiments.identifiability] answers it
 in two ways, each with its settings in `method_params`. The method `'refits'` of Liyanage et al. (2025) adds Gaussian
 noise relative to the fitted values, fits `n_copies` noisy copies again, and reports the average relative error of every rate at every level of noise. The block
 repeats the records, so this section runs on its own.
@@ -152,7 +152,7 @@ repeats the records, so this section runs on its own.
 ```python
 import numpy as np
 
-from skcomplex.core.experiments import identifiability
+from skcomplex.experiments import identifiability
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 
 hares = np.array(

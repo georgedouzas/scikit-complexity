@@ -11,11 +11,11 @@ from types import ModuleType
 
 import pytest
 
-from skcomplex.core import get_tags
-from skcomplex.core.base import BaseConfig
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.extras import EXTRAS, has_extra
-from skcomplex.core.systems import BaseSystem
+from skcomplex import get_tags
+from skcomplex.base import BaseConfig
+from skcomplex.errors import ValidationError
+from skcomplex.extras import EXTRAS, has_extra
+from skcomplex.systems import BaseSystem
 
 SOURCE = Path(__file__).parent / 'src'
 # The modules of the extras that the table leaves out: GAP, the Sage groups, and the cones share the namespace `sage`
@@ -38,7 +38,7 @@ def pytest_configure(config: pytest.Config) -> None:
     The controller of a parallel run rebuilds the warnings its workers send, and Sage imports only in a main thread.
     """
     config.addinivalue_line('markers', 'extra(*names): a test that needs optional extras, skipped without them')
-    importlib.import_module('skcomplex.core.components.base')
+    importlib.import_module('skcomplex.components.base')
 
 
 def pytest_ignore_collect(collection_path: Path) -> bool | None:

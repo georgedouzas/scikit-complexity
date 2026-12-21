@@ -1,4 +1,4 @@
-"""Test the `_base` module of `skcomplex.core.components.laws`."""
+"""Test the `_base` module of `skcomplex.components.laws`."""
 
 import dataclasses
 import inspect
@@ -7,12 +7,12 @@ import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import var, vector
 
-from skcomplex.core.components import laws
-from skcomplex.core.components.laws import BaseLaw, ConstraintLaw, EventLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
-from skcomplex.core.components.spaces import Neighborhood
-from skcomplex.core.enums import LawTag
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.types import Call
+from skcomplex.components import laws
+from skcomplex.components.laws import BaseLaw, ConstraintLaw, EventLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
+from skcomplex.components.spaces import Neighborhood
+from skcomplex.enums import LawTag
+from skcomplex.errors import ValidationError
+from skcomplex.types import Call
 
 
 def test_every_law_derives_from_the_law_base():

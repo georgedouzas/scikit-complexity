@@ -67,13 +67,13 @@ class SplitSolver(Solver):
 
     Examples:
         >>> import numpy as np
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import RateLaw
-        >>> from skcomplex.core.components.laws.utils import laplacian
-        >>> from skcomplex.core.components.spaces import LatticeSpace
-        >>> from skcomplex.core.engine.solvers import SplitSolver
-        >>> from skcomplex.core.systems import System
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.components.laws import RateLaw
+        >>> from skcomplex.components.laws.utils import laplacian
+        >>> from skcomplex.components.spaces import LatticeSpace
+        >>> from skcomplex.engine.solvers import SplitSolver
+        >>> from skcomplex.systems import System
         >>> reaction = Interaction('reaction', roles={'target': 'cells'},
         ...     laws=lambda s: [RateLaw(s.target.u, laplacian(s.target.u) + s.target.u - s.target.u**3)])
         >>> space = LatticeSpace((32, 32), discretization='spectral')

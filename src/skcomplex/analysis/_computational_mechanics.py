@@ -58,7 +58,7 @@ class EpsilonMachineResult:
         epsilon_machine: Returns this result.
 
     Examples:
-        >>> from skcomplex.core.analysis import epsilon_machine
+        >>> from skcomplex.analysis import epsilon_machine
         >>> machine = epsilon_machine([0, 0, 1] * 300, max_length=3)
         >>> len(machine.histories), round(machine.statistical_complexity, 3), round(machine.entropy_rate, 3)
         (3, 1.585, 0.0)
@@ -123,7 +123,7 @@ def epsilon_machine(
         markov: Fits a chain of moves between observed states.
 
     Examples:
-        >>> from skcomplex.core.analysis import epsilon_machine
+        >>> from skcomplex.analysis import epsilon_machine
         >>> machine = epsilon_machine([0, 0, 1] * 300, max_length=3)
         >>> len(machine.histories), round(machine.statistical_complexity, 3), round(machine.entropy_rate, 3)
         (3, 1.585, 0.0)

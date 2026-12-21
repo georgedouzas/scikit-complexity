@@ -17,12 +17,12 @@ from sklearn.base import clone
 from shared.biology.metabolism._cobra_io import load_cobra, to_cobra
 from shared.biology.metabolism._culture import ObjectiveFloorInteraction
 from shared.biology.metabolism._flux_balance import FluxBalanceInteraction
-from skcomplex.core.analysis.types import DataSource
-from skcomplex.core.components.elements import BaseElement, Element
-from skcomplex.core.engine.problems import Problem, RunState
-from skcomplex.core.errors import AnalysisError
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Array
+from skcomplex.analysis.types import DataSource
+from skcomplex.components.elements import BaseElement, Element
+from skcomplex.engine.problems import Problem, RunState
+from skcomplex.errors import AnalysisError
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Array
 
 COBRA_KINDS = ('variability', 'parsimonious', 'deletions', 'moma', 'room', 'synthetic-lethals')
 DESIGN_KINDS = ('optknock', 'robustknock', 'optcouple', 'mcs')

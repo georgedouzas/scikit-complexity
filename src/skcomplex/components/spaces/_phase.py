@@ -78,7 +78,7 @@ class PhaseSpace(LatticeSpace):
         LatticeSpace: Holds the positions alone.
 
     Examples:
-        >>> from skcomplex.core.components.spaces import LatticeSpace, PhaseSpace
+        >>> from skcomplex.components.spaces import LatticeSpace, PhaseSpace
         >>> space = PhaseSpace(LatticeSpace(64), [('v', 128, -6.0, 6.0, False)]).prepare()
         >>> space.size_, space.shape_
         (8192, (64, 128))

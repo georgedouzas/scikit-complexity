@@ -57,7 +57,7 @@ class AxisVisual(BaseVisual):
         ImageVisual: Draws scalar values on a grid as images.
 
     Examples:
-        >>> from skcomplex.core.engine.viz import AxisVisual
+        >>> from skcomplex.engine.viz import AxisVisual
         >>> AxisVisual('Q', scalar='rho', every=2)
         AxisVisual(every=2, scalar='rho', state='Q')
     """

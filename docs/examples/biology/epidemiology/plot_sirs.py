@@ -23,10 +23,10 @@ from sage.sets.real_set import RealSet
 from shared.biology.epidemiology_factories import InfectionInteraction, RecoveryInteraction
 from shared.checks import check_system
 from shared.general.reactions import ReactionInteraction, ReactionNetworkSystem, Stoichiometry
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.types import Observable, Role
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.types import Observable, Role
 
 
 class ImmunityLossInteraction(ReactionInteraction):

@@ -12,7 +12,7 @@ constant value beyond the box, and a reflecting edge mirrors the cells inside. H
 columns.
 
 ```python
-from skcomplex.core.components.spaces import LatticeSpace
+from skcomplex.components.spaces import LatticeSpace
 
 space = LatticeSpace((4, 3)).prepare()
 space.size_, space.shape_, space.periodic_, space.positions_[4].tolist()
@@ -46,12 +46,12 @@ the rule is an outer totalistic rule, which reads the cell and the sum of its ne
 ```python
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.spaces import LatticeSpace, Neighborhood
-from skcomplex.core.types import Role
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.spaces import LatticeSpace, Neighborhood
+from skcomplex.types import Role
+from skcomplex.systems import System
 
 MOORE = Neighborhood('radius', {'radius': 1, 'metric': 'chebyshev'})
 LIFE = {(0, 3): 1, (1, 2): 1, (1, 3): 1}
@@ -146,7 +146,7 @@ one quiet round for the grain that starts it. A grain that starts no avalanche l
 ```python
 import numpy as np
 
-from skcomplex.core.analysis import events, spectrum
+from skcomplex.analysis import events, spectrum
 from skcomplex.systems.physics.criticality import SandpileSystem
 
 trajectory = SandpileSystem(shape=(20, 20), random_state=0).prepare().simulate(horizon=np.arange(21) * 100.0)
@@ -195,13 +195,13 @@ their change of energy. Here the spins of a periodic grid of 32 by 32 start alig
 ```python
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import ObjectiveLaw
-from skcomplex.core.components.laws.utils import neighbors
-from skcomplex.core.components.spaces import LatticeSpace, Neighborhood
-from skcomplex.core.engine.solvers import MetropolisSolver
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import ObjectiveLaw
+from skcomplex.components.laws.utils import neighbors
+from skcomplex.components.spaces import LatticeSpace, Neighborhood
+from skcomplex.engine.solvers import MetropolisSolver
+from skcomplex.systems import System
 
 nearest = Neighborhood('lattice', {'offsets': ((-1, 0), (0, -1), (0, 1), (1, 0))})
 
@@ -247,12 +247,12 @@ to its six neighbours at every step, and the rule `spread` takes the largest val
 ```python
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.spaces import LatticeSpace, Neighborhood
-from skcomplex.core.types import Role
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.spaces import LatticeSpace, Neighborhood
+from skcomplex.types import Role
+from skcomplex.systems import System
 
 
 def spread(*values, **kwargs):
@@ -300,13 +300,13 @@ initial values are arrays in node order. The [`Neighborhood`](../core_components
 import numpy as np
 import networkx as nx
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import ObjectiveLaw
-from skcomplex.core.components.laws.utils import neighbors
-from skcomplex.core.components.spaces import Neighborhood, NetworkSpace
-from skcomplex.core.engine.solvers import MetropolisSolver
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import ObjectiveLaw
+from skcomplex.components.laws.utils import neighbors
+from skcomplex.components.spaces import Neighborhood, NetworkSpace
+from skcomplex.engine.solvers import MetropolisSolver
+from skcomplex.systems import System
 
 
 def energy(s):
@@ -363,12 +363,12 @@ from typing import Annotated
 import numpy as np
 from sage.all__sagemath_gap import SymmetricGroup
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.spaces import LatticeSpace, Neighborhood
-from skcomplex.core.types import PowerSeries
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.spaces import LatticeSpace, Neighborhood
+from skcomplex.types import PowerSeries
+from skcomplex.systems import System
 from skcomplex.systems.computer_science.automata import SelfIndexedShiftSystem
 
 shift = SelfIndexedShiftSystem(
@@ -445,12 +445,12 @@ a neighbour, and keeps its fitness otherwise. Every step is one extinction.
 ```python
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.laws.utils import draw, minimum, neighbors, reduction, where
-from skcomplex.core.components.spaces import LatticeSpace, Neighborhood
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws.utils import draw, minimum, neighbors, reduction, where
+from skcomplex.components.spaces import LatticeSpace, Neighborhood
+from skcomplex.systems import System
 
 BESIDE = Neighborhood('lattice', {'offsets': ((-1,), (1,))})
 

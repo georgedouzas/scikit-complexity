@@ -26,11 +26,11 @@ class FormPass(BasePass):
         FractionalFormPass: Gives a problem with a fractional state its kind.
 
     Examples:
-        >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import UpdateLaw
-        >>> from skcomplex.core.systems import System
+        >>> from skcomplex.engine.compile._pass_compiler import PassCompiler
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.components.laws import UpdateLaw
+        >>> from skcomplex.systems import System
         >>> logistic = Interaction('logistic', roles={'target': 'population'}, params={'r': 3.7},
         ...     laws=lambda s: [UpdateLaw(s.target.x, s.r * s.target.x * (1 - s.target.x))])
         >>> system = System(elements=[Element('population', values={'x': 0.2})], interactions=[logistic])

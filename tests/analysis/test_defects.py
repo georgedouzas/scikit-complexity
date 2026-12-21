@@ -7,15 +7,15 @@ from typing import Annotated
 import numpy as np
 import pytest
 
-from skcomplex.core.analysis import defects
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, RateLaw
-from skcomplex.core.errors import AnalysisError
-from skcomplex.core.systems import System
-from skcomplex.core.types import Period
+from skcomplex.analysis import defects
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, RateLaw
+from skcomplex.errors import AnalysisError
+from skcomplex.systems import System
+from skcomplex.types import Period
 
-from ...conftest import _horizon
+from ..conftest import _horizon
 
 
 class PhaseOscillatorElement(Element):

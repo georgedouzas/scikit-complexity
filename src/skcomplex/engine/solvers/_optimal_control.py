@@ -230,11 +230,11 @@ class OptimalControlSolver(Solver):
         RungeKuttaSolver: Steps the rates without controls.
 
     Examples:
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import ObjectiveLaw, RateLaw
-        >>> from skcomplex.core.engine.solvers import OptimalControlSolver
-        >>> from skcomplex.core.systems import System
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.components.laws import ObjectiveLaw, RateLaw
+        >>> from skcomplex.engine.solvers import OptimalControlSolver
+        >>> from skcomplex.systems import System
         >>> control = Interaction('control', roles={'target': 'plant'}, laws=lambda s: [
         ...     RateLaw(s.target.x, s.target.u), ObjectiveLaw(s.target.x**2 + s.target.u**2, controls=[s.target.u])])
         >>> plant = Element('plant', values={'x': 1.0, 'u': 0.0})

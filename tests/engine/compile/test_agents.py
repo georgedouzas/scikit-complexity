@@ -1,8 +1,8 @@
 """Test the `agents` module."""
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.engine.compile._agents import AgentsPass
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.engine.compile._agents import AgentsPass
 
 
 def test_agents_pass_runs_no_rules_of_plain_components():

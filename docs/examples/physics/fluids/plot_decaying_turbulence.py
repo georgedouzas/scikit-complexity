@@ -21,11 +21,11 @@ import numpy as np
 
 from shared.checks import check_system
 from shared.physics.flows import incompressible_flow
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver, SplitSolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Array, Observable, check_random_state
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver, SplitSolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Array, Observable, check_random_state
 
 DECAYING_TURBULENCE_SOLVER = SplitSolver(method='etdrk4', dt=0.05)
 

@@ -25,14 +25,14 @@ from shared.biology.kinetics import MichaelisMentenInteraction
 from shared.biology.pharmacokinetics import DosingInteraction
 from shared.checks import check_system
 from shared.general.reactions import ReactionInteraction
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import ObjectiveLaw, RateLaw
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver, OptimalControlSolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Observable
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import ObjectiveLaw, RateLaw
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver, OptimalControlSolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Observable
 
 MAX_DOSE = 1.0
 

@@ -10,8 +10,8 @@ import numpy.typing as npt
 import pytest
 from scipy.integrate import solve_ivp
 
-from skcomplex.core.analysis import InformationResult, information
-from skcomplex.core.errors import AnalysisError
+from skcomplex.analysis import InformationResult, information
+from skcomplex.errors import AnalysisError
 
 SAMPLES = 20_000
 

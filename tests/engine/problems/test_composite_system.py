@@ -1,12 +1,12 @@
-"""Test the `_composite_system` module of `skcomplex.core.engine.problems`."""
+"""Test the `_composite_system` module of `skcomplex.engine.problems`."""
 
 import numpy as np
 import pytest
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.spaces import CellComplexSpace, LatticeSpace
-from skcomplex.core.engine.problems import CompositeSystem
-from skcomplex.core.errors import ValidationError
+from skcomplex.components.elements import Element
+from skcomplex.components.spaces import CellComplexSpace, LatticeSpace
+from skcomplex.engine.problems import CompositeSystem
+from skcomplex.errors import ValidationError
 
 TRIANGLE_POINTS = np.array([[0.0, 1.0, 0.0], [0.0, 0.0, 1.0]])
 TRIANGLE_CELLS = np.array([[0], [1], [2]])

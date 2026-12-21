@@ -29,18 +29,18 @@ from shared.economics.policy import PolicyRuleInteraction
 from shared.general.agents import BirthDeathInteraction
 from shared.general.matching import MatchingInteraction
 from shared.general.matching.types import Match
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import transfer
-from skcomplex.core.components.spaces import BaseSpace, LatticeSpace
-from skcomplex.core.components.types import AgentViewProtocol, Pairing, SystemViewProtocol
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver, MesaSolver, SystemView
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.errors import SimulationError, ValidationError
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Member, Observable, PerMember, Role, check_random_state
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws.utils import transfer
+from skcomplex.components.spaces import BaseSpace, LatticeSpace
+from skcomplex.components.types import AgentViewProtocol, Pairing, SystemViewProtocol
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver, MesaSolver, SystemView
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.errors import SimulationError, ValidationError
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Member, Observable, PerMember, Role, check_random_state
 
 UNLIMITED = 1e9
 OBSERVABLES = (

@@ -27,15 +27,15 @@ from scipy.integrate import solve_ivp
 from sklearn.base import clone
 
 from shared.checks import check_system
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, RateLaw, UpdateLaw
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver, ScipyODESolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.experiments import identify
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Array, Observable
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, RateLaw, UpdateLaw
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.experiments import identify
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Array, Observable
 
 LORENZ_START = (-8.0, 8.0, 27.0)
 LORENZ_TRANSIENT = 5.0

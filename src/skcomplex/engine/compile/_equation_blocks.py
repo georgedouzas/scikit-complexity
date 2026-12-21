@@ -109,11 +109,11 @@ class EquationBlocksLowering(BaseLowering[Laws, Sequence[tuple[KernelScope, list
         OrdersPass: The pass that runs this lowering.
 
     Examples:
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import ConstraintLaw
-        >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-        >>> from skcomplex.core.systems import System
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.components.laws import ConstraintLaw
+        >>> from skcomplex.engine.compile._pass_compiler import PassCompiler
+        >>> from skcomplex.systems import System
         >>> circuit = Interaction('circuit', roles={'target': 'capacitor'}, params={'V': 1.0, 'R': 2.0},
         ...     laws=lambda s: [
         ...         ConstraintLaw(s.target.q.diff(s.t), s.target.i, target=s.target.q),

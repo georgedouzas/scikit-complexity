@@ -64,7 +64,7 @@ class RenormalizationResult:
 
     Examples:
         >>> import networkx as nx
-        >>> from skcomplex.core.analysis import renormalization
+        >>> from skcomplex.analysis import renormalization
         >>> ring = nx.cycle_graph(8)
         >>> nx.set_node_attributes(ring, {node: float(node) for node in ring}, 'angle')
         >>> [graph.number_of_nodes() for graph in renormalization(ring, kind='geometric', n_steps=2).graphs]
@@ -141,7 +141,7 @@ def renormalization(
 
     Examples:
         >>> import networkx as nx
-        >>> from skcomplex.core.analysis import renormalization
+        >>> from skcomplex.analysis import renormalization
         >>> blocks = nx.disjoint_union(nx.complete_graph(20), nx.complete_graph(20))
         >>> blocks.add_edge(0, 20)
         >>> sorted(renormalization(blocks, n_steps=1).graphs[1].degree())

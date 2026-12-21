@@ -1,4 +1,4 @@
-"""Test the `_draw_recorder` module of `skcomplex.core.engine.problems`."""
+"""Test the `_draw_recorder` module of `skcomplex.engine.problems`."""
 
 import dataclasses
 
@@ -6,8 +6,8 @@ import numpy as np
 import pytest
 from scipy import stats
 
-from skcomplex.core.engine.problems._draw_recorder import DrawRecorder, _Draw
-from skcomplex.core.errors import ValidationError
+from skcomplex.engine.problems._draw_recorder import DrawRecorder, _Draw
+from skcomplex.errors import ValidationError
 
 KICK = _Draw('norm', 'kick', ('loc', 'scale'))
 

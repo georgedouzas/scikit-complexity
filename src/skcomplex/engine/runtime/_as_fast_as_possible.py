@@ -26,7 +26,7 @@ class AsFastAsPossibleClock(BaseClock):
         RealTimeClock: Runs at a fixed speed against wall time.
 
     Examples:
-        >>> from skcomplex.core.engine.runtime import AsFastAsPossibleClock
+        >>> from skcomplex.engine.runtime import AsFastAsPossibleClock
         >>> clock = AsFastAsPossibleClock().prepare().apply(10.0)
         >>> clock.max_lag_
         0.0

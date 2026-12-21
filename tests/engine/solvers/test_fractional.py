@@ -6,21 +6,21 @@ import math
 import numpy as np
 import pytest
 
-from skcomplex.core import SystemTags, Tags, check_compatible
-from skcomplex.core.analysis._symbolic import _MittagLefflerFunction
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import fractional
-from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
-from skcomplex.core.engine.solvers import CoSimulationSolver, FractionalSolver, RungeKuttaSolver
-from skcomplex.core.engine.solvers._defaults import DEFAULT_SOLVERS
-from skcomplex.core.enums import FormKind
-from skcomplex.core.errors import SolverError, TagError, ValidationError
-from skcomplex.core.systems import System
-from skcomplex.core.types import Step
+from skcomplex import SystemTags, Tags, check_compatible
+from skcomplex.analysis._symbolic import _MittagLefflerFunction
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw, UpdateLaw
+from skcomplex.components.laws.utils import fractional
+from skcomplex.engine.backends import NumbaBackend, NumpyBackend
+from skcomplex.engine.solvers import CoSimulationSolver, FractionalSolver, RungeKuttaSolver
+from skcomplex.engine.solvers._defaults import DEFAULT_SOLVERS
+from skcomplex.enums import FormKind
+from skcomplex.errors import SolverError, TagError, ValidationError
+from skcomplex.systems import System
+from skcomplex.types import Step
 
-from ....conftest import _horizon
+from ...conftest import _horizon
 
 SCHEMES = ['grunwald-letnikov', 'l1', 'abm']
 

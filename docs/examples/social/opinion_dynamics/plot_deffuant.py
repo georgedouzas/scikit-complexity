@@ -23,16 +23,16 @@ from scipy.special import expit
 
 from shared.checks import check_system, expect_error
 from shared.social.opinion_dynamics import MeetingsInteraction, NeighborhoodsInteraction, RandomPairsInteraction
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.spaces import NetworkSpace
-from skcomplex.core.components.types import AgentViewProtocol
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver, SystemView
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.experiments import calibrate
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Observable, Role, check_random_state
+from skcomplex.components.elements import Element
+from skcomplex.components.spaces import NetworkSpace
+from skcomplex.components.types import AgentViewProtocol
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver, SystemView
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.errors import ValidationError
+from skcomplex.experiments import calibrate
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Observable, Role, check_random_state
 
 
 class DiscussantView(AgentViewProtocol, Protocol):

@@ -77,7 +77,7 @@ def has_extra(extra: str) -> bool:
         load_extra: Imports a module of an extra, naming the extra when it is missing.
 
     Examples:
-        >>> from skcomplex.core.extras import has_extra
+        >>> from skcomplex.extras import has_extra
         >>> isinstance(has_extra('physics-quantum'), bool)
         True
     """
@@ -117,7 +117,7 @@ def load_extra(module: str, extra: str, owner: str) -> ModuleType:
         has_extra: Returns whether every library of an extra is installed.
 
     Examples:
-        >>> from skcomplex.core.extras import has_extra, load_extra
+        >>> from skcomplex.extras import has_extra, load_extra
         >>> qutip = load_extra('qutip', 'physics-quantum', 'SpinElement') if has_extra('physics-quantum') else None
         >>> qutip is None or qutip.__name__ == 'qutip'
         True

@@ -1,12 +1,12 @@
-"""Test the `_orbit_diagram` module of `skcomplex.core.experiments`."""
+"""Test the `_orbit_diagram` module of `skcomplex.experiments`."""
 
 import numpy as np
 import pytest
 
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.experiments import orbit_diagram
+from skcomplex.errors import ValidationError
+from skcomplex.experiments import orbit_diagram
 
-from ...conftest import _logistic_map
+from ..conftest import _logistic_map
 from .conftest import HenonParamsSystem, _henon
 
 

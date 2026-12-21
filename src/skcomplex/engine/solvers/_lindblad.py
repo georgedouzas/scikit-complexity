@@ -36,7 +36,7 @@ class LindbladSolver(OperatorSolver):
         JumpTrajectoriesSolver: Samples the master equation by random jumps of a pure state.
 
     Examples:
-        >>> from skcomplex.core.engine.solvers import LindbladSolver
+        >>> from skcomplex.engine.solvers import LindbladSolver
         >>> solver = LindbladSolver(atol=1e-10, nsteps=5000)
         >>> solver.atol, solver.nsteps
         (1e-10, 5000)

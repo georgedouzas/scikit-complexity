@@ -10,14 +10,14 @@ from pathlib import Path
 
 import pytest
 
-from skcomplex.core import extras
-from skcomplex.core.errors import MissingExtraError, ValidationError
-from skcomplex.core.extras import EXTRAS, has_extra, load_extra
+from skcomplex import extras
+from skcomplex.errors import MissingExtraError, ValidationError
+from skcomplex.extras import EXTRAS, has_extra, load_extra
 
 BROKEN_MODULE = 'skcomplex_broken_library'
 PACKAGE = 'scikit-complexity'
 REQUIREMENT = re.compile(r'^(?P<name>[A-Za-z0-9._-]+)(\[(?P<extras>[^]]+)\])?.*extra == "(?P<extra>[^"]+)"')
-ROOT = Path(__file__).parents[2]
+ROOT = Path(__file__).parents[1]
 MANIFEST = tomllib.loads((ROOT / 'pyproject.toml').read_text())
 DEVELOPMENT_GROUPS = frozenset(MANIFEST['tool']['pdm']['dev-dependencies']) | frozenset(MANIFEST['dependency-groups'])
 FORMER_EXTRAS = frozenset(
@@ -38,8 +38,8 @@ class Blocker:
         return None
 
 sys.meta_path.insert(0, Blocker())
-import skcomplex.core
-for module in pkgutil.walk_packages(skcomplex.core.__path__, 'skcomplex.core.'):
+import skcomplex
+for module in pkgutil.walk_packages(skcomplex.__path__, 'skcomplex.'):
     if module.ispkg:
         importlib.import_module(module.name)
 loaded = sorted(name for name in sys.modules if name in HIDDEN or name.partition('.')[0] in HIDDEN)

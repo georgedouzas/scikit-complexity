@@ -23,16 +23,16 @@ from sage.sets.real_set import RealSet
 from shared.biology.neuroscience import LeakyIntegrationInteraction
 from shared.checks import check_system, expect_error
 from shared.general.dynamics import RelaxationInteraction
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.laws.utils import (
+from skcomplex.components.elements import Element
+from skcomplex.components.laws.utils import (
     logistic,
 )
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver, ScipyODESolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Observable
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.errors import ValidationError
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Observable
 
 
 class WilsonCowanElement(Element):

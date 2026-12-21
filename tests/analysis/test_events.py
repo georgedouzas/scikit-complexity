@@ -5,17 +5,17 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from skcomplex.core.analysis import EventsResult, FitLawResult, distribution, events, fit_law, spectrum
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import relax, where
-from skcomplex.core.components.spaces import LatticeSpace, Neighborhood
-from skcomplex.core.errors import AnalysisError
-from skcomplex.core.systems import System
-from skcomplex.core.types import Array, check_random_state
+from skcomplex.analysis import EventsResult, FitLawResult, distribution, events, fit_law, spectrum
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws.utils import relax, where
+from skcomplex.components.spaces import LatticeSpace, Neighborhood
+from skcomplex.errors import AnalysisError
+from skcomplex.systems import System
+from skcomplex.types import Array, check_random_state
 
-from ...conftest import DrawingInteraction, _horizon, _poisson_process
+from ..conftest import DrawingInteraction, _horizon, _poisson_process
 
 MAX_GENERATIONS = 5000
 TOPPLING_THRESHOLD = 4

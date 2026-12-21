@@ -1,4 +1,4 @@
-"""Test the `_matrices` module of `skcomplex.core.engine.viz`."""
+"""Test the `_matrices` module of `skcomplex.engine.viz`."""
 
 from pathlib import Path
 from types import SimpleNamespace
@@ -10,16 +10,16 @@ import rerun.blueprint as rrb
 import xarray as xr
 from sage.all__sagemath_symbolics import exp
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import reduction
-from skcomplex.core.engine.runtime import RecorderObserver
-from skcomplex.core.engine.solvers import GradientDescentSolver
-from skcomplex.core.engine.viz import MatrixVisual, RerunObserver
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.systems import System
-from skcomplex.core.types import Observable, check_random_state
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws.utils import reduction
+from skcomplex.engine.runtime import RecorderObserver
+from skcomplex.engine.solvers import GradientDescentSolver
+from skcomplex.engine.viz import MatrixVisual, RerunObserver
+from skcomplex.errors import ValidationError
+from skcomplex.systems import System
+from skcomplex.types import Observable, check_random_state
 
 TRAINED = ('input.D', 'recurrence.A', 'readout.W', 'hidden.b', 'outputs.c')
 N_HIDDEN = 4

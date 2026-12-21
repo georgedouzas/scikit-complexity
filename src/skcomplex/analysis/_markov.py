@@ -77,7 +77,7 @@ class MarkovResult:
         markov: Returns this result.
 
     Examples:
-        >>> from skcomplex.core.analysis import markov
+        >>> from skcomplex.analysis import markov
         >>> chain = [[0.5, 0.5], [0.25, 0.75]]
         >>> markov(chain, kind='stationary', kind_params={'matrix': 'transition'}).stationary.round(3).tolist()
         [0.333, 0.667]
@@ -150,7 +150,7 @@ def markov(
         irreversibility: Measures how far a process is from its reverse in time.
 
     Examples:
-        >>> from skcomplex.core.analysis import markov
+        >>> from skcomplex.analysis import markov
         >>> markov([0, 1, 0, 1, 1]).transition_matrix.tolist()
         [[0.0, 1.0], [0.5, 0.5]]
     """

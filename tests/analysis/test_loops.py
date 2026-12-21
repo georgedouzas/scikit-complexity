@@ -6,15 +6,15 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from skcomplex.core.analysis import loops
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, RateLaw
-from skcomplex.core.components.laws.utils import hill
-from skcomplex.core.errors import AnalysisError
-from skcomplex.core.systems import System
+from skcomplex.analysis import loops
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, RateLaw
+from skcomplex.components.laws.utils import hill
+from skcomplex.errors import AnalysisError
+from skcomplex.systems import System
 
-from ...conftest import _horizon, _logistic_map, _lotka_volterra, _sir
+from ..conftest import _horizon, _logistic_map, _lotka_volterra, _sir
 from .conftest import _generalized_lotka_volterra, _harmonic_oscillator
 
 REPRESSIONS = ((2, 0), (0, 1), (1, 2))

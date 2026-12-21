@@ -21,12 +21,12 @@ from sage.sets.real_set import RealSet
 
 from shared.checks import check_system
 from shared.general.reactions import ReactionInteraction
-from skcomplex.core.components.elements import Element
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver, ScipyODESolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Observable
+from skcomplex.components.elements import Element
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Observable
 
 
 class TwoCompartmentElement(Element):

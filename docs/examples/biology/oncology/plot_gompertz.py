@@ -20,11 +20,11 @@ from shared.biology.kinetics import CompartmentElement
 from shared.biology.oncology_growth import GompertzGrowthInteraction
 from shared.biology.populations import PopulationElement
 from shared.checks import check_system
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver, ScipyODESolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Observable
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Observable
 
 
 class GompertzSystem(BaseSystem):

@@ -1,18 +1,18 @@
-"""Test the `_invariants` module of `skcomplex.core.engine.runtime`."""
+"""Test the `_invariants` module of `skcomplex.engine.runtime`."""
 
 import numpy as np
 import pytest
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import transfer
-from skcomplex.core.engine.runtime import InvariantObserver
-from skcomplex.core.errors import ConservationError, ValidationError
-from skcomplex.core.systems import System
-from skcomplex.core.types import Observable
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw, UpdateLaw
+from skcomplex.components.laws.utils import transfer
+from skcomplex.engine.runtime import InvariantObserver
+from skcomplex.errors import ConservationError, ValidationError
+from skcomplex.systems import System
+from skcomplex.types import Observable
 
-from ....conftest import _horizon
+from ...conftest import _horizon
 
 TOTAL_WEALTH = Observable('total_wealth', group='traders', variable='wealth', kind='sum')
 

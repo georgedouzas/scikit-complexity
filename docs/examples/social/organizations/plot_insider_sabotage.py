@@ -25,18 +25,18 @@ from sage.sets.real_set import RealSet
 
 from shared.checks import check_system
 from shared.general.agents import BirthDeathInteraction, MovementInteraction
-from skcomplex.core.analysis import distribution
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, UpdateLaw
-from skcomplex.core.components.spaces import LatticeSpace
-from skcomplex.core.components.types import AgentViewProtocol, SystemViewProtocol
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Observable, PerMember, Role, check_random_state
+from skcomplex.analysis import distribution
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.spaces import LatticeSpace
+from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.errors import ValidationError
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Observable, PerMember, Role, check_random_state
 
 DAYS_PER_YEAR = 365
 

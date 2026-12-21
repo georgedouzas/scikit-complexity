@@ -34,13 +34,13 @@ class InvariantObserver(BaseObserver):
         ConservationObserver: Checks that conserved quantities hold.
 
     Examples:
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import RateLaw
-        >>> from skcomplex.core.components.laws.utils import reduction
-        >>> from skcomplex.core.engine.runtime import InvariantObserver
-        >>> from skcomplex.core.systems import System
-        >>> from skcomplex.core.types import Observable
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.components.laws import RateLaw
+        >>> from skcomplex.components.laws.utils import reduction
+        >>> from skcomplex.engine.runtime import InvariantObserver
+        >>> from skcomplex.systems import System
+        >>> from skcomplex.types import Observable
         >>> mixing = Interaction('mixing', roles={'target': 'tanks'},
         ...     laws=lambda s: [RateLaw(s.target.x, reduction(s.target.x, 'mean') - s.target.x)])
         >>> tanks = Element('tanks', values={'x': [1.0, 3.0]}, n_members=2)

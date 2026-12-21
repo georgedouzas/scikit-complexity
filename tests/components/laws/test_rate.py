@@ -1,4 +1,4 @@
-"""Test the `_rate` module of `skcomplex.core.components.laws`."""
+"""Test the `_rate` module of `skcomplex.components.laws`."""
 
 import math
 from types import SimpleNamespace
@@ -9,15 +9,15 @@ import pytest
 from sage.all__sagemath_symbolics import oo, sin, var
 from sage.sets.real_set import RealSet
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.engine.solvers import SymplecticSolver
-from skcomplex.core.errors import ConservationError, ValidationError
-from skcomplex.core.systems import System
-from skcomplex.core.types import Period, Quantity, Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.engine.solvers import SymplecticSolver
+from skcomplex.errors import ConservationError, ValidationError
+from skcomplex.systems import System
+from skcomplex.types import Period, Quantity, Role
 
-from ....conftest import _horizon
+from ...conftest import _horizon
 from .conftest import PRECISE, MassElement
 
 

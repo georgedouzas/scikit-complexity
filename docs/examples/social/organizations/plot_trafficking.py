@@ -25,17 +25,17 @@ from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
 
 from shared.checks import check_system
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, UpdateLaw
-from skcomplex.core.components.spaces import BaseSpace, LatticeSpace
-from skcomplex.core.components.types import AgentViewProtocol, SystemViewProtocol
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver, MesaSolver, SystemView
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.errors import SpaceError
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Observable, PerMember, Role, check_random_state
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.spaces import BaseSpace, LatticeSpace
+from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver, MesaSolver, SystemView
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.errors import SpaceError
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Observable, PerMember, Role, check_random_state
 
 MONTH = 30
 

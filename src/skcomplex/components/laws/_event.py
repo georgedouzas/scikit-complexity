@@ -53,7 +53,7 @@ class EventLaw(BaseLaw):
 
     Examples:
         >>> from sage.all__sagemath_symbolics import var
-        >>> from skcomplex.core.components.laws import EventLaw
+        >>> from skcomplex.components.laws import EventLaw
         >>> x, v = var('x v')
         >>> EventLaw(x, {v: -0.8 * v}, direction=-1).reset
         {v: -0.8*v}

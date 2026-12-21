@@ -2,8 +2,8 @@
 
 import pytest
 
-from skcomplex.core.components.laws import GeneratorLaw
-from skcomplex.core.errors import ValidationError
+from skcomplex.components.laws import GeneratorLaw
+from skcomplex.errors import ValidationError
 
 
 def test_check_names_generators_as_symbolic_only():

@@ -1,4 +1,4 @@
-"""Test the `_calibration` module of `skcomplex.core.experiments`."""
+"""Test the `_calibration` module of `skcomplex.experiments`."""
 
 import copy
 import multiprocessing
@@ -9,23 +9,23 @@ import pytest
 from scipy import stats
 from sklearn.metrics import r2_score
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.laws import BaseLaw, UpdateLaw
-from skcomplex.core.components.types import AgentViewProtocol, SystemViewProtocol
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.experiments import CalibrationResult, calibrate
-from skcomplex.core.experiments._calibration import (
+from skcomplex.components.elements import Element
+from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
+from skcomplex.errors import ValidationError
+from skcomplex.experiments import CalibrationResult, calibrate
+from skcomplex.experiments._calibration import (
     KEPT_RUNS,
     _CalibrationObjective,
     _check_priors,
     _get_observations,
     _numpyro_prior,
 )
-from skcomplex.core.experiments._utils import get_seeds
-from skcomplex.core.systems import System
-from skcomplex.core.types import check_random_state
+from skcomplex.experiments._utils import get_seeds
+from skcomplex.systems import System
+from skcomplex.types import check_random_state
 
-from ...conftest import DrawingInteraction, _logistic_growth, _logistic_map, _sir
+from ..conftest import DrawingInteraction, _logistic_growth, _logistic_map, _sir
 
 LOGISTIC_BOUNDS = {'growth__r': (0.1, 2.0), 'growth__K': (100.0, 1000.0)}
 SIR_BOUNDS = {'infection__beta': (0.0003, 0.005), 'recovery__gamma': (0.02, 0.4)}
@@ -508,12 +508,12 @@ def test_calibration_of_a_prepared_system_recovers_its_rate():
 def test_calibration_without_inference_names_the_extra():
     """Test that MCMC without the extra `inference` raises an error naming the calibration and the extra."""
     code = HIDE_INFERENCE + (
-        'from skcomplex.core.errors import MissingExtraError\n'
-        'from skcomplex.core.experiments import calibrate\n'
-        'from skcomplex.core.components.elements import Element\n'
-        'from skcomplex.core.components.interactions import Interaction\n'
-        'from skcomplex.core.components.laws import RateLaw\n'
-        'from skcomplex.core.systems import System\n'
+        'from skcomplex.errors import MissingExtraError\n'
+        'from skcomplex.experiments import calibrate\n'
+        'from skcomplex.components.elements import Element\n'
+        'from skcomplex.components.interactions import Interaction\n'
+        'from skcomplex.components.laws import RateLaw\n'
+        'from skcomplex.systems import System\n'
         'def laws(s):\n'
         '    return [RateLaw(s.target.x, s.r * s.target.x * (1 - s.target.x / s.K))]\n'
         "growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0}, laws=laws)\n"

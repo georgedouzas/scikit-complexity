@@ -46,7 +46,7 @@ class JumpTrajectoriesSolver(OperatorSolver):
         UnitarySolver: Solves the linear evolution of a pure state.
 
     Examples:
-        >>> from skcomplex.core.engine.solvers import JumpTrajectoriesSolver
+        >>> from skcomplex.engine.solvers import JumpTrajectoriesSolver
         >>> solver = JumpTrajectoriesSolver(rtol=1e-8)
         >>> solver.rtol, solver.max_dimension
         (1e-08, 1048576)

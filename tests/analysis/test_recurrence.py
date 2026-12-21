@@ -5,8 +5,8 @@ import pytest
 from scipy.integrate import solve_ivp
 from scipy.signal import find_peaks
 
-from skcomplex.core.analysis import RecurrenceResult, embedding, recurrence
-from skcomplex.core.errors import AnalysisError
+from skcomplex.analysis import RecurrenceResult, embedding, recurrence
+from skcomplex.errors import AnalysisError
 
 
 def _recurrence(source: object, **settings: object) -> RecurrenceResult:

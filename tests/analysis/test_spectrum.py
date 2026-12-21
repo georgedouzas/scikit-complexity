@@ -3,10 +3,10 @@
 import numpy as np
 import pytest
 
-from skcomplex.core.analysis import SpectrumResult, spectrum
-from skcomplex.core.errors import AnalysisError, ValidationError
+from skcomplex.analysis import SpectrumResult, spectrum
+from skcomplex.errors import AnalysisError, ValidationError
 
-from ...conftest import _horizon, _ising
+from ..conftest import _horizon, _ising
 from ..engine.compile.conftest import phase_system
 
 

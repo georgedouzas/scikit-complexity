@@ -1,4 +1,4 @@
-"""Test the `_runs` module of `skcomplex.core.experiments`: the runs shared by the experiments, and the surface."""
+"""Test the `_runs` module of `skcomplex.experiments`: the runs shared by the experiments, and the surface."""
 
 import inspect
 
@@ -6,17 +6,17 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from skcomplex.core import experiments
-from skcomplex.core.base import BaseConfig
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.errors import ExperimentError, ValidationError
-from skcomplex.core.experiments import calibrate, ensemble, orbit_diagram, sweep
-from skcomplex.core.experiments._runs import _parse_index
-from skcomplex.core.systems import System
+from skcomplex import experiments
+from skcomplex.base import BaseConfig
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.errors import ExperimentError, ValidationError
+from skcomplex.experiments import calibrate, ensemble, orbit_diagram, sweep
+from skcomplex.experiments._runs import _parse_index
+from skcomplex.systems import System
 
-from ...conftest import _logistic_growth, _logistic_map, _sir
+from ..conftest import _logistic_growth, _logistic_map, _sir
 
 
 def _logistic(s):

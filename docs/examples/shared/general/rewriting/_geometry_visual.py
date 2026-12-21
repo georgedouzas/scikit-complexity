@@ -12,8 +12,8 @@ import rerun.blueprint as rrb
 from shared.general.rewriting._base_structure import BaseStructure
 from shared.general.rewriting._patch_structure import PatchStructure
 from shared.general.rewriting._word_structure import WordStructure
-from skcomplex.core.engine.problems import BaseProblem, CompiledElement, Frame
-from skcomplex.core.engine.viz import BaseVisual
+from skcomplex.engine.problems import BaseProblem, CompiledElement, Frame
+from skcomplex.engine.viz import BaseVisual
 
 MARGIN = 0.03
 SPACE_DIMENSION = 3

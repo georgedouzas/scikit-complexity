@@ -22,16 +22,16 @@ from sage.sets.real_set import RealSet
 
 from shared.checks import check_system
 from shared.physics.particles import InertiaInteraction
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.spaces import ContinuousSpace
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver, ScipyODESolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Observable, Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.components.spaces import ContinuousSpace
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.errors import ValidationError
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Observable, Role
 
 type Preset = tuple[float, list[float], list[list[float]], list[list[float]]]
 

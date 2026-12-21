@@ -46,12 +46,12 @@ class HyperedgeTables:
 
     Examples:
         >>> import networkx as nx
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import JumpLaw
-        >>> from skcomplex.core.components.spaces import NetworkSpace
-        >>> from skcomplex.core.systems import System
-        >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.components.laws import JumpLaw
+        >>> from skcomplex.components.spaces import NetworkSpace
+        >>> from skcomplex.systems import System
+        >>> from skcomplex.engine.compile._pass_compiler import PassCompiler
         >>> space = NetworkSpace(nx.path_graph(4), hyperedges=[(0, 1), (2, 3), (0, 1, 2)])
         >>> nodes = Element('nodes', values={'infected': [1.0, 0.0, 0.0, 0.0]}, space=space)
         >>> infection = Interaction('infection', among='nodes', along='hyperedges',

@@ -14,16 +14,16 @@ from sage.all__sagemath_symbolics import Expression, I, atan2, cos, exp, oo, sin
 from sage.sets.real_set import RealSet
 
 from shared.physics.particles import PropulsionStepInteraction
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.laws.utils import draw, neighbors, where
-from skcomplex.core.components.spaces import BaseNeighborhood, BaseSpace, ContinuousSpace, Neighborhood
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver
-from skcomplex.core.errors import ParameterError
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Array, Observable, Period, PerMember, Role, check_random_state
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws.utils import draw, neighbors, where
+from skcomplex.components.spaces import BaseNeighborhood, BaseSpace, ContinuousSpace, Neighborhood
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver
+from skcomplex.errors import ParameterError
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Array, Observable, Period, PerMember, Role, check_random_state
 
 CLOSE = 0.2
 

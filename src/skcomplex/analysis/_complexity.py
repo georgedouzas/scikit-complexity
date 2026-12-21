@@ -49,7 +49,7 @@ class ComplexityResult:
 
     Examples:
         >>> import numpy as np
-        >>> from skcomplex.core.analysis import complexity
+        >>> from skcomplex.analysis import complexity
         >>> complexity(np.random.default_rng(0).standard_normal(50_000), dimension=4).entropy.round(2).tolist()
         [1.0]
     """
@@ -113,7 +113,7 @@ def complexity(
 
     Examples:
         >>> import numpy as np
-        >>> from skcomplex.core.analysis import complexity
+        >>> from skcomplex.analysis import complexity
         >>> plane = complexity(np.random.default_rng(0).standard_normal(50_000), dimension=4)
         >>> plane.entropy.round(2).tolist(), plane.complexity.round(2).tolist()
         ([1.0], [0.0])

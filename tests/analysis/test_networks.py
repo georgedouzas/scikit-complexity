@@ -9,17 +9,17 @@ import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import Expression
 
-from skcomplex.core.analysis import NetworkMeasuresResult, network_measures
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import neighbors
-from skcomplex.core.components.spaces import NetworkSpace
-from skcomplex.core.errors import AnalysisError
-from skcomplex.core.systems import System
-from skcomplex.core.types import check_random_state
+from skcomplex.analysis import NetworkMeasuresResult, network_measures
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws.utils import neighbors
+from skcomplex.components.spaces import NetworkSpace
+from skcomplex.errors import AnalysisError
+from skcomplex.systems import System
+from skcomplex.types import check_random_state
 
-from ...conftest import _horizon, _schelling
+from ..conftest import _horizon, _schelling
 from .conftest import _network_diffusion
 
 

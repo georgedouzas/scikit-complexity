@@ -6,18 +6,18 @@ import networkx as nx
 import numpy as np
 import pytest
 
-from skcomplex.core.analysis import fit_law
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import JumpLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import neighbors, reduction
-from skcomplex.core.components.spaces import Neighborhood, NetworkSpace
-from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
-from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.analysis import fit_law
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import JumpLaw, UpdateLaw
+from skcomplex.components.laws.utils import neighbors, reduction
+from skcomplex.components.spaces import Neighborhood, NetworkSpace
+from skcomplex.engine.backends import NumbaBackend, NumpyBackend
+from skcomplex.engine.compile._pass_compiler import PassCompiler
+from skcomplex.systems import System
+from skcomplex.types import Role
 
-from ....conftest import _horizon
+from ...conftest import _horizon
 
 
 def _degree(node):

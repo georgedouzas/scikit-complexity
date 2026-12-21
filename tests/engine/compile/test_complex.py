@@ -1,27 +1,27 @@
-"""Test the `_complex` module of `skcomplex.core.engine.compile`."""
+"""Test the `_complex` module of `skcomplex.engine.compile`."""
 
 import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import SR, I, arg, conjugate, exp, gamma, imag_part, real_part, sin
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import ConstraintLaw, EventLaw, JumpLaw, RateLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import laplacian, mod, reduction, where
-from skcomplex.core.components.spaces import LatticeSpace, Neighborhood
-from skcomplex.core.engine._utils import symbol
-from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
-from skcomplex.core.engine.compile._complex import LowerComplexPass
-from skcomplex.core.engine.solvers import (
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import ConstraintLaw, EventLaw, JumpLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws.utils import laplacian, mod, reduction, where
+from skcomplex.components.spaces import LatticeSpace, Neighborhood
+from skcomplex.engine._utils import symbol
+from skcomplex.engine.backends import NumbaBackend, NumpyBackend
+from skcomplex.engine.compile._complex import LowerComplexPass
+from skcomplex.engine.solvers import (
     RungeKuttaSolver,
     ScipyODESolver,
     SplitSolver,
 )
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.systems import System
-from skcomplex.core.types import Call
+from skcomplex.errors import ValidationError
+from skcomplex.systems import System
+from skcomplex.types import Call
 
-from ....conftest import _horizon
+from ...conftest import _horizon
 from .conftest import QuadraticElement, phase_system, quadratic_system
 
 STIFF = (SplitSolver(dt=0.05), SplitSolver(method='imex2', dt=0.05), SplitSolver(method='crank-nicolson', dt=0.05))

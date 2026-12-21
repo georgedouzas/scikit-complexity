@@ -35,8 +35,8 @@ class MinimizeSolver(Solver):
         RootSolver: Solves the constraint laws of a static system that has no objective.
 
     Examples:
-        >>> from skcomplex.core.engine.solvers import MinimizeSolver
-        >>> from skcomplex.core.engine.solvers import Solver
+        >>> from skcomplex.engine.solvers import MinimizeSolver
+        >>> from skcomplex.engine.solvers import Solver
         >>> isinstance(MinimizeSolver(), Solver)
         True
     """

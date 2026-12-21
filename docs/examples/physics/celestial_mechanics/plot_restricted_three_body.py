@@ -22,15 +22,15 @@ from sage.all__sagemath_symbolics import SR, Expression, oo, sqrt
 from sage.sets.real_set import RealSet
 
 from shared.checks import check_system, expect_error
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver, RungeKuttaSolver, ScipyODESolver, SymplecticSolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.errors import SolverError
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Observable, Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver, RungeKuttaSolver, ScipyODESolver, SymplecticSolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.errors import SolverError
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Observable, Role
 
 RESTRICTED_THREE_BODY_SOLVER = RungeKuttaSolver()
 

@@ -83,7 +83,7 @@ Returns:
 
 Examples:
     >>> from sage.all__sagemath_symbolics import var
-    >>> from skcomplex.core.components.laws.utils._history import derivative
+    >>> from skcomplex.components.laws.utils._history import derivative
     >>> x = var('x')
     >>> derivative(x, 2) + derivative(x, 0)
     x + derivative(x, 2)
@@ -110,7 +110,7 @@ Returns:
 
 Examples:
     >>> from sage.all__sagemath_symbolics import var
-    >>> from skcomplex.core.components.laws.utils._history import lag
+    >>> from skcomplex.components.laws.utils._history import lag
     >>> y = var('y')
     >>> lag(y, 1) - lag(y, 0)
     -y + lag(y, 1)
@@ -142,7 +142,7 @@ Returns:
 
 Examples:
     >>> from sage.all__sagemath_symbolics import var
-    >>> from skcomplex.core.components.laws.utils._history import delayed
+    >>> from skcomplex.components.laws.utils._history import delayed
     >>> x, tau = var('x'), var('tau')
     >>> delayed(x, tau)
     delayed(x, tau)
@@ -177,7 +177,7 @@ Returns:
 
 Examples:
     >>> from sage.all__sagemath_symbolics import var
-    >>> from skcomplex.core.components.laws.utils import residence
+    >>> from skcomplex.components.laws.utils import residence
     >>> x = var('x')
     >>> residence(x) >= 3
     residence(x) >= 3

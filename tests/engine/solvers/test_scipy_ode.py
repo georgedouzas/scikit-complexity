@@ -14,19 +14,19 @@ from sage.all__sagemath_symbolics import ceil, oo, sin
 from sage.sets.real_set import RealSet
 from scipy.integrate import solve_ivp
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, EventLaw, RateLaw
-from skcomplex.core.components.laws.utils import laplacian, reduction, step, where
-from skcomplex.core.components.spaces import LatticeSpace
-from skcomplex.core.engine.backends import BaseBackend, NumpyBackend
-from skcomplex.core.engine.problems import RunState
-from skcomplex.core.engine.solvers import BaseSolver, RungeKuttaSolver, ScipyODESolver, SplitSolver, _scipy_ode
-from skcomplex.core.errors import SolverError, ValidationError
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role, Step
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, EventLaw, RateLaw
+from skcomplex.components.laws.utils import laplacian, reduction, step, where
+from skcomplex.components.spaces import LatticeSpace
+from skcomplex.engine.backends import BaseBackend, NumpyBackend
+from skcomplex.engine.problems import RunState
+from skcomplex.engine.solvers import BaseSolver, RungeKuttaSolver, ScipyODESolver, SplitSolver, _scipy_ode
+from skcomplex.errors import SolverError, ValidationError
+from skcomplex.systems import System
+from skcomplex.types import Role, Step
 
-from ....conftest import _horizon
+from ...conftest import _horizon
 
 STIFF_SIZE = 4000
 SIZE = 400

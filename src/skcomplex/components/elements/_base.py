@@ -40,7 +40,7 @@ class BaseElement(BaseComponent[BaseSpace]):
         Element: Holds named values of one thing or of many members.
 
     Examples:
-        >>> from skcomplex.core.components.elements import BaseElement, Element
+        >>> from skcomplex.components.elements import BaseElement, Element
         >>> ball = Element('ball', values={'x': 10.0, 'm': 1.0})
         >>> isinstance(ball, BaseElement), ball.label
         (True, 'ball')

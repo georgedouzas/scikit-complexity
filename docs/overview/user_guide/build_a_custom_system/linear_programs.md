@@ -16,11 +16,11 @@ constraint names the value it bounds in `target`.
 
 ```python
 import numpy as np
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import ConstraintLaw, ObjectiveLaw
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import ConstraintLaw, ObjectiveLaw
+from skcomplex.systems import System
+from skcomplex.types import Role
 
 
 class Routing(Interaction):
@@ -136,7 +136,7 @@ the system that holds it. The program solves wherever the form needs it. Here a 
 roads, once with a rate and once with a step.
 
 ```python continuation
-from skcomplex.core.components.laws import RateLaw, UpdateLaw
+from skcomplex.components.laws import RateLaw, UpdateLaw
 
 store = Element('store', values={'stock': 0.0})
 fill = Interaction(
@@ -175,7 +175,7 @@ This section lists the issues that stop a program before it runs. `prepare` chec
 bounds of one target from every interaction.
 
 ```python continuation
-from skcomplex.core.errors import ValidationError
+from skcomplex.errors import ValidationError
 
 
 class OpenClosure(Closure):

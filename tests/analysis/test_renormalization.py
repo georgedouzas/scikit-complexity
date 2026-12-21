@@ -1,16 +1,16 @@
-"""Test the `_renormalization` module of `skcomplex.core.analysis`."""
+"""Test the `_renormalization` module of `skcomplex.analysis`."""
 
 import networkx as nx
 import numpy as np
 import pytest
 
-from skcomplex.core.analysis import renormalization
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.spaces import NetworkSpace
-from skcomplex.core.errors import AnalysisError
-from skcomplex.core.systems import System
+from skcomplex.analysis import renormalization
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.spaces import NetworkSpace
+from skcomplex.errors import AnalysisError
+from skcomplex.systems import System
 
 
 def _two_blocks(size: int = 20) -> nx.Graph:

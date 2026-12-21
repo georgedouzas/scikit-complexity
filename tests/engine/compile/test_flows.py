@@ -1,17 +1,17 @@
-"""Test the `_flows` module of `skcomplex.core.engine.compile`."""
+"""Test the `_flows` module of `skcomplex.engine.compile`."""
 
 from typing import Annotated
 
 import numpy as np
 import pytest
 
-from skcomplex.core.analysis import loops
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.errors import ConservationError, LabelError, ValidationError
-from skcomplex.core.systems import System
-from skcomplex.core.types import Quantity, Role
+from skcomplex.analysis import loops
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.errors import ConservationError, LabelError, ValidationError
+from skcomplex.systems import System
+from skcomplex.types import Quantity, Role
 
 RATES = {'births': 0.1, 'deaths': 0.05}
 

@@ -1,10 +1,10 @@
-"""Test the `_objective` module of `skcomplex.core.components.laws`."""
+"""Test the `_objective` module of `skcomplex.components.laws`."""
 
 import pytest
 from sage.all__sagemath_symbolics import var
 
-from skcomplex.core.components.laws import ObjectiveLaw
-from skcomplex.core.errors import ValidationError
+from skcomplex.components.laws import ObjectiveLaw
+from skcomplex.errors import ValidationError
 
 
 def test_run_evaluates_the_objective():

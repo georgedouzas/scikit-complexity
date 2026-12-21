@@ -10,13 +10,13 @@ import rerun as rr
 import rerun.blueprint as rrb
 from sage.all__sagemath_symbolics import I
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, RateLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import contraction
-from skcomplex.core.components.spaces import ContinuousSpace, LatticeSpace, NetworkSpace
-from skcomplex.core.engine.problems import Frame
-from skcomplex.core.engine.viz import (
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws.utils import contraction
+from skcomplex.components.spaces import ContinuousSpace, LatticeSpace, NetworkSpace
+from skcomplex.engine.problems import Frame
+from skcomplex.engine.viz import (
     AgentsVisual,
     BaseVisual,
     ImageVisual,
@@ -25,11 +25,11 @@ from skcomplex.core.engine.viz import (
     ScalarsVisual,
     SiteVisual,
 )
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.systems import System
-from skcomplex.core.types import Observable
+from skcomplex.errors import ValidationError
+from skcomplex.systems import System
+from skcomplex.types import Observable
 
-from ....conftest import (
+from ...conftest import (
     BodyElement,
     _boids,
     _exponential_growth_laws,

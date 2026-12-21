@@ -23,13 +23,13 @@ from sage.all__sagemath_symbolics import pi, sin
 from shared.checks import check_system
 from shared.general.dynamics import DynamicalSystem
 from shared.general.dynamics.types import Equations
-from skcomplex.core.analysis import rotation_number
-from skcomplex.core.components.laws.utils import mod
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.experiments import orbit_diagram
-from skcomplex.core.types import Observable
+from skcomplex.analysis import rotation_number
+from skcomplex.components.laws.utils import mod
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.experiments import orbit_diagram
+from skcomplex.types import Observable
 
 
 class CircleMapSystem(DynamicalSystem):

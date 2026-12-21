@@ -82,7 +82,7 @@ class EventsResult:
         events: Returns this result.
 
     Examples:
-        >>> from skcomplex.core.analysis import events
+        >>> from skcomplex.analysis import events
         >>> events([0, 3, 1, 0, 0, 2, 0]).sizes.tolist()
         [4.0, 2.0]
     """
@@ -166,7 +166,7 @@ def events(
         fit_law: Fits a power law to the sizes of avalanches.
 
     Examples:
-        >>> from skcomplex.core.analysis import events
+        >>> from skcomplex.analysis import events
         >>> found = events([0, 3, 1, 0, 0, 2, 0])
         >>> found.sizes.tolist(), found.durations.tolist(), found.waiting_times.tolist()
         ([4.0, 2.0], [2.0, 1.0], [2.0])

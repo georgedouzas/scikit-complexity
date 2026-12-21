@@ -25,17 +25,17 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system, expect_error
 from shared.economics.learning import PayoffLearningInteraction
 from shared.general.agents import ChoiceInteraction
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, ConstraintLaw
-from skcomplex.core.components.types import AgentViewProtocol
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver, MesaSolver, SystemView
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.experiments import sweep
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Array, Observable, Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, ConstraintLaw
+from skcomplex.components.types import AgentViewProtocol
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver, MesaSolver, SystemView
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.errors import ValidationError
+from skcomplex.experiments import sweep
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Array, Observable, Role
 
 DYNAMICS = ('static', 'fictitious-play')
 DUOPOLY = 2

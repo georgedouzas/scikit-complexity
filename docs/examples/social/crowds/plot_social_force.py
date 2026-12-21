@@ -26,14 +26,14 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from shared.general.elements import PointElement
 from shared.general.gradients import GradientInteraction
-from skcomplex.core.components.interactions import BaseInteraction, Interaction
-from skcomplex.core.components.laws import ObjectiveLaw, RateLaw
-from skcomplex.core.components.spaces import ContinuousSpace, Neighborhood
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver, RungeKuttaSolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Observable, Role, check_random_state
+from skcomplex.components.interactions import BaseInteraction, Interaction
+from skcomplex.components.laws import ObjectiveLaw, RateLaw
+from skcomplex.components.spaces import ContinuousSpace, Neighborhood
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver, RungeKuttaSolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Observable, Role, check_random_state
 
 SOCIAL_FORCE_SOLVER = RungeKuttaSolver(dt=0.05)
 

@@ -13,10 +13,10 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, UpdateLaw
-from skcomplex.core.components.types import SystemViewProtocol
-from skcomplex.core.types import PerMember, Role
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.types import SystemViewProtocol
+from skcomplex.types import PerMember, Role
 
 
 class RegrowthInteraction(Interaction):

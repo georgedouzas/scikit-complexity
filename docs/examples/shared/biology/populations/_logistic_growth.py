@@ -10,7 +10,7 @@ from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
 from shared.biology.populations._growth import GrowthInteraction
-from skcomplex.core.types import Role
+from skcomplex.types import Role
 
 
 class LogisticGrowthInteraction(GrowthInteraction):

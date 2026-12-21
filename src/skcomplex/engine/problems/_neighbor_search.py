@@ -156,8 +156,8 @@ class NeighborSearch(BaseSearch):
 
     Examples:
         >>> import numpy as np
-        >>> from skcomplex.core.engine.problems import RunState
-        >>> from skcomplex.core.engine.problems._neighbor_search import NeighborSearch
+        >>> from skcomplex.engine.problems import RunState
+        >>> from skcomplex.engine.problems._neighbor_search import NeighborSearch
         >>> search = NeighborSearch(indptr=np.array([0, 1, 2]), indices=np.array([1, 0])).prepare()
         >>> search.apply(RunState(0.0, np.zeros(0), np.zeros(0))).pairs_[1].tolist()
         [1, 0]

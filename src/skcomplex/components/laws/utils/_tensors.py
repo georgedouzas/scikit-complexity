@@ -102,7 +102,7 @@ def distribute_operators(expression: object) -> Expression:
 
     Examples:
         >>> from sage.all__sagemath_symbolics import var
-        >>> from skcomplex.core.components.laws.utils import distribute_operators, laplacian
+        >>> from skcomplex.components.laws.utils import distribute_operators, laplacian
         >>> a = var('a')
         >>> distribute_operators(laplacian(-a) + laplacian(a))
         0
@@ -142,7 +142,7 @@ def vector_gradient(velocity: Sequence[object] | FreeModuleElement) -> Matrix:
 
     Examples:
         >>> from sage.all__sagemath_symbolics import var
-        >>> from skcomplex.core.components.laws.utils import vector_gradient
+        >>> from skcomplex.components.laws.utils import vector_gradient
         >>> vector_gradient([var('u'), var('v')])
         [partial(u, 0) partial(u, 1)]
         [partial(v, 0) partial(v, 1)]
@@ -179,7 +179,7 @@ def tensor_divergence(tensor: Matrix) -> FreeModuleElement:
 
     Examples:
         >>> from sage.all__sagemath_symbolics import SR, identity_matrix, var
-        >>> from skcomplex.core.components.laws.utils import tensor_divergence
+        >>> from skcomplex.components.laws.utils import tensor_divergence
         >>> tensor_divergence(var('p') * identity_matrix(SR, 2))
         (partial(p, 0), partial(p, 1))
     """
@@ -213,7 +213,7 @@ def symmetric_part(tensor: Matrix) -> Matrix:
 
     Examples:
         >>> from sage.all__sagemath_symbolics import SR, matrix, var
-        >>> from skcomplex.core.components.laws.utils import symmetric_part
+        >>> from skcomplex.components.laws.utils import symmetric_part
         >>> symmetric_part(matrix(SR, [[0, 2 * var('a')], [0, 0]]))
         [0 a]
         [a 0]
@@ -248,7 +248,7 @@ def antisymmetric_part(tensor: Matrix) -> Matrix:
 
     Examples:
         >>> from sage.all__sagemath_symbolics import SR, matrix, var
-        >>> from skcomplex.core.components.laws.utils import antisymmetric_part
+        >>> from skcomplex.components.laws.utils import antisymmetric_part
         >>> antisymmetric_part(matrix(SR, [[0, 2 * var('a')], [0, 0]]))
         [ 0  a]
         [-a  0]
@@ -285,7 +285,7 @@ def leray_projection(field: Sequence[object] | FreeModuleElement) -> FreeModuleE
 
     Examples:
         >>> from sage.all__sagemath_symbolics import var
-        >>> from skcomplex.core.components.laws.utils import leray_projection
+        >>> from skcomplex.components.laws.utils import leray_projection
         >>> len(leray_projection([var('u'), var('v'), var('w')]))
         3
     """

@@ -2,8 +2,8 @@
 
 from collections.abc import Mapping
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.engine.solvers import ScipyODESolver
+from skcomplex.components.elements import Element
+from skcomplex.engine.solvers import ScipyODESolver
 
 PRECISE = ScipyODESolver(rtol=1e-10, atol=1e-12)
 

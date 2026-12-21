@@ -12,10 +12,10 @@ from typing import Annotated
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, NoiseLaw, RateLaw
-from skcomplex.core.types import Role, WienerProcess
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, NoiseLaw, RateLaw
+from skcomplex.types import Role, WienerProcess
 
 
 class AssetElement(Element):

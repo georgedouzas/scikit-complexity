@@ -32,9 +32,9 @@ class NumpyBackend(BaseBackend):
         JaxBackend: Writes functions that JAX differentiates.
 
     Examples:
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.engine.backends import NumpyBackend
-        >>> from skcomplex.core.systems import System
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.engine.backends import NumpyBackend
+        >>> from skcomplex.systems import System
         >>> system = System(elements=[Element('herd', values={'x': 2.0})], backend=NumpyBackend())
         >>> system.prepare().simulate(horizon=0).problem.backend
         'numpy'

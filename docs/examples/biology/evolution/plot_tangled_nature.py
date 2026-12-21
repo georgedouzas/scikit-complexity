@@ -26,12 +26,12 @@ from scipy.special import expit
 from shared.biology.evolution_finite_populations import IndividualElement
 from shared.checks import check_system
 from shared.general.agents import BirthDeathInteraction
-from skcomplex.core.components.types import AgentViewProtocol, SystemViewProtocol
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver, MesaSolver, SystemView
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Array, Observable, Role, check_random_state
+from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver, MesaSolver, SystemView
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Array, Observable, Role, check_random_state
 
 ORGANISMS = 'organisms'
 

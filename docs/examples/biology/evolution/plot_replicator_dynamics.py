@@ -21,13 +21,13 @@ from sage.sets.real_set import RealSet
 
 from shared.biology.populations import ReplicatorInteraction
 from shared.checks import check_system
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.laws.utils import reduction
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver, ScipyODESolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Observable
+from skcomplex.components.elements import Element
+from skcomplex.components.laws.utils import reduction
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Observable
 
 
 class StrategyElement(Element):

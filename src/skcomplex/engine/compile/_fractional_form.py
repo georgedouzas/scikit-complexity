@@ -51,12 +51,12 @@ class FractionalFormPass(BasePass):
         FormPass: Finds the kind of other problems.
 
     Examples:
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import RateLaw
-        >>> from skcomplex.core.components.laws.utils import fractional
-        >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-        >>> from skcomplex.core.systems import System
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.components.laws import RateLaw
+        >>> from skcomplex.components.laws.utils import fractional
+        >>> from skcomplex.engine.compile._pass_compiler import PassCompiler
+        >>> from skcomplex.systems import System
         >>> relaxation = Interaction('relaxation', roles={'target': 'variable'},
         ...     laws=lambda s: [RateLaw(fractional(s.target.x, 0.5), -s.target.x)])
         >>> system = System(elements=[Element('variable', values={'x': 1.0})], interactions=[relaxation])

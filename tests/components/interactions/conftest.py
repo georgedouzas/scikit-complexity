@@ -9,13 +9,13 @@ from sage.all__sagemath_symbolics import SR, Expression, exp, oo
 from sage.sets.real_set import RealSet
 from scipy.special import softmax
 
-from skcomplex.core import Tags
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import draw, where
-from skcomplex.core.components.spaces import BaseSpace
-from skcomplex.core.components.types import AgentViewProtocol, SystemViewProtocol
-from skcomplex.core.types import Role
+from skcomplex import Tags
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws.utils import draw, where
+from skcomplex.components.spaces import BaseSpace
+from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
+from skcomplex.types import Role
 
 VOTE_RULES = ('logit',)
 VOTE_STEPS = ('jump', 'neighbor')

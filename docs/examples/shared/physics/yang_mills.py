@@ -15,10 +15,10 @@ from typing import cast
 
 import numpy as np
 
-from skcomplex.core.components.spaces import CellComplexSpace, LatticeSpace
-from skcomplex.core.engine.runtime import TrajectoryResult
-from skcomplex.core.errors import AnalysisError
-from skcomplex.core.types import Array, Indices, MatrixGroup
+from skcomplex.components.spaces import CellComplexSpace, LatticeSpace
+from skcomplex.engine.runtime import TrajectoryResult
+from skcomplex.errors import AnalysisError
+from skcomplex.types import Array, Indices, MatrixGroup
 
 KINDS = ('wilson', 'polyakov', 'charge', 'gauss')
 

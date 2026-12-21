@@ -1,1 +1,1 @@
-"""Tests of `skcomplex.core.engine.problems`."""
+"""Tests of `skcomplex.engine.problems`."""

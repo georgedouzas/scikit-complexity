@@ -11,8 +11,8 @@ from typing import Annotated, Protocol
 from sage.all__sagemath_symbolics import NN, oo
 from sage.sets.real_set import RealSet
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.types import AgentViewProtocol
+from skcomplex.components.elements import Element
+from skcomplex.components.types import AgentViewProtocol
 
 SOLVENT = 0
 DEFAULTING = 1

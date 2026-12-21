@@ -23,17 +23,17 @@ from sage.all__sagemath_symbolics import Expression, exp, sqrt
 from sage.sets.real_set import RealSet
 
 from shared.checks import check_system, expect_error
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import both, clip, convolve, displacement, where
-from skcomplex.core.components.spaces import BaseSpace, LatticeSpace
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.errors import ParameterError
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import AnyArray, Array, Observable, Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws.utils import both, clip, convolve, displacement, where
+from skcomplex.components.spaces import BaseSpace, LatticeSpace
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.errors import ParameterError
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import AnyArray, Array, Observable, Role
 
 ORBIUM = np.array(
     [

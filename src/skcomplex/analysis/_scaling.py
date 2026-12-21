@@ -94,7 +94,7 @@ class ScalingResult:
 
     Examples:
         >>> import numpy as np
-        >>> from skcomplex.core.analysis import scaling
+        >>> from skcomplex.analysis import scaling
         >>> sizes = np.arange(10, 1001)
         >>> scaling(sizes * np.log(2), kind='entropy-class', kind_params={'sizes': sizes}).exponent.round(2).tolist()
         [[1.0, 0.99]]
@@ -213,7 +213,7 @@ def scaling(
 
     Examples:
         >>> import numpy as np
-        >>> from skcomplex.core.analysis import scaling
+        >>> from skcomplex.analysis import scaling
         >>> walk = np.cumsum(np.random.default_rng(0).standard_normal(5000))
         >>> scaling(walk).exponent.round(1).tolist()
         [1.5]

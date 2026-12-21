@@ -42,8 +42,8 @@ class DissipatorLaw(BaseLaw):
 
     Examples:
         >>> from sage.all__sagemath_symbolics import SR, var
-        >>> from skcomplex.core.components.laws import DissipatorLaw
-        >>> from skcomplex.core.components.laws.utils import local_operator
+        >>> from skcomplex.components.laws import DissipatorLaw
+        >>> from skcomplex.components.laws.utils import local_operator
         >>> minus = local_operator(SR.symbol('q'), SR.symbol('minus'))
         >>> DissipatorLaw(minus, 2 * var('gamma')).rate
         2*gamma

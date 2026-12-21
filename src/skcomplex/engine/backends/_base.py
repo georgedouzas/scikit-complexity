@@ -126,7 +126,7 @@ class BaseBackend(BaseConfig[None, LoweredKernels]):
         JaxBackend: Writes functions that JAX differentiates.
 
     Examples:
-        >>> from skcomplex.core.engine.backends import BaseBackend, NumpyBackend
+        >>> from skcomplex.engine.backends import BaseBackend, NumpyBackend
         >>> isinstance(NumpyBackend(), BaseBackend)
         True
     """

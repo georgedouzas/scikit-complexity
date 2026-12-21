@@ -215,7 +215,7 @@ class UpdateLaw(BaseLaw):
 
     Examples:
         >>> from sage.all__sagemath_symbolics import var
-        >>> from skcomplex.core.components.laws import UpdateLaw
+        >>> from skcomplex.components.laws import UpdateLaw
         >>> x, r = var('x r')
         >>> law = UpdateLaw(x, r * x * (1 - x))
         >>> float(law.value.subs(x=0.5, r=3))

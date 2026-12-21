@@ -23,13 +23,13 @@ from shared.biology.metabolism._analyses import _check_choice, _networks_of
 from shared.biology.metabolism._cobra_io import load_cobra, to_cobra
 from shared.biology.metabolism._culture import CommunityInteraction
 from shared.biology.metabolism._flux_balance import FluxBalanceInteraction
-from skcomplex.core.analysis.types import DataSource
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, ConstraintLaw, ObjectiveLaw
-from skcomplex.core.engine.problems import Problem, RunState
-from skcomplex.core.errors import AnalysisError
-from skcomplex.core.systems import BaseSystem, System
+from skcomplex.analysis.types import DataSource
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, ConstraintLaw, ObjectiveLaw
+from skcomplex.engine.problems import Problem, RunState
+from skcomplex.errors import AnalysisError
+from skcomplex.systems import BaseSystem, System
 
 COMMUNITY_KINDS = ('steadycom', 'tradeoff')
 RATE_TOLERANCE = 1e-7

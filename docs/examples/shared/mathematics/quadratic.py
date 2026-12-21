@@ -14,15 +14,15 @@ import numpy as np
 import numpy.typing as npt
 from sage.all__sagemath_symbolics import CC
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import where
-from skcomplex.core.components.spaces import BaseSpace, LatticeSpace
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Observable, PerMember, Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws.utils import where
+from skcomplex.components.spaces import BaseSpace, LatticeSpace
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Observable, PerMember, Role
 
 type Window = tuple[float, float, float, float]
 

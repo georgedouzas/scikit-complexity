@@ -7,10 +7,10 @@ import numpy as np
 import pytest
 from scipy import stats
 
-from skcomplex.core.analysis import CorrelationNetworkResult, correlation_network, network_measures
-from skcomplex.core.errors import AnalysisError
+from skcomplex.analysis import CorrelationNetworkResult, correlation_network, network_measures
+from skcomplex.errors import AnalysisError
 
-from ...conftest import _lorenz
+from ..conftest import _lorenz
 
 GROUP = 5
 STEPS = 500

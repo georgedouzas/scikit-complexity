@@ -11,8 +11,8 @@ import numpy as np
 import numpy.typing as npt
 import shapely
 
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.types import AnyArray, Array
+from skcomplex.errors import ValidationError
+from skcomplex.types import AnyArray, Array
 
 SPACE_DIMENSIONS = 3
 

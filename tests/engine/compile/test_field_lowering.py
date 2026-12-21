@@ -8,10 +8,10 @@ import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import exp, pi, sin, sqrt
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import (
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw, UpdateLaw
+from skcomplex.components.laws.utils import (
     advection,
     collision_integral,
     convolve,
@@ -22,16 +22,16 @@ from skcomplex.core.components.laws.utils import (
     laplacian,
     shifted,
 )
-from skcomplex.core.components.spaces import CellComplexSpace, LatticeSpace, NetworkSpace, PhaseSpace
-from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
-from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-from skcomplex.core.engine.problems import RunState
-from skcomplex.core.engine.problems._collision_kernel import CollisionKernel
-from skcomplex.core.engine.solvers import RungeKuttaSolver
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.systems import System
+from skcomplex.components.spaces import CellComplexSpace, LatticeSpace, NetworkSpace, PhaseSpace
+from skcomplex.engine.backends import NumbaBackend, NumpyBackend
+from skcomplex.engine.compile._pass_compiler import PassCompiler
+from skcomplex.engine.problems import RunState
+from skcomplex.engine.problems._collision_kernel import CollisionKernel
+from skcomplex.engine.solvers import RungeKuttaSolver
+from skcomplex.errors import ValidationError
+from skcomplex.systems import System
 
-from ....conftest import _horizon
+from ...conftest import _horizon
 
 
 def _field(label, laws, space, *, size=None, solver=None, backend=None, **values):

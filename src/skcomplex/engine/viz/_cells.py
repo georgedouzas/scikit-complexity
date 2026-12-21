@@ -54,7 +54,7 @@ class CellVisual(BaseVisual):
         SiteVisual: Draws values on the sites of a triangular grid or a network.
 
     Examples:
-        >>> from skcomplex.core.engine.viz import CellVisual
+        >>> from skcomplex.engine.viz import CellVisual
         >>> CellVisual('theta', plane=(0, 2)).plane
         (0, 2)
     """

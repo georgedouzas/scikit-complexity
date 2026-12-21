@@ -24,16 +24,16 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from shared.mathematics.growth import BarabasiAlbertSystem
 from shared.mathematics.networks import VertexElement
-from skcomplex.core.analysis import distribution
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.laws.utils import neighbors
-from skcomplex.core.components.spaces import BaseSpace, NetworkSpace
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Observable
+from skcomplex.analysis import distribution
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws.utils import neighbors
+from skcomplex.components.spaces import BaseSpace, NetworkSpace
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Observable
 
 SMALLEST_DEGREE = 1e-9
 

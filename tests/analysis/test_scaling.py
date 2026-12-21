@@ -10,12 +10,12 @@ from scipy import optimize
 from scipy.integrate import solve_ivp
 from scipy.spatial import cKDTree
 
-from skcomplex.core.analysis import ScalingResult, coarse_grain, scaling
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, RateLaw
-from skcomplex.core.errors import AnalysisError
-from skcomplex.core.systems import System
+from skcomplex.analysis import ScalingResult, coarse_grain, scaling
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, RateLaw
+from skcomplex.errors import AnalysisError
+from skcomplex.systems import System
 
 
 def _ott_antonsen_laws(s: SimpleNamespace) -> list[BaseLaw]:

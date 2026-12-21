@@ -114,7 +114,7 @@ class LammpsSolver(ExternalSolver):
         SymplecticSolver: Runs the same scheme in the library itself.
 
     Examples:
-        >>> from skcomplex.core.engine.solvers import ExternalSolver, LammpsSolver
+        >>> from skcomplex.engine.solvers import ExternalSolver, LammpsSolver
         >>> solver = LammpsSolver(dt=0.005)
         >>> isinstance(solver, ExternalSolver), solver.dt
         (True, 0.005)

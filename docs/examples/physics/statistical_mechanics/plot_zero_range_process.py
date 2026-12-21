@@ -25,16 +25,16 @@ from scipy.special import gammaln
 
 from shared.checks import check_system
 from shared.physics.driven_particles import ZeroRangeHopInteraction
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import JumpLaw
-from skcomplex.core.components.laws.utils import shift_member
-from skcomplex.core.components.spaces import LatticeSpace
-from skcomplex.core.engine.backends import BaseBackend, NumbaBackend
-from skcomplex.core.engine.solvers import BaseSolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Array, Observable, Role, check_random_state
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import JumpLaw
+from skcomplex.components.laws.utils import shift_member
+from skcomplex.components.spaces import LatticeSpace
+from skcomplex.engine.backends import BaseBackend, NumbaBackend
+from skcomplex.engine.solvers import BaseSolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Array, Observable, Role, check_random_state
 
 
 class ZeroRangeHopsInteraction(Interaction):

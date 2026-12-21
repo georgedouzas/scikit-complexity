@@ -63,11 +63,11 @@ class _RenewalRecord(BaseRecord):
         BaseRecord: The base of every record.
 
     Examples:
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import JumpLaw
-        >>> from skcomplex.core.components.laws.utils import draw
-        >>> from skcomplex.core.systems import System
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.components.laws import JumpLaw
+        >>> from skcomplex.components.laws.utils import draw
+        >>> from skcomplex.systems import System
         >>> def laws(s):
         ...     step = {s.target.x: s.target.x + draw('step', 'norm')}
         ...     return [JumpLaw(waiting=draw('wait', 'pareto', b=0.5), reset=step, label='jumps')]
@@ -149,11 +149,11 @@ class RenewalKernel(BaseKernel):
         EventKernel: Changes the state when a condition crosses zero.
 
     Examples:
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import JumpLaw
-        >>> from skcomplex.core.components.laws.utils import draw
-        >>> from skcomplex.core.systems import System
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.components.laws import JumpLaw
+        >>> from skcomplex.components.laws.utils import draw
+        >>> from skcomplex.systems import System
         >>> def laws(s):
         ...     step = {s.target.x: s.target.x + draw('step', 'norm')}
         ...     return [JumpLaw(waiting=draw('wait', 'pareto', b=0.5), reset=step, label='jumps')]

@@ -70,7 +70,7 @@ class NumbaPrinter(BasePrinter[_ReductionSchedule, Sequence[tuple[str, str, list
         NumbaBackend: Compiles and runs the source it prints.
 
     Examples:
-        >>> from skcomplex.core.engine.backends._numba_printer import NumbaPrinter
+        >>> from skcomplex.engine.backends._numba_printer import NumbaPrinter
         >>> NumbaPrinter().prepare(None).code_
         []
     """

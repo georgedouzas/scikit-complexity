@@ -1,19 +1,19 @@
-"""Test the `_signals` module of `skcomplex.core.components.laws.utils`."""
+"""Test the `_signals` module of `skcomplex.components.laws.utils`."""
 
 import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import var
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.laws.utils import periodic_guard, pulse_train, ramp, series
-from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.systems import System
-from skcomplex.core.types import Observable
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws.utils import periodic_guard, pulse_train, ramp, series
+from skcomplex.engine.backends import NumbaBackend, NumpyBackend
+from skcomplex.errors import ValidationError
+from skcomplex.systems import System
+from skcomplex.types import Observable
 
-from .....conftest import _horizon
+from ....conftest import _horizon
 
 
 def _rate_system(label, state, rate, backend='auto', size=None, **values):

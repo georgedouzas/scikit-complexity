@@ -19,10 +19,10 @@ import numpy as np
 from shared.checks import check_system
 from shared.chemistry.kinetics import MichaelisMentenSystem
 from shared.general.reactions import ReactionNetworkSystem, ReactionTable
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver, SDESolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.types import Observable
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver, SDESolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.types import Observable
 
 SOLVER = SDESolver(dt=1e-3)
 

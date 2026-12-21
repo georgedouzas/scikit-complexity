@@ -16,13 +16,13 @@ interaction `Conduction` gives the temperature the rate `D` times its Laplacian,
 ```python
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.laws.utils import laplacian
-from skcomplex.core.components.spaces import LatticeSpace
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws.utils import laplacian
+from skcomplex.components.spaces import LatticeSpace
+from skcomplex.systems import System
+from skcomplex.types import Role
 
 
 class Conduction(Interaction):
@@ -51,7 +51,7 @@ The peak falls from 20 to 0.399 after half a unit of time, and the total heat st
 through insulated ends.
 
 The laws are written for one site and read the neighbouring sites through differential operators of
-`skcomplex.core.components.laws.utils`. The method of lines turns the field into one ordinary differential equation per
+`skcomplex.components.laws.utils`. The method of lines turns the field into one ordinary differential equation per
 site, so every ODE [solver](../glossary.md#solver) and every backend runs it.
 
 - `laplacian(u)` becomes the stencil of `2d + 1` points divided by the squared spacing on a lattice of `d` axes, and the
@@ -95,14 +95,14 @@ ones, and its fourth derivative makes it stiff. Below it runs spectrally on a pe
 ```python
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.laws.utils import divergence, laplacian
-from skcomplex.core.components.spaces import LatticeSpace
-from skcomplex.core.engine.solvers import SplitSolver
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws.utils import divergence, laplacian
+from skcomplex.components.spaces import LatticeSpace
+from skcomplex.engine.solvers import SplitSolver
+from skcomplex.systems import System
+from skcomplex.types import Role
 
 
 class Front(Interaction):
@@ -164,7 +164,7 @@ a spreading population on 400 sites.
 ```python
 import numpy as np
 
-from skcomplex.core.engine.solvers import ScipyODESolver
+from skcomplex.engine.solvers import ScipyODESolver
 from skcomplex.systems.biology.ecology import FisherKPPSystem
 
 stiff = (
@@ -216,12 +216,12 @@ of the field after 0.2 units of time.
 import numpy as np
 from sage.all__sagemath_symbolics import exp, pi, sqrt
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.laws.utils import convolve, displacement, inverse_helmholtz, partial, shifted
-from skcomplex.core.components.spaces import LatticeSpace
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws.utils import convolve, displacement, inverse_helmholtz, partial, shifted
+from skcomplex.components.spaces import LatticeSpace
+from skcomplex.systems import System
 
 
 def rate_of(rate):
@@ -253,7 +253,7 @@ The bump starts with a total of 17.725, the integral `sqrt(pi)` divided by the s
 drift keep this total, since each rate sums to zero over the periodic line. The look ahead lowers it to 16.691,
 because its distance depends on the field, so the reads ahead no longer balance the values they replace.
 
-These operators of `skcomplex.core.components.laws.utils` read beyond the nearest sites, and a law writes them as a
+These operators of `skcomplex.components.laws.utils` read beyond the nearest sites, and a law writes them as a
 reference writes them.
 
 - `inverse_helmholtz(expression, screening=0, boundary=None)` is the solution `psi` of
@@ -292,7 +292,7 @@ use the operators too, which streams a streamfunction as an image.
 ## Coupling through a function of both ends
 
 This section couples the sites of a field without an operator. `neighbors(expression)` of
-`skcomplex.core.components.laws.utils` sums a function of each site and one neighbour over the neighbours of every
+`skcomplex.components.laws.utils` sums a function of each site and one neighbour over the neighbours of every
 site, and reads a fixed boundary value as `laplacian` does. In the expression, `s.target.u` is the value of the site
 and `s.target.other.u` that of the neighbour. Here each cell of a periodic ring of 32 exchanges a fifth of its
 difference with each neighbour, starting from one unit at cell 16.
@@ -300,12 +300,12 @@ difference with each neighbour, starting from one unit at cell 16.
 ```python
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.laws.utils import neighbors
-from skcomplex.core.components.spaces import LatticeSpace
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws.utils import neighbors
+from skcomplex.components.spaces import LatticeSpace
+from skcomplex.systems import System
 
 
 def exchange_laws(s):

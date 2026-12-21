@@ -14,11 +14,11 @@ This section lets a thousand walkers take random steps along a line. The walkers
 whose value is a function is a rule: every walker runs `move(agent, system)` once per step.
 
 ```python
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.systems import System
+from skcomplex.types import Role
 
 
 class Walk(Interaction):
@@ -62,11 +62,11 @@ branching process every individual has a random number of offspring with mean `m
 `n_0 m^n` individuals on average. Here 20 individuals start, with `m = 1.5`.
 
 ```python
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.systems import System
+from skcomplex.types import Role
 
 
 class Branching(Interaction):
@@ -111,12 +111,12 @@ torus of 30 by 30 cells, gain a Poisson number of units of food with mean 0.8 pe
 more than 10, and starve when they hold none.
 
 ```python
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.spaces import LatticeSpace
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.spaces import LatticeSpace
+from skcomplex.systems import System
+from skcomplex.types import Role
 
 
 class Forage(Interaction):
@@ -170,12 +170,12 @@ and a rule that changes them moves it. Here two
 walkers start at given points of a box of 50 by 50 and drift one unit to the right per step.
 
 ```python
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.spaces import ContinuousSpace
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.spaces import ContinuousSpace
+from skcomplex.systems import System
+from skcomplex.types import Role
 
 
 class Drift(Interaction):
@@ -216,12 +216,12 @@ step after the rules of the agents. Here three cars drive on a ring road of 30 c
 step up to three, and with probability 0.3 a step brings every car of the road to a halt.
 
 ```python
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.spaces import LatticeSpace
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.spaces import LatticeSpace
+from skcomplex.systems import System
+from skcomplex.types import Role
 
 
 class Drive(Interaction):
@@ -282,12 +282,12 @@ through the role `traders` of its interaction, with `system.get_agents('traders'
 ```python
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.engine.solvers import MesaSolver
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.engine.solvers import MesaSolver
+from skcomplex.systems import System
+from skcomplex.types import Role
 
 
 class Quote(Interaction):
@@ -336,7 +336,7 @@ The best bids of the three steps are 1.537, 1.77, and 1.529, and the fee of ever
   own activation, for `repeat` rounds, such as intraday rounds. Rules without a phase run in the phase `'default'`, which runs first.
 - `system.get_agents(role)` and `system.count(role)` read the agents of a group bound to a role of the interaction of
   the rule, so a rule works unchanged inside a nested system.
-- `pairs(left, right, system.random_state)` of `skcomplex.core.components.laws.utils` pairs the agents of one or two groups
+- `pairs(left, right, system.random_state)` of `skcomplex.components.laws.utils` pairs the agents of one or two groups
   inside a rule, such as buyers and sellers that a clerk matches.
 
 ## Porting Mesa models
@@ -346,11 +346,11 @@ A Mesa model is ported piece by piece. The attributes of its agent class become 
 flip ten times each with the bias 0.5.
 
 ```python
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.systems import System
+from skcomplex.types import Role
 
 
 class Flip(Interaction):

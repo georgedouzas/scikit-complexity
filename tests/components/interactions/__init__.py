@@ -1,1 +1,1 @@
-"""Tests of `skcomplex.core.components.interactions`."""
+"""Tests of `skcomplex.components.interactions`."""

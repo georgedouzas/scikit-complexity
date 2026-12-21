@@ -26,15 +26,15 @@ from scipy.optimize import brentq
 from shared.checks import check_system
 from shared.engineering.traffic import CarElement, OptimalVelocityInteraction
 from shared.engineering.traffic_rings import get_ring_positions
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, RateLaw
-from skcomplex.core.components.laws.utils import shift_member
-from skcomplex.core.components.spaces import ContinuousSpace
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver, ScipyODESolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Observable, Role
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, RateLaw
+from skcomplex.components.laws.utils import shift_member
+from skcomplex.components.spaces import ContinuousSpace
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Observable, Role
 
 
 class IntelligentDriverInteraction(Interaction):

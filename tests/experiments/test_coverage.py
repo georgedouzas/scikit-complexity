@@ -1,13 +1,13 @@
-"""Test the `_coverage` module of `skcomplex.core.experiments`."""
+"""Test the `_coverage` module of `skcomplex.experiments`."""
 
 import numpy as np
 import pytest
 
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.experiments import CoverageResult, posterior_coverage
-from skcomplex.core.experiments._coverage import _interval
+from skcomplex.errors import ValidationError
+from skcomplex.experiments import CoverageResult, posterior_coverage
+from skcomplex.experiments._coverage import _interval
 
-from ...conftest import _logistic_growth
+from ..conftest import _logistic_growth
 
 TIMES = np.arange(0.0, 21.0, 2.0)
 

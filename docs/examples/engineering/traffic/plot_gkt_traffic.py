@@ -24,17 +24,17 @@ from sage.all__sagemath_symbolics import Expression, erf, exp, oo, pi, sqrt, tan
 from sage.sets.real_set import RealSet
 
 from shared.checks import check_system
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.laws.utils import divergence, shifted
-from skcomplex.core.components.spaces import BaseSpace, LatticeSpace
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver, RungeKuttaSolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Observable
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws.utils import divergence, shifted
+from skcomplex.components.spaces import BaseSpace, LatticeSpace
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver, RungeKuttaSolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.errors import ValidationError
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Observable
 
 GKT_TRAFFIC_SOLVER = RungeKuttaSolver(method='ssprk', dt=0.01, method_params={'cfl': 0.4})
 

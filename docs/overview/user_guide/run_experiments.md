@@ -3,7 +3,7 @@
 This tutorial runs the hare and lynx model many times and reads what the runs say together. It [sweeps](glossary.md#sweep) the rates,
 repeats a [stochastic](glossary.md#stochastic) version, compares an intervention with the baseline, ranks the rates by their effect, measures how
 often the lynx fall to a dangerous level, and finds where the cycles settle. Every experiment is a function of
-[`skcomplex.core.experiments`][skcomplex.core.experiments] that takes a [system](glossary.md#system) and returns a dict of arrays, as
+[`skcomplex.experiments`][skcomplex.experiments] that takes a [system](glossary.md#system) and returns a dict of arrays, as
 `cross_validate` of scikit-learn does, or a frozen result, as the model selection functions of scikit-learn take an
 estimator. As `cross_val_score` fits clones of an estimator, an experiment
 clones the system, sets the values of a run with `set_params`, prepares the clone, and simulates it, so the system you
@@ -36,12 +36,12 @@ a component, which keeps its value for the whole run of a clone prepared once.
 ## Sweeps
 
 A sweep runs the system once per row of a design and scores every run, as `scoring` of scikit-learn scores every fold.
-Here [`sweep`][skcomplex.core.experiments.sweep] runs three growth rates of the hares. The argument `scoring` names
+Here [`sweep`][skcomplex.experiments.sweep] runs three growth rates of the hares. The argument `scoring` names
 every scorer. A scorer is a state path, which gives the last value of the state, or a function of a
 [trajectory](glossary.md#trajectory), which gives what it returns, a number or a whole series.
 
 ```python continuation
-from skcomplex.core.experiments import sweep
+from skcomplex.experiments import sweep
 
 
 def hare_peak(trajectory):
@@ -115,12 +115,12 @@ Twice as many lynx in 1900 hold the highest count of the hares down from 81.2 to
 
 ### Systems of components
 
-A [`System`][skcomplex.core.systems.System] reaches the parameters of its components by nested names,
+A [`System`][skcomplex.systems.System] reaches the parameters of its components by nested names,
 `<label>__<parameter>`, as a scikit-learn `Pipeline` reaches the parameters of its steps. Here the model is a component
 labelled `pelts` of a system, so its growth rate is `pelts__r` and its hares are `pelts/prey.x`.
 
 ```python continuation
-from skcomplex.core.systems import System
+from skcomplex.systems import System
 
 pelts = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80, label='pelts')
 records = System(systems=[pelts])
@@ -141,12 +141,12 @@ run sets `pelts__r` on a clone.
 ### Analyses of every run
 
 An analysis function runs on every trajectory of an experiment inside a scorer, which keeps only what the study needs.
-Here [`spectrum`][skcomplex.core.analysis.spectrum] computes the power spectrum of the hares, and the frequency of the
+Here [`spectrum`][skcomplex.analysis.spectrum] computes the power spectrum of the hares, and the frequency of the
 highest power gives the period of the cycle. The setting `dt` gives the spectrum the time between frames, so its
 frequencies are per year.
 
 ```python continuation
-from skcomplex.core.analysis import spectrum
+from skcomplex.analysis import spectrum
 
 
 def period(trajectory):
@@ -165,12 +165,12 @@ peaks of the same runs are 11.4 and 10.0 years, and a study of the period would 
 ## Ensembles
 
 An [ensemble](glossary.md#ensemble) repeats the runs of a stochastic system with independent seeds, to show the spread of its
-outcomes. Every run gets its own seed, which becomes the parameter `random_state` of a clone of the system. [`ensemble`][skcomplex.core.experiments.ensemble] refuses the [deterministic](glossary.md#deterministic) model, because its runs repeat one
+outcomes. Every run gets its own seed, which becomes the parameter `random_state` of a clone of the system. [`ensemble`][skcomplex.experiments.ensemble] refuses the [deterministic](glossary.md#deterministic) model, because its runs repeat one
 another.
 
 ```python continuation
-from skcomplex.core.errors import TagError
-from skcomplex.core.experiments import ensemble
+from skcomplex.errors import TagError
+from skcomplex.experiments import ensemble
 
 try:
     ensemble(system, replicates=5, horizon=10)
@@ -238,10 +238,10 @@ A scenario is a named variant of a system, such as an intervention, compared wit
 draws. The settings of a scenario, a dict in the dict `scenarios` keyed by its name, change values before the
 run with `overrides`, drive parameters during the run with `data`, or replace the system with `system` for a change
 of structure. Here trappers raise the death rate of the lynx from 0.80 to 1.0 from year 10 on, and
-[`compare_scenarios`][skcomplex.core.experiments.compare_scenarios] runs both scenarios.
+[`compare_scenarios`][skcomplex.experiments.compare_scenarios] runs both scenarios.
 
 ```python continuation
-from skcomplex.core.experiments import compare_scenarios
+from skcomplex.experiments import compare_scenarios
 
 scenarios = {'baseline': {}, 'trapping': {'data': {'death.d': ([10.0], [1.0])}}}
 
@@ -265,11 +265,11 @@ through what they change.
 
 [Sensitivity analysis](glossary.md#sensitivity-analysis) ranks the inputs of a model by their effect on one output. Here the output is the count of hares
 in 1903, the year of the first peak, and each of the four rates varies by a tenth to a fifth around its estimate.
-[`sensitivity`][skcomplex.core.experiments.sensitivity] reads one score per run, here the last value of the state
+[`sensitivity`][skcomplex.experiments.sensitivity] reads one score per run, here the last value of the state
 path given as `scoring`, so the runs stop at year 3.
 
 ```python continuation
-from skcomplex.core.experiments import sensitivity
+from skcomplex.experiments import sensitivity
 
 rates = {'growth.r': (0.45, 0.65), 'predation.a': (0.023, 0.033), 'predation.b': (0.019, 0.029), 'death.d': (0.7, 0.9)}
 one_at_a_time = sensitivity(system, rates, scoring='prey.x', method='oat', horizon=np.arange(4.0))
@@ -305,10 +305,10 @@ that reach a behaviour measures how stable it is against large disturbances. The
 neutral: every initial state runs on a cycle of its own and no cycle attracts the others. So the classifier below
 labels an outcome rather than an [attractor](glossary.md#attractor), whether the lynx fall below one thousand animals during twenty years, a
 level at which a real population risks dying out.
-[`basin_stability`][skcomplex.core.experiments.basin_stability] draws the initial states uniformly within the bounds.
+[`basin_stability`][skcomplex.experiments.basin_stability] draws the initial states uniformly within the bounds.
 
 ```python continuation fixture:extra_inference
-from skcomplex.core.experiments import basin_stability
+from skcomplex.experiments import basin_stability
 
 
 def lynx_fate(trajectory):
@@ -352,11 +352,11 @@ before any run. A classifier may return any hashable label, a string, a number, 
 An [orbit diagram](glossary.md#orbit-diagram) shows the values a state visits after a transient, for every value of a parameter. A single value
 means the run settles at a [steady state](glossary.md#steady-state), a few values a periodic cycle, and many values a cycle that does not repeat
 at the sampled times. With a carrying capacity `K` the hares grow logistically, and the cycles of the model damp
-towards a steady state. [`orbit_diagram`][skcomplex.core.experiments.orbit_diagram] runs three capacities for 200 years
+towards a steady state. [`orbit_diagram`][skcomplex.experiments.orbit_diagram] runs three capacities for 200 years
 and keeps the next 20 yearly values of the lynx.
 
 ```python continuation fixture:extra_inference
-from skcomplex.core.experiments import orbit_diagram
+from skcomplex.experiments import orbit_diagram
 
 crowded = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80, K=200.0)
 diagram = orbit_diagram(

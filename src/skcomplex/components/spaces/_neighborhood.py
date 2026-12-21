@@ -72,7 +72,7 @@ class Neighborhood(BaseNeighborhood):
         ContinuousSpace: Holds the positions that distances run between.
 
     Examples:
-        >>> from skcomplex.core.components.spaces import Neighborhood
+        >>> from skcomplex.components.spaces import Neighborhood
         >>> Neighborhood('radius', {'radius': 1, 'metric': 'chebyshev'}).prepare().kind
         'radius'
         >>> Neighborhood('lattice', {'offsets': [(-1,), (0,), (1,)]}).prepare().offsets_

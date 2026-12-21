@@ -1,9 +1,9 @@
-"""Test the `_problem` module of `skcomplex.core.engine.problems`."""
+"""Test the `_problem` module of `skcomplex.engine.problems`."""
 
 from sage.all__sagemath_symbolics import I
 
-from skcomplex.core.engine._utils import symbol, vector
-from skcomplex.core.engine.problems import Problem
+from skcomplex.engine._utils import symbol, vector
+from skcomplex.engine.problems import Problem
 
 
 def test_problem_get_real_components_of():

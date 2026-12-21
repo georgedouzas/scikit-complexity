@@ -27,13 +27,13 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from shared.general.kinetics import EncounterInteraction
 from shared.social.kinetics import ActivityDensityElement
-from skcomplex.core.components.laws.utils import moment
-from skcomplex.core.components.spaces import LatticeSpace
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver, KineticSolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Observable, Role
+from skcomplex.components.laws.utils import moment
+from skcomplex.components.spaces import LatticeSpace
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver, KineticSolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Observable, Role
 
 
 def opinion_grid(levels: int) -> npt.NDArray[np.float64]:

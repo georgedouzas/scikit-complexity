@@ -1,16 +1,16 @@
-"""Test the `_shape` module of `skcomplex.core.analysis`."""
+"""Test the `_shape` module of `skcomplex.analysis`."""
 
 import numpy as np
 import pytest
 from scipy.spatial.transform import Rotation
 
-from skcomplex.core.analysis import chain_shape
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.spaces import LatticeSpace
-from skcomplex.core.errors import AnalysisError
-from skcomplex.core.systems import System
+from skcomplex.analysis import chain_shape
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.spaces import LatticeSpace
+from skcomplex.errors import AnalysisError
+from skcomplex.systems import System
 
 
 def _freely_rotating_chains(chains, points, bond_angle, rng):

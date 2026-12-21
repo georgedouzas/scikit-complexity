@@ -1,4 +1,4 @@
-"""Test the `_tags` module of `skcomplex.core`, with the common checks of the tags of every part."""
+"""Test the `_tags` module of `skcomplex`, with the common checks of the tags of every part."""
 
 import inspect
 import sys
@@ -9,7 +9,7 @@ import pytest
 from sage.all__sagemath_symbolics import CC, RR, ZZ
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 
-from skcomplex.core import (
+from skcomplex import (
     AnalysisTags,
     BackendTags,
     ExperimentTags,
@@ -20,22 +20,22 @@ from skcomplex.core import (
     check_compatible,
     get_tags,
 )
-from skcomplex.core.analysis._discovery import ANALYSES
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, UpdateLaw
-from skcomplex.core.components.spaces import LatticeSpace, Neighborhood
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.runtime._simulations import Simulation
-from skcomplex.core.engine.solvers import (
+from skcomplex.analysis._discovery import ANALYSES
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.spaces import LatticeSpace, Neighborhood
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.runtime._simulations import Simulation
+from skcomplex.engine.solvers import (
     BaseSolver,
     FractionalEulerMaruyamaSolver,
     IterationSolver,
     LammpsSolver,
     SDESolver,
 )
-from skcomplex.core.engine.solvers._defaults import DEFAULT_SOLVERS
-from skcomplex.core.enums import (
+from skcomplex.engine.solvers._defaults import DEFAULT_SOLVERS
+from skcomplex.enums import (
     DomainTag,
     FormKind,
     LawTag,
@@ -46,11 +46,11 @@ from skcomplex.core.enums import (
     StructureTag,
     TimeTag,
 )
-from skcomplex.core.errors import TagError, ValidationError
-from skcomplex.core.experiments import basin_stability, calibrate, ensemble, orbit_diagram, sensitivity, sweep
-from skcomplex.core.systems import System
+from skcomplex.errors import TagError, ValidationError
+from skcomplex.experiments import basin_stability, calibrate, ensemble, orbit_diagram, sensitivity, sweep
+from skcomplex.systems import System
 
-from ..conftest import _ising, _lotka_volterra, _schelling, _sir
+from .conftest import _ising, _lotka_volterra, _schelling, _sir
 
 LIFE_SHAPE = (16, 16)
 LIFE_RULE = {(0, 3): 1, (1, 2): 1, (1, 3): 1}

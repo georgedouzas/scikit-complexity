@@ -287,11 +287,11 @@ class SymbolicResult:
         symbolic: Returns this result.
 
     Examples:
-        >>> from skcomplex.core.analysis import symbolic
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import RateLaw
-        >>> from skcomplex.core.systems import System
+        >>> from skcomplex.analysis import symbolic
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.components.laws import RateLaw
+        >>> from skcomplex.systems import System
         >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 0.1},
         ...     laws=lambda s: [RateLaw(s.target.x, s.r * s.target.x)])
         >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
@@ -367,11 +367,11 @@ def symbolic(
         stability: Finds the fixed points of a system and whether they are stable.
 
     Examples:
-        >>> from skcomplex.core.analysis import symbolic
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import RateLaw
-        >>> from skcomplex.core.systems import System
+        >>> from skcomplex.analysis import symbolic
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.components.laws import RateLaw
+        >>> from skcomplex.systems import System
         >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 0.1},
         ...     laws=lambda s: [RateLaw(s.target.x, s.r * s.target.x)])
         >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])

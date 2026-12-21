@@ -28,12 +28,12 @@ from shared.physics.spin_glasses import (
     BondSpinElement,
     EdwardsAndersonSystem,
 )
-from skcomplex.core import systems
-from skcomplex.core.components.spaces import LatticeSpace
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.types import Observable, PerMember, Role, check_random_state
+from skcomplex import systems
+from skcomplex.components.spaces import LatticeSpace
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.types import Observable, PerMember, Role, check_random_state
 
 
 class MattisSpinElement(BondSpinElement):

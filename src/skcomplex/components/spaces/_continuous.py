@@ -71,7 +71,7 @@ class ContinuousSpace(BaseSpace):
         Neighborhood: Picks the members within a distance, the closest ones, or those that touch in the box.
 
     Examples:
-        >>> from skcomplex.core.components.spaces import ContinuousSpace
+        >>> from skcomplex.components.spaces import ContinuousSpace
         >>> space = ContinuousSpace(extent=(10.0, 5.0), boundary='periodic').prepare()
         >>> space.extent_, space.axes_
         ((10.0, 5.0), ('x', 'y'))

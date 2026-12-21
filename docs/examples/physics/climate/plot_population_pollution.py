@@ -21,12 +21,12 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system, expect_error
 from shared.general.dynamics import DynamicalSystem, EquationInteraction, ReactionDiffusionSystem
 from shared.general.dynamics.types import Equations
-from skcomplex.core.components.laws.utils import series
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.types import Observable
+from skcomplex.components.laws.utils import series
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.errors import ValidationError
+from skcomplex.types import Observable
 
 ABSORPTION_TIME = ((0.0, 10.0, 20.0, 30.0, 40.0, 50.0, 60.0), (0.6, 2.5, 5.0, 8.0, 11.5, 15.5, 20.0))
 

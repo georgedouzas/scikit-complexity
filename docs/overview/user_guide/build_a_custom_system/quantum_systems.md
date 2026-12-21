@@ -10,7 +10,7 @@ This section finds the two lowest energies of a chain of four spins, the Heisenb
 `operator_measures` diagonalises the generator of the system exactly, and `n_states` sets how many of the lowest
 eigenvalues it returns. It measures quantum systems only, so it lives in the quantum package of physics,
 `skcomplex.systems.physics.common.quantum`, beside the qubit and the bosonic mode, rather than in
-`skcomplex.core.analysis`.
+`skcomplex.analysis`.
 
 ```python fixture:extra_physics_quantum
 from skcomplex.systems.physics.common.quantum import operator_measures
@@ -69,7 +69,7 @@ The record of `sz` has the shape `(5, 6)`, five output times by six sites. The e
 the unitary evolution conserves it exactly.
 
 Laws name the operators of a subsystem with `local_operator(s.psi, name)`, from
-`skcomplex.core.components.laws.utils`. Operators combine by sums, numbers, and symbolic coefficients of parameters
+`skcomplex.components.laws.utils`. Operators combine by sums, numbers, and symbolic coefficients of parameters
 and time. `operator_product` and `dagger` keep the order of products and adjoints. Two laws of the quantum package
 build the dynamics.
 

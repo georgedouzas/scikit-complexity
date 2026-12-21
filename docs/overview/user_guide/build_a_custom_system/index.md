@@ -54,10 +54,10 @@ value that a law changes is a state, so `x` is a state of both populations.
 [How the components fit](../core_components/index.md) explains each component in turn.
 
 ```python continuation
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.systems import System
 
 
 def grow(s):
@@ -188,7 +188,7 @@ A `BaseSystem` subclass returns its components from `_build_system`, built from 
 keeps them as `system_`, so `set_params`, `clone`, and the experiments of the library change them by name.
 
 ```python continuation
-from skcomplex.core.systems import BaseSystem
+from skcomplex.systems import BaseSystem
 
 
 class PeltSystem(BaseSystem):

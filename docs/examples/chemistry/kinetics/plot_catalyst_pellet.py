@@ -25,14 +25,14 @@ from shared.checks import check_system, expect_error
 from shared.chemistry.kinetics import MassExchangeInteraction
 from shared.general.dynamics import RelaxationInteraction
 from shared.general.reactions import ReactionInteraction
-from skcomplex.core.components.elements import Element
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver, ScipyODESolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.experiments import sweep
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Observable
+from skcomplex.components.elements import Element
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.errors import ValidationError
+from skcomplex.experiments import sweep
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Observable
 
 
 class CatalystPelletElement(Element):

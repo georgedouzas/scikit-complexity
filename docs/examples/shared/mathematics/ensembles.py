@@ -12,11 +12,11 @@ import networkx as nx
 import numpy as np
 
 from shared.mathematics.networks import NetworkNodeElement
-from skcomplex.core.components.spaces import NetworkSpace
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Observable, check_random_state
+from skcomplex.components.spaces import NetworkSpace
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Observable, check_random_state
 
 
 class KroneckerGraphSystem(BaseSystem):

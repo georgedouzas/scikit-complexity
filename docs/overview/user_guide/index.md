@@ -55,13 +55,13 @@ The four look like this in one block. The README explains each line.
 ```python
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import JumpLaw, ObjectiveLaw, RateLaw
-from skcomplex.core.components.laws.utils import laplacian, neighbors
-from skcomplex.core.components.spaces import LatticeSpace, Neighborhood
-from skcomplex.core.engine.solvers import MetropolisSolver, ScipyODESolver
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import JumpLaw, ObjectiveLaw, RateLaw
+from skcomplex.components.laws.utils import laplacian, neighbors
+from skcomplex.components.spaces import LatticeSpace, Neighborhood
+from skcomplex.engine.solvers import MetropolisSolver, ScipyODESolver
+from skcomplex.systems import System
 
 gravity = Interaction('gravity', roles={'target': 'ball'}, laws=lambda s: [RateLaw(s.target.x.diff(s.t, 2), -9.81)])
 ball = System(elements=[Element('ball', values={'x': 10.0, 'm': 1.0})], interactions=[gravity])
@@ -114,9 +114,9 @@ You can start from the catalog or from the core.
   `skcomplex.systems.biology.epidemiology`, build it with the parameters you choose, and run it with
   `prepare().simulate(horizon)`.
   `all_systems` lists the classes of the catalog by field, topic, or tag.
-- **Build a custom system.** Write elements and interactions with `skcomplex.core.components`, put them in a `System`
-  of `skcomplex.core.systems`, run it with `prepare().simulate(horizon)`, and study the results with
-  `skcomplex.core.analysis`.
+- **Build a custom system.** Write elements and interactions with `skcomplex.components`, put them in a `System`
+  of `skcomplex.systems`, run it with `prepare().simulate(horizon)`, and study the results with
+  `skcomplex.analysis`.
 
 Every ready-made system is written with the same classes as a custom one, so the page of a system under
 [Systems](../../systems/index.md) also serves as a pattern.

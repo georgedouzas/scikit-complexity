@@ -18,12 +18,12 @@ import numpy.typing as npt
 import rerun as rr
 import rerun.blueprint as rrb
 
-from skcomplex.core import Tags
-from skcomplex.core.components.spaces import BaseNeighborhood, BaseSpace
-from skcomplex.core.engine.problems import BaseProblem, CompiledElement, Frame
-from skcomplex.core.engine.viz import BaseVisual
-from skcomplex.core.errors import SpaceError, SpaceTooLargeError, ValidationError
-from skcomplex.core.extras import load_extra
+from skcomplex import Tags
+from skcomplex.components.spaces import BaseNeighborhood, BaseSpace
+from skcomplex.engine.problems import BaseProblem, CompiledElement, Frame
+from skcomplex.engine.viz import BaseVisual
+from skcomplex.errors import SpaceError, SpaceTooLargeError, ValidationError
+from skcomplex.extras import load_extra
 
 MAX_SITES = 100_000
 MAX_PRODUCTS = 10_000_000

@@ -51,7 +51,7 @@ class OperatorSolver(BaseSolver[OperatorProblem]):
         JumpTrajectoriesSolver: Samples the master equation by random jumps of a pure state.
 
     Examples:
-        >>> from skcomplex.core.engine.solvers import LindbladSolver, OperatorSolver
+        >>> from skcomplex.engine.solvers import LindbladSolver, OperatorSolver
         >>> solver = LindbladSolver(max_dimension=64)
         >>> isinstance(solver, OperatorSolver), solver.max_dimension
         (True, 64)

@@ -22,11 +22,11 @@ import rerun.blueprint as rrb
 
 from shared.checks import check_system, expect_error
 from shared.physics.tipping_types import RampedStochasticFoldSystem
-from skcomplex.core.analysis import rolling
-from skcomplex.core.analysis.types import DataSource
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.types import Array
+from skcomplex.analysis import rolling
+from skcomplex.analysis.types import DataSource
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.errors import ValidationError
+from skcomplex.types import Array
 
 SYSTEM = 'ramped_stochastic_fold'
 FOLD = 2 / (3 * np.sqrt(3))

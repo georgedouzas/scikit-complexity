@@ -23,16 +23,16 @@ from scipy.optimize import minimize_scalar
 from shared.biology.sequences import SequenceSamplingInteraction
 from shared.biology.systems_biology_structures import BUNDLED, BackboneGeometry, Structure, read_structure
 from shared.checks import check_system, expect_error
-from skcomplex.core.base import BaseConfig
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.spaces import BaseSpace, LatticeSpace, NetworkSpace
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-from skcomplex.core.engine.solvers import BaseSolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Array, Observable
+from skcomplex.base import BaseConfig
+from skcomplex.components.elements import Element
+from skcomplex.components.spaces import BaseSpace, LatticeSpace, NetworkSpace
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.compile._pass_compiler import PassCompiler
+from skcomplex.engine.solvers import BaseSolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.errors import ValidationError
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Array, Observable
 
 LONG_DIAGONAL = np.radians(83.0)
 

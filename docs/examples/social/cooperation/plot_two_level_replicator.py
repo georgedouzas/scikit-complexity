@@ -21,16 +21,16 @@ from sage.all__sagemath_symbolics import Expression
 from shared.checks import check_system, expect_error
 from shared.social.cooperation import SIMPLEX_SAMPLES, NonlinearPairwiseGroupConflictSystem, SelectionDriftInteraction
 from shared.social.kinetics import ActivityDensityElement
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.laws.utils import coordinate, integral_transform, integration_variable
-from skcomplex.core.components.spaces import LatticeSpace, PhaseSpace
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver, RungeKuttaSolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Observable
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws.utils import coordinate, integral_transform, integration_variable
+from skcomplex.components.spaces import LatticeSpace, PhaseSpace
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver, RungeKuttaSolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.errors import ValidationError
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Observable
 
 TWO_LEVEL_REPLICATOR_SOLVER = RungeKuttaSolver(dt=0.01)
 

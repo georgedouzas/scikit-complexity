@@ -6,15 +6,15 @@ import numpy as np
 import pytest
 from scipy.integrate import solve_ivp
 
-from skcomplex.core.analysis import EmbeddingResult, embedding
-from skcomplex.core.errors import AnalysisError
+from skcomplex.analysis import EmbeddingResult, embedding
+from skcomplex.errors import AnalysisError
 
 WITHOUT_KEDM = """
 import sys
 sys.modules['kedm'] = None
 import numpy as np
-from skcomplex.core.analysis import embedding
-from skcomplex.core.errors import AnalysisError
+from skcomplex.analysis import embedding
+from skcomplex.errors import AnalysisError
 series = np.random.default_rng(0).random(200)
 for kind, source in (('prediction', series), ('cross-mapping', np.column_stack([series, series[::-1]]))):
     try:
@@ -38,8 +38,8 @@ class Blocker:
 
 sys.meta_path.insert(0, Blocker())
 import numpy as np
-from skcomplex.core.analysis import embedding
-from skcomplex.core.errors import MissingExtraError
+from skcomplex.analysis import embedding
+from skcomplex.errors import MissingExtraError
 series = np.random.default_rng(0).random(200)
 for kind, source in (('prediction', series), ('cross-mapping', np.column_stack([series, series[::-1]]))):
     try:

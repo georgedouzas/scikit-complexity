@@ -1,15 +1,15 @@
-"""Test the `_jump` module of `skcomplex.core.components.laws`."""
+"""Test the `_jump` module of `skcomplex.components.laws`."""
 
 import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import var
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import JumpLaw
-from skcomplex.core.components.laws.utils import draw
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import JumpLaw
+from skcomplex.components.laws.utils import draw
+from skcomplex.errors import ValidationError
+from skcomplex.systems import System
 
 N, K = var('n k')
 

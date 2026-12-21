@@ -1,18 +1,18 @@
-"""Test the `_functions` module of `skcomplex.core.engine.compile`."""
+"""Test the `_functions` module of `skcomplex.engine.compile`."""
 
 from types import SimpleNamespace
 
 import numpy as np
 import pytest
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
-from skcomplex.core.engine.solvers import IterationSolver
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.engine.backends import NumbaBackend, NumpyBackend
+from skcomplex.engine.solvers import IterationSolver
+from skcomplex.errors import ValidationError
+from skcomplex.systems import System
+from skcomplex.types import Role
 
 BACKENDS = pytest.mark.parametrize('backend', [NumpyBackend(), NumbaBackend()], ids=['numpy', 'numba'])
 

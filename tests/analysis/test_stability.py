@@ -9,18 +9,18 @@ import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import SR, Expression, sin
 
-from skcomplex.core.analysis import stability
-from skcomplex.core.analysis._stability import _Dynamics, _read_system
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, RateLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import divergence, laplacian, neighbors, reduction
-from skcomplex.core.components.spaces import LatticeSpace, NetworkSpace
-from skcomplex.core.errors import AnalysisError
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.analysis import stability
+from skcomplex.analysis._stability import _Dynamics, _read_system
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws.utils import divergence, laplacian, neighbors, reduction
+from skcomplex.components.spaces import LatticeSpace, NetworkSpace
+from skcomplex.errors import AnalysisError
+from skcomplex.systems import System
+from skcomplex.types import Role
 
-from ...conftest import _logistic_growth, _logistic_map, _lorenz, _lotka_volterra, _sir
+from ..conftest import _logistic_growth, _logistic_map, _lorenz, _lotka_volterra, _sir
 from .conftest import _adler, _generalized_lotka_volterra, _harmonic_oscillator, _kuramoto_sivashinsky
 
 CASCADE_POINT = [1.199, -0.633, -0.967, -0.997]

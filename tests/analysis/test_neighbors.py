@@ -9,18 +9,18 @@ import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import SR, sqrt
 
-from skcomplex.core.analysis import NeighborsResult, neighbors
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, RateLaw
-from skcomplex.core.components.laws.utils import neighbors as neighbor_sum
-from skcomplex.core.components.spaces import ContinuousSpace, Neighborhood
-from skcomplex.core.engine.solvers import SymplecticSolver
-from skcomplex.core.errors import AnalysisError
-from skcomplex.core.systems import System
-from skcomplex.core.types import check_random_state
+from skcomplex.analysis import NeighborsResult, neighbors
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, RateLaw
+from skcomplex.components.laws.utils import neighbors as neighbor_sum
+from skcomplex.components.spaces import ContinuousSpace, Neighborhood
+from skcomplex.engine.solvers import SymplecticSolver
+from skcomplex.errors import AnalysisError
+from skcomplex.systems import System
+from skcomplex.types import check_random_state
 
-from ...conftest import _boids, _ising, _schelling, _vicsek
+from ..conftest import _boids, _ising, _schelling, _vicsek
 
 EMPTY = -1.0
 

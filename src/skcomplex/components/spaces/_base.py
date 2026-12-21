@@ -36,7 +36,7 @@ class BaseNeighborhood(BaseComponent[None]):
         BaseSpace: Places the members whose neighbours it picks.
 
     Examples:
-        >>> from skcomplex.core.components.spaces import BaseNeighborhood, Neighborhood
+        >>> from skcomplex.components.spaces import BaseNeighborhood, Neighborhood
         >>> isinstance(Neighborhood('radius', {'radius': 1}), BaseNeighborhood)
         True
     """
@@ -186,7 +186,7 @@ class BaseSpace(BaseComponent[None]):
         BaseNeighborhood: Picks the members a law reads around a member.
 
     Examples:
-        >>> from skcomplex.core.components.spaces import BaseSpace, LatticeSpace
+        >>> from skcomplex.components.spaces import BaseSpace, LatticeSpace
         >>> space = LatticeSpace((10, 10)).prepare()
         >>> isinstance(space, BaseSpace), space.size_
         (True, 100)

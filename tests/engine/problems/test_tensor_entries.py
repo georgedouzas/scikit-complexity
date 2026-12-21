@@ -1,10 +1,10 @@
-"""Test the `_tensor_entries` module of `skcomplex.core.engine.problems`."""
+"""Test the `_tensor_entries` module of `skcomplex.engine.problems`."""
 
 import numpy as np
 import pytest
 
-from skcomplex.core.engine.problems import TensorEntries
-from skcomplex.core.errors import ValidationError
+from skcomplex.engine.problems import TensorEntries
+from skcomplex.errors import ValidationError
 
 
 @pytest.mark.parametrize(

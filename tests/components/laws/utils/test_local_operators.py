@@ -1,8 +1,8 @@
-"""Test the `_local_operators` module of `skcomplex.core.components.laws.utils`."""
+"""Test the `_local_operators` module of `skcomplex.components.laws.utils`."""
 
 from sage.all__sagemath_symbolics import SR, var
 
-from skcomplex.core.components.laws.utils import dagger, has_operator, local_operator, operator_product
+from skcomplex.components.laws.utils import dagger, has_operator, local_operator, operator_product
 
 
 def test_a_coupling_keeps_the_order_of_its_operators():

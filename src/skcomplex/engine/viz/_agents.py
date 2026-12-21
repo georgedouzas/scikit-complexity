@@ -74,7 +74,7 @@ class AgentsVisual(BaseVisual):
         HistogramVisual: Draws the spread of the values of agents as histograms.
 
     Examples:
-        >>> from skcomplex.core.engine.viz import AgentsVisual
+        >>> from skcomplex.engine.viz import AgentsVisual
         >>> AgentsVisual(color_by='opinion').color_by
         'opinion'
     """

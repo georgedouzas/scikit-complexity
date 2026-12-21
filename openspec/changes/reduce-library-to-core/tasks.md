@@ -82,17 +82,17 @@
 
 ## 4. Remove the core level
 
-- [ ] 4.1 Move every file of `src/skcomplex/core` up one level with `git mv`, so `skcomplex.core.<name>` becomes
+- [x] 4.1 Move every file of `src/skcomplex/core` up one level with `git mv`, so `skcomplex.core.<name>` becomes
   `skcomplex.<name>`, move the re-exports and the docstring of `skcomplex/core/__init__.py` into
   `skcomplex/__init__.py`, move `tests/core/*` up to `tests/`, and commit the moves alone, and verify `git show --stat`
   lists renames and the two `__init__` files only
-- [ ] 4.2 Rewrite `skcomplex.core.` to `skcomplex.` and `skcomplex/core/` to `skcomplex/` in the sources, including
+- [x] 4.2 Rewrite `skcomplex.core.` to `skcomplex.` and `skcomplex/core/` to `skcomplex/` in the sources, including
   the module strings of `engine/translators/_module_writer.py`, `_expressions.py`, `_system_dynamics.py`,
   `engine/backends/_jax.py`, `engine/solvers/_gradient_descent.py`, and `engine/compile/_learning_compiler.py`, and in
   the tests, the README, the user guide, the gallery, `docs/*.py`, `docs/gallery_tools`, `noxfile.py`, `conftest.py`,
   `pyproject.toml` (with `testpaths` set to `tests`), and the workflows, and verify
-  `grep -rn "skcomplex\.core\|skcomplex/core\|tests/core"` finds nothing outside `openspec/changes/archive` and the
-  changelog
+  `grep -rn "skcomplex\.core\|skcomplex/core\|tests/core"` finds nothing outside `openspec` and the changelog, since
+  groups 5 and 6 and the archive rewrite the constitution, the active changes, and the specs
 - [ ] 4.3 Rename the four layering contracts of import-linter to the new package names, update the rules of
   `check_conventions.py` that name `core` (`LAYOUT_PACKAGES`, `COMPUTED_READ_FOLDERS`, the placement maps,
   `GENERATED_CLASSES_ALLOWED`), and verify `lint-imports` and `pdm checks conventions` pass

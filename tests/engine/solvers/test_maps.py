@@ -5,13 +5,13 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import where
-from skcomplex.core.engine.solvers import IterationSolver
-from skcomplex.core.systems import System
-from skcomplex.core.types import Step
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws.utils import where
+from skcomplex.engine.solvers import IterationSolver
+from skcomplex.systems import System
+from skcomplex.types import Step
 
 
 def _cobweb_laws(s: SimpleNamespace) -> list[BaseLaw]:

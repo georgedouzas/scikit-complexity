@@ -52,13 +52,13 @@ class TopologyFunctionsPass(BasePass):
 
     Examples:
         >>> import networkx as nx
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import UpdateLaw
-        >>> from skcomplex.core.components.laws.utils import neighbors
-        >>> from skcomplex.core.components.spaces import NetworkSpace
-        >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-        >>> from skcomplex.core.systems import System
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.components.laws import UpdateLaw
+        >>> from skcomplex.components.laws.utils import neighbors
+        >>> from skcomplex.components.spaces import NetworkSpace
+        >>> from skcomplex.engine.compile._pass_compiler import PassCompiler
+        >>> from skcomplex.systems import System
         >>> space = NetworkSpace(nx.complete_graph(3))
         >>> growth = Interaction('growth', laws=[UpdateLaw(None, 1, request='add-node',
         ...     request_params={'edges': 2, 'toward': lambda node: neighbors(1)})])

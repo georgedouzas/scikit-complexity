@@ -26,13 +26,13 @@ from sage.all__sagemath_symbolics import Expression, cos, sin
 from shared.checks import check_system
 from shared.general.kinetics import EncounterInteraction
 from shared.physics.fields import AdvectionInteraction, PhaseSpaceDensityElement
-from skcomplex.core.components.laws.utils import coordinate
-from skcomplex.core.components.spaces import LatticeSpace, PhaseSpace
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver, RungeKuttaSolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Observable, Role
+from skcomplex.components.laws.utils import coordinate
+from skcomplex.components.spaces import LatticeSpace, PhaseSpace
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver, RungeKuttaSolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Observable, Role
 
 ANTIPODAL = 1e-9
 

@@ -30,12 +30,12 @@ class LatticeSolver(Solver):
 
     Examples:
         >>> import numpy as np
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import UpdateLaw
-        >>> from skcomplex.core.components.spaces import LatticeSpace, Neighborhood
-        >>> from skcomplex.core.engine.solvers import LatticeSolver
-        >>> from skcomplex.core.systems import System
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.components.laws import UpdateLaw
+        >>> from skcomplex.components.spaces import LatticeSpace, Neighborhood
+        >>> from skcomplex.engine.solvers import LatticeSolver
+        >>> from skcomplex.systems import System
         >>> rule_30 = {(1, 0, 0): 1, (0, 1, 1): 1, (0, 1, 0): 1, (0, 0, 1): 1}
         >>> row = Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))})
         >>> rule = Interaction('rule', roles={'target': 'cells'},

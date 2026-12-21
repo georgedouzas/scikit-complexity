@@ -1,4 +1,4 @@
-"""Test the `_moments` module of `skcomplex.core.components.laws.utils`."""
+"""Test the `_moments` module of `skcomplex.components.laws.utils`."""
 
 from types import SimpleNamespace
 from typing import Annotated
@@ -8,18 +8,18 @@ import pytest
 from sage.all__sagemath_symbolics import oo, var
 from sage.sets.real_set import RealSet
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.laws.utils import bilinear, moment
-from skcomplex.core.components.laws.utils._reductions import reductions_in
-from skcomplex.core.components.spaces import BaseSpace, LatticeSpace
-from skcomplex.core.engine.backends import NumpyBackend
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.systems import System
-from skcomplex.core.types import Observable, Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws.utils import bilinear, moment
+from skcomplex.components.laws.utils._reductions import reductions_in
+from skcomplex.components.spaces import BaseSpace, LatticeSpace
+from skcomplex.engine.backends import NumpyBackend
+from skcomplex.errors import ValidationError
+from skcomplex.systems import System
+from skcomplex.types import Observable, Role
 
-from .....conftest import _horizon
+from ....conftest import _horizon
 
 CLASSES = 9
 ACTIVITIES = np.linspace(0.0, 1.0, CLASSES)

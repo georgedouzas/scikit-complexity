@@ -1,7 +1,7 @@
 # Calibrate
 
 This tutorial fits the rates of the predator and prey model to the hare and lynx pelt records with every method of
-[calibrate][skcomplex.core.experiments.calibrate]. It shows the [losses](glossary.md#loss) each method takes, the estimates and the
+[calibrate][skcomplex.experiments.calibrate]. It shows the [losses](glossary.md#loss) each method takes, the estimates and the
 diagnostics each returns, and when to choose each one. It ends with [virtual populations](glossary.md#virtual-population) and the [calibration](glossary.md#calibration) of
 individuals.
 
@@ -55,8 +55,8 @@ the page [Simulate](simulate.md) shows. Each method takes some of the losses and
 others.
 
 ```python continuation
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.experiments import calibrate
+from skcomplex.errors import ValidationError
+from skcomplex.experiments import calibrate
 
 try:
     calibrate(system, data, bounds, method='mcmc', loss='squares')
@@ -88,7 +88,7 @@ reaches the same rates as least squares on these data.
 Every evaluation prepares the candidate system with the data and simulates it at the data times. The states observed
 over time compare, so they score the run, and a parameter given over time, such as a forcing, drives it. The parameter
 `bindings` of the system maps a data variable whose name differs to its system variable, as for `prepare`. The
-result is a [CalibrationResult][skcomplex.core.experiments.CalibrationResult]. It holds the fitted system, the
+result is a [CalibrationResult][skcomplex.experiments.CalibrationResult]. It holds the fitted system, the
 scores of the fit, and the covariance of the estimates, taken from the Jacobian of the residuals. `scores` holds every
 metric of the argument `scoring` by name, functions of the observed and the simulated values such as those of
 `sklearn.metrics`, by default `r2`, `rmse`, `mae`, and `mape`.
@@ -141,7 +141,7 @@ fixed at their values in the system.
 ```python fixture:extra_inference
 import numpy as np
 
-from skcomplex.core.experiments import calibrate
+from skcomplex.experiments import calibrate
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 
 hares = np.array(
@@ -190,7 +190,7 @@ of chains.
 ```python fixture:extra_inference
 import numpy as np
 
-from skcomplex.core.experiments import calibrate
+from skcomplex.experiments import calibrate
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 
 hares = np.array(
@@ -236,7 +236,7 @@ it. It runs stochastic variational inference with numpyro over `n_steps` steps o
 ```python fixture:extra_inference
 import numpy as np
 
-from skcomplex.core.experiments import calibrate
+from skcomplex.experiments import calibrate
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 
 hares = np.array(
@@ -292,14 +292,14 @@ The page [Evaluate](evaluate.md) checks these fits against the records and asks 
 ## Virtual populations
 
 A virtual population is a set of parameter rows whose runs look like real observations.
-[virtual_population][skcomplex.core.experiments.virtual_population] draws `n` rows from the priors, runs the system
+[virtual_population][skcomplex.experiments.virtual_population] draws `n` rows from the priors, runs the system
 once per row, and keeps the rows whose scores lie in plausible ranges. `scoring` names every scorer, as for a sweep:
 a state path, whose last value counts, or a function of a [trajectory](glossary.md#trajectory).
 
 ```python
 import numpy as np
 
-from skcomplex.core.experiments import virtual_population
+from skcomplex.experiments import virtual_population
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 
 
@@ -330,14 +330,14 @@ observed distribution (Allen et al. 2016). A study draws thousands of rows, the 
 
 ## The calibration of individuals
 
-[calibrate_individuals][skcomplex.core.experiments.calibrate_individuals] calls `calibrate` once per individual, with
+[calibrate_individuals][skcomplex.experiments.calibrate_individuals] calls `calibrate` once per individual, with
 the known model parameters of each. Here the two decades of the records are the individuals, each started from its
 own first counts.
 
 ```python
 import numpy as np
 
-from skcomplex.core.experiments import calibrate_individuals
+from skcomplex.experiments import calibrate_individuals
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 
 hares = np.array(
@@ -362,4 +362,4 @@ twins.estimates.round(2).to_dict('index')
 
 The first decade gives `r = 0.55` and `d = 0.97`, the second `r = 0.65` and `d = 0.70`. One cycle alone pins the
 rates less well than the two together. `estimates` is a data frame with one row per individual, and `calibrations`
-holds the [CalibrationResult][skcomplex.core.experiments.CalibrationResult] of every individual.
+holds the [CalibrationResult][skcomplex.experiments.CalibrationResult] of every individual.

@@ -1,10 +1,10 @@
-"""Test the `_base` module of `skcomplex.core.components.spaces`."""
+"""Test the `_base` module of `skcomplex.components.spaces`."""
 
 import networkx as nx
 import numpy as np
 import pytest
 
-from skcomplex.core.components.spaces import (
+from skcomplex.components.spaces import (
     BaseNeighborhood,
     BaseSpace,
     CellComplexSpace,
@@ -12,7 +12,7 @@ from skcomplex.core.components.spaces import (
     NetworkSpace,
     PhaseSpace,
 )
-from skcomplex.core.errors import SpaceError
+from skcomplex.errors import SpaceError
 
 
 class SidesNeighborhood(BaseNeighborhood):

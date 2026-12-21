@@ -5,8 +5,8 @@
 
 import string
 
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.extras import load_extra
+from skcomplex.errors import ValidationError
+from skcomplex.extras import load_extra
 
 
 def free_group(rank: int = 2) -> object:

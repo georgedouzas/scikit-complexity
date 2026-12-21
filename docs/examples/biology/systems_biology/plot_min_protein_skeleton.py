@@ -25,12 +25,12 @@ from scipy.optimize import brentq
 from shared.checks import check_system
 from shared.general.dynamics import ReactionDiffusionSystem
 from shared.general.reactions import ReactionInteraction
-from skcomplex.core.analysis import stability
-from skcomplex.core.components.spaces import LatticeSpace
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver, ScipyODESolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.types import Array, Observable, check_random_state
+from skcomplex.analysis import stability
+from skcomplex.components.spaces import LatticeSpace
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.types import Array, Observable, check_random_state
 
 RATES = MappingProxyType({'Dm': 0.013, 'Dc': 60.0, 'k_d': 0.1, 'k_dd': 0.1, 'k_de': 0.5, 'k_off': 0.4, 'lam': 6.0})
 

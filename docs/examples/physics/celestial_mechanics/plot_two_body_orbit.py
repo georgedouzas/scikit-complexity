@@ -21,12 +21,12 @@ from sage.all__sagemath_symbolics import Expression, sqrt
 
 from shared.checks import check_system
 from shared.physics.mechanics import HamiltonianInteraction
-from skcomplex.core.components.elements import Element
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver, ScipyODESolver, SymplecticSolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Observable
+from skcomplex.components.elements import Element
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver, ScipyODESolver, SymplecticSolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Observable
 
 TWO_BODY_ORBIT_SOLVER = SymplecticSolver(order=4)
 

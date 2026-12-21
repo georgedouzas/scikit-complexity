@@ -14,11 +14,11 @@ hands the array of the state to the function at every step and stores the array 
 function value is `f(t, values)` and gives the next value of one state. Here a sandpile of 5 by 5 sites receives one grain at a random site per step.
 
 ```python
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.spaces import LatticeSpace
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.spaces import LatticeSpace
+from skcomplex.systems import System
 
 
 def drop(values, *, random, **kwargs):
@@ -80,7 +80,7 @@ keyword. A function `f(t, values)` of two positional arguments gives instead the
 role.
 
 ```python continuation
-from skcomplex.core.types import Role
+from skcomplex.types import Role
 
 
 class GrainDropInteraction(Interaction):
@@ -101,11 +101,11 @@ int(dropping.simulate(horizon=4).get_lattice('table.height')[-1].sum())
 
 Four steps drop 4 grains on the table.
 
-See the [API entry][skcomplex.core.components.laws.UpdateLaw] of `UpdateLaw`.
+See the [API entry][skcomplex.components.laws.UpdateLaw] of `UpdateLaw`.
 
 ## relax
 
-The function `relax` of `skcomplex.core.components.laws.utils` is the operator of a relaxation. An `UpdateLaw` whose
+The function `relax` of `skcomplex.components.laws.utils` is the operator of a relaxation. An `UpdateLaw` whose
 value is `relax(state, rules, stable, drive=...)` drives a lattice once per step and then relaxes it until it is
 stable, so one step holds a whole avalanche. In the sandpile of Bak, Tang, and Wiesenfeld, a site with 4 grains or more
 topples and passes one grain to each of its four neighbours, and grains that fall off the edge leave the pile.
@@ -113,12 +113,12 @@ topples and passes one grain to each of its four neighbours, and grains that fal
 ```python
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.laws.utils import relax
-from skcomplex.core.components.spaces import LatticeSpace, Neighborhood
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws.utils import relax
+from skcomplex.components.spaces import LatticeSpace, Neighborhood
+from skcomplex.systems import System
 
 cross = Neighborhood('radius', {'radius': 1, 'metric': 'manhattan', 'center': True})
 
@@ -259,7 +259,7 @@ argument `activity` counts the sites that topple, in place of the sites that cha
 `max_iter` iterations with a `SolverError`.
 
 ```python continuation
-from skcomplex.core.errors import SolverError
+from skcomplex.errors import SolverError
 
 
 def stuck(s):
@@ -286,7 +286,7 @@ share as its arguments, as `TopplingInteraction` does for the physics packages.
 
 ## fractional
 
-The function `fractional` of `skcomplex.core.components.laws.utils` is the Caputo derivative of a fractional order.
+The function `fractional` of `skcomplex.components.laws.utils` is the Caputo derivative of a fractional order.
 A `RateLaw` whose target is `fractional(x, alpha)` states `D^alpha x = f`, with the order `alpha` between 0 and 1. The
 derivative weighs the whole past of the state, so a state it moves remembers its history. Charge in a dielectric,
 stress in a viscoelastic material, and a drug held in tissue relax this way, slower than any exponential.
@@ -298,12 +298,12 @@ Here a state relaxes as `D^0.5 x = -k x` from 1.0. The exact solution is the Mit
 import numpy as np
 from scipy.special import erfcx
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.laws.utils import fractional
-from skcomplex.core.types import Role
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws.utils import fractional
+from skcomplex.types import Role
+from skcomplex.systems import System
 
 
 class AnomalousRelaxation(Interaction):
@@ -349,7 +349,7 @@ derivative, since no solver integrates noise of a fractional order.
 ```python continuation
 from sage.all__sagemath_symbolics import var
 
-from skcomplex.core.errors import ValidationError
+from skcomplex.errors import ValidationError
 
 try:
     fractional(var('x'), 1.5)
@@ -369,10 +369,10 @@ dropped from a height of 1 metre bounces off the floor and keeps 80 percent of i
 ```python
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import EventLaw, RateLaw
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import EventLaw, RateLaw
+from skcomplex.systems import System
 
 
 def bounce(s):
@@ -422,10 +422,10 @@ event. The direction is `1` for upward crossings, `-1` for downward ones, or `0`
 with it raises a `ValidationError` for any other value.
 
 ```python continuation
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.errors import ValidationError
+from skcomplex.systems import System
 
 ball = Element('ball', values={'h': 1.0})
 bounce = Interaction('bounce', roles={'target': 'ball'}, laws=lambda s: [EventLaw(s.target.h, direction=2)])
@@ -442,7 +442,7 @@ The message reads "The direction of a crossing is -1, 0, or 1, but got 2." The f
 heater with the same law when the temperature crosses a set point.
 
 See its [fact sheet](../../../components/laws.md#eventlaw)
-and its [API entry][skcomplex.core.components.laws.EventLaw].
+and its [API entry][skcomplex.components.laws.EventLaw].
 
 ## ConstraintLaw
 
@@ -454,10 +454,10 @@ import numpy as np
 
 from sage.all__sagemath_symbolics import sin
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import ConstraintLaw
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import ConstraintLaw
+from skcomplex.systems import System
 
 
 def swing(s):
@@ -504,10 +504,10 @@ pendulum do through a mass matrix. `EulerLagrangeInteraction` and the balances o
 side can be a function.
 
 ```python continuation
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.errors import ValidationError
+from skcomplex.systems import System
 
 pendulum = Element('pendulum', values={'x': 1.0})
 balance = Interaction(
@@ -529,7 +529,7 @@ the highest derivative with the function as its value.
 mechanics. A robot arm writes one equation per joint in the same way.
 
 See its [fact sheet](../../../components/laws.md#constraintlaw)
-and its [API entry][skcomplex.core.components.laws.ConstraintLaw].
+and its [API entry][skcomplex.components.laws.ConstraintLaw].
 
 ## ObjectiveLaw
 
@@ -538,11 +538,11 @@ mass hung on a spring of stiffness `k` comes to rest where its potential energy 
 `x = m g / k`.
 
 ```python
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import ConstraintLaw, ObjectiveLaw
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import ConstraintLaw, ObjectiveLaw
+from skcomplex.systems import System
+from skcomplex.types import Role
 
 
 class HangingInteraction(Interaction):
@@ -597,10 +597,10 @@ laws hold at the minimum.
 it must name the states it varies.
 
 ```python continuation
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.errors import ValidationError
+from skcomplex.systems import System
 
 design = Element('design', values={'x': 1.0})
 cost = Interaction('cost', roles={'target': 'design'}, laws=lambda s: [ObjectiveLaw(lambda values: 0.0, s.target.x)])
@@ -617,7 +617,7 @@ The message says that an objective is minimised with its exact gradient, so its 
 a statistical model, minimised over its weights, is another.
 
 See its [fact sheet](../../../components/laws.md#objectivelaw)
-and its [API entry][skcomplex.core.components.laws.ObjectiveLaw].
+and its [API entry][skcomplex.components.laws.ObjectiveLaw].
 
 ## JumpLaw
 
@@ -627,10 +627,10 @@ that propensity. Here a small colony of bacteria divides at a rate of 0.5 per ce
 ```python
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import JumpLaw
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import JumpLaw
+from skcomplex.systems import System
 
 
 def divide_and_die(s):
@@ -650,7 +650,7 @@ The same law runs a queue. Customers arrive at a rate of 2 per minute, and the d
 minute while anyone waits.
 
 ```python continuation
-from skcomplex.core.components.laws.utils import where
+from skcomplex.components.laws.utils import where
 
 
 def arrive_and_leave(s):
@@ -678,10 +678,10 @@ elements returns jump laws that change the states of all of them at once, as a r
 size unknown before the run, and preparing a system with it raises a `ValidationError`.
 
 ```python continuation
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.errors import ValidationError
+from skcomplex.systems import System
 
 pool = Element('pool', values={'n': 5.0, 'k': 1.0})
 draining = Interaction(
@@ -703,7 +703,7 @@ The message says that the jump of `n` has the increment `k`, which holds a symbo
 research. Chemistry writes each reaction as a jump law whose changes are the stoichiometric numbers.
 
 See its [fact sheet](../../../components/laws.md#jumplaw)
-and its [API entry][skcomplex.core.components.laws.JumpLaw].
+and its [API entry][skcomplex.components.laws.JumpLaw].
 
 ## NoiseLaw
 
@@ -714,10 +714,10 @@ equation. A stock price that follows a geometric Brownian motion has the drift `
 ```python
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import NoiseLaw, RateLaw
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import NoiseLaw, RateLaw
+from skcomplex.systems import System
 
 
 def brownian_motion(s):
@@ -763,10 +763,10 @@ of a random flux, and `hurst` makes the process a fractional Brownian motion.
 **Limits and errors.** A Hurst index lies strictly between 0 and 1, and an index of 1/2 gives the Wiener process.
 
 ```python continuation
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.errors import ValidationError
+from skcomplex.systems import System
 
 particle = Element('particle', values={'x': 1.0})
 kicks = Interaction('kicks', roles={'target': 'particle'}, laws=lambda s: [NoiseLaw(s.target.x, 1.0, hurst=1.0)])
@@ -783,7 +783,7 @@ The message reads "The Hurst index of the noise of x is 1.0. Give a number in (0
 the molecular noise of gene expression with the same law.
 
 See its [fact sheet](../../../components/laws.md#noiselaw)
-and its [API entry][skcomplex.core.components.laws.NoiseLaw].
+and its [API entry][skcomplex.components.laws.NoiseLaw].
 
 ## RateLaw
 
@@ -793,10 +793,10 @@ differential equations. A reactant consumed by a reaction of second order has th
 ```python
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.systems import System
 
 reactant = Element('reactant', values={'c': 1.0, 'k': 0.5})
 reaction = Interaction(
@@ -839,10 +839,10 @@ an array when a NumPy scalar multiplies a symbolic vector, and preparing a syste
 ```python continuation
 from sage.all__sagemath_symbolics import vector
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.errors import ValidationError
+from skcomplex.systems import System
 
 orbit = Element('orbit', values={'x': 1.0, 'y': 0.0})
 rotation = Interaction(
@@ -863,7 +863,7 @@ The message says that the value of the rate law is a NumPy array and asks to con
 **A field realization.** A field names a rate in an interaction class of its own, such as the recovery of an epidemic.
 
 ```python continuation
-from skcomplex.core.types import Role
+from skcomplex.types import Role
 
 
 class RecoveryInteraction(Interaction):
@@ -887,7 +887,7 @@ epidemic.prepare().simulate(horizon=np.arange(2) * 10.0).get_values('infected.x'
 The infected fall from 100 to 36.8 in ten days.
 
 See its [fact sheet](../../../components/laws.md#ratelaw)
-and its [API entry][skcomplex.core.components.laws.RateLaw].
+and its [API entry][skcomplex.components.laws.RateLaw].
 
 ## UpdateLaw
 
@@ -895,10 +895,10 @@ An `UpdateLaw` gives the next value of a state after one step of discrete time. 
 of insects from year to year, `x' = r x (1 - x)`.
 
 ```python
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.systems import System
 
 insects = Element('insects', values={'x': 0.2, 'r': 2.5})
 breeding = Interaction(
@@ -942,10 +942,10 @@ such as `draw('step', 'norm')`.
 raises a `ValidationError` for both.
 
 ```python continuation
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.errors import ValidationError
+from skcomplex.systems import System
 
 account = Element('account', values={'x': 1.0})
 deposit = Interaction(
@@ -965,7 +965,7 @@ The message says that the update law is an increment with the source 0.0 and ask
 **A field realization.** The insects above are a realization of ecology, and the account one of finance.
 
 See its [fact sheet](../../../components/laws.md#updatelaw)
-and its [API entry][skcomplex.core.components.laws.UpdateLaw].
+and its [API entry][skcomplex.components.laws.UpdateLaw].
 
 ## GeneratorLaw
 
@@ -978,13 +978,13 @@ dynamics. A field of strength 1 along `x` turns a two-level atom from up to down
 ```python fixture:extra_physics_quantum
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import GeneratorLaw
-from skcomplex.core.components.laws.utils import local_operator
-from skcomplex.core.engine.compile import OperatorCompiler
-from skcomplex.core.systems import System
-from skcomplex.core.types import Observable
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import GeneratorLaw
+from skcomplex.components.laws.utils import local_operator
+from skcomplex.engine.compile import OperatorCompiler
+from skcomplex.systems import System
+from skcomplex.types import Observable
 
 
 class Qubit:
@@ -1024,7 +1024,7 @@ spin and an exchange between neighbours. A `DissipatorLaw` adds an irreversible 
 `ValidationError` when the system is prepared.
 
 ```python continuation fixture:extra_physics_quantum
-from skcomplex.core.errors import ValidationError
+from skcomplex.errors import ValidationError
 
 ladder = Interaction(
     'ladder',
@@ -1042,7 +1042,7 @@ The message says that the generator of `ladder` is not Hermitian and asks to add
 term that is not Hermitian.
 
 See its [fact sheet](../../../components/laws.md#generatorlaw)
-and its [API entry][skcomplex.core.components.laws.GeneratorLaw].
+and its [API entry][skcomplex.components.laws.GeneratorLaw].
 
 ## DissipatorLaw
 
@@ -1052,7 +1052,7 @@ coherence to its surroundings. The atom of the generator above, left alone with 
 from up to down by spontaneous emission.
 
 ```python continuation fixture:extra_physics_quantum
-from skcomplex.core.components.laws import DissipatorLaw
+from skcomplex.components.laws import DissipatorLaw
 
 decay = Interaction(
     'decay',
@@ -1109,7 +1109,7 @@ message
 The message says that the dissipator of `gain` has the rate -1, which is not a non-negative number.
 
 See its [fact sheet](../../../components/laws.md#dissipatorlaw)
-and its [API entry][skcomplex.core.components.laws.DissipatorLaw].
+and its [API entry][skcomplex.components.laws.DissipatorLaw].
 
 ## BaseLaw
 
@@ -1120,7 +1120,7 @@ law of its class with the same fields, and its private methods give the states i
 ```python
 from sage.all__sagemath_symbolics import var
 
-from skcomplex.core.components.laws import BaseLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws import BaseLaw, RateLaw, UpdateLaw
 
 x, k = var('x k')
 law = RateLaw(x, -k * x)
@@ -1130,7 +1130,7 @@ issubclass(UpdateLaw, BaseLaw), law.target, law == RateLaw(x, -k * x)
 Every law derives from `BaseLaw`. The rate law above changes `x` and equals a law with the same fields.
 
 See its [fact sheet](../../../components/laws.md#baselaw)
-and its [API entry][skcomplex.core.components.laws.BaseLaw].
+and its [API entry][skcomplex.components.laws.BaseLaw].
 
 ## RequirementsResult
 
@@ -1140,9 +1140,9 @@ its roles, with the states each reads, and the law classes it returns. What a la
 set accepts any. A law written outside the library returns them from its class method `_get_tags`.
 
 ```python
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw, UpdateLaw
-from skcomplex.core.components.types import RequirementsResult
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw, UpdateLaw
+from skcomplex.components.types import RequirementsResult
 
 growth = Interaction('growth', roles={'target': 'rabbits'}, laws=lambda s: [RateLaw(s.target.n, 1.0)])
 law, interaction = UpdateLaw.get_tags().law_tags, growth.get_requirements()
@@ -1151,4 +1151,4 @@ isinstance(interaction, RequirementsResult), sorted(law.time), list(interaction.
 
 The law needs discrete time and binds no roles, and the interaction reads the role `target`.
 
-See its [API entry][skcomplex.core.components.types.RequirementsResult].
+See its [API entry][skcomplex.components.types.RequirementsResult].

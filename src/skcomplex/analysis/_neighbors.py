@@ -72,7 +72,7 @@ class NeighborsResult:
         neighbors: Returns this result.
 
     Examples:
-        >>> from skcomplex.core.analysis import neighbors
+        >>> from skcomplex.analysis import neighbors
         >>> neighbors([[1, 1, 2, 2]] * 4, kind='like-share', kind_params={'diagonal': False}).share.tolist()
         [0.75]
     """
@@ -153,7 +153,7 @@ def neighbors(
         motifs: Counts the small patterns of links of a network.
 
     Examples:
-        >>> from skcomplex.core.analysis import neighbors
+        >>> from skcomplex.analysis import neighbors
         >>> neighbors([[0.5, 0.0], [9.5, 0.0]], kind_params={'box': [10.0, 10.0]}).distances.tolist()
         [[1.0, 1.0]]
     """

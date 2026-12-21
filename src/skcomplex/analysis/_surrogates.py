@@ -114,7 +114,7 @@ class SurrogateTestResult:
 
     Examples:
         >>> import numpy as np
-        >>> from skcomplex.core.analysis import surrogate_test
+        >>> from skcomplex.analysis import surrogate_test
         >>> x = np.sin(np.arange(200) / 5)
         >>> surrogate_test(x, analysis=np.mean, attribute='real', kind='fourier', n_surrogates=9).surrogates.shape
         (9,)
@@ -205,7 +205,7 @@ def surrogate_test(
 
     Examples:
         >>> from functools import partial
-        >>> from skcomplex.core.analysis import information, surrogate_test
+        >>> from skcomplex.analysis import information, surrogate_test
         >>> bits = [[0, 0, 0], [1, 1, 1]] * 250
         >>> measure = partial(information, kind='o-information')
         >>> surrogate_test(bits, analysis=measure, attribute='information', n_surrogates=19, random_state=0).p_value

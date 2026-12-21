@@ -12,7 +12,7 @@ of two points, three units apart along one axis and four along another.
 ```python
 import numpy as np
 
-from skcomplex.core.analysis import chain_shape
+from skcomplex.analysis import chain_shape
 
 chain = np.array([[[0.0, 0.0, 0.0], [3.0, 4.0, 0.0]]])
 assert chain_shape(chain, kind='end-to-end').values.tolist() == [5.0]

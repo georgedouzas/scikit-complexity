@@ -21,16 +21,16 @@ import numpy.typing as npt
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 
 from shared.checks import check_system, expect_error
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, UpdateLaw
-from skcomplex.core.engine.backends import BaseBackend, NumpyBackend
-from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-from skcomplex.core.engine.solvers import BaseSolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Call, IntArray, Observable, Role, check_random_state
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.engine.backends import BaseBackend, NumpyBackend
+from skcomplex.engine.compile._pass_compiler import PassCompiler
+from skcomplex.engine.solvers import BaseSolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.errors import ValidationError
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Call, IntArray, Observable, Role, check_random_state
 
 BOOLEAN = FiniteEnumeratedSet([0, 1])
 

@@ -334,7 +334,7 @@ class _LearningCompiler(BaseCompiler):
             element.members or 1,
         )
         jnp = self._load_numpy()
-        kernels = load_extra('skcomplex.core.engine.backends._jax_kernels', 'learning', OWNER)._JaxKernels
+        kernels = load_extra('skcomplex.engine.backends._jax_kernels', 'learning', OWNER)._JaxKernels
 
         def reduced(t: object, x: object, p: object) -> object:
             argument = jnp.broadcast_to(value(t, x, p), (size,))

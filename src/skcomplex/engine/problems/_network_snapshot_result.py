@@ -42,11 +42,11 @@ class NetworkSnapshotResult:
 
     Examples:
         >>> import networkx as nx
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import UpdateLaw
-        >>> from skcomplex.core.components.spaces import NetworkSpace
-        >>> from skcomplex.core.systems import System
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.components.laws import UpdateLaw
+        >>> from skcomplex.components.spaces import NetworkSpace
+        >>> from skcomplex.systems import System
         >>> linking = Interaction('linking', laws=[UpdateLaw(None, 1, request='add-edge')])
         >>> nodes = Element('nodes', values={'k': 0.0}, space=NetworkSpace(nx.empty_graph(100)))
         >>> system = System(elements=[nodes], interactions=[linking], random_state=0)
@@ -72,7 +72,7 @@ class NetworkSnapshotResult:
 
         Examples:
             >>> import numpy as np
-            >>> from skcomplex.core.engine.problems import NetworkSnapshotResult
+            >>> from skcomplex.engine.problems import NetworkSnapshotResult
             >>> rows = np.array([0, 1, 2])
             >>> snapshot = NetworkSnapshotResult(rows, np.array([0, 1]), np.array([1, 2]), np.array([0, 1]))
             >>> sorted(snapshot.get_graph().edges())

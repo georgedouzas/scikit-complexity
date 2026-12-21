@@ -8,7 +8,7 @@ from types import SimpleNamespace
 
 from sage.all__sagemath_symbolics import Expression
 
-from skcomplex.core.components.laws.utils import clip, series
+from skcomplex.components.laws.utils import clip, series
 
 RESOURCE_LEVELS = (0.0, 100.0, 200.0, 300.0, 400.0, 500.0, 600.0, 700.0, 800.0, 900.0, 1000.0)
 YIELD_LEVELS = (0.0, 0.1, 0.2, 0.4, 0.6, 0.8, 1.0)

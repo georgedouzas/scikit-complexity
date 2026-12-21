@@ -13,8 +13,8 @@ from pathlib import Path
 from mkdocs_gallery.gen_data_model import GalleryScript
 from mkdocs_gallery.scrapers import figure_md_or_html
 
-from skcomplex.core.engine.problems import BaseProblem
-from skcomplex.core.engine.viz import RerunObserver
+from skcomplex.engine.problems import BaseProblem
+from skcomplex.engine.viz import RerunObserver
 
 from ._cache import ScreenshotCache
 from ._errors import GalleryError

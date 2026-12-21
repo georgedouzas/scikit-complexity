@@ -3,8 +3,8 @@
 import numpy as np
 import pytest
 
-from skcomplex.core.analysis import kramers_moyal
-from skcomplex.core.errors import AnalysisError
+from skcomplex.analysis import kramers_moyal
+from skcomplex.errors import AnalysisError
 
 
 def _logistic_series(size: int) -> np.ndarray:

@@ -101,7 +101,7 @@ class IrreversibilityResult:
         irreversibility: Returns this result.
 
     Examples:
-        >>> from skcomplex.core.analysis import irreversibility
+        >>> from skcomplex.analysis import irreversibility
         >>> irreversibility([0, 1, 2] * 1000, kind='detailed-balance').balanced
         False
     """
@@ -215,7 +215,7 @@ def irreversibility(
 
     Examples:
         >>> import numpy as np
-        >>> from skcomplex.core.analysis import irreversibility
+        >>> from skcomplex.analysis import irreversibility
         >>> ring = 2 * np.roll(np.eye(5), 1, axis=1) + np.roll(np.eye(5), -1, axis=1)
         >>> production = irreversibility(ring).entropy_production
         >>> bool(abs(production - np.log(2)) < 1e-12)

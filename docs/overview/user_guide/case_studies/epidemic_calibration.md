@@ -68,14 +68,14 @@ With `beta = 0.0003` and `gamma = 0.1` per day, the number infected creeps from 
 
 ## Calibrating the rates
 
-[calibrate][skcomplex.core.experiments.calibrate] fits the model parameters to observed series. Each series is a pair of
+[calibrate][skcomplex.experiments.calibrate] fits the model parameters to observed series. Each series is a pair of
 times and values under the path of a state, here `I.x`, the number infected. The bounds keep each rate in a range that a
 school epidemic allows. The default method `'local'` is a least squares fit. The basic reproduction number, the number
 of boys one sick boy infects in a school of susceptible boys, follows from the fit as `R0 = beta N / gamma` with `N` the
 763 boys.
 
 ```python continuation
-from skcomplex.core.experiments import calibrate
+from skcomplex.experiments import calibrate
 
 data = {'I.x': (days, in_bed)}
 bounds = {'beta': (0.0005, 0.005), 'gamma': (0.1, 1.0)}
@@ -91,11 +91,11 @@ of the variance of the counts, with a root mean square error of 16.6 boys, the s
 
 ## Analysing the fitted run
 
-The analysis function [events][skcomplex.core.analysis.events] finds the episodes when a series stays above a threshold.
+The analysis function [events][skcomplex.analysis.events] finds the episodes when a series stays above a threshold.
 Applied to the fitted run and to the data, it compares when the school had more than 100 boys in bed and for how long.
 
 ```python continuation
-from skcomplex.core.analysis import events
+from skcomplex.analysis import events
 
 fitted_run = fit.system.prepare().simulate(horizon=np.arange(14.0))
 simulated = events(fitted_run, kind_params={'threshold': 100.0}, variables=['I.x'])
@@ -116,7 +116,7 @@ block starts again from the counts, so it runs on its own.
 ```python fixture:extra_inference
 import numpy as np
 
-from skcomplex.core.experiments import calibrate
+from skcomplex.experiments import calibrate
 from skcomplex.systems.biology.epidemiology import SIRSystem
 
 days = np.arange(14.0)
@@ -136,7 +136,7 @@ The posterior median of `gamma` is 0.448 per day, and 90% of the posterior lies 
 the 5% to the 95% quantile of the posterior runs holds every one of the 14 counts, a coverage of 1.0.
 
 A band that holds the data does not prove that the intervals are honest.
-[posterior_coverage][skcomplex.core.experiments.posterior_coverage] tests the method itself. It draws true rates from
+[posterior_coverage][skcomplex.experiments.posterior_coverage] tests the method itself. It draws true rates from
 the prior, simulates data from them with noise, calibrates each data set, and counts how often the credible interval
 holds the true value. A calibrated method covers the truth with its 90% interval in about 90% of the data sets. The
 prior here is narrower than the bounds of the fit, so that every draw makes an outbreak, and the noise of 15 boys
@@ -145,7 +145,7 @@ matches the error of the fit.
 ```python fixture:extra_inference
 import numpy as np
 
-from skcomplex.core.experiments import posterior_coverage
+from skcomplex.experiments import posterior_coverage
 from skcomplex.systems.biology.epidemiology import SIRSystem
 
 school = SIRSystem(susceptible=760.0, infected=3.0, recovered=0.0)
@@ -173,7 +173,7 @@ distribution, the test of simulation-based calibration (Talts et al., 2018, arXi
 ## Identifiability of the two rates
 
 A calibration returns estimates even when the data cannot determine them.
-[identifiability][skcomplex.core.experiments.identifiability] tells whether they do. Its default method computes the
+[identifiability][skcomplex.experiments.identifiability] tells whether they do. Its default method computes the
 profile likelihood of each rate. It fixes the rate at values on both sides of the best fit, fits the other rate again,
 and keeps the values whose likelihood stays within the 95% threshold of a likelihood ratio test. A rate is identifiable
 when this interval ends inside its bounds on both sides.
@@ -181,7 +181,7 @@ when this interval ends inside its bounds on both sides.
 ```python fixture:extra_inference
 import numpy as np
 
-from skcomplex.core.experiments import identifiability
+from skcomplex.experiments import identifiability
 from skcomplex.systems.biology.epidemiology import SIRSystem
 
 days = np.arange(14.0)
@@ -201,7 +201,7 @@ and the decline fixes `gamma`. A real study takes `method_params={'n_starts': 5}
 
 A scenario changes the system before or during a run. Isolating the sick boys from the others lowers the rate of
 infection, which the study models as halving `beta` from a given day. The system takes the fitted rates, rounded.
-[compare_scenarios][skcomplex.core.experiments.compare_scenarios] runs every scenario of the dict of their
+[compare_scenarios][skcomplex.experiments.compare_scenarios] runs every scenario of the dict of their
 settings by name on it. The `data` of a scenario drive the parameter `beta` of the interaction `infection`, which
 takes the given value from the given day on. `scoring` names what every run gives: a path gives its last
 value, and a function of the trajectory gives what it returns, here the highest number of boys in bed and the whole
@@ -210,7 +210,7 @@ series of the infected. The result is a dict of arrays with one entry per run, a
 ```python
 import numpy as np
 
-from skcomplex.core.experiments import compare_scenarios
+from skcomplex.experiments import compare_scenarios
 from skcomplex.systems.biology.epidemiology import SIRSystem
 
 

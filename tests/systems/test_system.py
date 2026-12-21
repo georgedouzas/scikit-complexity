@@ -1,4 +1,4 @@
-"""Test the `_system` module of `skcomplex.core.systems`."""
+"""Test the `_system` module of `skcomplex.systems`."""
 
 import re
 from types import SimpleNamespace
@@ -9,9 +9,9 @@ import numpy as np
 import pytest
 from sklearn.base import clone
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import (
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import (
     BaseLaw,
     ConstraintLaw,
     EventLaw,
@@ -21,10 +21,10 @@ from skcomplex.core.components.laws import (
     RateLaw,
     UpdateLaw,
 )
-from skcomplex.core.components.laws.utils import neighbors, reduction, series
-from skcomplex.core.components.spaces import ContinuousSpace, LatticeSpace, Neighborhood, NetworkSpace
-from skcomplex.core.engine.backends import NumbaBackend
-from skcomplex.core.engine.solvers import (
+from skcomplex.components.laws.utils import neighbors, reduction, series
+from skcomplex.components.spaces import ContinuousSpace, LatticeSpace, Neighborhood, NetworkSpace
+from skcomplex.engine.backends import NumbaBackend
+from skcomplex.engine.solvers import (
     GillespieSolver,
     GradientFlowSolver,
     IterationSolver,
@@ -34,11 +34,11 @@ from skcomplex.core.engine.solvers import (
     ScipyODESolver,
     SDESolver,
 )
-from skcomplex.core.errors import LabelError, TagError, ValidationError
-from skcomplex.core.systems import System
-from skcomplex.core.types import Observable, Role
+from skcomplex.errors import LabelError, TagError, ValidationError
+from skcomplex.systems import System
+from skcomplex.types import Observable, Role
 
-from ...conftest import _horizon, _lotka_volterra
+from ..conftest import _horizon, _lotka_volterra
 
 
 def _langevin_birth_laws(s: SimpleNamespace) -> list[BaseLaw]:

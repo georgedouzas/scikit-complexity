@@ -68,7 +68,7 @@ class ObjectiveLaw(BaseLaw):
 
     Examples:
         >>> from sage.all__sagemath_symbolics import var
-        >>> from skcomplex.core.components.laws import ObjectiveLaw
+        >>> from skcomplex.components.laws import ObjectiveLaw
         >>> x, k, f = var('x k f')
         >>> ObjectiveLaw(k * x**2 / 2 - f * x, x).targets
         x

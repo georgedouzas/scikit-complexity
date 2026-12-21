@@ -1,21 +1,21 @@
-"""Test the `_law_kernel` module of `skcomplex.core.engine.problems`."""
+"""Test the `_law_kernel` module of `skcomplex.engine.problems`."""
 
 import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import SR
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import JumpLaw, RateLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import divergence, draw, reduction, where
-from skcomplex.core.components.spaces import LatticeSpace
-from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
-from skcomplex.core.engine.solvers import RungeKuttaSolver
-from skcomplex.core.errors import BackendWarning, ValidationError
-from skcomplex.core.systems import System
-from skcomplex.core.types import Call, Observable
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import JumpLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws.utils import divergence, draw, reduction, where
+from skcomplex.components.spaces import LatticeSpace
+from skcomplex.engine.backends import NumbaBackend, NumpyBackend
+from skcomplex.engine.solvers import RungeKuttaSolver
+from skcomplex.errors import BackendWarning, ValidationError
+from skcomplex.systems import System
+from skcomplex.types import Call, Observable
 
-from ....conftest import _horizon
+from ...conftest import _horizon
 
 STEPS = 2000
 MATRIX = [[0.9, 0.1], [0.4, 0.6]]

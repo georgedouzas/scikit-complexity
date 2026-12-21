@@ -29,7 +29,7 @@ it takes `n_members` for many members and `space` for one member per site. Here 
 ```python
 import numpy as np
 
-from skcomplex.core.systems import System
+from skcomplex.systems import System
 from skcomplex.systems.general.elements import NonnegativeElement
 from skcomplex.systems.general.reactions import ReactionInteraction
 
@@ -64,7 +64,7 @@ that [`EncounterInteraction`](#encounterinteraction) reads.
 `ValidationError` from `prepare`.
 
 ```python continuation
-from skcomplex.core.errors import ValidationError
+from skcomplex.errors import ValidationError
 
 try:
     System(elements=[NonnegativeElement('A', x=-1.0)]).prepare()
@@ -105,13 +105,13 @@ velocity `(1, 2)` and falls under a gravity of 1, the gradient of the potential 
 ```python
 import numpy as np
 
-from skcomplex.core.components.spaces import ContinuousSpace
-from skcomplex.core.systems import System
+from skcomplex.components.spaces import ContinuousSpace
+from skcomplex.systems import System
 from skcomplex.systems.general.elements import PointElement
 from sage.all__sagemath_symbolics import vector
 
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
 
 ball = PointElement('ball', x=np.array([0.0, 0.0]), values={"x'": np.array([1.0, 2.0])})
 fall = lambda s: [RateLaw(s.target.x.diff(s.t, 2), vector([0, -1]))]
@@ -146,8 +146,8 @@ an epidemic runs as two reactions, infection `S + I -> 2 I` and recovery `I -> R
 ```python
 import numpy as np
 
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.systems import System
+from skcomplex.components.interactions import Interaction
+from skcomplex.systems import System
 from skcomplex.systems.general.elements import NonnegativeElement
 from skcomplex.systems.general.reactions import ReactionInteraction
 
@@ -197,7 +197,7 @@ of enzyme kinetics.
 at least one reactant or product. `prepare` raises a `ValidationError` for an empty reaction.
 
 ```python continuation
-from skcomplex.core.errors import ValidationError
+from skcomplex.errors import ValidationError
 
 try:
     ReactionInteraction('nothing', k=1.0).prepare()
@@ -213,7 +213,7 @@ reactant, such as `reactants={('A', 'x'): 1}` for a decay.
 with `Role` and returns the stoichiometry from the hooks `_get_reactants` and `_get_products`.
 
 ```python continuation
-from skcomplex.core.types import Role
+from skcomplex.types import Role
 
 
 class InfectionInteraction(ReactionInteraction):
@@ -300,7 +300,7 @@ it as they take any system. A field system subclasses it and gives its component
 `_get_interactions`. An unknown mode raises a `ValidationError` from `prepare`.
 
 ```python continuation
-from skcomplex.core.errors import ValidationError
+from skcomplex.errors import ValidationError
 
 try:
     sir.set_params(mode='fast').prepare()
@@ -377,8 +377,8 @@ one of them to the first level.
 ```python
 import numpy as np
 
-from skcomplex.core.components.spaces import LatticeSpace
-from skcomplex.core.systems import System
+from skcomplex.components.spaces import LatticeSpace
+from skcomplex.systems import System
 from skcomplex.systems.general.elements import NonnegativeElement
 from skcomplex.systems.general.kinetics import EncounterInteraction
 
@@ -432,7 +432,7 @@ linear redistribution between classes.
 kernel, so `prepare` raises a `ValidationError` without one.
 
 ```python continuation
-from skcomplex.core.errors import ValidationError
+from skcomplex.errors import ValidationError
 
 try:
     EncounterInteraction('exchange', candidate='candidates', rate=lambda s: 1.0).prepare()
@@ -453,8 +453,8 @@ gradient. Here a particle in the double well `U = (x^2 - 1)^2 / 4` slides from 0
 ```python
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.systems import System
 from skcomplex.systems.general.gradients import GradientInteraction
 
 well = GradientInteraction('well', target='particle', potential=lambda s: (s.target.x**2 - 1) ** 2 / 4)
@@ -496,7 +496,7 @@ friction, needs an interaction that sets its own rate law. The potential must be
 otherwise.
 
 ```python continuation
-from skcomplex.core.errors import ValidationError
+from skcomplex.errors import ValidationError
 
 try:
     GradientInteraction('well', target='particle', potential=1.0).prepare()
@@ -537,8 +537,8 @@ import numpy as np
 
 from sage.all__sagemath_symbolics import cos
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.systems import System
 from skcomplex.systems.general.mechanics import EulerLagrangeInteraction
 
 lagrangian = lambda s: s.target.q.diff(s.t) ** 2 / 2 + cos(s.target.q)
@@ -584,7 +584,7 @@ give them. `prepare` raises
 a `ValidationError` for a Lagrangian that is not one.
 
 ```python continuation
-from skcomplex.core.errors import ValidationError
+from skcomplex.errors import ValidationError
 
 try:
     EulerLagrangeInteraction('swing', target='bob', states='q', lagrangian=0.5).prepare()
@@ -626,8 +626,8 @@ the time from `s.t`, and a parameter as `s.<name>`. Here a tank drains at half i
 ```python
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.systems import System
 from skcomplex.systems.general.dynamics import EquationInteraction
 
 tank = Element('tank', values={'x': 1.0})
@@ -672,8 +672,8 @@ among the dead.
 ```python
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.systems import System
 from skcomplex.systems.general.dynamics import FlowInteraction
 
 population = Element('population', values={'alive': 100.0, 'dead': 0.0})
@@ -710,8 +710,8 @@ a tank at 0 relaxes towards 2 over a time of 0.5.
 ```python
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.systems import System
 from skcomplex.systems.general.dynamics import RelaxationInteraction
 
 tank = Element('tank', values={'x': 0.0})
@@ -736,8 +736,8 @@ build it from their `allowed=` and `quantities=`. Here a herd that cannot have a
 from sage.all__sagemath_symbolics import oo
 from sage.all__sagemath_symbolics import RealSet
 
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.systems import System
+from skcomplex.errors import ValidationError
+from skcomplex.systems import System
 from skcomplex.systems.general.dynamics import AnnotatedElement
 
 herd = AnnotatedElement('herd', values={'n': -5.0}, allowed={'n': RealSet.closed_open(0, oo)})
@@ -819,7 +819,7 @@ under its own names and returns its data from the hooks `_get_states`, `_get_equ
 needs continuous time, and `prepare` raises a `ValidationError` otherwise.
 
 ```python continuation
-from skcomplex.core.errors import ValidationError
+from skcomplex.errors import ValidationError
 
 noisy = DynamicalSystem(
     states={'y': 1.0}, equations={'y': lambda s: s.target.y}, noises={'y': lambda s: 0.1}, time='discrete'
@@ -941,7 +941,7 @@ the hooks of `DynamicalSystem`. A local equation may also read the graph Laplaci
 `prepare`.
 
 ```python continuation
-from skcomplex.core.errors import ValidationError
+from skcomplex.errors import ValidationError
 
 try:
     NetworkDynamicalSystem(states={'v': 1.0}, equations={'v': lambda s: -s.target.v}).prepare()
@@ -1013,7 +1013,7 @@ system of pattern formation does.
 otherwise.
 
 ```python continuation
-from skcomplex.core.errors import ValidationError
+from skcomplex.errors import ValidationError
 
 broken = ReactionDiffusionSystem(
     states={'u': 0.0}, equations={'u': lambda s: 0 * s.target.u}, diffusivities={'w': 1.0}, shape=5
@@ -1089,7 +1089,7 @@ outside of the system, which the flow matrix of the [loops analysis](../build_a_
 otherwise.
 
 ```python continuation
-from skcomplex.core.errors import ValidationError
+from skcomplex.errors import ValidationError
 
 try:
     StockFlowSystem(stocks={'water': 0.0}, flows={'tap': (None, 'bath', 1.0)}).prepare()
@@ -1130,9 +1130,9 @@ sheep start in the middle of a pasture of 5 by 5 cells, at the cell their values
 step to a neighbouring cell.
 
 ```python
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.spaces import LatticeSpace
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.spaces import LatticeSpace
+from skcomplex.systems import System
 from skcomplex.systems.general.agents import MovementInteraction
 
 pasture = LatticeSpace((5, 5), metric='manhattan')
@@ -1147,9 +1147,9 @@ Each sheep stands one cell away from the middle.
 Divers swim in a box of three dimensions by Gaussian steps, the random walk of physics.
 
 ```python
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.spaces import ContinuousSpace
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.spaces import ContinuousSpace
+from skcomplex.systems import System
 from skcomplex.systems.general.agents import MovementInteraction
 
 divers = Element('divers', values={}, n_members=4)
@@ -1178,7 +1178,7 @@ system)`. An exclusive movement never enters a cell held by another agent, and e
 the walk, and the system names the fare `walk__fare`, so `set_params` changes it.
 
 ```python continuation
-from skcomplex.core.components.spaces import LatticeSpace
+from skcomplex.components.spaces import LatticeSpace
 
 
 def pay(agent, system):
@@ -1209,7 +1209,7 @@ space. `AgentsVisual` draws agents in three dimensions as `Points3D`.
 `prepare` raises a `ValidationError` without one.
 
 ```python continuation
-from skcomplex.core.errors import ValidationError
+from skcomplex.errors import ValidationError
 
 try:
     MovementInteraction('forage', target='divers', step='best').prepare()
@@ -1244,9 +1244,9 @@ region moves an agent into it.
 ```python
 from shapely import Point, box
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.spaces import ContinuousSpace
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.spaces import ContinuousSpace
+from skcomplex.systems import System
 from skcomplex.systems.general.agents import MovementInteraction
 
 homes = {'home_0': box(0.0, 0.0, 4.0, 4.0), 'home_1': box(5.0, 0.0, 9.0, 4.0)}
@@ -1331,9 +1331,9 @@ a consensus.
 ```python
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.laws.utils import reduction
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.laws.utils import reduction
+from skcomplex.systems import System
 from skcomplex.systems.general.agents import ChoiceInteraction
 
 utility = lambda s, option: 2.0 * option * reduction(s.target.option, kind='mean')
@@ -1376,7 +1376,7 @@ which a symbolic utility reads as `s.<name>` and the utility of agents with `sys
 **Limits and errors.** A choice needs at least two options, and `prepare` raises a `ValidationError` otherwise.
 
 ```python continuation
-from skcomplex.core.errors import ValidationError
+from skcomplex.errors import ValidationError
 
 try:
     single = ChoiceInteraction('commute', target='commuters', state='mode', options=(1,), utility=lambda s, k: k)
@@ -1419,9 +1419,9 @@ voters on a ring of twelve follow the majority of their two neighbours.
 ```python
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.spaces import LatticeSpace
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.spaces import LatticeSpace
+from skcomplex.systems import System
 from skcomplex.systems.general.agents import ImitationInteraction
 
 initial = np.array([1, 1, 1, 0, 1, 1, 1, 0, 0, 0, 0, 0], dtype=float)
@@ -1440,7 +1440,7 @@ do not. With the rule `'random'` every farm copies a random neighbour at once.
 ```python continuation
 import networkx as nx
 
-from skcomplex.core.components.spaces import NetworkSpace
+from skcomplex.components.spaces import NetworkSpace
 
 farms = Element('farms', values={'state': [1, 0, 0, 0, 0]}, space=NetworkSpace(nx.star_graph(4)))
 adoption = ImitationInteraction('adoption', target='farms', rule='random', probability=1.0)
@@ -1465,7 +1465,7 @@ interaction, such as a game, writes. `params` holds model parameters, as for the
 schedule only, and `prepare` raises a `ValidationError` without one.
 
 ```python continuation
-from skcomplex.core.errors import ValidationError
+from skcomplex.errors import ValidationError
 
 try:
     ImitationInteraction('adoption', target='farms', rule='better').prepare()
@@ -1498,11 +1498,11 @@ fitness of a bit string is its number of ones, which an agent rule writes in a p
 ```python
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.engine.solvers import MesaSolver
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.engine.solvers import MesaSolver
+from skcomplex.systems import System
 from skcomplex.systems.general.agents import EvolutionInteraction
 
 
@@ -1562,7 +1562,7 @@ breeding. `params` holds the model parameters that `evaluate` reads with `system
 The counts must be valid, and `prepare` raises a `ValidationError` for a negative elite.
 
 ```python continuation
-from skcomplex.core.errors import ValidationError
+from skcomplex.errors import ValidationError
 
 try:
     EvolutionInteraction('learning', target='firms', elite=-1).prepare()
@@ -1594,9 +1594,9 @@ A `BirthDeathInteraction` creates and removes the agents of a group. At every st
 mass 8 divides twice, and each division splits the mass between the parent and its offspring.
 
 ```python
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.spaces import LatticeSpace
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.spaces import LatticeSpace
+from skcomplex.systems import System
 from skcomplex.systems.general.agents import BirthDeathInteraction
 
 cells = Element('cells', values={'mass': 8.0}, n_members=1)
@@ -1643,7 +1643,7 @@ the members themselves. `params` holds the model parameters that the functions o
 `ValidationError` when both are given.
 
 ```python continuation
-from skcomplex.core.errors import ValidationError
+from skcomplex.errors import ValidationError
 
 try:
     BirthDeathInteraction('breeding', target='rabbits', birth=0.3, rate=1.0).prepare()
@@ -1676,8 +1676,8 @@ value they accept and the quantity they offer. Every match lowers the quantities
 under a given rule and its settings.
 
 ```python
-from skcomplex.core.components.elements import Element
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.systems import System
 from skcomplex.systems.general.matching import MatchingInteraction
 
 
@@ -1731,7 +1731,7 @@ of the rule.
 `ValidationError` for another sign.
 
 ```python continuation
-from skcomplex.core.errors import ValidationError
+from skcomplex.errors import ValidationError
 
 try:
     MatchingInteraction('market', requesters='buyers', providers='sellers', transfers=(('money', 2),)).prepare()
@@ -1800,7 +1800,7 @@ The buyers at 10 and 8 buy from the sellers at 3 and 5, so two units trade at a 
 checks its rule.
 
 ```python continuation
-from skcomplex.core.errors import ValidationError
+from skcomplex.errors import ValidationError
 
 try:
     trade('queue', {'order': 'alphabetical'})
@@ -1885,12 +1885,12 @@ explains.
 ```python
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.engine.solvers import MesaSolver
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.engine.solvers import MesaSolver
+from skcomplex.systems import System
+from skcomplex.types import Role
 from skcomplex.systems.general.matching import MatchingInteraction
 
 
@@ -1971,7 +1971,7 @@ generation. In the algae of Lindenmayer `A` becomes `AB` and `B` becomes `A`, so
 the Fibonacci numbers.
 
 ```python
-from skcomplex.core.systems import System
+from skcomplex.systems import System
 from skcomplex.systems.general.rewriting import ProductionLaw, RewritingInteraction, WordElement
 
 growth = RewritingInteraction('growth', target='algae', laws=[ProductionLaw('A', 'AB'), ProductionLaw('B', 'A')])
@@ -2003,7 +2003,7 @@ a list, as the parametric plant of [Rewriting systems](../build_a_custom_system/
 word that would grow past `max_size`, raises a `RewritingError` during the run.
 
 ```python continuation
-from skcomplex.core.errors import RewritingError
+from skcomplex.errors import RewritingError
 
 try:
     System(elements=[WordElement('algae', axiom='A', max_size=4)], interactions=[growth]).prepare().simulate(horizon=5)
@@ -2026,7 +2026,7 @@ A `RewritingInteraction` rewrites the word or the patch it binds by the producti
 it doubles every symbol of a word.
 
 ```python
-from skcomplex.core.systems import System
+from skcomplex.systems import System
 from skcomplex.systems.general.rewriting import ProductionLaw, RewritingInteraction, WordElement
 
 doubling = RewritingInteraction('doubling', target='word', laws=[ProductionLaw('A', 'AA')])
@@ -2054,7 +2054,7 @@ A `ProductionLaw` rewrites every matching symbol of a word by a string at every 
 Koch curve replaces each segment `F` by `F+F--F+F`, where `+` and `-` turn the drawing pen.
 
 ```python
-from skcomplex.core.systems import System
+from skcomplex.systems import System
 from skcomplex.systems.general.rewriting import ProductionLaw, RewritingInteraction, WordElement
 
 bend = RewritingInteraction('bend', target='koch', laws=[ProductionLaw('F', 'F+F--F+F')])
@@ -2087,7 +2087,7 @@ use the same law.
 stochastic production lies in `[0, 1]`, and preparing a system with it raises a `RewritingError` otherwise.
 
 ```python continuation
-from skcomplex.core.errors import RewritingError
+from skcomplex.errors import RewritingError
 
 weeds = RewritingInteraction('weeds', target='weed', laws=[ProductionLaw('F', 'FF', probability=1.5)])
 try:
@@ -2112,7 +2112,7 @@ names the count state of its tiles, to its vertices, two for a segment and at le
 outer thirds of every interval builds the Cantor set.
 
 ```python
-from skcomplex.core.systems import System
+from skcomplex.systems import System
 from skcomplex.systems.general.rewriting import PatchElement, RewritingInteraction, SubstitutionLaw
 
 thirds = [{'scale': 1 / 3}, {'scale': 1 / 3, 'translation': (2 / 3, 0)}]
@@ -2142,7 +2142,7 @@ the rewriting solver records the number of tiles as the state `size`.
 otherwise.
 
 ```python continuation
-from skcomplex.core.errors import RewritingError
+from skcomplex.errors import RewritingError
 
 try:
     interval = {'interval': [(0, 0), (1, 0)]}
@@ -2170,7 +2170,7 @@ the parameters of the patch, which every generation evaluates. The Sierpinski ca
 every square.
 
 ```python
-from skcomplex.core.systems import System
+from skcomplex.systems import System
 from skcomplex.systems.general.rewriting import PatchElement, RewritingInteraction, SubstitutionLaw
 
 corners = [(i / 3, j / 3) for i in range(3) for j in range(3) if (i, j) != (1, 1)]
@@ -2206,7 +2206,7 @@ tiling of several shapes, as the Penrose tiling does.
 raises a `RewritingError` for any other piece or for an unknown key of the dict.
 
 ```python continuation
-from skcomplex.core.errors import RewritingError
+from skcomplex.errors import RewritingError
 
 thirds = RewritingInteraction('thirds', target='tiles', laws=[SubstitutionLaw('square', [('square', 1 / 3)])])
 try:
@@ -2262,7 +2262,7 @@ it mechanically. It reads, word for word:
 > by its users: `skcomplex.systems.general.<concept>` for several fields, `systems/<field>/common/<family>` for one
 > field, its system's module for one system. Numerics that serve one field alone SHALL come as a solver or a compiler
 > built on the public engine bases, in the package of that field. Every analysis SHALL be placed by its users too: an
-> analysis that measures what systems of several fields share SHALL go to `skcomplex.core.analysis`, and an analysis of
+> analysis that measures what systems of several fields share SHALL go to `skcomplex.analysis`, and an analysis of
 > one field SHALL go to `systems/<field>/common/<family>`. The core SHALL never import `skcomplex.systems`.
 
 A field with its own term names its recipe, and `general` uses neutral names. One example for each step follows.
@@ -2288,15 +2288,15 @@ family `avalanches` of the physics `common` package, under the physics name `Top
 `SatisfiabilityInteraction` lives in the module of `PerceptronSatisfiabilitySystem`.
 
 ```python
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws.utils import bilinear
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws.utils import bilinear
 from skcomplex.systems.general.agents import ChoiceInteraction
 
 components = [Interaction, bilinear, ChoiceInteraction]
 [component.__module__.rsplit('.', 1)[0] for component in components]
 ```
 
-The first two components live in `skcomplex.core.components` and the choice in `skcomplex.systems.general.agents`. The
+The first two components live in `skcomplex.components` and the choice in `skcomplex.systems.general.agents`. The
 toppling lives in the physics `common` package and the satisfiability in the module of its system, so the guide names
 them without importing them, since only system classes are imported from a field.
 
@@ -2311,12 +2311,12 @@ any run.
 ```python continuation
 from typing import Annotated
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.errors import RoleElementError
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.errors import RoleElementError
+from skcomplex.systems import System
+from skcomplex.types import Role
 
 
 class BitRuleInteraction(Interaction):

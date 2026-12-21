@@ -30,7 +30,6 @@ COMPONENT_RECEIVERS = frozenset({'interaction', 'element', 'component', 'system'
 COMPONENT_BASE = re.compile(
     r'(Interaction|Element|Space|System|Law|Solver|Backend|Component|Config|Observer)(\[.*\])?$',
 )
-COMPUTED_READ_FOLDERS = ('core',)
 TESTS = Path('tests')
 README = 'README.md'
 USER_GUIDE = Path('docs') / 'overview' / 'user_guide'
@@ -54,11 +53,11 @@ FENCE = re.compile(r'^\s*(```|~~~)')
 INLINE_CODE = re.compile('`[^`\n]*`')
 CORE_COMPONENTS = USER_GUIDE / 'core_components'
 FAMILY_PAGES = {
-    'elements.md': 'skcomplex.core.components.elements',
-    'interactions.md': 'skcomplex.core.components.interactions',
-    'laws.md': 'skcomplex.core.components.laws',
-    'spaces.md': 'skcomplex.core.components.spaces',
-    'systems.md': 'skcomplex.core.systems',
+    'elements.md': 'skcomplex.components.elements',
+    'interactions.md': 'skcomplex.components.interactions',
+    'laws.md': 'skcomplex.components.laws',
+    'spaces.md': 'skcomplex.components.spaces',
+    'systems.md': 'skcomplex.systems',
 }
 GALLERY = Path('docs') / 'examples'
 SHARED = 'shared'
@@ -67,7 +66,7 @@ SHARING_SCRIPTS = 2
 API_LINK = re.compile(r'\]\[(skcomplex(?:\.\w+)+)\]')
 OWN_RECEIVERS = ('self', 'cls', 'super()')
 DOCTESTS = doctest.DocTestParser()
-LAYOUT_PACKAGES = ('skcomplex.core.',)
+LAYOUT_PACKAGES = ('skcomplex.',)
 LAYOUT_HEAD = ('summary', 'paragraph', 'user guide')
 LAYOUT_SECTIONS = ('Args:', 'Attributes:', 'Returns:', 'Raises:', 'Warns:', 'See Also:', 'Examples:')
 REQUIRED_SECTIONS = ('See Also:', 'Examples:')
@@ -75,10 +74,10 @@ USER_GUIDE_LINE = re.compile(r'Read more in the user guide, under [A-Z][\w ,]*\.
 EXAMPLE_LINES = 10
 EXAMPLE_IMPORT = re.compile(r'>>> (?:from \S+ )?import ')
 CLASS_PACKAGES = (
-    'skcomplex.core.components',
-    'skcomplex.core.engine',
-    'skcomplex.core.experiments',
-    'skcomplex.core.analysis',
+    'skcomplex.components',
+    'skcomplex.engine',
+    'skcomplex.experiments',
+    'skcomplex.analysis',
 )
 FIELD_TERMS = (
     'Ant',
@@ -149,33 +148,32 @@ SUFFIXES = (
 )
 KINDS = {suffix: suffix.lower() for suffix in SUFFIXES} | {'Neighborhood': 'neighbourhood'}
 COMPONENT_PACKAGES = (
-    *(f'skcomplex.core.components.{family}' for family in ('elements', 'interactions', 'laws', 'spaces')),
-    'skcomplex.core.systems',
+    *(f'skcomplex.components.{family}' for family in ('elements', 'interactions', 'laws', 'spaces')),
+    'skcomplex.systems',
 )
-SYSTEM_PACKAGES = ('skcomplex.core.systems',)
+SYSTEM_PACKAGES = ('skcomplex.systems',)
 CONCEPT_ROOTS = {
-    Path('core') / 'components' / 'laws': ('BaseLaw',),
-    Path('core') / 'components' / 'interactions': ('BaseInteraction',),
-    Path('core') / 'components' / 'elements': ('BaseElement',),
-    Path('core') / 'components' / 'spaces': ('BaseSpace', 'BaseNeighborhood'),
+    Path('components') / 'laws': ('BaseLaw',),
+    Path('components') / 'interactions': ('BaseInteraction',),
+    Path('components') / 'elements': ('BaseElement',),
+    Path('components') / 'spaces': ('BaseSpace', 'BaseNeighborhood'),
 }
-CONCEPT_EXCEPTIONS = (Path('core') / 'components' / 'laws' / 'utils',)
-SOLVERS = Path('core') / 'engine' / 'solvers'
-GUARDED_PACKAGES = ('skcomplex.core',)
-CORE_DEPTH = 3
-HOOK_PACKAGES = ('skcomplex.core.components', 'skcomplex.core.systems')
+CONCEPT_EXCEPTIONS = (Path('components') / 'laws' / 'utils',)
+SOLVERS = Path('engine') / 'solvers'
+GUARDED_PACKAGES = ('skcomplex',)
+CORE_DEPTH = 2
+HOOK_PACKAGES = ('skcomplex.components', 'skcomplex.systems')
 CLOCK_READS = frozenset({'perf_counter', 'perf_counter_ns', 'time', 'time_ns', 'monotonic', 'monotonic_ns'})
 TIMED_MARKERS = frozenset({'slow', 'benchmark'})
 COLLECTING_METHODS = frozenset({'append', 'extend', 'add'})
 GETATTR_ARGUMENTS = 2
 HOOK = 'hook'
-CORE = 'skcomplex.core'
 SOLVER_ROOTS = ('BaseSolver', 'AgentView', 'SystemView')
-COMPONENTS_ROOT = Path('core') / 'components'
+COMPONENTS_ROOT = Path('components')
 COMPONENTS_TYPES = 'types.py'
 DECLARATION_RECORDS = ('_State', '_Parameter', '_RoleBinding')
 COMPONENT_HOOKS = ('apply', '_get_laws')
-GENERATED_CLASSES_ALLOWED = {'core/engine/solvers/_mesa.py': 2}
+GENERATED_CLASSES_ALLOWED = {'engine/solvers/_mesa.py': 2}
 MOVED_CLASSES = re.compile(
     r'\b(?:HamiltonianInteraction|EulerLagrangeInteraction|GradientInteraction|ExtremalLaw|SimplexSpace|CascadeLaw'
     r'|HilbertSpec|QuantumCompiler|ProductionLaw|SubstitutionLaw|WordElement|PatchElement'
@@ -791,7 +789,7 @@ def check_troubleshooting_covers_every_error(root: Path) -> list[str]:
     """Return every public error class of the core without a section in the troubleshooting page."""
     page = root / USER_GUIDE / 'troubleshooting.md'
     headings = set(re.findall(r'^## (\w+)$', page.read_text(encoding='utf-8'), flags=re.MULTILINE))
-    module = importlib.import_module('skcomplex.core.errors')
+    module = importlib.import_module('skcomplex.errors')
     errors = [
         name
         for name, item in vars(module).items()
@@ -955,7 +953,7 @@ def _public_exports(source: Path) -> dict[str, set[str]]:
 
 
 def _api_links(text: str) -> list[tuple[int, str]]:
-    """Return every link of a text to an object of the library, such as `[stability][skcomplex.core.analysis.x]`."""
+    """Return every link of a text to an object of the library, such as `[stability][skcomplex.analysis.x]`."""
     return [(text.count('\n', 0, match.start()) + 1, match.group(1)) for match in API_LINK.finditer(text)]
 
 
@@ -973,7 +971,7 @@ def _is_public_target(target: str, exports: dict[str, set[str]]) -> bool:
 def _foreign_private_imports(source: Path, packages: tuple[str, ...]) -> list[tuple[Path, int, str]]:
     """Return every private name a module of the packages imports from another package of the core.
 
-    A package of the core is a subpackage of `skcomplex.core` with its own subpackages, such as the engine. The root
+    A package of the core is a subpackage of `skcomplex` with its own subpackages, such as the engine. The root
     modules of the core, such as its types, are shared by every package.
     """
     found = []
@@ -983,11 +981,7 @@ def _foreign_private_imports(source: Path, packages: tuple[str, ...]) -> list[tu
             own = parts[:CORE_DEPTH]
             for line, module in _imported_modules(path, '.'.join(parts)):
                 pieces = module.split('.')
-                if (
-                    len(pieces) <= CORE_DEPTH
-                    or tuple(pieces[:CORE_DEPTH]) == own
-                    or pieces[:2] != ['skcomplex', 'core']
-                ):
+                if len(pieces) <= CORE_DEPTH or tuple(pieces[:CORE_DEPTH]) == own or pieces[0] != PACKAGE:
                     continue
                 if not (source / '/'.join(pieces[:CORE_DEPTH])).is_dir():
                     continue
@@ -1008,15 +1002,15 @@ def check_no_package_imports_a_private_name_of_another(root: Path) -> list[str]:
 def _package_of(module: str, source: Path) -> str:
     """Return the package of the library that a dotted name belongs to.
 
-    It is the package of the core that holds it, such as `skcomplex.core.engine`, the core itself for its root modules,
+    It is the package of the core that holds it, such as `skcomplex.engine`, the core itself for its root modules,
     and the name itself outside the library.
     """
     pieces = module.split('.')
-    if pieces[:2] != ['skcomplex', 'core']:
+    if pieces[0] != PACKAGE:
         return module
     if len(pieces) > CORE_DEPTH - 1 and (source / '/'.join(pieces[:CORE_DEPTH])).is_dir():
         return '.'.join(pieces[:CORE_DEPTH])
-    return CORE
+    return PACKAGE
 
 
 def _class_definitions(tree: ast.Module) -> Iterator[tuple[str, list[str], set[str]]]:
@@ -1083,7 +1077,7 @@ def _private_owners(
         for name, bases, names in _class_definitions(tree):
             classes[name] = (_package_of(module, source), bases)
             definitions.append((name, _package_of(module, source), names))
-    hooks = _hook_classes(classes) | {name for name, (package, _) in classes.items() if package == CORE}
+    hooks = _hook_classes(classes) | {name for name, (package, _) in classes.items() if package == PACKAGE}
     defined: dict[str, set[str]] = {}
     for name, package, names in definitions:
         for item in names:
@@ -1197,8 +1191,7 @@ def check_no_component_parameter_is_read_by_a_computed_name(root: Path) -> list[
     """
     return [
         f'{path.relative_to(root)}:{line}: reads {name} by a computed name, read it through get_params instead'
-        for folder in COMPUTED_READ_FOLDERS
-        for path in sorted((root / SOURCE / folder).rglob('*.py'))
+        for path in sorted((root / SOURCE).rglob('*.py'))
         for line, name in _computed_reads(path)
     ]
 
@@ -1262,7 +1255,7 @@ def check_core_components_obey_the_placement_rule(root: Path) -> list[str]:
     The core holds bases, primitives the engine handles by their type, and the operators the engine generates. A recipe
     goes to the gallery script of its system, or to the shared code of the gallery when several scripts use it.
     """
-    core = root / SOURCE / 'core'
+    core = root / SOURCE
     modules = {path: _named_classes(path) for path in sorted(core.rglob('*.py'))}
     classes = _public_classes()
     return [
@@ -1699,7 +1692,7 @@ def check_components_prepare_and_never_apply(root: Path) -> list[str]:
 
     A component, such as an element or an interaction, only prepares. Engine classes, such as solvers, also apply.
     """
-    component = importlib.import_module('skcomplex.core.components.base').BaseComponent
+    component = importlib.import_module('skcomplex.components.base').BaseComponent
     return [
         f'{_locate(value, root)}: {module.__name__}.{name} has {hook}'
         for module in _library_modules((*CLASS_PACKAGES, *SYSTEM_PACKAGES))
@@ -1740,10 +1733,10 @@ def _hand_written(cls: type) -> list[str]:
 
 
 def check_core_names_carry_no_field_term(root: Path) -> list[str]:
-    """Return every public name of a package of `skcomplex.core.components` that contains a term of a field."""
+    """Return every public name of a package of `skcomplex.components` that contains a term of a field."""
     found = []
     for module in _library_modules(CLASS_PACKAGES):
-        if not module.__name__.startswith('skcomplex.core.components'):
+        if not module.__name__.startswith('skcomplex.components'):
             continue
         for name in getattr(module, '__all__', []):
             terms = sorted(set(re.findall('[A-Z][a-z]*', name)) & set(FIELD_TERMS))
@@ -1754,7 +1747,7 @@ def check_core_names_carry_no_field_term(root: Path) -> list[str]:
 
 def check_no_package_exports_a_molecular_name(root: Path) -> list[str]:
     """Return every name of RNA, proteins, or hydrophobicity that the core, the engine, or the analysis exports."""
-    prefixes = ('skcomplex.core.components', 'skcomplex.core.engine', 'skcomplex.core.analysis')
+    prefixes = ('skcomplex.components', 'skcomplex.engine', 'skcomplex.analysis')
     return [
         f'{_locate(getattr(module, name), root)}: {module.__name__}.{name} is a molecular name'
         for module in _library_modules(CLASS_PACKAGES)
@@ -1793,12 +1786,12 @@ def check_no_module_calls_a_magic_method(root: Path) -> list[str]:
 def _core_modules(root: Path) -> Iterator[tuple[Path, str, ast.Module]]:
     """Return the path, the dotted name, and the syntax tree of every module of the core."""
     source = root / SOURCE
-    for path in sorted((source / 'core').rglob('*.py')):
+    for path in sorted(source.rglob('*.py')):
         yield path.relative_to(root), _module_name(path, source.parent), _read_tree(path)
 
 
 def _docstrings(root: Path) -> Iterator[tuple[str, str, str, bool]]:
-    """Return the place, the dotted name, the docstring, and the publicity of every docstring of `skcomplex.core`.
+    """Return the place, the dotted name, the docstring, and the publicity of every docstring of `skcomplex`.
 
     The walk descends into classes, not into functions.
     """
@@ -1849,7 +1842,7 @@ def _prose_lines(docstring: str) -> list[str]:
 
 
 def check_docstring_summaries_are_short(root: Path) -> list[str]:
-    """Return every docstring of `skcomplex.core` whose summary line is longer than 80 characters."""
+    """Return every docstring of `skcomplex` whose summary line is longer than 80 characters."""
     return [
         f'{place}: the summary of {name} is {len(docstring.splitlines()[0])} characters long'
         for place, name, docstring, _ in _docstrings(root)
@@ -1953,7 +1946,7 @@ def check_examples_are_short(root: Path) -> list[str]:
 
 def check_every_error_is_raised_in_the_library(root: Path) -> list[str]:
     """Return every error class that the library never builds, nor a subclass of it, where it reports a failure."""
-    errors = importlib.import_module('skcomplex.core.errors')
+    errors = importlib.import_module('skcomplex.errors')
     paths = (root / SOURCE).rglob('*.py')
     source = '\n'.join(path.read_text(encoding='utf-8') for path in paths if path.name != 'errors.py')
     base = errors.SkcomplexError
@@ -1970,7 +1963,7 @@ def check_every_error_is_raised_in_the_library(root: Path) -> list[str]:
 def check_every_dataclass_is_frozen(root: Path) -> list[str]:
     """Return every dataclass of the core that is not frozen, and every result that derives from a base."""
     found = []
-    for module in _importable_modules('skcomplex.core', lambda _: False):
+    for module in _importable_modules('skcomplex', lambda _: False):
         for value in vars(module).values():
             own = isinstance(value, type) and value.__module__ == module.__name__
             if not own or not isinstance(value, type) or not dataclasses.is_dataclass(value):
@@ -2022,8 +2015,8 @@ def check_no_spec_exists(root: Path) -> list[str]:
                 name = node.name.id
             if name is not None and name.endswith('Spec'):
                 found.append(f'{path.relative_to(root)}:{cast(ast.stmt, node).lineno}: {name} has the suffix Spec')
-    if hasattr(importlib.import_module('skcomplex.core.base'), 'BaseSpec'):
-        found.append(f'{SOURCE / "core" / "base.py"}:1: BaseSpec exists')
+    if hasattr(importlib.import_module('skcomplex.base'), 'BaseSpec'):
+        found.append(f'{SOURCE / "base.py"}:1: BaseSpec exists')
     return found
 
 
@@ -2050,7 +2043,7 @@ def check_every_base_derives_from_the_root(root: Path) -> list[str]:
     The roots are `_BaseEstimator`, the root of `BaseConfig` and `BaseComponent`, and the frozen dataclasses, such as
     `BaseLaw` and `BaseProblem`, which derive from no base.
     """
-    estimator = importlib.import_module('skcomplex.core.base')._BaseEstimator
+    estimator = importlib.import_module('skcomplex.base')._BaseEstimator
     return [
         f'{_locate(value, root)}: {module.__name__}.{name}'
         for module in _importable_modules(PACKAGE, lambda _: False)
@@ -2345,7 +2338,7 @@ def check_systems_build_only_in_build_system(root: Path) -> list[str]:
     A system of the tests or the gallery returns its `System` from `_build_system`, as the class rules of the systems
     say.
     """
-    core = root / SOURCE / 'core'
+    core = root / SOURCE
     paths = [path for folder in FOLDERS for path in sorted((root / folder).rglob('*.py'))]
     return [
         f'{path.relative_to(root)}:{line}: {name} {fault}, but a system returns its System from _build_system'
@@ -2362,7 +2355,7 @@ def check_core_names_no_moved_class(root: Path) -> list[str]:
     """
     return [
         f'{path.relative_to(root)}:{number}: names the moved class {match.group(0)}'
-        for path in sorted((root / SOURCE / 'core').rglob('*.py'))
+        for path in sorted((root / SOURCE).rglob('*.py'))
         for number, line in enumerate(path.read_text().splitlines(), start=1)
         for match in MOVED_CLASSES.finditer(line)
     ]
@@ -2763,7 +2756,7 @@ def check_record_faults_are_named(folder: Path) -> list[str]:
         'records',
         """
         from dataclasses import dataclass
-        from skcomplex.core.components.laws import BaseLaw
+        from skcomplex.components.laws import BaseLaw
         @dataclass(frozen=True)
         class _Checked:
             size: int
@@ -2875,7 +2868,7 @@ def check_generated_classes_finds_a_planted_signature(folder: Path) -> list[str]
 
 def check_concept_faults_are_named(folder: Path) -> list[str]:
     """Return a finding unless a planted record in a concept package and in the components root are named."""
-    laws = folder / 'core' / 'components' / 'laws'
+    laws = folder / 'components' / 'laws'
     (laws / 'utils').mkdir(parents=True)
     _write_module(
         laws,
@@ -2899,14 +2892,14 @@ def check_concept_faults_are_named(folder: Path) -> list[str]:
     for package in ('interactions', 'elements', 'spaces'):
         (laws.parent / package).mkdir()
     found = [(path.relative_to(folder).as_posix(), line, name) for path, line, name in _concept_findings(folder)]
-    expected = [('core/components/laws/_rate.py', 10, '_Draw'), ('core/components/_entry.py', 1, 'Entry')]
+    expected = [('components/laws/_rate.py', 10, '_Draw'), ('components/_entry.py', 1, 'Entry')]
     return _expected('_concept_findings', found, expected)
 
 
 def check_foreign_private_imports_are_named(folder: Path) -> list[str]:
     """Return a finding unless a private name imported from another package is named, and one of its own package not."""
-    engine = folder / 'skcomplex' / 'core' / 'engine'
-    laws = folder / 'skcomplex' / 'core' / 'components' / 'laws'
+    engine = folder / 'skcomplex' / 'engine'
+    laws = folder / 'skcomplex' / 'components' / 'laws'
     engine.mkdir(parents=True)
     laws.mkdir(parents=True)
     _write_module(laws, '_draws', 'class _DrawFunction:\n    pass\n')
@@ -2919,13 +2912,13 @@ def check_foreign_private_imports_are_named(folder: Path) -> list[str]:
         from ..types import Array
         """,
     )
-    expected = [(path, 2, 'skcomplex.core.components.laws._draws._DrawFunction')]
-    return _expected('_foreign_private_imports', _foreign_private_imports(folder, ('skcomplex.core.engine',)), expected)
+    expected = [(path, 2, 'skcomplex.components.laws._draws._DrawFunction')]
+    return _expected('_foreign_private_imports', _foreign_private_imports(folder, ('skcomplex.engine',)), expected)
 
 
 def check_foreign_private_reads_are_named(folder: Path) -> list[str]:
     """Return a finding unless a private method of another package is named, and hooks and own names are not."""
-    core = folder / 'skcomplex' / 'core'
+    core = folder / 'skcomplex'
     for package in ('engine', 'components', 'analysis'):
         (core / package).mkdir(parents=True)
     _write_module(core / 'components', '_laws', 'class BaseLaw:\n    def _get_targets(self):\n        pass\n')
@@ -2959,7 +2952,7 @@ def check_foreign_private_reads_are_named(folder: Path) -> list[str]:
         """,
     )
     expected = [(path, 7, 'Layout()._get_name')]
-    return _expected('_foreign_private_reads', _foreign_private_reads(folder, ('skcomplex.core',)), expected)
+    return _expected('_foreign_private_reads', _foreign_private_reads(folder, ('skcomplex',)), expected)
 
 
 def check_computed_reads_are_named(folder: Path) -> list[str]:
@@ -3136,7 +3129,7 @@ def check_layout_faults_are_named(folder: Path) -> list[str]:
                 NetworkSpace: Places the members on nodes.
 
             Examples:
-                >>> from skcomplex.core.components.spaces import LatticeSpace
+                >>> from skcomplex.components.spaces import LatticeSpace
                 >>> LatticeSpace((3,)).prepare().shape_
                 (3,)
             \"\"\"
@@ -3151,7 +3144,7 @@ def check_layout_faults_are_named(folder: Path) -> list[str]:
                 NetworkSpace: Places the members on nodes.
 
             Examples:
-                >>> from skcomplex.core.components.spaces import LatticeSpace
+                >>> from skcomplex.components.spaces import LatticeSpace
                 >>> class Grid(LatticeSpace): ...
                 >>> Grid((3,)).prepare().shape_
                 (3,)

@@ -71,12 +71,12 @@ class TransferLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], lis
         LowerFlowsPass: The pass that finishes it.
 
     Examples:
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import RateLaw
-        >>> from skcomplex.core.engine.compile._flows import TransferLowering
-        >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-        >>> from skcomplex.core.systems import System
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.components.laws import RateLaw
+        >>> from skcomplex.engine.compile._flows import TransferLowering
+        >>> from skcomplex.engine.compile._pass_compiler import PassCompiler
+        >>> from skcomplex.systems import System
         >>> flows = Interaction('flows', roles={'target': 'tub'}, laws=lambda s: [
         ...     RateLaw({s.target.water: 1}, 5.0, label='faucet'), RateLaw({s.target.water: -1}, 5.0, label='drain')])
         >>> system = System(elements=[Element('tub', values={'water': 50.0})], interactions=[flows])
@@ -603,11 +603,11 @@ class ExpandFlowsPass(BasePass):
         LowerFlowsPass: Finishes the work.
 
     Examples:
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import RateLaw
-        >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-        >>> from skcomplex.core.systems import System
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.components.laws import RateLaw
+        >>> from skcomplex.engine.compile._pass_compiler import PassCompiler
+        >>> from skcomplex.systems import System
         >>> flows = Interaction('flows', roles={'target': 'tub'}, laws=lambda s: [
         ...     RateLaw({s.target.water: 1}, 5.0, label='faucet'), RateLaw({s.target.water: -1}, 5.0, label='drain')])
         >>> system = System(elements=[Element('tub', values={'water': 50.0})], interactions=[flows])
@@ -649,11 +649,11 @@ class LowerFlowsPass(BasePass):
         ExtendProblemPass: Adds the network to the problem.
 
     Examples:
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import RateLaw
-        >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-        >>> from skcomplex.core.systems import System
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.components.laws import RateLaw
+        >>> from skcomplex.engine.compile._pass_compiler import PassCompiler
+        >>> from skcomplex.systems import System
         >>> flows = Interaction('flows', roles={'target': 'tub'}, laws=lambda s: [
         ...     RateLaw({s.target.water: 1}, 5.0, label='faucet'), RateLaw({s.target.water: -1}, 5.0, label='drain')])
         >>> system = System(elements=[Element('tub', values={'water': 50.0})], interactions=[flows])

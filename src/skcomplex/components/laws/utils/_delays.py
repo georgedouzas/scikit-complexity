@@ -46,7 +46,7 @@ def delay_parts(name: str) -> tuple[bool, int] | None:
         distributed_delay: Builds the delays it reads.
 
     Examples:
-        >>> from skcomplex.core.components.laws.utils._delays import delay_parts
+        >>> from skcomplex.components.laws.utils._delays import delay_parts
         >>> delay_parts('material_delay3'), delay_parts('sin')
         ((True, 3), None)
     """
@@ -92,7 +92,7 @@ def distributed_delay(value: object, time: object, order: int = 1, *, conserved:
 
     Examples:
         >>> from sage.all__sagemath_symbolics import var
-        >>> from skcomplex.core.components.laws.utils import distributed_delay
+        >>> from skcomplex.components.laws.utils import distributed_delay
         >>> distributed_delay(var('orders'), 4, order=3)
         material_delay3(orders, 4)
     """

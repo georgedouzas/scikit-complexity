@@ -17,17 +17,17 @@ from sage.all__sagemath_symbolics import SR, Expression, oo, sqrt
 from sage.sets.real_set import RealSet
 
 from shared.general.elements import NonnegativeElement
-from skcomplex.core import Tags
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import where
-from skcomplex.core.components.types import AgentViewProtocol, SystemViewProtocol
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver
-from skcomplex.core.enums import ScheduleKind
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Observable, Role
+from skcomplex import Tags
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws.utils import where
+from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver
+from skcomplex.enums import ScheduleKind
+from skcomplex.errors import ValidationError
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Observable, Role
 
 type Stoichiometry = Mapping[tuple[Role, str] | str, float | Callable[..., object]]
 type ReactionTable = Mapping[str, tuple[Mapping[str, float], Mapping[str, float], float]]

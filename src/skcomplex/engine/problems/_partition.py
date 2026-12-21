@@ -52,11 +52,11 @@ class Partition:
         Problem: The problem of a partition.
 
     Examples:
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import ConstraintLaw, ObjectiveLaw, RateLaw
-        >>> from skcomplex.core.engine.solvers import CoSimulationSolver
-        >>> from skcomplex.core.systems import System
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.components.laws import ConstraintLaw, ObjectiveLaw, RateLaw
+        >>> from skcomplex.engine.solvers import CoSimulationSolver
+        >>> from skcomplex.systems import System
         >>> best = Interaction('best', roles={'target': 'cell'},
         ...     laws=lambda s: [ConstraintLaw(s.target.v <= 1), ObjectiveLaw(-s.target.v, s.target.v)])
         >>> decay = Interaction('decay', roles={'target': 'pool'}, laws=lambda s: [RateLaw(s.target.y, -s.target.y)])

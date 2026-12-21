@@ -48,7 +48,7 @@ class AutocatalyticSetsResult:
         autocatalytic_sets: Returns this result.
 
     Examples:
-        >>> from skcomplex.core.analysis import AutocatalyticSetsResult
+        >>> from skcomplex.analysis import AutocatalyticSetsResult
         >>> AutocatalyticSetsResult((), (), [], [], [False]).exists
         [False]
     """
@@ -103,8 +103,8 @@ def autocatalytic_sets(
 
     Examples:
         >>> import numpy as np
-        >>> from skcomplex.core.analysis import autocatalytic_sets
-        >>> from skcomplex.core.engine.problems import NetworkSnapshotResult
+        >>> from skcomplex.analysis import autocatalytic_sets
+        >>> from skcomplex.engine.problems import NetworkSnapshotResult
         >>> edges, reactions = np.array([[3, 4, 0], [2, 3, 4]]), np.array([[0, 1, 2], [2, 0, 3], [3, 1, 4]])
         >>> autocatalytic_sets(NetworkSnapshotResult(np.arange(5), *edges, np.arange(3), reactions)).reactions[0]
         array([0, 1, 2])

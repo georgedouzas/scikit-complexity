@@ -26,13 +26,13 @@ class ReductionsPass(BasePass):
         ReductionLowering: Rewrites the reductions.
 
     Examples:
-        >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
+        >>> from skcomplex.engine.compile._pass_compiler import PassCompiler
         >>> from sage.all__sagemath_symbolics import cos, sin
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import RateLaw
-        >>> from skcomplex.core.components.laws.utils import reduction
-        >>> from skcomplex.core.systems import System
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.components.laws import RateLaw
+        >>> from skcomplex.components.laws.utils import reduction
+        >>> from skcomplex.systems import System
         >>> oscillators = Element('oscillators', values={'theta': [0.0, 1.0, 2.0, 3.0]}, n_members=4)
         >>> coupling = Interaction('coupling', roles={'target': 'oscillators'}, params={'K': 1.0},
         ...     laws=lambda s: [RateLaw(s.target.theta.diff(s.t), s.K / reduction(1, kind='count')

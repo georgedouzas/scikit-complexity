@@ -1,6 +1,6 @@
-"""Test the `_as_fast_as_possible` module of `skcomplex.core.engine.runtime`."""
+"""Test the `_as_fast_as_possible` module of `skcomplex.engine.runtime`."""
 
-from skcomplex.core.engine.runtime import AsFastAsPossibleClock
+from skcomplex.engine.runtime import AsFastAsPossibleClock
 
 
 def test_as_fast_as_possible_clock_never_waits(wall_clock):

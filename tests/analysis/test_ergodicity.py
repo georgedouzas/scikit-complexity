@@ -3,8 +3,8 @@
 import numpy as np
 import pytest
 
-from skcomplex.core.analysis import ErgodicityResult, ergodicity
-from skcomplex.core.errors import AnalysisError
+from skcomplex.analysis import ErgodicityResult, ergodicity
+from skcomplex.errors import AnalysisError
 
 RUNS = 200
 STEPS = 20_000

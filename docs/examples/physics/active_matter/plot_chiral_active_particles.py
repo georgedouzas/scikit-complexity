@@ -28,12 +28,12 @@ from shared.physics.particles import (
     ActiveParticleElement,
     SelfPropulsionInteraction,
 )
-from skcomplex.core.components.spaces import ContinuousSpace
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver, SDESolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Observable
+from skcomplex.components.spaces import ContinuousSpace
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver, SDESolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Observable
 
 
 class ChiralActiveParticlesSystem(BaseSystem):

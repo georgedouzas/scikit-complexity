@@ -33,7 +33,7 @@ class RealTimeClock(BaseClock):
         AsFastAsPossibleClock: Never waits.
 
     Examples:
-        >>> from skcomplex.core.engine.runtime import RealTimeClock
+        >>> from skcomplex.engine.runtime import RealTimeClock
         >>> clock = RealTimeClock(speed=100.0).prepare().apply(1.0)
         >>> clock.max_lag_ < 0.1
         True

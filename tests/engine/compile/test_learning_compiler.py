@@ -1,4 +1,4 @@
-"""Test the `_learning_compiler` module of `skcomplex.core.engine.compile` through `PassCompiler`."""
+"""Test the `_learning_compiler` module of `skcomplex.engine.compile` through `PassCompiler`."""
 
 from types import SimpleNamespace
 
@@ -7,19 +7,19 @@ import pytest
 import xarray as xr
 from sage.all__sagemath_symbolics import Expression, exp
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import reduction
-from skcomplex.core.engine.backends import JaxBackend
-from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-from skcomplex.core.engine.problems._learning_problem import LearningProblem
-from skcomplex.core.engine.solvers import GradientDescentSolver, RungeKuttaSolver
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.systems import System
-from skcomplex.core.types import Observable
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws.utils import reduction
+from skcomplex.engine.backends import JaxBackend
+from skcomplex.engine.compile._pass_compiler import PassCompiler
+from skcomplex.engine.problems._learning_problem import LearningProblem
+from skcomplex.engine.solvers import GradientDescentSolver, RungeKuttaSolver
+from skcomplex.errors import ValidationError
+from skcomplex.systems import System
+from skcomplex.types import Observable
 
-from ....conftest import CallableGrowthInteraction, HoldingElement
+from ...conftest import CallableGrowthInteraction, HoldingElement
 
 TRAINED = ('input.D', 'recurrence.A', 'readout.W', 'hidden.b', 'outputs.c')
 N_HIDDEN = 4

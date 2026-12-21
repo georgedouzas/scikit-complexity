@@ -37,11 +37,11 @@ class ResidencesPass(BasePass):
         OrdersPass: Rewrites derivatives and past values.
 
     Examples:
-        >>> from skcomplex.core.components.laws.utils import residence
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import UpdateLaw
-        >>> from skcomplex.core.systems import System
+        >>> from skcomplex.components.laws.utils import residence
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.components.laws import UpdateLaw
+        >>> from skcomplex.systems import System
         >>> stay = Interaction('stay', roles={'target': 'state'},
         ...     laws=lambda s: [UpdateLaw(s.target.x, residence(s.target.x))])
         >>> system = System(elements=[Element('state', values={'x': 0.0})], interactions=[stay])

@@ -25,18 +25,18 @@ from sage.sets.real_set import RealSet
 
 from shared.checks import check_system, expect_error
 from shared.general.dynamics import RelaxationInteraction
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, RateLaw
-from skcomplex.core.components.laws.utils import series
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.runtime import ConservationObserver
-from skcomplex.core.engine.solvers import BaseSolver, ScipyODESolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.experiments import sweep
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Observable, Quantity
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, RateLaw
+from skcomplex.components.laws.utils import series
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.runtime import ConservationObserver
+from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.errors import ValidationError
+from skcomplex.experiments import sweep
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Observable, Quantity
 
 INPUT_EFFECT = ((0.0, 0.25, 0.5, 0.75, 1.0, 1.5), (0.3, 0.45, 0.58, 0.68, 0.75, 0.8))
 LEARNING_EFFECT = ((0.0, 0.25, 0.5, 0.75, 1.0), (0.0, 0.4, 0.7, 0.9, 1.0))

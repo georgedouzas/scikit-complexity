@@ -6,12 +6,12 @@ import numpy as np
 import pytest
 from scipy import special
 
-from skcomplex.core.analysis import LargeDeviationsResult, large_deviations
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import JumpLaw
-from skcomplex.core.errors import AnalysisError
-from skcomplex.core.systems import System
+from skcomplex.analysis import LargeDeviationsResult, large_deviations
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import JumpLaw
+from skcomplex.errors import AnalysisError
+from skcomplex.systems import System
 
 
 def _deviations(

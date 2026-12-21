@@ -31,17 +31,17 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from shared.economics.resources import RegrowthInteraction
 from shared.general.agents import BirthDeathInteraction, MovementInteraction
-from skcomplex.core.analysis import distribution
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, UpdateLaw
-from skcomplex.core.components.spaces import BaseSpace, LatticeSpace
-from skcomplex.core.components.types import AgentViewProtocol, SystemViewProtocol
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver, MesaSolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Array, Observable, PerMember, Role, check_random_state
+from skcomplex.analysis import distribution
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.spaces import BaseSpace, LatticeSpace
+from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver, MesaSolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Array, Observable, PerMember, Role, check_random_state
 
 PEAKS = ((0.3, 0.3), (0.7, 0.7))
 BOUNDS = (21, 16, 11, 6)

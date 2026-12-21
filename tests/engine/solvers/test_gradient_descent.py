@@ -1,4 +1,4 @@
-"""Test the `_gradient_descent` module of `skcomplex.core.engine.solvers`."""
+"""Test the `_gradient_descent` module of `skcomplex.engine.solvers`."""
 
 import dataclasses
 from types import SimpleNamespace
@@ -10,19 +10,19 @@ from sage.all__sagemath_symbolics import exp
 from scipy.integrate import solve_ivp
 from sklearn.base import clone
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, RateLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import contraction, reduction
-from skcomplex.core.engine.backends import NumpyBackend
-from skcomplex.core.engine.solvers import GradientDescentSolver
-from skcomplex.core.engine.solvers._defaults import DEFAULT_SOLVERS
-from skcomplex.core.enums import OptimizerKind
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.systems import System
-from skcomplex.core.types import Array, Observable, Role, Step, check_random_state
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws.utils import contraction, reduction
+from skcomplex.engine.backends import NumpyBackend
+from skcomplex.engine.solvers import GradientDescentSolver
+from skcomplex.engine.solvers._defaults import DEFAULT_SOLVERS
+from skcomplex.enums import OptimizerKind
+from skcomplex.errors import ValidationError
+from skcomplex.systems import System
+from skcomplex.types import Array, Observable, Role, Step, check_random_state
 
-from ....conftest import _horizon
+from ...conftest import _horizon
 
 RATES = {'alpha': 1.1, 'beta': 0.4, 'gamma': 0.4, 'delta': 0.1}
 TIMES = np.linspace(0.4, 20.0, 50)

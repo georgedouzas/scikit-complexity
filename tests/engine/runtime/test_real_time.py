@@ -1,11 +1,11 @@
-"""Test the `_real_time` module of `skcomplex.core.engine.runtime`."""
+"""Test the `_real_time` module of `skcomplex.engine.runtime`."""
 
 import time
 
 import pytest
 
-from skcomplex.core.engine.runtime import RealTimeClock
-from skcomplex.core.errors import ValidationError
+from skcomplex.engine.runtime import RealTimeClock
+from skcomplex.errors import ValidationError
 
 
 def test_real_time_clock_run_waits_until_the_frame_is_due(wall_clock):

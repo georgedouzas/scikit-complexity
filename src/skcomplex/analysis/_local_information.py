@@ -47,7 +47,7 @@ class LocalInformationResult:
         local_information: Returns this result.
 
     Examples:
-        >>> from skcomplex.core.analysis import local_information
+        >>> from skcomplex.analysis import local_information
         >>> local_information([0, 0, 0, 1]).information.round(3).tolist()
         [[0.415, 0.415, 0.415, 2.0]]
     """
@@ -112,7 +112,7 @@ def local_information(
         entropy: Measures how unpredictable a series is.
 
     Examples:
-        >>> from skcomplex.core.analysis import local_information
+        >>> from skcomplex.analysis import local_information
         >>> local = local_information([[0, 0], [0, 0], [1, 1], [1, 0]], kind='mutual')
         >>> local.information[0, 1].round(3).tolist()
         [0.415, 0.415, 1.0, -0.585]

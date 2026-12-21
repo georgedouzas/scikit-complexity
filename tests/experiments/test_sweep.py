@@ -1,17 +1,17 @@
-"""Test the `_sweep` module of `skcomplex.core.experiments`."""
+"""Test the `_sweep` module of `skcomplex.experiments`."""
 
 import multiprocessing
 
 import numpy as np
 import pytest
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw, UpdateLaw
-from skcomplex.core.experiments import sweep
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw, UpdateLaw
+from skcomplex.experiments import sweep
+from skcomplex.systems import System
 
-from ...conftest import _logistic_growth
+from ..conftest import _logistic_growth
 from .conftest import HenonParamsSystem, _henon
 
 HIDE_EXTRAS = """
@@ -178,12 +178,12 @@ def test_an_indexed_path_sets_one_component_of_a_vector_state():
 def test_grid_sweep_runs_without_the_extras():
     """Test that a grid sweep runs with every library of the extras inference, learning, and exchange hidden."""
     code = HIDE_EXTRAS + (
-        'import skcomplex.core.engine.translators\n'
-        'from skcomplex.core.experiments import sweep\n'
-        'from skcomplex.core.components.elements import Element\n'
-        'from skcomplex.core.components.interactions import Interaction\n'
-        'from skcomplex.core.components.laws import RateLaw\n'
-        'from skcomplex.core.systems import System\n'
+        'import skcomplex.engine.translators\n'
+        'from skcomplex.experiments import sweep\n'
+        'from skcomplex.components.elements import Element\n'
+        'from skcomplex.components.interactions import Interaction\n'
+        'from skcomplex.components.laws import RateLaw\n'
+        'from skcomplex.systems import System\n'
         "growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},\n"
         "    laws=lambda s: [RateLaw(s.target.x, s.r * s.target.x * (1 - s.target.x / s.K))])\n"
         "system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])\n"

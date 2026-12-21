@@ -43,7 +43,7 @@ class ReservoirNodeProtocol(Protocol):
 
     Examples:
         >>> import numpy as np
-        >>> from skcomplex.core.experiments import identify
+        >>> from skcomplex.experiments import identify
         >>> times = np.arange(400.0)
         >>> identify({'x': (times, np.sin(0.1 * times))}, method='reservoir')['readout'].initialized
         True

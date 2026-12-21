@@ -5,14 +5,14 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from skcomplex.core.analysis import DistributionResult, distribution
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, NoiseLaw, RateLaw
-from skcomplex.core.errors import AnalysisError, ValidationError
-from skcomplex.core.systems import System
+from skcomplex.analysis import DistributionResult, distribution
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, NoiseLaw, RateLaw
+from skcomplex.errors import AnalysisError, ValidationError
+from skcomplex.systems import System
 
-from ...conftest import _horizon, _ideal_gas, _ising, _poisson_process
+from ..conftest import _horizon, _ideal_gas, _ising, _poisson_process
 
 
 def _geometric_brownian_motion_laws(s: SimpleNamespace) -> list[BaseLaw]:

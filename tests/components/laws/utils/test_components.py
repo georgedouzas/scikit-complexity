@@ -1,4 +1,4 @@
-"""Test the `_components` module of `skcomplex.core.components.laws.utils`."""
+"""Test the `_components` module of `skcomplex.components.laws.utils`."""
 
 from types import SimpleNamespace
 
@@ -7,16 +7,16 @@ import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import var
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.laws.utils import both, components
-from skcomplex.core.components.laws.utils._reductions import neighborhoods_in
-from skcomplex.core.components.spaces import NetworkSpace
-from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws.utils import both, components
+from skcomplex.components.laws.utils._reductions import neighborhoods_in
+from skcomplex.components.spaces import NetworkSpace
+from skcomplex.engine.backends import NumbaBackend, NumpyBackend
+from skcomplex.errors import ValidationError
+from skcomplex.systems import System
+from skcomplex.types import Role
 
 BACKENDS = pytest.mark.parametrize('backend', [NumpyBackend(), NumbaBackend()], ids=['numpy', 'numba'])
 SEEDS = pytest.mark.parametrize('seed', [0, 1, 2])

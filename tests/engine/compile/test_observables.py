@@ -1,4 +1,4 @@
-"""Test the `_observables` module of `skcomplex.core.engine.compile`."""
+"""Test the `_observables` module of `skcomplex.engine.compile`."""
 
 import dataclasses
 from functools import partial
@@ -10,22 +10,22 @@ import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import Expression, I, exp
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, RateLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import distributed_delay, inverse_helmholtz, reduction, step
-from skcomplex.core.components.spaces import LatticeSpace, NetworkSpace
-from skcomplex.core.engine._utils import symbol
-from skcomplex.core.engine.backends import NumpyBackend
-from skcomplex.core.engine.compile._observables import ObservableEvaluator
-from skcomplex.core.engine.compile._operator_compiler import OperatorCompiler
-from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-from skcomplex.core.engine.solvers import MesaSolver
-from skcomplex.core.errors import RoleError, ValidationError
-from skcomplex.core.systems import System
-from skcomplex.core.types import Observable, PerMember, Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws.utils import distributed_delay, inverse_helmholtz, reduction, step
+from skcomplex.components.spaces import LatticeSpace, NetworkSpace
+from skcomplex.engine._utils import symbol
+from skcomplex.engine.backends import NumpyBackend
+from skcomplex.engine.compile._observables import ObservableEvaluator
+from skcomplex.engine.compile._operator_compiler import OperatorCompiler
+from skcomplex.engine.compile._pass_compiler import PassCompiler
+from skcomplex.engine.solvers import MesaSolver
+from skcomplex.errors import RoleError, ValidationError
+from skcomplex.systems import System
+from skcomplex.types import Observable, PerMember, Role
 
-from ....conftest import (
+from ...conftest import (
     GrowthInteraction,
     HoldingElement,
     _boids,

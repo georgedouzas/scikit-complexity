@@ -1,18 +1,18 @@
-"""Test the `_autocatalytic` module of `skcomplex.core.analysis`."""
+"""Test the `_autocatalytic` module of `skcomplex.analysis`."""
 
 import networkx as nx
 import numpy as np
 import pytest
 
-from skcomplex.core.analysis import autocatalytic_sets
-from skcomplex.core.analysis._autocatalytic import _closure
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.spaces import NetworkSpace
-from skcomplex.core.engine.problems import NetworkSnapshotResult
-from skcomplex.core.errors import AnalysisError
-from skcomplex.core.systems import System
+from skcomplex.analysis import autocatalytic_sets
+from skcomplex.analysis._autocatalytic import _closure
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.spaces import NetworkSpace
+from skcomplex.engine.problems import NetworkSnapshotResult
+from skcomplex.errors import AnalysisError
+from skcomplex.systems import System
 
 REACTIONS = np.array([[0, 1, 2, -1], [2, 0, 3, -1], [3, 1, 2, 4], [5, 6, -1, -1]])
 

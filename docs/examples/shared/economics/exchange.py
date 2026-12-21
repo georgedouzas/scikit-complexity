@@ -17,11 +17,11 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import pairs, transfer
-from skcomplex.core.components.types import AgentViewProtocol, SystemViewProtocol
-from skcomplex.core.types import PerMember, Role
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws.utils import pairs, transfer
+from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
+from skcomplex.types import PerMember, Role
 
 
 def cobb_douglas(agent: object, goods: Sequence[str], weights: Sequence[float]) -> float:

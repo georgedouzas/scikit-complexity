@@ -13,13 +13,13 @@ from typing import ClassVar, cast
 import numpy as np
 
 from shared.general.matching.types import Match
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import pairs, transfer
-from skcomplex.core.components.spaces import BaseSpace
-from skcomplex.core.components.types import AgentViewProtocol, Feasibility, Pairing, SystemViewProtocol
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.types import Preference, Role
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws.utils import pairs, transfer
+from skcomplex.components.spaces import BaseSpace
+from skcomplex.components.types import AgentViewProtocol, Feasibility, Pairing, SystemViewProtocol
+from skcomplex.errors import ValidationError
+from skcomplex.types import Preference, Role
 
 SIGNS = (-1, 1)
 DEFAULT_STATES = ('reserve', 'quantity', 'cap')

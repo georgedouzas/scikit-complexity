@@ -7,7 +7,7 @@ from types import ModuleType
 
 import pytest
 
-from skcomplex.core.engine.translators import SystemDynamicsTranslator
+from skcomplex.engine.translators import SystemDynamicsTranslator
 
 
 @pytest.fixture

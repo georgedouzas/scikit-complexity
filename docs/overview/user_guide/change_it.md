@@ -94,7 +94,7 @@ This section picks every setting of a run yourself, such as a fixed-step [solver
 ```python
 import numpy as np
 
-from skcomplex.core.engine.solvers import RungeKuttaSolver
+from skcomplex.engine.solvers import RungeKuttaSolver
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 
 system = LotkaVolterraSystem().set_params(solver=RungeKuttaSolver(dt=0.01))
@@ -118,11 +118,11 @@ written from the base classes [`Element`](core_components/elements.md#element) a
 ```python
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.systems import System
+from skcomplex.types import Role
 
 
 class Population(Element):
@@ -167,7 +167,7 @@ class has the label `system` by default.
 ```python
 import numpy as np
 
-from skcomplex.core.systems import System
+from skcomplex.systems import System
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 from skcomplex.systems.biology.epidemiology import SIRSystem
 

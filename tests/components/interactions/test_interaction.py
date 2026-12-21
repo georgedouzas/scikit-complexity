@@ -1,4 +1,4 @@
-"""Test the `_interaction` module of `skcomplex.core.components.interactions`."""
+"""Test the `_interaction` module of `skcomplex.components.interactions`."""
 
 from multiprocessing.reduction import ForkingPickler
 from types import SimpleNamespace
@@ -12,18 +12,18 @@ from sage.sets.real_set import RealSet
 from scipy.linalg import expm
 from sklearn.base import clone
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import NoiseLaw, RateLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import neighbors, reduction
-from skcomplex.core.components.spaces import BaseSpace, ContinuousSpace, LatticeSpace, Neighborhood, NetworkSpace
-from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
-from skcomplex.core.engine.solvers import SDESolver
-from skcomplex.core.errors import LabelError, RoleError, ValidationError
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role, WienerProcess
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import NoiseLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws.utils import neighbors, reduction
+from skcomplex.components.spaces import BaseSpace, ContinuousSpace, LatticeSpace, Neighborhood, NetworkSpace
+from skcomplex.engine.backends import NumbaBackend, NumpyBackend
+from skcomplex.engine.solvers import SDESolver
+from skcomplex.errors import LabelError, RoleError, ValidationError
+from skcomplex.systems import System
+from skcomplex.types import Role, WienerProcess
 
-from ....conftest import HoldingElement, _correlated, _horizon
+from ...conftest import HoldingElement, _correlated, _horizon
 
 
 class StockElement(Element):

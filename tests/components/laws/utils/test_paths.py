@@ -1,4 +1,4 @@
-"""Test the `_paths` module of `skcomplex.core.components.laws.utils`."""
+"""Test the `_paths` module of `skcomplex.components.laws.utils`."""
 
 import warnings
 from types import SimpleNamespace
@@ -8,17 +8,17 @@ import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import var
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import shortest_paths
-from skcomplex.core.components.laws.utils._reductions import neighborhoods_in
-from skcomplex.core.components.spaces import NetworkSpace
-from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
-from skcomplex.core.engine.problems._neighborhood_kernel import NeighborhoodKernel
-from skcomplex.core.errors import BackendWarning, ValidationError
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw, UpdateLaw
+from skcomplex.components.laws.utils import shortest_paths
+from skcomplex.components.laws.utils._reductions import neighborhoods_in
+from skcomplex.components.spaces import NetworkSpace
+from skcomplex.engine.backends import NumbaBackend, NumpyBackend
+from skcomplex.engine.problems._neighborhood_kernel import NeighborhoodKernel
+from skcomplex.errors import BackendWarning, ValidationError
+from skcomplex.systems import System
+from skcomplex.types import Role
 
 
 class PathsInteraction(Interaction):

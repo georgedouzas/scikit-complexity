@@ -24,16 +24,16 @@ from sage.sets.real_set import RealSet
 
 from shared.checks import check_system
 from shared.economics.extraction import RESOURCE_LEVELS, YIELD_LEVELS, get_efficiency, get_investment, harvest
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.laws.utils import series
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.runtime import ConservationObserver
-from skcomplex.core.engine.solvers import BaseSolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Observable, Quantity
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws.utils import series
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.runtime import ConservationObserver
+from skcomplex.engine.solvers import BaseSolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Observable, Quantity
 
 FISH_YIELD = (0.0, 0.01, 0.04, 0.09, 0.16, 0.25, 0.36, 0.49, 0.64, 0.81, 1.0)
 

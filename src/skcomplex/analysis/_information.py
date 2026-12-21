@@ -75,7 +75,7 @@ class InformationResult:
 
     Examples:
         >>> import numpy as np
-        >>> from skcomplex.core.analysis import information
+        >>> from skcomplex.analysis import information
         >>> z = np.random.default_rng(0).integers(0, 2, 20000)
         >>> settings = {'kind': 'transfer', 'kind_params': {'conditions': ['z']}, 'variables': ['x', 'y', 'z']}
         >>> information(np.column_stack([z, np.roll(z, 1), z]), **settings).information.round(1).tolist()
@@ -170,7 +170,7 @@ def information(
 
     Examples:
         >>> import numpy as np
-        >>> from skcomplex.core.analysis import information
+        >>> from skcomplex.analysis import information
         >>> x, noise = np.random.default_rng(0).normal(size=(2, 20000))
         >>> pair = np.column_stack([x, 0.6 * x + 0.8 * noise])
         >>> information(pair, kind='mutual', kind_params={'method': 'gaussian'}).information.round(2).tolist()

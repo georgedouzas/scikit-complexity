@@ -23,13 +23,13 @@ from scipy.stats import kurtosis
 
 from shared.checks import check_system
 from shared.economics.policy import PolicyRuleInteraction
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.types import AgentViewProtocol
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver, SystemView
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Array, Observable, PerMember, Role, check_random_state
+from skcomplex.components.elements import Element
+from skcomplex.components.types import AgentViewProtocol
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver, SystemView
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Array, Observable, PerMember, Role, check_random_state
 
 PRICE, QUANTITY, TRADER = 0, 1, 2
 TINY = 1e-12

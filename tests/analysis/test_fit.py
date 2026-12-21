@@ -8,10 +8,10 @@ import numpy as np
 import pytest
 from scipy import stats
 
-from skcomplex.core.analysis import FitLawResult, fit_law
-from skcomplex.core.errors import AnalysisError
+from skcomplex.analysis import FitLawResult, fit_law
+from skcomplex.errors import AnalysisError
 
-from ...conftest import _ideal_gas
+from ..conftest import _ideal_gas
 
 
 def _fit(kind: str, source: object, random_state: int | None = 0, **settings: object) -> FitLawResult:

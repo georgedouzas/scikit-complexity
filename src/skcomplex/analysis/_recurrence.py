@@ -65,7 +65,7 @@ class RecurrenceResult:
         recurrence: Returns this result.
 
     Examples:
-        >>> from skcomplex.core.analysis import recurrence
+        >>> from skcomplex.analysis import recurrence
         >>> recurrence([0.0, 0.1, 5.0, 5.1], radius=0.5).matrix.toarray().astype(int).tolist()
         [[1, 1, 0, 0], [1, 1, 0, 0], [0, 0, 1, 1], [0, 0, 1, 1]]
     """
@@ -140,7 +140,7 @@ def recurrence(
 
     Examples:
         >>> import numpy as np
-        >>> from skcomplex.core.analysis import embedding, recurrence
+        >>> from skcomplex.analysis import embedding, recurrence
         >>> sine = embedding(np.sin(np.arange(2000) * 0.1), delay=15, kind_params={'dimension': 2})
         >>> bool(recurrence(sine.points).determinism > 0.95)
         True

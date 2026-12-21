@@ -6,16 +6,16 @@ import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import pi, sin
 
-from skcomplex.core.analysis import RotationNumberResult, rotation_number
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import mod
-from skcomplex.core.engine.runtime import TrajectoryResult
-from skcomplex.core.errors import AnalysisError
-from skcomplex.core.systems import System
+from skcomplex.analysis import RotationNumberResult, rotation_number
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws.utils import mod
+from skcomplex.engine.runtime import TrajectoryResult
+from skcomplex.errors import AnalysisError
+from skcomplex.systems import System
 
-from ...conftest import _logistic_growth
+from ..conftest import _logistic_growth
 from .conftest import _adler, _kuramoto, _van_der_pol
 
 

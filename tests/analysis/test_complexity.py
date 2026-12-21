@@ -3,8 +3,8 @@
 import numpy as np
 import pytest
 
-from skcomplex.core.analysis import complexity
-from skcomplex.core.errors import AnalysisError
+from skcomplex.analysis import complexity
+from skcomplex.errors import AnalysisError
 
 
 def _logistic(r: float, size: int, start: float = 0.3) -> np.ndarray:

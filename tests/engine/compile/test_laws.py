@@ -1,4 +1,4 @@
-"""Test the `_laws` module of `skcomplex.core.engine.compile`."""
+"""Test the `_laws` module of `skcomplex.engine.compile`."""
 
 import itertools
 from collections.abc import Sequence
@@ -10,17 +10,17 @@ import numpy.typing as npt
 import pytest
 from sage.all__sagemath_symbolics import var
 
-from skcomplex.core.analysis import loops, symbolic
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import (
+from skcomplex.analysis import loops, symbolic
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import (
     NoiseLaw,
     RateLaw,
     UpdateLaw,
 )
-from skcomplex.core.components.laws.utils import bilinear, shift_member, where
-from skcomplex.core.components.spaces import BaseNeighborhood, BaseSpace, CellComplexSpace, LatticeSpace, Neighborhood
-from skcomplex.core.engine.compile._laws import (
+from skcomplex.components.laws.utils import bilinear, shift_member, where
+from skcomplex.components.spaces import BaseNeighborhood, BaseSpace, CellComplexSpace, LatticeSpace, Neighborhood
+from skcomplex.engine.compile._laws import (
     LinearRule,
     LocalRuleLaw,
     OuterTotalisticRule,
@@ -35,11 +35,11 @@ from skcomplex.core.engine.compile._laws import (
     _SampleLaw,
     _SiteObjective,
 )
-from skcomplex.core.engine.problems._monte_carlo_kernel import _Move, _Sampler
-from skcomplex.core.engine.runtime import ConservationObserver
-from skcomplex.core.errors import ConservationError, ValidationError
-from skcomplex.core.systems import System
-from skcomplex.core.types import MatrixGroup, Quantity, Role
+from skcomplex.engine.problems._monte_carlo_kernel import _Move, _Sampler
+from skcomplex.engine.runtime import ConservationObserver
+from skcomplex.errors import ConservationError, ValidationError
+from skcomplex.systems import System
+from skcomplex.types import MatrixGroup, Quantity, Role
 
 U1 = MatrixGroup('U', 1)
 F, G, H, MU, Q = var('f g h mu q')

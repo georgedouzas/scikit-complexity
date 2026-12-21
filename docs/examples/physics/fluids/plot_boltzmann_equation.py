@@ -19,9 +19,9 @@ import numpy as np
 
 from shared.checks import check_system
 from shared.physics.kinetic_equations import BoltzmannEquationSystem
-from skcomplex.core.engine.solvers import RungeKuttaSolver, SemiLagrangianSolver, StrangSplittingSolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.types import Observable
+from skcomplex.engine.solvers import RungeKuttaSolver, SemiLagrangianSolver, StrangSplittingSolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.types import Observable
 
 SYSTEM = 'boltzmann_equation'
 POSITIONS, VELOCITIES = 16, 16

@@ -40,7 +40,7 @@ class FieldElement(GroupElement):
 
     A field is a quantity spread over space, such as the temperature of a plate. Its members sit on the sites of a
     lattice, the nodes of a network, or the nodes of a mesh, and the laws of the element class are written for one site.
-    The operators of `skcomplex.core.components.laws.utils`, such as `laplacian`, read the neighbouring sites,
+    The operators of `skcomplex.components.laws.utils`, such as `laplacian`, read the neighbouring sites,
     `discretization` says how they become numbers, and each state takes a boundary condition at the edges of a lattice.
     Heat in a metal plate, chemicals that react and diffuse in a gel, and the vorticity of an ocean gyre are fields.
 
@@ -107,9 +107,9 @@ class FieldElement(GroupElement):
         GroupElement: A group of members tied to no site.
 
     Examples:
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.components.spaces import LatticeSpace
-        >>> from skcomplex.core.engine.problems import FieldElement
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.components.spaces import LatticeSpace
+        >>> from skcomplex.engine.problems import FieldElement
         >>> FieldElement('plate', element=Element, space=LatticeSpace((4,))).prepare().n_members_
         4
     """

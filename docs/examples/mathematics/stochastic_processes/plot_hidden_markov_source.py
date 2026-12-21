@@ -19,12 +19,12 @@ from sage.all__sagemath_symbolics import NN
 
 from shared.checks import check_system
 from shared.mathematics.sources import CHAIN, MarkovChainInteraction, Matrix
-from skcomplex.core.components.elements import Element
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Observable
+from skcomplex.components.elements import Element
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Observable
 
 EMISSION = ((0.7, 0.3), (0.2, 0.8))
 

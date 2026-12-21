@@ -26,13 +26,13 @@ with a density that varies as a sine in position. The position lattice uses fini
 ```python
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.laws.utils import coordinate, divergence
-from skcomplex.core.components.spaces import LatticeSpace, PhaseSpace
-from skcomplex.core.engine.solvers import RungeKuttaSolver
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws.utils import coordinate, divergence
+from skcomplex.components.spaces import LatticeSpace, PhaseSpace
+from skcomplex.engine.solvers import RungeKuttaSolver
+from skcomplex.systems import System
 
 
 def stream(s):
@@ -76,7 +76,7 @@ over the class axes at one position. A Vlasov-Poisson drift accelerates the gas 
 charge density, which is a moment of order zero.
 
 ```python
-from skcomplex.core.components.laws.utils import coordinate, gradient, inverse_helmholtz, moment
+from skcomplex.components.laws.utils import coordinate, gradient, inverse_helmholtz, moment
 
 
 def poisson_drift(s):
@@ -112,13 +112,13 @@ position and one class axis `z` with 50 cells.
 import numpy as np
 from sage.all__sagemath_symbolics import tanh
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.laws.utils import coordinate, integral_transform, integration_variable
-from skcomplex.core.components.spaces import LatticeSpace, PhaseSpace
-from skcomplex.core.engine.solvers import RungeKuttaSolver
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws.utils import coordinate, integral_transform, integration_variable
+from skcomplex.components.spaces import LatticeSpace, PhaseSpace
+from skcomplex.engine.solvers import RungeKuttaSolver
+from skcomplex.systems import System
 
 
 def fight(s):
@@ -168,7 +168,7 @@ so the integral is one.
 ```python
 import numpy as np
 
-from skcomplex.core.engine.solvers import RungeKuttaSolver
+from skcomplex.engine.solvers import RungeKuttaSolver
 from skcomplex.systems.social.cooperation import TrimorphicMultilevelSelectionSystem
 
 system = TrimorphicMultilevelSelectionSystem(n_cells=20, solver=RungeKuttaSolver(dt=0.01)).prepare()
@@ -202,9 +202,9 @@ moments equal those of the expression at every position. Newton steps find the c
 it conserves the moments to round-off. This relaxation is the collision term of the BGK equation.
 
 ```python
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.laws.utils import maximum_entropy
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws.utils import maximum_entropy
 
 
 def bgk(s):
@@ -223,7 +223,7 @@ realizations, which writes them as rate laws of the `bilinear` form of the core.
 ## Collisions
 
 This section adds binary collisions between particles of different velocities, as in the Boltzmann equation. The
-function `collision_integral(f, kernel)` of `skcomplex.core.components.laws.utils` is the binary collision integral
+function `collision_integral(f, kernel)` of `skcomplex.components.laws.utils` is the binary collision integral
 over two interval class axes, and a `RateLaw` of an interaction adds it to the rate of a density. The general realization
 `EncounterInteraction` with a `cross_section` and a `factor` writes the same rate. The pages of the catalog listed at
 the end build these collisions in full.
@@ -247,7 +247,7 @@ fast and linear, so a semi-Lagrangian step follows it exactly. Collisions are lo
 with a smaller step integrates them.
 
 ```python
-from skcomplex.core.engine.solvers import RungeKuttaSolver, SemiLagrangianSolver, StrangSplittingSolver
+from skcomplex.engine.solvers import RungeKuttaSolver, SemiLagrangianSolver, StrangSplittingSolver
 
 solver = StrangSplittingSolver(SemiLagrangianSolver(dt=0.1), RungeKuttaSolver(dt=0.01), dt=0.1)
 solver.dt

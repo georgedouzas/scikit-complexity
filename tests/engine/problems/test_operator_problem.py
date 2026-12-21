@@ -1,7 +1,7 @@
-"""Test the `_operator_problem` module of `skcomplex.core.engine.problems`."""
+"""Test the `_operator_problem` module of `skcomplex.engine.problems`."""
 
-from skcomplex.core.engine.problems import BaseProblem, Problem
-from skcomplex.core.engine.problems._operator_problem import OperatorProblem
+from skcomplex.engine.problems import BaseProblem, Problem
+from skcomplex.engine.problems._operator_problem import OperatorProblem
 
 
 def test_operator_problem_is_a_base_problem_and_not_the_compilers():

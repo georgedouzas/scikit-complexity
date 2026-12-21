@@ -26,15 +26,15 @@ from shared.checks import check_system
 from shared.physics.particles import (
     POINTS,
 )
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import NoiseLaw, RateLaw
-from skcomplex.core.components.spaces import BaseSpace, ContinuousSpace
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver, SDESolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Observable, Role, check_random_state
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import NoiseLaw, RateLaw
+from skcomplex.components.spaces import BaseSpace, ContinuousSpace
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver, SDESolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Observable, Role, check_random_state
 
 DEPOT_BROWNIAN_PARTICLES_SOLVER = SDESolver(dt=0.001)
 

@@ -149,11 +149,11 @@ class LyapunovResult:
 
     Examples:
         >>> import numpy as np
-        >>> from skcomplex.core.analysis import lyapunov
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import RateLaw
-        >>> from skcomplex.core.systems import System
+        >>> from skcomplex.analysis import lyapunov
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.components.laws import RateLaw
+        >>> from skcomplex.systems import System
         >>> flow = Interaction('flow', roles={'p': 'point'}, params={'sigma': 10.0, 'rho': 28.0, 'beta': 8 / 3},
         ...     laws=lambda s: [RateLaw(s.p.x, s.sigma * (s.p.y - s.p.x)),
         ...         RateLaw(s.p.y, s.p.x * (s.rho - s.p.z) - s.p.y), RateLaw(s.p.z, s.p.x * s.p.y - s.beta * s.p.z)])
@@ -257,11 +257,11 @@ def lyapunov(
         stability: Finds the fixed points of a system and whether they are stable.
 
     Examples:
-        >>> from skcomplex.core.analysis import lyapunov
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import UpdateLaw
-        >>> from skcomplex.core.systems import System
+        >>> from skcomplex.analysis import lyapunov
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.components.laws import UpdateLaw
+        >>> from skcomplex.systems import System
         >>> logistic = Interaction('logistic', roles={'target': 'map'}, params={'r': 4.0},
         ...     laws=lambda s: [UpdateLaw(s.target.x, s.r * s.target.x * (1 - s.target.x))])
         >>> system = System(elements=[Element('map', values={'x': 0.2})], interactions=[logistic])

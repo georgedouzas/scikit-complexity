@@ -1,4 +1,4 @@
-"""Test the `_reductions` module of `skcomplex.core.components.laws.utils`."""
+"""Test the `_reductions` module of `skcomplex.components.laws.utils`."""
 
 import itertools
 import math
@@ -13,10 +13,10 @@ import scipy.sparse
 import scipy.special
 from sage.all__sagemath_symbolics import SR, atan2, cos, exp, pi, sin, sqrt, tanh, var, vector
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import ConstraintLaw, RateLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import (
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import ConstraintLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws.utils import (
     draw,
     hyperedges,
     maximum,
@@ -25,24 +25,24 @@ from skcomplex.core.components.laws.utils import (
     reduction,
     shift_member,
 )
-from skcomplex.core.components.laws.utils._reductions import (
+from skcomplex.components.laws.utils._reductions import (
     NEIGHBOR_REDUCTIONS,
     hyperedges_in,
     neighborhoods_in,
     reductions_in,
 )
-from skcomplex.core.components.spaces import BaseSpace, ContinuousSpace, LatticeSpace, Neighborhood, NetworkSpace
-from skcomplex.core.engine.backends import JaxBackend, NumbaBackend, NumpyBackend
-from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-from skcomplex.core.engine.problems._reduction_kernel import ReductionKernel
-from skcomplex.core.engine.runtime import TrajectoryResult
-from skcomplex.core.engine.solvers import RungeKuttaSolver
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.experiments import sweep
-from skcomplex.core.systems import System
-from skcomplex.core.types import Period, Role
+from skcomplex.components.spaces import BaseSpace, ContinuousSpace, LatticeSpace, Neighborhood, NetworkSpace
+from skcomplex.engine.backends import JaxBackend, NumbaBackend, NumpyBackend
+from skcomplex.engine.compile._pass_compiler import PassCompiler
+from skcomplex.engine.problems._reduction_kernel import ReductionKernel
+from skcomplex.engine.runtime import TrajectoryResult
+from skcomplex.engine.solvers import RungeKuttaSolver
+from skcomplex.errors import ValidationError
+from skcomplex.experiments import sweep
+from skcomplex.systems import System
+from skcomplex.types import Period, Role
 
-from .....conftest import _horizon
+from ....conftest import _horizon
 
 BACKENDS = (NumpyBackend(), NumbaBackend())
 GAMMA = 0.5

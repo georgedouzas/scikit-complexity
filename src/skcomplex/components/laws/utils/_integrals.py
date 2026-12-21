@@ -44,7 +44,7 @@ def integration_variable(name: str) -> Expression:
         integral_transform: Integrates against a kernel of both points.
 
     Examples:
-        >>> from skcomplex.core.components.laws.utils import coordinate, integration_variable
+        >>> from skcomplex.components.laws.utils import coordinate, integration_variable
         >>> coordinate('z') - integration_variable('z')
         _coordinate_z - _integration_variable_z
     """
@@ -85,7 +85,7 @@ def integral_transform(expression: object, kernel: object, axes: Sequence[str]) 
 
     Examples:
         >>> from sage.all__sagemath_symbolics import var, tanh
-        >>> from skcomplex.core.components.laws.utils import coordinate, integral_transform, integration_variable
+        >>> from skcomplex.components.laws.utils import coordinate, integral_transform, integration_variable
         >>> kernel = tanh(coordinate('z') - integration_variable('z') ** 2)
         >>> integral_transform(var('f'), kernel, ('z',))
         integral_transform(f, tanh(-_integration_variable_z^2 + _coordinate_z), _coordinate_z)
@@ -126,7 +126,7 @@ def cumulative_integral(expression: object, axis: int, *, reverse: bool = False)
 
     Examples:
         >>> from sage.all__sagemath_symbolics import var
-        >>> from skcomplex.core.components.laws.utils import cumulative_integral
+        >>> from skcomplex.components.laws.utils import cumulative_integral
         >>> cumulative_integral(var('f'), 1, reverse=True)
         cumulative_integral(f, 1, 1)
     """

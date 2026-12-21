@@ -49,7 +49,7 @@ class ConservationObserver(BaseObserver):
         InvariantObserver: Checks that observables stay near their first value.
 
     Examples:
-        >>> from skcomplex.core.engine.runtime import ConservationObserver
+        >>> from skcomplex.engine.runtime import ConservationObserver
         >>> ConservationObserver(rtol=1e-4).get_params()
         {'atol': 1e-09, 'rtol': 0.0001}
     """

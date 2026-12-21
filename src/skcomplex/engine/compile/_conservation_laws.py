@@ -29,13 +29,13 @@ class ConservationLawsPass(BasePass):
         LowerFieldsPass: Rewrites the other operators of fields.
 
     Examples:
-        >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import RateLaw
-        >>> from skcomplex.core.components.laws.utils import divergence
-        >>> from skcomplex.core.components.spaces import LatticeSpace
-        >>> from skcomplex.core.systems import System
+        >>> from skcomplex.engine.compile._pass_compiler import PassCompiler
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.components.laws import RateLaw
+        >>> from skcomplex.components.laws.utils import divergence
+        >>> from skcomplex.components.spaces import LatticeSpace
+        >>> from skcomplex.systems import System
         >>> space = LatticeSpace(4, discretization='finite-volume')
         >>> line = Element('line', values={'u': [1.0, 2.0, 1.0, 0.0]}, space=space)
         >>> transport = Interaction('transport', roles={'target': 'line'},

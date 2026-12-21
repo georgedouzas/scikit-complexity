@@ -71,11 +71,11 @@ class LinearProgramsPass(BasePass):
         CollectPass: Keeps the programs aside.
 
     Examples:
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import ConstraintLaw, ObjectiveLaw
-        >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-        >>> from skcomplex.core.systems import System
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.components.laws import ConstraintLaw, ObjectiveLaw
+        >>> from skcomplex.engine.compile._pass_compiler import PassCompiler
+        >>> from skcomplex.systems import System
         >>> uptake = Interaction('uptake', roles={'target': 'cell'},
         ...     laws=lambda s: [ConstraintLaw(s.target.v <= 10), ObjectiveLaw(-s.target.v, s.target.v)])
         >>> system = System(elements=[Element('cell', values={'v': 0.0})], interactions=[uptake])

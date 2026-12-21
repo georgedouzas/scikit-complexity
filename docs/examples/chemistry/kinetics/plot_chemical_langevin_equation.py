@@ -24,17 +24,17 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system, expect_error
 from shared.general.elements import NonnegativeElement
 from shared.general.reactions import ReactionInteraction
-from skcomplex.core.analysis import distribution
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.laws import JumpLaw, NoiseLaw, RateLaw
-from skcomplex.core.components.spaces import LatticeSpace
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-from skcomplex.core.engine.solvers import BaseSolver, SDESolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Observable, Role
+from skcomplex.analysis import distribution
+from skcomplex.components.elements import Element
+from skcomplex.components.laws import JumpLaw, NoiseLaw, RateLaw
+from skcomplex.components.spaces import LatticeSpace
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.compile._pass_compiler import PassCompiler
+from skcomplex.engine.solvers import BaseSolver, SDESolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.errors import ValidationError
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Observable, Role
 
 X = ('reactor', 'x')
 

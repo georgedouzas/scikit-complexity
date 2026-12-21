@@ -1,19 +1,19 @@
-"""Test the `_invariants` module of `skcomplex.core.analysis`."""
+"""Test the `_invariants` module of `skcomplex.analysis`."""
 
 from types import SimpleNamespace
 
 import pytest
 from sage.all__sagemath_symbolics import SR, Expression, sqrt
 
-from skcomplex.core.analysis import invariants
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, ConstraintLaw, RateLaw
-from skcomplex.core.errors import AnalysisError
-from skcomplex.core.systems import System
-from skcomplex.core.types import Observable
+from skcomplex.analysis import invariants
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, ConstraintLaw, RateLaw
+from skcomplex.errors import AnalysisError
+from skcomplex.systems import System
+from skcomplex.types import Observable
 
-from ...conftest import _lorenz
+from ..conftest import _lorenz
 
 MU = 0.01215
 

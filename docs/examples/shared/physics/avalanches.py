@@ -13,12 +13,12 @@ from typing import ClassVar
 import numpy as np
 from sage.all__sagemath_symbolics import Expression
 
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import relax
-from skcomplex.core.components.spaces import BaseNeighborhood, Neighborhood
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.types import Array, Role
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws.utils import relax
+from skcomplex.components.spaces import BaseNeighborhood, Neighborhood
+from skcomplex.errors import ValidationError
+from skcomplex.types import Array, Role
 
 RELAXATIONS = ('redistribute', 'reset', 'random')
 NEIGHBORS = ('fixed', 'random')

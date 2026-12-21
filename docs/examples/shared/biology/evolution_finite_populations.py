@@ -13,8 +13,8 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import ZZ, oo
 from sage.sets.real_set import RealSet
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.spaces import BaseSpace
+from skcomplex.components.elements import Element
+from skcomplex.components.spaces import BaseSpace
 
 
 class IndividualElement(Element):

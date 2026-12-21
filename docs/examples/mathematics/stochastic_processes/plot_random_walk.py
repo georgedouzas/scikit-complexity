@@ -24,19 +24,19 @@ from scipy import stats
 
 from shared.checks import check_system, expect_error
 from shared.mathematics.networks import NodeRankElement, PagerankInteraction
-from skcomplex.core.analysis import passage
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, JumpLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import both, draw, where
-from skcomplex.core.components.spaces import BaseSpace, ContinuousSpace, NetworkSpace
-from skcomplex.core.components.types import AgentViewProtocol
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver, SystemView
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Array, Observable, Role, check_random_state
+from skcomplex.analysis import passage
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, JumpLaw, UpdateLaw
+from skcomplex.components.laws.utils import both, draw, where
+from skcomplex.components.spaces import BaseSpace, ContinuousSpace, NetworkSpace
+from skcomplex.components.types import AgentViewProtocol
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver, SystemView
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.errors import ValidationError
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Array, Observable, Role, check_random_state
 
 TIMES = ('continuous', 'discrete')
 

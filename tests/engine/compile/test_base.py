@@ -9,21 +9,21 @@ import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import var
 
-from skcomplex.core import extras
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw, UpdateLaw
-from skcomplex.core.components.spaces import CellComplexSpace, Neighborhood
-from skcomplex.core.engine import compile as package
-from skcomplex.core.engine.compile import BaseCompiler, BasePass, Issue, OperatorCompiler, TotalisticRule
-from skcomplex.core.engine.compile._base import _ValidationReport
-from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-from skcomplex.core.enums import FormKind
-from skcomplex.core.errors import MissingExtraError, RoleElementError, ValidationError, ValidationWarning
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Role
+from skcomplex import extras
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw, UpdateLaw
+from skcomplex.components.spaces import CellComplexSpace, Neighborhood
+from skcomplex.engine import compile as package
+from skcomplex.engine.compile import BaseCompiler, BasePass, Issue, OperatorCompiler, TotalisticRule
+from skcomplex.engine.compile._base import _ValidationReport
+from skcomplex.engine.compile._pass_compiler import PassCompiler
+from skcomplex.enums import FormKind
+from skcomplex.errors import MissingExtraError, RoleElementError, ValidationError, ValidationWarning
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Role
 
-from ....conftest import _lorenz
+from ...conftest import _lorenz
 
 
 class LorenzSystem(BaseSystem):

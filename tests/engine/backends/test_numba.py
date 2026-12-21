@@ -1,13 +1,13 @@
-"""Test the `_numba` module of `skcomplex.core.engine.backends`."""
+"""Test the `_numba` module of `skcomplex.engine.backends`."""
 
 import time
 
 import pytest
 
-from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
-from skcomplex.core.engine.compile._pass_compiler import PassCompiler
+from skcomplex.engine.backends import NumbaBackend, NumpyBackend
+from skcomplex.engine.compile._pass_compiler import PassCompiler
 
-from ....conftest import _ideal_gas
+from ...conftest import _ideal_gas
 
 
 def _step_time(problem, repeats=20):

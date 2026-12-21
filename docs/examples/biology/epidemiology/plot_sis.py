@@ -19,10 +19,10 @@ import numpy as np
 from shared.biology.epidemiology_factories import InfectionInteraction, RecoveryInteraction
 from shared.checks import check_system
 from shared.general.reactions import ReactionInteraction, ReactionNetworkSystem
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.types import Observable
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.types import Observable
 
 
 class SISSystem(ReactionNetworkSystem):

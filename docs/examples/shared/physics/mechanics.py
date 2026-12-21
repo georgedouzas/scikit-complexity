@@ -22,14 +22,14 @@ from sage.sets.real_set import RealSet
 from sklearn.base import clone
 
 from shared.general.mechanics import EulerLagrangeInteraction
-from skcomplex.core.analysis import InvariantsResult, express, invariants
-from skcomplex.core.analysis.types import DataSource
-from skcomplex.core.components.interactions import BaseInteraction, Interaction
-from skcomplex.core.components.laws import BaseLaw, RateLaw
-from skcomplex.core.components.types import Target
-from skcomplex.core.errors import AnalysisError, ValidationError
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Observable, PerMember, Role, check_random_state
+from skcomplex.analysis import InvariantsResult, express, invariants
+from skcomplex.analysis.types import DataSource
+from skcomplex.components.interactions import BaseInteraction, Interaction
+from skcomplex.components.laws import BaseLaw, RateLaw
+from skcomplex.components.types import Target
+from skcomplex.errors import AnalysisError, ValidationError
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Observable, PerMember, Role, check_random_state
 
 
 class HamiltonianInteraction(Interaction):

@@ -17,13 +17,13 @@ from scipy.special import ellipk
 
 from shared.checks import check_system
 from shared.physics.mechanics import PendulumSwingInteraction
-from skcomplex.core import systems
-from skcomplex.core.analysis import symbolic
-from skcomplex.core.components.elements import Element
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.types import Observable
+from skcomplex import systems
+from skcomplex.analysis import symbolic
+from skcomplex.components.elements import Element
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.types import Observable
 
 
 class PendulumSystem(systems.BaseSystem):

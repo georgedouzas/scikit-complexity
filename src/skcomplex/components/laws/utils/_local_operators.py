@@ -41,7 +41,7 @@ def local_operator(subsystem: object, name: object) -> Expression:
 
     Examples:
         >>> from sage.all__sagemath_symbolics import SR
-        >>> from skcomplex.core.components.laws.utils import local_operator
+        >>> from skcomplex.components.laws.utils import local_operator
         >>> local_operator(SR.symbol('q'), 'z')
         local_operator(q, z)
     """
@@ -70,8 +70,8 @@ def has_operator(expression: object) -> bool:
 
     Examples:
         >>> from sage.all__sagemath_symbolics import SR, var
-        >>> from skcomplex.core.components.laws.utils import local_operator
-        >>> from skcomplex.core.components.laws.utils._local_operators import has_operator
+        >>> from skcomplex.components.laws.utils import local_operator
+        >>> from skcomplex.components.laws.utils._local_operators import has_operator
         >>> has_operator(2 * local_operator(SR.symbol('q'), 'z')), has_operator(var('J'))
         (True, False)
     """

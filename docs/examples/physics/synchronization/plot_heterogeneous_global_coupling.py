@@ -22,12 +22,12 @@ from sage.all__sagemath_symbolics import Expression
 from shared.checks import check_system
 from shared.physics.amplitude_death import GlobalCouplingInteraction, OscillatorDeathSystem, _get_amplitude
 from shared.physics.oscillators import StuartLandauInteraction
-from skcomplex.core.components.elements import Element
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Observable
+from skcomplex.components.elements import Element
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Observable
 
 
 def _get_time_scale_deviation_x(member: SimpleNamespace) -> Expression:

@@ -51,7 +51,7 @@ class CascadeRecord(BaseRecord):
         BaseRecord: The base of the records of a run.
 
     Examples:
-        >>> from skcomplex.core.engine.problems import CascadeRecord
+        >>> from skcomplex.engine.problems import CascadeRecord
         >>> CascadeRecord('avalanche', 1.0, 5.0, 2, 4, (3.0, 2.0)).area
         4
     """
@@ -107,12 +107,12 @@ class CascadeKernel(BaseKernel):
 
     Examples:
         >>> import numpy as np
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import UpdateLaw
-        >>> from skcomplex.core.components.laws.utils import relax
-        >>> from skcomplex.core.components.spaces import LatticeSpace
-        >>> from skcomplex.core.systems import System
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.components.laws import UpdateLaw
+        >>> from skcomplex.components.laws.utils import relax
+        >>> from skcomplex.components.spaces import LatticeSpace
+        >>> from skcomplex.systems import System
         >>> def laws(s):
         ...     grain = UpdateLaw(s.target.h, lambda h, random, **_: h + random.random(3), arrays=True, stochastic=True)
         ...     topple = UpdateLaw(s.target.h, lambda h, **kwargs: np.where(h >= 2, h - 2, h), arrays=True)

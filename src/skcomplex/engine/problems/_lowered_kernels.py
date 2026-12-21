@@ -116,7 +116,7 @@ class LoweredKernels:
 
     Examples:
         >>> from collections import defaultdict
-        >>> from skcomplex.core.engine.problems._lowered_kernels import LoweredKernels
+        >>> from skcomplex.engine.problems._lowered_kernels import LoweredKernels
         >>> LoweredKernels(defaultdict(list), {}, {}, size=3).size
         3
     """

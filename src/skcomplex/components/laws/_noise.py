@@ -66,7 +66,7 @@ class NoiseLaw(BaseLaw):
 
     Examples:
         >>> from sage.all__sagemath_symbolics import var
-        >>> from skcomplex.core.components.laws import NoiseLaw
+        >>> from skcomplex.components.laws import NoiseLaw
         >>> p, sigma = var('p sigma')
         >>> NoiseLaw(p, sigma * p, process='market').value
         p*sigma

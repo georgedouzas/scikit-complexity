@@ -1,7 +1,7 @@
-"""Test the `_defaults` module of `skcomplex.core.engine.solvers`."""
+"""Test the `_defaults` module of `skcomplex.engine.solvers`."""
 
-from skcomplex.core.engine.solvers._defaults import DEFAULT_SOLVERS
-from skcomplex.core.enums import FormKind, OrderKind
+from skcomplex.engine.solvers._defaults import DEFAULT_SOLVERS
+from skcomplex.enums import FormKind, OrderKind
 
 
 def test_default_solvers_solve_their_form():

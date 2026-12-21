@@ -3,8 +3,8 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.spaces import BaseSpace
+from skcomplex.components.elements import Element
+from skcomplex.components.spaces import BaseSpace
 
 
 class HeatElement(Element):

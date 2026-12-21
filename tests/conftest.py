@@ -15,12 +15,12 @@ from sage.all__sagemath_symbolics import SR, Expression, I, cos, exp, oo, sin, v
 from sage.sets.real_set import RealSet
 from scipy import ndimage
 
-from skcomplex.core.analysis import neighbors as analysis_neighbors
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, JumpLaw, NoiseLaw, ObjectiveLaw, RateLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import draw, laplacian, neighbors, reduction
-from skcomplex.core.components.spaces import (
+from skcomplex.analysis import neighbors as analysis_neighbors
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, JumpLaw, NoiseLaw, ObjectiveLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws.utils import draw, laplacian, neighbors, reduction
+from skcomplex.components.spaces import (
     BaseNeighborhood,
     BaseSpace,
     ContinuousSpace,
@@ -28,13 +28,13 @@ from skcomplex.core.components.spaces import (
     Neighborhood,
     NetworkSpace,
 )
-from skcomplex.core.components.types import AgentViewProtocol, SystemViewProtocol
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.runtime import TrajectoryResult
-from skcomplex.core.engine.solvers import BaseSolver, MetropolisSolver, RungeKuttaSolver, SystemView
-from skcomplex.core.extras import load_extra
-from skcomplex.core.systems import System
-from skcomplex.core.types import Array, Observable, Period, Role, WienerProcess, check_random_state
+from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.runtime import TrajectoryResult
+from skcomplex.engine.solvers import BaseSolver, MetropolisSolver, RungeKuttaSolver, SystemView
+from skcomplex.extras import load_extra
+from skcomplex.systems import System
+from skcomplex.types import Array, Observable, Period, Role, WienerProcess, check_random_state
 
 QUEUE_LENGTH = 2
 EMPTY_CELL = -1.0

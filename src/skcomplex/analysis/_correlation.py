@@ -78,7 +78,7 @@ class CorrelationResult:
         correlation: Returns this result.
 
     Examples:
-        >>> from skcomplex.core.analysis import correlation
+        >>> from skcomplex.analysis import correlation
         >>> correlation([1.0, -1.0, 1.0, -1.0], kind_params={'max_lag': 1}).correlation.round(2).tolist()
         [[1.0, -0.75]]
     """
@@ -151,7 +151,7 @@ def correlation(
         information: Measures shared information between series.
 
     Examples:
-        >>> from skcomplex.core.analysis import correlation
+        >>> from skcomplex.analysis import correlation
         >>> correlation([[1, -1, 1, 1], [1, -1, -1, 1]], kind='overlap').overlap
         0.5
     """

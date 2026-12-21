@@ -13,11 +13,11 @@ the starting values. The atoms start at random places with random velocities ins
 ```python
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.spaces import ContinuousSpace
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.components.spaces import ContinuousSpace
+from skcomplex.systems import System
 
 rng = np.random.default_rng(0)
 values = {'x': rng.uniform(0, 1, (1_000, 2)), "x'": rng.normal(0, 1, (1_000, 2))}
@@ -62,11 +62,11 @@ tangent of the group total, through a [`RateLaw`](../core_components/laws.md#rat
 import numpy as np
 from sage.all__sagemath_symbolics import tanh
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.laws.utils import reduction
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws.utils import reduction
+from skcomplex.systems import System
 
 
 def relax(s):
@@ -84,7 +84,7 @@ The first three units end at -0.861, -0.855, and -0.85 at time 2. The initial va
 error of about `4e-15`, but this balance is unstable. Each unit feeds the total back to all 50, so the error grows, the
 total turns strongly negative, and every unit is pulled toward -1.
 
-`reduction` of `skcomplex.core.components.laws.utils`, with the kinds `'sum'`, `'mean'`, `'max'`, `'min'`, `'var'`, and `'count'`, reduces an
+`reduction` of `skcomplex.components.laws.utils`, with the kinds `'sum'`, `'mean'`, `'max'`, `'min'`, `'var'`, and `'count'`, reduces an
 expression over the members of a group inside any law. Inside the reduction, the symbols of a member stand for the
 reduced member. Outside it, they stand for the reading member. So `RateLaw(x.diff(t), -x + tanh(reduction(x)))` reads
 the group total in every member's own law, and `system.equations_` shows it as
@@ -98,7 +98,7 @@ payoff beats the mean payoff, needs both. Here an [`Interaction`](../core_compon
 reads a population of two strategies, with a payoff matrix in which each strategy does better against the other.
 
 ```python continuation
-from skcomplex.core.types import Role
+from skcomplex.types import Role
 
 payoff = np.array([[-0.5, 2.0], [0.0, 1.0]])
 
@@ -152,12 +152,12 @@ named units grow logistically and inhibit each other with the strength `beta = 2
 ```python
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.laws.utils import reduction
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws.utils import reduction
+from skcomplex.systems import System
+from skcomplex.types import Role
 
 
 class Inhibition(Interaction):
@@ -192,11 +192,11 @@ third weight to 0 from time 1.
 ```python
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.systems import System
+from skcomplex.types import Role
 
 
 class WeightedSum(Interaction):
@@ -252,12 +252,12 @@ spacing.
 import numpy as np
 from sage.all__sagemath_symbolics import tanh
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.laws.utils import mod, shift_member
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws.utils import mod, shift_member
+from skcomplex.systems import System
+from skcomplex.types import Role
 
 
 class Following(Interaction):
@@ -307,12 +307,12 @@ reductions. Here the 50 units of the first reduction example give their Jacobian
 import numpy as np
 from sage.all__sagemath_symbolics import tanh
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.laws.utils import reduction
-from skcomplex.core.engine.problems import RunState
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws.utils import reduction
+from skcomplex.engine.problems import RunState
+from skcomplex.systems import System
 
 
 def relax(s):
@@ -343,7 +343,7 @@ depend on every reduced member. The Jacobian of a drift with reductions therefor
 Mean-field groups are rarely stiff, so an explicit method such as `ScipyODESolver(method='RK45')` suits large groups
 with reductions.
 
-`stability` and the other analyses of the vector field in `skcomplex.core.analysis` expand a group of at most
+`stability` and the other analyses of the vector field in `skcomplex.analysis` expand a group of at most
 64 members into one equation per member, with every reduction written as an explicit sum. The fixed points of
 replicator dynamics are therefore derived symbolically. A larger group raises an error that states the limit.
 
@@ -360,11 +360,11 @@ and the second atom feels the opposite force.
 import numpy as np
 from sage.all__sagemath_symbolics import sqrt
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.spaces import ContinuousSpace, Neighborhood
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.components.spaces import ContinuousSpace, Neighborhood
+from skcomplex.systems import System
 
 
 def lennard_jones(s):
@@ -403,10 +403,10 @@ Here 1000 walkers drift toward 0 with noise, and `UpdateLaw(x, abs(x))` reflects
 ```python
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import NoiseLaw, RateLaw, UpdateLaw
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import NoiseLaw, RateLaw, UpdateLaw
+from skcomplex.systems import System
 
 
 def reflected(s):

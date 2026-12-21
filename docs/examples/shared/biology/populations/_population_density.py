@@ -9,7 +9,7 @@ from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
 from shared.general.elements import NonnegativeElement
-from skcomplex.core.components.spaces import BaseSpace
+from skcomplex.components.spaces import BaseSpace
 
 
 class PopulationDensityElement(NonnegativeElement):

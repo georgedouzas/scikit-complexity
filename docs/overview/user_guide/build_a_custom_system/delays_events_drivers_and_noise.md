@@ -13,11 +13,11 @@ Sage, is the state `x` at `t - tau`. The Mackey and Glass model of blood cell
 production feeds back the cell count of 17 days before through a [`RateLaw`](../core_components/laws.md#ratelaw).
 
 ```python
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.systems import System
+from skcomplex.types import Role
 
 
 class MackeyGlass(Interaction):
@@ -57,10 +57,10 @@ Here a law changes states at the moment a condition is met, such as a ball that 
 guard crosses zero. The ball falls from the height 1 and keeps 0.8 of its speed `h'` at each impact.
 
 ```python
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import EventLaw, RateLaw
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import EventLaw, RateLaw
+from skcomplex.systems import System
 
 
 def bouncing(s):
@@ -89,17 +89,17 @@ The first impact comes at 0.451524, the time `sqrt(2 / 9.81)` of a fall from the
 ## Drivers
 
 Here a system follows an input that switches or bends in time, such as a step, a ramp, or measured data. `step`,
-`ramp`, `pulse`, `pulse_train`, and `series` from `skcomplex.core.components.laws.utils` are inputs of the time `s.t`.
+`ramp`, `pulse`, `pulse_train`, and `series` from `skcomplex.components.laws.utils` are inputs of the time `s.t`.
 A first-order filter receives a unit step at the time 5.
 
 ```python
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.laws.utils import step
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws.utils import step
+from skcomplex.systems import System
 
 
 def respond(s):
@@ -130,11 +130,11 @@ noise is evaluated: at the start for Itô, at the midpoint for Stratonovich, and
 example grows an asset at the rate 0.5 with a noise of amplitude `0.8 x`.
 
 ```python
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import NoiseLaw, RateLaw
-from skcomplex.core.engine.solvers import SDESolver
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import NoiseLaw, RateLaw
+from skcomplex.engine.solvers import SDESolver
+from skcomplex.systems import System
 
 
 def grow(s):
@@ -166,12 +166,12 @@ with the correlation 0.8 as an argument.
 ```python
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import NoiseLaw
-from skcomplex.core.engine.solvers import SDESolver
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role, WienerProcess
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import NoiseLaw
+from skcomplex.engine.solvers import SDESolver
+from skcomplex.systems import System
+from skcomplex.types import Role, WienerProcess
 
 
 class CorrelatedNoise(Interaction):
@@ -203,7 +203,7 @@ The measured correlation of the increments is the 0.8 of the covariance.
 - Without a process, every element and every group member takes its own independent process.
 - Laws of one element, or of one member, that name the same label share one increment. So a reaction can drive every
   species it changes with one process.
-- A tuple `(label, dimension, covariance)`, bound to an argument typed `WienerProcess` of `skcomplex.core.types`,
+- A tuple `(label, dimension, covariance)`, bound to an argument typed `WienerProcess` of `skcomplex.types`,
   declares processes whose increments over a step `h` have the covariance `h C`.
 - Wiener processes are no element. An interaction takes them as an argument, and its noise laws name process `k`
   with `s.<argument>.dW[k]`, which every element, and every member of a group, can share.
@@ -230,13 +230,13 @@ Here thermal noise enters a field without changing its total, as in System B and
 ```python
 from sage.all__sagemath_symbolics import sqrt
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import NoiseLaw, RateLaw
-from skcomplex.core.components.laws.utils import laplacian
-from skcomplex.core.components.spaces import LatticeSpace
-from skcomplex.core.engine.solvers import SDESolver
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import NoiseLaw, RateLaw
+from skcomplex.components.laws.utils import laplacian
+from skcomplex.components.spaces import LatticeSpace
+from skcomplex.engine.solvers import SDESolver
+from skcomplex.systems import System
 
 
 def diffuse(s):

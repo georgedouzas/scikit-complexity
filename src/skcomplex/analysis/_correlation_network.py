@@ -62,7 +62,7 @@ class CorrelationNetworkResult:
 
     Examples:
         >>> import numpy as np
-        >>> from skcomplex.core.analysis import correlation_network
+        >>> from skcomplex.analysis import correlation_network
         >>> x, y, z = np.random.default_rng(0).standard_normal((3, 200))
         >>> correlation_network(np.column_stack([x, x + y, z])).graph.number_of_edges()
         1
@@ -133,7 +133,7 @@ def correlation_network(
 
     Examples:
         >>> import numpy as np
-        >>> from skcomplex.core.analysis import correlation_network
+        >>> from skcomplex.analysis import correlation_network
         >>> x, y, z = np.random.default_rng(0).standard_normal((3, 200))
         >>> correlation_network(np.column_stack([x, x + y, z])).links
         [('0', '1')]

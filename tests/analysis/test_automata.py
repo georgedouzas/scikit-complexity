@@ -17,21 +17,21 @@ from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from scipy.linalg import circulant
 from sklearn.base import clone
 
-from skcomplex.core import Tags
-from skcomplex.core.analysis import automaton, entropy
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import (
+from skcomplex import Tags
+from skcomplex.analysis import automaton, entropy
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import (
     UpdateLaw,
 )
-from skcomplex.core.components.laws.utils import where
-from skcomplex.core.components.spaces import BaseNeighborhood, BaseSpace, LatticeSpace, Neighborhood
-from skcomplex.core.engine.backends import NumpyBackend
-from skcomplex.core.engine.compile import LocalRuleLaw
-from skcomplex.core.errors import AnalysisError
-from skcomplex.core.extras import load_extra
-from skcomplex.core.systems import System
-from skcomplex.core.types import Call, IntArray, Role, Subshift, check_random_state
+from skcomplex.components.laws.utils import where
+from skcomplex.components.spaces import BaseNeighborhood, BaseSpace, LatticeSpace, Neighborhood
+from skcomplex.engine.backends import NumpyBackend
+from skcomplex.engine.compile import LocalRuleLaw
+from skcomplex.errors import AnalysisError
+from skcomplex.extras import load_extra
+from skcomplex.systems import System
+from skcomplex.types import Call, IntArray, Role, Subshift, check_random_state
 
 LIFE = {(0, 3): 1, (1, 2): 1, (1, 3): 1}
 GOLDEN_RATIO = (1 + np.sqrt(5)) / 2

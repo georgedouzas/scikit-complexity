@@ -13,11 +13,11 @@ from typing import ClassVar
 import numpy as np
 from sage.all__sagemath_symbolics import SR, Expression
 
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, RateLaw
-from skcomplex.core.components.laws.utils import bilinear, collision_integral
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.types import Role
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, RateLaw
+from skcomplex.components.laws.utils import bilinear, collision_integral
+from skcomplex.errors import ValidationError
+from skcomplex.types import Role
 
 OUTCOMES = ('conservative', 'destructive', 'proliferative')
 

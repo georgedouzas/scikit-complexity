@@ -15,8 +15,8 @@ from types import ModuleType
 import numpy as np
 
 from shared.biology.metabolism._flux_balance import FluxBalanceInteraction
-from skcomplex.core.components.elements import Element
-from skcomplex.core.errors import ValidationError
+from skcomplex.components.elements import Element
+from skcomplex.errors import ValidationError
 
 SOLVER = 'hybrid'
 BUNDLED_SYSTEM = 'textbook'

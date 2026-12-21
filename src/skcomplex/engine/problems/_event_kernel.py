@@ -54,10 +54,10 @@ class EventKernel(BaseKernel):
         RenewalKernel: Events that happen at random waiting times.
 
     Examples:
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import EventLaw, RateLaw
-        >>> from skcomplex.core.systems import System
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.components.laws import EventLaw, RateLaw
+        >>> from skcomplex.systems import System
         >>> gravity = Interaction('gravity', roles={'target': 'ball'},
         ...     laws=lambda s: [RateLaw(s.target.h.diff(s.t, 2), -9.81)])
         >>> def bounce(s):
@@ -127,7 +127,7 @@ class EventRecord(BaseRecord):
 
     Examples:
         >>> import numpy as np
-        >>> from skcomplex.core.engine.problems import EventRecord
+        >>> from skcomplex.engine.problems import EventRecord
         >>> EventRecord('bounce', 1.5, np.zeros(2), np.ones(2)).label
         'bounce'
     """

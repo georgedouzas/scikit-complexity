@@ -18,13 +18,13 @@ import numpy as np
 
 from shared.checks import check_system
 from shared.physics.criticality import FireInteraction, ForestElement
-from skcomplex.core.analysis import distribution
-from skcomplex.core.components.spaces import LatticeSpace, Neighborhood, NetworkSpace
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Observable, check_random_state
+from skcomplex.analysis import distribution
+from skcomplex.components.spaces import LatticeSpace, Neighborhood, NetworkSpace
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Observable, check_random_state
 
 SITE_NEIGHBORHOODS: dict[str, Neighborhood] = {
     'triangular': Neighborhood('radius', {'radius': 1, 'metric': 'hexagonal', 'center': True}),

@@ -40,7 +40,7 @@ class CompositeSystem(BaseComponent[BaseSpace]):
         System: Builds it from its components.
 
     Examples:
-        >>> from skcomplex.core.engine.problems import CompositeSystem
+        >>> from skcomplex.engine.problems import CompositeSystem
         >>> CompositeSystem(time='discrete').prepare().time
         'discrete'
     """

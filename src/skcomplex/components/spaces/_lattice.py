@@ -119,7 +119,7 @@ class LatticeSpace(BaseSpace):
         PhaseSpace: Adds axes such as velocity to a lattice of positions.
 
     Examples:
-        >>> from skcomplex.core.components.spaces import LatticeSpace
+        >>> from skcomplex.components.spaces import LatticeSpace
         >>> space = LatticeSpace((10, 20)).prepare()
         >>> space.size_, space.n_dim_, space.shape_
         (200, 2, (10, 20))

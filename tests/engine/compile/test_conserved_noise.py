@@ -4,16 +4,16 @@ import networkx as nx
 import numpy as np
 import pytest
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import NoiseLaw
-from skcomplex.core.components.spaces import LatticeSpace, NetworkSpace
-from skcomplex.core.engine._utils import symbol
-from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-from skcomplex.core.engine.solvers import SDESolver
-from skcomplex.core.enums import NoiseKind
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import NoiseLaw
+from skcomplex.components.spaces import LatticeSpace, NetworkSpace
+from skcomplex.engine._utils import symbol
+from skcomplex.engine.compile._pass_compiler import PassCompiler
+from skcomplex.engine.solvers import SDESolver
+from skcomplex.enums import NoiseKind
+from skcomplex.errors import ValidationError
+from skcomplex.systems import System
 
 
 def _conserved(element, amplitude=lambda s: s.target.a):

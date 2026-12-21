@@ -1,15 +1,15 @@
-"""Test the `_expressions` module of `skcomplex.core.analysis`."""
+"""Test the `_expressions` module of `skcomplex.analysis`."""
 
 from types import SimpleNamespace
 
 import pytest
 from sage.all__sagemath_symbolics import SR
 
-from skcomplex.core.analysis import express, invariants
-from skcomplex.core.errors import AnalysisError
-from skcomplex.core.types import Observable
+from skcomplex.analysis import express, invariants
+from skcomplex.errors import AnalysisError
+from skcomplex.types import Observable
 
-from ...conftest import _lotka_volterra, _sir
+from ..conftest import _lotka_volterra, _sir
 
 
 @pytest.fixture(scope='module')

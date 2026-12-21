@@ -24,15 +24,15 @@ from shared.biology.kinetics import CompartmentElement, MichaelisMentenInteracti
 from shared.checks import check_system, expect_error
 from shared.general.elements import NonnegativeElement
 from shared.general.reactions import ReactionInteraction
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.laws.utils import hill
-from skcomplex.core.components.spaces import LatticeSpace
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Observable
+from skcomplex.components.elements import Element
+from skcomplex.components.laws.utils import hill
+from skcomplex.components.spaces import LatticeSpace
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.errors import ValidationError
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Observable
 
 
 class PerClockElement(Element):

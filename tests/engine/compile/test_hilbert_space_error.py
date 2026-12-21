@@ -5,11 +5,11 @@ from typing import ClassVar
 import numpy as np
 import pytest
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.spaces import LatticeSpace
-from skcomplex.core.engine.compile._hilbert_space_error import HilbertSpaceError
-from skcomplex.core.engine.compile._operator_compiler import OperatorCompiler
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.spaces import LatticeSpace
+from skcomplex.engine.compile._hilbert_space_error import HilbertSpaceError
+from skcomplex.engine.compile._operator_compiler import OperatorCompiler
+from skcomplex.systems import System
 
 pytestmark = pytest.mark.extra('physics-quantum')
 

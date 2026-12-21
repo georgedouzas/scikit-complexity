@@ -27,18 +27,18 @@ from sklearn.base import clone
 from shared.checks import check_system, expect_error
 from shared.general.dynamics import AnnotatedElement, DynamicalSystem, EquationInteraction
 from shared.general.dynamics.types import Equations
-from skcomplex.core.analysis import lyapunov
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, RateLaw
-from skcomplex.core.components.laws.utils import where
-from skcomplex.core.engine.backends import BaseBackend, NumbaBackend
-from skcomplex.core.engine.solvers import BaseSolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.experiments import calibrate, orbit_diagram
-from skcomplex.core.systems import System
-from skcomplex.core.types import Observable, Quantity, Role
+from skcomplex.analysis import lyapunov
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, RateLaw
+from skcomplex.components.laws.utils import where
+from skcomplex.engine.backends import BaseBackend, NumbaBackend
+from skcomplex.engine.solvers import BaseSolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.errors import ValidationError
+from skcomplex.experiments import calibrate, orbit_diagram
+from skcomplex.systems import System
+from skcomplex.types import Observable, Quantity, Role
 
 
 class TentMapSystem(DynamicalSystem):

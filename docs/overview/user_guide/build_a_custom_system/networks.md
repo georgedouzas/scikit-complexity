@@ -8,7 +8,7 @@ Zachary, a social network of 34 members, and returns the first five edges as the
 ```python
 import networkx as nx
 
-from skcomplex.core.components.spaces import NetworkSpace
+from skcomplex.components.spaces import NetworkSpace
 
 space = NetworkSpace(nx.karate_club_graph()).prepare()
 space.edges_[None][0][:5].tolist(), space.edges_[None][1][:5].tolist()
@@ -30,7 +30,7 @@ Watts and Strogatz drawn with the same seed are compared.
 ```python
 import networkx as nx
 
-from skcomplex.core.components.spaces import NetworkSpace
+from skcomplex.components.spaces import NetworkSpace
 
 first = NetworkSpace(nx.watts_strogatz_graph(100, 6, 0.1, seed=7))
 second = NetworkSpace(nx.watts_strogatz_graph(100, 6, 0.1, seed=7))
@@ -70,12 +70,12 @@ with the product of the activities at its two ends. Here the first three neurons
 import networkx as nx
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.spaces import NetworkSpace
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.components.spaces import NetworkSpace
+from skcomplex.systems import System
+from skcomplex.types import Role
 
 
 class Hebbian(Interaction):
@@ -128,12 +128,12 @@ import numpy as np
 import xgi
 from sage.all__sagemath_symbolics import sin
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.spaces import NetworkSpace
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.components.spaces import NetworkSpace
+from skcomplex.systems import System
+from skcomplex.types import Role
 
 
 class Triads(Interaction):
@@ -191,12 +191,12 @@ majority. Here each of 30 voters starts with opinion 1 with a probability of 0.7
 ```python
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.laws.utils import reduction, where
-from skcomplex.core.components.spaces import LatticeSpace
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws.utils import reduction, where
+from skcomplex.components.spaces import LatticeSpace
+from skcomplex.systems import System
 
 
 def majority(s):
@@ -245,7 +245,7 @@ The laws of a group run on the same path as the laws per hyperedge, and the grou
 ### Coupling over the hyperedges of a member
 
 This section couples every member to the hyperedges around it with one reduction. The reduction
-`hyperedges(expression, kind='sum', size=None, weights=None, neighborhood=None)` of `skcomplex.core.components.laws.utils`
+`hyperedges(expression, kind='sum', size=None, weights=None, neighborhood=None)` of `skcomplex.components.laws.utils`
 reduces an expression written for one hyperedge over the hyperedges around every member of a group on the nodes of a
 network with hyperedges, as `neighbors` does for one neighbour. Here it repeats the three-body coupling of the
 oscillators above, as one rate of a member.
@@ -257,12 +257,12 @@ import networkx as nx
 import numpy as np
 from sage.all__sagemath_symbolics import sin
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import hyperedges, reduction
-from skcomplex.core.components.spaces import NetworkSpace
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw, UpdateLaw
+from skcomplex.components.laws.utils import hyperedges, reduction
+from skcomplex.components.spaces import NetworkSpace
+from skcomplex.systems import System
 
 
 def triads(s):
@@ -335,12 +335,12 @@ they sit on the same side.
 import numpy as np
 from sage.all__sagemath_symbolics import sqrt
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.laws.utils import hyperedges
-from skcomplex.core.components.spaces import ContinuousSpace, Neighborhood
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws.utils import hyperedges
+from skcomplex.components.spaces import ContinuousSpace, Neighborhood
+from skcomplex.systems import System
 
 
 def flank(s):
@@ -385,12 +385,12 @@ Phases order the laws within a step. Here the public goods game of a lattice pla
 ```python
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.laws.utils import neighbors, reduction, where
-from skcomplex.core.components.spaces import LatticeSpace
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws.utils import neighbors, reduction, where
+from skcomplex.components.spaces import LatticeSpace
+from skcomplex.systems import System
 
 
 def play(s):
@@ -437,13 +437,13 @@ second edge conducts ten times better than the first, and the interaction is a c
 ```python
 import networkx as nx
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.laws.utils import neighbors
-from skcomplex.core.components.spaces import NetworkSpace
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws.utils import neighbors
+from skcomplex.components.spaces import NetworkSpace
+from skcomplex.systems import System
+from skcomplex.types import Role
 
 
 class BondExchange(Interaction):
@@ -497,12 +497,12 @@ occupied except the fourth, and every site reads the size of its cluster of occu
 ```python
 import networkx as nx
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.laws.utils import components, where
-from skcomplex.core.components.spaces import NetworkSpace
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws.utils import components, where
+from skcomplex.components.spaces import NetworkSpace
+from skcomplex.systems import System
 
 
 def clusters(s):
@@ -548,12 +548,12 @@ the node of the largest load on a scale-free graph of 100 nodes fails first, wit
 ```python
 import networkx as nx
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.laws.utils import shortest_paths, where
-from skcomplex.core.components.spaces import NetworkSpace
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws.utils import shortest_paths, where
+from skcomplex.components.spaces import NetworkSpace
+from skcomplex.systems import System
 
 
 def overload(s):
@@ -603,12 +603,12 @@ network.
 import networkx as nx
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.laws.utils import neighbors
-from skcomplex.core.components.spaces import NetworkSpace
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws.utils import neighbors
+from skcomplex.components.spaces import NetworkSpace
+from skcomplex.systems import System
 
 
 def degree(node):
@@ -662,12 +662,12 @@ whose angle lies within 0.1 of its own.
 import networkx as nx
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.laws.utils import where
-from skcomplex.core.components.spaces import NetworkSpace
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws.utils import where
+from skcomplex.components.spaces import NetworkSpace
+from skcomplex.systems import System
 
 space = NetworkSpace(nx.empty_graph(80))
 nodes = Element('nodes', values={'angle': np.linspace(0.0, 6.0, 80)}, space=space)
@@ -711,11 +711,11 @@ triangle with the two ends of an existing edge.
 ```python
 import networkx as nx
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.spaces import NetworkSpace
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.spaces import NetworkSpace
+from skcomplex.systems import System
 
 space = NetworkSpace(nx.complete_graph(3), hyperedges=[[0, 1, 2]])
 elements = [
@@ -749,11 +749,11 @@ triangles that dissolve, and new nodes join hyperedges of two to four members.
 ```python
 import networkx as nx
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.spaces import NetworkSpace
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.spaces import NetworkSpace
+from skcomplex.systems import System
 
 space = NetworkSpace(nx.empty_graph(10))
 elements = [
@@ -810,12 +810,12 @@ joins is smaller, which delays the giant component. Here 400 edges join 500 node
 ```python
 import networkx as nx
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.laws.utils import components
-from skcomplex.core.components.spaces import NetworkSpace
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws.utils import components
+from skcomplex.components.spaces import NetworkSpace
+from skcomplex.systems import System
 
 
 def product(node):
@@ -867,11 +867,11 @@ nodes.
 ```python
 import networkx as nx
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.spaces import NetworkSpace
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.spaces import NetworkSpace
+from skcomplex.systems import System
 
 one = {'one': True}
 closure = lambda s: [UpdateLaw(None, 1, request='close-triangle', request_params=one)]

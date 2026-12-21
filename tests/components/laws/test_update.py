@@ -1,4 +1,4 @@
-"""Test the `_update` module of `skcomplex.core.components.laws`."""
+"""Test the `_update` module of `skcomplex.components.laws`."""
 
 from types import SimpleNamespace
 from typing import Annotated
@@ -8,18 +8,18 @@ import pytest
 from sage.all__sagemath_symbolics import SR, var
 from sage.sets.real_set import RealSet
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import (
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import (
     ObjectiveLaw,
     RateLaw,
     UpdateLaw,
 )
-from skcomplex.core.components.laws.utils import draw, reduction, shift_member, where
-from skcomplex.core.components.spaces import LatticeSpace, Neighborhood
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.components.laws.utils import draw, reduction, shift_member, where
+from skcomplex.components.spaces import LatticeSpace, Neighborhood
+from skcomplex.errors import ValidationError
+from skcomplex.systems import System
+from skcomplex.types import Role
 
 ROW = LatticeSpace(5)
 AROUND = Neighborhood('radius', {'radius': 1, 'center': True})

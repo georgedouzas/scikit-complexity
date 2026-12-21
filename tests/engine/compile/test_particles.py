@@ -1,13 +1,13 @@
-"""Test the `_particles` module of `skcomplex.core.engine.compile`."""
+"""Test the `_particles` module of `skcomplex.engine.compile`."""
 
 import numpy as np
 import pytest
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw, UpdateLaw
-from skcomplex.core.components.spaces import ContinuousSpace
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw, UpdateLaw
+from skcomplex.components.spaces import ContinuousSpace
+from skcomplex.systems import System
 
 
 def _step(agent, system):

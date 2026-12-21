@@ -1,14 +1,14 @@
-"""Test the `_gradient_flow` module of `skcomplex.core.engine.solvers`."""
+"""Test the `_gradient_flow` module of `skcomplex.engine.solvers`."""
 
 import numpy as np
 import pytest
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.engine.solvers import GradientFlowSolver
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.engine.solvers import GradientFlowSolver
+from skcomplex.errors import ValidationError
+from skcomplex.systems import System
 
-from ....conftest import _horizon
+from ...conftest import _horizon
 from .test_solver import Well
 
 

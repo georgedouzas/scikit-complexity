@@ -19,9 +19,9 @@ them.
 ```python
 import numpy as np
 
-from skcomplex.core.types import Observable
-from skcomplex.core.components.laws.utils import series
-from skcomplex.core.systems import System
+from skcomplex.types import Observable
+from skcomplex.components.laws.utils import series
+from skcomplex.systems import System
 from skcomplex.systems.general.dynamics import AnnotatedElement, FlowInteraction
 
 
@@ -72,8 +72,8 @@ compiles. The analysis `symbolic(system, kind='conservation')` returns the net i
 environment, after checking that the internal flows cancel.
 
 ```python continuation
-from skcomplex.core.analysis import loops, symbolic
-from skcomplex.core.engine.runtime import ConservationObserver
+from skcomplex.analysis import loops, symbolic
+from skcomplex.engine.runtime import ConservationObserver
 
 symbolic(crowd, kind='conservation').inflows
 ```
@@ -154,13 +154,13 @@ total net worth.
 ```python
 from typing import Annotated
 
-from skcomplex.core.types import Observable
-from skcomplex.core.components.elements import Element
-from skcomplex.core.types import Quantity
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.laws.utils import transfer
-from skcomplex.core.systems import System
+from skcomplex.types import Observable
+from skcomplex.components.elements import Element
+from skcomplex.types import Quantity
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws.utils import transfer
+from skcomplex.systems import System
 
 
 def net_worth(agent):
@@ -217,9 +217,9 @@ from pathlib import Path
 
 import numpy as np
 
-from skcomplex.core.analysis import loops
-from skcomplex.core.engine.solvers import RungeKuttaSolver
-from skcomplex.core.engine.translators import SystemDynamicsTranslator
+from skcomplex.analysis import loops
+from skcomplex.engine.solvers import RungeKuttaSolver
+from skcomplex.engine.translators import SystemDynamicsTranslator
 
 text = """
 Population = INTEG(Births - Deaths, 100) ~ People ~ |

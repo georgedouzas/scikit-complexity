@@ -39,7 +39,7 @@ def step_count(t: float, until: float, dt: float) -> int:
         DiffusiveLimit: The largest stable step of diffusion.
 
     Examples:
-        >>> from skcomplex.core.engine.problems._steps import step_count
+        >>> from skcomplex.engine.problems._steps import step_count
         >>> step_count(0.1, 0.4, 0.1)
         3
     """

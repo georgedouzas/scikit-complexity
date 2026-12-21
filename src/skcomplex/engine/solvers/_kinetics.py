@@ -38,7 +38,7 @@ class KineticSolver(Solver):
         GillespieSolver: Runs jumps of counted units exactly.
 
     Examples:
-        >>> from skcomplex.core.engine.solvers import KineticSolver
+        >>> from skcomplex.engine.solvers import KineticSolver
         >>> solver = KineticSolver(n=1000, dt=0.1)
         >>> solver.n, solver.dt
         (1000, 0.1)

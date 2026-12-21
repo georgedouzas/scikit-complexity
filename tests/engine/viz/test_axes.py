@@ -6,16 +6,16 @@ import numpy as np
 import pytest
 import rerun as rr
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.spaces import BaseSpace, LatticeSpace
-from skcomplex.core.engine.viz import AxisVisual, RerunObserver
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.systems import System
-from skcomplex.core.types import Tensor
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.components.spaces import BaseSpace, LatticeSpace
+from skcomplex.engine.viz import AxisVisual, RerunObserver
+from skcomplex.errors import ValidationError
+from skcomplex.systems import System
+from skcomplex.types import Tensor
 
-from ....conftest import _horizon
+from ...conftest import _horizon
 
 
 class _NematicElement(Element):

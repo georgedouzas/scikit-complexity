@@ -6,10 +6,10 @@ from dataclasses import FrozenInstanceError
 import numpy as np
 import pytest
 
-from skcomplex.core.analysis import CorrelationResult, correlation
-from skcomplex.core.errors import AnalysisError
+from skcomplex.analysis import CorrelationResult, correlation
+from skcomplex.errors import AnalysisError
 
-from ...conftest import _ising, _lotka_volterra
+from ..conftest import _ising, _lotka_volterra
 
 RUNS = 20_000
 STEP = 0.1

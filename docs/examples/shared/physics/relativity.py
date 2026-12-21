@@ -19,12 +19,12 @@ from sage.symbolic.function import BuiltinFunction, SymbolicFunction
 from sage.symbolic.operators import FDerivativeOperator
 from sklearn.base import clone
 
-from skcomplex.core.components.base import BaseComponent
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, RateLaw
-from skcomplex.core.components.spaces import ContinuousSpace
-from skcomplex.core.errors import SpaceError, ValidationError
-from skcomplex.core.types import Role
+from skcomplex.components.base import BaseComponent
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, RateLaw
+from skcomplex.components.spaces import ContinuousSpace
+from skcomplex.errors import SpaceError, ValidationError
+from skcomplex.types import Role
 
 DERIVED: dict['Derivation', 'Tensors'] = {}
 type Christoffel = tuple[tuple[tuple[Expression, ...], ...], ...]

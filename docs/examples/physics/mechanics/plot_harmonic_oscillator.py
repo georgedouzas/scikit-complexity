@@ -17,13 +17,13 @@ import numpy as np
 
 from shared.checks import check_system
 from shared.physics.particles import InertiaInteraction, LinearDragInteraction, RestoringForceInteraction
-from skcomplex.core import systems
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import BaseInteraction
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.types import Observable
+from skcomplex import systems
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import BaseInteraction
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.types import Observable
 
 
 class HarmonicOscillatorSystem(systems.BaseSystem):

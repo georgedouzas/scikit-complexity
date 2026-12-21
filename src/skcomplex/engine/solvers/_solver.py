@@ -206,7 +206,7 @@ class Solver(BaseSolver[Problem]):
         ScipyODESolver: The default solver of continuous flows.
 
     Examples:
-        >>> from skcomplex.core.engine.solvers import RungeKuttaSolver, Solver
+        >>> from skcomplex.engine.solvers import RungeKuttaSolver, Solver
         >>> isinstance(RungeKuttaSolver(), Solver)
         True
     """

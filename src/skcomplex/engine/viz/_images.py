@@ -77,7 +77,7 @@ class ImageVisual(BaseVisual):
         MeshVisual: Draws values on the triangles of a mesh.
 
     Examples:
-        >>> from skcomplex.core.engine.viz import ImageVisual
+        >>> from skcomplex.engine.viz import ImageVisual
         >>> ImageVisual(low=0, high=1)
         ImageVisual(high=1, low=0)
     """

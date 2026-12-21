@@ -1,16 +1,16 @@
-"""Test the `_replicate` module of `skcomplex.core.experiments`."""
+"""Test the `_replicate` module of `skcomplex.experiments`."""
 
 import numpy as np
 import pytest
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.experiments._replicate import _replicate_prepared
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.errors import ValidationError
+from skcomplex.experiments._replicate import _replicate_prepared
+from skcomplex.systems import System
 
-from ...conftest import _horizon, _logistic_map, _lotka_volterra
+from ..conftest import _horizon, _logistic_map, _lotka_volterra
 
 
 def test_replicate_runs_many_initial_conditions_at_once():

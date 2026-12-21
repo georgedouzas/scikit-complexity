@@ -12,11 +12,11 @@ from pathlib import Path
 import numpy as np
 from sklearn.base import clone
 
-from skcomplex.core.engine.problems import Problem
-from skcomplex.core.engine.runtime import BaseObserver, TrajectoryResult
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.systems import BaseSystem
+from skcomplex.engine.problems import Problem
+from skcomplex.engine.runtime import BaseObserver, TrajectoryResult
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.errors import ValidationError
+from skcomplex.systems import BaseSystem
 
 FRAMES = 10
 SPACING = 0.05

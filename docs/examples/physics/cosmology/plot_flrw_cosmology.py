@@ -30,15 +30,15 @@ from shared.physics.metric_cosmologies import (
     EinsteinFieldEquationsInteraction,
 )
 from shared.physics.relativity import SpacetimeSpace
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.laws.utils import partial
-from skcomplex.core.components.spaces import LatticeSpace
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver, ScipyODESolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.errors import SpaceError, ValidationError
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Observable
+from skcomplex.components.elements import Element
+from skcomplex.components.laws.utils import partial
+from skcomplex.components.spaces import LatticeSpace
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.errors import SpaceError, ValidationError
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Observable
 
 
 class RobertsonWalkerSpace(SpacetimeSpace):

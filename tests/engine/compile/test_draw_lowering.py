@@ -7,15 +7,15 @@ import networkx as nx
 import numpy as np
 import pytest
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import draw, reduction, shift_member, where
-from skcomplex.core.components.spaces import NetworkSpace
-from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
-from skcomplex.core.errors import IncompatibleLawsError, ValidationError
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw, UpdateLaw
+from skcomplex.components.laws.utils import draw, reduction, shift_member, where
+from skcomplex.components.spaces import NetworkSpace
+from skcomplex.engine.backends import NumbaBackend, NumpyBackend
+from skcomplex.errors import IncompatibleLawsError, ValidationError
+from skcomplex.systems import System
+from skcomplex.types import Role
 
 CHAIN = [[0.9, 0.1], [0.4, 0.6]]
 EMISSION = [[0.7, 0.3], [0.2, 0.8]]

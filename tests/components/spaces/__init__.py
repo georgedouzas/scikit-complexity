@@ -1,1 +1,1 @@
-"""Tests of `skcomplex.core.components.spaces`."""
+"""Tests of `skcomplex.components.spaces`."""

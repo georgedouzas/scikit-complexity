@@ -1,4 +1,4 @@
-"""Test the `_hyperedges` module of `skcomplex.core.engine.compile`."""
+"""Test the `_hyperedges` module of `skcomplex.engine.compile`."""
 
 from types import SimpleNamespace
 
@@ -6,15 +6,15 @@ import networkx as nx
 import numpy as np
 import pytest
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.laws.utils import reduction
-from skcomplex.core.components.spaces import NetworkSpace
-from skcomplex.core.engine.compile._hyperedges import HyperedgeTables
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws.utils import reduction
+from skcomplex.components.spaces import NetworkSpace
+from skcomplex.engine.compile._hyperedges import HyperedgeTables
+from skcomplex.errors import ValidationError
+from skcomplex.systems import System
+from skcomplex.types import Role
 
 HYPEREDGES = [(0, 1, 2), (1, 2, 3, 4), (2, 4)]
 REDUCTIONS = {

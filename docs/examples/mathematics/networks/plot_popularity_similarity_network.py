@@ -22,18 +22,18 @@ from sage.all__sagemath_symbolics import Expression, exp, ln, pi, sin
 from shared.checks import check_system, expect_error
 from shared.mathematics.growth import BarabasiAlbertSystem
 from shared.mathematics.networks import VertexElement
-from skcomplex.core.analysis import network_measures, renormalization
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.laws.utils import logistic
-from skcomplex.core.components.spaces import BaseSpace, NetworkSpace
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.runtime import TrajectoryResult
-from skcomplex.core.engine.solvers import BaseSolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Observable, check_random_state
+from skcomplex.analysis import network_measures, renormalization
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws.utils import logistic
+from skcomplex.components.spaces import BaseSpace, NetworkSpace
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.runtime import TrajectoryResult
+from skcomplex.engine.solvers import BaseSolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.errors import ValidationError
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Observable, check_random_state
 
 SMALLEST_ANGLE = 1e-12
 

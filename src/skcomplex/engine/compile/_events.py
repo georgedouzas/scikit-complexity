@@ -41,11 +41,11 @@ class DelaysPass(BasePass):
         OrdersPass: Rewrites derivatives and past values of maps.
 
     Examples:
-        >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import RateLaw
-        >>> from skcomplex.core.systems import System
+        >>> from skcomplex.engine.compile._pass_compiler import PassCompiler
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.components.laws import RateLaw
+        >>> from skcomplex.systems import System
         >>> production = Interaction('production', roles={'target': 'cells'}, params={'tau': 17.0},
         ...     laws=lambda s: [RateLaw(s.target.x, s.target.x(t=s.t - s.tau) - s.target.x)])
         >>> system = System(elements=[Element('cells', values={'x': 1.2})], interactions=[production])

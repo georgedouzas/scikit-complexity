@@ -5,9 +5,9 @@
 
 from typing import Annotated
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.spaces import BaseSpace
-from skcomplex.core.types import Array
+from skcomplex.components.elements import Element
+from skcomplex.components.spaces import BaseSpace
+from skcomplex.types import Array
 
 
 class BinaryCellElement(Element):

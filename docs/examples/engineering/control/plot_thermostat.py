@@ -20,12 +20,12 @@ from sage.all__sagemath_symbolics import cos, pi
 from shared.checks import check_system
 from shared.general.dynamics import DynamicalSystem
 from shared.general.dynamics.types import Equations
-from skcomplex.core.components.laws.utils import clip
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.types import Observable
+from skcomplex.components.laws.utils import clip
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.errors import ValidationError
+from skcomplex.types import Observable
 
 HOURS_PER_DAY = 24.0
 

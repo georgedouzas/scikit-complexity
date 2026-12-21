@@ -20,7 +20,7 @@ from shared.checks import check_system
 from shared.physics.flocks import (
     GregoireChateSystem,
 )
-from skcomplex.core.engine.viz import RerunObserver
+from skcomplex.engine.viz import RerunObserver
 
 SYSTEM = 'gregoire_chate'
 

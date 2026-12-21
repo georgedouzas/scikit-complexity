@@ -89,8 +89,8 @@ def get_tags(tagged: object) -> Tags:
         check_compatible: Compares the tags of two objects.
 
     Examples:
-        >>> from skcomplex.core import get_tags
-        >>> from skcomplex.core.engine.solvers import GillespieSolver
+        >>> from skcomplex import get_tags
+        >>> from skcomplex.engine.solvers import GillespieSolver
         >>> get_tags(GillespieSolver()).kind
         'solver'
     """
@@ -128,7 +128,7 @@ def carry_tags[FunctionT: Callable[..., object]](tags: Tags) -> Callable[[Functi
         get_tags: Reads the tags a function carries.
 
     Examples:
-        >>> from skcomplex.core import AnalysisTags, Tags, carry_tags, get_tags
+        >>> from skcomplex import AnalysisTags, Tags, carry_tags, get_tags
         >>> @carry_tags(Tags('analysis', analysis_tags=AnalysisTags('series')))
         ... def mean(source):
         ...     return sum(source) / len(source)
@@ -195,7 +195,7 @@ class SystemTags:
         Tags: Holds these tags as `system_tags`.
 
     Examples:
-        >>> from skcomplex.core import SystemTags
+        >>> from skcomplex import SystemTags
         >>> SystemTags(laws=frozenset({'rate'})).differentiable
         True
     """
@@ -303,7 +303,7 @@ class LawTags:
         Tags: Holds these tags as `law_tags`.
 
     Examples:
-        >>> from skcomplex.core.components.laws import UpdateLaw
+        >>> from skcomplex.components.laws import UpdateLaw
         >>> UpdateLaw.get_tags().law_tags.form
         'map'
     """
@@ -367,7 +367,7 @@ class SolverTags:
         Tags: Holds these tags as `solver_tags`.
 
     Examples:
-        >>> from skcomplex.core.engine.solvers import GillespieSolver
+        >>> from skcomplex.engine.solvers import GillespieSolver
         >>> sorted(GillespieSolver().get_tags().solver_tags.law_forms)
         ['boundary', 'jump']
     """
@@ -425,7 +425,7 @@ class BackendTags:
         Tags: Holds these tags as `backend_tags`.
 
     Examples:
-        >>> from skcomplex.core.engine.backends import JaxBackend
+        >>> from skcomplex.engine.backends import JaxBackend
         >>> JaxBackend().get_tags().backend_tags.differentiable
         True
     """
@@ -470,7 +470,7 @@ class AnalysisTags:
         Tags: Holds these tags as `analysis_tags`.
 
     Examples:
-        >>> from skcomplex.core import AnalysisTags
+        >>> from skcomplex import AnalysisTags
         >>> AnalysisTags('system', kinds={'largest': 'series'}).get_data('largest')
         'series'
     """
@@ -528,7 +528,7 @@ class ExperimentTags:
         Tags: Holds these tags as `experiment_tags`.
 
     Examples:
-        >>> from skcomplex.core import ExperimentTags
+        >>> from skcomplex import ExperimentTags
         >>> ExperimentTags(randomness='stochastic').differentiable
         False
     """
@@ -580,7 +580,7 @@ class Tags:
         check_compatible: Raises an error for a consumer that does not fit a provider.
 
     Examples:
-        >>> from skcomplex.core.engine.solvers import IterationSolver
+        >>> from skcomplex.engine.solvers import IterationSolver
         >>> tags = IterationSolver().get_tags()
         >>> tags.kind, tags.solver_tags.form, tags.system_tags is None
         ('solver', 'discrete map', True)
@@ -713,8 +713,8 @@ def check_compatible(consumer: object, provider: object) -> None:
         get_tags: Reads the tags of each side.
 
     Examples:
-        >>> from skcomplex.core import SystemTags, Tags, check_compatible
-        >>> from skcomplex.core.engine.solvers import IterationSolver
+        >>> from skcomplex import SystemTags, Tags, check_compatible
+        >>> from skcomplex.engine.solvers import IterationSolver
         >>> check_compatible(IterationSolver(), Tags('system', system_tags=SystemTags(law_forms=frozenset({'map'}))))
     """
     wanted, given = get_tags(consumer), get_tags(provider)

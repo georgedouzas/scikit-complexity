@@ -16,11 +16,11 @@ compartments, the mass action of epidemiology.
 ```python
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.systems import System
+from skcomplex.types import Role
 
 
 class ConversionInteraction(Interaction):
@@ -81,7 +81,7 @@ a network or between close members takes `along=` or `within=`. Every role must 
 `prepare` raises a `RoleError` otherwise.
 
 ```python continuation
-from skcomplex.core.errors import RoleError
+from skcomplex.errors import RoleError
 
 wrong = ConversionInteraction('infection', target='susceptible', source='sick')
 try:
@@ -142,7 +142,7 @@ a function of the time `s.t`, so `s.target.x.diff(s.t, 2)` is the acceleration o
 subclass, so `set_params(gravity__g=1.62)` drops the ball on the Moon.
 
 **Parameters per member.** A model may give every member of a group its own value of a parameter, such as one growth
-rate per species. The interaction holds it as one array, and `PerMember` of `skcomplex.core.types`, written in
+rate per species. The interaction holds it as one array, and `PerMember` of `skcomplex.types`, written in
 `Annotated` beside the allowed values, names the role whose group it follows. A law that runs over the members of that
 group reads `s.r` as the rate of its own member, and a number gives every member the same rate.
 
@@ -153,7 +153,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from skcomplex.core.types import PerMember
+from skcomplex.types import PerMember
 
 
 Rate = Annotated[object, PerMember('target'), RealSet.closed_open(0, oo)]
@@ -215,9 +215,9 @@ and its updates from all of them add up. In the public goods game of Szabó and 
 group it belongs to when it cooperates, and each pot, tripled, is shared among the members of its group.
 
 ```python continuation
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.laws.utils import reduction
-from skcomplex.core.components.spaces import LatticeSpace
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws.utils import reduction
+from skcomplex.components.spaces import LatticeSpace
 
 play = Interaction(
     'play',
@@ -244,7 +244,7 @@ The cooperator in the corner belongs to three groups and earns 1, 0.5, and 1.25 
 defector in the middle earns 7.35 from five groups without paying anything.
 
 See its [fact sheet](../../../components/interactions.md#interaction)
-and its [API entry][skcomplex.core.components.interactions.Interaction].
+and its [API entry][skcomplex.components.interactions.Interaction].
 
 ## Random groups
 
@@ -255,8 +255,8 @@ its group, and `s.members`, every member of the group, which reductions read wit
 opinion, citizens discuss in groups of three and every group adopts the opinion of its majority.
 
 ```python continuation
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.laws.utils import reduction, where
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws.utils import reduction, where
 
 talks = Interaction(
     'talks',
@@ -276,7 +276,7 @@ The four citizens of opinion 1 lose one of their own in the first round of discu
 three rounds. The groups come from the random stream of the run, so one seed gives the same groups every time. Players
 of a public goods game and animals that meet in random encounters form groups in the same way.
 
-See the [API entry][skcomplex.core.components.interactions.Interaction] of `Interaction`.
+See the [API entry][skcomplex.components.interactions.Interaction] of `Interaction`.
 
 ## BaseInteraction
 
@@ -285,7 +285,7 @@ its own derives from it. Every other interaction of your own derives from `Inter
 above.
 
 ```python
-from skcomplex.core.components.interactions import BaseInteraction, Interaction
+from skcomplex.components.interactions import BaseInteraction, Interaction
 
 issubclass(Interaction, BaseInteraction)
 ```
@@ -293,4 +293,4 @@ issubclass(Interaction, BaseInteraction)
 `Interaction` is a subclass of `BaseInteraction`.
 
 See its [fact sheet](../../../components/interactions.md#baseinteraction)
-and its [API entry][skcomplex.core.components.interactions.BaseInteraction].
+and its [API entry][skcomplex.components.interactions.BaseInteraction].

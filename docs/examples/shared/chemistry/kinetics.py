@@ -18,10 +18,10 @@ from sage.sets.real_set import RealSet
 
 from shared.general.dynamics import RelaxationInteraction
 from shared.general.reactions import ReactionInteraction, ReactionNetworkSystem, ReactionTable, Stoichiometry
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.types import Array, Observable, Role, check_random_state
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver
+from skcomplex.errors import ValidationError
+from skcomplex.types import Array, Observable, Role, check_random_state
 
 
 class CubicAutocatalysisInteraction(ReactionInteraction):

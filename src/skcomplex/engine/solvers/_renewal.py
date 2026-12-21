@@ -24,12 +24,12 @@ class RenewalSolver(Solver):
 
     Examples:
         >>> import numpy as np
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import JumpLaw
-        >>> from skcomplex.core.components.laws.utils import draw
-        >>> from skcomplex.core.components.spaces import ContinuousSpace
-        >>> from skcomplex.core.systems import System
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.components.laws import JumpLaw
+        >>> from skcomplex.components.laws.utils import draw
+        >>> from skcomplex.components.spaces import ContinuousSpace
+        >>> from skcomplex.systems import System
         >>> jumps = Interaction('jumps', roles={'target': 'walkers'}, laws=lambda s: [JumpLaw(
         ...     waiting=draw('wait', 'pareto', b=0.5, scale=1.0),
         ...     reset={x: x + draw(f'jump{i}', 'norm', loc=0, scale=1.0) for i, x in enumerate(s.target.x)})])

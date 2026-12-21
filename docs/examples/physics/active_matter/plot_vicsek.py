@@ -25,11 +25,11 @@ from shared.physics.flocks import (
     VicsekSystem,
 )
 from shared.physics.particles import PropulsionStepInteraction
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.spaces import ContinuousSpace
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.errors import ParameterError
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.spaces import ContinuousSpace
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.errors import ParameterError
+from skcomplex.systems import System
 
 SYSTEM = 'vicsek'
 

@@ -5,27 +5,27 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, ObjectiveLaw, RateLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import neighbors, reduction
-from skcomplex.core.components.spaces import LatticeSpace
-from skcomplex.core.components.types import AgentViewProtocol
-from skcomplex.core.engine.compile._observables import ObservableEvaluator
-from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-from skcomplex.core.engine.solvers import (
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, ObjectiveLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws.utils import neighbors, reduction
+from skcomplex.components.spaces import LatticeSpace
+from skcomplex.components.types import AgentViewProtocol
+from skcomplex.engine.compile._observables import ObservableEvaluator
+from skcomplex.engine.compile._pass_compiler import PassCompiler
+from skcomplex.engine.solvers import (
     BaseSolver,
     CoSimulationSolver,
     MetropolisSolver,
     ScipyODESolver,
     SystemView,
 )
-from skcomplex.core.enums import FormKind
-from skcomplex.core.errors import IncompatibleLawsError, SolverError, ValidationError
-from skcomplex.core.systems import System
-from skcomplex.core.types import Observable
+from skcomplex.enums import FormKind
+from skcomplex.errors import IncompatibleLawsError, SolverError, ValidationError
+from skcomplex.systems import System
+from skcomplex.types import Observable
 
-from ....conftest import (
+from ...conftest import (
     _exponential_growth_laws,
     _horizon,
     _logistic_growth_laws,

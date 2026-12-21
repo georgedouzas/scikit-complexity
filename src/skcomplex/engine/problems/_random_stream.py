@@ -24,7 +24,7 @@ class RandomStream:
 
     Examples:
         >>> import numpy as np
-        >>> from skcomplex.core.engine.problems._random_stream import RandomStream
+        >>> from skcomplex.engine.problems._random_stream import RandomStream
         >>> stream = RandomStream().bind(np.random.default_rng(0))
         >>> 0.0 <= float(stream.generator.random()) < 1.0
         True

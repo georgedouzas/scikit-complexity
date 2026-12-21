@@ -27,14 +27,14 @@ from scipy.special import wofz
 from shared.checks import check_system, expect_error
 from shared.physics.fields import AdvectionInteraction
 from shared.physics.kinetic_equations import GasDensityElement
-from skcomplex.core.components.laws.utils import coordinate, gradient, inverse_helmholtz, moment
-from skcomplex.core.components.spaces import LatticeSpace, PhaseSpace
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver, SemiLagrangianSolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Observable
+from skcomplex.components.laws.utils import coordinate, gradient, inverse_helmholtz, moment
+from skcomplex.components.spaces import LatticeSpace, PhaseSpace
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver, SemiLagrangianSolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.errors import ValidationError
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Observable
 
 SETUPS = ('landau', 'two-stream')
 

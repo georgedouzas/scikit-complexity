@@ -73,7 +73,7 @@ class PassageResult:
         passage: Returns this result.
 
     Examples:
-        >>> from skcomplex.core.analysis import passage
+        >>> from skcomplex.analysis import passage
         >>> walk = [[0.5, 0.5, 0.0], [0.25, 0.5, 0.25], [0.0, 0.5, 0.5]]
         >>> passage(walk, kind='committor', kind_params={'origin': [0], 'target': [2]}).committor.tolist()
         [0.0, 0.5, 1.0]
@@ -154,7 +154,7 @@ def passage(
         events: Finds the runs of a series above a threshold.
 
     Examples:
-        >>> from skcomplex.core.analysis import passage
+        >>> from skcomplex.analysis import passage
         >>> passage([[0, 1, 2, 3], [0, 0, 0, 0]], kind_params={'threshold': 2}).passage_times.tolist()
         [2.0, nan]
         >>> passage([0, 1, 0, -1, -2, -1, 0], kind='return-times').return_times.tolist()

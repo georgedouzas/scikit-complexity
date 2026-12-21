@@ -60,7 +60,7 @@ class PartialInformationResult:
         partial_information: Returns this result.
 
     Examples:
-        >>> from skcomplex.core.analysis import partial_information
+        >>> from skcomplex.analysis import partial_information
         >>> copy = [[0, 0, 0], [0, 1, 0], [1, 0, 1], [1, 1, 1]]
         >>> round(partial_information(copy).unique_first, 6)
         1.0
@@ -119,7 +119,7 @@ def partial_information(
         local_information: Gives the information at every time step.
 
     Examples:
-        >>> from skcomplex.core.analysis import partial_information
+        >>> from skcomplex.analysis import partial_information
         >>> xor = [[0, 0, 0], [0, 1, 1], [1, 0, 1], [1, 1, 0]]
         >>> parts = partial_information(xor)
         >>> round(parts.synergy, 6), round(parts.redundancy, 6)

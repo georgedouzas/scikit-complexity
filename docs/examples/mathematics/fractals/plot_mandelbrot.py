@@ -18,7 +18,7 @@ import numpy as np
 
 from shared.checks import check_system
 from shared.mathematics.quadratic import MandelbrotSystem
-from skcomplex.core.engine.viz import RerunObserver
+from skcomplex.engine.viz import RerunObserver
 
 SYSTEM = 'mandelbrot'
 WINDOW = (-2.2, 0.8, -1.2, 1.2)

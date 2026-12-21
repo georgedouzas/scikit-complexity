@@ -1,6 +1,6 @@
 # Troubleshooting
 
-This page lists every error of `skcomplex.core.errors`, with the shortest code that raises it, its message, what it
+This page lists every error of `skcomplex.errors`, with the shortest code that raises it, its message, what it
 means, and the fix. Search the page for the name of the error a run raised. Each class is a subclass of
 [SkcomplexError](#skcomplexerror), and most checks of a system raise a subclass of
 [ValidationError](#validationerror).
@@ -18,8 +18,8 @@ Every error of the library subclasses `SkcomplexError`, so one `except` clause c
 maps meets a system of rates.
 
 ```python
-from skcomplex.core.engine.solvers import IterationSolver
-from skcomplex.core.errors import SkcomplexError
+from skcomplex.engine.solvers import IterationSolver
+from skcomplex.errors import SkcomplexError
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 
 system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80)
@@ -43,11 +43,11 @@ raises this error.
 ```python
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.errors import NotPreparedError
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.errors import NotPreparedError
+from skcomplex.systems import System
 
 hares = Element('hares', values={'x': 30.0})
 births = Interaction(
@@ -73,7 +73,7 @@ Here the start data name the hares by the label of the build tutorial, while the
 ```python
 import numpy as np
 
-from skcomplex.core.errors import ValidationError
+from skcomplex.errors import ValidationError
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 
 system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80).prepare()
@@ -113,8 +113,8 @@ context, they raise this error.
 ```python
 import numpy as np
 
-from skcomplex.core.engine.solvers import RungeKuttaSolver
-from skcomplex.core.errors import ContextError
+from skcomplex.engine.solvers import RungeKuttaSolver
+from skcomplex.errors import ContextError
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 
 system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80)
@@ -139,10 +139,10 @@ error. It suggests a `ConstraintLaw` for the value, which a system of plain elem
 ```python
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import ConstraintLaw
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import ConstraintLaw
+from skcomplex.systems import System
 
 hold = Interaction(
     'hold',
@@ -164,9 +164,9 @@ Euler drifts off it.
 ```python
 import numpy as np
 
-from skcomplex.core.types import Observable
-from skcomplex.core.engine.solvers import RungeKuttaSolver
-from skcomplex.core.errors import ConservationError
+from skcomplex.types import Observable
+from skcomplex.engine.solvers import RungeKuttaSolver
+from skcomplex.errors import ConservationError
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 
 system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80)
@@ -199,8 +199,8 @@ The operations on tensors read matrices and vectors of expressions. A value of a
 ```python
 from sage.all__sagemath_symbolics import SR, identity_matrix, var
 
-from skcomplex.core.components.laws.utils import tensor_divergence
-from skcomplex.core.errors import TensorShapeError
+from skcomplex.components.laws.utils import tensor_divergence
+from skcomplex.errors import TensorShapeError
 
 p = var('p')
 try:
@@ -223,13 +223,13 @@ from typing import Annotated
 
 from sage.all__sagemath_symbolics import SR, matrix
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.types import Tensor
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.spaces import LatticeSpace
-from skcomplex.core.errors import TensorSymmetryError
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.types import Tensor
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.components.spaces import LatticeSpace
+from skcomplex.errors import TensorSymmetryError
+from skcomplex.systems import System
 
 
 class Strain(Element):
@@ -256,7 +256,7 @@ The code is `tensor-symmetry`. The message says that the rate law on the tensor 
 `symmetric_part`.
 
 ```python continuation
-from skcomplex.core.components.laws.utils import symmetric_part
+from skcomplex.components.laws.utils import symmetric_part
 
 
 def relax(s):
@@ -276,7 +276,7 @@ A value of a model parameter that the system cannot take raises this error when 
 nilpotent automaton of the catalog reaches the empty ring in `n` steps, and `n` is at least 2.
 
 ```python
-from skcomplex.core.errors import ParameterError
+from skcomplex.errors import ParameterError
 from skcomplex.systems.computer_science.automata import NilpotentAutomatonSystem
 
 try:
@@ -301,13 +301,13 @@ array that no group shapes, such as a matrix of four rows read by the laws of on
 ```python
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.laws.utils import reduction
-from skcomplex.core.errors import ParameterShapeError
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws.utils import reduction
+from skcomplex.errors import ParameterShapeError
+from skcomplex.systems import System
+from skcomplex.types import Role
 
 
 class Coupling(Interaction):
@@ -346,11 +346,11 @@ Every component of a system needs a label of its own, because roles, states, and
 elements called `hares` collide.
 
 ```python
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.errors import LabelError
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.errors import LabelError
+from skcomplex.systems import System
 
 hares = Element('hares', values={'x': 30.0})
 twins = Element('hares', values={'x': 4.0})
@@ -373,11 +373,11 @@ A role names an element by its label. A typing error, or an element left out of 
 nothing.
 
 ```python
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.errors import RoleError
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.errors import RoleError
+from skcomplex.systems import System
 
 
 def hunt(s):
@@ -403,11 +403,11 @@ A role may be bound to an element that exists but does not fit it, because the e
 a value the laws read. Here births change the value `n` of hares that carry `x`.
 
 ```python
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.errors import RoleElementError
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.errors import RoleElementError
+from skcomplex.systems import System
 
 hares = Element('hares', values={'x': 30.0})
 wrong_state = Interaction('births', roles={'target': 'hares'}, laws=lambda s: [RateLaw(s.target.n.diff(s.t), 0.55)])
@@ -430,8 +430,8 @@ an analysis, or an experiment whose tags do not fit the tags of a system raises 
 draw different random numbers, meets a deterministic system.
 
 ```python
-from skcomplex.core.errors import TagError
-from skcomplex.core.experiments import ensemble
+from skcomplex.errors import TagError
+from skcomplex.experiments import ensemble
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 
 system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80)
@@ -456,12 +456,12 @@ need two.
 ```python
 from shapely.geometry import box
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.spaces import ContinuousSpace
-from skcomplex.core.errors import SpaceError
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.spaces import ContinuousSpace
+from skcomplex.errors import SpaceError
+from skcomplex.systems import System
 
 
 def age(agent, system):
@@ -495,8 +495,8 @@ radius eleven of the free group in `FreeGroupAutomatonSystem(radius=11)`, and a 
 speeds is too large for its limit.
 
 ```python
-from skcomplex.core.components.spaces import LatticeSpace, PhaseSpace
-from skcomplex.core.errors import SpaceTooLargeError
+from skcomplex.components.spaces import LatticeSpace, PhaseSpace
+from skcomplex.errors import SpaceTooLargeError
 
 speeds = [('v', 32, -4.0, 4.0, False)]
 try:
@@ -515,8 +515,8 @@ A phase space has one site per cell of its position lattice and of every class a
 is the product of all of them. `limit` guards the memory.
 
 ```python
-from skcomplex.core.components.spaces import LatticeSpace, PhaseSpace
-from skcomplex.core.errors import PhaseSpaceTooLargeError
+from skcomplex.components.spaces import LatticeSpace, PhaseSpace
+from skcomplex.errors import PhaseSpaceTooLargeError
 
 try:
     PhaseSpace(LatticeSpace((100, 100)), [('v', 64, -4.0, 4.0, False)], limit=100_000).prepare()
@@ -537,12 +537,12 @@ such as of `RateLaw`, compiles as that law. Here a growth law derives from `Base
 ```python
 from dataclasses import dataclass
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core import LawTags, Tags
-from skcomplex.core.components.laws import BaseLaw
-from skcomplex.core.errors import UnregisteredLawError
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex import LawTags, Tags
+from skcomplex.components.laws import BaseLaw
+from skcomplex.errors import UnregisteredLawError
+from skcomplex.systems import System
 
 
 @dataclass(frozen=True)
@@ -579,12 +579,12 @@ The laws of one system must compile to one mathematical form, and a law that hol
 this error. Here a rate draws a random number, which only update and renewal laws do.
 
 ```python
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.laws.utils import draw
-from skcomplex.core.errors import IncompatibleLawsError
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws.utils import draw
+from skcomplex.errors import IncompatibleLawsError
+from skcomplex.systems import System
 
 
 def grow(s):
@@ -610,8 +610,8 @@ A backend turns laws into numeric functions, and a law it cannot write raises th
 positions and velocities, so it cannot run two populations.
 
 ```python fixture:extra_physics_particles
-from skcomplex.core.engine.solvers import LammpsSolver
-from skcomplex.core.errors import BackendError
+from skcomplex.engine.solvers import LammpsSolver
+from skcomplex.errors import BackendError
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 
 system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80)
@@ -640,11 +640,11 @@ A solver that fails to advance its problem raises this error, and a solver whose
 square of its size reaches infinity at time 1, so no solver advances it beyond.
 
 ```python
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.errors import SolverError
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.errors import SolverError
+from skcomplex.systems import System
 
 spread = Interaction('spread', roles={'target': 'fire'}, laws=lambda s: [RateLaw(s.target.x.diff(s.t), s.target.x**2)])
 system = System(elements=[Element('fire', values={'x': 1.0})], interactions=[spread])
@@ -667,11 +667,11 @@ A linear program with no feasible point raises this error when its law asks to r
 cannot meet a demand of 300.
 
 ```python
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import ConstraintLaw, ObjectiveLaw
-from skcomplex.core.errors import InfeasibleError
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import ConstraintLaw, ObjectiveLaw
+from skcomplex.errors import InfeasibleError
+from skcomplex.systems import System
 
 
 def dispatch(s):
@@ -712,8 +712,8 @@ with fractional noise drawn up to a horizon of 1 cannot run until 2.
 ```python
 import numpy as np
 
-from skcomplex.core.engine.solvers import FractionalEulerMaruyamaSolver
-from skcomplex.core.errors import HorizonError
+from skcomplex.engine.solvers import FractionalEulerMaruyamaSolver
+from skcomplex.errors import HorizonError
 from skcomplex.systems.physics.soft_matter import FractionalBrownianMotionSystem
 
 walkers = FractionalBrownianMotionSystem(n_walkers=10, solver=FractionalEulerMaruyamaSolver(dt=0.01, horizon=1.0))
@@ -736,12 +736,12 @@ a run sends it frames.
 ```python
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.engine.runtime import RecorderObserver
-from skcomplex.core.errors import SimulationError
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.engine.runtime import RecorderObserver
+from skcomplex.errors import SimulationError
+from skcomplex.systems import System
 
 hares = Element('hares', values={'x': 30.0})
 births = Interaction(
@@ -770,11 +770,11 @@ element, so its law runs once per step for the whole system.
 ```python
 import networkx as nx
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.spaces import NetworkSpace
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.spaces import NetworkSpace
+from skcomplex.systems import System
 
 nodes = Element('nodes', values={'k': 0.0}, space=NetworkSpace(nx.complete_graph(3)))
 growth = Interaction('growth', laws=[UpdateLaw(None, 1.0, request='add-node')])
@@ -790,8 +790,8 @@ An experiment that cannot run its tasks raises this error. A factory of systems 
 forgets to return it gives `None`.
 
 ```python
-from skcomplex.core.errors import ExperimentError
-from skcomplex.core.experiments import sweep
+from skcomplex.errors import ExperimentError
+from skcomplex.experiments import sweep
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 
 
@@ -816,8 +816,8 @@ An analysis that does not apply to its source raises this error. The equations o
 form, so the exact solution fails.
 
 ```python
-from skcomplex.core.analysis import symbolic
-from skcomplex.core.errors import AnalysisError
+from skcomplex.analysis import symbolic
+from skcomplex.errors import AnalysisError
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 
 system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80)
@@ -842,8 +842,8 @@ exchanges matter in both directions.
 import networkx as nx
 import numpy as np
 
-from skcomplex.core.analysis import elementary_modes
-from skcomplex.core.errors import EnumerationLimitError
+from skcomplex.analysis import elementary_modes
+from skcomplex.errors import EnumerationLimitError
 
 
 def get_exchanges(size):

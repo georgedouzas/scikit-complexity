@@ -17,12 +17,12 @@ import numpy as np
 
 from shared.biology.systems_biology_genes import GeneElement, RepressilatorSystem
 from shared.checks import check_system
-from skcomplex.core.analysis import distribution
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Observable
+from skcomplex.analysis import distribution
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Observable
 
 
 class NegativeAutoregulationSystem(BaseSystem):

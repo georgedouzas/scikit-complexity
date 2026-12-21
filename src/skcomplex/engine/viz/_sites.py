@@ -62,7 +62,7 @@ class SiteVisual(BaseVisual):
         AgentsVisual: Draws agents at the nodes they occupy.
 
     Examples:
-        >>> from skcomplex.core.engine.viz import SiteVisual
+        >>> from skcomplex.engine.viz import SiteVisual
         >>> SiteVisual(low=0, high=2)
         SiteVisual(high=2, low=0)
     """

@@ -6,15 +6,15 @@ from types import SimpleNamespace
 import numpy as np
 from sage.all__sagemath_symbolics import Expression, pi
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, RateLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import pulse_train
-from skcomplex.core.engine.solvers import ScipyODESolver
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Observable
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws.utils import pulse_train
+from skcomplex.engine.solvers import ScipyODESolver
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Observable
 
-from ...conftest import _logistic_growth
+from ..conftest import _logistic_growth
 
 CELL_VOLUME = 2.572e-9
 QSP_SOLVER = ScipyODESolver(method='LSODA', rtol=1e-8, atol=1e-6)

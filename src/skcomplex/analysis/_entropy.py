@@ -72,7 +72,7 @@ class EntropyResult:
         entropy: Returns this result.
 
     Examples:
-        >>> from skcomplex.core.analysis import entropy
+        >>> from skcomplex.analysis import entropy
         >>> entropy([0, 0, 1, 1] * 100, kind='excess', kind_params={'dimension': 4}).entropy.round(3).tolist()
         [2.0]
     """
@@ -167,7 +167,7 @@ def entropy(
         complexity: Places series on the complexity and entropy plane of Rosso.
 
     Examples:
-        >>> from skcomplex.core.analysis import entropy
+        >>> from skcomplex.analysis import entropy
         >>> entropy([0.5, 0.25, 0.125, 0.125], kind='cd', kind_params={'probabilities': True}).entropy.round(3).tolist()
         [2.213]
         >>> entropy([0, 1] * 500, kind='rate', kind_params={'measure': 'renyi', 'order': 2}).entropy.round(3).tolist()

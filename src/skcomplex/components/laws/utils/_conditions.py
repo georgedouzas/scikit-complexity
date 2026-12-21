@@ -139,7 +139,7 @@ Returns:
 
 Examples:
     >>> from sage.all__sagemath_symbolics import var
-    >>> from skcomplex.core.components.laws.utils import where
+    >>> from skcomplex.components.laws.utils import where
     >>> x = var('x')
     >>> where(x < 0, -x, x)
     where(x < 0, -x, x)
@@ -163,7 +163,7 @@ Returns:
 
 Examples:
     >>> from sage.all__sagemath_symbolics import var
-    >>> from skcomplex.core.components.laws.utils import either, where
+    >>> from skcomplex.components.laws.utils import either, where
     >>> x = var('x')
     >>> where(either(x < 0, x > 1), 1, 0).subs(x=2)
     1
@@ -185,7 +185,7 @@ Returns:
 
 Examples:
     >>> from sage.all__sagemath_symbolics import var
-    >>> from skcomplex.core.components.laws.utils import both, where
+    >>> from skcomplex.components.laws.utils import both, where
     >>> x = var('x')
     >>> where(both(x > 0, x < 1), 1, 0).subs(x=0.5)
     1
@@ -210,7 +210,7 @@ Returns:
 
 Examples:
     >>> from sage.all__sagemath_symbolics import var
-    >>> from skcomplex.core.components.laws.utils import mod
+    >>> from skcomplex.components.laws.utils import mod
     >>> x = var('x')
     >>> mod(x, 1).subs(x=-0.25)
     0.75

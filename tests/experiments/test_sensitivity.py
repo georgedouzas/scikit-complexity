@@ -1,17 +1,17 @@
-"""Test the `_sensitivity` module of `skcomplex.core.experiments`."""
+"""Test the `_sensitivity` module of `skcomplex.experiments`."""
 
 import math
 
 import pytest
 from sage.all__sagemath_symbolics import sin
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.experiments import sensitivity
-from skcomplex.core.systems import System
-from skcomplex.core.types import Observable
+from skcomplex.components.elements import Element
+from skcomplex.errors import ValidationError
+from skcomplex.experiments import sensitivity
+from skcomplex.systems import System
+from skcomplex.types import Observable
 
-from ...conftest import _logistic_growth
+from ..conftest import _logistic_growth
 from .conftest import GrowthParamsSystem, _henon
 
 

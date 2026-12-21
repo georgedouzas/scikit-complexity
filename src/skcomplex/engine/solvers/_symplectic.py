@@ -61,11 +61,11 @@ class SymplecticSolver(Solver):
         LammpsSolver: Runs large systems of particles in LAMMPS.
 
     Examples:
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import RateLaw
-        >>> from skcomplex.core.engine.solvers import SymplecticSolver
-        >>> from skcomplex.core.systems import System
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.components.laws import RateLaw
+        >>> from skcomplex.engine.solvers import SymplecticSolver
+        >>> from skcomplex.systems import System
         >>> spring = Interaction('spring', roles={'target': 'mass'},
         ...     laws=lambda s: [RateLaw(s.target.x.diff(s.t, 2), -s.target.x)])
         >>> mass = Element('mass', values={'x': 1.0, "x'": 0.0})

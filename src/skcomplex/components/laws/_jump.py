@@ -64,7 +64,7 @@ class JumpLaw(BaseLaw):
 
     Examples:
         >>> from sage.all__sagemath_symbolics import var
-        >>> from skcomplex.core.components.laws import JumpLaw
+        >>> from skcomplex.components.laws import JumpLaw
         >>> S, I, beta = var('S I beta')
         >>> JumpLaw(beta * S * I, {S: -1, I: 1}, label='infection').changes
         {S: -1, I: 1}

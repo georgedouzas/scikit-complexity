@@ -25,11 +25,11 @@ from scipy.integrate import solve_ivp
 
 from shared.checks import check_system
 from shared.physics.nematics import LandauDeGennesEnergyInteraction
-from skcomplex.core.analysis import alignment, defects
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.laws.utils import (
+from skcomplex.analysis import alignment, defects
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws.utils import (
     advection,
     antisymmetric_part,
     inverse_helmholtz,
@@ -41,13 +41,13 @@ from skcomplex.core.components.laws.utils import (
     upwind,
     vector_gradient,
 )
-from skcomplex.core.components.spaces import BaseSpace, LatticeSpace
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver, RungeKuttaSolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.errors import TensorShapeError, ValidationError
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Observable, Role, Tensor, check_random_state
+from skcomplex.components.spaces import BaseSpace, LatticeSpace
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver, RungeKuttaSolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.errors import TensorShapeError, ValidationError
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Observable, Role, Tensor, check_random_state
 
 GEL_ORDERS = ('nematic', 'polar')
 

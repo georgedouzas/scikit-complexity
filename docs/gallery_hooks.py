@@ -35,8 +35,8 @@ from mkdocs.plugins import event_priority
 from mkdocs.structure.pages import Page
 from mkdocs_gallery import glr_path_static
 
-from skcomplex.core.base import BaseConfig
-from skcomplex.core.components.base import BaseComponent
+from skcomplex.base import BaseConfig
+from skcomplex.components.base import BaseComponent
 
 LOGGER = logging.getLogger('mkdocs.plugins.skcomplex_gallery')
 DOCS = Path(str(files('gallery_tools'))).parent

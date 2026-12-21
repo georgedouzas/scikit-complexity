@@ -64,7 +64,7 @@ class DomainsResult:
         domains: Returns this result.
 
     Examples:
-        >>> from skcomplex.core.analysis import domains
+        >>> from skcomplex.analysis import domains
         >>> domains([[1, 1, -1, -1]] * 4, kind='interface-density').density.tolist()
         [0.25]
     """
@@ -137,7 +137,7 @@ def domains(
         correlation: Measures how far order reaches.
 
     Examples:
-        >>> from skcomplex.core.analysis import domains
+        >>> from skcomplex.analysis import domains
         >>> domains([[1, 1, -1, -1]] * 4, kind='interface-density').density.tolist()
         [0.25]
     """

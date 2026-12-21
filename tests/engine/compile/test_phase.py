@@ -1,9 +1,9 @@
-"""Test the `_phase` module of `skcomplex.core.engine.compile`."""
+"""Test the `_phase` module of `skcomplex.engine.compile`."""
 
 import pytest
 
-from skcomplex.core.engine.compile._phase import _Phase
-from skcomplex.core.errors import ValidationError
+from skcomplex.engine.compile._phase import _Phase
+from skcomplex.errors import ValidationError
 
 
 def test_phases_keep_the_order_and_the_settings_of_the_dict():

@@ -1,13 +1,13 @@
-"""Test the `_tensors` module of `skcomplex.core.components.laws.utils`."""
+"""Test the `_tensors` module of `skcomplex.components.laws.utils`."""
 
 import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import SR, identity_matrix, var, vector
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.laws.utils import (
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws.utils import (
     antisymmetric_part,
     inverse_helmholtz,
     laplacian,
@@ -17,11 +17,11 @@ from skcomplex.core.components.laws.utils import (
     tensor_divergence,
     vector_gradient,
 )
-from skcomplex.core.components.laws.utils._tensors import distribute_operators
-from skcomplex.core.components.spaces import LatticeSpace
-from skcomplex.core.engine.backends import NumpyBackend
-from skcomplex.core.errors import TensorShapeError
-from skcomplex.core.systems import System
+from skcomplex.components.laws.utils._tensors import distribute_operators
+from skcomplex.components.spaces import LatticeSpace
+from skcomplex.engine.backends import NumpyBackend
+from skcomplex.errors import TensorShapeError
+from skcomplex.systems import System
 
 
 def _rate_of_w(rate, space, values, **settings):

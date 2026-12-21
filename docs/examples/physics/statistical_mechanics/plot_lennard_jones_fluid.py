@@ -28,14 +28,14 @@ from shared.physics.particles import (
     LangevinThermostatInteraction,
     LennardJonesInteraction,
 )
-from skcomplex.core.analysis import neighbors
-from skcomplex.core.components.interactions import BaseInteraction
-from skcomplex.core.components.spaces import ContinuousSpace
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver, LammpsSolver, ScipyODESolver, SymplecticSolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Observable, check_random_state
+from skcomplex.analysis import neighbors
+from skcomplex.components.interactions import BaseInteraction
+from skcomplex.components.spaces import ContinuousSpace
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver, LammpsSolver, ScipyODESolver, SymplecticSolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Observable, check_random_state
 
 
 class LennardJonesFluidSystem(BaseSystem):

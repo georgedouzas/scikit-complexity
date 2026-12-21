@@ -17,13 +17,13 @@ import numpy as np
 
 from shared.checks import check_system
 from shared.physics.avalanches import TopplingInteraction
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.spaces import BaseSpace, LatticeSpace
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Array, Observable, check_random_state
+from skcomplex.components.elements import Element
+from skcomplex.components.spaces import BaseSpace, LatticeSpace
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Array, Observable, check_random_state
 
 
 class EnergySiteElement(Element):

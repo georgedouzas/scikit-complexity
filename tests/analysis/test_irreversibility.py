@@ -5,12 +5,12 @@ import math
 import numpy as np
 import pytest
 
-from skcomplex.core.analysis import IrreversibilityResult, correlation, irreversibility
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import JumpLaw
-from skcomplex.core.errors import AnalysisError
-from skcomplex.core.systems import System
+from skcomplex.analysis import IrreversibilityResult, correlation, irreversibility
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import JumpLaw
+from skcomplex.errors import AnalysisError
+from skcomplex.systems import System
 
 RING = 2 * np.roll(np.eye(5), 1, axis=1) + np.roll(np.eye(5), -1, axis=1)
 RUNS = 20_000

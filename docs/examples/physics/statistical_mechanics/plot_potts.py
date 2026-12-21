@@ -26,16 +26,16 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from shared.physics.spins import ThermalSamplingInteraction
 from shared.physics.statistical_mechanics_spins import SAMPLERS, IsingSystem
-from skcomplex.core import systems
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.laws.utils import neighbors, where
-from skcomplex.core.components.spaces import BaseSpace, LatticeSpace
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver, MetropolisSolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.systems import System
-from skcomplex.core.types import Indices, Observable, Role, check_random_state
+from skcomplex import systems
+from skcomplex.components.elements import Element
+from skcomplex.components.laws.utils import neighbors, where
+from skcomplex.components.spaces import BaseSpace, LatticeSpace
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver, MetropolisSolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.errors import ValidationError
+from skcomplex.systems import System
+from skcomplex.types import Indices, Observable, Role, check_random_state
 
 MIN_STATES = 2
 

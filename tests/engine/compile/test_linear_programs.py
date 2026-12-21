@@ -1,4 +1,4 @@
-"""Test the `_linear_programs` pass of `skcomplex.core.engine.compile`."""
+"""Test the `_linear_programs` pass of `skcomplex.engine.compile`."""
 
 from types import SimpleNamespace
 
@@ -6,21 +6,21 @@ import networkx as nx
 import numpy as np
 import pytest
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import ConstraintLaw, ObjectiveLaw, RateLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import either
-from skcomplex.core.components.spaces import LatticeSpace
-from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
-from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-from skcomplex.core.engine.problems import RunState
-from skcomplex.core.engine.solvers import CoSimulationSolver, RungeKuttaSolver
-from skcomplex.core.enums import FormKind
-from skcomplex.core.errors import InfeasibleError, ValidationError
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import ConstraintLaw, ObjectiveLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws.utils import either
+from skcomplex.components.spaces import LatticeSpace
+from skcomplex.engine.backends import NumbaBackend, NumpyBackend
+from skcomplex.engine.compile._pass_compiler import PassCompiler
+from skcomplex.engine.problems import RunState
+from skcomplex.engine.solvers import CoSimulationSolver, RungeKuttaSolver
+from skcomplex.enums import FormKind
+from skcomplex.errors import InfeasibleError, ValidationError
+from skcomplex.systems import System
+from skcomplex.types import Role
 
-from ....conftest import _horizon
+from ...conftest import _horizon
 
 TOY_NAMES = ('v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7', 'b1', 'b2', 'vbio')
 TOY_REVERSIBLE = ('v4', 'v6', 'b2')

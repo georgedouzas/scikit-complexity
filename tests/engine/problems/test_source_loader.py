@@ -1,9 +1,9 @@
-"""Test the `_source_loader` module of `skcomplex.core.engine.problems`."""
+"""Test the `_source_loader` module of `skcomplex.engine.problems`."""
 
 import pytest
 
-from skcomplex.core.engine.problems._source_loader import CACHE_DIR, SourceLoader
-from skcomplex.core.errors import ValidationError
+from skcomplex.engine.problems._source_loader import CACHE_DIR, SourceLoader
+from skcomplex.errors import ValidationError
 
 
 def test_source_loader_imports_a_function(tmp_path):

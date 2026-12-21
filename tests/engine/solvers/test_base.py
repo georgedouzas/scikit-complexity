@@ -1,4 +1,4 @@
-"""Test the `_base` module of `skcomplex.core.engine.solvers`."""
+"""Test the `_base` module of `skcomplex.engine.solvers`."""
 
 import dataclasses
 import inspect
@@ -13,16 +13,16 @@ from sage.all__sagemath_symbolics import RR, oo, sin
 from sage.sets.real_set import RealSet
 from sklearn.base import clone
 
-from skcomplex.core import SolverTags, Tags
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, EventLaw, NoiseLaw, RateLaw
-from skcomplex.core.components.laws.utils import pulse_train, series, sign, step, where
-from skcomplex.core.engine import solvers
-from skcomplex.core.engine._utils import symbol
-from skcomplex.core.engine.problems import BaseProblem, Entry, Layout
-from skcomplex.core.engine.runtime import BaseObserver
-from skcomplex.core.engine.solvers import (
+from skcomplex import SolverTags, Tags
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, EventLaw, NoiseLaw, RateLaw
+from skcomplex.components.laws.utils import pulse_train, series, sign, step, where
+from skcomplex.engine import solvers
+from skcomplex.engine._utils import symbol
+from skcomplex.engine.problems import BaseProblem, Entry, Layout
+from skcomplex.engine.runtime import BaseObserver
+from skcomplex.engine.solvers import (
     AgentView,
     BaseSolver,
     FractionalSolver,
@@ -37,12 +37,12 @@ from skcomplex.core.engine.solvers import (
     SymplecticSolver,
     SystemView,
 )
-from skcomplex.core.enums import FormKind, OrderKind
-from skcomplex.core.errors import SkcomplexError, SolverError, TagError, ValidationError
-from skcomplex.core.systems import System
-from skcomplex.core.types import Step
+from skcomplex.enums import FormKind, OrderKind
+from skcomplex.errors import SkcomplexError, SolverError, TagError, ValidationError
+from skcomplex.systems import System
+from skcomplex.types import Step
 
-from ....conftest import _horizon
+from ...conftest import _horizon
 
 SOLVERS = [
     item

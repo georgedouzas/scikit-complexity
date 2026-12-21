@@ -54,7 +54,7 @@ class VirtualPopulationResult:
 
     Examples:
         >>> import pandas as pd
-        >>> from skcomplex.core.experiments import VirtualPopulationResult
+        >>> from skcomplex.experiments import VirtualPopulationResult
         >>> result = VirtualPopulationResult(pd.DataFrame({'r': [0.5], 'size': [2.0]}), 0.25, None, None)
         >>> result.acceptance
         0.25
@@ -190,11 +190,11 @@ def virtual_population(
         calibrate: Fits the parameters of a system to data.
 
     Examples:
-        >>> from skcomplex.core.experiments import virtual_population
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import RateLaw
-        >>> from skcomplex.core.systems import System
+        >>> from skcomplex.experiments import virtual_population
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.components.laws import RateLaw
+        >>> from skcomplex.systems import System
         >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
         ...     laws=lambda s: [RateLaw(s.target.x, s.r * s.target.x * (1 - s.target.x / s.K))])
         >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])

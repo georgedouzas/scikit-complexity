@@ -1,18 +1,18 @@
-"""Test the `_delays` module of `skcomplex.core.components.laws.utils`."""
+"""Test the `_delays` module of `skcomplex.components.laws.utils`."""
 
 import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import var
 from scipy import stats
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.laws.utils import distributed_delay, step
-from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws.utils import distributed_delay, step
+from skcomplex.engine.backends import NumbaBackend, NumpyBackend
+from skcomplex.systems import System
 
-from .....conftest import _horizon
+from ....conftest import _horizon
 
 STEP_RESPONSES = {
     'material1': (lambda value, time: distributed_delay(value, time, 1), lambda t: 1 - np.exp(-t / 2)),

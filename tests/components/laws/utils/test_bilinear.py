@@ -1,12 +1,12 @@
-"""Test the `_bilinear` module of `skcomplex.core.components.laws.utils`."""
+"""Test the `_bilinear` module of `skcomplex.components.laws.utils`."""
 
 import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import var
 
-from skcomplex.core.components.laws.utils import bilinear
-from skcomplex.core.components.laws.utils._bilinear import bilinears_in, unpack_bilinear
-from skcomplex.core.errors import ValidationError
+from skcomplex.components.laws.utils import bilinear
+from skcomplex.components.laws.utils._bilinear import bilinears_in, unpack_bilinear
+from skcomplex.errors import ValidationError
 
 F, G, MU, Q = var('f g mu q')
 

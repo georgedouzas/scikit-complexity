@@ -69,11 +69,11 @@ def build_system(
         simulate_system: Runs the system it returns.
 
     Examples:
-        >>> from skcomplex.core.experiments._utils import build_system
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import RateLaw
-        >>> from skcomplex.core.systems import System
+        >>> from skcomplex.experiments._utils import build_system
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.components.laws import RateLaw
+        >>> from skcomplex.systems import System
         >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
         ...     laws=lambda s: [RateLaw(s.target.x, s.r * s.target.x * (1 - s.target.x / s.K))])
         >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
@@ -120,8 +120,8 @@ def takes_seed(system: BaseSystem) -> bool:
         build_system: Sets the seed on a system that takes one.
 
     Examples:
-        >>> from skcomplex.core.experiments._utils import takes_seed
-        >>> from skcomplex.core.systems import System
+        >>> from skcomplex.experiments._utils import takes_seed
+        >>> from skcomplex.systems import System
         >>> takes_seed(System())
         True
     """
@@ -152,7 +152,7 @@ def get_seeds(random_state: int | np.random.Generator | None, n: int) -> list[in
         build_system: Sets a seed on a system.
 
     Examples:
-        >>> from skcomplex.core.experiments._utils import get_seeds
+        >>> from skcomplex.experiments._utils import get_seeds
         >>> get_seeds(0, 2) == get_seeds(0, 2)
         True
     """
@@ -204,7 +204,7 @@ def map_calls[Argument, Value](
         set_verbosity: Sets the level of the logger for an experiment.
 
     Examples:
-        >>> from skcomplex.core.experiments._utils import map_calls
+        >>> from skcomplex.experiments._utils import map_calls
         >>> map_calls(abs, [-1, 2], 'thread')
         [1, 2]
     """
@@ -262,7 +262,7 @@ def set_verbosity(verbose: int) -> Iterator[None]:
 
     Examples:
         >>> import logging
-        >>> from skcomplex.core.experiments._utils import set_verbosity
+        >>> from skcomplex.experiments._utils import set_verbosity
         >>> with set_verbosity(1):
         ...     logging.getLogger('skcomplex').level == logging.INFO
         True
@@ -303,7 +303,7 @@ def check_executor(executor: object) -> None:
         map_calls: Runs calls on the executor.
 
     Examples:
-        >>> from skcomplex.core.experiments._utils import check_executor
+        >>> from skcomplex.experiments._utils import check_executor
         >>> check_executor('thread') is None
         True
     """
@@ -350,7 +350,7 @@ def get_method_params(
         check_executor: Checks the executor of an experiment.
 
     Examples:
-        >>> from skcomplex.core.experiments._utils import get_method_params
+        >>> from skcomplex.experiments._utils import get_method_params
         >>> get_method_params('sensitivity', 'sobol', {'n_samples': 64}, {'sobol': {'n_samples': 1024}})
         {'n_samples': 64}
     """
@@ -405,7 +405,7 @@ def get_metrics(
 
     Examples:
         >>> from sklearn.metrics import r2_score
-        >>> from skcomplex.core.experiments._utils import get_metrics
+        >>> from skcomplex.experiments._utils import get_metrics
         >>> list(get_metrics('calibrate', None, {'r2': r2_score}))
         ['r2']
     """
@@ -443,11 +443,11 @@ def get_problem(system: BaseSystem) -> BaseProblem:
         build_system: Returns the copy of a system with parameters set.
 
     Examples:
-        >>> from skcomplex.core.experiments._utils import get_problem
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import RateLaw
-        >>> from skcomplex.core.systems import System
+        >>> from skcomplex.experiments._utils import get_problem
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.components.laws import RateLaw
+        >>> from skcomplex.systems import System
         >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
         ...     laws=lambda s: [RateLaw(s.target.x, s.r * s.target.x * (1 - s.target.x / s.K))])
         >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
@@ -482,11 +482,11 @@ def prepare_system(system: BaseSystem, data: Data | None) -> BaseSystem:
         simulate_system: Runs the prepared system.
 
     Examples:
-        >>> from skcomplex.core.experiments._utils import prepare_system
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import RateLaw
-        >>> from skcomplex.core.systems import System
+        >>> from skcomplex.experiments._utils import prepare_system
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.components.laws import RateLaw
+        >>> from skcomplex.systems import System
         >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
         ...     laws=lambda s: [RateLaw(s.target.x, s.r * s.target.x * (1 - s.target.x / s.K))])
         >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
@@ -523,11 +523,11 @@ def get_compared(system: BaseSystem, dataset: xr.Dataset) -> dict[str, tuple[Arr
         prepare_system: Returns the prepared copy of a system with data.
 
     Examples:
-        >>> from skcomplex.core.experiments._utils import get_compared, prepare_system
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import RateLaw
-        >>> from skcomplex.core.systems import System, as_dataset
+        >>> from skcomplex.experiments._utils import get_compared, prepare_system
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.components.laws import RateLaw
+        >>> from skcomplex.systems import System, as_dataset
         >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
         ...     laws=lambda s: [RateLaw(s.target.x, s.r * s.target.x * (1 - s.target.x / s.K))])
         >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
@@ -586,11 +586,11 @@ def simulate_system(
         build_system: Returns the copy of a system with parameters set.
 
     Examples:
-        >>> from skcomplex.core.experiments._utils import simulate_system
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import RateLaw
-        >>> from skcomplex.core.systems import System
+        >>> from skcomplex.experiments._utils import simulate_system
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.components.laws import RateLaw
+        >>> from skcomplex.systems import System
         >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
         ...     laws=lambda s: [RateLaw(s.target.x, s.r * s.target.x * (1 - s.target.x / s.K))])
         >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])

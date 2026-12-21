@@ -23,11 +23,11 @@ from sage.sets.real_set import RealSet
 from shared.biology.kinetics import CompartmentElement
 from shared.checks import check_system
 from shared.general.reactions import ReactionInteraction, Stoichiometry
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Observable, Role
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Observable, Role
 
 
 class BranchElement(CompartmentElement):

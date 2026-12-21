@@ -19,12 +19,12 @@ import rerun.blueprint as rrb
 from shared.checks import check_system
 from shared.engineering.traffic import CarElement
 from shared.engineering.traffic_rings import LangevinDrivingInteraction
-from skcomplex.core.components.spaces import ContinuousSpace
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver, SDESolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Observable
+from skcomplex.components.spaces import ContinuousSpace
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver, SDESolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Observable
 
 LANGEVIN_TRAFFIC_SOLVER = SDESolver(dt=0.01)
 

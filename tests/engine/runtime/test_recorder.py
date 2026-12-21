@@ -1,16 +1,16 @@
-"""Test the `_recorder` module of `skcomplex.core.engine.runtime`."""
+"""Test the `_recorder` module of `skcomplex.engine.runtime`."""
 
 import numpy as np
 import pytest
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.engine.runtime import RecorderObserver
-from skcomplex.core.errors import SimulationError
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.engine.runtime import RecorderObserver
+from skcomplex.errors import SimulationError
+from skcomplex.systems import System
 
-from ....conftest import _sir
+from ...conftest import _sir
 
 
 def _held(x: float = 1.0) -> System:

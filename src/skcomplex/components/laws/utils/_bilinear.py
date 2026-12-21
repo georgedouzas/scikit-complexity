@@ -71,7 +71,7 @@ def bilinear(
 
     Examples:
         >>> from sage.all__sagemath_symbolics import var
-        >>> from skcomplex.core.components.laws.utils import bilinear
+        >>> from skcomplex.components.laws.utils import bilinear
         >>> f, g = var('f g')
         >>> bilinear(-0.5, None, f, g).operator()
         bilinear
@@ -125,8 +125,8 @@ def bilinears_in(expression: object) -> list[Expression]:
 
     Examples:
         >>> from sage.all__sagemath_symbolics import var
-        >>> from skcomplex.core.components.laws.utils import bilinear
-        >>> from skcomplex.core.components.laws.utils._bilinear import bilinears_in
+        >>> from skcomplex.components.laws.utils import bilinear
+        >>> from skcomplex.components.laws.utils._bilinear import bilinears_in
         >>> f, g = var('f g')
         >>> len(bilinears_in(2 * bilinear(1.0, None, f, g)))
         1
@@ -159,8 +159,8 @@ def unpack_bilinear(
 
     Examples:
         >>> from sage.all__sagemath_symbolics import var
-        >>> from skcomplex.core.components.laws.utils import bilinear
-        >>> from skcomplex.core.components.laws.utils._bilinear import unpack_bilinear
+        >>> from skcomplex.components.laws.utils import bilinear
+        >>> from skcomplex.components.laws.utils._bilinear import unpack_bilinear
         >>> f, g = var('f g')
         >>> unpack_bilinear(bilinear(-0.5, None, f, g))
         (f, g, -0.5, None, False)

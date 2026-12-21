@@ -11,7 +11,7 @@ from types import SimpleNamespace
 from sage.all__sagemath_symbolics import Expression
 
 from shared.biology.populations._growth import GrowthInteraction
-from skcomplex.core.types import Role
+from skcomplex.types import Role
 
 
 class ExponentialGrowthInteraction(GrowthInteraction):

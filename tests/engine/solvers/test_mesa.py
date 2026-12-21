@@ -13,20 +13,20 @@ import numpy.typing as npt
 import pytest
 from shapely import Point, Polygon, box
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw, UpdateLaw
-from skcomplex.core.components.spaces import (
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw, UpdateLaw
+from skcomplex.components.spaces import (
     ContinuousSpace,
     LatticeSpace,
     Neighborhood,
     NetworkSpace,
 )
-from skcomplex.core.engine.compile._agents_problem import AGENT_RESERVED_NAMES
-from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-from skcomplex.core.engine.solvers import AgentView, MesaSolver, SystemView
-from skcomplex.core.enums import FormKind
-from skcomplex.core.errors import (
+from skcomplex.engine.compile._agents_problem import AGENT_RESERVED_NAMES
+from skcomplex.engine.compile._pass_compiler import PassCompiler
+from skcomplex.engine.solvers import AgentView, MesaSolver, SystemView
+from skcomplex.enums import FormKind
+from skcomplex.errors import (
     BackendError,
     IncompatibleLawsError,
     LabelError,
@@ -34,10 +34,10 @@ from skcomplex.core.errors import (
     SpaceError,
     ValidationError,
 )
-from skcomplex.core.systems import System
-from skcomplex.core.types import Member, Observable, PerMember, Role, Step
+from skcomplex.systems import System
+from skcomplex.types import Member, Observable, PerMember, Role, Step
 
-from ....conftest import QueueInteraction, _boids, _exponential_growth_laws, _horizon, _queue_run
+from ...conftest import QueueInteraction, _boids, _exponential_growth_laws, _horizon, _queue_run
 
 TOWNS = ['Bree', 'Dale', 'Esgaroth']
 SEEN: list[object] = []

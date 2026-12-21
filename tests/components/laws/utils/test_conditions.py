@@ -1,4 +1,4 @@
-"""Test the `_conditions` module of `skcomplex.core.components.laws.utils`."""
+"""Test the `_conditions` module of `skcomplex.components.laws.utils`."""
 
 import importlib.util
 import warnings
@@ -7,12 +7,12 @@ import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import sin, var
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.laws.utils import both, either, mod, where
-from skcomplex.core.engine.problems._expression_printer import ExpressionPrinter
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws.utils import both, either, mod, where
+from skcomplex.engine.problems._expression_printer import ExpressionPrinter
+from skcomplex.systems import System
 
 
 def _rate_system(label, state, rate, backend='auto', size=None, **values):

@@ -1,1 +1,1 @@
-"""Tests of `skcomplex.core.components.laws.utils`."""
+"""Tests of `skcomplex.components.laws.utils`."""

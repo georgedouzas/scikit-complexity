@@ -26,12 +26,12 @@ from shared.checks import check_system
 from shared.general.elements import PointElement
 from shared.general.gradients import GradientInteraction
 from shared.physics.particles import InertiaInteraction
-from skcomplex.core.components.spaces import ContinuousSpace
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver, ScipyODESolver, SymplecticSolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Observable, Role
+from skcomplex.components.spaces import ContinuousSpace
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver, ScipyODESolver, SymplecticSolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Observable, Role
 
 SPRING_CHAIN_SOLVER = SymplecticSolver(dt=0.01)
 

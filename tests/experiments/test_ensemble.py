@@ -1,4 +1,4 @@
-"""Test the `_ensemble` module of `skcomplex.core.experiments`."""
+"""Test the `_ensemble` module of `skcomplex.experiments`."""
 
 from types import SimpleNamespace
 from typing import Annotated
@@ -8,18 +8,18 @@ import pytest
 from sage.all__sagemath_symbolics import exp, oo
 from sage.sets.real_set import RealSet
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, JumpLaw, NoiseLaw, RateLaw
-from skcomplex.core.components.laws.utils import reduction, where
-from skcomplex.core.components.spaces import LatticeSpace
-from skcomplex.core.engine.solvers import KineticSolver, ScipyODESolver
-from skcomplex.core.errors import TagError
-from skcomplex.core.experiments import ensemble
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import check_random_state
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, JumpLaw, NoiseLaw, RateLaw
+from skcomplex.components.laws.utils import reduction, where
+from skcomplex.components.spaces import LatticeSpace
+from skcomplex.engine.solvers import KineticSolver, ScipyODESolver
+from skcomplex.errors import TagError
+from skcomplex.experiments import ensemble
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import check_random_state
 
-from ...conftest import _sir
+from ..conftest import _sir
 
 
 class AmountElement(Element):

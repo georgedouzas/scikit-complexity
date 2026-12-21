@@ -41,13 +41,13 @@ class SemiLagrangianSolver(Solver):
 
     Examples:
         >>> import numpy as np
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import RateLaw
-        >>> from skcomplex.core.components.laws.utils import coordinate, divergence
-        >>> from skcomplex.core.components.spaces import LatticeSpace, PhaseSpace
-        >>> from skcomplex.core.engine.solvers import SemiLagrangianSolver
-        >>> from skcomplex.core.systems import System
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.components.laws import RateLaw
+        >>> from skcomplex.components.laws.utils import coordinate, divergence
+        >>> from skcomplex.components.spaces import LatticeSpace, PhaseSpace
+        >>> from skcomplex.engine.solvers import SemiLagrangianSolver
+        >>> from skcomplex.systems import System
         >>> space = PhaseSpace(LatticeSpace(16, discretization='finite-volume'), [('v', 8, -6.0, 6.0, False)])
         >>> stream = Interaction('stream', roles={'target': 'gas'},
         ...     laws=lambda s: [RateLaw(s.target.x, -divergence([coordinate('v') * s.target.x, 0]))])

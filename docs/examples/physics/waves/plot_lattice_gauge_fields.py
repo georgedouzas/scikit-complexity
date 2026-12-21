@@ -25,17 +25,17 @@ from scipy.special import iv
 from shared.checks import check_system, expect_error
 from shared.physics.fields import WilsonSamplingInteraction
 from shared.physics.yang_mills import gauge_observables
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.laws.utils import codifferential, exterior_derivative
-from skcomplex.core.components.spaces import BaseSpace, CellComplexSpace, LatticeSpace
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver, MetropolisSolver, SymplecticSolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.errors import AnalysisError, ValidationError
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Array, Observable, Period, Role, check_random_state
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws.utils import codifferential, exterior_derivative
+from skcomplex.components.spaces import BaseSpace, CellComplexSpace, LatticeSpace
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver, MetropolisSolver, SymplecticSolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.errors import AnalysisError, ValidationError
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Array, Observable, Period, Role, check_random_state
 
 DYNAMICS = ('monte-carlo', 'hamiltonian')
 

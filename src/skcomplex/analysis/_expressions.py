@@ -44,12 +44,12 @@ def express(namespace: SimpleNamespace, expression: Observable | str) -> Express
         invariants: Returns the namespace of a system and whether expressions are conserved.
 
     Examples:
-        >>> from skcomplex.core.analysis import express, invariants
-        >>> from skcomplex.core.types import Observable
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import RateLaw
-        >>> from skcomplex.core.systems import System
+        >>> from skcomplex.analysis import express, invariants
+        >>> from skcomplex.types import Observable
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.components.laws import RateLaw
+        >>> from skcomplex.systems import System
         >>> infection = Interaction('infection', roles={'S': 'S', 'I': 'I'}, params={'beta': 0.001},
         ...     laws=lambda s: [RateLaw(s.S.x, -s.beta * s.S.x * s.I.x), RateLaw(s.I.x, s.beta * s.S.x * s.I.x)])
         >>> elements = [Element('S', values={'x': 990.0}), Element('I', values={'x': 10.0})]

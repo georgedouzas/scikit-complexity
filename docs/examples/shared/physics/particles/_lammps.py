@@ -12,9 +12,9 @@ from shared.physics.particles._constant_force import ConstantForceInteraction
 from shared.physics.particles._damping import DampingInteraction
 from shared.physics.particles._langevin_thermostat import LangevinThermostatInteraction
 from shared.physics.particles._lennard_jones import LennardJonesInteraction
-from skcomplex.core.components.interactions import BaseInteraction
-from skcomplex.core.engine.types import FixCommand, PairArguments
-from skcomplex.core.types import Array
+from skcomplex.components.interactions import BaseInteraction
+from skcomplex.engine.types import FixCommand, PairArguments
+from skcomplex.types import Array
 
 
 def _lennard_jones(value: Callable[[str], Array]) -> str:

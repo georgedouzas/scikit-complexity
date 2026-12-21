@@ -148,7 +148,7 @@ class ApplicableAnalysesResult:
 
     Examples:
         >>> import numpy as np
-        >>> from skcomplex.core.analysis import applicable_analyses
+        >>> from skcomplex.analysis import applicable_analyses
         >>> applicable_analyses(np.zeros((16, 16))).kinds
         ['field', 'series']
     """
@@ -181,7 +181,7 @@ def applicable_analyses(source: DataSource) -> ApplicableAnalysesResult:
 
     Examples:
         >>> import numpy as np
-        >>> from skcomplex.core.analysis import applicable_analyses
+        >>> from skcomplex.analysis import applicable_analyses
         >>> applicable_analyses(np.zeros((16, 16))).readings['series']
         'every column of the array as a series'
     """

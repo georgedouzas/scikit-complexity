@@ -13,8 +13,8 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.types import PerMember, Role
+from skcomplex.components.interactions import Interaction
+from skcomplex.types import PerMember, Role
 
 
 class InertiaInteraction(Interaction):

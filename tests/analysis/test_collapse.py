@@ -5,10 +5,10 @@ import math
 import numpy as np
 import pytest
 
-from skcomplex.core.analysis import DataCollapseResult, clusters, correlation, data_collapse, distribution
-from skcomplex.core.errors import AnalysisError
+from skcomplex.analysis import DataCollapseResult, clusters, correlation, data_collapse, distribution
+from skcomplex.errors import AnalysisError
 
-from ...conftest import _ising
+from ..conftest import _ising
 from .conftest import ISING_SIZES, ISING_TEMPERATURES
 
 CRITICAL = 2 / math.log(1 + math.sqrt(2))

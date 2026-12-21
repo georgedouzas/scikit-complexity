@@ -1,16 +1,16 @@
-"""Test the `_minimize` module of `skcomplex.core.engine.solvers`."""
+"""Test the `_minimize` module of `skcomplex.engine.solvers`."""
 
 from types import SimpleNamespace
 
 import pytest
 from sage.all__sagemath_symbolics import cos
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, ConstraintLaw, ObjectiveLaw
-from skcomplex.core.engine.solvers import MinimizeSolver
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, ConstraintLaw, ObjectiveLaw
+from skcomplex.engine.solvers import MinimizeSolver
+from skcomplex.systems import System
+from skcomplex.types import Role
 
 
 class PointElement(Element):

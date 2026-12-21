@@ -1,20 +1,20 @@
-"""Test the `_agents` module of `skcomplex.core.engine.viz`."""
+"""Test the `_agents` module of `skcomplex.engine.viz`."""
 
 import numpy as np
 import pytest
 import rerun as rr
 from shapely import Polygon
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.spaces import ContinuousSpace
-from skcomplex.core.engine.problems import AgentSnapshotResult
-from skcomplex.core.engine.viz import AgentsVisual
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.spaces import ContinuousSpace
+from skcomplex.engine.problems import AgentSnapshotResult
+from skcomplex.engine.viz import AgentsVisual
+from skcomplex.errors import ValidationError
+from skcomplex.systems import System
 
-from ....conftest import _schelling
+from ...conftest import _schelling
 from .conftest import Logs, _frames, _radius
 
 TOWN_SIZE = 280.0

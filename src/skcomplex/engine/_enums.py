@@ -20,7 +20,7 @@ class LinearProgramBound(IntEnum):
         LinearProgramKernel: Solves the linear program of a problem.
 
     Examples:
-        >>> from skcomplex.core.engine._enums import LinearProgramBound
+        >>> from skcomplex.engine._enums import LinearProgramBound
         >>> LinearProgramBound.ROW_LOWER.name, int(LinearProgramBound.ROW_LOWER)
         ('ROW_LOWER', 2)
     """
@@ -45,7 +45,7 @@ class ReadKind(StrEnum):
         Reference: Says which value a symbol stands for and how it is read.
 
     Examples:
-        >>> from skcomplex.core.engine._enums import ReadKind
+        >>> from skcomplex.engine._enums import ReadKind
         >>> ReadKind('neighbor')
         <ReadKind.NEIGHBOR: 'neighbor'>
     """
@@ -75,13 +75,13 @@ class LinearOperatorKind(StrEnum):
         LinearTerm: A term of the rate of a field built from these operators.
 
     Examples:
-        >>> from skcomplex.core.engine._enums import LinearOperatorKind
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import RateLaw
-        >>> from skcomplex.core.components.laws.utils import laplacian
-        >>> from skcomplex.core.components.spaces import LatticeSpace
-        >>> from skcomplex.core.systems import System
+        >>> from skcomplex.engine._enums import LinearOperatorKind
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.components.laws import RateLaw
+        >>> from skcomplex.components.laws.utils import laplacian
+        >>> from skcomplex.components.spaces import LatticeSpace
+        >>> from skcomplex.systems import System
         >>> conduction = Interaction('conduction', roles={'target': 'rod'}, params={'D': 1.0},
         ...     laws=lambda s: [RateLaw(s.target.u, s.D * laplacian(s.target.u))])
         >>> rod = Element('rod', values={'u': [0.0, 1.0, 0.0]}, space=LatticeSpace(3))
@@ -110,7 +110,7 @@ class ComplexComponentKind(StrEnum):
         BaseElement: Says how an element is drawn in its private class attribute `_visual`.
 
     Examples:
-        >>> from skcomplex.core.engine._enums import ComplexComponentKind
+        >>> from skcomplex.engine._enums import ComplexComponentKind
         >>> f'state/{ComplexComponentKind.PHASE}'
         'state/phase'
     """

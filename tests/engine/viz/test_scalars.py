@@ -1,15 +1,15 @@
-"""Test the `_scalars` module of `skcomplex.core.engine.viz`."""
+"""Test the `_scalars` module of `skcomplex.engine.viz`."""
 
 from types import SimpleNamespace
 
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, RateLaw, UpdateLaw
-from skcomplex.core.components.spaces import ContinuousSpace
-from skcomplex.core.engine.viz import ScalarsVisual
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, RateLaw, UpdateLaw
+from skcomplex.components.spaces import ContinuousSpace
+from skcomplex.engine.viz import ScalarsVisual
+from skcomplex.systems import System
 
 from .conftest import Logs, _first_frame
 

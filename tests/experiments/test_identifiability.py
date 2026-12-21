@@ -1,13 +1,13 @@
-"""Test the `_identifiability` module of `skcomplex.core.experiments`."""
+"""Test the `_identifiability` module of `skcomplex.experiments`."""
 
 import numpy as np
 import pytest
 
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.experiments import IdentifiabilityResult, identifiability
-from skcomplex.core.experiments._identifiability import _get_interval, _get_verdict
+from skcomplex.errors import ValidationError
+from skcomplex.experiments import IdentifiabilityResult, identifiability
+from skcomplex.experiments._identifiability import _get_interval, _get_verdict
 
-from ...conftest import _logistic_growth
+from ..conftest import _logistic_growth
 
 BOUNDS = {'growth__r': (0.1, 2.0), 'growth__K': (50.0, 500.0)}
 NOISE = 1 + 0.02 * np.random.default_rng(0).standard_normal(30)

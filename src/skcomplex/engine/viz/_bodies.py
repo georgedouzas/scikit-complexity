@@ -88,7 +88,7 @@ class BodiesVisual(BaseVisual):
         PointsVisual: Draws a group whose position is one vector value.
 
     Examples:
-        >>> from skcomplex.core.engine.viz import BodiesVisual
+        >>> from skcomplex.engine.viz import BodiesVisual
         >>> BodiesVisual(('x', 'y'), trail=50).trail
         50
     """

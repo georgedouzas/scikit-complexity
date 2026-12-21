@@ -3,10 +3,10 @@
 import numpy as np
 import pytest
 
-from skcomplex.core import analysis
-from skcomplex.core.analysis import ApplicableAnalysesResult, applicable_analyses, markov
+from skcomplex import analysis
+from skcomplex.analysis import ApplicableAnalysesResult, applicable_analyses, markov
 
-from ...conftest import _ising, _logistic_growth, _poisson_process, _vicsek
+from ..conftest import _ising, _logistic_growth, _poisson_process, _vicsek
 from .conftest import _foraging, _kuramoto, _on_off
 
 

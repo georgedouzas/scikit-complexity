@@ -54,7 +54,7 @@ class DefectsResult:
 
     Examples:
         >>> import numpy as np
-        >>> from skcomplex.core.analysis import defects
+        >>> from skcomplex.analysis import defects
         >>> rows, columns = np.meshgrid(np.arange(8.0), np.arange(8.0), indexing='ij')
         >>> result = defects(np.arctan2(rows - 3.5, columns - 3.5), period=2 * np.pi, kind_params={'periodic': False})
         >>> result.positions[0].tolist(), result.charges[0].tolist(), result.windings.tolist()
@@ -127,7 +127,7 @@ def defects(
 
     Examples:
         >>> import numpy as np
-        >>> from skcomplex.core.analysis import defects
+        >>> from skcomplex.analysis import defects
         >>> alpha = -2 * np.pi * np.arange(64) / 64
         >>> defects(alpha, period=2 * np.pi, kind='winding').windings.tolist()
         [-1.0]

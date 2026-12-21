@@ -125,8 +125,8 @@ class Reference:
 
     Examples:
         >>> from sage.all__sagemath_symbolics import RR
-        >>> from skcomplex.core.engine.problems import Entry
-        >>> from skcomplex.core.engine.problems._reference import Reference
+        >>> from skcomplex.engine.problems import Entry
+        >>> from skcomplex.engine.problems._reference import Reference
         >>> Reference(Entry('population.x', 0, (), RR), True, 0).source
         <ReadKind.SINGLE: 'single'>
     """

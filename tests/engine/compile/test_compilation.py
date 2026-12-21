@@ -1,13 +1,13 @@
-"""Test the `_compilation` module of `skcomplex.core.engine.compile`."""
+"""Test the `_compilation` module of `skcomplex.engine.compile`."""
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import ConstraintLaw, ObjectiveLaw
-from skcomplex.core.components.spaces import ContinuousSpace
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import ConstraintLaw, ObjectiveLaw
+from skcomplex.components.spaces import ContinuousSpace
+from skcomplex.systems import System
+from skcomplex.types import Role
 
-from ....conftest import _horizon
+from ...conftest import _horizon
 
 
 class BalanceInteraction(Interaction):

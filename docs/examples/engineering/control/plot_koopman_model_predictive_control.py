@@ -32,19 +32,19 @@ from sklearn.base import TransformerMixin
 from sklearn.preprocessing import PolynomialFeatures
 
 from shared.checks import check_system, expect_error
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, RateLaw, UpdateLaw
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-from skcomplex.core.engine.runtime import TrajectoryResult
-from skcomplex.core.engine.solvers import BaseSolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.enums import FormKind
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.experiments import identify
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Array, Call, Observable, Role, check_random_state
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, RateLaw, UpdateLaw
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.compile._pass_compiler import PassCompiler
+from skcomplex.engine.runtime import TrajectoryResult
+from skcomplex.engine.solvers import BaseSolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.enums import FormKind
+from skcomplex.errors import ValidationError
+from skcomplex.experiments import identify
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Array, Call, Observable, Role, check_random_state
 
 DUFFING_A, DUFFING_B, DUFFING_D = 1.0, -1.0, -0.3
 DUFFING_FORCE, DUFFING_FREQUENCY = 0.5, 1.2

@@ -12,10 +12,10 @@ import pytest
 from sage.all__sagemath_symbolics import oo, var
 from sage.sets.real_set import RealSet
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.laws.utils import (
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws.utils import (
     coordinate,
     divergence,
     gradient,
@@ -24,16 +24,16 @@ from skcomplex.core.components.laws.utils import (
     moment,
     reduce_axes,
 )
-from skcomplex.core.components.laws.utils._phase import coordinates_of
-from skcomplex.core.components.spaces import BaseSpace, LatticeSpace, PhaseSpace
-from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
-from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-from skcomplex.core.engine.solvers import RungeKuttaSolver
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.systems import System
-from skcomplex.core.types import Observable
+from skcomplex.components.laws.utils._phase import coordinates_of
+from skcomplex.components.spaces import BaseSpace, LatticeSpace, PhaseSpace
+from skcomplex.engine.backends import NumbaBackend, NumpyBackend
+from skcomplex.engine.compile._pass_compiler import PassCompiler
+from skcomplex.engine.solvers import RungeKuttaSolver
+from skcomplex.errors import ValidationError
+from skcomplex.systems import System
+from skcomplex.types import Observable
 
-from .....conftest import _horizon
+from ....conftest import _horizon
 
 
 class AmountElement(Element):

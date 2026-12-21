@@ -1,4 +1,4 @@
-"""Test the `_agent_snapshot_result` module of `skcomplex.core.engine.problems`."""
+"""Test the `_agent_snapshot_result` module of `skcomplex.engine.problems`."""
 
 import dataclasses
 from types import SimpleNamespace
@@ -6,12 +6,12 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import transfer
-from skcomplex.core.engine.problems import AgentSnapshotResult
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws.utils import transfer
+from skcomplex.engine.problems import AgentSnapshotResult
+from skcomplex.systems import System
 
 
 def _give(system: SimpleNamespace) -> None:

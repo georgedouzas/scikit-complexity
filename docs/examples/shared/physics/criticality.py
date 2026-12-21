@@ -11,13 +11,13 @@ from types import SimpleNamespace
 import numpy as np
 
 from shared.physics.avalanches import TopplingInteraction
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.laws.utils import where
-from skcomplex.core.components.spaces import BaseNeighborhood, BaseSpace, Neighborhood
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.types import Array, Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws.utils import where
+from skcomplex.components.spaces import BaseNeighborhood, BaseSpace, Neighborhood
+from skcomplex.errors import ValidationError
+from skcomplex.types import Array, Role
 
 NEAREST = Neighborhood('radius', {'radius': 1, 'metric': 'manhattan', 'center': True})
 

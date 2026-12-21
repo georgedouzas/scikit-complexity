@@ -8,18 +8,18 @@ import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import SR
 
-from skcomplex.core.analysis import DomainsResult, domains
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, RateLaw
-from skcomplex.core.components.laws.utils import laplacian
-from skcomplex.core.components.spaces import LatticeSpace
-from skcomplex.core.engine.solvers import RungeKuttaSolver, SplitSolver
-from skcomplex.core.errors import AnalysisError
-from skcomplex.core.systems import System
-from skcomplex.core.types import check_random_state
+from skcomplex.analysis import DomainsResult, domains
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, RateLaw
+from skcomplex.components.laws.utils import laplacian
+from skcomplex.components.spaces import LatticeSpace
+from skcomplex.engine.solvers import RungeKuttaSolver, SplitSolver
+from skcomplex.errors import AnalysisError
+from skcomplex.systems import System
+from skcomplex.types import check_random_state
 
-from ...conftest import _horizon, _ising
+from ..conftest import _horizon, _ising
 
 SWIFT_HOHENBERG_SOLVER = SplitSolver(method='etdrk4', dt=0.5)
 BRUSSELATOR_SOLVER = RungeKuttaSolver(dt=0.01)

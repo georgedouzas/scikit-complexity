@@ -1,4 +1,4 @@
-"""Test the `_images` module of `skcomplex.core.engine.viz`."""
+"""Test the `_images` module of `skcomplex.engine.viz`."""
 
 import math
 from types import SimpleNamespace
@@ -9,10 +9,10 @@ import numpy.typing as npt
 import pytest
 from sage.all__sagemath_symbolics import SR, Expression, cos
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, ObjectiveLaw, RateLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import (
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, ObjectiveLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws.utils import (
     coordinate,
     divergence,
     gradient,
@@ -20,14 +20,14 @@ from skcomplex.core.components.laws.utils import (
     moment,
     neighbors,
 )
-from skcomplex.core.components.spaces import BaseSpace, LatticeSpace, Neighborhood, PhaseSpace
-from skcomplex.core.engine.solvers import MetropolisSolver, SemiLagrangianSolver
-from skcomplex.core.engine.viz import ImageVisual
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.systems import System
-from skcomplex.core.types import Array, Period, PowerSeries
+from skcomplex.components.spaces import BaseSpace, LatticeSpace, Neighborhood, PhaseSpace
+from skcomplex.engine.solvers import MetropolisSolver, SemiLagrangianSolver
+from skcomplex.engine.viz import ImageVisual
+from skcomplex.errors import ValidationError
+from skcomplex.systems import System
+from skcomplex.types import Array, Period, PowerSeries
 
-from ....conftest import _gray_scott
+from ...conftest import _gray_scott
 from .conftest import Logs, _first_frame, _frames, _problem_of
 
 ELEMENTARY = Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))})

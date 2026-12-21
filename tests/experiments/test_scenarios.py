@@ -1,18 +1,18 @@
-"""Test the `_scenarios` module of `skcomplex.core.experiments`."""
+"""Test the `_scenarios` module of `skcomplex.experiments`."""
 
 from types import SimpleNamespace
 
 import numpy as np
 import pytest
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, RateLaw
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.experiments import compare_scenarios
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, RateLaw
+from skcomplex.errors import ValidationError
+from skcomplex.experiments import compare_scenarios
+from skcomplex.systems import System
 
-from ...conftest import _sir
+from ..conftest import _sir
 from .conftest import _henon
 
 N_FARMERS = 10

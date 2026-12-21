@@ -13,10 +13,10 @@ from typing import Annotated, ClassVar
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, RateLaw
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.types import Role
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, RateLaw
+from skcomplex.errors import ValidationError
+from skcomplex.types import Role
 
 __all__: list[str] = [
     'SpringDamperInteraction',

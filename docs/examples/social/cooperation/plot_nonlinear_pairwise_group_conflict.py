@@ -19,9 +19,9 @@ import numpy as np
 
 from shared.checks import check_system, expect_error
 from shared.social.cooperation import NonlinearPairwiseGroupConflictSystem
-from skcomplex.core.engine.solvers import RungeKuttaSolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.errors import ValidationError
+from skcomplex.engine.solvers import RungeKuttaSolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.errors import ValidationError
 
 SYSTEM = 'nonlinear_pairwise_group_conflict'
 CELLS = 100

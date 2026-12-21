@@ -270,7 +270,7 @@ def identify(
 
     Examples:
         >>> from itertools import accumulate
-        >>> from skcomplex.core.experiments import identify
+        >>> from skcomplex.experiments import identify
         >>> logistic = list(accumulate(range(299), lambda x, _: 3.7 * x * (1 - x), initial=0.3))
         >>> result = identify({'x': (list(range(300)), logistic)}, method_params={'discrete': True})
         >>> result['features'][1:], result['coefficients'][0, 1:].round(3).tolist()

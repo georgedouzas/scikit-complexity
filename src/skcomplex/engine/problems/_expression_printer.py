@@ -271,8 +271,8 @@ class ExpressionPrinter(BasePrinter[Sequence[Expression], Sequence[Expression]])
         BasePrinter: The base of every printer.
 
     Examples:
-        >>> from skcomplex.core.engine._utils import symbol
-        >>> from skcomplex.core.engine.problems import ExpressionPrinter
+        >>> from skcomplex.engine._utils import symbol
+        >>> from skcomplex.engine.problems import ExpressionPrinter
         >>> x = symbol('x')
         >>> ExpressionPrinter().prepare().apply([(x + 1) ** 2, 3 * (x + 1) ** 2]).code_
         ([('_cse0', '(x + 1)**2')], ['_cse0', '3*_cse0'])

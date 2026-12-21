@@ -54,7 +54,7 @@ def components(
 
     Examples:
         >>> from sage.all__sagemath_symbolics import var
-        >>> from skcomplex.core.components.laws.utils import components
+        >>> from skcomplex.components.laws.utils import components
         >>> components(var('open') > 0, kind='size')
         components(open > 0, kind='size')
     """

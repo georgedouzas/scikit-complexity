@@ -24,18 +24,18 @@ from sage.sets.real_set import RealSet
 
 from shared.checks import check_system
 from shared.general.elements import PointElement
-from skcomplex.core.analysis import alignment
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.laws.utils import hyperedges, neighbors
-from skcomplex.core.components.spaces import ContinuousSpace, Neighborhood
-from skcomplex.core.engine.backends import BaseBackend, NumbaBackend, NumpyBackend
-from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-from skcomplex.core.engine.solvers import BaseSolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Observable, Role, check_random_state
+from skcomplex.analysis import alignment
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws.utils import hyperedges, neighbors
+from skcomplex.components.spaces import ContinuousSpace, Neighborhood
+from skcomplex.engine.backends import BaseBackend, NumbaBackend, NumpyBackend
+from skcomplex.engine.compile._pass_compiler import PassCompiler
+from skcomplex.engine.solvers import BaseSolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.errors import ValidationError
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Observable, Role, check_random_state
 
 NEIGHBOURS = 10
 

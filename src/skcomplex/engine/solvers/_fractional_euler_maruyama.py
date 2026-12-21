@@ -54,11 +54,11 @@ class FractionalEulerMaruyamaSolver(Solver):
 
     Examples:
         >>> import numpy as np
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import NoiseLaw
-        >>> from skcomplex.core.components.spaces import ContinuousSpace
-        >>> from skcomplex.core.systems import System
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.components.laws import NoiseLaw
+        >>> from skcomplex.components.spaces import ContinuousSpace
+        >>> from skcomplex.systems import System
         >>> noise = Interaction('noise', roles={'target': 'walkers'},
         ...     laws=lambda s: [NoiseLaw(s.target.x, 1.0, hurst=0.3)])
         >>> walkers = Element('walkers', values={'x': np.zeros((10, 2))}, n_members=10)

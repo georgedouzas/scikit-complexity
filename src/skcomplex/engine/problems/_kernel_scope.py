@@ -118,7 +118,7 @@ class KernelScope:
 
     Examples:
         >>> from types import SimpleNamespace
-        >>> from skcomplex.core.engine.problems._kernel_scope import KernelScope
+        >>> from skcomplex.engine.problems._kernel_scope import KernelScope
         >>> KernelScope('growth', SimpleNamespace(), {}, 1).rows
         1
     """

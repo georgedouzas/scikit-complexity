@@ -40,7 +40,7 @@ class ChainShapeResult:
 
     Examples:
         >>> import numpy as np
-        >>> from skcomplex.core.analysis import chain_shape
+        >>> from skcomplex.analysis import chain_shape
         >>> chain_shape(np.array([[[0.0, 0.0], [2.0, 0.0]]])).values.tolist()
         [1.0]
     """
@@ -96,7 +96,7 @@ def chain_shape(
 
     Examples:
         >>> import numpy as np
-        >>> from skcomplex.core.analysis import chain_shape
+        >>> from skcomplex.analysis import chain_shape
         >>> chain = np.array([[[0.0, 0.0], [3.0, 4.0]]])
         >>> chain_shape(chain, kind='end-to-end').values.tolist()
         [5.0]

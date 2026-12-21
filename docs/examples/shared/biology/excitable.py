@@ -13,11 +13,11 @@ from typing import Annotated
 import numpy.typing as npt
 from sage.all__sagemath_symbolics import cos
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, EventLaw, RateLaw
-from skcomplex.core.components.spaces import BaseSpace
-from skcomplex.core.types import Array, Period, PerMember, Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, EventLaw, RateLaw
+from skcomplex.components.spaces import BaseSpace
+from skcomplex.types import Array, Period, PerMember, Role
 
 
 class SpikeResetInteraction(Interaction):

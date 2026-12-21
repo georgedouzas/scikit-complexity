@@ -50,7 +50,7 @@ class DisplacementResult:
 
     Examples:
         >>> import numpy as np
-        >>> from skcomplex.core.analysis import displacement
+        >>> from skcomplex.analysis import displacement
         >>> walks = np.cumsum(np.random.default_rng(0).standard_normal((2000, 500)), axis=0)
         >>> round(displacement(walks).exponent, 1)
         1.0
@@ -111,7 +111,7 @@ def displacement(
 
     Examples:
         >>> import numpy as np
-        >>> from skcomplex.core.analysis import displacement
+        >>> from skcomplex.analysis import displacement
         >>> walks = np.cumsum(np.random.default_rng(0).standard_normal((2000, 500)), axis=0)
         >>> round(displacement(walks).exponent, 1)
         1.0

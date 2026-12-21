@@ -1,4 +1,4 @@
-"""Test the `_basin_stability` module of `skcomplex.core.experiments`."""
+"""Test the `_basin_stability` module of `skcomplex.experiments`."""
 
 from types import SimpleNamespace
 from typing import Annotated
@@ -8,16 +8,16 @@ import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import NN
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, JumpLaw, RateLaw
-from skcomplex.core.components.laws.utils import neighbors
-from skcomplex.core.components.spaces import NetworkSpace
-from skcomplex.core.errors import ExperimentError, ValidationError
-from skcomplex.core.experiments import basin_stability
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, JumpLaw, RateLaw
+from skcomplex.components.laws.utils import neighbors
+from skcomplex.components.spaces import NetworkSpace
+from skcomplex.errors import ExperimentError, ValidationError
+from skcomplex.experiments import basin_stability
+from skcomplex.systems import System
 
-from ...conftest import _logistic_growth, _logistic_map
+from ..conftest import _logistic_growth, _logistic_map
 
 BOUNDS = {'duffing.x': (-2.0, 2.0), "duffing.x'": (-2.0, 2.0)}
 MAGNETS = [(1.0, 0.0), (-0.5, 0.866025403784), (-0.5, -0.866025403784)]

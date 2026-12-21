@@ -1,17 +1,17 @@
-"""Test the `_continuous` module of `skcomplex.core.components.spaces`."""
+"""Test the `_continuous` module of `skcomplex.components.spaces`."""
 
 import numpy as np
 import pytest
 from shapely import Point, Polygon, box
 from sklearn.base import clone
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.spaces import ContinuousSpace
-from skcomplex.core.engine.solvers import RungeKuttaSolver, ScipyODESolver
-from skcomplex.core.errors import SpaceError, ValidationError
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.spaces import ContinuousSpace
+from skcomplex.engine.solvers import RungeKuttaSolver, ScipyODESolver
+from skcomplex.errors import SpaceError, ValidationError
+from skcomplex.systems import System
 
-from ....conftest import _horizon
+from ...conftest import _horizon
 
 
 def _ball(x: float, velocity: float, boundary: str, solver: object = 'auto') -> System:

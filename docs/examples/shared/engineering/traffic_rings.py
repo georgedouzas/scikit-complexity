@@ -14,7 +14,7 @@ from sage.all__sagemath_symbolics import Expression, oo, sqrt
 from sage.sets.real_set import RealSet
 
 from shared.engineering.traffic import OptimalVelocityInteraction, SpeedAdaptationInteraction
-from skcomplex.core.types import Role
+from skcomplex.types import Role
 
 
 def get_ring_positions(n_cars: int, length: float, perturbation: float) -> list[float]:

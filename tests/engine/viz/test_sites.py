@@ -1,16 +1,16 @@
-"""Test the `_sites` module of `skcomplex.core.engine.viz`."""
+"""Test the `_sites` module of `skcomplex.engine.viz`."""
 
 from types import SimpleNamespace
 
 import networkx as nx
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, RateLaw
-from skcomplex.core.components.laws.utils import laplacian
-from skcomplex.core.components.spaces import BaseSpace, LatticeSpace, NetworkSpace
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, RateLaw
+from skcomplex.components.laws.utils import laplacian
+from skcomplex.components.spaces import BaseSpace, LatticeSpace, NetworkSpace
+from skcomplex.systems import System
 
 from .conftest import _views, default_blueprint
 

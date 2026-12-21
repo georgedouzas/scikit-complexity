@@ -1,11 +1,11 @@
-"""Test the `_designs` module of `skcomplex.core.experiments`."""
+"""Test the `_designs` module of `skcomplex.experiments`."""
 
 import numpy as np
 import pytest
 from scipy import stats
 
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.experiments._designs import _get_rows, _get_sensitivity_rows
+from skcomplex.errors import ValidationError
+from skcomplex.experiments._designs import _get_rows, _get_sensitivity_rows
 
 
 def test_grid_runs_every_combination():

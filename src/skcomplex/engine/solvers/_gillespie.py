@@ -30,11 +30,11 @@ class GillespieSolver(Solver):
         RenewalSolver: Runs jumps whose waiting times have memory.
 
     Examples:
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import JumpLaw
-        >>> from skcomplex.core.engine.solvers import GillespieSolver
-        >>> from skcomplex.core.systems import System
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.components.laws import JumpLaw
+        >>> from skcomplex.engine.solvers import GillespieSolver
+        >>> from skcomplex.systems import System
         >>> events = Interaction('events', roles={'target': 'counters'},
         ...     laws=lambda s: [JumpLaw(1.0, {s.target.count: 1})])
         >>> counters = Element('counters', values={'count': 0.0}, n_members=3)

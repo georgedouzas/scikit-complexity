@@ -188,12 +188,12 @@ class AutomatonResult:
 
     Examples:
         >>> import numpy as np
-        >>> from skcomplex.core.analysis import automaton
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import UpdateLaw
-        >>> from skcomplex.core.components.spaces import LatticeSpace, Neighborhood
-        >>> from skcomplex.core.systems import System
+        >>> from skcomplex.analysis import automaton
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.components.laws import UpdateLaw
+        >>> from skcomplex.components.spaces import LatticeSpace, Neighborhood
+        >>> from skcomplex.systems import System
         >>> line = Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))})
         >>> rule = Interaction('rule', roles={'target': 'cells'},
         ...     laws=lambda s: [UpdateLaw(s.target.x, (0, 0, 1), neighborhood=line, rule='linear')])
@@ -378,12 +378,12 @@ def automaton(
 
     Examples:
         >>> import numpy as np
-        >>> from skcomplex.core.analysis import automaton
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import UpdateLaw
-        >>> from skcomplex.core.components.spaces import LatticeSpace, Neighborhood
-        >>> from skcomplex.core.systems import System
+        >>> from skcomplex.analysis import automaton
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.components.laws import UpdateLaw
+        >>> from skcomplex.components.spaces import LatticeSpace, Neighborhood
+        >>> from skcomplex.systems import System
         >>> line = Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))})
         >>> table = {(1, 0, 0): 1, (0, 1, 1): 1, (0, 1, 0): 1, (0, 0, 1): 1}
         >>> rule = Interaction('rule', roles={'target': 'cells'},

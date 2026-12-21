@@ -61,7 +61,7 @@ class DeclaredElement(Element):
         Element: Declares its states in a class.
 
     Examples:
-        >>> from skcomplex.core.engine.problems import DeclaredElement
+        >>> from skcomplex.engine.problems import DeclaredElement
         >>> element = DeclaredElement('account', variables={'x': (100.0, {'kind': 'state'})})
         >>> element.prepare().get_value('x')
         100.0

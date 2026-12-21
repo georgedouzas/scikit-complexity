@@ -83,10 +83,10 @@ class TrajectoryResult:
         RecorderObserver: Gathers the frames of a run into one.
 
     Examples:
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import RateLaw
-        >>> from skcomplex.core.systems import System
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.components.laws import RateLaw
+        >>> from skcomplex.systems import System
         >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
         ...     laws=lambda s: [RateLaw(s.target.x, s.r * s.target.x * (1 - s.target.x / s.K))])
         >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
@@ -152,10 +152,10 @@ class TrajectoryResult:
         Examples:
             A text of words grows its vocabulary, so the counts of the words are one array per frame.
 
-            >>> from skcomplex.core.components.elements import Element
-            >>> from skcomplex.core.components.interactions import Interaction
-            >>> from skcomplex.core.components.laws import UpdateLaw
-            >>> from skcomplex.core.systems import System
+            >>> from skcomplex.components.elements import Element
+            >>> from skcomplex.components.interactions import Interaction
+            >>> from skcomplex.components.laws import UpdateLaw
+            >>> from skcomplex.systems import System
             >>> def write(system):
             ...     for word in system.get_agents('target'):
             ...         word.count += 1
@@ -212,10 +212,10 @@ class TrajectoryResult:
         Examples:
             Three logistic maps run as one group, and the second member is the map that starts at 0.2.
 
-            >>> from skcomplex.core.components.elements import Element
-            >>> from skcomplex.core.components.interactions import Interaction
-            >>> from skcomplex.core.components.laws import UpdateLaw
-            >>> from skcomplex.core.systems import System
+            >>> from skcomplex.components.elements import Element
+            >>> from skcomplex.components.interactions import Interaction
+            >>> from skcomplex.components.laws import UpdateLaw
+            >>> from skcomplex.systems import System
             >>> logistic = Interaction('logistic', roles={'target': 'map'},
             ...     laws=lambda s: [UpdateLaw(s.target.x, 3.7 * s.target.x * (1 - s.target.x))])
             >>> single = System(elements=[Element('map', values={'x': 0.2})], interactions=[logistic])
@@ -281,10 +281,10 @@ class TrajectoryResult:
                 The values of the run as an `xarray.Dataset` with the coordinate `time`.
 
         Examples:
-            >>> from skcomplex.core.components.elements import Element
-            >>> from skcomplex.core.components.interactions import Interaction
-            >>> from skcomplex.core.components.laws import RateLaw
-            >>> from skcomplex.core.systems import System
+            >>> from skcomplex.components.elements import Element
+            >>> from skcomplex.components.interactions import Interaction
+            >>> from skcomplex.components.laws import RateLaw
+            >>> from skcomplex.systems import System
             >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
             ...     laws=lambda s: [RateLaw(s.target.x, s.r * s.target.x * (1 - s.target.x / s.K))])
             >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
@@ -318,11 +318,11 @@ class TrajectoryResult:
                 The locations at every frame, empty arrays for frames without locations.
 
         Examples:
-            >>> from skcomplex.core.components.elements import Element
-            >>> from skcomplex.core.components.interactions import Interaction
-            >>> from skcomplex.core.components.laws import UpdateLaw
-            >>> from skcomplex.core.components.spaces import ContinuousSpace
-            >>> from skcomplex.core.systems import System
+            >>> from skcomplex.components.elements import Element
+            >>> from skcomplex.components.interactions import Interaction
+            >>> from skcomplex.components.laws import UpdateLaw
+            >>> from skcomplex.components.spaces import ContinuousSpace
+            >>> from skcomplex.systems import System
             >>> def fly(system):
             ...     for bird in system.get_agents('target'):
             ...         bird.x += 1.0
@@ -464,13 +464,13 @@ class TrajectoryResult:
 
         Examples:
             >>> import numpy as np
-            >>> from skcomplex.core.components.elements import Element
-            >>> from skcomplex.core.components.interactions import Interaction
-            >>> from skcomplex.core.components.laws import ObjectiveLaw
-            >>> from skcomplex.core.components.laws.utils import neighbors
-            >>> from skcomplex.core.components.spaces import LatticeSpace
-            >>> from skcomplex.core.engine.solvers import MetropolisSolver
-            >>> from skcomplex.core.systems import System
+            >>> from skcomplex.components.elements import Element
+            >>> from skcomplex.components.interactions import Interaction
+            >>> from skcomplex.components.laws import ObjectiveLaw
+            >>> from skcomplex.components.laws.utils import neighbors
+            >>> from skcomplex.components.spaces import LatticeSpace
+            >>> from skcomplex.engine.solvers import MetropolisSolver
+            >>> from skcomplex.systems import System
             >>> ising = Interaction('ising', roles={'target': 'spins'},
             ...     laws=lambda s: [ObjectiveLaw(-s.target.spin * neighbors(s.target.other.spin), s.target.spin)])
             >>> spins = Element('spins', values={'spin': np.ones(25)}, space=LatticeSpace((5, 5)))
@@ -522,10 +522,10 @@ class TrajectoryResult:
 
         Examples:
             >>> from dataclasses import replace
-            >>> from skcomplex.core.components.elements import Element
-            >>> from skcomplex.core.components.interactions import Interaction
-            >>> from skcomplex.core.components.laws import RateLaw
-            >>> from skcomplex.core.systems import System
+            >>> from skcomplex.components.elements import Element
+            >>> from skcomplex.components.interactions import Interaction
+            >>> from skcomplex.components.laws import RateLaw
+            >>> from skcomplex.systems import System
             >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
             ...     laws=lambda s: [RateLaw(s.target.x, s.r * s.target.x * (1 - s.target.x / s.K))])
             >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])

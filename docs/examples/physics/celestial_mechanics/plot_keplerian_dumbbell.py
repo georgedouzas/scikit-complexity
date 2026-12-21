@@ -22,12 +22,12 @@ from sage.sets.real_set import RealSet
 
 from shared.checks import check_system
 from shared.physics.mechanics import LagrangianInteraction
-from skcomplex.core.components.elements import Element
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver, ScipyODESolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Observable, Role
+from skcomplex.components.elements import Element
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Observable, Role
 
 COORDINATES = ('u', 'theta', 'v', 'phi', 'psi')
 KEPLERIAN_DUMBBELL_SOLVER = ScipyODESolver(method='DOP853', rtol=1e-10, atol=1e-12)

@@ -21,15 +21,15 @@ import numpy as np
 
 from shared.checks import check_system
 from shared.mathematics.networks import NetworkNodeElement
-from skcomplex.core.analysis import distribution, motifs, network_measures
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.spaces import NetworkSpace
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.errors import AnalysisError
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Observable
+from skcomplex.analysis import distribution, motifs, network_measures
+from skcomplex.components.elements import Element
+from skcomplex.components.spaces import NetworkSpace
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.errors import AnalysisError
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Observable
 
 BLOCKS = 4
 

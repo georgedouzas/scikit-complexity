@@ -21,8 +21,8 @@ import numpy as np
 from sage.all__sagemath_symbolics import oo
 from sage.all__sagemath_symbolics import RealSet
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.spaces import LatticeSpace
+from skcomplex.components.elements import Element
+from skcomplex.components.spaces import LatticeSpace
 
 
 class WealthDensity(Element):
@@ -47,16 +47,16 @@ This section says who meets whom and where they end up, and lets the compiler de
 meeting of a candidate particle at activity `h` with a field particle at activity `k`. Traders here exchange wealth,
 and cooperation moves the candidate one class towards its partner while competition moves it one class away. A
 [`RateLaw`](../core_components/laws.md#ratelaw) whose rate is the form `bilinear` of
-`skcomplex.core.components.laws.utils` states the rate of the encounters and the table of their outcomes, and an
+`skcomplex.components.laws.utils` states the rate of the encounters and the table of their outcomes, and an
 [`Interaction`](../core_components/interactions.md#interaction) sets it in `_prepare`, with its role bound to the
 population. A rate law runs in continuous time, so the system needs no setting for it.
 
 ```python continuation
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.laws.utils import bilinear
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws.utils import bilinear
+from skcomplex.systems import System
+from skcomplex.types import Role
 
 
 def exchange_table(cooperation, competition):
@@ -117,7 +117,7 @@ rules.
 ## The bilinear form
 
 This section writes encounters of other fields with the same form. `bilinear(rate, outcomes, first, second)` is an
-operator of `skcomplex.core.components.laws.utils`, kept unevaluated in the rate of a `RateLaw` until the compiler
+operator of `skcomplex.components.laws.utils`, kept unevaluated in the rate of a `RateLaw` until the compiler
 lowers it to sparse contractions of the densities. Immune cells that meet tumour cells destroy them at the rate
 `0.5 f g`, where `f` and `g` are the two densities. A negative rate on the first density, with no outcome table, is a
 loss.
@@ -213,7 +213,7 @@ A conserved form needs its table of outcomes, because without one its gain and l
 ```python continuation
 from sage.all__sagemath_symbolics import var
 
-from skcomplex.core.errors import ValidationError
+from skcomplex.errors import ValidationError
 
 f, g = var('f g')
 try:
@@ -271,8 +271,8 @@ This section records the mean and the variance of the distribution as it changes
 every member, here its wealth class. Each moment enters an `Observable`, which records it at every output time.
 
 ```python continuation
-from skcomplex.core.types import Observable
-from skcomplex.core.components.laws.utils import moment
+from skcomplex.types import Observable
+from skcomplex.components.laws.utils import moment
 
 
 def mean_wealth(s):
@@ -310,7 +310,7 @@ This section runs the same laws with individual particles in place of densities 
 mass, with `n` particles for the largest initial density. It is the `solver` setting of the system.
 
 ```python continuation
-from skcomplex.core.engine.solvers import KineticSolver
+from skcomplex.engine.solvers import KineticSolver
 
 particles = System(
     elements=[wealth],
@@ -350,7 +350,7 @@ member counts at the nearest value, so the densities sum to 1 and start a distri
 are drawn from the final distribution of the exchange and binned back.
 
 ```python continuation
-from skcomplex.core.analysis import coarse_grain
+from skcomplex.analysis import coarse_grain
 
 profile = densities[-1] / densities[-1].sum()
 wealths = classes[np.random.default_rng(0).choice(classes.size, size=1000, p=profile)]
@@ -468,7 +468,7 @@ The quotient on level 3 has 128 elements.
 ## Theory of automata
 
 This section asks whether an automaton is injective or surjective, finds a pattern that no configuration reaches, and
-inverts a reversible rule. The analysis `automaton` of `skcomplex.core.analysis` decides these properties on finite
+inverts a reversible rule. The analysis `automaton` of `skcomplex.analysis` decides these properties on finite
 universes, where they are decidable: periodic configurations on a torus or a finite quotient, and patterns on windows.
 It does not decide them on infinite groups. A cellular automaton is a `System` whose interaction sets an
 [`UpdateLaw`](../core_components/laws.md#updatelaw) with a neighbourhood, and the analysis reads the system. The cells
@@ -479,12 +479,12 @@ surrounding cells reads.
 ```python fixture:extra_algebra
 from typing import Annotated
 
-from skcomplex.core.analysis import automaton
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.spaces import LatticeSpace, Neighborhood
-from skcomplex.core.systems import System
+from skcomplex.analysis import automaton
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.spaces import LatticeSpace, Neighborhood
+from skcomplex.systems import System
 
 
 class Cells(Element):
@@ -562,13 +562,13 @@ import numpy as np
 
 from typing import Annotated
 
-from skcomplex.core.analysis import automaton
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.spaces import LatticeSpace, Neighborhood
-from skcomplex.core.types import Subshift
-from skcomplex.core.systems import System
+from skcomplex.analysis import automaton
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.spaces import LatticeSpace, Neighborhood
+from skcomplex.types import Subshift
+from skcomplex.systems import System
 
 
 class Cells(Element):

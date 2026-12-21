@@ -27,16 +27,16 @@ from shared.general.rewriting import (
     SubstitutionLaw,
 )
 from shared.general.rewriting.types import Placement, Vertices
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import (
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import (
     BaseSolver,
 )
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Observable, Role
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.errors import ValidationError
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Observable, Role
 
 SHAPES = ('triangle', 'carpet')
 

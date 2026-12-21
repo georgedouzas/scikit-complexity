@@ -134,7 +134,7 @@ class DrawRecorder(BaseConfig[None, int]):
         DrawKernel: Draws the random numbers of update laws.
 
     Examples:
-        >>> from skcomplex.core.engine.problems._draw_recorder import DrawRecorder
+        >>> from skcomplex.engine.problems._draw_recorder import DrawRecorder
         >>> recorder = DrawRecorder().prepare().apply(1)
         >>> recorder.step_, recorder.log_probability_
         (1, 0.0)

@@ -10,7 +10,7 @@ import numpy.typing as npt
 
 from shared.general.rewriting._base_structure import BaseStructure
 from shared.general.rewriting.types import Module
-from skcomplex.core.types import AnyArray
+from skcomplex.types import AnyArray
 
 
 @dataclass(frozen=True)

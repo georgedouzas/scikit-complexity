@@ -69,7 +69,7 @@ class ElementaryModesResult:
 
     Examples:
         >>> import numpy as np
-        >>> from skcomplex.core.analysis import elementary_modes
+        >>> from skcomplex.analysis import elementary_modes
         >>> elementary_modes(np.array([[1.0, -1.0, 0.0], [0.0, 1.0, -1.0]]), scale_to='v0').modes.tolist()
         [[Fraction(1, 1), Fraction(1, 1), Fraction(1, 1)]]
     """
@@ -154,7 +154,7 @@ def elementary_modes(
 
     Examples:
         >>> import numpy as np
-        >>> from skcomplex.core.analysis import elementary_modes
+        >>> from skcomplex.analysis import elementary_modes
         >>> elementary_modes(np.array([[1.0, -1.0, 0.0], [0.0, 1.0, -1.0]]), scale_to='v0').modes.tolist()
         [[Fraction(1, 1), Fraction(1, 1), Fraction(1, 1)]]
     """

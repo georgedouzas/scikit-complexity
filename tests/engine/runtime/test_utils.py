@@ -1,4 +1,4 @@
-"""Test the `_utils` module of `skcomplex.core.engine.runtime`."""
+"""Test the `_utils` module of `skcomplex.engine.runtime`."""
 
 from collections.abc import Mapping, Sequence
 
@@ -6,20 +6,20 @@ import numpy as np
 import pytest
 from scipy import stats
 
-from skcomplex.core import SystemTags, Tags
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import JumpLaw, RateLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import draw
-from skcomplex.core.components.spaces import LatticeSpace
-from skcomplex.core.engine.backends import JaxBackend
-from skcomplex.core.engine.runtime import RecorderObserver, TrajectoryResult
-from skcomplex.core.engine.runtime._simulations import Simulation
-from skcomplex.core.engine.runtime._utils import run_problem
-from skcomplex.core.engine.solvers import FractionalEulerMaruyamaSolver, GillespieSolver, LatticeSolver, RootSolver
-from skcomplex.core.errors import ConservationError, TagError, ValidationError
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Observable
+from skcomplex import SystemTags, Tags
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import JumpLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws.utils import draw
+from skcomplex.components.spaces import LatticeSpace
+from skcomplex.engine.backends import JaxBackend
+from skcomplex.engine.runtime import RecorderObserver, TrajectoryResult
+from skcomplex.engine.runtime._simulations import Simulation
+from skcomplex.engine.runtime._utils import run_problem
+from skcomplex.engine.solvers import FractionalEulerMaruyamaSolver, GillespieSolver, LatticeSolver, RootSolver
+from skcomplex.errors import ConservationError, TagError, ValidationError
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Observable
 
 LEAKY_INVARIANTS = {'tank.level': 1e-9}
 

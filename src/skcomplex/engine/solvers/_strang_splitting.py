@@ -52,13 +52,13 @@ class StrangSplittingSolver(Solver):
 
     Examples:
         >>> import numpy as np
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import RateLaw
-        >>> from skcomplex.core.components.laws.utils import coordinate, divergence, maximum_entropy
-        >>> from skcomplex.core.components.spaces import LatticeSpace, PhaseSpace
-        >>> from skcomplex.core.engine.solvers import StrangSplittingSolver
-        >>> from skcomplex.core.systems import System
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.components.laws import RateLaw
+        >>> from skcomplex.components.laws.utils import coordinate, divergence, maximum_entropy
+        >>> from skcomplex.components.spaces import LatticeSpace, PhaseSpace
+        >>> from skcomplex.engine.solvers import StrangSplittingSolver
+        >>> from skcomplex.systems import System
         >>> space = PhaseSpace(LatticeSpace(8, discretization='finite-volume'), [('v', 16, -6.0, 6.0, False)])
         >>> gas = Element('gas', values={'x': np.repeat([1.0, 0.125], 64)}, space=space)
         >>> stream = Interaction('stream', roles={'target': 'gas'},

@@ -66,7 +66,7 @@ class Entry:
 
     Examples:
         >>> from sage.all__sagemath_symbolics import CC
-        >>> from skcomplex.core.engine.problems import Entry
+        >>> from skcomplex.engine.problems import Entry
         >>> entry = Entry('a.z', 0, (2,), CC, is_complex=True)
         >>> entry.size, entry.component_names[:2]
         (4, ['a.z[0].real', 'a.z[0].imag'])
@@ -182,7 +182,7 @@ class Entry:
 
         Examples:
             >>> from sage.all__sagemath_symbolics import CC, RR
-            >>> from skcomplex.core.engine.problems import Entry
+            >>> from skcomplex.engine.problems import Entry
             >>> Entry('a.z', 0, (), CC, is_complex=True).encode(1 + 2j).tolist()
             [1.0, 2.0]
         """
@@ -246,7 +246,7 @@ class Entry:
 
         Examples:
             >>> from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
-            >>> from skcomplex.core.engine.problems import Entry
+            >>> from skcomplex.engine.problems import Entry
             >>> Entry('a.s', 0, (), FiniteEnumeratedSet(['S', 'I'])).read([1.0, 0.0]).tolist()
             ['I', 'S']
         """

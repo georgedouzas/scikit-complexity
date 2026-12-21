@@ -1,15 +1,15 @@
-"""Test the `_signatures` module of `skcomplex.core.analysis`."""
+"""Test the `_signatures` module of `skcomplex.analysis`."""
 
 import dataclasses
 
 import numpy as np
 import pytest
 
-from skcomplex.core.analysis import SignatureResult, signatures
-from skcomplex.core.enums import DataKind
-from skcomplex.core.errors import AnalysisError
+from skcomplex.analysis import SignatureResult, signatures
+from skcomplex.enums import DataKind
+from skcomplex.errors import AnalysisError
 
-from ...conftest import (
+from ..conftest import (
     _boids,
     _ising,
     _logistic_map,

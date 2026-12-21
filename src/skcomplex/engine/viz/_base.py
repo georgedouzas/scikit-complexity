@@ -118,11 +118,11 @@ class BaseVisual(BaseConfig[BaseProblem, Frame]):
         ScalarsVisual: Draws the values of an element as lines over time.
 
     Examples:
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import RateLaw
-        >>> from skcomplex.core.engine.viz import ScalarsVisual
-        >>> from skcomplex.core.systems import System
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.components.laws import RateLaw
+        >>> from skcomplex.engine.viz import ScalarsVisual
+        >>> from skcomplex.systems import System
         >>> predation = Interaction('predation', roles={'prey': 'prey', 'predator': 'predators'}, laws=lambda s: [
         ...     RateLaw(s.prey.x, 1.1 * s.prey.x - 0.4 * s.prey.x * s.predator.x),
         ...     RateLaw(s.predator.x, 0.1 * s.prey.x * s.predator.x - 0.4 * s.predator.x)])

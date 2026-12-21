@@ -48,7 +48,7 @@ operator compiler, and every other system with the pass compiler. A pass is one 
 lowers each law to the problem of its form, such as a right-hand side of an ordinary differential equation.
 
 A package of your own can bring a form of its own. Its compiler derives from `BaseCompiler` of
-`skcomplex.core.engine.compile`, with passes on `BasePass` and lowerings on `BaseLowering`. An element or a value of
+`skcomplex.engine.compile`, with passes on `BasePass` and lowerings on `BaseLowering`. An element or a value of
 the package names it, as `SubsystemElement` names the operator compiler, and `prepare` chooses it by itself. This is the one
 hook to the compiled form. The compiler has two main public methods.
 
@@ -74,12 +74,12 @@ from dataclasses import dataclass
 
 from sage.all__sagemath_symbolics import var
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core import LawTags, Tags
-from skcomplex.core.components.laws import BaseLaw
-from skcomplex.core.errors import UnregisteredLawError
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex import LawTags, Tags
+from skcomplex.components.laws import BaseLaw
+from skcomplex.errors import UnregisteredLawError
+from skcomplex.systems import System
 
 
 @dataclass(frozen=True)

@@ -12,17 +12,17 @@ from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 from scipy.stats import irwinhall
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.laws.utils import divergence
-from skcomplex.core.components.spaces import BaseSpace, LatticeSpace, PhaseSpace
-from skcomplex.core.engine.solvers import RungeKuttaSolver
-from skcomplex.core.errors import SolverError
-from skcomplex.core.systems import System
-from skcomplex.core.types import Step
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws.utils import divergence
+from skcomplex.components.spaces import BaseSpace, LatticeSpace, PhaseSpace
+from skcomplex.engine.solvers import RungeKuttaSolver
+from skcomplex.errors import SolverError
+from skcomplex.systems import System
+from skcomplex.types import Step
 
-from ....conftest import _horizon
+from ...conftest import _horizon
 
 N_STATES = 5
 DAM_SPEED_UP = 15.0

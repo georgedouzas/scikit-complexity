@@ -26,18 +26,18 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system, expect_error
 from shared.general.matching import MatchingInteraction
 from shared.general.matching.types import Match
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.laws.utils import transfer
-from skcomplex.core.components.spaces import BaseSpace, NetworkSpace
-from skcomplex.core.components.types import AgentViewProtocol, Pairing
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver, SystemView
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Observable, Role, check_random_state
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws.utils import transfer
+from skcomplex.components.spaces import BaseSpace, NetworkSpace
+from skcomplex.components.types import AgentViewProtocol, Pairing
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver, SystemView
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.errors import ValidationError
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Observable, Role, check_random_state
 
 TOPOLOGIES = ('complete', 'isolated', 'linked', 'small_world')
 GOODS = ('good1', 'good2')

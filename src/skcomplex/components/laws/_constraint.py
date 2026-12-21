@@ -47,7 +47,7 @@ class ConstraintLaw(BaseLaw):
 
     Examples:
         >>> from sage.all__sagemath_symbolics import function, sin, var
-        >>> from skcomplex.core.components.laws import ConstraintLaw
+        >>> from skcomplex.components.laws import ConstraintLaw
         >>> t, g, l = var('t g l')
         >>> theta = function('theta')(t)
         >>> ConstraintLaw(l * theta.diff(t, 2), -g * sin(theta)).rhs

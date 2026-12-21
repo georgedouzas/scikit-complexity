@@ -67,7 +67,7 @@ def get_draw_arguments(name: str, distribution: str, parameters: Mapping[str, ob
         draw: Builds a draw from a distribution of `scipy.stats`.
 
     Examples:
-        >>> from skcomplex.core.components.laws.utils._draws import get_draw_arguments
+        >>> from skcomplex.components.laws.utils._draws import get_draw_arguments
         >>> get_draw_arguments('step', 'norm', {'scale': 2})
         {'loc': 0, 'scale': 2}
     """
@@ -153,7 +153,7 @@ def draw(
 
     Examples:
         >>> from sage.all__sagemath_symbolics import var
-        >>> from skcomplex.core.components.laws.utils import draw
+        >>> from skcomplex.components.laws.utils import draw
         >>> var('x') + draw('step', 'norm', loc=0, scale=1)
         x + norm_step(0, 1)
         >>> draw('wait', 'pareto', b=var('alpha'), scale=2)
@@ -227,8 +227,8 @@ def draws_in(expression: object) -> list[SimpleNamespace]:
 
     Examples:
         >>> from sage.all__sagemath_symbolics import var
-        >>> from skcomplex.core.components.laws.utils import draw
-        >>> from skcomplex.core.components.laws.utils._draws import draws_in
+        >>> from skcomplex.components.laws.utils import draw
+        >>> from skcomplex.components.laws.utils._draws import draws_in
         >>> x, u = var('x'), draw('u', 'uniform')
         >>> [item.name for item in draws_in(x * u + draw('flip', 'bernoulli', p=u))]
         ['u', 'flip']

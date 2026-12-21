@@ -5,7 +5,7 @@ members that a law reads. Elements hold the states, interactions set the laws th
 all of these components into one model. Whether the states flow, step, or are solved once follows from the kinds of the
 laws. [How the components fit](index.md) shows the families together, and the [spaces
 page](../../../components/spaces.md) compares every class of this page and holds its fact sheet. All of them live in
-`skcomplex.core.components.spaces`. The page takes the spaces first, then the neighbourhoods, and each family ends with
+`skcomplex.components.spaces`. The page takes the spaces first, then the neighbourhoods, and each family ends with
 its base class.
 
 ## LatticeSpace
@@ -18,11 +18,11 @@ warmer end to the cooler one at the rate of their difference.
 ```python
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.spaces import LatticeSpace
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.components.spaces import LatticeSpace
+from skcomplex.systems import System
 
 ring = LatticeSpace(5, boundary='periodic')
 rod = Element('rod', values={'u': [10.0, 0.0, 0.0, 0.0, 0.0]}, space=ring)
@@ -46,8 +46,8 @@ live when exactly one of its two neighbours is live, and a single live cell grow
 system step in discrete time.
 
 ```python continuation
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.spaces import Neighborhood
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.spaces import Neighborhood
 
 cells = Element('cells', values={'c': [0, 0, 0, 1, 0, 0, 0]}, space=LatticeSpace(7))
 pair = Neighborhood('radius', {'radius': 1, 'metric': 'manhattan'})
@@ -88,7 +88,7 @@ local rule reads a `Neighborhood` of the kind `'radius'` or `'lattice'` around e
 one of three names, and `prepare` raises a `ValidationError` for any other.
 
 ```python continuation
-from skcomplex.core.errors import ValidationError
+from skcomplex.errors import ValidationError
 
 try:
     LatticeSpace((4, 4), boundary='open').prepare()
@@ -113,7 +113,7 @@ ForestSpace(4, 5).prepare().size_
 ```
 
 See its [fact sheet](../../../components/spaces.md#latticespace)
-and its [API entry][skcomplex.core.components.spaces.LatticeSpace].
+and its [API entry][skcomplex.components.spaces.LatticeSpace].
 
 ## NetworkSpace
 
@@ -127,11 +127,11 @@ infected at a rate of 0.5 times their own susceptibility and the infection of ea
 import numpy as np
 import networkx as nx
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.spaces import NetworkSpace
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.components.spaces import NetworkSpace
+from skcomplex.systems import System
 
 
 def infect(s):
@@ -188,7 +188,7 @@ graph. Every layer holds the nodes of the graph, and `prepare` raises a `Validat
 nodes.
 
 ```python continuation
-from skcomplex.core.errors import ValidationError
+from skcomplex.errors import ValidationError
 
 try:
     NetworkSpace(nx.path_graph(3), layers={'work': nx.path_graph(4)}).prepare()
@@ -213,7 +213,7 @@ ContactNetworkSpace(people=20, density=0.2).prepare().size_
 ```
 
 See its [fact sheet](../../../components/spaces.md#networkspace)
-and its [API entry][skcomplex.core.components.spaces.NetworkSpace].
+and its [API entry][skcomplex.components.spaces.NetworkSpace].
 
 ## ContinuousSpace
 
@@ -225,11 +225,11 @@ toward the right wall and one upward.
 ```python
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.spaces import ContinuousSpace
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.components.spaces import ContinuousSpace
+from skcomplex.systems import System
 
 moving = {'x': [[0.9, 0.5], [0.2, 0.5]], "x'": [[1.0, 0.0], [0.0, 1.0]]}
 coast = Interaction('coast', roles={'target': 'atoms'}, laws=lambda s: [RateLaw(s.target.x.diff(s.t, 2), 0.0)])
@@ -262,10 +262,10 @@ place its residents. Here ten residents live in the western district and twenty 
 steps it has lived there.
 
 ```python continuation
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.systems import System
 
 
 def settle(agent, system):
@@ -306,7 +306,7 @@ dimensions. A
 space needs the sides of its box or a number of dimensions, and `prepare` raises a `ValidationError` otherwise.
 
 ```python continuation
-from skcomplex.core.errors import ValidationError
+from skcomplex.errors import ValidationError
 
 try:
     ContinuousSpace().prepare()
@@ -331,7 +331,7 @@ PeriodicBoxSpace(5.0).prepare().extent_
 ```
 
 See its [fact sheet](../../../components/spaces.md#continuousspace)
-and its [API entry][skcomplex.core.components.spaces.ContinuousSpace].
+and its [API entry][skcomplex.components.spaces.ContinuousSpace].
 
 ## CellComplexSpace
 
@@ -342,7 +342,7 @@ gauge theory of physics the states live on the links of a lattice.
 ```python
 import numpy as np
 
-from skcomplex.core.components.spaces import CellComplexSpace, LatticeSpace
+from skcomplex.components.spaces import CellComplexSpace, LatticeSpace
 
 links = CellComplexSpace(LatticeSpace((3, 3))).prepare()
 [matrix.shape for matrix in links.incidences_], int((links.incidences_[1] @ links.incidences_[0]).count_nonzero())
@@ -358,7 +358,7 @@ ring of four nodes with a chord bounds two triangles.
 ```python continuation
 import networkx as nx
 
-from skcomplex.core.components.spaces import NetworkSpace
+from skcomplex.components.spaces import NetworkSpace
 
 ring = nx.cycle_graph(4)
 ring.add_edge(0, 2)
@@ -374,12 +374,12 @@ leaves an L-shaped machine part whose walls are held at zero.
 ```python continuation fixture:extra_finite_elements
 import skfem
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.laws.utils import laplacian
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws.utils import laplacian
+from skcomplex.systems import System
+from skcomplex.types import Role
 
 
 class Conduction(Interaction):
@@ -432,7 +432,7 @@ hyperedges. A mesh does not change during a run, and a field on it is solved by 
 triangular lattice raises a `SpaceError` in `prepare`.
 
 ```python continuation fixture:extra_finite_elements
-from skcomplex.core.errors import SpaceError
+from skcomplex.errors import SpaceError
 
 try:
     CellComplexSpace(LatticeSpace((3, 3), geometry='triangular')).prepare()
@@ -470,7 +470,7 @@ PlateSpace(1).prepare().size_
 ```
 
 See its [fact sheet](../../../components/spaces.md#cellcomplexspace)
-and its [API entry][skcomplex.core.components.spaces.CellComplexSpace].
+and its [API entry][skcomplex.components.spaces.CellComplexSpace].
 
 ## PhaseSpace
 
@@ -479,7 +479,7 @@ velocity. A class axis is a range cut into equal cells. In the kinetic theory of
 position and the velocity of the molecules.
 
 ```python
-from skcomplex.core.components.spaces import LatticeSpace, PhaseSpace
+from skcomplex.components.spaces import LatticeSpace, PhaseSpace
 
 gas = PhaseSpace(LatticeSpace((16,), spacing=0.5), [('v', 32, -4.0, 4.0, False)]).prepare()
 gas.size_, gas.shape_, gas.coordinates_['v'][:2].round(3).tolist()
@@ -514,7 +514,7 @@ axes are frequencies that sum to at most one, as in `TrimorphicMultilevelSelecti
 `limit` guards memory, and `prepare` raises a `PhaseSpaceTooLargeError` above it.
 
 ```python continuation
-from skcomplex.core.errors import PhaseSpaceTooLargeError
+from skcomplex.errors import PhaseSpaceTooLargeError
 
 try:
     PhaseSpace(LatticeSpace((100, 100)), [('v', 64, -4.0, 4.0, False)], limit=100_000).prepare()
@@ -539,7 +539,7 @@ VelocitySpace(8, 16).prepare().shape_
 ```
 
 See its [fact sheet](../../../components/spaces.md#phasespace)
-and its [API entry][skcomplex.core.components.spaces.PhaseSpace].
+and its [API entry][skcomplex.components.spaces.PhaseSpace].
 
 ## BaseSpace
 
@@ -551,13 +551,13 @@ read it as they read a lattice. The Cayley graph of a group, `CayleySpace` of
 space, written outside the core.
 
 ```python
-from skcomplex.core.components.spaces import BaseSpace, ContinuousSpace, LatticeSpace
+from skcomplex.components.spaces import BaseSpace, ContinuousSpace, LatticeSpace
 
 issubclass(LatticeSpace, BaseSpace), issubclass(ContinuousSpace, BaseSpace)
 ```
 
 See its [fact sheet](../../../components/spaces.md#basespace)
-and its [API entry][skcomplex.core.components.spaces.BaseSpace].
+and its [API entry][skcomplex.components.spaces.BaseSpace].
 
 ## Neighborhood
 
@@ -567,7 +567,7 @@ out takes its default, and `label` names the neighbourhood. The kinds are `'latt
 `'radius'`, `'nearest'`, and `'delaunay'`, and the subsections below take them in turn.
 
 ```python
-from skcomplex.core.components.spaces import Neighborhood
+from skcomplex.components.spaces import Neighborhood
 
 Neighborhood('radius', {'radius': 1.0})
 ```
@@ -580,7 +580,7 @@ its neighbourhood with a kind, settings, and a label, such as the seven nearest 
 `ValidationError` otherwise.
 
 ```python continuation
-from skcomplex.core.errors import ValidationError
+from skcomplex.errors import ValidationError
 
 try:
     Neighborhood('ring').prepare()
@@ -599,11 +599,11 @@ The kind `'lattice'` takes any list of lattice offsets, in the order a rule rece
 elementary cellular automaton reads the left and the right neighbour of each cell and returns their sum modulo 2.
 
 ```python
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.spaces import LatticeSpace, Neighborhood
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.spaces import LatticeSpace, Neighborhood
+from skcomplex.systems import System
 
 cells = Element('cells', values={'c': [0, 0, 0, 1, 0, 0, 0]}, space=LatticeSpace(7))
 sides = Neighborhood('lattice', {'offsets': [(-1,), (1,)]})
@@ -645,7 +645,7 @@ offset.
 `ValidationError` for offsets of different lengths.
 
 ```python continuation
-from skcomplex.core.errors import ValidationError
+from skcomplex.errors import ValidationError
 
 try:
     Neighborhood('lattice', {'offsets': [(-1,), (1, 0)]}).prepare()
@@ -666,11 +666,11 @@ number of neighbours. Here people in a line of contacts catch a disease when any
 import networkx as nx
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.spaces import LatticeSpace, Neighborhood, NetworkSpace
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.spaces import LatticeSpace, Neighborhood, NetworkSpace
+from skcomplex.systems import System
 
 
 def catch(infected, *contacts, **kwargs):
@@ -719,7 +719,7 @@ default fill is 0, so a sum is not changed by the padding.
 when it is given one.
 
 ```python continuation
-from skcomplex.core.errors import ValidationError
+from skcomplex.errors import ValidationError
 
 row = Element('people', values={'x': [1, 0, 0, 0, 0]}, space=LatticeSpace(5))
 spread = Interaction('spread', roles={'target': 'people'}, laws=spread_over(Neighborhood('adjacency')))
@@ -742,12 +742,12 @@ circulation of a face is the oriented sum of the link values around it, which `e
 ```python
 import networkx as nx
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.laws.utils import exterior_derivative, neighbors
-from skcomplex.core.components.spaces import CellComplexSpace, Neighborhood, NetworkSpace
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws.utils import exterior_derivative, neighbors
+from skcomplex.components.spaces import CellComplexSpace, Neighborhood, NetworkSpace
+from skcomplex.systems import System
 
 ring = nx.cycle_graph(4)
 ring.add_edge(0, 2)
@@ -767,7 +767,7 @@ On a periodic square lattice of a gauge theory every link lies on two plaquettes
 them.
 
 ```python continuation
-from skcomplex.core.components.spaces import LatticeSpace
+from skcomplex.components.spaces import LatticeSpace
 
 count_cofaces = lambda s: [UpdateLaw(s.target.n, neighbors(1.0, kind='sum', neighborhood=Neighborhood('coface')))]
 links = Element('links', values={'n': 0.0}, space=CellComplexSpace(LatticeSpace((3, 3))), on='edges')
@@ -789,7 +789,7 @@ lattice gauge field reads it, and so may an update or a rate law of any value on
 kind `'adjacency'`. Outside a cell complex the run raises a `ValidationError`.
 
 ```python continuation
-from skcomplex.core.errors import ValidationError
+from skcomplex.errors import ValidationError
 
 nodes = Element('nodes', values={'n': 0.0}, space=NetworkSpace(ring))
 count = Interaction('count', roles={'target': 'nodes'}, laws=count_cofaces)
@@ -810,12 +810,12 @@ space they are the members whose positions lie within the radius, so the number 
 model birds align with the flockmates they see within a range. Here each bird counts the birds within one unit.
 
 ```python
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.laws.utils import neighbors
-from skcomplex.core.components.spaces import ContinuousSpace, Neighborhood
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws.utils import neighbors
+from skcomplex.components.spaces import ContinuousSpace, Neighborhood
+from skcomplex.systems import System
 
 
 def counting(neighborhood):
@@ -852,11 +852,11 @@ of the Moore neighbourhood. In a sandpile a site with four grains or more topple
 neighbours, and grains that leave the grid are lost.
 
 ```python
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.spaces import LatticeSpace, Neighborhood
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.spaces import LatticeSpace, Neighborhood
+from skcomplex.systems import System
 
 
 def topple(height, *neighbours, **kwargs):
@@ -919,7 +919,7 @@ of one direction, or of an order of its own, such as a cell and its two neighbou
 **Limits and errors.** The radius is positive, and `prepare` raises a `ValidationError` otherwise.
 
 ```python continuation
-from skcomplex.core.errors import ValidationError
+from skcomplex.errors import ValidationError
 
 try:
     Neighborhood('radius', {'radius': 0.0}).prepare()
@@ -939,12 +939,12 @@ Starlings in a flock follow a fixed number of nearest birds. Here each bird take
 bird.
 
 ```python
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.laws.utils import neighbors
-from skcomplex.core.components.spaces import ContinuousSpace, Neighborhood
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws.utils import neighbors
+from skcomplex.components.spaces import ContinuousSpace, Neighborhood
+from skcomplex.systems import System
 
 
 def following(k):
@@ -987,7 +987,7 @@ at most `k` other members gives each member all the others.
 `ValidationError` otherwise.
 
 ```python continuation
-from skcomplex.core.errors import ValidationError
+from skcomplex.errors import ValidationError
 
 try:
     Neighborhood('nearest', {'k': 2.5}).prepare()
@@ -1006,12 +1006,12 @@ them than to any other member. In a tissue each cell pushes on the cells that to
 corners of a square and one at its centre.
 
 ```python
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.laws.utils import neighbors
-from skcomplex.core.components.spaces import ContinuousSpace, LatticeSpace, Neighborhood
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws.utils import neighbors
+from skcomplex.components.spaces import ContinuousSpace, LatticeSpace, Neighborhood
+from skcomplex.systems import System
 
 
 def touching(neighborhood):
@@ -1050,7 +1050,7 @@ runs on the NumPy backend only.
 a network the run raises a `ValidationError`, since members there have no positions to triangulate.
 
 ```python continuation
-from skcomplex.core.errors import ValidationError
+from skcomplex.errors import ValidationError
 
 row = Element('row', values={'touching': 0.0}, space=LatticeSpace(4))
 touch = Interaction('touch', roles={'target': 'row'}, laws=touching(Neighborhood('delaunay')))
@@ -1065,7 +1065,7 @@ The message says that the reduction over `Neighborhood('delaunay')` needs a `Con
 `LatticeSpace`. The fix is a continuous space, or `neighborhood=None` for the neighbours of the lattice.
 
 See its [fact sheet](../../../components/spaces.md#neighborhood)
-and its [API entry][skcomplex.core.components.spaces.Neighborhood].
+and its [API entry][skcomplex.components.spaces.Neighborhood].
 
 ## BaseNeighborhood
 
@@ -1075,10 +1075,10 @@ of the memory set `MemoryNeighborhood` of the automata package above, gives them
 spaces it is read on with `_get_spaces`.
 
 ```python
-from skcomplex.core.components.spaces import BaseNeighborhood, Neighborhood
+from skcomplex.components.spaces import BaseNeighborhood, Neighborhood
 
 issubclass(Neighborhood, BaseNeighborhood)
 ```
 
 See its [fact sheet](../../../components/spaces.md#baseneighborhood)
-and its [API entry][skcomplex.core.components.spaces.BaseNeighborhood].
+and its [API entry][skcomplex.components.spaces.BaseNeighborhood].

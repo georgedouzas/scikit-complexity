@@ -10,18 +10,18 @@ import pytest
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from skcomplex.core.analysis import coarse_grain, spectrum
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, RateLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import moment
-from skcomplex.core.components.spaces import BaseSpace, ContinuousSpace, LatticeSpace
-from skcomplex.core.components.types import AgentViewProtocol, SystemViewProtocol
-from skcomplex.core.errors import AnalysisError
-from skcomplex.core.systems import System
-from skcomplex.core.types import Observable
+from skcomplex.analysis import coarse_grain, spectrum
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws.utils import moment
+from skcomplex.components.spaces import BaseSpace, ContinuousSpace, LatticeSpace
+from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
+from skcomplex.errors import AnalysisError
+from skcomplex.systems import System
+from skcomplex.types import Observable
 
-from ...conftest import DrawingInteraction, _ising
+from ..conftest import DrawingInteraction, _ising
 
 CLASSES = np.arange(9.0)
 

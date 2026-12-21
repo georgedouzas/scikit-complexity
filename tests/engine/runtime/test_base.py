@@ -1,16 +1,16 @@
-"""Test the `_base` module of `skcomplex.core.engine.runtime`."""
+"""Test the `_base` module of `skcomplex.engine.runtime`."""
 
 import inspect
 
 import numpy as np
 
-from skcomplex.core.base import BaseConfig
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.engine import runtime as package
-from skcomplex.core.engine.runtime import BaseClock, BaseObserver
-from skcomplex.core.systems import System
+from skcomplex.base import BaseConfig
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.engine import runtime as package
+from skcomplex.engine.runtime import BaseClock, BaseObserver
+from skcomplex.systems import System
 
 
 def _held(x: float = 1.0) -> System:

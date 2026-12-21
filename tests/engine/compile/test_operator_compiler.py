@@ -11,23 +11,23 @@ import pytest
 from sage.all__sagemath_symbolics import CC
 from scipy.linalg import expm
 
-from skcomplex.core import SolverTags, Tags
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import DissipatorLaw, GeneratorLaw, RateLaw
-from skcomplex.core.components.laws.utils import local_operator
-from skcomplex.core.components.spaces import LatticeSpace
-from skcomplex.core.engine._utils import symbol
-from skcomplex.core.engine.compile import BaseCompiler, BasePass
-from skcomplex.core.engine.compile._observables import ObservableEvaluator
-from skcomplex.core.engine.compile._operator_compiler import OperatorCompiler
-from skcomplex.core.engine.problems import BaseProblem
-from skcomplex.core.engine.problems._operator_problem import OperatorProblem
-from skcomplex.core.engine.solvers import BaseSolver
-from skcomplex.core.enums import FormKind
-from skcomplex.core.errors import IncompatibleLawsError, ValidationError
-from skcomplex.core.systems import System
-from skcomplex.core.types import Array, Observable, Role
+from skcomplex import SolverTags, Tags
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import DissipatorLaw, GeneratorLaw, RateLaw
+from skcomplex.components.laws.utils import local_operator
+from skcomplex.components.spaces import LatticeSpace
+from skcomplex.engine._utils import symbol
+from skcomplex.engine.compile import BaseCompiler, BasePass
+from skcomplex.engine.compile._observables import ObservableEvaluator
+from skcomplex.engine.compile._operator_compiler import OperatorCompiler
+from skcomplex.engine.problems import BaseProblem
+from skcomplex.engine.problems._operator_problem import OperatorProblem
+from skcomplex.engine.solvers import BaseSolver
+from skcomplex.enums import FormKind
+from skcomplex.errors import IncompatibleLawsError, ValidationError
+from skcomplex.systems import System
+from skcomplex.types import Array, Observable, Role
 
 from ..conftest import (
     QUBIT,

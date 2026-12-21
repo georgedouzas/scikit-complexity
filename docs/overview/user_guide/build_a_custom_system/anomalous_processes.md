@@ -18,11 +18,11 @@ from a symmetric stable law of index 1.5 on every step, through an
 ```python
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.laws.utils import draw
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws.utils import draw
+from skcomplex.systems import System
 
 
 def fly(s):
@@ -72,12 +72,12 @@ Here 1000 walkers wait a Pareto time of index 0.5, which has no finite mean, and
 ```python
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import JumpLaw
-from skcomplex.core.components.laws.utils import draw
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import JumpLaw
+from skcomplex.components.laws.utils import draw
+from skcomplex.systems import System
+from skcomplex.types import Role
 
 
 class Trapping(Interaction):
@@ -131,11 +131,11 @@ Here 500 walkers follow rough paths of index 0.3 with amplitude 1 up to time 1.
 ```python
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import NoiseLaw
-from skcomplex.core.engine.solvers import FractionalEulerMaruyamaSolver
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import NoiseLaw
+from skcomplex.engine.solvers import FractionalEulerMaruyamaSolver
+from skcomplex.systems import System
 
 walkers = Element('walkers', values={'x': 0.0}, n_members=500)
 roughness = Interaction('roughness', roles={'target': 'walkers'}, laws=lambda s: [NoiseLaw(s.target.x, 1, hurst=0.3)])
@@ -177,13 +177,13 @@ equation `D^0.6 x = -x`, from 1.0, and the run compares with the exact solution 
 ```python
 import numpy as np
 
-from skcomplex.core.analysis import symbolic
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.laws.utils import fractional
-from skcomplex.core.engine.solvers import FractionalSolver
-from skcomplex.core.systems import System
+from skcomplex.analysis import symbolic
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws.utils import fractional
+from skcomplex.engine.solvers import FractionalSolver
+from skcomplex.systems import System
 
 
 

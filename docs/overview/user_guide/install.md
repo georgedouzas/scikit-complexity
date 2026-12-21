@@ -30,7 +30,7 @@ feature, the extra, and the install command, as [Troubleshooting](troubleshootin
 `has_extra` says whether an extra is installed.
 
 ```python
-from skcomplex.core.extras import has_extra
+from skcomplex.extras import has_extra
 
 has_extra('physics-quantum')
 ```

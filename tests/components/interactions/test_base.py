@@ -1,4 +1,4 @@
-"""Test the `_base` module of `skcomplex.core.components.interactions`."""
+"""Test the `_base` module of `skcomplex.components.interactions`."""
 
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -10,20 +10,20 @@ import pytest
 from sage.all__sagemath_symbolics import I, function, oo, sqrt, var
 from sage.sets.real_set import RealSet
 
-from skcomplex.core.components import interactions
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import BaseInteraction, Interaction
-from skcomplex.core.components.laws import BaseLaw, NoiseLaw, ObjectiveLaw, RateLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import clip
-from skcomplex.core.components.spaces import ContinuousSpace, LatticeSpace, Neighborhood
-from skcomplex.core.components.types import AgentViewProtocol, SystemViewProtocol
-from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
-from skcomplex.core.engine.solvers import RungeKuttaSolver, SymplecticSolver
-from skcomplex.core.errors import LabelError, ParameterShapeError, SpaceError, ValidationError
-from skcomplex.core.systems import System
-from skcomplex.core.types import Call, Role, WienerProcess
+from skcomplex.components import interactions
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import BaseInteraction, Interaction
+from skcomplex.components.laws import BaseLaw, NoiseLaw, ObjectiveLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws.utils import clip
+from skcomplex.components.spaces import ContinuousSpace, LatticeSpace, Neighborhood
+from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
+from skcomplex.engine.backends import NumbaBackend, NumpyBackend
+from skcomplex.engine.solvers import RungeKuttaSolver, SymplecticSolver
+from skcomplex.errors import LabelError, ParameterShapeError, SpaceError, ValidationError
+from skcomplex.systems import System
+from skcomplex.types import Call, Role, WienerProcess
 
-from ....conftest import _horizon
+from ...conftest import _horizon
 from .conftest import ConversionInteraction, DescentInteraction, VoteInteraction
 
 RENAMED = {

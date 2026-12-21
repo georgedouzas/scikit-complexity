@@ -13,14 +13,14 @@ from sage.all__sagemath_symbolics import SR, oo, sqrt
 from sage.sets.real_set import RealSet
 
 from shared.physics.particles import ActiveDiffusionInteraction, ActiveParticleElement, SelfPropulsionInteraction
-from skcomplex.core.components.interactions import BaseInteraction, Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.laws.utils import neighbors
-from skcomplex.core.components.spaces import ContinuousSpace, Neighborhood
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver, SDESolver
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Array, Observable, Role, check_random_state
+from skcomplex.components.interactions import BaseInteraction, Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws.utils import neighbors
+from skcomplex.components.spaces import ContinuousSpace, Neighborhood
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver, SDESolver
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Array, Observable, Role, check_random_state
 
 MOTILITY_INDUCED_PHASE_SEPARATION_SOLVER = SDESolver(dt=0.005)
 

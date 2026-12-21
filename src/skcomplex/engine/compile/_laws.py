@@ -395,7 +395,7 @@ class TableRule:
         LocalRuleLaw: Reads its rule at every cell.
 
     Examples:
-        >>> from skcomplex.core.engine.compile import TableRule
+        >>> from skcomplex.engine.compile import TableRule
         >>> TableRule({(0, 1, 0): 1.0}).n_states
         2
     """
@@ -440,7 +440,7 @@ class TotalisticRule:
         OuterTotalisticRule: Also reads the value of the cell itself.
 
     Examples:
-        >>> from skcomplex.core.engine.compile import TotalisticRule
+        >>> from skcomplex.engine.compile import TotalisticRule
         >>> TotalisticRule({3: 1.0}).states
         2
     """
@@ -475,7 +475,7 @@ class OuterTotalisticRule:
         TotalisticRule: Reads the sum of the neighbours alone.
 
     Examples:
-        >>> from skcomplex.core.engine.compile import OuterTotalisticRule
+        >>> from skcomplex.engine.compile import OuterTotalisticRule
         >>> OuterTotalisticRule({(0, 3): 1.0, (1, 2): 1.0, (1, 3): 1.0}).states
         2
     """
@@ -506,7 +506,7 @@ class LinearRule:
         TableRule: Gives the next value of every pattern.
 
     Examples:
-        >>> from skcomplex.core.engine.compile import LinearRule
+        >>> from skcomplex.engine.compile import LinearRule
         >>> LinearRule((1, 0, 1)).characteristic
         2
     """
@@ -581,8 +581,8 @@ class LocalRuleLaw(BaseLaw):
 
     Examples:
         >>> from sage.all__sagemath_symbolics import SR
-        >>> from skcomplex.core.components.spaces import Neighborhood
-        >>> from skcomplex.core.engine.compile import LocalRuleLaw, TotalisticRule
+        >>> from skcomplex.components.spaces import Neighborhood
+        >>> from skcomplex.engine.compile import LocalRuleLaw, TotalisticRule
         >>> lattice = Neighborhood('lattice', {'offsets': ((-1,), (1,))})
         >>> LocalRuleLaw(SR.var('alive'), lattice, TotalisticRule({1: 1.0})).schedule
         'synchronous'

@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 
 from shared.general.rewriting._patch_kernel import PatchKernel
 from shared.general.rewriting._word_kernel import WordKernel
-from skcomplex.core.engine.problems import BaseProblem
+from skcomplex.engine.problems import BaseProblem
 
 
 @dataclass(frozen=True)

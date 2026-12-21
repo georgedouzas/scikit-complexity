@@ -71,9 +71,9 @@ class OperatorProblem(BaseProblem):
     Examples:
         >>> from types import SimpleNamespace
         >>> import numpy as np
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.engine.compile import OperatorCompiler
-        >>> from skcomplex.core.systems import System
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.engine.compile import OperatorCompiler
+        >>> from skcomplex.systems import System
         >>> qubit = SimpleNamespace(dimension=2, basis={'up': 0, 'down': 1}, display='z',
         ...     operators={'z': (np.diag([1.0, -1.0]), True)}, _get_compiler=OperatorCompiler)
         >>> qubits = [Element(label, values={'psi': 'up', 'hilbert': qubit}) for label in ('a', 'b')]

@@ -8,10 +8,10 @@ from types import SimpleNamespace
 from typing import ClassVar
 
 from shared.general.dynamics.types import Equations, Noises
-from skcomplex.core import Tags
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, NoiseLaw, RateLaw, UpdateLaw
-from skcomplex.core.types import Role
+from skcomplex import Tags
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, NoiseLaw, RateLaw, UpdateLaw
+from skcomplex.types import Role
 
 PRIME = "'"
 

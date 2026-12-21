@@ -9,15 +9,15 @@ from sage.all__sagemath_symbolics import exp, oo
 from sage.sets.real_set import RealSet
 from scipy.optimize import brentq
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import ObjectiveLaw, RateLaw
-from skcomplex.core.engine.solvers import OptimalControlSolver
-from skcomplex.core.errors import SolverError, ValidationError
-from skcomplex.core.systems import System
-from skcomplex.core.types import Step
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import ObjectiveLaw, RateLaw
+from skcomplex.engine.solvers import OptimalControlSolver
+from skcomplex.errors import SolverError, ValidationError
+from skcomplex.systems import System
+from skcomplex.types import Step
 
-from ....conftest import _horizon
+from ...conftest import _horizon
 
 HORIZON = 1.0
 

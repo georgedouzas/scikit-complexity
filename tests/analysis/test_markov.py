@@ -8,11 +8,11 @@ import networkx as nx
 import numpy as np
 import pytest
 
-from skcomplex.core import get_tags
-from skcomplex.core.analysis import MarkovResult, applicable_analyses, markov
-from skcomplex.core.errors import AnalysisError
+from skcomplex import get_tags
+from skcomplex.analysis import MarkovResult, applicable_analyses, markov
+from skcomplex.errors import AnalysisError
 
-from ...conftest import _poisson_process
+from ..conftest import _poisson_process
 
 THREE_STATES = np.asarray([[0.90, 0.08, 0.02], [0.04 / 0.3, 1 - 0.04 / 0.3 - 0.12, 0.12], [0.05, 0.18, 0.77]])
 FOUR_STATES = np.asarray(
@@ -41,12 +41,12 @@ class Blocker:
 
 sys.meta_path.insert(0, Blocker())
 import numpy as np
-from skcomplex.core.analysis import applicable_analyses, entropy, markov
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import JumpLaw
-from skcomplex.core.errors import MissingExtraError
-from skcomplex.core.systems import System
+from skcomplex.analysis import applicable_analyses, entropy, markov
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import JumpLaw
+from skcomplex.errors import MissingExtraError
+from skcomplex.systems import System
 
 def events(s):
     return [JumpLaw(s.rate, {s.target.count: 1})]

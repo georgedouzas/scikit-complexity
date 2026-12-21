@@ -5,14 +5,14 @@ import pytest
 import scipy.linalg
 from sage.all__sagemath_symbolics import sin
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import EventLaw, NoiseLaw, RateLaw
-from skcomplex.core.engine.solvers import ExactLinearSDESolver, SDESolver
-from skcomplex.core.errors import SolverError, TagError
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import EventLaw, NoiseLaw, RateLaw
+from skcomplex.engine.solvers import ExactLinearSDESolver, SDESolver
+from skcomplex.errors import SolverError, TagError
+from skcomplex.systems import System
 
-from ....conftest import _horizon
+from ...conftest import _horizon
 
 ROTATION = np.array([[-1.0, -2.0], [2.0, -1.0]])
 

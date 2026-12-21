@@ -6,7 +6,7 @@ from typing import ClassVar
 import numpy as np
 import numpy.typing as npt
 
-from skcomplex.core.components.spaces import BaseNeighborhood, BaseSpace
+from skcomplex.components.spaces import BaseNeighborhood, BaseSpace
 
 IDENTITY = '1'
 INVERSE = '^-1'

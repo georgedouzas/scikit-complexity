@@ -1,17 +1,17 @@
-"""Test the `_relaxations` module of `skcomplex.core.components.laws.utils`."""
+"""Test the `_relaxations` module of `skcomplex.components.laws.utils`."""
 
 import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import var
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.laws.utils import relax
-from skcomplex.core.components.laws.utils._relaxations import relaxation_of
-from skcomplex.core.components.spaces import LatticeSpace, Neighborhood
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws.utils import relax
+from skcomplex.components.laws.utils._relaxations import relaxation_of
+from skcomplex.components.spaces import LatticeSpace, Neighborhood
+from skcomplex.errors import ValidationError
+from skcomplex.systems import System
 
 CROSS = Neighborhood('radius', {'radius': 1, 'metric': 'manhattan', 'center': True})
 LINE = Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))})

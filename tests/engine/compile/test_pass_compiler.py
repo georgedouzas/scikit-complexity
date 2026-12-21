@@ -13,10 +13,10 @@ from sage.all__sagemath_symbolics import NN, RR, SR, Expression, cos, identity_m
 from sage.modules.free_module_element import FreeModuleElement
 from sage.sets.real_set import RealSet
 
-from skcomplex.core import LawTags, SolverTags, Tags
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import (
+from skcomplex import LawTags, SolverTags, Tags
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import (
     BaseLaw,
     JumpLaw,
     NoiseLaw,
@@ -24,7 +24,7 @@ from skcomplex.core.components.laws import (
     RateLaw,
     UpdateLaw,
 )
-from skcomplex.core.components.laws.utils import (
+from skcomplex.components.laws.utils import (
     codifferential,
     convolve,
     coordinate,
@@ -42,7 +42,7 @@ from skcomplex.core.components.laws.utils import (
     tensor_divergence,
     where,
 )
-from skcomplex.core.components.spaces import (
+from skcomplex.components.spaces import (
     BaseSpace,
     CellComplexSpace,
     ContinuousSpace,
@@ -51,15 +51,15 @@ from skcomplex.core.components.spaces import (
     NetworkSpace,
     PhaseSpace,
 )
-from skcomplex.core.engine._utils import domain_of, symbol
-from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
-from skcomplex.core.engine.compile import BaseCompiler, BasePass, Issue
-from skcomplex.core.engine.compile._base import _ValidationReport
-from skcomplex.core.engine.compile._flatten import FlattenPass
-from skcomplex.core.engine.compile._operator_compiler import OperatorCompiler
-from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-from skcomplex.core.engine.problems import BaseProblem, CompiledElement, Entry, Layout, Problem
-from skcomplex.core.engine.solvers import (
+from skcomplex.engine._utils import domain_of, symbol
+from skcomplex.engine.backends import NumbaBackend, NumpyBackend
+from skcomplex.engine.compile import BaseCompiler, BasePass, Issue
+from skcomplex.engine.compile._base import _ValidationReport
+from skcomplex.engine.compile._flatten import FlattenPass
+from skcomplex.engine.compile._operator_compiler import OperatorCompiler
+from skcomplex.engine.compile._pass_compiler import PassCompiler
+from skcomplex.engine.problems import BaseProblem, CompiledElement, Entry, Layout, Problem
+from skcomplex.engine.solvers import (
     BaseSolver,
     GillespieSolver,
     LammpsSolver,
@@ -68,9 +68,9 @@ from skcomplex.core.engine.solvers import (
     RungeKuttaSolver,
     SDESolver,
 )
-from skcomplex.core.engine.solvers._defaults import DEFAULT_SOLVERS
-from skcomplex.core.enums import FormKind, NoiseKind
-from skcomplex.core.errors import (
+from skcomplex.engine.solvers._defaults import DEFAULT_SOLVERS
+from skcomplex.enums import FormKind, NoiseKind
+from skcomplex.errors import (
     IncompatibleLawsError,
     LabelError,
     PipelineError,
@@ -82,10 +82,10 @@ from skcomplex.core.errors import (
     UnregisteredLawError,
     ValidationError,
 )
-from skcomplex.core.systems import System
-from skcomplex.core.types import Observable, Role, Tensor, WienerProcess
+from skcomplex.systems import System
+from skcomplex.types import Observable, Role, Tensor, WienerProcess
 
-from ....conftest import (
+from ...conftest import (
     BodyElement,
     CallableGrowthInteraction,
     HoldingElement,

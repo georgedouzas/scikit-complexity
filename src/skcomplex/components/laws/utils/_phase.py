@@ -42,7 +42,7 @@ def coordinate(name: str) -> Expression:
         integration_variable: Gives the point an integral runs over.
 
     Examples:
-        >>> from skcomplex.core.components.laws.utils import coordinate
+        >>> from skcomplex.components.laws.utils import coordinate
         >>> coordinate('v') ** 2
         _coordinate_v^2
     """
@@ -77,7 +77,7 @@ def coordinates_of(axes: Sequence[str]) -> list[Expression]:
         coordinate: Gives the coordinate of one axis.
 
     Examples:
-        >>> from skcomplex.core.components.laws.utils._phase import coordinates_of
+        >>> from skcomplex.components.laws.utils._phase import coordinates_of
         >>> coordinates_of(('v', 'w'))
         [_coordinate_v, _coordinate_w]
     """
@@ -114,7 +114,7 @@ def reduce_axes(expression: object, axes: Sequence[str]) -> Expression:
 
     Examples:
         >>> from sage.all__sagemath_symbolics import var
-        >>> from skcomplex.core.components.laws.utils import reduce_axes
+        >>> from skcomplex.components.laws.utils import reduce_axes
         >>> reduce_axes(var('f'), ('v',))
         reduce_axes(f, _coordinate_v)
     """
@@ -156,7 +156,7 @@ def maximum_entropy(expression: object, axes: Sequence[str], order: int = 2) -> 
 
     Examples:
         >>> from sage.all__sagemath_symbolics import var
-        >>> from skcomplex.core.components.laws.utils import maximum_entropy
+        >>> from skcomplex.components.laws.utils import maximum_entropy
         >>> maximum_entropy(var('f'), ('v',))
         maximum_entropy(f, 2, _coordinate_v)
     """
@@ -188,8 +188,8 @@ def axis_reductions_in(expression: object) -> list[Expression]:
 
     Examples:
         >>> from sage.all__sagemath_symbolics import var
-        >>> from skcomplex.core.components.laws.utils import reduce_axes
-        >>> from skcomplex.core.components.laws.utils._phase import axis_reductions_in
+        >>> from skcomplex.components.laws.utils import reduce_axes
+        >>> from skcomplex.components.laws.utils._phase import axis_reductions_in
         >>> axis_reductions_in(1 + reduce_axes(var('f'), ('v',)))
         [reduce_axes(f, _coordinate_v)]
     """

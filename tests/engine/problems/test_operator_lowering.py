@@ -1,4 +1,4 @@
-"""Test the `_operator_lowering` module of `skcomplex.core.engine.problems`."""
+"""Test the `_operator_lowering` module of `skcomplex.engine.problems`."""
 
 import importlib
 from collections.abc import Mapping
@@ -11,12 +11,12 @@ import numpy.typing as npt
 import pytest
 from sage.all__sagemath_symbolics import CC, SR, var
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.laws.utils import local_operator
-from skcomplex.core.engine._utils import symbol
-from skcomplex.core.engine.compile._operator_compiler import OperatorCompiler
-from skcomplex.core.engine.problems._operator_lowering import OperatorLowering, _LocalOperator, _Operator
-from skcomplex.core.errors import ValidationError
+from skcomplex.components.elements import Element
+from skcomplex.components.laws.utils import local_operator
+from skcomplex.engine._utils import symbol
+from skcomplex.engine.compile._operator_compiler import OperatorCompiler
+from skcomplex.engine.problems._operator_lowering import OperatorLowering, _LocalOperator, _Operator
+from skcomplex.errors import ValidationError
 
 QUBIT: dict[str, Any] = {
     'dimension': 2,

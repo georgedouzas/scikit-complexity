@@ -17,12 +17,12 @@ first site and fewer on the third.
 
 ```python
 import numpy as np
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.laws.utils import neighbors
-from skcomplex.core.components.spaces import LatticeSpace
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws.utils import neighbors
+from skcomplex.components.spaces import LatticeSpace
+from skcomplex.systems import System
 
 prey = [1.5, 1.0, 0.5, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
 habitats = Element('habitats', values={'prey': prey, 'predators': 0.5}, space=LatticeSpace((3, 3)))
@@ -102,7 +102,7 @@ may also be a `BaseSystem` subclass, which the system replaces by the system it 
 `ValidationError`, for a path that names none.
 
 ```python continuation
-from skcomplex.core.errors import ValidationError
+from skcomplex.errors import ValidationError
 
 typo = Interaction(
     'interest',
@@ -122,7 +122,7 @@ group path of the system. The fix is the label of the element, `account`.
 **A field realization.** The catalog writes a system as a `BaseSystem` subclass whose `_build_system` returns the
 `System` of its components, as the next section shows.
 
-See its [API entry][skcomplex.core.systems.System].
+See its [API entry][skcomplex.systems.System].
 
 ## BaseSystem
 
@@ -134,10 +134,10 @@ the rate `beta` among `population` people.
 ```python
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.systems import BaseSystem, System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.systems import BaseSystem, System
 
 
 class OutbreakSystem(BaseSystem):
@@ -280,7 +280,7 @@ The nested outbreak reaches 168.7 infected after ten days, as it does alone.
 raises a `NotPreparedError` that names the parameter.
 
 ```python continuation
-from skcomplex.core.errors import NotPreparedError
+from skcomplex.errors import NotPreparedError
 
 try:
     outbreak.set_params(beta=0.5).simulate(horizon=30)
@@ -296,7 +296,7 @@ again.
 physics. The catalog writes each of its systems the same way.
 
 See its [fact sheet](../../../components/systems.md#basesystem)
-and its [API entry][skcomplex.core.systems.BaseSystem].
+and its [API entry][skcomplex.systems.BaseSystem].
 
 ## Run settings
 
@@ -309,10 +309,10 @@ days apart.
 ```python
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.systems import BaseSystem, System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.systems import BaseSystem, System
 
 
 class OutbreakSystem(BaseSystem):
@@ -368,7 +368,7 @@ A pendulum in mechanics tunes its solver, a fixed step of Runge and Kutta of ord
 the parameter `solver`, which `prepare` hands to the system of the components.
 
 ```python continuation
-from skcomplex.core.engine.solvers import RungeKuttaSolver
+from skcomplex.engine.solvers import RungeKuttaSolver
 
 PENDULUM_SOLVER = RungeKuttaSolver(dt=0.01)
 
@@ -453,7 +453,7 @@ a `ValidationError`. A static system, one that only solves objectives or constra
 one frame at the start time.
 
 ```python continuation
-from skcomplex.core.errors import ValidationError
+from skcomplex.errors import ValidationError
 
 try:
     outbreak.simulate()

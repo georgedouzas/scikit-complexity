@@ -3,8 +3,8 @@
 import numpy as np
 import pytest
 
-from skcomplex.core.analysis import entropy, information, local_information
-from skcomplex.core.errors import AnalysisError
+from skcomplex.analysis import entropy, information, local_information
+from skcomplex.errors import AnalysisError
 
 
 def _local(kind: str, source: object, method: str = 'plugin', **settings: object) -> np.ndarray:

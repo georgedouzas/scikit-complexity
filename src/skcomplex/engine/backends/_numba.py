@@ -69,8 +69,8 @@ HEADER = """import math
 import numpy as np
 from numba import njit, prange
 
-from skcomplex.core.engine.backends._numba_components import _component_values
-from skcomplex.core.engine.backends._numba_neighbours import (
+from skcomplex.engine.backends._numba_components import _component_values
+from skcomplex.engine.backends._numba_neighbours import (
     _build_grid,
     _cell_coordinate,
     _cone_neighbours,
@@ -78,8 +78,8 @@ from skcomplex.core.engine.backends._numba_neighbours import (
     _nearest_neighbours,
     _radius_neighbours,
 )
-from skcomplex.core.engine.backends._numba_stencils import _neighbor_value
-from skcomplex.core.engine.problems._steps import step_count
+from skcomplex.engine.backends._numba_stencils import _neighbor_value
+from skcomplex.engine.problems._steps import step_count
 """
 
 
@@ -107,9 +107,9 @@ class NumbaBackend(BaseBackend):
         JaxBackend: Writes functions that JAX differentiates.
 
     Examples:
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.engine.backends import NumbaBackend
-        >>> from skcomplex.core.systems import System
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.engine.backends import NumbaBackend
+        >>> from skcomplex.systems import System
         >>> system = System(elements=[Element('herd', values={'x': 2.0})], backend=NumbaBackend())
         >>> system.prepare().simulate(horizon=0).problem.backend
         'numba'

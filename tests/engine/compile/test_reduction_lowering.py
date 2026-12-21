@@ -1,4 +1,4 @@
-"""Test the `_reduction_lowering` module of `skcomplex.core.engine.compile`."""
+"""Test the `_reduction_lowering` module of `skcomplex.engine.compile`."""
 
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
@@ -10,16 +10,16 @@ import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import sin
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import neighbors, reduction
-from skcomplex.core.components.spaces import LatticeSpace
-from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
-from skcomplex.core.systems import System
-from skcomplex.core.types import PerMember, Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw, UpdateLaw
+from skcomplex.components.laws.utils import neighbors, reduction
+from skcomplex.components.spaces import LatticeSpace
+from skcomplex.engine.backends import NumbaBackend, NumpyBackend
+from skcomplex.systems import System
+from skcomplex.types import PerMember, Role
 
-from ....conftest import _weighted
+from ...conftest import _weighted
 
 
 def _step(x, gain, function, reduce):

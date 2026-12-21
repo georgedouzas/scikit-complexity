@@ -99,7 +99,7 @@ class DistributionResult:
         distribution: Returns this result.
 
     Examples:
-        >>> from skcomplex.core.analysis import distribution
+        >>> from skcomplex.analysis import distribution
         >>> distribution([0, 0, 0, 4], kind='gini').gini
         0.75
     """
@@ -183,7 +183,7 @@ def distribution(
         coarse_grain: Counts members at values.
 
     Examples:
-        >>> from skcomplex.core.analysis import distribution
+        >>> from skcomplex.analysis import distribution
         >>> distribution([1, 1, 2, 4], kind='ccdf').survival.tolist()
         [1.0, 0.5, 0.25]
     """

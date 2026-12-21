@@ -1,17 +1,17 @@
-"""Test the `_conservation_laws` module of `skcomplex.core.engine.compile`."""
+"""Test the `_conservation_laws` module of `skcomplex.engine.compile`."""
 
 import numpy as np
 import pytest
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.laws.utils import divergence
-from skcomplex.core.components.spaces import LatticeSpace
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws.utils import divergence
+from skcomplex.components.spaces import LatticeSpace
+from skcomplex.errors import ValidationError
+from skcomplex.systems import System
 
-from ....conftest import _horizon
+from ...conftest import _horizon
 
 CELLS = 40
 

@@ -18,9 +18,9 @@ import numpy as np
 import numpy.typing as npt
 from Bio import PDB
 
-from skcomplex.core.base import BaseConfig
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.types import Array
+from skcomplex.base import BaseConfig
+from skcomplex.errors import ValidationError
+from skcomplex.types import Array
 
 VECTOR_WARNING = "'where' used without 'out'"
 

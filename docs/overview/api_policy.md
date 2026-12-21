@@ -5,12 +5,12 @@ This page states which names of scikit-complexity are public and how they may ch
 ## The public surface
 
 The public surface is every name that the `__all__` of a package or a public module lists, such as `stability` in
-`skcomplex.core.analysis` or `LotkaVolterraSystem` in `skcomplex.systems.biology.ecology`, together with the
+`skcomplex.analysis` or `LotkaVolterraSystem` in `skcomplex.systems.biology.ecology`, together with the
 constructor parameters, the public methods, and the result fields of those names. The [API reference](../api/) documents
 exactly these names, and a check of the repository fails when the two differ.
 
 A name outside every `__all__` is private. That holds for every module or attribute whose name starts with an
-underscore, such as `skcomplex.core.engine._enums`, and for a name that a public module defines but does not export,
+underscore, such as `skcomplex.engine._enums`, and for a name that a public module defines but does not export,
 such as the records that the compiler builds. A private name may change or disappear in any release without notice.
 
 ## Versioning

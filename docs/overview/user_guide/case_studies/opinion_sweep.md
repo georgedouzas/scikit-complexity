@@ -57,12 +57,12 @@ round(float(initial.std()), 3), round(float(final.std()), 3)
 The standard deviation of the opinions falls only from 0.303, close to the value `1 / sqrt(12) = 0.289` of uniform
 opinions, to 0.257. The agents have not come to one opinion. They have split into groups far apart.
 
-The analysis function [clusters][skcomplex.core.analysis.clusters] finds the groups. With a `radius`, it reads an array
+The analysis function [clusters][skcomplex.analysis.clusters] finds the groups. With a `radius`, it reads an array
 of points, one row per point, and joins the points closer than twice the radius. Here a point is the opinion of one
 agent, and the radius 0.005 joins opinions that differ by less than 0.01.
 
 ```python continuation
-from skcomplex.core.analysis import clusters
+from skcomplex.analysis import clusters
 
 groups = clusters(final[:, None], kind='sizes', radius=0.005)
 groups.sizes.tolist()
@@ -73,7 +73,7 @@ or three clusters.
 
 ## Sweeping the confidence bound
 
-[sweep][skcomplex.core.experiments.sweep] runs the model over a grid of values of a model parameter. With `replicates`
+[sweep][skcomplex.experiments.sweep] runs the model over a grid of values of a model parameter. With `replicates`
 it repeats every value with different random encounters, an ensemble of runs per value. `scoring` names what every
 run gives, here a function of the trajectory that counts the clusters of at least five agents, so that a few stragglers
 between the large clusters do not count. Every replicate gets its own seed, spawned from `random_state=0` of the sweep,
@@ -81,7 +81,7 @@ which becomes the seed of the system, so the replicates start from different opi
 starts from the same ones.
 
 ```python continuation
-from skcomplex.core.experiments import sweep
+from skcomplex.experiments import sweep
 
 
 def large_clusters(trajectory):
@@ -111,16 +111,16 @@ within one cluster of these values at every bound, as the known result predicts.
 ## Sensitivity of the final consensus
 
 The variance of the opinions measures the final consensus. It is zero when every agent holds the same opinion and grows
-as the opinions split into clusters far apart. An [Observable][skcomplex.core.types.Observable] computes it at
+as the opinions split into clusters far apart. An [Observable][skcomplex.types.Observable] computes it at
 every frame, as it reduces the variable `opinion` of the group `people` with `'var'`, and the system records it through its parameter
-`observables`. [sensitivity][skcomplex.core.experiments.sensitivity] then varies the bound and the convergence rate within their bounds
+`observables`. [sensitivity][skcomplex.experiments.sensitivity] then varies the bound and the convergence rate within their bounds
 and measures the effect of each on the last value of the observable, which `scoring` names. The method `'morris'` runs
 Morris trajectories, each of which changes one input at a time, and `method_params` sets their number. Its index `mu_star` is the mean absolute change of the output per change of
 an input, and ranks the inputs.
 
 ```python continuation fixture:extra_inference
-from skcomplex.core.experiments import sensitivity
-from skcomplex.core.types import Observable
+from skcomplex.experiments import sensitivity
+from skcomplex.types import Observable
 
 spread = Observable('spread', group='people', variable='opinion', kind='var')
 ranges = {'confidence': (0.1, 0.5), 'convergence': (0.1, 0.5)}

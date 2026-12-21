@@ -43,7 +43,7 @@ def transfer(source: object, sink: object, amount: float, state: str, sink_state
 
     Examples:
         >>> from types import SimpleNamespace
-        >>> from skcomplex.core.components.laws.utils import transfer
+        >>> from skcomplex.components.laws.utils import transfer
         >>> first, second = SimpleNamespace(level=10.0), SimpleNamespace(level=0.0)
         >>> transfer(first, second, 4.0, 'level')
         >>> first.level, second.level

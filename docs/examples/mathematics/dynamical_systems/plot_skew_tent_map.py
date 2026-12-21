@@ -19,7 +19,7 @@ import rerun.blueprint as rrb
 
 from shared.checks import check_system
 from shared.mathematics.chaotic_ensembles import SkewTentMapSystem
-from skcomplex.core.engine.viz import RerunObserver
+from skcomplex.engine.viz import RerunObserver
 
 SYSTEM = 'skew_tent_map'
 

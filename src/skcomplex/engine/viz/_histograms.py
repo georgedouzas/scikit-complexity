@@ -71,7 +71,7 @@ class HistogramVisual(AgentsVisual):
         ScalarsVisual: Draws the values of an element as lines over time.
 
     Examples:
-        >>> from skcomplex.core.engine.viz import HistogramVisual
+        >>> from skcomplex.engine.viz import HistogramVisual
         >>> HistogramVisual(color_by='fitness').bins
         20
     """

@@ -10,11 +10,11 @@ import numpy as np
 from shared.general.dynamics._annotated_element import AnnotatedElement
 from shared.general.dynamics._flow import FlowInteraction
 from shared.general.dynamics.types import FlowTable
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Observable
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver
+from skcomplex.errors import ValidationError
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Observable
 
 FLOWS = 'flows'
 

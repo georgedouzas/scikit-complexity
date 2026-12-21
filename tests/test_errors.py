@@ -2,8 +2,8 @@
 
 import pytest
 
-from skcomplex.core import errors
-from skcomplex.core.errors import (
+from skcomplex import errors
+from skcomplex.errors import (
     AnalysisError,
     CapacityError,
     ConservationError,

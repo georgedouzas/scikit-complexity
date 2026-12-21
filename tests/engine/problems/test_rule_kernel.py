@@ -1,4 +1,4 @@
-"""Test the `_rule_kernel` module of `skcomplex.core.engine.problems`."""
+"""Test the `_rule_kernel` module of `skcomplex.engine.problems`."""
 
 import itertools
 from typing import Annotated
@@ -8,13 +8,13 @@ import numpy.typing as npt
 import pytest
 from sage.all__sagemath_symbolics import ZZ
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.spaces import BaseSpace, LatticeSpace, Neighborhood
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.systems import System
-from skcomplex.core.types import PowerSeries
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.spaces import BaseSpace, LatticeSpace, Neighborhood
+from skcomplex.errors import ValidationError
+from skcomplex.systems import System
+from skcomplex.types import PowerSeries
 
 from .conftest import TranslatedNeighborhood, _free_group, _permutation_group
 

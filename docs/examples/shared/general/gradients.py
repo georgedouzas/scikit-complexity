@@ -17,12 +17,12 @@ from sage.modules.free_module_element import FreeModuleElement
 from sage.structure.element import Matrix
 from sage.symbolic.operators import add_vararg, mul_vararg
 
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, RateLaw
-from skcomplex.core.components.laws.utils import distribute_operators, laplacian, partial
-from skcomplex.core.components.types import Target
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.types import Role
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, RateLaw
+from skcomplex.components.laws.utils import distribute_operators, laplacian, partial
+from skcomplex.components.types import Target
+from skcomplex.errors import ValidationError
+from skcomplex.types import Role
 
 
 class GradientInteraction(Interaction):

@@ -1,4 +1,4 @@
-"""Test the `_utils` module of `skcomplex.core.experiments`: the executor, the seeds, the settings, and the logger."""
+"""Test the `_utils` module of `skcomplex.experiments`: the executor, the seeds, the settings, and the logger."""
 
 import logging
 
@@ -6,8 +6,8 @@ import numpy as np
 import pytest
 from sklearn.metrics import r2_score
 
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.experiments._utils import (
+from skcomplex.errors import ValidationError
+from skcomplex.experiments._utils import (
     build_system,
     get_method_params,
     get_metrics,
@@ -16,7 +16,7 @@ from skcomplex.core.experiments._utils import (
     set_verbosity,
 )
 
-from ...conftest import _logistic_growth, _sir
+from ..conftest import _logistic_growth, _sir
 
 
 @pytest.mark.parametrize('executor', ['serial', 'thread'])

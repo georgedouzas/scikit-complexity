@@ -16,9 +16,9 @@ import xgi
 
 from shared.checks import check_system
 from shared.mathematics.hypergraphs import HypergraphRandomWalkSystem
-from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
-from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-from skcomplex.core.engine.viz import RerunObserver
+from skcomplex.engine.backends import NumbaBackend, NumpyBackend
+from skcomplex.engine.compile._pass_compiler import PassCompiler
+from skcomplex.engine.viz import RerunObserver
 
 SYSTEM = 'hypergraph_random_walk'
 

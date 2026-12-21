@@ -62,8 +62,8 @@ class CellComplexResult:
         cell_complex: Returns this result.
 
     Examples:
-        >>> from skcomplex.core.analysis import cell_complex
-        >>> from skcomplex.core.components.spaces import CellComplexSpace, LatticeSpace
+        >>> from skcomplex.analysis import cell_complex
+        >>> from skcomplex.components.spaces import CellComplexSpace, LatticeSpace
         >>> cell_complex(None, kind='betti', space=CellComplexSpace(LatticeSpace((4, 4))).prepare()).betti
         (1, 2, 1)
     """
@@ -126,8 +126,8 @@ def cell_complex(
         network_measures: Measures the structure of a graph.
 
     Examples:
-        >>> from skcomplex.core.analysis import cell_complex
-        >>> from skcomplex.core.components.spaces import CellComplexSpace, LatticeSpace
+        >>> from skcomplex.analysis import cell_complex
+        >>> from skcomplex.components.spaces import CellComplexSpace, LatticeSpace
         >>> space = CellComplexSpace(LatticeSpace((4, 4))).prepare()
         >>> cell_complex(None, kind='betti', space=space).betti
         (1, 2, 1)

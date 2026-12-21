@@ -18,8 +18,8 @@ import numpy as np
 
 from shared.biology.systems_biology_genes import RepressilatorSystem
 from shared.checks import check_system
-from skcomplex.core.analysis import correlation
-from skcomplex.core.engine.viz import RerunObserver
+from skcomplex.analysis import correlation
+from skcomplex.engine.viz import RerunObserver
 
 SYSTEM = 'repressilator'
 

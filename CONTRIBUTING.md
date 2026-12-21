@@ -62,14 +62,14 @@ file mirrors a module this way. `pdm checks conventions` checks it.
 
 The fast tier, `pdm tests`, installs the core with the test, check, and format tools alone, again only when
 `pdm.lock` or `pyproject.toml` changed, then runs `ruff check`, `black --check`, `mypy src`, and a plain `pytest`. A
-plain `pytest` runs the tests under `tests/core` without those marked `slow`, `benchmark`, or `network`, with no
+plain `pytest` runs the tests under `tests` without those marked `slow`, `benchmark`, or `network`, with no
 docstring examples, documentation blocks, tests of the systems, or coverage, which the gate leaves to `pdm tests-full`,
 `pdm checks`, and CI. Its budget is 60 seconds on a machine with 8 CPUs in everyday use, at a load average up
 to 10, with 2 test workers once its environment and caches exist. Three repeat runs took 52, 53, and 56 seconds on
 2026-12-15 at a load average of 8 to 9, of which the tests took 41 to 45 seconds. The first run after a change of
 `pdm.lock` or `pyproject.toml` also syncs the environment.
 
-- Mark a test under `tests/core` that takes more than 0.2 seconds `slow`, through `pytest.param` when only some of its
+- Mark a test under `tests` that takes more than 0.2 seconds `slow`, through `pytest.param` when only some of its
   parameters are slow, and keep a fast case in every module.
 - A test that compares against a reference library, QuantEcon, TopoNetX, or mfapy of the group `references`, imports
   it with `pytest.importorskip` and is marked `slow`. `pdm tests-full` installs the group.
@@ -152,7 +152,7 @@ of the user guide gives an example of each step.
 5. The core never imports `skcomplex.systems`.
 
 Analyses follow the rule by their users too. An analysis that measures what systems of several fields share goes to
-`skcomplex.core.analysis`, and an analysis of one field goes to `systems/<field>/common/<family>`.
+`skcomplex.analysis`, and an analysis of one field goes to `systems/<field>/common/<family>`.
 
 ### Module layout
 
@@ -181,10 +181,10 @@ from typing import Annotated
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.systems import BaseSystem, System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.systems import BaseSystem, System
 
 
 class TankElement(Element):
@@ -324,7 +324,7 @@ This section writes the example of a new system, from the scaffold to the captur
 
 6. Add one analysis figure computed from the trajectory that `simulate` returns, with labelled axes, a title, and a
    sentence in the comment above it on the agreement to expect, such as a law, a conserved quantity, or a theoretical
-   curve. Prefer the functions of `skcomplex.core.analysis`.
+   curve. Prefer the functions of `skcomplex.analysis`.
 7. Capture it with `PYTHONPATH=docs python -m gallery_tools run <system>`, and open its `thumbnail.png` in the cache.
 8. Run `ruff check` and `black --check` on the example.
 

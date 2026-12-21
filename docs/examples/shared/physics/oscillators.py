@@ -16,11 +16,11 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import Expression, I, exp, oo
 from sage.sets.real_set import RealSet
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.spaces import BaseSpace
-from skcomplex.core.types import Observable, Period, PerMember, Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.components.spaces import BaseSpace
+from skcomplex.types import Observable, Period, PerMember, Role
 
 
 def _phase_vector(member: SimpleNamespace) -> Expression:

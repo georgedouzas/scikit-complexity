@@ -20,11 +20,11 @@ from sage.all__sagemath_symbolics import Expression, exp
 from shared.checks import check_system
 from shared.general.dynamics import DynamicalSystem
 from shared.general.dynamics.types import Equations
-from skcomplex.core.components.laws.utils import series
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.types import Observable
+from skcomplex.components.laws.utils import series
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.types import Observable
 
 DAYS = (0.0, 29.2, 58.3, 87.5, 117.0, 146.0, 175.0, 204.0, 233.0, 263.0, 292.0, 321.0, 350.0)
 

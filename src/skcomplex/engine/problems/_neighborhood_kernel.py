@@ -152,14 +152,14 @@ class NeighborhoodKernel(BaseKernel):
 
     Examples:
         >>> import networkx as nx
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import UpdateLaw
-        >>> from skcomplex.core.components.spaces import NetworkSpace
-        >>> from skcomplex.core.systems import System
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.components.laws import UpdateLaw
+        >>> from skcomplex.components.spaces import NetworkSpace
+        >>> from skcomplex.systems import System
         >>> growth = Interaction('growth', laws=[UpdateLaw(None, 1, request='add-node', request_params={'edges': 1})])
         >>> nodes = Element('nodes', values={'k': 0.0}, space=NetworkSpace(nx.complete_graph(3)))
-        >>> from skcomplex.core.components.laws.utils import neighbors
+        >>> from skcomplex.components.laws.utils import neighbors
         >>> degree = Interaction('degree', roles={'target': 'nodes'},
         ...     laws=lambda s: [UpdateLaw(s.target.k, neighbors(1))])
         >>> problem = System(elements=[nodes], interactions=[growth, degree]).prepare().simulate(horizon=0).problem
@@ -594,11 +594,11 @@ class _ReductionSchedule:
         ReductionKernel: One reduction over a group.
 
     Examples:
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import RateLaw
-        >>> from skcomplex.core.components.laws.utils import reduction
-        >>> from skcomplex.core.systems import System
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.components.laws import RateLaw
+        >>> from skcomplex.components.laws.utils import reduction
+        >>> from skcomplex.systems import System
         >>> pull = Interaction('pull', roles={'target': 'agents'},
         ...     laws=lambda s: [RateLaw(s.target.x, reduction(s.target.x) / reduction(1, kind='count') - s.target.x)])
         >>> agents = Element('agents', values={'x': [0.0, 1.0, 2.0]}, n_members=3)

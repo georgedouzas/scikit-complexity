@@ -36,7 +36,7 @@ class UnitarySolver(OperatorSolver):
         JumpTrajectoriesSolver: Samples the master equation by random jumps of a pure state.
 
     Examples:
-        >>> from skcomplex.core.engine.solvers import UnitarySolver
+        >>> from skcomplex.engine.solvers import UnitarySolver
         >>> tags = UnitarySolver().get_tags()
         >>> sorted(tags.solver_tags.law_forms), sorted(tags.extras)
         (['operator'], ['physics-quantum'])

@@ -8,16 +8,16 @@ import pytest
 from sage.all__sagemath_symbolics import function, var
 from sklearn.base import clone
 
-from skcomplex.core import errors
-from skcomplex.core.base import BaseConfig
-from skcomplex.core.components.base import BaseComponent
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.laws.utils import series
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.systems import System
-from skcomplex.core.types import MatrixGroup, Observable
+from skcomplex import errors
+from skcomplex.base import BaseConfig
+from skcomplex.components.base import BaseComponent
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws.utils import series
+from skcomplex.errors import ValidationError
+from skcomplex.systems import System
+from skcomplex.types import MatrixGroup, Observable
 
 
 class ScalingConfig(BaseConfig):

@@ -18,8 +18,8 @@ import numpy as np
 
 from shared.checks import check_system, expect_error
 from shared.physics.amplitude_death import OscillatorDeathSystem
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.errors import ValidationError
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.errors import ValidationError
 
 SYSTEM = 'oscillator_death'
 

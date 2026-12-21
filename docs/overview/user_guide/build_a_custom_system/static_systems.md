@@ -15,11 +15,11 @@ experiment `sweep` can run it once per value.
 ```python
 from sage.all__sagemath_symbolics import exp
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import ConstraintLaw
-from skcomplex.core.experiments import sweep
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import ConstraintLaw
+from skcomplex.experiments import sweep
+from skcomplex.systems import System
 
 
 def survive(s):
@@ -81,7 +81,7 @@ radius=...)` reads the positions of points, joins those closer than twice the ra
 cluster spans along `axis` when it holds points within the radius of both faces of the space.
 
 ```python
-from skcomplex.core.analysis import clusters
+from skcomplex.analysis import clusters
 
 clusters([[0, 0], [1, 0], [5, 5]], kind='sizes', radius=0.6).sizes.tolist()
 ```

@@ -169,7 +169,7 @@ Analyses and experiments are functions. An analysis measures a run, as `sklearn.
 experiment runs many copies of a system, as the model selection functions do.
 
 You can start in two ways. Select a ready-made system from the catalog, or build a custom system from the classes of
-`skcomplex.core`.
+`skcomplex`.
 
 ### Select a ready-made system
 
@@ -253,11 +253,11 @@ ball and owns the parameter `g`. Its law says that the second derivative of the 
 ```python
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.systems import System
+from skcomplex.types import Role
 
 
 class Gravity(Interaction):
@@ -305,11 +305,11 @@ algorithm of Gillespie. The same system given an ODE solver by name, `solver='sc
 instead, as the rate equations of chemistry.
 
 ```python continuation
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import JumpLaw
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import JumpLaw
+from skcomplex.systems import System
+from skcomplex.types import Role
 
 
 class Reaction(Interaction):
@@ -355,13 +355,13 @@ the heat equation `du/dt = D laplacian(u)`.
 ```python continuation
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.laws.utils import laplacian
-from skcomplex.core.components.spaces import LatticeSpace
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws.utils import laplacian
+from skcomplex.components.spaces import LatticeSpace
+from skcomplex.systems import System
+from skcomplex.types import Role
 
 
 class Conduction(Interaction):
@@ -402,14 +402,14 @@ the spins of the four nearest sites.
 ```python continuation
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import ObjectiveLaw
-from skcomplex.core.components.laws.utils import neighbors
-from skcomplex.core.components.spaces import Neighborhood, LatticeSpace
-from skcomplex.core.engine.solvers import MetropolisSolver
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import ObjectiveLaw
+from skcomplex.components.laws.utils import neighbors
+from skcomplex.components.spaces import Neighborhood, LatticeSpace
+from skcomplex.engine.solvers import MetropolisSolver
+from skcomplex.systems import System
+from skcomplex.types import Role
 
 NEAREST = Neighborhood('lattice', {'offsets': ((-1, 0), (0, -1), (0, 1), (1, 0))})
 
@@ -456,7 +456,7 @@ a tenth at 0.7 seconds.
 import tempfile
 from pathlib import Path
 
-from skcomplex.core.engine.viz import RerunObserver
+from skcomplex.engine.viz import RerunObserver
 
 recording = Path(tempfile.mkdtemp()) / 'ball.rrd'
 falling = System(elements=[ball], interactions=[Gravity('gravity', target='ball')]).prepare()
@@ -477,7 +477,7 @@ full gravity would have brought it to 0.39.
 of `Gravity` is bound to a tank, which carries a level and no height.
 
 ```python continuation
-from skcomplex.core.errors import RoleElementError
+from skcomplex.errors import RoleElementError
 
 wrong = System(elements=[Element('tank', values={'level': 1.0})], interactions=[Gravity('gravity', target='tank')])
 try:

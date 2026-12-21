@@ -3,9 +3,9 @@
 import pytest
 from sage.all__sagemath_symbolics import exp, pi, var
 
-from skcomplex.core.components.laws.utils import collision_integral, convolve, displacement, inverse_helmholtz, shifted
-from skcomplex.core.components.laws.utils._operators import INVERSION_BOUNDARIES
-from skcomplex.core.errors import ValidationError
+from skcomplex.components.laws.utils import collision_integral, convolve, displacement, inverse_helmholtz, shifted
+from skcomplex.components.laws.utils._operators import INVERSION_BOUNDARIES
+from skcomplex.errors import ValidationError
 
 
 def test_inverse_helmholtz_has_no_screening_by_default():

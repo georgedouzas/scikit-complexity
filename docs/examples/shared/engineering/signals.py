@@ -12,11 +12,11 @@ from typing import ClassVar
 
 from sage.all__sagemath_symbolics import SR
 
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, EventLaw
-from skcomplex.core.components.laws.utils import periodic_guard
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.types import Role
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, EventLaw
+from skcomplex.components.laws.utils import periodic_guard
+from skcomplex.errors import ValidationError
+from skcomplex.types import Role
 
 __all__: list[str] = [
     'PulseInteraction',

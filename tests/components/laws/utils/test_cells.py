@@ -1,20 +1,20 @@
-"""Test the `_cells` module of `skcomplex.core.components.laws.utils`."""
+"""Test the `_cells` module of `skcomplex.components.laws.utils`."""
 
 import networkx as nx
 import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import cos, sin, var
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.laws.utils import codifferential, exterior_derivative, hodge_star, neighbors
-from skcomplex.core.components.laws.utils._cells import cell_operations_in
-from skcomplex.core.components.spaces import CellComplexSpace, LatticeSpace, Neighborhood, NetworkSpace
-from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
-from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-from skcomplex.core.engine.solvers import RungeKuttaSolver, SymplecticSolver
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws.utils import codifferential, exterior_derivative, hodge_star, neighbors
+from skcomplex.components.laws.utils._cells import cell_operations_in
+from skcomplex.components.spaces import CellComplexSpace, LatticeSpace, Neighborhood, NetworkSpace
+from skcomplex.engine.backends import NumbaBackend, NumpyBackend
+from skcomplex.engine.compile._pass_compiler import PassCompiler
+from skcomplex.engine.solvers import RungeKuttaSolver, SymplecticSolver
+from skcomplex.systems import System
 
 BACKENDS = [NumpyBackend, NumbaBackend]
 SLOW_NUMBA_BACKENDS = [NumpyBackend, pytest.param(NumbaBackend, marks=pytest.mark.slow)]

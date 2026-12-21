@@ -13,17 +13,17 @@ from sage.all__sagemath_symbolics import Expression, I, cos, exp, sin, sqrt
 from scipy import sparse
 from scipy.sparse import csgraph
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, NoiseLaw, RateLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import divergence, laplacian, neighbors, reduction
-from skcomplex.core.components.spaces import BaseSpace, ContinuousSpace, LatticeSpace, Neighborhood, NetworkSpace
-from skcomplex.core.components.types import AgentViewProtocol, SystemViewProtocol
-from skcomplex.core.engine.solvers import RungeKuttaSolver, SplitSolver
-from skcomplex.core.systems import System
-from skcomplex.core.types import Observable, Period, Role, check_random_state
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, NoiseLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws.utils import divergence, laplacian, neighbors, reduction
+from skcomplex.components.spaces import BaseSpace, ContinuousSpace, LatticeSpace, Neighborhood, NetworkSpace
+from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
+from skcomplex.engine.solvers import RungeKuttaSolver, SplitSolver
+from skcomplex.systems import System
+from skcomplex.types import Observable, Period, Role, check_random_state
 
-from ...conftest import DrawingInteraction, HeadingElement, SystemParams
+from ..conftest import DrawingInteraction, HeadingElement, SystemParams
 
 ISING_SIZES = (16, 32, 64)
 ISING_TEMPERATURES = (2.15, 2.20, 2.25, 2.30, 2.35, 2.40, 2.45)

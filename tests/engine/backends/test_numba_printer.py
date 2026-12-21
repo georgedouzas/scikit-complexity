@@ -1,4 +1,4 @@
-"""Test the `_numba_printer` module of `skcomplex.core.engine.backends`."""
+"""Test the `_numba_printer` module of `skcomplex.engine.backends`."""
 
 from types import SimpleNamespace
 
@@ -6,15 +6,15 @@ import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import sqrt
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, RateLaw
-from skcomplex.core.components.laws.utils import laplacian, neighbors
-from skcomplex.core.components.spaces import ContinuousSpace, LatticeSpace, Neighborhood
-from skcomplex.core.engine.backends import BaseBackend, NumbaBackend, NumpyBackend
-from skcomplex.core.engine.solvers import RungeKuttaSolver
-from skcomplex.core.systems import System
-from skcomplex.core.types import check_random_state
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, RateLaw
+from skcomplex.components.laws.utils import laplacian, neighbors
+from skcomplex.components.spaces import ContinuousSpace, LatticeSpace, Neighborhood
+from skcomplex.engine.backends import BaseBackend, NumbaBackend, NumpyBackend
+from skcomplex.engine.solvers import RungeKuttaSolver
+from skcomplex.systems import System
+from skcomplex.types import check_random_state
 
 SOFTENING = 1e-12
 SMALL_CROWD = {'n_agents': 30}

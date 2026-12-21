@@ -114,7 +114,7 @@ def moment(
 
     Examples:
         >>> from sage.all__sagemath_symbolics import var
-        >>> from skcomplex.core.components.laws.utils import moment
+        >>> from skcomplex.components.laws.utils import moment
         >>> moment(var('f'), 0, [0.0, 1.0, 2.0])
         reduction(f)
     """

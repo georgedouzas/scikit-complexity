@@ -7,8 +7,8 @@ your process. Here a stock of 8 units decays at the rate 0.5, through an
 [`EquationInteraction`](../core_components/general.md#equationinteraction) that gives the value `x` its rate.
 
 ```python
-from skcomplex.core.components.elements import Element
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.systems import System
 from skcomplex.systems.general.dynamics import EquationInteraction
 
 decay = EquationInteraction('decay', target='stock', equations={'x': lambda s: -0.5 * s.target.x})
@@ -18,7 +18,7 @@ round(float(system.simulate(horizon=2.0).get_values('stock.x')[-1]), 3)
 
 The stock holds 2.943 after two time units, which is `8 exp(-1)`.
 
-The general interactions are the classes of `skcomplex.core.components.interactions` and the recipes that several
+The general interactions are the classes of `skcomplex.components.interactions` and the recipes that several
 fields share in `skcomplex.systems.general`, each for one mathematical operation, such as a rate, a gradient, a flow, a
 coupling, a jump, a transition, or a grouping. Where no recipe fits, an
 [`Interaction`](../core_components/interactions.md#interaction) sets one of the seven kinds of law. Find the operation
@@ -58,7 +58,7 @@ you need in the list below, then follow the link to its subsection.
 - Move agents, create and remove them, let them choose, imitate, and evolve, match partners, fire reactions, or give
   the encounters of a kinetic system: the recipes that several fields share, in
   [General realizations](../core_components/general.md).
-- Write laws with Hill functions, delays, pulses, or group reductions: `skcomplex.core.components.laws.utils`, in
+- Write laws with Hill functions, delays, pulses, or group reductions: `skcomplex.components.laws.utils`, in
   [Law utilities](#law-utilities).
 - Evolve a tensor value of a field: `Tensor` in `Annotated`, in [Tensor fields](#tensor-fields).
 - Do something no general class covers: the bindings of `Interaction`, in
@@ -114,8 +114,8 @@ interaction needs.
 ```python
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.systems import System
 from skcomplex.systems.general.dynamics import EquationInteraction
 
 stock = Element('stock', values={'x': 5.0})
@@ -149,8 +149,8 @@ derivative of order `k` when the state is named with `k` primes, such as `"x''"`
 `params` as `s.<name>`, so one interaction holds the parameters of all its equations once.
 
 ```python
-from skcomplex.core.components.elements import Element
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.systems import System
 from skcomplex.systems.general.dynamics import EquationInteraction
 
 smoothing = EquationInteraction(
@@ -172,8 +172,8 @@ Here a state moves down a potential through a `GradientInteraction`. On a state 
 ```python
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.systems import System
 from skcomplex.systems.general.gradients import GradientInteraction
 
 well = GradientInteraction('well', target='walker', states='x', potential=lambda s: s.target.x**2 / 2)
@@ -206,11 +206,11 @@ from the angle 0.1 under the law `q'' = -sin q`.
 ```python
 from sage.all__sagemath_symbolics import sin
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.systems import System
+from skcomplex.types import Role
 
 
 class Swing(Interaction):
@@ -239,12 +239,12 @@ import numpy as np
 
 from sage.all__sagemath_symbolics import sqrt
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.engine.solvers import SymplecticSolver
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.engine.solvers import SymplecticSolver
+from skcomplex.systems import System
+from skcomplex.types import Role
 
 
 class Gravity(Interaction):
@@ -299,8 +299,8 @@ The angle is -0.1 at the time 3.2, as with the rate law written by hand.
 `invariants` decides whether expressions given as `Observable`s are conserved by the equations of any system.
 
 ```python continuation
-from skcomplex.core.analysis import invariants
-from skcomplex.core.types import Observable
+from skcomplex.analysis import invariants
+from skcomplex.types import Observable
 
 momentum = Observable('angular_momentum', lambda s: s.planet.x * s.planet.py - s.planet.y * s.planet.px)
 invariants(system, expressions=[momentum]).conserved
@@ -310,7 +310,7 @@ The angular momentum is conserved. `express` writes an `Observable`, or the path
 symbols of the states of a system, as the symbolic analyses read it.
 
 ```python continuation
-from skcomplex.core.analysis import express
+from skcomplex.analysis import express
 
 express(invariants(system).namespace, momentum)
 ```
@@ -351,10 +351,10 @@ changes only through the boundary.
 ```python
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.laws.utils import divergence, laplacian
-from skcomplex.core.components.spaces import LatticeSpace
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.laws.utils import divergence, laplacian
+from skcomplex.components.spaces import LatticeSpace
+from skcomplex.systems import System
 from skcomplex.systems.general.dynamics import EquationInteraction
 
 space = LatticeSpace((50,), spacing=0.1, boundary='periodic', discretization='finite-volume')
@@ -391,8 +391,8 @@ with `time='discrete'` sets the next value of a state from the current one, and 
 unit of time. Here it is the logistic map `x(t+1) = 3 x (1 - x)`.
 
 ```python
-from skcomplex.core.components.elements import Element
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.systems import System
 from skcomplex.systems.general.dynamics import EquationInteraction
 
 logistic = EquationInteraction(
@@ -409,9 +409,9 @@ A state that searches for a target by trial and error, such as a price that rise
 by the sign of a signal and keeps within bounds:
 
 ```python
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.laws.utils import clip, sign
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.laws.utils import clip, sign
+from skcomplex.systems import System
 from skcomplex.systems.general.dynamics import EquationInteraction
 
 step = lambda s: clip(s.target.x * (1 + 0.5 * sign(2 - s.target.x)), None, 2.0)
@@ -432,11 +432,11 @@ cells are an element on a row of five sites.
 ```python
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.spaces import LatticeSpace, Neighborhood
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.spaces import LatticeSpace, Neighborhood
+from skcomplex.systems import System
 
 nearest = Neighborhood('radius', {'radius': 1, 'metric': 'manhattan'})
 parity = Interaction(
@@ -472,11 +472,11 @@ which `total` gives, and `reduction(1, kind='count')` gives the number of member
 import numpy as np
 from sage.all__sagemath_symbolics import cos, sin
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.laws.utils import reduction
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws.utils import reduction
+from skcomplex.systems import System
 
 
 def kuramoto(s):
@@ -496,7 +496,7 @@ round(float(np.abs(np.exp(1j * phases).mean())), 2)
 
 The order parameter, the length of the mean of `exp(i theta)`, reaches 0.97 at the time 10. The phases have locked.
 
-The reductions of `skcomplex.core.components.laws.utils` give the other couplings.
+The reductions of `skcomplex.components.laws.utils` give the other couplings.
 
 - `reduction` reduces over the whole group, and with `by=` over the members that share a value.
 - `neighbors(expression, kind=...)` reduces over the neighbours of a lattice or a network, where `s.target.other`
@@ -513,11 +513,11 @@ force.
 import numpy as np
 from sage.all__sagemath_symbolics import exp, sqrt
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.spaces import ContinuousSpace, Neighborhood
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.components.spaces import ContinuousSpace, Neighborhood
+from skcomplex.systems import System
 
 
 def morse(s):
@@ -580,10 +580,10 @@ arrivals to a queue at the rate 2.
 ```python
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import JumpLaw
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import JumpLaw
+from skcomplex.systems import System
 
 arrivals = Interaction('arrivals', roles={'target': 'queue'}, laws=lambda s: [JumpLaw(2.0, {s.target.x: 1})])
 queue = System(
@@ -611,12 +611,12 @@ every step.
 ```python
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import JumpLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import draw, neighbors, where
-from skcomplex.core.components.spaces import LatticeSpace
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import JumpLaw, UpdateLaw
+from skcomplex.components.laws.utils import draw, neighbors, where
+from skcomplex.components.spaces import LatticeSpace
+from skcomplex.systems import System
 
 
 def leave(s):
@@ -667,10 +667,10 @@ the time. The example wraps a clock back to zero each time it reaches 1, and kic
 ```python
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import EventLaw, RateLaw
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import EventLaw, RateLaw
+from skcomplex.systems import System
 
 
 def tick(s):
@@ -694,7 +694,7 @@ to 0.75.
 - `EventLaw(guard, reset=None, direction=0, terminal=False)` fires an event when a guard crosses zero. The event resets
   states, or ends the run.
 - A guard `s.t - t_k` resets states at the time `t_k`, and the guard `periodic_guard(s.t, period, start, n_crossings)` of
-  `skcomplex.core.components.laws.utils` at periodic times. Engineering names these resets `PulseInteraction`, and
+  `skcomplex.components.laws.utils` at periodic times. Engineering names these resets `PulseInteraction`, and
   physics names periodic ones `KickInteraction`.
 
 ### Monte Carlo sampling
@@ -705,13 +705,13 @@ configurations of a lattice by its moves, here the spins of an Ising magnet at l
 ```python
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import ObjectiveLaw
-from skcomplex.core.components.laws.utils import neighbors
-from skcomplex.core.components.spaces import LatticeSpace
-from skcomplex.core.engine.solvers import MetropolisSolver
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import ObjectiveLaw
+from skcomplex.components.laws.utils import neighbors
+from skcomplex.components.spaces import LatticeSpace
+from skcomplex.engine.solvers import MetropolisSolver
+from skcomplex.systems import System
 
 
 def ising(s):
@@ -753,7 +753,7 @@ ensemble of recorded configurations.
 import numpy as np
 from sage.all__sagemath_symbolics import var
 
-from skcomplex.core.components.laws import UpdateLaw
+from skcomplex.components.laws import UpdateLaw
 
 ensemble = np.zeros((38, 20, 3))
 replay = UpdateLaw(var('x'), lambda t, values: ensemble[min(int(t), 37)])
@@ -776,11 +776,11 @@ the history of the system and the agent's neighbours and cell. Choose it when yo
 as a rule that also records the step each walker reached.
 
 ```python
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.systems import System
+from skcomplex.types import Role
 from skcomplex.systems.general.dynamics import EquationInteraction
 
 
@@ -826,8 +826,8 @@ every score towards the payoff its option realized, here 1.0 for the first optio
 learning rate it holds.
 
 ```python
-from skcomplex.core.components.elements import Element
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.systems import System
 from skcomplex.systems.general.dynamics import EquationInteraction
 
 first = lambda s: s.target.first + s.rate * (1.0 - s.target.first)
@@ -867,11 +867,11 @@ names the flow. Here an upper tank drains into a lower one through a pipe.
 ```python
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.systems import System
+from skcomplex.types import Role
 
 
 class Pipe(Interaction):
@@ -913,12 +913,12 @@ that hops away and gains the one that hops in from behind.
 ```python
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.laws.utils import draw, shift_member
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws.utils import draw, shift_member
+from skcomplex.systems import System
+from skcomplex.types import Role
 
 
 class Hops(Interaction):
@@ -953,11 +953,11 @@ An [`Interaction`](../core_components/interactions.md#interaction) with `along='
 majority rule. The laws read the member they change as `s.member` and its group as `s.members`.
 
 ```python
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.laws.utils import reduction, where
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws.utils import reduction, where
+from skcomplex.systems import System
 
 
 def majority(s):
@@ -986,11 +986,11 @@ along the edges.
 ```python
 import networkx as nx
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.spaces import NetworkSpace
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.spaces import NetworkSpace
+from skcomplex.systems import System
 
 space = NetworkSpace(nx.cycle_graph(5))
 nodes, links = Element('nodes', space=space), Element('links', space=space, on='edges')
@@ -1024,13 +1024,13 @@ The sections [Groups of many elements](groups_of_many_elements.md), [Networks](n
 
 ## Law utilities
 
-This section writes laws with the common functions of `skcomplex.core.components.laws.utils`, which every
+This section writes laws with the common functions of `skcomplex.components.laws.utils`, which every
 [backend](../glossary.md#backend) lowers.
 
 ```python
 from sage.all__sagemath_symbolics import var
 
-from skcomplex.core.components.laws.utils import clip, hill, logistic, pulse_train, reduction, sign
+from skcomplex.components.laws.utils import clip, hill, logistic, pulse_train, reduction, sign
 
 x, t, theta = var('x t theta')
 pointwise = float(hill(x, 2, 3).subs(x=2)), float(logistic(x, 1, 2).subs(x=1))
@@ -1064,19 +1064,19 @@ from typing import Annotated
 
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.types import Tensor
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.laws.utils import (
+from skcomplex.components.elements import Element
+from skcomplex.types import Tensor
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws.utils import (
     advection,
     inverse_helmholtz,
     laplacian,
     leray_projection,
     tensor_divergence,
 )
-from skcomplex.core.components.spaces import LatticeSpace
-from skcomplex.core.systems import System
+from skcomplex.components.spaces import LatticeSpace
+from skcomplex.systems import System
 
 
 class Film(Element):

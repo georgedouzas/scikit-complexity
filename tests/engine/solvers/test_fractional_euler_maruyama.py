@@ -6,15 +6,15 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, NoiseLaw
-from skcomplex.core.engine.solvers import FractionalEulerMaruyamaSolver, SDESolver
-from skcomplex.core.errors import SolverError, TagError
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, NoiseLaw
+from skcomplex.engine.solvers import FractionalEulerMaruyamaSolver, SDESolver
+from skcomplex.errors import SolverError, TagError
+from skcomplex.systems import System
+from skcomplex.types import Role
 
-from ....conftest import _horizon
+from ...conftest import _horizon
 
 
 class NoiseInteraction(Interaction):

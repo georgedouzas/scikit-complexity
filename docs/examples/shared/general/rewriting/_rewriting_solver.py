@@ -10,11 +10,11 @@ from shared.general.rewriting._patch_structure import PatchStructure
 from shared.general.rewriting._rewriting_problem import RewritingProblem
 from shared.general.rewriting._word_kernel import WordKernel
 from shared.general.rewriting._word_structure import WordStructure
-from skcomplex.core import SolverTags, Tags
-from skcomplex.core.engine.problems import RunState
-from skcomplex.core.engine.solvers import BaseSolver
-from skcomplex.core.errors import SolverError
-from skcomplex.core.types import Array, StructureState
+from skcomplex import SolverTags, Tags
+from skcomplex.engine.problems import RunState
+from skcomplex.engine.solvers import BaseSolver
+from skcomplex.errors import SolverError
+from skcomplex.types import Array, StructureState
 
 
 class RewritingSolver(BaseSolver[RewritingProblem]):

@@ -38,8 +38,8 @@ class GeneratorLaw(BaseLaw):
 
     Examples:
         >>> from sage.all__sagemath_symbolics import SR, var
-        >>> from skcomplex.core.components.laws import GeneratorLaw
-        >>> from skcomplex.core.components.laws.utils import local_operator
+        >>> from skcomplex.components.laws import GeneratorLaw
+        >>> from skcomplex.components.laws.utils import local_operator
         >>> z = local_operator(SR.symbol('q'), SR.symbol('z'))
         >>> GeneratorLaw(var('h') * z).operator
         h*local_operator(q, z)

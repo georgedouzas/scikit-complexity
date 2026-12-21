@@ -1,20 +1,20 @@
-"""Test the `_orders` module of `skcomplex.core.engine.compile`."""
+"""Test the `_orders` module of `skcomplex.engine.compile`."""
 
 from types import SimpleNamespace
 
 import numpy as np
 import pytest
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.laws.utils import hyperedges
-from skcomplex.core.components.spaces import ContinuousSpace, Neighborhood
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws.utils import hyperedges
+from skcomplex.components.spaces import ContinuousSpace, Neighborhood
+from skcomplex.errors import ValidationError
+from skcomplex.systems import System
+from skcomplex.types import Role
 
-from ....conftest import _horizon
+from ...conftest import _horizon
 
 
 class _Drag(Interaction):

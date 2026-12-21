@@ -18,12 +18,12 @@ import numpy.typing as npt
 
 from shared.checks import check_system
 from shared.computer_science.automata import BinaryCellElement, LifeRuleInteraction
-from skcomplex.core.components.spaces import LatticeSpace, Neighborhood
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Observable
+from skcomplex.components.spaces import LatticeSpace, Neighborhood
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Observable
 
 HALF_CELL = 0.5
 

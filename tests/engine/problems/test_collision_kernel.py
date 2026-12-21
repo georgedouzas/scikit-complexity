@@ -10,9 +10,9 @@ import numpy.typing as npt
 import pytest
 from scipy.interpolate import RegularGridInterpolator
 
-from skcomplex.core.engine.problems import RunState
-from skcomplex.core.engine.problems._collision_kernel import CollisionKernel
-from skcomplex.core.errors import ValidationError
+from skcomplex.engine.problems import RunState
+from skcomplex.engine.problems._collision_kernel import CollisionKernel
+from skcomplex.errors import ValidationError
 
 type CrossSection = Callable[..., npt.NDArray[np.float64]]
 

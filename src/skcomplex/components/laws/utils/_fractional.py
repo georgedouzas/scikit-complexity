@@ -52,8 +52,8 @@ def fractional(x: object, alpha: float) -> Expression:
 
     Examples:
         >>> from sage.all__sagemath_symbolics import var
-        >>> from skcomplex.core.components.laws import RateLaw
-        >>> from skcomplex.core.components.laws.utils import fractional
+        >>> from skcomplex.components.laws import RateLaw
+        >>> from skcomplex.components.laws.utils import fractional
         >>> x, k = var('x k')
         >>> RateLaw(fractional(x, 0.5), -k * x).target
         fractional(x, 0.5)
@@ -98,8 +98,8 @@ def fractional_of(target: object) -> tuple[Expression, float] | None:
 
     Examples:
         >>> from sage.all__sagemath_symbolics import var
-        >>> from skcomplex.core.components.laws.utils import fractional
-        >>> from skcomplex.core.components.laws.utils._fractional import fractional_of
+        >>> from skcomplex.components.laws.utils import fractional
+        >>> from skcomplex.components.laws.utils._fractional import fractional_of
         >>> fractional_of(fractional(var('x'), 0.5))
         (x, 0.5)
     """

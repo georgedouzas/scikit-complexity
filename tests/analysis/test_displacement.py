@@ -9,17 +9,17 @@ import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import NN
 
-from skcomplex.core.analysis import DisplacementResult, displacement
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.spaces import BaseSpace, ContinuousSpace, LatticeSpace
-from skcomplex.core.engine.solvers import AgentView, SystemView
-from skcomplex.core.errors import AnalysisError
-from skcomplex.core.systems import System
-from skcomplex.core.types import Visual
+from skcomplex.analysis import DisplacementResult, displacement
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.spaces import BaseSpace, ContinuousSpace, LatticeSpace
+from skcomplex.engine.solvers import AgentView, SystemView
+from skcomplex.errors import AnalysisError
+from skcomplex.systems import System
+from skcomplex.types import Visual
 
-from ...conftest import _logistic_map
+from ..conftest import _logistic_map
 
 
 def _displacement(source: object, **settings: object) -> DisplacementResult:

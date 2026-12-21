@@ -15,7 +15,7 @@ import rerun as rr
 import rerun.blueprint as rrb
 from rerun.chunk import RrdReader
 
-from skcomplex.core.engine.viz import RerunObserver
+from skcomplex.engine.viz import RerunObserver
 
 from ._cache import ScreenshotCache, cache_key
 from ._capture import capture_thumbnail, first_view
@@ -40,7 +40,7 @@ def finished_observers(variables: Mapping[str, object]) -> list[RerunObserver]:
 
     Examples:
         >>> from gallery_tools import finished_observers
-        >>> from skcomplex.core.engine.viz import RerunObserver
+        >>> from skcomplex.engine.viz import RerunObserver
         >>> finished_observers({'observer': RerunObserver(save_path='run.rrd', blueprint='default')})
         []
     """

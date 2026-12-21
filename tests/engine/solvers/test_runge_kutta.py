@@ -11,21 +11,21 @@ import pytest
 from sage.all__sagemath_symbolics import Expression, cos, oo, sin
 from sage.sets.real_set import RealSet
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, RateLaw
-from skcomplex.core.components.laws.utils import divergence, laplacian, sign, step
-from skcomplex.core.components.spaces import LatticeSpace
-from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-from skcomplex.core.engine.solvers import (
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, RateLaw
+from skcomplex.components.laws.utils import divergence, laplacian, sign, step
+from skcomplex.components.spaces import LatticeSpace
+from skcomplex.engine.compile._pass_compiler import PassCompiler
+from skcomplex.engine.solvers import (
     BaseSolver,
     RungeKuttaSolver,
     Solver,
 )
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.systems import System
+from skcomplex.errors import ValidationError
+from skcomplex.systems import System
 
-from ....conftest import _horizon
+from ...conftest import _horizon
 
 HANG_TIMEOUT = 300
 

@@ -237,11 +237,11 @@ class LoopsResult:
         loops: Returns this result.
 
     Examples:
-        >>> from skcomplex.core.analysis import loops
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import RateLaw
-        >>> from skcomplex.core.systems import System
+        >>> from skcomplex.analysis import loops
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.components.laws import RateLaw
+        >>> from skcomplex.systems import System
         >>> adoption = Interaction('adoption', roles={'target': 'market'}, params={'p': 0.03, 'q': 0.38},
         ...     laws=lambda s: [RateLaw(s.target.A, (s.p + s.q * s.target.A / (s.target.P + s.target.A)) * s.target.P),
         ...         RateLaw(s.target.P, -(s.p + s.q * s.target.A / (s.target.P + s.target.A)) * s.target.P)])
@@ -320,11 +320,11 @@ def loops(
 
     Examples:
         >>> import numpy as np
-        >>> from skcomplex.core.analysis import loops
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import RateLaw
-        >>> from skcomplex.core.systems import System
+        >>> from skcomplex.analysis import loops
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.components.laws import RateLaw
+        >>> from skcomplex.systems import System
         >>> adoption = Interaction('adoption', roles={'target': 'market'}, params={'p': 0.03, 'q': 0.38},
         ...     laws=lambda s: [RateLaw(s.target.A, (s.p + s.q * s.target.A / (s.target.P + s.target.A)) * s.target.P),
         ...         RateLaw(s.target.P, -(s.p + s.q * s.target.A / (s.target.P + s.target.A)) * s.target.P)])

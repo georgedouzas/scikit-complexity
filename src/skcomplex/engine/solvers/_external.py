@@ -25,7 +25,7 @@ class ExternalSolver(Solver):
         LammpsSolver: Runs particles in LAMMPS.
 
     Examples:
-        >>> from skcomplex.core.engine.solvers import ExternalSolver, MesaSolver
+        >>> from skcomplex.engine.solvers import ExternalSolver, MesaSolver
         >>> isinstance(MesaSolver(), ExternalSolver)
         True
     """

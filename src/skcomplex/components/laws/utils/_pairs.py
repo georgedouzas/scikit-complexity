@@ -321,7 +321,7 @@ def pairs(
     Examples:
         >>> import numpy as np
         >>> from types import SimpleNamespace
-        >>> from skcomplex.core.components.laws.utils import pairs
+        >>> from skcomplex.components.laws.utils import pairs
         >>> buyers, sellers = [SimpleNamespace(id=k) for k in range(3)], [SimpleNamespace(id=k) for k in range(3, 5)]
         >>> len(list(pairs(buyers, sellers, np.random.default_rng(0))))
         2

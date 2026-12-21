@@ -25,16 +25,16 @@ from sage.all__sagemath_symbolics import sin, tanh
 from sage.sets.real_set import RealSet
 
 from shared.checks import check_system
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import reduction
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.extras import load_extra
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Observable, PerMember, Role, check_random_state
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws.utils import reduction
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.extras import load_extra
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Observable, PerMember, Role, check_random_state
 
 
 class ReservoirUnitElement(Element):
@@ -138,7 +138,7 @@ class EchoStateNetworkSystem(BaseSystem):
     The recurrent weights are sparse and Gaussian, drawn with ReservoirPy of the extra `learning` and scaled to a
     spectral radius below 1, so the reservoir has the echo state property: its activities forget their initial values
     and become a function of the input history alone. A readout trained on these activities, as
-    `skcomplex.core.analysis.reservoir` does, turns the reservoir into a forecaster. The system has the group `units` of
+    `skcomplex.analysis.reservoir` does, turns the reservoir into a forecaster. The system has the group `units` of
     activities `r`, one per unit.
 
     Args:

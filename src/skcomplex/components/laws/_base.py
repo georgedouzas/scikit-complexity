@@ -69,7 +69,7 @@ class BaseLaw(ABC):
 
     Examples:
         >>> from sage.all__sagemath_symbolics import var
-        >>> from skcomplex.core.components.laws import BaseLaw, RateLaw
+        >>> from skcomplex.components.laws import BaseLaw, RateLaw
         >>> n, r = var('n r')
         >>> isinstance(RateLaw(n, r * n), BaseLaw), RateLaw(n, r * n) == RateLaw(n, r * n)
         (True, True)
@@ -154,7 +154,7 @@ class BaseLaw(ABC):
                 the widest it can run in.
 
         Examples:
-            >>> from skcomplex.core.components.laws import UpdateLaw
+            >>> from skcomplex.components.laws import UpdateLaw
             >>> tags = UpdateLaw.get_tags().law_tags
             >>> tags.kind, tags.form, sorted(tags.time)
             ('update', 'map', ['discrete'])

@@ -1,4 +1,4 @@
-"""Test the `_contractions` module of `skcomplex.core.components.laws.utils`."""
+"""Test the `_contractions` module of `skcomplex.components.laws.utils`."""
 
 from types import SimpleNamespace
 
@@ -6,15 +6,15 @@ import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import var
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, RateLaw
-from skcomplex.core.components.laws.utils import contraction
-from skcomplex.core.components.laws.utils._contractions import contractions_in
-from skcomplex.core.engine.backends import JaxBackend, NumbaBackend, NumpyBackend
-from skcomplex.core.errors import ParameterError, ValidationError
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, RateLaw
+from skcomplex.components.laws.utils import contraction
+from skcomplex.components.laws.utils._contractions import contractions_in
+from skcomplex.engine.backends import JaxBackend, NumbaBackend, NumpyBackend
+from skcomplex.errors import ParameterError, ValidationError
+from skcomplex.systems import System
+from skcomplex.types import Role
 
 BACKENDS = pytest.mark.parametrize(
     'backend',

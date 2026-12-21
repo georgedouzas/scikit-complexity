@@ -1,4 +1,4 @@
-"""Test the `_linear_programs` module of `skcomplex.core.engine.viz`."""
+"""Test the `_linear_programs` module of `skcomplex.engine.viz`."""
 
 from pathlib import Path
 from types import SimpleNamespace
@@ -7,19 +7,19 @@ import numpy as np
 import pytest
 import rerun as rr
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, ConstraintLaw, ObjectiveLaw, RateLaw
-from skcomplex.core.components.laws.utils import laplacian, where
-from skcomplex.core.components.spaces import BaseSpace, LatticeSpace
-from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-from skcomplex.core.engine.problems import Frame
-from skcomplex.core.engine.solvers import CoSimulationSolver, RungeKuttaSolver, SplitSolver
-from skcomplex.core.engine.viz import LinearProgramVisual, RerunObserver
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, ConstraintLaw, ObjectiveLaw, RateLaw
+from skcomplex.components.laws.utils import laplacian, where
+from skcomplex.components.spaces import BaseSpace, LatticeSpace
+from skcomplex.engine.compile._pass_compiler import PassCompiler
+from skcomplex.engine.problems import Frame
+from skcomplex.engine.solvers import CoSimulationSolver, RungeKuttaSolver, SplitSolver
+from skcomplex.engine.viz import LinearProgramVisual, RerunObserver
+from skcomplex.errors import ValidationError
+from skcomplex.systems import System
 
-from ....conftest import _horizon, _lotka_volterra
+from ...conftest import _horizon, _lotka_volterra
 
 TOY_VARIABLES = 10
 TOY_ROWS = 8

@@ -22,15 +22,15 @@ from sklearn.base import clone
 from shared.checks import check_system, expect_error
 from shared.physics.geodesics import EQUATOR, GEODESIC_SOLVER, GeodesicParticleElement, SchwarzschildSpace
 from shared.physics.relativity import GeodesicInteraction, SpacetimeSpace
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.spaces import ContinuousSpace
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver, ScipyODESolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.errors import SpaceError, ValidationError
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Observable
+from skcomplex.components.elements import Element
+from skcomplex.components.laws import RateLaw
+from skcomplex.components.spaces import ContinuousSpace
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.errors import SpaceError, ValidationError
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Observable
 
 
 class SchwarzschildPrecessionSystem(BaseSystem):

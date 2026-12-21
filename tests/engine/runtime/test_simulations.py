@@ -1,4 +1,4 @@
-"""Test the `_simulations` module of `skcomplex.core.engine.runtime`."""
+"""Test the `_simulations` module of `skcomplex.engine.runtime`."""
 
 import inspect
 import time
@@ -12,23 +12,23 @@ from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
 
-from skcomplex.core.analysis import loops
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, NoiseLaw, RateLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import draw, neighbors, where
-from skcomplex.core.components.spaces import ContinuousSpace, LatticeSpace, Neighborhood, NetworkSpace
-from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
-from skcomplex.core.engine.runtime import BaseObserver, ConservationObserver, RealTimeClock
-from skcomplex.core.engine.runtime._simulations import Simulation
-from skcomplex.core.engine.solvers import GillespieSolver, RungeKuttaSolver, ScipyODESolver
-from skcomplex.core.engine.solvers._defaults import DEFAULT_SOLVERS
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.errors import ParameterError, SimulationError, TagError, ValidationError
-from skcomplex.core.systems import System
-from skcomplex.core.types import Observable, Quantity, Role, check_random_state
+from skcomplex.analysis import loops
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, NoiseLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws.utils import draw, neighbors, where
+from skcomplex.components.spaces import ContinuousSpace, LatticeSpace, Neighborhood, NetworkSpace
+from skcomplex.engine.backends import NumbaBackend, NumpyBackend
+from skcomplex.engine.runtime import BaseObserver, ConservationObserver, RealTimeClock
+from skcomplex.engine.runtime._simulations import Simulation
+from skcomplex.engine.solvers import GillespieSolver, RungeKuttaSolver, ScipyODESolver
+from skcomplex.engine.solvers._defaults import DEFAULT_SOLVERS
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.errors import ParameterError, SimulationError, TagError, ValidationError
+from skcomplex.systems import System
+from skcomplex.types import Observable, Quantity, Role, check_random_state
 
-from ....conftest import BodyElement, _boids, _correlated, _horizon, _ideal_gas, _ising, _sir, _summed, _weighted
+from ...conftest import BodyElement, _boids, _correlated, _horizon, _ideal_gas, _ising, _sir, _summed, _weighted
 
 STORED_GEOMETRIC_BROWNIAN_MOTION = [
     100.0,
@@ -747,7 +747,7 @@ def test_large_game_of_life_runs_in_real_time(tmp_path):
     assert simulation.observers[0].logged_frames_ == 91
 
 
-# Default and given solvers of a simulation, moved from the tests of `skcomplex.core.engine.solvers._defaults`.
+# Default and given solvers of a simulation, moved from the tests of `skcomplex.engine.solvers._defaults`.
 
 
 def test_simulation_without_a_solver_runs_the_default_solver():

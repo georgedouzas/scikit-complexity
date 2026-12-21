@@ -39,7 +39,7 @@ class CoarseGrainResult:
         coarse_grain: Returns this result.
 
     Examples:
-        >>> from skcomplex.core.analysis import coarse_grain
+        >>> from skcomplex.analysis import coarse_grain
         >>> coarse_grain([-1.0, 0.4, 0.6, 1.5, 9.0], over=[0.0, 1.0, 2.0]).field.tolist()
         [0.4, 0.4, 0.2]
     """
@@ -120,7 +120,7 @@ def coarse_grain(
         clusters: Finds the clusters of a grid.
 
     Examples:
-        >>> from skcomplex.core.analysis import coarse_grain
+        >>> from skcomplex.analysis import coarse_grain
         >>> positions = [[0.1, 0.1], [0.2, 0.1], [0.9, 0.9]]
         >>> coarse_grain(positions, shape=[2, 2], box=[1.0, 1.0]).field.tolist()
         [[2.0, 0.0], [0.0, 1.0]]

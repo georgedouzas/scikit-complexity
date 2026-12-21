@@ -6,8 +6,8 @@ import networkx as nx
 import numpy as np
 import pytest
 
-from skcomplex.core.analysis import MotifsResult, motifs
-from skcomplex.core.errors import AnalysisError
+from skcomplex.analysis import MotifsResult, motifs
+from skcomplex.errors import AnalysisError
 
 
 def _motifs(

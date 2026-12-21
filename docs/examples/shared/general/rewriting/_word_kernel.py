@@ -36,8 +36,8 @@ from shared.general.rewriting._rewriting_loops import (
 )
 from shared.general.rewriting._word_structure import WordStructure
 from shared.general.rewriting.types import Letters, Module
-from skcomplex.core.engine.problems import BaseKernel, ExpressionPrinter, RunState
-from skcomplex.core.engine.types import Arrays
+from skcomplex.engine.problems import BaseKernel, ExpressionPrinter, RunState
+from skcomplex.engine.types import Arrays
 
 IDENTIFIER = re.compile(r'^[A-Za-z_][A-Za-z0-9_]*$')
 PROBABILITY_TOLERANCE = 1e-9

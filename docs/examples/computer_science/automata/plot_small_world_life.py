@@ -20,16 +20,16 @@ import numpy as np
 
 from shared.checks import check_system, expect_error
 from shared.computer_science.automata import BinaryCellElement, LifeRuleInteraction
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import both, either, neighbors, where
-from skcomplex.core.components.spaces import LatticeSpace, NetworkSpace
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.errors import ParameterError
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import AnyArray, Observable, Role, check_random_state
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws.utils import both, either, neighbors, where
+from skcomplex.components.spaces import LatticeSpace, NetworkSpace
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.errors import ParameterError
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import AnyArray, Observable, Role, check_random_state
 
 MOORE_OFFSETS = ((0, 1), (1, -1), (1, 0), (1, 1))
 BIRTH, SURVIVAL = 3, 2

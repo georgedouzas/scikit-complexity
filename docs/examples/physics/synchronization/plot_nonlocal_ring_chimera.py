@@ -20,12 +20,12 @@ import numpy as np
 from shared.checks import check_system
 from shared.physics.kuramoto import KuramotoCouplingInteraction
 from shared.physics.oscillators import PhaseRotationInteraction, SitedOscillatorElement, order_parameter
-from skcomplex.core.components.spaces import ContinuousSpace, Neighborhood
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver, ScipyODESolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Observable, check_random_state
+from skcomplex.components.spaces import ContinuousSpace, Neighborhood
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Observable, check_random_state
 
 
 class RingSitedOscillatorElement(SitedOscillatorElement):

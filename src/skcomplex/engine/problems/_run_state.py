@@ -42,7 +42,7 @@ class RunState:
 
     Examples:
         >>> import numpy as np
-        >>> from skcomplex.core.engine.problems import RunState
+        >>> from skcomplex.engine.problems import RunState
         >>> RunState(0.0, np.ones(2), np.zeros(0)).x.tolist()
         [1.0, 1.0]
     """

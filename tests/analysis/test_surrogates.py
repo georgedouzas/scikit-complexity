@@ -6,8 +6,8 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from skcomplex.core.analysis import SurrogateTestResult, information, surrogate_test
-from skcomplex.core.errors import AnalysisError
+from skcomplex.analysis import SurrogateTestResult, information, surrogate_test
+from skcomplex.errors import AnalysisError
 
 
 def _test(kind: str, data: np.ndarray, **settings: object) -> SurrogateTestResult:

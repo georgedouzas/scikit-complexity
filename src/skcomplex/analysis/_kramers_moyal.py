@@ -44,7 +44,7 @@ class KramersMoyalResult:
 
     Examples:
         >>> import numpy as np
-        >>> from skcomplex.core.analysis import kramers_moyal
+        >>> from skcomplex.analysis import kramers_moyal
         >>> x = np.cumsum(np.random.default_rng(0).normal(0, np.sqrt(0.02), 100_000))
         >>> kramers_moyal(x, dt=0.01, bins=21).positions.size
         21
@@ -105,7 +105,7 @@ def kramers_moyal(
 
     Examples:
         >>> import numpy as np
-        >>> from skcomplex.core.analysis import kramers_moyal
+        >>> from skcomplex.analysis import kramers_moyal
         >>> x = np.cumsum(np.random.default_rng(0).normal(0, np.sqrt(0.02), 100_000))
         >>> round(float(np.median(kramers_moyal(x, dt=0.01, bins=21).diffusion)), 1)
         1.0

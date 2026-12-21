@@ -4,17 +4,17 @@ import networkx as nx
 import numpy as np
 import pytest
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import neighbors
-from skcomplex.core.components.spaces import ContinuousSpace, LatticeSpace, Neighborhood, NetworkSpace
-from skcomplex.core.engine._utils import declarations_of
-from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
-from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-from skcomplex.core.engine.problems._neighborhood_kernel import NeighborhoodKernel
-from skcomplex.core.enums import VariableKind
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw, UpdateLaw
+from skcomplex.components.laws.utils import neighbors
+from skcomplex.components.spaces import ContinuousSpace, LatticeSpace, Neighborhood, NetworkSpace
+from skcomplex.engine._utils import declarations_of
+from skcomplex.engine.backends import NumbaBackend, NumpyBackend
+from skcomplex.engine.compile._pass_compiler import PassCompiler
+from skcomplex.engine.problems._neighborhood_kernel import NeighborhoodKernel
+from skcomplex.enums import VariableKind
+from skcomplex.systems import System
 
 from .conftest import _free_group
 
@@ -126,8 +126,8 @@ def test_neighborhood_kernel_get_spaces_of():
     """Test `NeighborhoodKernel._get_spaces_of` on a small case."""
     assert (
         str(NeighborhoodKernel._get_spaces_of(Neighborhood('radius', {'radius': 1.0})))
-        == "(<class 'skcomplex.core.components.spaces._continuous.ContinuousSpace'>, "
-        "<class 'skcomplex.core.components.spaces._lattice.LatticeSpace'>)"
+        == "(<class 'skcomplex.components.spaces._continuous.ContinuousSpace'>, "
+        "<class 'skcomplex.components.spaces._lattice.LatticeSpace'>)"
     )
 
 

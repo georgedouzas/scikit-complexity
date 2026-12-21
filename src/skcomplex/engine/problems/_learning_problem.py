@@ -77,12 +77,12 @@ class LearningProblem(BaseProblem):
     Examples:
         >>> import numpy as np
         >>> import xarray as xr
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import UpdateLaw
-        >>> from skcomplex.core.engine.solvers import GradientDescentSolver
-        >>> from skcomplex.core.systems import System
-        >>> from skcomplex.core.types import Observable
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.components.laws import UpdateLaw
+        >>> from skcomplex.engine.solvers import GradientDescentSolver
+        >>> from skcomplex.systems import System
+        >>> from skcomplex.types import Observable
         >>> readout = Interaction('readout', roles={'target': 'unit'}, params={'w': 0.5},
         ...     laws=lambda s: [UpdateLaw(s.target.y, s.w * s.target.x)])
         >>> net = System('net', elements=[Element('unit', values={'x': 1.0, 'y': 0.0})], interactions=[readout])

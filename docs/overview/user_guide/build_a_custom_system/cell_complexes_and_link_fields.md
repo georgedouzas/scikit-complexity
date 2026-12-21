@@ -17,7 +17,7 @@ a periodic [`LatticeSpace`](../core_components/spaces.md#latticespace) of 8 by 8
 ```python
 import networkx as nx
 
-from skcomplex.core.components.spaces import CellComplexSpace, LatticeSpace, NetworkSpace
+from skcomplex.components.spaces import CellComplexSpace, LatticeSpace, NetworkSpace
 
 torus = CellComplexSpace(LatticeSpace((8, 8))).prepare()
 [matrix.shape for matrix in torus.incidences_], (torus.incidences_[1] @ torus.incidences_[0]).count_nonzero()
@@ -52,12 +52,12 @@ lattice Maxwell equations `dA/dt = -E` and `dE/dt = codifferential(d A)`. One
 ```python
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.laws.utils import codifferential, exterior_derivative
-from skcomplex.core.components.spaces import CellComplexSpace, LatticeSpace
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws.utils import codifferential, exterior_derivative
+from skcomplex.components.spaces import CellComplexSpace, LatticeSpace
+from skcomplex.systems import System
 
 
 def maxwell(s):
@@ -112,14 +112,14 @@ from typing import Annotated
 import numpy as np
 from sage.all__sagemath_symbolics import cos, pi
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.types import Period
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import ObjectiveLaw
-from skcomplex.core.components.laws.utils import exterior_derivative, neighbors
-from skcomplex.core.components.spaces import CellComplexSpace, LatticeSpace, Neighborhood
-from skcomplex.core.engine.solvers import MetropolisSolver
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.types import Period
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import ObjectiveLaw
+from skcomplex.components.laws.utils import exterior_derivative, neighbors
+from skcomplex.components.spaces import CellComplexSpace, LatticeSpace, Neighborhood
+from skcomplex.engine.solvers import MetropolisSolver
+from skcomplex.systems import System
 
 
 class AngleLinkElement(Element):
@@ -161,8 +161,8 @@ group, and multiplies matrices along paths. Here 32 random SU(3) matrices sit on
 ```python
 import numpy as np
 
-from skcomplex.core.components.spaces import CellComplexSpace, LatticeSpace
-from skcomplex.core.types import MatrixGroup
+from skcomplex.components.spaces import CellComplexSpace, LatticeSpace
+from skcomplex.types import MatrixGroup
 
 group = MatrixGroup('SU', 3)
 space = CellComplexSpace(LatticeSpace((4, 4))).prepare()
@@ -199,8 +199,8 @@ torus serves as the state.
 ```python
 import numpy as np
 
-from skcomplex.core.analysis import cell_complex
-from skcomplex.core.components.spaces import CellComplexSpace, LatticeSpace
+from skcomplex.analysis import cell_complex
+from skcomplex.components.spaces import CellComplexSpace, LatticeSpace
 
 torus = CellComplexSpace(LatticeSpace((8, 8))).prepare()
 uniform = np.where(torus.link_axes_ == 0, 1.0, 0.0)

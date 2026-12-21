@@ -8,13 +8,13 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from skcomplex.core.analysis import loops
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.engine.solvers import RungeKuttaSolver
-from skcomplex.core.engine.translators import SystemDynamicsTranslator
-from skcomplex.core.errors import ConservationError, IncompatibleLawsError, ValidationError
-from skcomplex.core.systems import BaseSystem
-from skcomplex.core.types import Observable
+from skcomplex.analysis import loops
+from skcomplex.components.interactions import Interaction
+from skcomplex.engine.solvers import RungeKuttaSolver
+from skcomplex.engine.translators import SystemDynamicsTranslator
+from skcomplex.errors import ConservationError, IncompatibleLawsError, ValidationError
+from skcomplex.systems import BaseSystem
+from skcomplex.types import Observable
 
 REFERENCES = {
     'teacup.mdl': 'teacup_mdl.csv',
@@ -113,7 +113,7 @@ def _growing_total(s):
 
 def test_translators_export_the_translator_and_no_record():
     """The translators package exports the translator alone, and no record."""
-    assert importlib.import_module('skcomplex.core.engine.translators').__all__ == ['SystemDynamicsTranslator']
+    assert importlib.import_module('skcomplex.engine.translators').__all__ == ['SystemDynamicsTranslator']
 
 
 @pytest.mark.parametrize('file_name', REFERENCES)

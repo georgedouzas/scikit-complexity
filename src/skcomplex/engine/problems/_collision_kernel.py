@@ -62,7 +62,7 @@ class CollisionKernel(BaseKernel):
 
     Examples:
         >>> import numpy as np
-        >>> from skcomplex.core.engine.problems._collision_kernel import CollisionKernel
+        >>> from skcomplex.engine.problems._collision_kernel import CollisionKernel
         >>> kernel = CollisionKernel((8, 8), (1.0, 1.0), lambda speed, cosine: 1 / (2 * np.pi)).prepare()
         >>> kernel.padded_
         (18, 18)

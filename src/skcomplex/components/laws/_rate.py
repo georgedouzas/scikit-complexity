@@ -51,7 +51,7 @@ class RateLaw(BaseLaw):
 
     Examples:
         >>> from sage.all__sagemath_symbolics import function, var
-        >>> from skcomplex.core.components.laws import RateLaw
+        >>> from skcomplex.components.laws import RateLaw
         >>> t, g = var('t g')
         >>> x = function('x')(t)
         >>> RateLaw(x.diff(t, 2), -g).value

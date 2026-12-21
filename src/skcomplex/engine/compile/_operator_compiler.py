@@ -81,9 +81,9 @@ class OperatorCompiler(BaseCompiler):
 
     Examples:
         >>> from types import SimpleNamespace
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.engine.compile import OperatorCompiler
-        >>> from skcomplex.core.systems import System
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.engine.compile import OperatorCompiler
+        >>> from skcomplex.systems import System
         >>> space = SimpleNamespace(dimension=2, operators=None, basis=None, display=None,
         ...     _get_compiler=OperatorCompiler)
         >>> qubits = [Element(label, values={'psi': [1.0, 0.0], 'hilbert': space}) for label in 'ab']

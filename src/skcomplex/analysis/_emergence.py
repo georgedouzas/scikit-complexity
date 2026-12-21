@@ -106,7 +106,7 @@ class EmergenceResult:
 
     Examples:
         >>> import numpy as np
-        >>> from skcomplex.core.analysis import emergence
+        >>> from skcomplex.analysis import emergence
         >>> emergence(np.eye(4), kind='effective-information').information
         2.0
     """
@@ -199,7 +199,7 @@ def emergence(
 
     Examples:
         >>> import numpy as np
-        >>> from skcomplex.core.analysis import emergence
+        >>> from skcomplex.analysis import emergence
         >>> emergence(np.eye(4), kind='effective-information').information
         2.0
     """

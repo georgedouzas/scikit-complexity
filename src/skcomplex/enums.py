@@ -50,7 +50,7 @@ class DataKind(StrEnum):
         AnalysisTags: Names the kinds of data an analysis reads.
 
     Examples:
-        >>> from skcomplex.core.enums import DataKind
+        >>> from skcomplex.enums import DataKind
         >>> DataKind('field').reading
         'a grid of values, or frames of grids'
     """
@@ -93,7 +93,7 @@ class DomainKind(StrEnum):
         DomainTag: Names the kinds of value a solver or a backend runs.
 
     Examples:
-        >>> from skcomplex.core.enums import DomainKind
+        >>> from skcomplex.enums import DomainKind
         >>> DomainKind('angle') == 'angle'
         True
     """
@@ -125,7 +125,7 @@ class VariableKind(StrEnum):
         DomainKind: Names the kind of value a state takes.
 
     Examples:
-        >>> from skcomplex.core.enums import VariableKind
+        >>> from skcomplex.enums import VariableKind
         >>> [kind.value for kind in VariableKind]
         ['state', 'parameter', 'role']
     """
@@ -148,7 +148,7 @@ class OrderKind(StrEnum):
         FormKind: Names the kind of problem the laws make.
 
     Examples:
-        >>> from skcomplex.core.enums import OrderKind
+        >>> from skcomplex.enums import OrderKind
         >>> [kind.value for kind in OrderKind]
         ['integer', 'fractional']
     """
@@ -170,7 +170,7 @@ class NoiseKind(StrEnum):
         FormKind: Names the kind of problem the laws make.
 
     Examples:
-        >>> from skcomplex.core.enums import NoiseKind
+        >>> from skcomplex.enums import NoiseKind
         >>> NoiseKind.FRACTIONAL.value
         'fractional'
     """
@@ -196,7 +196,7 @@ class FormKind(StrEnum):
         NoiseKind: Names how the noise of a system is shared.
 
     Examples:
-        >>> from skcomplex.core.enums import FormKind
+        >>> from skcomplex.enums import FormKind
         >>> FormKind.SDE.value
         'stochastic differential equations'
     """
@@ -230,7 +230,7 @@ class ElementKind(StrEnum):
         VariableKind: Names the role an argument plays in a component.
 
     Examples:
-        >>> from skcomplex.core.enums import ElementKind
+        >>> from skcomplex.enums import ElementKind
         >>> ElementKind('edge-group').name
         'EDGE_GROUP'
     """
@@ -259,7 +259,7 @@ class TieKind(StrEnum):
         DataKind: Names the kind of data an analysis reads.
 
     Examples:
-        >>> from skcomplex.core.enums import TieKind
+        >>> from skcomplex.enums import TieKind
         >>> [kind.value for kind in TieKind]
         ['first', 'random']
     """
@@ -286,7 +286,7 @@ class ScheduleKind(StrEnum):
         TieKind: Names how equal values are ranked.
 
     Examples:
-        >>> from skcomplex.core.enums import ScheduleKind
+        >>> from skcomplex.enums import ScheduleKind
         >>> 'random-sequential' in ScheduleKind
         True
     """
@@ -316,7 +316,7 @@ class OptimizerKind(StrEnum):
         CalibrationMethodKind: Names the method that fits parameters to data.
 
     Examples:
-        >>> from skcomplex.core.enums import OptimizerKind
+        >>> from skcomplex.enums import OptimizerKind
         >>> [kind.value for kind in OptimizerKind]
         ['sgd', 'momentum', 'rmsprop', 'adam']
     """
@@ -340,7 +340,7 @@ class BoundaryKind(StrEnum):
         SpaceTag: Names the kind of space a component lives in.
 
     Examples:
-        >>> from skcomplex.core.enums import BoundaryKind
+        >>> from skcomplex.enums import BoundaryKind
         >>> BoundaryKind('zero-flux').name
         'ZERO_FLUX'
     """
@@ -364,7 +364,7 @@ class ComponentReductionKind(StrEnum):
         PathReductionKind: Names the summary of the shortest paths between members.
 
     Examples:
-        >>> from skcomplex.core.enums import ComponentReductionKind
+        >>> from skcomplex.enums import ComponentReductionKind
         >>> [kind.value for kind in ComponentReductionKind]
         ['label', 'size', 'largest', 'giant']
     """
@@ -388,7 +388,7 @@ class PathReductionKind(StrEnum):
         ComponentReductionKind: Names the summary of the clusters of members.
 
     Examples:
-        >>> from skcomplex.core.enums import PathReductionKind
+        >>> from skcomplex.enums import PathReductionKind
         >>> [kind.value for kind in PathReductionKind]
         ['betweenness', 'closeness']
     """
@@ -411,7 +411,7 @@ class DrawKind(StrEnum):
         NoiseKind: Names how the noise of a system is shared.
 
     Examples:
-        >>> from skcomplex.core.enums import DrawKind
+        >>> from skcomplex.enums import DrawKind
         >>> [kind.value for kind in DrawKind]
         ['uniform', 'norm', 'bernoulli', 'categorical']
     """
@@ -435,7 +435,7 @@ class ExecutorKind(StrEnum):
         CalibrationMethodKind: Names the method that fits parameters to data.
 
     Examples:
-        >>> from skcomplex.core.enums import ExecutorKind
+        >>> from skcomplex.enums import ExecutorKind
         >>> [kind.value for kind in ExecutorKind]
         ['serial', 'thread', 'process']
     """
@@ -458,7 +458,7 @@ class CalibrationMethodKind(StrEnum):
         LossKind: Names what a calibration minimizes.
 
     Examples:
-        >>> from skcomplex.core.enums import CalibrationMethodKind
+        >>> from skcomplex.enums import CalibrationMethodKind
         >>> CalibrationMethodKind('abc_smc').name
         'ABC_SMC'
     """
@@ -483,7 +483,7 @@ class LossKind(StrEnum):
         CalibrationMethodKind: Names the method that searches for the parameters.
 
     Examples:
-        >>> from skcomplex.core.enums import LossKind
+        >>> from skcomplex.enums import LossKind
         >>> [kind.value for kind in LossKind]
         ['squares', 'likelihood', 'events']
     """
@@ -505,7 +505,7 @@ class SeverityKind(StrEnum):
         ValidationError: Raised when a check finds an error.
 
     Examples:
-        >>> from skcomplex.core.enums import SeverityKind
+        >>> from skcomplex.enums import SeverityKind
         >>> [kind.value for kind in SeverityKind]
         ['error', 'warning']
     """
@@ -528,7 +528,7 @@ class MoveKind(StrEnum):
         ScheduleKind: Names the order in which a sweep visits the sites.
 
     Examples:
-        >>> from skcomplex.core.enums import MoveKind
+        >>> from skcomplex.enums import MoveKind
         >>> MoveKind('random-value').name
         'RANDOM_VALUE'
     """
@@ -555,7 +555,7 @@ class SamplerKind(StrEnum):
         ScheduleKind: Names the order in which a sweep visits the sites.
 
     Examples:
-        >>> from skcomplex.core.enums import SamplerKind
+        >>> from skcomplex.enums import SamplerKind
         >>> [kind.value for kind in SamplerKind]
         ['metropolis', 'glauber', 'heat-bath']
     """
@@ -579,7 +579,7 @@ class TimeTag(StrEnum):
         LawTag: Names the kinds of law a component holds.
 
     Examples:
-        >>> from skcomplex.core.enums import TimeTag
+        >>> from skcomplex.enums import TimeTag
         >>> [tag.value for tag in TimeTag]
         ['continuous', 'discrete', 'static']
     """
@@ -603,7 +603,7 @@ class DomainTag(StrEnum):
         TimeTag: Names the time a component runs in.
 
     Examples:
-        >>> from skcomplex.core.enums import DomainTag
+        >>> from skcomplex.enums import DomainTag
         >>> DomainTag('matrix group').name
         'MATRIX_GROUP'
     """
@@ -631,7 +631,7 @@ class SpaceTag(StrEnum):
         BoundaryKind: Names what lies beyond the edge of a space.
 
     Examples:
-        >>> from skcomplex.core.enums import SpaceTag
+        >>> from skcomplex.enums import SpaceTag
         >>> SpaceTag('cell complex').name
         'CELL_COMPLEX'
     """
@@ -662,7 +662,7 @@ class LawTag(StrEnum):
         RandomnessTag: Names whether a component draws random numbers.
 
     Examples:
-        >>> from skcomplex.core.enums import LawTag
+        >>> from skcomplex.enums import LawTag
         >>> 'noise' in LawTag
         True
     """
@@ -689,7 +689,7 @@ class RandomnessTag(StrEnum):
         LawTag: Names the kinds of law a component holds.
 
     Examples:
-        >>> from skcomplex.core.enums import RandomnessTag
+        >>> from skcomplex.enums import RandomnessTag
         >>> [tag.value for tag in RandomnessTag]
         ['deterministic', 'stochastic']
     """
@@ -712,7 +712,7 @@ class StructureTag(StrEnum):
         TopologyKind: Names a change of the links of a network.
 
     Examples:
-        >>> from skcomplex.core.enums import StructureTag
+        >>> from skcomplex.enums import StructureTag
         >>> StructureTag('changing topology').name
         'CHANGING_TOPOLOGY'
     """
@@ -734,7 +734,7 @@ class SymmetryKind(StrEnum):
         DomainKind: Names the kind of value of a state.
 
     Examples:
-        >>> from skcomplex.core.enums import SymmetryKind
+        >>> from skcomplex.enums import SymmetryKind
         >>> [kind.value for kind in SymmetryKind]
         ['full', 'symmetric', 'antisymmetric', 'traceless']
     """
@@ -758,7 +758,7 @@ class TopologyKind(StrEnum):
         StructureTag: Names the way the structure of a system changes.
 
     Examples:
-        >>> from skcomplex.core.enums import TopologyKind
+        >>> from skcomplex.enums import TopologyKind
         >>> TopologyKind('close-triangle').name
         'CLOSE_TRIANGLE'
     """

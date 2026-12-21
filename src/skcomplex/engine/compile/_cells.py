@@ -33,8 +33,8 @@ class CellTables:
         CellComplexSpace: A space of sites, edges, and faces.
 
     Examples:
-        >>> from skcomplex.core.components.spaces import CellComplexSpace, LatticeSpace
-        >>> from skcomplex.core.engine.compile._cells import CellTables
+        >>> from skcomplex.components.spaces import CellComplexSpace, LatticeSpace
+        >>> from skcomplex.engine.compile._cells import CellTables
         >>> square = CellComplexSpace(LatticeSpace((4, 4))).prepare()
         >>> CellTables.get_exterior_derivative_of(square, 0).shape
         (32, 16)

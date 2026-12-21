@@ -7,20 +7,20 @@ import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import Expression, sin
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import JumpLaw, RateLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import shift_member, where
-from skcomplex.core.components.spaces import LatticeSpace
-from skcomplex.core.engine._utils import symbol
-from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
-from skcomplex.core.engine.compile._members import MemberLowering
-from skcomplex.core.engine.solvers import RungeKuttaSolver
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import JumpLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws.utils import shift_member, where
+from skcomplex.components.spaces import LatticeSpace
+from skcomplex.engine._utils import symbol
+from skcomplex.engine.backends import NumbaBackend, NumpyBackend
+from skcomplex.engine.compile._members import MemberLowering
+from skcomplex.engine.solvers import RungeKuttaSolver
+from skcomplex.errors import ValidationError
+from skcomplex.systems import System
+from skcomplex.types import Role
 
-from ....conftest import _horizon
+from ...conftest import _horizon
 
 
 def _departure_rate(n: Expression, b: Expression) -> Expression:

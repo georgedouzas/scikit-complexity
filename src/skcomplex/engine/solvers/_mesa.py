@@ -110,11 +110,11 @@ class SystemView:
         MesaSolver: Runs the rules that read it.
 
     Examples:
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import UpdateLaw
-        >>> from skcomplex.core.engine.solvers import MesaSolver, SystemView
-        >>> from skcomplex.core.systems import System
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.components.laws import UpdateLaw
+        >>> from skcomplex.engine.solvers import MesaSolver, SystemView
+        >>> from skcomplex.systems import System
         >>> idle = Interaction('idle', roles={'target': 'traders'}, laws=lambda s: [UpdateLaw(s, lambda system: None)])
         >>> traders = Element('traders', values={'wealth': 1.0}, n_members=5)
         >>> problem = System(elements=[traders], interactions=[idle]).prepare().simulate(horizon=0).problem
@@ -912,11 +912,11 @@ class AgentView:
         SystemView: The view of the whole system.
 
     Examples:
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import UpdateLaw
-        >>> from skcomplex.core.engine.solvers import AgentView, MesaSolver, SystemView
-        >>> from skcomplex.core.systems import System
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.components.laws import UpdateLaw
+        >>> from skcomplex.engine.solvers import AgentView, MesaSolver, SystemView
+        >>> from skcomplex.systems import System
         >>> idle = Interaction('idle', roles={'target': 'traders'}, laws=lambda s: [UpdateLaw(s, lambda system: None)])
         >>> traders = Element('traders', values={'wealth': 1.0}, n_members=5)
         >>> problem = System(elements=[traders], interactions=[idle]).prepare().simulate(horizon=0).problem
@@ -1390,12 +1390,12 @@ class MesaSolver(ExternalSolver):
         GillespieSolver: The solver of jump processes, for populations counted rather than followed one by one.
 
     Examples:
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import UpdateLaw
-        >>> from skcomplex.core.components.laws.utils import transfer
-        >>> from skcomplex.core.engine.solvers import MesaSolver
-        >>> from skcomplex.core.systems import System
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.components.laws import UpdateLaw
+        >>> from skcomplex.components.laws.utils import transfer
+        >>> from skcomplex.engine.solvers import MesaSolver
+        >>> from skcomplex.systems import System
         >>> def give(system):
         ...     traders = system.get_agents('target')
         ...     for giver in traders:

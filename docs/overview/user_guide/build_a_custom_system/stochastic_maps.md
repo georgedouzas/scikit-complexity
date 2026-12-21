@@ -20,12 +20,12 @@ and an [`Element`](../core_components/elements.md#element) with `n_members=500` 
 
 ```python
 import numpy as np
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.laws.utils import draw, where
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws.utils import draw, where
+from skcomplex.systems import System
+from skcomplex.types import Role
 
 
 class Persistence(Interaction):
@@ -81,12 +81,12 @@ with probability 0.4. Calm weather emits the symbol `0` more often, and a storm 
 ```python
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.laws.utils import draw, where
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws.utils import draw, where
+from skcomplex.systems import System
+from skcomplex.types import Role
 
 
 def draw_row(name, matrix, value):

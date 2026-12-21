@@ -54,7 +54,7 @@ def shortest_paths(
 
     Examples:
         >>> from sage.all__sagemath_symbolics import var
-        >>> from skcomplex.core.components.laws.utils import shortest_paths
+        >>> from skcomplex.components.laws.utils import shortest_paths
         >>> shortest_paths(var('up'), kind='closeness')
         shortest_paths(up, kind='closeness')
     """

@@ -1,12 +1,12 @@
-"""Test the `_module_writer` module of `skcomplex.core.engine.translators`."""
+"""Test the `_module_writer` module of `skcomplex.engine.translators`."""
 
 import importlib
 
 import numpy as np
 import pytest
 
-from skcomplex.core.engine.translators import SystemDynamicsTranslator
-from skcomplex.core.systems import BaseSystem
+from skcomplex.engine.translators import SystemDynamicsTranslator
+from skcomplex.systems import BaseSystem
 
 STOCK = 'Level = INTEG(-Level / Delay, 8) ~ ~ |\nDelay = 2 ~ ~ |\n'
 CONTROL = """

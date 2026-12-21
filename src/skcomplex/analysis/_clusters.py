@@ -74,7 +74,7 @@ class ClustersResult:
         clusters: Returns this result.
 
     Examples:
-        >>> from skcomplex.core.analysis import clusters
+        >>> from skcomplex.analysis import clusters
         >>> clusters([[1, 1, 0], [0, 0, 1]], kind='sizes').sizes.tolist()
         [2, 1]
         >>> import networkx as nx
@@ -151,7 +151,7 @@ def clusters(
         defects: Finds the defects of a field of angles.
 
     Examples:
-        >>> from skcomplex.core.analysis import clusters
+        >>> from skcomplex.analysis import clusters
         >>> result = clusters([[1, 1, 0], [1, 0, 1]], kind='percolation')
         >>> result.strength, result.mean_size, result.spanning
         (0.5, 1.0, True)

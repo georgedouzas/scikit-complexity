@@ -6,13 +6,13 @@ import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import sin
 
-from skcomplex.core.analysis import linearization
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw, UpdateLaw
-from skcomplex.core.errors import AnalysisError, ValidationError
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.analysis import linearization
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw, UpdateLaw
+from skcomplex.errors import AnalysisError, ValidationError
+from skcomplex.systems import System
+from skcomplex.types import Role
 
 
 def _system(label, laws, **values):

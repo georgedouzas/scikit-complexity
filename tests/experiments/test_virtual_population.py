@@ -1,14 +1,14 @@
-"""Test the `_virtual_population` module of `skcomplex.core.experiments`."""
+"""Test the `_virtual_population` module of `skcomplex.experiments`."""
 
 import numpy as np
 import pytest
 from scipy import stats
 
-from skcomplex.core.errors import ExperimentError, ValidationError
-from skcomplex.core.experiments import VirtualPopulationResult, virtual_population
-from skcomplex.core.experiments._virtual_population import _get_inclusion
+from skcomplex.errors import ExperimentError, ValidationError
+from skcomplex.experiments import VirtualPopulationResult, virtual_population
+from skcomplex.experiments._virtual_population import _get_inclusion
 
-from ...conftest import _logistic_growth
+from ..conftest import _logistic_growth
 from .conftest import TumourSystem
 
 QSP_BOUNDS = {

@@ -18,11 +18,11 @@ from typing import Annotated
 import numpy as np
 from sage.all__sagemath_symbolics import RealSet
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.errors import ValidationError
+from skcomplex.systems import System
 
 
 class Heater(Element):
@@ -73,11 +73,11 @@ from typing import Annotated
 
 from sage.all__sagemath_symbolics import RealSet
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import ObjectiveLaw, RateLaw
-from skcomplex.core.engine.solvers import OptimalControlSolver
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import ObjectiveLaw, RateLaw
+from skcomplex.engine.solvers import OptimalControlSolver
+from skcomplex.systems import System
 
 
 class PlantElement(Element):
@@ -153,7 +153,7 @@ after every step of its sweep, and `OptimalControlSolver` keeps the states of no
 - A system runs under discrete time, since an objective needs static or continuous time.
 
 ```python continuation
-from skcomplex.core.errors import SolverError
+from skcomplex.errors import SolverError
 
 drift = Interaction('drift', roles={'target': 'plant'}, laws=lambda s: [RateLaw(s.target.x.diff(s.t), s.target.u)])
 try:
@@ -198,12 +198,12 @@ such as the force `cart.force` below, or adaptive parameters. A cart on a rail, 
 and its position is the output.
 
 ```python
-from skcomplex.core.analysis import linearization
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.analysis import linearization
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.systems import System
+from skcomplex.types import Role
 
 
 class Push(Interaction):

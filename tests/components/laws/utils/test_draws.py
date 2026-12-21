@@ -1,4 +1,4 @@
-"""Test the `_draws` module of `skcomplex.core.components.laws.utils`."""
+"""Test the `_draws` module of `skcomplex.components.laws.utils`."""
 
 import importlib
 from multiprocessing.reduction import ForkingPickler
@@ -6,9 +6,9 @@ from multiprocessing.reduction import ForkingPickler
 import pytest
 from sage.all__sagemath_symbolics import var
 
-from skcomplex.core.components.laws.utils import draw
-from skcomplex.core.components.laws.utils._draws import draws_in
-from skcomplex.core.errors import ValidationError
+from skcomplex.components.laws.utils import draw
+from skcomplex.components.laws.utils._draws import draws_in
+from skcomplex.errors import ValidationError
 
 
 def test_draw_merges_uses_of_one_name():
@@ -91,9 +91,9 @@ def test_relaxed_draws_reject_invalid_relaxations(arguments, match):
 
 def test_draw_functions_have_one_import_path():
     """Test that the law namespace defines the draw function and no other public core package exports it."""
-    law_utils = importlib.import_module('skcomplex.core.components.laws.utils')
-    components = importlib.import_module('skcomplex.core.components')
-    assert law_utils.draw.__module__ == 'skcomplex.core.components.laws.utils._draws'
+    law_utils = importlib.import_module('skcomplex.components.laws.utils')
+    components = importlib.import_module('skcomplex.components')
+    assert law_utils.draw.__module__ == 'skcomplex.components.laws.utils._draws'
     assert not any(hasattr(components, name) for name in ('draw', 'draws_in'))
 
 

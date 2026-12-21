@@ -1,4 +1,4 @@
-"""Test the `_conservation` module of `skcomplex.core.engine.runtime`."""
+"""Test the `_conservation` module of `skcomplex.engine.runtime`."""
 
 from dataclasses import replace
 from typing import Annotated
@@ -6,14 +6,14 @@ from typing import Annotated
 import numpy as np
 import pytest
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.laws.utils import step, where
-from skcomplex.core.engine.runtime import ConservationObserver
-from skcomplex.core.errors import SimulationError, ValidationError
-from skcomplex.core.systems import System
-from skcomplex.core.types import Quantity
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws.utils import step, where
+from skcomplex.engine.runtime import ConservationObserver
+from skcomplex.errors import SimulationError, ValidationError
+from skcomplex.systems import System
+from skcomplex.types import Quantity
 
 
 class TubElement(Element):

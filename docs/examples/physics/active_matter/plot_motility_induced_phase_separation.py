@@ -26,10 +26,10 @@ from shared.physics.collective import (
     SoftSphereInteraction,
 )
 from shared.physics.particles import LAMMPS_FIXES, LAMMPS_PAIRS
-from skcomplex.core.components.spaces import ContinuousSpace
-from skcomplex.core.engine.solvers import LammpsSolver, SDESolver, SymplecticSolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.systems import System
+from skcomplex.components.spaces import ContinuousSpace
+from skcomplex.engine.solvers import LammpsSolver, SDESolver, SymplecticSolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.systems import System
 
 SYSTEM = 'motility_induced_phase_separation'
 

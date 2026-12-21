@@ -13,19 +13,19 @@ import pytest
 from sage.all__sagemath_symbolics import SR, arcsinh, exp, oo, sqrt, vector
 from sage.sets.real_set import RealSet
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, NoiseLaw, ObjectiveLaw, RateLaw
-from skcomplex.core.components.laws.utils import where
-from skcomplex.core.components.spaces import ContinuousSpace, Neighborhood
-from skcomplex.core.engine._utils import symbol
-from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-from skcomplex.core.engine.solvers import BaseSolver, ExternalSolver, LammpsSolver, SymplecticSolver
-from skcomplex.core.errors import BackendError, SolverError
-from skcomplex.core.systems import System
-from skcomplex.core.types import Array, Role, Step
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, NoiseLaw, ObjectiveLaw, RateLaw
+from skcomplex.components.laws.utils import where
+from skcomplex.components.spaces import ContinuousSpace, Neighborhood
+from skcomplex.engine._utils import symbol
+from skcomplex.engine.compile._pass_compiler import PassCompiler
+from skcomplex.engine.solvers import BaseSolver, ExternalSolver, LammpsSolver, SymplecticSolver
+from skcomplex.errors import BackendError, SolverError
+from skcomplex.systems import System
+from skcomplex.types import Array, Role, Step
 
-from ....conftest import BodyElement, _horizon, _ideal_gas, _lotka_volterra
+from ...conftest import BodyElement, _horizon, _ideal_gas, _lotka_volterra
 
 CUTOFF = 2.5
 

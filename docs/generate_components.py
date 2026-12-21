@@ -11,7 +11,7 @@ from types import ModuleType
 import griffe
 import mkdocs_gen_files
 
-from skcomplex.core import (
+from skcomplex import (
     AnalysisTags,
     BackendTags,
     SolverTags,
@@ -23,19 +23,19 @@ from skcomplex.core import (
     get_tags,
     systems,
 )
-from skcomplex.core.components import elements, interactions, laws, spaces
-from skcomplex.core.components.base import BaseComponent
-from skcomplex.core.components.elements import BaseElement
-from skcomplex.core.components.interactions import BaseInteraction
-from skcomplex.core.components.laws import BaseLaw
-from skcomplex.core.components.spaces import BaseNeighborhood, BaseSpace
-from skcomplex.core.engine import backends, solvers
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver
-from skcomplex.core.enums import SpaceTag, TimeTag
-from skcomplex.core.errors import TagError, ValidationError
-from skcomplex.core.systems import BaseSystem
-from skcomplex.core.types import Declaration
+from skcomplex.components import elements, interactions, laws, spaces
+from skcomplex.components.base import BaseComponent
+from skcomplex.components.elements import BaseElement
+from skcomplex.components.interactions import BaseInteraction
+from skcomplex.components.laws import BaseLaw
+from skcomplex.components.spaces import BaseNeighborhood, BaseSpace
+from skcomplex.engine import backends, solvers
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver
+from skcomplex.enums import SpaceTag, TimeTag
+from skcomplex.errors import TagError, ValidationError
+from skcomplex.systems import BaseSystem
+from skcomplex.types import Declaration
 
 FAMILIES = 'components'
 REFERENCE = '../overview/user_guide/core_components'
@@ -301,10 +301,10 @@ interactions read, and their domains with them.
 An `Element` takes its values as data. Here a tank holds a real amount, and a decay at a rate changes it.
 
 ```python
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.systems import System
 
 tank = Element('tank', values={'x': 10.0})
 decay = Interaction('decay', roles={'target': 'tank'}, laws=lambda s: [RateLaw(s.target.x, -0.5 * s.target.x)])
@@ -323,11 +323,11 @@ raises a `ValidationError` that names the law and the allowed values.
 ```python
 from typing import Annotated
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.errors import ValidationError
+from skcomplex.systems import System
 
 
 class SwitchElement(Element):
@@ -389,10 +389,10 @@ and the tags of the prepared system show them. Here a decay returns a `rate` law
 accepts the real amount of an element.
 
 ```python
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.systems import System
 
 tank = Element('tank', values={'x': 10.0})
 decay = Interaction('decay', roles={'target': 'tank'}, laws=lambda s: [RateLaw(s.target.x, -0.5 * s.target.x)])
@@ -409,12 +409,12 @@ The decay above returns a `rate` law, which `GillespieSolver` does not integrate
 time. `prepare` raises a `TagError` that names the law form.
 
 ```python
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.engine.solvers import GillespieSolver
-from skcomplex.core.errors import TagError
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.engine.solvers import GillespieSolver
+from skcomplex.errors import TagError
+from skcomplex.systems import System
 
 tank = Element('tank', values={'x': 10.0})
 decay = Interaction('decay', roles={'target': 'tank'}, laws=lambda s: [RateLaw(s.target.x, -0.5 * s.target.x)])
@@ -458,11 +458,11 @@ An arrival adds one unit to a queue at random times, at a rate of 2 per time uni
 `GillespieSolver` supports.
 
 ```python
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import JumpLaw
-from skcomplex.core.engine.solvers import GillespieSolver
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import JumpLaw
+from skcomplex.engine.solvers import GillespieSolver
+from skcomplex.systems import System
 
 queue = Element('queue', values={'x': 0.0})
 arrive = Interaction('arrive', roles={'target': 'queue'}, laws=lambda s: [JumpLaw(2.0, {s.target.x: 1})])
@@ -480,12 +480,12 @@ the arrivals above. Their mean, 2 units per time unit, is a `RateLaw`, which the
 grows as `2 t`.
 
 ```python
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import JumpLaw, RateLaw
-from skcomplex.core.engine.solvers import RungeKuttaSolver
-from skcomplex.core.errors import TagError
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import JumpLaw, RateLaw
+from skcomplex.engine.solvers import RungeKuttaSolver
+from skcomplex.errors import TagError
+from skcomplex.systems import System
 
 queue = Element('queue', values={'x': 0.0})
 arrive = Interaction('arrive', roles={'target': 'queue'}, laws=lambda s: [JumpLaw(2.0, {s.target.x: 1})])
@@ -509,12 +509,12 @@ law of the mean, the queue holds 10 after five time units, the mean of the jump 
 a decay at a rate.
 
 ```python
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.engine.solvers import GillespieSolver
-from skcomplex.core.errors import TagError
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.engine.solvers import GillespieSolver
+from skcomplex.errors import TagError
+from skcomplex.systems import System
 
 tank = Element('tank', values={'x': 10.0})
 decay = Interaction('decay', roles={'target': 'tank'}, laws=lambda s: [RateLaw(s.target.x, -0.5 * s.target.x)])
@@ -557,7 +557,7 @@ of its space and its time. The table lists the tags that each class declares.
 `get_tags` of a space returns its space tag. A solver compares it with the tags it supports before a run.
 
 ```python
-from skcomplex.core.components.spaces import LatticeSpace
+from skcomplex.components.spaces import LatticeSpace
 
 grid = LatticeSpace((4, 4))
 sorted(grid.get_tags().system_tags.space)
@@ -611,11 +611,11 @@ A rate with a noise term returns a `rate` and a `noise` law, which together form
 `SDESolver` supports both.
 
 ```python
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import NoiseLaw, RateLaw
-from skcomplex.core.engine.solvers import SDESolver
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import NoiseLaw, RateLaw
+from skcomplex.engine.solvers import SDESolver
+from skcomplex.systems import System
 
 tank = Element('tank', values={'x': 10.0})
 laws = lambda s: [RateLaw(s.target.x, -0.5 * s.target.x), NoiseLaw(s.target.x, 0.1)]
@@ -634,12 +634,12 @@ decay without noise.
 `RungeKuttaSolver` integrates deterministic equations and does not run noise laws, so `prepare` raises a `TagError`.
 
 ```python
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import NoiseLaw, RateLaw
-from skcomplex.core.engine.solvers import RungeKuttaSolver
-from skcomplex.core.errors import TagError
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import NoiseLaw, RateLaw
+from skcomplex.engine.solvers import RungeKuttaSolver
+from skcomplex.errors import TagError
+from skcomplex.systems import System
 
 tank = Element('tank', values={'x': 10.0})
 laws = lambda s: [RateLaw(s.target.x, -0.5 * s.target.x), NoiseLaw(s.target.x, 0.1)]
@@ -674,11 +674,11 @@ it out. The table lists the supported tags of every backend.
 `NumbaBackend` supports every tag of a decay, so it runs the system.
 
 ```python
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.engine.backends import NumbaBackend
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.engine.backends import NumbaBackend
+from skcomplex.systems import System
 
 tank = Element('tank', values={'x': 10.0})
 decay = Interaction('decay', roles={'target': 'tank'}, laws=lambda s: [RateLaw(s.target.x, -0.5 * s.target.x)])
@@ -693,12 +693,12 @@ The tank holds 6.07 after one time unit, which is `10 exp(-0.5)`.
 `JaxBackend` writes deterministic functions only, so `prepare` rejects a noise term and names it.
 
 ```python
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import NoiseLaw, RateLaw
-from skcomplex.core.engine.backends import JaxBackend
-from skcomplex.core.errors import TagError
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import NoiseLaw, RateLaw
+from skcomplex.engine.backends import JaxBackend
+from skcomplex.errors import TagError
+from skcomplex.systems import System
 
 tank = Element('tank', values={'x': 10.0})
 laws = lambda s: [RateLaw(s.target.x, -0.5 * s.target.x), NoiseLaw(s.target.x, 0.1)]
@@ -777,11 +777,11 @@ The logistic map at `r=4` is deterministic, so `lyapunov` measures its largest e
 runs separate. In theory it is `log 2`.
 
 ```python
-from skcomplex.core.analysis import lyapunov
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.systems import System
+from skcomplex.analysis import lyapunov
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.systems import System
 
 logistic = Interaction(
     'logistic', roles={'target': 'map'}, laws=lambda s: [UpdateLaw(s.target.x, 4 * s.target.x * (1 - s.target.x))]
@@ -799,12 +799,12 @@ An SIR epidemic written with jump laws has random events, so nearby runs do not 
 `lyapunov` raises a `TagError` that names the randomness it needs.
 
 ```python
-from skcomplex.core.analysis import lyapunov
-from skcomplex.core.errors import TagError
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import JumpLaw
-from skcomplex.core.systems import System
+from skcomplex.analysis import lyapunov
+from skcomplex.errors import TagError
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import JumpLaw
+from skcomplex.systems import System
 
 
 def epidemic(s):
@@ -831,12 +831,12 @@ A network measure needs a system on a network. A trajectory of the SIR epidemic 
 system, whose space is `none`.
 
 ```python
-from skcomplex.core.analysis import network_measures
-from skcomplex.core.errors import TagError
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.systems import System
+from skcomplex.analysis import network_measures
+from skcomplex.errors import TagError
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.systems import System
 
 
 def epidemic(s):
@@ -891,11 +891,11 @@ as the [analyses](analyses.md) page lists. The table lists what every experiment
 An SIR epidemic written with jump laws draws its events at random, so `ensemble` runs it once per seed.
 
 ```python
-from skcomplex.core.experiments import ensemble
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import JumpLaw
-from skcomplex.core.systems import System
+from skcomplex.experiments import ensemble
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import JumpLaw
+from skcomplex.systems import System
 
 
 def epidemic(s):
@@ -918,12 +918,12 @@ The same epidemic written with rate laws is deterministic and repeats one run, s
 that names the randomness it needs.
 
 ```python
-from skcomplex.core.errors import TagError
-from skcomplex.core.experiments import ensemble
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.systems import System
+from skcomplex.errors import TagError
+from skcomplex.experiments import ensemble
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.systems import System
 
 
 def epidemic(s):
@@ -957,11 +957,11 @@ closed form with `r = 0.5` and `K = 100`.
 ```python
 import numpy as np
 
-from skcomplex.core.experiments import calibrate
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.systems import System
+from skcomplex.experiments import calibrate
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.systems import System
 
 growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 150.0},
     laws=lambda s: [RateLaw(s.target.x, s.r * s.target.x * (1 - s.target.x / s.K))])
@@ -984,12 +984,12 @@ parameter, so `calibrate` raises a `ValidationError`.
 ```python
 import numpy as np
 
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.experiments import calibrate
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.systems import System
+from skcomplex.errors import ValidationError
+from skcomplex.experiments import calibrate
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.systems import System
 
 growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 150.0},
     laws=lambda s: [RateLaw(s.target.x, s.r * s.target.x * (1 - s.target.x / s.K))])
@@ -1039,11 +1039,11 @@ field the same way, from these classes. The table lists the system classes of th
 A system of random arrivals has jump laws, which `GillespieSolver` draws one event at a time.
 
 ```python
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import JumpLaw
-from skcomplex.core.engine.solvers import GillespieSolver
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import JumpLaw
+from skcomplex.engine.solvers import GillespieSolver
+from skcomplex.systems import System
 
 queue = Element('queue', values={'x': 0.0})
 arrive = Interaction('arrive', roles={'target': 'queue'}, laws=lambda s: [JumpLaw(2.0, {s.target.x: 1})])
@@ -1060,12 +1060,12 @@ A system of a decay has rate equations, which `GillespieSolver` does not draw, s
 names the law form.
 
 ```python
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.engine.solvers import GillespieSolver
-from skcomplex.core.errors import TagError
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.engine.solvers import GillespieSolver
+from skcomplex.errors import TagError
+from skcomplex.systems import System
 
 tank = Element('tank', values={'x': 10.0})
 decay = Interaction('decay', roles={'target': 'tank'}, laws=lambda s: [RateLaw(s.target.x, -0.5 * s.target.x)])

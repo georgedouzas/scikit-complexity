@@ -1,4 +1,4 @@
-"""Test the `_base` module of `skcomplex.core.systems`."""
+"""Test the `_base` module of `skcomplex.systems`."""
 
 from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
@@ -8,17 +8,17 @@ import numpy as np
 import pytest
 from sklearn.base import clone
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, JumpLaw, ObjectiveLaw, RateLaw, UpdateLaw
-from skcomplex.core.engine.backends import BaseBackend, NumbaBackend, NumpyBackend
-from skcomplex.core.engine.runtime import TrajectoryResult
-from skcomplex.core.engine.solvers import BaseSolver, GradientDescentSolver, RungeKuttaSolver
-from skcomplex.core.errors import NotPreparedError, ValidationError
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Observable, Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, JumpLaw, ObjectiveLaw, RateLaw, UpdateLaw
+from skcomplex.engine.backends import BaseBackend, NumbaBackend, NumpyBackend
+from skcomplex.engine.runtime import TrajectoryResult
+from skcomplex.engine.solvers import BaseSolver, GradientDescentSolver, RungeKuttaSolver
+from skcomplex.errors import NotPreparedError, ValidationError
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Observable, Role
 
-from ...conftest import QueueInteraction, _lorenz, _lotka_volterra
+from ..conftest import QueueInteraction, _lorenz, _lotka_volterra
 
 
 def _decay_laws(s: SimpleNamespace) -> list[BaseLaw]:

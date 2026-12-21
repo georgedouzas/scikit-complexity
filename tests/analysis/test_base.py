@@ -13,15 +13,15 @@ import pytest
 from sage.all__sagemath_symbolics import NN, cos, pi, sin
 from sklearn.base import clone
 
-import skcomplex.core.analysis
-from skcomplex.core import get_tags
-from skcomplex.core.analysis import (
+import skcomplex.analysis
+from skcomplex import get_tags
+from skcomplex.analysis import (
     lyapunov,
     motifs,
     network_measures,
     renormalization,
 )
-from skcomplex.core.analysis._base import (
+from skcomplex.analysis._base import (
     _composite,
     _get_source_tags,
     _read_fields,
@@ -30,18 +30,18 @@ from skcomplex.core.analysis._base import (
     _read_series,
     _read_snapshots,
 )
-from skcomplex.core.analysis._discovery import ANALYSES
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, EventLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import neighbors, reduction, where
-from skcomplex.core.components.spaces import BaseSpace, ContinuousSpace, LatticeSpace, Neighborhood, NetworkSpace
-from skcomplex.core.components.types import SystemViewProtocol
-from skcomplex.core.errors import AnalysisError, TagError, ValidationError
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Period, check_random_state
+from skcomplex.analysis._discovery import ANALYSES
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, EventLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws.utils import neighbors, reduction, where
+from skcomplex.components.spaces import BaseSpace, ContinuousSpace, LatticeSpace, Neighborhood, NetworkSpace
+from skcomplex.components.types import SystemViewProtocol
+from skcomplex.errors import AnalysisError, TagError, ValidationError
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Period, check_random_state
 
-from ...conftest import (
+from ..conftest import (
     HeadingElement,
     _horizon,
     _ideal_gas,
@@ -503,8 +503,8 @@ def test_networks_of_a_changing_network_snapshot():
 
 def test_surface_holds_analysis_functions_and_results():
     """Test that the public names of the analysis package are functions, frozen results, and frozen values."""
-    for name in skcomplex.core.analysis.__all__:
-        item = getattr(skcomplex.core.analysis, name)
+    for name in skcomplex.analysis.__all__:
+        item = getattr(skcomplex.analysis, name)
         if inspect.isclass(item):
             assert dataclasses.is_dataclass(item)
             assert item.__dataclass_params__.frozen

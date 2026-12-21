@@ -1,11 +1,11 @@
-"""Test the `_external` module of `skcomplex.core.engine.solvers`."""
+"""Test the `_external` module of `skcomplex.engine.solvers`."""
 
 import pytest
 
-from skcomplex.core.engine.solvers import LammpsSolver
-from skcomplex.core.errors import BackendError
+from skcomplex.engine.solvers import LammpsSolver
+from skcomplex.errors import BackendError
 
-from ....conftest import _horizon
+from ...conftest import _horizon
 from ..compile.conftest import phase_system
 
 

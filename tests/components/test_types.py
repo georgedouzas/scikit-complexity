@@ -1,4 +1,4 @@
-"""Test the `types` module of `skcomplex.core.components`."""
+"""Test the `types` module of `skcomplex.components`."""
 
 import dataclasses
 import typing
@@ -8,12 +8,12 @@ import pytest
 from sage.all__sagemath_symbolics import Expression, var
 from sage.modules.free_module_element import FreeModuleElement
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw, UpdateLaw
-from skcomplex.core.components.spaces import LatticeSpace
-from skcomplex.core.components.types import AgentViewProtocol, Process, RequirementsResult, SystemViewProtocol, Target
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw, UpdateLaw
+from skcomplex.components.spaces import LatticeSpace
+from skcomplex.components.types import AgentViewProtocol, Process, RequirementsResult, SystemViewProtocol, Target
+from skcomplex.systems import System
 
 
 def test_targets_are_symbolic_expressions_or_vectors():

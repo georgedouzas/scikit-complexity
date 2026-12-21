@@ -16,7 +16,7 @@ import numpy as np
 
 from shared.biology.systems_biology_boolean import ThreeGeneBooleanNetworkSystem
 from shared.checks import check_system
-from skcomplex.core.engine.viz import RerunObserver
+from skcomplex.engine.viz import RerunObserver
 
 SYSTEM = 'three_gene_boolean_network'
 

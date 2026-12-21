@@ -76,7 +76,7 @@ class DataCollapseResult:
         data_collapse: Returns this result.
 
     Examples:
-        >>> from skcomplex.core.analysis import data_collapse
+        >>> from skcomplex.analysis import data_collapse
         >>> curves = {8: [0.6, 0.5, 0.2], 16: [0.65, 0.5, 0.1]}
         >>> data_collapse(curves, kind='crossings', kind_params={'control_values': [1.0, 2.0, 3.0]}).crossings.tolist()
         [2.0]
@@ -145,7 +145,7 @@ def data_collapse(
 
     Examples:
         >>> import numpy as np
-        >>> from skcomplex.core.analysis import data_collapse
+        >>> from skcomplex.analysis import data_collapse
         >>> curves = {size: np.tanh(np.linspace(-1, 1, 401) * size) for size in (8, 16, 32)}
         >>> settings = {'control_values': np.linspace(-1, 1, 401), 'critical': 0.0, 'nu': 1.5, 'fit': ('nu',)}
         >>> round(data_collapse(curves, kind_params=settings).nu, 1)

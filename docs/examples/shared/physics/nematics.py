@@ -12,10 +12,10 @@ from sage.sets.real_set import RealSet
 from sage.structure.element import Matrix
 
 from shared.general.gradients import GradientInteraction
-from skcomplex.core.components.laws.utils import (
+from skcomplex.components.laws.utils import (
     laplacian,
 )
-from skcomplex.core.types import Role
+from skcomplex.types import Role
 
 
 class LandauDeGennesEnergyInteraction(GradientInteraction):

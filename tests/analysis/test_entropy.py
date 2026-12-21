@@ -7,10 +7,10 @@ from dataclasses import FrozenInstanceError
 import numpy as np
 import pytest
 
-from skcomplex.core.analysis import entropy, markov
-from skcomplex.core.errors import AnalysisError
+from skcomplex.analysis import entropy, markov
+from skcomplex.errors import AnalysisError
 
-from ...conftest import _gray_scott, _horizon, _ising, _lotka_volterra
+from ..conftest import _gray_scott, _horizon, _ising, _lotka_volterra
 from .conftest import _van_der_pol
 
 RUNS = 20_000

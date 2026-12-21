@@ -18,9 +18,9 @@ import rerun.blueprint as rrb
 
 from shared.checks import check_system, expect_error
 from shared.mathematics.growth import BarabasiAlbertSystem
-from skcomplex.core.analysis import distribution, fit_law
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.errors import ValidationError
+from skcomplex.analysis import distribution, fit_law
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.errors import ValidationError
 
 SYSTEM = 'barabasi_albert'
 

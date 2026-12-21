@@ -13,11 +13,11 @@ from shared.physics.particles import (
     ActiveParticleElement,
     SelfPropulsionInteraction,
 )
-from skcomplex.core.components.spaces import ContinuousSpace
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver, SDESolver
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Array, Observable, check_random_state
+from skcomplex.components.spaces import ContinuousSpace
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver, SDESolver
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Array, Observable, check_random_state
 
 SDE_SOLVER = SDESolver(dt=0.01)
 

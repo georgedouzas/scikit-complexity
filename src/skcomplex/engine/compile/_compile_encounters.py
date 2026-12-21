@@ -39,13 +39,13 @@ class CompileEncountersPass(BasePass):
 
     Examples:
         >>> import numpy as np
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import RateLaw
-        >>> from skcomplex.core.components.laws.utils import bilinear
-        >>> from skcomplex.core.components.spaces import LatticeSpace
-        >>> from skcomplex.core.systems import System
-        >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.components.laws import RateLaw
+        >>> from skcomplex.components.laws.utils import bilinear
+        >>> from skcomplex.components.spaces import LatticeSpace
+        >>> from skcomplex.systems import System
+        >>> from skcomplex.engine.compile._pass_compiler import PassCompiler
         >>> table = np.full((2, 2, 2), 0.5)
         >>> talks = Interaction('talks', roles={'target': 'opinions'},
         ...     laws=lambda s: [RateLaw(s.target.x, bilinear(1.0, table, s.target.x, s.target.x, conserved=True))])

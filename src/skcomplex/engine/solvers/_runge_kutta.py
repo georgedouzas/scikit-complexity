@@ -50,11 +50,11 @@ class RungeKuttaSolver(Solver):
         SymplecticSolver: Steps particles and keeps their energy over long runs.
 
     Examples:
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import RateLaw
-        >>> from skcomplex.core.engine.solvers import RungeKuttaSolver
-        >>> from skcomplex.core.systems import System
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.components.laws import RateLaw
+        >>> from skcomplex.engine.solvers import RungeKuttaSolver
+        >>> from skcomplex.systems import System
         >>> growth = Interaction('growth', roles={'target': 'population'},
         ...     laws=lambda s: [RateLaw(s.target.x, s.target.x)])
         >>> population = Element('population', values={'x': 1.0})

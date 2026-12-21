@@ -13,22 +13,22 @@ import pytest
 from sage.all__sagemath_symbolics import Expression, exp, oo, tanh, var
 from sage.sets.real_set import RealSet
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.laws.utils import (
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws.utils import (
     coordinate,
     cumulative_integral,
     integral_transform,
     integration_variable,
 )
-from skcomplex.core.components.spaces import BaseSpace, LatticeSpace, PhaseSpace
-from skcomplex.core.engine.solvers import RungeKuttaSolver
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.systems import System
-from skcomplex.core.types import Observable
+from skcomplex.components.spaces import BaseSpace, LatticeSpace, PhaseSpace
+from skcomplex.engine.solvers import RungeKuttaSolver
+from skcomplex.errors import ValidationError
+from skcomplex.systems import System
+from skcomplex.types import Observable
 
-from .....conftest import _horizon
+from ....conftest import _horizon
 
 
 class AmountElement(Element):

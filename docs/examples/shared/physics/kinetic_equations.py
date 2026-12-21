@@ -15,12 +15,12 @@ from sage.all__sagemath_symbolics import Expression
 
 from shared.general.kinetics import EncounterInteraction
 from shared.physics.fields import AdvectionInteraction, PhaseSpaceDensityElement
-from skcomplex.core.components.laws.utils import coordinate
-from skcomplex.core.components.spaces import LatticeSpace, PhaseSpace
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver, RungeKuttaSolver, SemiLagrangianSolver, StrangSplittingSolver
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Observable
+from skcomplex.components.laws.utils import coordinate
+from skcomplex.components.spaces import LatticeSpace, PhaseSpace
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver, RungeKuttaSolver, SemiLagrangianSolver, StrangSplittingSolver
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Observable
 
 VELOCITY_AXES = ('vx', 'vy')
 

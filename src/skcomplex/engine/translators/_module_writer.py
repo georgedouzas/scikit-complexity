@@ -17,11 +17,11 @@ from ._system_variables import _SystemVariables
 LINE_LENGTH = 120
 INDENT = '    '
 TIME_TOLERANCE = 1e-9
-ELEMENTS_MODULE = 'skcomplex.core.components.elements'
-INTERACTIONS_MODULE = 'skcomplex.core.components.interactions'
-LAWS_MODULE = 'skcomplex.core.components.laws'
-SYSTEMS_MODULE = 'skcomplex.core.systems'
-TYPES_MODULE = 'skcomplex.core.types'
+ELEMENTS_MODULE = 'skcomplex.components.elements'
+INTERACTIONS_MODULE = 'skcomplex.components.interactions'
+LAWS_MODULE = 'skcomplex.components.laws'
+SYSTEMS_MODULE = 'skcomplex.systems'
+TYPES_MODULE = 'skcomplex.types'
 BASE_IMPORTS = frozenset(
     {
         (SAGE_MODULE, 'Expression'),
@@ -111,8 +111,8 @@ SYSTEM_CLASS = '''class {name}(BaseSystem):
 {interactions}
             ],
         )'''
-SOLVERS_MODULE = 'skcomplex.core.engine.solvers'
-BACKENDS_MODULE = 'skcomplex.core.engine.backends'
+SOLVERS_MODULE = 'skcomplex.engine.solvers'
+BACKENDS_MODULE = 'skcomplex.engine.backends'
 
 
 class _ModuleWriter:

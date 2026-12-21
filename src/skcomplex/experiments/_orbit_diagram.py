@@ -45,11 +45,11 @@ class OrbitDiagramResult:
         orbit_diagram: Returns this result.
 
     Examples:
-        >>> from skcomplex.core.experiments import orbit_diagram
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import UpdateLaw
-        >>> from skcomplex.core.systems import System
+        >>> from skcomplex.experiments import orbit_diagram
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.components.laws import UpdateLaw
+        >>> from skcomplex.systems import System
         >>> logistic = Interaction('logistic', roles={'target': 'map'}, params={'r': 3.0},
         ...     laws=lambda s: [UpdateLaw(s.target.x, s.r * s.target.x * (1 - s.target.x))])
         >>> system = System(elements=[Element('map', values={'x': 0.2})], interactions=[logistic])
@@ -148,11 +148,11 @@ def orbit_diagram(
         sweep: Runs a system over values of its parameters.
 
     Examples:
-        >>> from skcomplex.core.experiments import orbit_diagram
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import UpdateLaw
-        >>> from skcomplex.core.systems import System
+        >>> from skcomplex.experiments import orbit_diagram
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.components.laws import UpdateLaw
+        >>> from skcomplex.systems import System
         >>> logistic = Interaction('logistic', roles={'target': 'map'}, params={'r': 3.0},
         ...     laws=lambda s: [UpdateLaw(s.target.x, s.r * s.target.x * (1 - s.target.x))])
         >>> system = System(elements=[Element('map', values={'x': 0.2})], interactions=[logistic])

@@ -68,7 +68,7 @@ class MotifsResult:
 
     Examples:
         >>> import networkx as nx
-        >>> from skcomplex.core.analysis import motifs
+        >>> from skcomplex.analysis import motifs
         >>> motifs(nx.complete_graph(4), size=4).counts
         [{'clique': 1}]
     """
@@ -142,7 +142,7 @@ def motifs(
 
     Examples:
         >>> import networkx as nx
-        >>> from skcomplex.core.analysis import motifs
+        >>> from skcomplex.analysis import motifs
         >>> motifs(nx.complete_graph(4)).counts
         [{'path': 0, 'triangle': 4}]
     """

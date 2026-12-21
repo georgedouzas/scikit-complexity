@@ -12,7 +12,7 @@ import numpy.typing as npt
 
 from shared.general.rewriting._base_structure import BaseStructure
 from shared.general.rewriting.types import Placement, Vertices
-from skcomplex.core.types import AnyArray
+from skcomplex.types import AnyArray
 
 SEGMENT_VERTICES = 2
 PLACEMENT_DEFAULTS: dict[str, Any] = {

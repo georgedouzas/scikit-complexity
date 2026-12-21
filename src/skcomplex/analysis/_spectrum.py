@@ -54,7 +54,7 @@ class SpectrumResult:
 
     Examples:
         >>> import numpy as np
-        >>> from skcomplex.core.analysis import spectrum
+        >>> from skcomplex.analysis import spectrum
         >>> factor = spectrum(np.cos(2 * np.pi * np.arange(64) / 8)[:, None] * np.ones(64), kind='structure-factor')
         >>> round(float(2 * np.pi / factor.wavenumbers[factor.power.argmax()]), 1)
         8.0
@@ -118,7 +118,7 @@ def spectrum(
 
     Examples:
         >>> import numpy as np
-        >>> from skcomplex.core.analysis import spectrum
+        >>> from skcomplex.analysis import spectrum
         >>> times = np.arange(4096) * 0.01
         >>> result = spectrum(np.sin(2 * np.pi * 5 * times), kind_params={'dt': 0.01})
         >>> round(float(result.frequencies[result.power[0].argmax()]))

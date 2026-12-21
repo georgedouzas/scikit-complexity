@@ -14,10 +14,10 @@ from sage.all__sagemath_symbolics import Expression, oo, tanh
 from sage.sets.real_set import RealSet
 
 from shared.general.dynamics import RelaxationInteraction
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.laws.utils import mod, shift_member
-from skcomplex.core.components.spaces import BaseSpace
-from skcomplex.core.types import Role
+from skcomplex.components.elements import Element
+from skcomplex.components.laws.utils import mod, shift_member
+from skcomplex.components.spaces import BaseSpace
+from skcomplex.types import Role
 
 
 class CarElement(Element):

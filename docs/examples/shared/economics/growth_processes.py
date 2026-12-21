@@ -10,13 +10,13 @@ import numpy as np
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, UpdateLaw
-from skcomplex.core.components.types import AgentViewProtocol
-from skcomplex.core.engine.solvers import SystemView
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.types import Observable, Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.types import AgentViewProtocol
+from skcomplex.engine.solvers import SystemView
+from skcomplex.errors import ValidationError
+from skcomplex.types import Observable, Role
 
 
 class GibratFirmView(AgentViewProtocol, Protocol):

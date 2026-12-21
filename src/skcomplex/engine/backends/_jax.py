@@ -43,11 +43,11 @@ class JaxBackend(BaseBackend):
         NumbaBackend: Compiles the functions to machine code.
 
     Examples:
-        >>> from skcomplex.core.engine.backends import JaxBackend
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import RateLaw
-        >>> from skcomplex.core.systems import System
+        >>> from skcomplex.engine.backends import JaxBackend
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.components.laws import RateLaw
+        >>> from skcomplex.systems import System
         >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
         ...     laws=lambda s: [RateLaw(s.target.x, s.r * s.target.x * (1 - s.target.x / s.K))])
         >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
@@ -60,7 +60,7 @@ class JaxBackend(BaseBackend):
     @staticmethod
     def _load_kernels() -> ModuleType:
         """Return the module of the pure JAX functions, which imports JAX."""
-        return load_extra('skcomplex.core.engine.backends._jax_kernels', 'learning', 'JaxBackend')
+        return load_extra('skcomplex.engine.backends._jax_kernels', 'learning', 'JaxBackend')
 
     @staticmethod
     def advance(
@@ -155,8 +155,8 @@ class JaxBackend(BaseBackend):
         Examples:
             >>> import jax.numpy as jnp
             >>> import numpy as np
-            >>> from skcomplex.core.engine.backends import JaxBackend
-            >>> from skcomplex.core.enums import FormKind
+            >>> from skcomplex.engine.backends import JaxBackend
+            >>> from skcomplex.enums import FormKind
             >>> run = JaxBackend.unroll(lambda t, x, p: p * x, FormKind.DISCRETE, np.array([0.0, 2.0]))
             >>> np.asarray(run(jnp.array([1.0]), 3.0)).ravel().tolist()
             [1.0, 9.0]

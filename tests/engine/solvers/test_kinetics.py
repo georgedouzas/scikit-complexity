@@ -10,18 +10,18 @@ from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 from sklearn.base import clone
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.laws.utils import bilinear
-from skcomplex.core.components.spaces import BaseSpace, LatticeSpace
-from skcomplex.core.engine.solvers import KineticSolver
-from skcomplex.core.errors import SolverError, TagError
-from skcomplex.core.experiments import ensemble
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws.utils import bilinear
+from skcomplex.components.spaces import BaseSpace, LatticeSpace
+from skcomplex.engine.solvers import KineticSolver
+from skcomplex.errors import SolverError, TagError
+from skcomplex.experiments import ensemble
+from skcomplex.systems import System
+from skcomplex.types import Role
 
-from ....conftest import _horizon
+from ...conftest import _horizon
 
 CLASSES = 9
 HORIZON = 2.0

@@ -7,9 +7,9 @@ follows its placement rule.
 
 ## The system class
 
-A system of the catalog is a subclass of [`BaseSystem`][skcomplex.core.systems.BaseSystem] whose name ends in `System`.
+A system of the catalog is a subclass of [`BaseSystem`][skcomplex.systems.BaseSystem] whose name ends in `System`.
 It takes its model parameters as arguments, stores each under its own name, and builds its components in
-`_build_system`, which returns the [`System`][skcomplex.core.systems.System] of its components and which `prepare`
+`_build_system`, which returns the [`System`][skcomplex.systems.System] of its components and which `prepare`
 prepares as `system_`. Its field path, a field and a subfield of the catalog such as `'biology/ecology'`, is the package
 of its module, which `get_field()` returns. Its docstring ends with a References section, which lists the works the
 model comes from, each an author and a year. The private class variable `_topics` holds the words that `all_systems`
@@ -26,10 +26,10 @@ paragraph on what the model shows, the arguments, the references, and an example
 ```python
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.systems import BaseSystem, System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.systems import BaseSystem, System
 
 
 class HareLynxSystem(BaseSystem):
@@ -162,7 +162,7 @@ work.
 ## Checking the class
 
 The catalog tests run every system class through one generic check. It builds the class with its default parameters,
-simulates it for ten frames while a [`RerunObserver`][skcomplex.core.engine.viz.RerunObserver] saves the run, and
+simulates it for ten frames while a [`RerunObserver`][skcomplex.engine.viz.RerunObserver] saves the run, and
 requires a frame logged for every simulated frame. Then it clones the system and compiles the copy. The block below
 runs the same check on the new class, saving to a temporary file so that no viewer opens.
 
@@ -172,7 +172,7 @@ from pathlib import Path
 
 from sklearn.base import clone
 
-from skcomplex.core.engine.viz import RerunObserver
+from skcomplex.engine.viz import RerunObserver
 
 system = HareLynxSystem().prepare()
 observer = RerunObserver('hare_lynx', save_path=Path(tempfile.mkdtemp()) / 'run.rrd')
@@ -288,7 +288,7 @@ by a peak of the lynx a year later.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from skcomplex.core.engine.viz import RerunObserver
+from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems.biology.ecology import HareLynxSystem
 
 SYSTEM = 'hare_lynx'

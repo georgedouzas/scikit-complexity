@@ -1,4 +1,4 @@
-"""Test the `_fractional` module of `skcomplex.core.components.laws.utils`."""
+"""Test the `_fractional` module of `skcomplex.components.laws.utils`."""
 
 from types import SimpleNamespace
 from typing import Any
@@ -8,17 +8,17 @@ import pytest
 from sage.all__sagemath_symbolics import var
 from scipy.special import erfcx, gamma
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, NoiseLaw, RateLaw
-from skcomplex.core.components.laws.utils import fractional
-from skcomplex.core.components.laws.utils._fractional import fractional_of
-from skcomplex.core.engine.solvers import FractionalSolver
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, NoiseLaw, RateLaw
+from skcomplex.components.laws.utils import fractional
+from skcomplex.components.laws.utils._fractional import fractional_of
+from skcomplex.engine.solvers import FractionalSolver
+from skcomplex.errors import ValidationError
+from skcomplex.systems import System
+from skcomplex.types import Role
 
-from .....conftest import _horizon
+from ....conftest import _horizon
 
 
 class AnomalousRelaxation(Interaction):

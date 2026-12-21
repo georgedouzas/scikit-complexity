@@ -6,8 +6,8 @@
 from collections.abc import Mapping
 from typing import Annotated
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.types import Quantity
+from skcomplex.components.elements import Element
+from skcomplex.types import Quantity
 
 
 class AnnotatedElement(Element):

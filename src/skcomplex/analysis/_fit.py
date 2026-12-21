@@ -130,7 +130,7 @@ class FitLawResult:
 
     Examples:
         >>> import numpy as np
-        >>> from skcomplex.core.analysis import fit_law
+        >>> from skcomplex.analysis import fit_law
         >>> sample = np.random.default_rng(0).exponential(2.0, 1000)
         >>> fit = fit_law(sample, kind='exponential', kind_params={'fixed': {'loc': 0}}, random_state=0)
         >>> round(fit.parameters['scale'], 0), fit.p_value > 0.05
@@ -228,7 +228,7 @@ def fit_law(
 
     Examples:
         >>> import numpy as np
-        >>> from skcomplex.core.analysis import fit_law
+        >>> from skcomplex.analysis import fit_law
         >>> samples = (1 - np.random.default_rng(0).random(5000)) ** (-1 / 1.5)
         >>> round(fit_law(samples, kind_params={'minimum': 1.0, 'n_resamples': 0}).exponent, 1)
         2.5

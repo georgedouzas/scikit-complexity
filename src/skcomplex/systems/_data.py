@@ -98,7 +98,7 @@ def as_dataset(data: Data) -> xr.Dataset:
         BaseSystem: Takes data in `prepare` and `simulate`.
 
     Examples:
-        >>> from skcomplex.core.systems import as_dataset
+        >>> from skcomplex.systems import as_dataset
         >>> dataset = as_dataset({'population.x': ([0.0, 1.0, 2.0], [10.0, 14.0, 19.0])})
         >>> dataset['population.x'].dims, dataset['time'].values.tolist()
         (('time',), [0.0, 1.0, 2.0])

@@ -13,9 +13,9 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import oo, sqrt
 from sage.sets.real_set import RealSet
 
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import NoiseLaw
-from skcomplex.core.types import PerMember, Role
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import NoiseLaw
+from skcomplex.types import PerMember, Role
 
 
 class FrictionNoiseInteraction(Interaction):

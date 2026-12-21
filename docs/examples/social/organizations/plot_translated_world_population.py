@@ -23,9 +23,9 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from shared.checks import check_system
-from skcomplex.core.analysis import loops
-from skcomplex.core.engine.translators import SystemDynamicsTranslator
-from skcomplex.core.engine.viz import RerunObserver
+from skcomplex.analysis import loops
+from skcomplex.engine.translators import SystemDynamicsTranslator
+from skcomplex.engine.viz import RerunObserver
 
 SYSTEM = 'translated_world_population'
 FILE_TEXT = """
@@ -91,7 +91,7 @@ plt.show()
 
 check_system(module.WorldSystem())
 imported = {line.split()[1] for line in translator.source_.splitlines() if line.startswith('from skcomplex')}
-assert all(name.startswith('skcomplex.core.') for name in imported), imported
+assert all(name.startswith('skcomplex.') for name in imported), imported
 assert set(module.FLOWS) == {'births', 'deaths'}
 population = trajectory.get_values('world.population')
 assert abs(population[-1] - population[years >= 2035][0]) < 0.05 * population[-1]

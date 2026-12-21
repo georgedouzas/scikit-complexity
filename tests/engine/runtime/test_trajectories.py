@@ -5,16 +5,16 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, RateLaw, UpdateLaw
-from skcomplex.core.components.spaces import LatticeSpace, Neighborhood
-from skcomplex.core.engine.runtime import TrajectoryResult
-from skcomplex.core.experiments._replicate import _replicate_prepared
-from skcomplex.core.systems import System
-from skcomplex.core.types import check_random_state
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, RateLaw, UpdateLaw
+from skcomplex.components.spaces import LatticeSpace, Neighborhood
+from skcomplex.engine.runtime import TrajectoryResult
+from skcomplex.experiments._replicate import _replicate_prepared
+from skcomplex.systems import System
+from skcomplex.types import check_random_state
 
-from ....conftest import _horizon, _ising, _lotka_volterra, _vicsek
+from ...conftest import _horizon, _ising, _lotka_volterra, _vicsek
 
 MOORE = Neighborhood('radius', {'radius': 1, 'metric': 'chebyshev'})
 LIFE_RULE = {(0, 3): 1, (1, 2): 1, (1, 3): 1}

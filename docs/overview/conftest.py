@@ -11,7 +11,7 @@ import pytest
 from pytest_markdown_docs._runners import DefaultRunner, register_runner
 from pytest_markdown_docs.definitions import FenceTestDefinition
 
-from skcomplex.core.extras import EXTRAS, has_extra
+from skcomplex.extras import EXTRAS, has_extra
 
 FENCE_MODULE = 'fence'
 

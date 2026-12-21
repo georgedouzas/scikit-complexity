@@ -53,11 +53,11 @@ class MatrixVisual(BaseVisual):
         ImageVisual: Draws the values of a grid as images.
 
     Examples:
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import RateLaw
-        >>> from skcomplex.core.engine.viz import MatrixVisual
-        >>> from skcomplex.core.systems import System
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.components.laws import RateLaw
+        >>> from skcomplex.engine.viz import MatrixVisual
+        >>> from skcomplex.systems import System
         >>> coupling = Interaction('coupling', roles={'target': 'cells'}, params={'A': [[0.0, 1.0], [1.0, 0.0]]},
         ...     laws=lambda s: [RateLaw(s.target.x, -s.target.x)])
         >>> cells = Element('cells', values={'x': [1.0, 2.0]}, n_members=2)

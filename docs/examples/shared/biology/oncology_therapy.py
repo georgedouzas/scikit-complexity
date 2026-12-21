@@ -14,11 +14,11 @@ from typing import Annotated
 from sage.all__sagemath_symbolics import SR, exp, oo
 from sage.sets.real_set import RealSet
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import BaseInteraction, Interaction
-from skcomplex.core.components.laws import BaseLaw, EventLaw, RateLaw
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.types import Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import BaseInteraction, Interaction
+from skcomplex.components.laws import BaseLaw, EventLaw, RateLaw
+from skcomplex.errors import ValidationError
+from skcomplex.types import Role
 
 
 class TumourImmuneChemotherapyElement(Element):

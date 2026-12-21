@@ -13,7 +13,7 @@ This section grows the algae of Lindenmayer, a word over the symbols `A` and `B`
 `A`, the word of generation 0.
 
 ```python
-from skcomplex.core.systems import System
+from skcomplex.systems import System
 from skcomplex.systems.general.rewriting import ProductionLaw, RewritingInteraction, WordElement
 
 growth = RewritingInteraction('growth', target='algae', laws=[ProductionLaw('A', 'AB'), ProductionLaw('B', 'A')])
@@ -49,9 +49,9 @@ a parameter of the interaction, which sets its production in `_prepare`.
 ```python
 from sage.all__sagemath_symbolics import var
 
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.components.interactions import Interaction
+from skcomplex.systems import System
+from skcomplex.types import Role
 from skcomplex.systems.general.rewriting import ProductionLaw, WordElement
 
 x = var('x')
@@ -100,8 +100,8 @@ two or three dimensions, as the turtle interpretation of L-systems does, and its
 segment by four segments of a third of its length, turning by 60 degrees.
 
 ```python
-from skcomplex.core.analysis import scaling
-from skcomplex.core.systems import System
+from skcomplex.analysis import scaling
+from skcomplex.systems import System
 from skcomplex.systems.general.rewriting import (
     PatchElement,
     ProductionLaw,

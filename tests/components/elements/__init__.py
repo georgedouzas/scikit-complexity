@@ -1,1 +1,1 @@
-"""Tests of `skcomplex.core.components.elements`."""
+"""Tests of `skcomplex.components.elements`."""

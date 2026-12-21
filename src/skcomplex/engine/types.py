@@ -84,8 +84,8 @@ class HilbertSpaceProtocol(Protocol):
     Examples:
         >>> from types import SimpleNamespace
         >>> import numpy as np
-        >>> from skcomplex.core.engine.compile import OperatorCompiler
-        >>> from skcomplex.core.engine.types import HilbertSpaceProtocol
+        >>> from skcomplex.engine.compile import OperatorCompiler
+        >>> from skcomplex.engine.types import HilbertSpaceProtocol
         >>> qubit = SimpleNamespace(dimension=2, basis={'up': 0, 'down': 1}, display='z',
         ...     operators={'z': (np.diag([1.0, -1.0]), True)}, _get_compiler=OperatorCompiler)
         >>> isinstance(qubit, HilbertSpaceProtocol), qubit.dimension

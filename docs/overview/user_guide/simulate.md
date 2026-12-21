@@ -35,8 +35,8 @@ trajectory = system.prepare().simulate(horizon=np.arange(21.0))
 trajectory.get_values('prey.x').round(1)[:6].tolist()
 ```
 
-The `prepare` method of [System][skcomplex.core.systems.System] checks the system, compiles its [laws](glossary.md#law) into one
-problem, and picks a solver. [simulate][skcomplex.core.systems.System.simulate] advances the problem from time 0
+The `prepare` method of [System][skcomplex.systems.System] checks the system, compiles its [laws](glossary.md#law) into one
+problem, and picks a solver. [simulate][skcomplex.systems.System.simulate] advances the problem from time 0
 through the [frames](glossary.md#frame) of its [horizon](glossary.md#horizon), here the times 0, 1, and so on to 20,
 one frame a year. The simulated hares rise from 30.0 to 81.2 thousand in 1903 and fall to 18.6 thousand in 1905, as
 the records do.
@@ -51,7 +51,7 @@ of the highest count. The system itself does not change in a run, so the same in
 
 ## The trajectory
 
-A [TrajectoryResult][skcomplex.core.engine.runtime.TrajectoryResult] holds the frames of a run. Every
+A [TrajectoryResult][skcomplex.engine.runtime.TrajectoryResult] holds the frames of a run. Every
 [state](glossary.md#state) and parameter has a [dotted name](glossary.md#dotted-name), the [label](glossary.md#label)
 of its component and the name of the value, such as `prey.x` or `predation.a`.
 
@@ -107,7 +107,7 @@ evaluates its laws, as the section on solvers shows.
 
 Data are named variables over named dimensions, the model of xarray. A dict of `name: (times, values)` or
 `name: value`, a pandas DataFrame indexed by time, an `xarray.Dataset`, and a trajectory are all data, and
-`as_dataset` of `skcomplex.core.systems` turns each of them into an `xarray.Dataset`. A data variable names a system
+`as_dataset` of `skcomplex.systems` turns each of them into an `xarray.Dataset`. A data variable names a system
 variable by its dotted name and plays one of three roles.
 
 - **Start** sets a state before the run. A state given with no time or at one time starts.
@@ -202,12 +202,12 @@ map `x -> a x` from the series `0.8^k`.
 ```python continuation fixture:extra_learning
 import xarray as xr
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.engine.solvers import GradientDescentSolver
-from skcomplex.core.systems import System
-from skcomplex.core.types import Observable
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.engine.solvers import GradientDescentSolver
+from skcomplex.systems import System
+from skcomplex.types import Observable
 
 unit = Element('unit', values={'x': 1.0, 'a': 0.5, 'observed': 0.0})
 decay = Interaction('decay', roles={'target': 'unit'}, laws=lambda s: [UpdateLaw(s.target.x, s.target.a * s.target.x)])
@@ -230,7 +230,7 @@ An [observable](glossary.md#observable) is a value computed from the states at e
 `V = b H - d ln H + a L - r ln L` constant along every orbit, so it serves as a check of the numerical integration.
 
 ```python continuation fixture:extra_learning
-from skcomplex.core.types import Observable
+from skcomplex.types import Observable
 
 
 def get_constant(t, values):
@@ -245,7 +245,7 @@ observed = (
 observed.get_values('constant').round(4)[[0, -1]].tolist()
 ```
 
-The [Observable][skcomplex.core.types.Observable] reads the dotted names of the states and returns a number,
+The [Observable][skcomplex.types.Observable] reads the dotted names of the states and returns a number,
 which the trajectory records under its label. The constant is -2.6514 at the start and at the end, and the run raises
 no error, because it stays within the tolerance of 0.001 that `invariants` gives it. The section on solvers below shows
 a run that leaves it.
@@ -270,8 +270,8 @@ it, as the tutorial [Check a system](check.md#the-solver) shows. A fixed-step so
 Euler with a step of 0.1 drifts off the orbit, and the [invariant](glossary.md#invariant) catches it.
 
 ```python continuation fixture:extra_learning
-from skcomplex.core.engine.solvers import RungeKuttaSolver
-from skcomplex.core.errors import ConservationError
+from skcomplex.engine.solvers import RungeKuttaSolver
+from skcomplex.errors import ConservationError
 
 rk4 = (
     system.set_params(solver=RungeKuttaSolver())
@@ -304,11 +304,11 @@ molecule by `GillespieSolver`. Given `ScipyODESolver()`, the same system runs th
 chemists write for large amounts.
 
 ```python continuation fixture:extra_learning
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import JumpLaw
-from skcomplex.core.engine.solvers import ScipyODESolver
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import JumpLaw
+from skcomplex.engine.solvers import ScipyODESolver
+from skcomplex.systems import System
 
 bind = Interaction(
     'bind',
@@ -339,7 +339,7 @@ default. With a step of one time unit and a return rate of 1, the exact samples 
 the process from one frame to the next, while Euler-Maruyama at the same step forgets the past entirely.
 
 ```python continuation fixture:extra_learning
-from skcomplex.core.engine.solvers import SDESolver
+from skcomplex.engine.solvers import SDESolver
 from skcomplex.systems.mathematics.stochastic_processes import OrnsteinUhlenbeckSystem
 
 
@@ -429,7 +429,7 @@ The same `random_state` gives the same path on every backend. A fixed-step solve
 number of equal steps on NumPy and Numba, and the Gillespie solver draws its events in the same order.
 
 ```python continuation fixture:extra_learning
-from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
+from skcomplex.engine.backends import NumbaBackend, NumpyBackend
 
 paths = [
     jumps.set_params(backend=backend, random_state=0).prepare().simulate(horizon=np.arange(21.0)).get_values('hares.x')
@@ -483,8 +483,8 @@ example, a gas of 50,000 molecules, shows one.
 ```python
 import numpy as np
 
-from skcomplex.core.engine.backends import NumbaBackend
-from skcomplex.core.engine.solvers import RungeKuttaSolver
+from skcomplex.engine.backends import NumbaBackend
+from skcomplex.engine.solvers import RungeKuttaSolver
 from skcomplex.systems.physics.statistical_mechanics import IdealGasSystem
 
 gas = IdealGasSystem(n_molecules=50_000, random_state=0, solver=RungeKuttaSolver(dt=0.01), backend=NumbaBackend())
@@ -503,12 +503,12 @@ groups grows at a rate that saturates with its size.
 import numba
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.types import Call
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.types import Call
+from skcomplex.systems import System
+from skcomplex.types import Role
 
 
 @numba.njit
@@ -548,14 +548,14 @@ Rerun visualization. `LammpsSolver` runs particle systems in LAMMPS, which integ
 import numpy as np
 from sage.all__sagemath_symbolics import sqrt
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.laws.utils import neighbors
-from skcomplex.core.components.spaces import ContinuousSpace, Neighborhood
-from skcomplex.core.engine.solvers import LammpsSolver
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws.utils import neighbors
+from skcomplex.components.spaces import ContinuousSpace, Neighborhood
+from skcomplex.engine.solvers import LammpsSolver
+from skcomplex.systems import System
+from skcomplex.types import Role
 
 
 class LennardJones(Interaction):
@@ -660,11 +660,11 @@ heater that a thermostat switches once a minute is a discrete controller next to
 ```python
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw, UpdateLaw
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw, UpdateLaw
+from skcomplex.systems import System
+from skcomplex.types import Role
 
 
 class Heating(Interaction):

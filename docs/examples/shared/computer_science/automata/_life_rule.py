@@ -7,10 +7,10 @@ from collections.abc import Sequence
 from types import SimpleNamespace
 
 from shared.computer_science.automata._codes import life
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, UpdateLaw
-from skcomplex.core.components.spaces import BaseNeighborhood, Neighborhood
-from skcomplex.core.types import Role
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.spaces import BaseNeighborhood, Neighborhood
+from skcomplex.types import Role
 
 MOORE = Neighborhood('radius', {'radius': 1, 'metric': 'chebyshev'})
 

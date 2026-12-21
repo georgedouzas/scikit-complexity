@@ -13,18 +13,18 @@ import pytest
 from sage.all__sagemath_symbolics import SR, cos, tanh
 from scipy.spatial import cKDTree
 
-from skcomplex.core.analysis import AlignmentResult, alignment
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, ObjectiveLaw, RateLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import draw, mod, neighbors, shift_member
-from skcomplex.core.components.spaces import ContinuousSpace, LatticeSpace
-from skcomplex.core.engine.solvers import MetropolisSolver
-from skcomplex.core.errors import AnalysisError
-from skcomplex.core.systems import System
-from skcomplex.core.types import Observable, check_random_state
+from skcomplex.analysis import AlignmentResult, alignment
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, ObjectiveLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws.utils import draw, mod, neighbors, shift_member
+from skcomplex.components.spaces import ContinuousSpace, LatticeSpace
+from skcomplex.engine.solvers import MetropolisSolver
+from skcomplex.errors import AnalysisError
+from skcomplex.systems import System
+from skcomplex.types import Observable, check_random_state
 
-from ...conftest import (
+from ..conftest import (
     DrawingInteraction,
     SystemParams,
     _boids,

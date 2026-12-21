@@ -8,16 +8,16 @@ import numpy as np
 import numpy.typing as npt
 import pytest
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, NoiseLaw, RateLaw
-from skcomplex.core.engine.backends import BaseBackend, NumbaBackend, NumpyBackend
-from skcomplex.core.engine.solvers import SDESolver
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role, Step, WienerProcess
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, NoiseLaw, RateLaw
+from skcomplex.engine.backends import BaseBackend, NumbaBackend, NumpyBackend
+from skcomplex.engine.solvers import SDESolver
+from skcomplex.errors import ValidationError
+from skcomplex.systems import System
+from skcomplex.types import Role, Step, WienerProcess
 
-from ....conftest import _horizon
+from ...conftest import _horizon
 
 
 def _gbm_laws(s: SimpleNamespace) -> list[BaseLaw]:

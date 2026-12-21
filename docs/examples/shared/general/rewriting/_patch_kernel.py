@@ -18,7 +18,7 @@ from shared.general.rewriting._patch_structure import PatchStructure
 from shared.general.rewriting._substitution import SubstitutionLaw
 from shared.general.rewriting._word_kernel import IDENTIFIER, _Parameters
 from shared.general.rewriting.types import Placement
-from skcomplex.core.engine.problems import BaseKernel, RunState
+from skcomplex.engine.problems import BaseKernel, RunState
 
 
 class PatchKernel(BaseKernel):

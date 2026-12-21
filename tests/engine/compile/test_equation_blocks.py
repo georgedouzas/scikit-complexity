@@ -1,4 +1,4 @@
-"""Test the `_equation_blocks` module of `skcomplex.core.engine.compile`, through the systems it compiles."""
+"""Test the `_equation_blocks` module of `skcomplex.engine.compile`, through the systems it compiles."""
 
 from types import SimpleNamespace
 
@@ -8,16 +8,16 @@ from sage.all__sagemath_symbolics import exp
 from scipy.integrate import solve_ivp
 from scipy.optimize import brentq
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import ConstraintLaw, EventLaw, NoiseLaw, RateLaw, UpdateLaw
-from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-from skcomplex.core.enums import FormKind
-from skcomplex.core.errors import SolverError, ValidationError
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import ConstraintLaw, EventLaw, NoiseLaw, RateLaw, UpdateLaw
+from skcomplex.engine.compile._pass_compiler import PassCompiler
+from skcomplex.enums import FormKind
+from skcomplex.errors import SolverError, ValidationError
+from skcomplex.systems import System
+from skcomplex.types import Role
 
-from ....conftest import _horizon
+from ...conftest import _horizon
 
 
 class BranchInteraction(Interaction):

@@ -52,11 +52,11 @@ class ExtendProblemPass(BasePass):
         ProblemPass: Assembles the problem the pass extends.
 
     Examples:
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import RateLaw
-        >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-        >>> from skcomplex.core.systems import System
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.components.laws import RateLaw
+        >>> from skcomplex.engine.compile._pass_compiler import PassCompiler
+        >>> from skcomplex.systems import System
         >>> flows = Interaction('flows', roles={'target': 'tub'}, laws=lambda s: [
         ...     RateLaw({s.target.water: 1}, 5.0, label='faucet'), RateLaw({s.target.water: -1}, 5.0, label='drain')])
         >>> system = System(elements=[Element('tub', values={'water': 50.0})], interactions=[flows])

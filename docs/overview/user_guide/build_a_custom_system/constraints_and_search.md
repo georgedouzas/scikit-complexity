@@ -16,12 +16,12 @@ step.
 ```python
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import ObjectiveLaw
-from skcomplex.core.components.spaces import LatticeSpace, Neighborhood
-from skcomplex.core.engine.solvers import MetropolisSolver
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import ObjectiveLaw
+from skcomplex.components.spaces import LatticeSpace, Neighborhood
+from skcomplex.engine.solvers import MetropolisSolver
+from skcomplex.systems import System
 
 
 def cooled(s):

@@ -24,11 +24,11 @@ from shared.biology.metabolism import (
     load_network,
 )
 from shared.checks import check_system
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver, CoSimulationSolver, RungeKuttaSolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Observable
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver, CoSimulationSolver, RungeKuttaSolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Observable
 
 GROWTH = 'Biomass_Ecoli_core'
 

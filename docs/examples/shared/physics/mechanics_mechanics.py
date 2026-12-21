@@ -5,9 +5,9 @@
 
 from types import SimpleNamespace
 
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.types import Role
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.types import Role
 
 GRAVITY = 9.81
 

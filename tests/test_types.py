@@ -1,4 +1,4 @@
-"""Test the `types` module of `skcomplex.core`."""
+"""Test the `types` module of `skcomplex`."""
 
 import math
 import typing
@@ -10,16 +10,16 @@ import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import GF, QQ, RR, pi, var
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.laws.utils import laplacian
-from skcomplex.core.components.spaces import LatticeSpace, Neighborhood
-from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
-from skcomplex.core.engine.problems import Entry
-from skcomplex.core.errors import RoleElementError, RoleError, ValidationError
-from skcomplex.core.systems import System
-from skcomplex.core.types import (
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws.utils import laplacian
+from skcomplex.components.spaces import LatticeSpace, Neighborhood
+from skcomplex.engine.backends import NumbaBackend, NumpyBackend
+from skcomplex.engine.problems import Entry
+from skcomplex.errors import RoleElementError, RoleError, ValidationError
+from skcomplex.systems import System
+from skcomplex.types import (
     MatrixGroup,
     Member,
     Observable,
@@ -36,7 +36,7 @@ from skcomplex.core.types import (
     check_random_state,
 )
 
-from ..conftest import _horizon, _total, _two_populations
+from .conftest import _horizon, _total, _two_populations
 
 GROUPS = [MatrixGroup('SU', 2), MatrixGroup('SU', 3), MatrixGroup('U', 1), MatrixGroup('U', 2)]
 PAIR = Neighborhood('lattice', {'offsets': ((0,), (1,))})

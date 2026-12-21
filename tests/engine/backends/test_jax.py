@@ -1,4 +1,4 @@
-"""Test the `_jax` module of `skcomplex.core.engine.backends`."""
+"""Test the `_jax` module of `skcomplex.engine.backends`."""
 
 import importlib
 import warnings
@@ -6,17 +6,17 @@ import warnings
 import numpy as np
 import pytest
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.laws.utils import draw
-from skcomplex.core.engine.backends import JaxBackend, NumpyBackend
-from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-from skcomplex.core.enums import FormKind
-from skcomplex.core.errors import BackendError, TagError, ValidationError, ValidationWarning
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws.utils import draw
+from skcomplex.engine.backends import JaxBackend, NumpyBackend
+from skcomplex.engine.compile._pass_compiler import PassCompiler
+from skcomplex.enums import FormKind
+from skcomplex.errors import BackendError, TagError, ValidationError, ValidationWarning
+from skcomplex.systems import System
 
-from ....conftest import (
+from ...conftest import (
     CallableGrowthInteraction,
     HoldingElement,
     _correlated,

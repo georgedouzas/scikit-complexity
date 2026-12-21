@@ -55,7 +55,7 @@ class SkcomplexError(Exception):
         SimulationError: Raised for a run used in a state that forbids the call.
 
     Examples:
-        >>> from skcomplex.core.errors import SkcomplexError, ValidationError
+        >>> from skcomplex.errors import SkcomplexError, ValidationError
         >>> issubclass(ValidationError, SkcomplexError)
         True
     """
@@ -75,11 +75,11 @@ class NotPreparedError(SkcomplexError, NotFittedError):
         ContextError: Raised for an object prepared without what it needs.
 
     Examples:
-        >>> from skcomplex.core.systems import System
+        >>> from skcomplex.systems import System
         >>> System().simulate(horizon=1.0)
         Traceback (most recent call last):
             ...
-        skcomplex.core.errors.NotPreparedError: The system 'system' must be prepared before it simulates...
+        skcomplex.errors.NotPreparedError: The system 'system' must be prepared before it simulates...
     """
 
 
@@ -98,11 +98,11 @@ class ValidationError(SkcomplexError, ValueError):
         LabelError: Raised for a label used twice.
 
     Examples:
-        >>> from skcomplex.core.components.spaces import LatticeSpace
+        >>> from skcomplex.components.spaces import LatticeSpace
         >>> LatticeSpace((3,), geometry='hexagon').prepare()
         Traceback (most recent call last):
             ...
-        skcomplex.core.errors.ValidationError: The geometry of LatticeSpace 'space' is 'hexagon'...
+        skcomplex.errors.ValidationError: The geometry of LatticeSpace 'space' is 'hexagon'...
     """
 
 
@@ -119,11 +119,11 @@ class ContextError(ValidationError):
         NotPreparedError: Raised for an object that runs before it is prepared.
 
     Examples:
-        >>> from skcomplex.core.engine.solvers import RungeKuttaSolver
+        >>> from skcomplex.engine.solvers import RungeKuttaSolver
         >>> RungeKuttaSolver().prepare()
         Traceback (most recent call last):
             ...
-        skcomplex.core.errors.ContextError: RungeKuttaSolver prepares on a compiled problem...
+        skcomplex.errors.ContextError: RungeKuttaSolver prepares on a compiled problem...
     """
 
 
@@ -140,7 +140,7 @@ class AlgebraicStateError(ValidationError):
         IncompatibleLawsError: Raised for laws that no single problem can hold.
 
     Examples:
-        >>> from skcomplex.core.errors import AlgebraicStateError, ValidationError
+        >>> from skcomplex.errors import AlgebraicStateError, ValidationError
         >>> issubclass(AlgebraicStateError, ValidationError)
         True
     """
@@ -160,7 +160,7 @@ class ConservationError(ValidationError):
         SolverError: Raised for a solver that fails to advance a problem.
 
     Examples:
-        >>> from skcomplex.core.errors import ConservationError, ValidationError
+        >>> from skcomplex.errors import ConservationError, ValidationError
         >>> issubclass(ConservationError, ValidationError)
         True
     """
@@ -179,7 +179,7 @@ class TensorShapeError(ValidationError):
         TensorSymmetryError: Raised for a rate that breaks the symmetry of a matrix value.
 
     Examples:
-        >>> from skcomplex.core.errors import TensorShapeError, ValidationError
+        >>> from skcomplex.errors import TensorShapeError, ValidationError
         >>> issubclass(TensorShapeError, ValidationError)
         True
     """
@@ -198,7 +198,7 @@ class TensorSymmetryError(ValidationError):
         TensorShapeError: Raised for a matrix operation given the wrong shape.
 
     Examples:
-        >>> from skcomplex.core.errors import TensorSymmetryError, ValidationError
+        >>> from skcomplex.errors import TensorSymmetryError, ValidationError
         >>> issubclass(TensorSymmetryError, ValidationError)
         True
     """
@@ -217,7 +217,7 @@ class ParameterError(ValidationError):
         ParameterShapeError: Raised for an array argument that no group shapes.
 
     Examples:
-        >>> from skcomplex.core.errors import ParameterError, ValidationError
+        >>> from skcomplex.errors import ParameterError, ValidationError
         >>> issubclass(ParameterError, ValidationError)
         True
     """
@@ -237,7 +237,7 @@ class ParameterShapeError(ParameterError):
         ParameterError: Raised for a parameter name or value that is not valid.
 
     Examples:
-        >>> from skcomplex.core.errors import ParameterError, ParameterShapeError
+        >>> from skcomplex.errors import ParameterError, ParameterShapeError
         >>> issubclass(ParameterShapeError, ParameterError)
         True
     """
@@ -256,12 +256,12 @@ class LabelError(ValidationError):
         RoleError: Raised for a role that names a missing element.
 
     Examples:
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.systems import System
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.systems import System
         >>> System(elements=[Element('a', values={'x': 1.0}), Element('a', values={'x': 2.0})]).prepare()
         Traceback (most recent call last):
             ...
-        skcomplex.core.errors.LabelError: Label 'a' is used by more than one child of the root system.
+        skcomplex.errors.LabelError: Label 'a' is used by more than one child of the root system.
     """
 
 
@@ -279,7 +279,7 @@ class RoleError(ValidationError):
         LabelError: Raised for a label used twice.
 
     Examples:
-        >>> from skcomplex.core.errors import RoleError, ValidationError
+        >>> from skcomplex.errors import RoleError, ValidationError
         >>> issubclass(RoleError, ValidationError)
         True
     """
@@ -298,7 +298,7 @@ class RoleElementError(RoleError):
         RoleError: Raised for a role that names a missing element.
 
     Examples:
-        >>> from skcomplex.core.errors import RoleElementError, RoleError
+        >>> from skcomplex.errors import RoleElementError, RoleError
         >>> issubclass(RoleElementError, RoleError)
         True
     """
@@ -318,7 +318,7 @@ class TagError(ValidationError):
         IncompatibleLawsError: Raised for laws that no single problem can hold.
 
     Examples:
-        >>> from skcomplex.core.errors import TagError, ValidationError
+        >>> from skcomplex.errors import TagError, ValidationError
         >>> issubclass(TagError, ValidationError)
         True
     """
@@ -338,11 +338,11 @@ class SpaceError(ValidationError):
         SpaceTooLargeError: Raised for a space that would hold too many sites.
 
     Examples:
-        >>> from skcomplex.core.components.spaces import CellComplexSpace, LatticeSpace
+        >>> from skcomplex.components.spaces import CellComplexSpace, LatticeSpace
         >>> CellComplexSpace(LatticeSpace((3, 3), geometry='triangular')).prepare()
         Traceback (most recent call last):
             ...
-        skcomplex.core.errors.SpaceError: The space of CellComplexSpace 'space' is a lattice, so it must be square...
+        skcomplex.errors.SpaceError: The space of CellComplexSpace 'space' is a lattice, so it must be square...
     """
 
 
@@ -360,7 +360,7 @@ class SpaceTooLargeError(SpaceError):
         SpaceError: Raised for a component that does not fit its space.
 
     Examples:
-        >>> from skcomplex.core.errors import SpaceError, SpaceTooLargeError
+        >>> from skcomplex.errors import SpaceError, SpaceTooLargeError
         >>> issubclass(SpaceTooLargeError, SpaceError)
         True
     """
@@ -379,11 +379,11 @@ class PhaseSpaceTooLargeError(SpaceTooLargeError):
         SpaceTooLargeError: Raised for any space that would hold too many sites.
 
     Examples:
-        >>> from skcomplex.core.components.spaces import LatticeSpace, PhaseSpace
+        >>> from skcomplex.components.spaces import LatticeSpace, PhaseSpace
         >>> PhaseSpace(LatticeSpace(100), [('v', 100, 0.0, 1.0, False)], limit=10).prepare()
         Traceback (most recent call last):
             ...
-        skcomplex.core.errors.PhaseSpaceTooLargeError: PhaseSpace 'space' would take 10000 sites, above its limit of 10.
+        skcomplex.errors.PhaseSpaceTooLargeError: PhaseSpace 'space' would take 10000 sites, above its limit of 10.
     """
 
 
@@ -400,7 +400,7 @@ class UnregisteredLawError(ValidationError):
         IncompatibleLawsError: Raised for laws that no single problem can hold.
 
     Examples:
-        >>> from skcomplex.core.errors import UnregisteredLawError, ValidationError
+        >>> from skcomplex.errors import UnregisteredLawError, ValidationError
         >>> issubclass(UnregisteredLawError, ValidationError)
         True
     """
@@ -419,7 +419,7 @@ class IncompatibleLawsError(ValidationError):
         TagError: Raised for tags that disagree or that a solver does not support.
 
     Examples:
-        >>> from skcomplex.core.errors import IncompatibleLawsError, ValidationError
+        >>> from skcomplex.errors import IncompatibleLawsError, ValidationError
         >>> issubclass(IncompatibleLawsError, ValidationError)
         True
     """
@@ -438,7 +438,7 @@ class BackendError(SkcomplexError):
         SolverError: Raised for a solver that does not fit a problem.
 
     Examples:
-        >>> from skcomplex.core.errors import BackendError, SkcomplexError
+        >>> from skcomplex.errors import BackendError, SkcomplexError
         >>> issubclass(BackendError, SkcomplexError)
         True
     """
@@ -457,7 +457,7 @@ class PipelineError(SkcomplexError):
         UnregisteredLawError: Raised for a law the engine cannot compile.
 
     Examples:
-        >>> from skcomplex.core.errors import PipelineError, SkcomplexError
+        >>> from skcomplex.errors import PipelineError, SkcomplexError
         >>> issubclass(PipelineError, SkcomplexError)
         True
     """
@@ -478,7 +478,7 @@ class SolverError(SkcomplexError):
         BackendError: Raised for a backend that cannot write a problem.
 
     Examples:
-        >>> from skcomplex.core.errors import SkcomplexError, SolverError
+        >>> from skcomplex.errors import SkcomplexError, SolverError
         >>> issubclass(SolverError, SkcomplexError)
         True
     """
@@ -497,7 +497,7 @@ class InfeasibleError(SolverError):
         SolverError: Raised for any solver that fails to advance a problem.
 
     Examples:
-        >>> from skcomplex.core.errors import InfeasibleError, SolverError
+        >>> from skcomplex.errors import InfeasibleError, SolverError
         >>> issubclass(InfeasibleError, SolverError)
         True
     """
@@ -516,7 +516,7 @@ class HorizonError(SolverError):
         SolverError: Raised for a solver that does not fit a problem or fails to advance it.
 
     Examples:
-        >>> from skcomplex.core.errors import HorizonError, SolverError
+        >>> from skcomplex.errors import HorizonError, SolverError
         >>> issubclass(HorizonError, SolverError)
         True
     """
@@ -535,7 +535,7 @@ class SimulationError(SkcomplexError):
         NotPreparedError: Raised for an object that runs before it is prepared.
 
     Examples:
-        >>> from skcomplex.core.errors import SimulationError, SkcomplexError
+        >>> from skcomplex.errors import SimulationError, SkcomplexError
         >>> issubclass(SimulationError, SkcomplexError)
         True
     """
@@ -565,7 +565,7 @@ class CapacityError(SimulationError):
         SimulationError: Raised for a run used in a state that forbids the call.
 
     Examples:
-        >>> from skcomplex.core.errors import CapacityError
+        >>> from skcomplex.errors import CapacityError
         >>> CapacityError('The group is full.', path='nodes', rows=8).rows
         8
     """
@@ -589,7 +589,7 @@ class ExperimentError(SkcomplexError):
         SimulationError: Raised for a run used in a state that forbids the call.
 
     Examples:
-        >>> from skcomplex.core.errors import ExperimentError, SkcomplexError
+        >>> from skcomplex.errors import ExperimentError, SkcomplexError
         >>> issubclass(ExperimentError, SkcomplexError)
         True
     """
@@ -608,7 +608,7 @@ class AnalysisError(SkcomplexError):
         EnumerationLimitError: Raised for an exact count that runs out of time.
 
     Examples:
-        >>> from skcomplex.core.errors import AnalysisError, SkcomplexError
+        >>> from skcomplex.errors import AnalysisError, SkcomplexError
         >>> issubclass(AnalysisError, SkcomplexError)
         True
     """
@@ -627,7 +627,7 @@ class EnumerationLimitError(AnalysisError):
         AnalysisError: Raised for an analysis that does not apply.
 
     Examples:
-        >>> from skcomplex.core.errors import AnalysisError, EnumerationLimitError
+        >>> from skcomplex.errors import AnalysisError, EnumerationLimitError
         >>> issubclass(EnumerationLimitError, AnalysisError)
         True
     """
@@ -646,7 +646,7 @@ class MissingExtraError(SkcomplexError):
         ValidationError: Raised for a system or a value that breaks a rule.
 
     Examples:
-        >>> from skcomplex.core.errors import MissingExtraError, SkcomplexError
+        >>> from skcomplex.errors import MissingExtraError, SkcomplexError
         >>> issubclass(MissingExtraError, SkcomplexError)
         True
     """
@@ -665,7 +665,7 @@ class BackendWarning(UserWarning):
         BackendError: Raised for a backend that cannot write a problem at all.
 
     Examples:
-        >>> from skcomplex.core.errors import BackendWarning
+        >>> from skcomplex.errors import BackendWarning
         >>> issubclass(BackendWarning, UserWarning)
         True
     """
@@ -684,7 +684,7 @@ class UnobservedStatesWarning(UserWarning):
         AnalysisError: Raised for an analysis that does not apply.
 
     Examples:
-        >>> from skcomplex.core.errors import UnobservedStatesWarning
+        >>> from skcomplex.errors import UnobservedStatesWarning
         >>> issubclass(UnobservedStatesWarning, UserWarning)
         True
     """
@@ -703,7 +703,7 @@ class ValidationWarning(UserWarning):
         ValidationError: Raised for a problem that stops compilation.
 
     Examples:
-        >>> from skcomplex.core.errors import ValidationWarning
+        >>> from skcomplex.errors import ValidationWarning
         >>> issubclass(ValidationWarning, UserWarning)
         True
     """

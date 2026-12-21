@@ -24,17 +24,17 @@ from scipy.special import logsumexp
 from shared.biology.evolution_finite_populations import IndividualElement
 from shared.checks import check_system, expect_error
 from shared.general.agents import EvolutionInteraction
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.types import SystemViewProtocol
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.runtime import TrajectoryResult
-from skcomplex.core.engine.solvers import AgentView, BaseSolver, MesaSolver, SystemView
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import AnyArray, Array, Observable, Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.types import SystemViewProtocol
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.runtime import TrajectoryResult
+from skcomplex.engine.solvers import AgentView, BaseSolver, MesaSolver, SystemView
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.errors import ValidationError
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import AnyArray, Array, Observable, Role
 
 MIN_PAYOFF_INDIVIDUALS = 2
 

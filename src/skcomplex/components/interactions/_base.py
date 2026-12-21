@@ -65,7 +65,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         BaseElement: The base of the components that hold values.
 
     Examples:
-        >>> from skcomplex.core.components.interactions import BaseInteraction, Interaction
+        >>> from skcomplex.components.interactions import BaseInteraction, Interaction
         >>> growth = Interaction('growth', roles={'target': 'rabbits'})
         >>> isinstance(growth, BaseInteraction), growth.label
         (True, 'growth')
@@ -1213,8 +1213,8 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
                 the class lists.
 
         Examples:
-            >>> from skcomplex.core.components.interactions import Interaction
-            >>> from skcomplex.core.components.laws import RateLaw
+            >>> from skcomplex.components.interactions import Interaction
+            >>> from skcomplex.components.laws import RateLaw
             >>> growth = Interaction('growth', roles={'target': 'rabbits'}, laws=lambda s: [RateLaw(s.target.n, 1.0)])
             >>> list(growth.get_requirements().roles)
             ['target']

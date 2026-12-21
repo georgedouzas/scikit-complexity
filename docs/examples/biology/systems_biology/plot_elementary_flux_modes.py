@@ -26,14 +26,14 @@ from shared.biology.metabolism import (
     load_network,
 )
 from shared.checks import check_system, expect_error
-from skcomplex.core.analysis import elementary_modes
-from skcomplex.core.components.elements import Element
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.errors import EnumerationLimitError
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Observable
+from skcomplex.analysis import elementary_modes
+from skcomplex.components.elements import Element
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.errors import EnumerationLimitError
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Observable
 
 
 class ElementaryFluxModesSystem(BaseSystem):

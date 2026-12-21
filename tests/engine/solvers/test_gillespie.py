@@ -7,14 +7,14 @@ from functools import partial
 import numpy as np
 import pytest
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.engine.backends import NumbaBackend
-from skcomplex.core.engine.solvers import GillespieSolver
-from skcomplex.core.systems import System
-from skcomplex.core.types import Step
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.engine.backends import NumbaBackend
+from skcomplex.engine.solvers import GillespieSolver
+from skcomplex.systems import System
+from skcomplex.types import Step
 
-from ....conftest import _recovery_laws, _sir
+from ...conftest import _recovery_laws, _sir
 
 
 def test_gillespie_conserves_individuals():

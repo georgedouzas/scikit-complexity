@@ -26,17 +26,17 @@ from sage.sets.real_set import RealSet
 
 from shared.checks import check_system
 from shared.economics.policy import PolicyRuleInteraction
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import pairs
-from skcomplex.core.components.types import AgentViewProtocol
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver, MesaSolver, SystemView
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.errors import SimulationError
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Member, Observable, Role, check_random_state
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws.utils import pairs
+from skcomplex.components.types import AgentViewProtocol
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver, MesaSolver, SystemView
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.errors import SimulationError
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Member, Observable, Role, check_random_state
 
 TOLERANCE = 1e-9
 OBSERVABLES = (

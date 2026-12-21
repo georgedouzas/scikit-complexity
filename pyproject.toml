@@ -283,10 +283,10 @@ select = ["C", "E", "F", "W", "B", "I", "D", "N", "UP", "YTT", "ANN", "S",
 
 [tool.ruff.lint.flake8-bugbear]
 # Specs are frozen dataclasses, so a spec in a default argument is shared safely.
-extend-immutable-calls = ["skcomplex.core.components.elements.VisualSpec", "skcomplex.core.components.elements._visual_spec.VisualSpec"]
+extend-immutable-calls = ["skcomplex.components.elements.VisualSpec", "skcomplex.components.elements._visual_spec.VisualSpec"]
 
 [tool.ruff.lint.flake8-tidy-imports.banned-api]
-"sympy".msg = "Sage is the symbolic layer. Write expressions with Sage, through `skcomplex.core.components.base` or `sage.all__sagemath_symbolics`."
+"sympy".msg = "Sage is the symbolic layer. Write expressions with Sage, through `skcomplex.components.base` or `sage.all__sagemath_symbolics`."
 
 [tool.ruff.lint.isort]
 # The gallery package `shared` of `docs/examples` is first party, so a script groups it with `skcomplex`.
@@ -298,11 +298,11 @@ known-first-party = ["shared"]
 # Test classes document their arguments in the class docstring, so their `__init__` methods carry none. The marker
 # `pytest.mark.extra` is not the Django `extra` that S610 looks for.
 "test_*" = ["ANN", "PLR2004", "S610"]
-"src/skcomplex/core/components/declarations.py" = ["ANN401"]
+"src/skcomplex/components/declarations.py" = ["ANN401"]
 # Numba-compiled loops take positional arrays and compiled functions, whose Numba types have no Python annotation.
-"src/skcomplex/core/analysis/_lyapunov.py" = ["PLR0917", "ANN401"]
+"src/skcomplex/analysis/_lyapunov.py" = ["PLR0917", "ANN401"]
 # The background run keeps any error it meets for `wait` to raise in the calling thread.
-"src/skcomplex/core/engine/runtime/_simulations.py" = ["BLE001"]
+"src/skcomplex/engine/runtime/_simulations.py" = ["BLE001"]
 # System element constructors only store their many arguments, which trips the statement count.
 # The gallery tools run the installed Rerun viewer in a subprocess and import Playwright only for the web backend.
 "docs/gallery_tools/**" = ["S404", "S603", "PLC0415"]
@@ -336,7 +336,7 @@ allow-init-docstring = true
 paths = ["src", "tests", "docs/examples"]
 min_confidence = 60
 # The members of the enums are vocabularies that the code matches by their string values, such as `'thread'`.
-exclude = ["src/skcomplex/core/enums.py", "src/skcomplex/core/engine/_enums.py"]
+exclude = ["src/skcomplex/enums.py", "src/skcomplex/engine/_enums.py"]
 ignore_names = [
     "TMP_DIR",
     "FIXTURES_DIR",
@@ -416,7 +416,7 @@ python-sat = "pysat"
 
 [tool.deptry.per_rule_ignores]
 # Maxima and cysignals are loaded by Sage, and MPI by LAMMPS, so the package never imports them. The libraries of the
-# extras are loaded on first use through `skcomplex.core.extras.load_extra` by name, and the extras `inference` and
+# extras are loaded on first use through `skcomplex.extras.load_extra` by name, and the extras `inference` and
 # `all` name the package itself to include other extras.
 DEP002 = [
     "scikit-complexity",
@@ -457,22 +457,22 @@ root_package = "skcomplex"
 name = "Experiments build on analysis, which builds on systems, which build on the engine, which builds on the components, which build on the root modules"
 type = "layers"
 layers = [
-    "skcomplex.core.experiments",
-    "skcomplex.core.analysis",
-    "skcomplex.core.systems",
-    "skcomplex.core.engine",
-    "skcomplex.core.components",
-    "skcomplex.core.base",
-    "skcomplex.core._tags",
-    "skcomplex.core.types",
-    "skcomplex.core.extras",
-    "skcomplex.core.enums | skcomplex.core.errors",
+    "skcomplex.experiments",
+    "skcomplex.analysis",
+    "skcomplex.systems",
+    "skcomplex.engine",
+    "skcomplex.components",
+    "skcomplex.base",
+    "skcomplex._tags",
+    "skcomplex.types",
+    "skcomplex.extras",
+    "skcomplex.enums | skcomplex.errors",
 ]
 
 [[tool.importlinter.contracts]]
 name = "Core packages import only the packages listed before them"
 type = "layers"
-containers = ["skcomplex.core.components"]
+containers = ["skcomplex.components"]
 layers = [
     "elements | interactions",
     "laws",
@@ -483,7 +483,7 @@ layers = [
 [[tool.importlinter.contracts]]
 name = "System modules of the core import only the modules listed after them"
 type = "layers"
-containers = ["skcomplex.core.systems"]
+containers = ["skcomplex.systems"]
 layers = [
     "_system",
     "_base",
@@ -492,7 +492,7 @@ layers = [
 [[tool.importlinter.contracts]]
 name = "Engine packages import only the packages listed before them"
 type = "layers"
-containers = ["skcomplex.core.engine"]
+containers = ["skcomplex.engine"]
 layers = [
     "translators",
     "viz",
@@ -507,7 +507,7 @@ layers = [
 [tool.pytest.ini_options]
 python_files = ["test_*.py"]
 addopts = "--doctest-modules --markdown-docs"
-testpaths = ["tests/core"]
+testpaths = ["tests"]
 doctest_optionflags = ["ELLIPSIS"]
 # A signal timeout resets SIGALRM after its test, which kills the cysignals alarms of the elementary modes.
 timeout_method = "thread"

@@ -1,16 +1,16 @@
-"""Test the `_constraint` module of `skcomplex.core.components.laws`."""
+"""Test the `_constraint` module of `skcomplex.components.laws`."""
 
 import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import oo, sin, var
 from sage.sets.real_set import RealSet
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import ConstraintLaw, RateLaw
-from skcomplex.core.components.laws.utils import step, where
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import ConstraintLaw, RateLaw
+from skcomplex.components.laws.utils import step, where
+from skcomplex.errors import ValidationError
+from skcomplex.systems import System
 
 from .conftest import PRECISE
 

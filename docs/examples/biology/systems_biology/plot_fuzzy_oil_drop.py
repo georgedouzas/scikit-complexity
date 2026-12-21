@@ -41,19 +41,19 @@ from shared.biology.systems_biology_structures import (
     write_structure,
 )
 from shared.checks import check_system, expect_error
-from skcomplex.core.analysis import chain_shape
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, UpdateLaw
-from skcomplex.core.components.spaces import BaseSpace, LatticeSpace
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.problems import BaseProblem, CompiledElement, Frame
-from skcomplex.core.engine.runtime import TrajectoryResult
-from skcomplex.core.engine.solvers import BaseSolver
-from skcomplex.core.engine.viz import PointsVisual, RerunObserver
-from skcomplex.core.errors import AnalysisError, ValidationError
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Array, Observable, Role, Visual
+from skcomplex.analysis import chain_shape
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.spaces import BaseSpace, LatticeSpace
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.problems import BaseProblem, CompiledElement, Frame
+from skcomplex.engine.runtime import TrajectoryResult
+from skcomplex.engine.solvers import BaseSolver
+from skcomplex.engine.viz import PointsVisual, RerunObserver
+from skcomplex.errors import AnalysisError, ValidationError
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Array, Observable, Role, Visual
 
 CHAIN_DIMENSIONS = 3
 

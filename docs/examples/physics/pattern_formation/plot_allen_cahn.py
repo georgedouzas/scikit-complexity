@@ -19,10 +19,10 @@ import numpy as np
 
 from shared.checks import check_system
 from shared.physics.ordering import AllenCahnSystem, LandauEnergyInteraction, PhaseFieldElement
-from skcomplex.core.components.spaces import LatticeSpace
-from skcomplex.core.engine.solvers import SplitSolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.systems import System
+from skcomplex.components.spaces import LatticeSpace
+from skcomplex.engine.solvers import SplitSolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.systems import System
 
 SYSTEM = 'allen_cahn'
 

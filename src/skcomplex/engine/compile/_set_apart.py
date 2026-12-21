@@ -29,12 +29,12 @@ class SetApartPass(BasePass):
         AgentsProblemPass: Adds the rules to the problem.
 
     Examples:
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import UpdateLaw
-        >>> from skcomplex.core.components.laws.utils import transfer
-        >>> from skcomplex.core.systems import System
-        >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.components.laws import UpdateLaw
+        >>> from skcomplex.components.laws.utils import transfer
+        >>> from skcomplex.systems import System
+        >>> from skcomplex.engine.compile._pass_compiler import PassCompiler
         >>> def give(view):
         ...     traders = list(view.get_agents('target'))
         ...     transfer(traders[0], traders[view.random_state.integers(1, len(traders))], 1.0, 'wealth')

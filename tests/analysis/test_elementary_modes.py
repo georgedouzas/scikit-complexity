@@ -1,4 +1,4 @@
-"""Test the `_elementary_modes` module of `skcomplex.core.analysis`."""
+"""Test the `_elementary_modes` module of `skcomplex.analysis`."""
 
 from fractions import Fraction
 
@@ -7,12 +7,12 @@ import numpy as np
 import pytest
 from scipy.optimize import nnls
 
-from skcomplex.core.analysis import elementary_modes
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import ConstraintLaw, ObjectiveLaw
-from skcomplex.core.errors import AnalysisError, EnumerationLimitError
-from skcomplex.core.systems import System
+from skcomplex.analysis import elementary_modes
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import ConstraintLaw, ObjectiveLaw
+from skcomplex.errors import AnalysisError, EnumerationLimitError
+from skcomplex.systems import System
 
 NAMES = ('v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7', 'b1', 'b2', 'vbio')
 REVERSIBLE = ('v4', 'v6', 'b2')

@@ -151,7 +151,7 @@ class NetworkMeasuresResult:
 
     Examples:
         >>> import networkx as nx
-        >>> from skcomplex.core.analysis import network_measures
+        >>> from skcomplex.analysis import network_measures
         >>> spectrum = network_measures(nx.cycle_graph(4), kind='spectrum')
         >>> spectrum.laplacian_spectrum[0].round(6).tolist() == [0, 2, 2, 4]
         True
@@ -270,7 +270,7 @@ def network_measures(
 
     Examples:
         >>> import networkx as nx
-        >>> from skcomplex.core.analysis import network_measures
+        >>> from skcomplex.analysis import network_measures
         >>> halves = network_measures(nx.path_graph(4), kind='modularity', kind_params={'partition': [0, 0, 1, 1]})
         >>> halves.modularity.round(3).tolist()
         [0.167]

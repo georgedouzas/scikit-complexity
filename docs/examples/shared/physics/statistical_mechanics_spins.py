@@ -16,14 +16,14 @@ from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
 from shared.physics.spins import ThermalSamplingInteraction
-from skcomplex.core import systems
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.laws.utils import neighbors
-from skcomplex.core.components.spaces import BaseSpace, LatticeSpace, Neighborhood, NetworkSpace
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver, MetropolisSolver
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.types import Indices, Observable, Role, check_random_state
+from skcomplex import systems
+from skcomplex.components.elements import Element
+from skcomplex.components.laws.utils import neighbors
+from skcomplex.components.spaces import BaseSpace, LatticeSpace, Neighborhood, NetworkSpace
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver, MetropolisSolver
+from skcomplex.errors import ValidationError
+from skcomplex.types import Indices, Observable, Role, check_random_state
 
 INITIALS = ('random', 'up')
 

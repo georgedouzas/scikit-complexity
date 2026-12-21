@@ -15,12 +15,12 @@ from sage.symbolic.operators import FDerivativeOperator
 from sklearn.base import clone
 
 from shared.physics.relativity import SpacetimeSpace
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, RateLaw
-from skcomplex.core.components.laws.utils import partial
-from skcomplex.core.engine.solvers import ScipyODESolver
-from skcomplex.core.errors import SpaceError, ValidationError
-from skcomplex.core.types import Role
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, RateLaw
+from skcomplex.components.laws.utils import partial
+from skcomplex.engine.solvers import ScipyODESolver
+from skcomplex.errors import SpaceError, ValidationError
+from skcomplex.types import Role
 
 COUPLING = 8 * math.pi
 

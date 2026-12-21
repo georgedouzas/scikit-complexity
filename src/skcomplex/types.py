@@ -130,8 +130,8 @@ class Call:
 
     Examples:
         >>> from sage.all__sagemath_symbolics import var
-        >>> from skcomplex.core.components.laws import RateLaw
-        >>> from skcomplex.core.types import Call
+        >>> from skcomplex.components.laws import RateLaw
+        >>> from skcomplex.types import Call
         >>> n = var('n')
         >>> RateLaw(n, Call(lambda t, n: 2 * n, (n,))).value.arguments
         (n,)
@@ -182,7 +182,7 @@ class MatrixGroup:
         TensorEntries: The independent components of a matrix value.
 
     Examples:
-        >>> from skcomplex.core.types import MatrixGroup
+        >>> from skcomplex.types import MatrixGroup
         >>> group = MatrixGroup('SU', 2)
         >>> group.size, group.identity.tolist()
         (8, [1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0])
@@ -231,7 +231,7 @@ class MatrixGroup:
                 The last axis does not hold `2 n^2` components.
 
         Examples:
-            >>> from skcomplex.core.types import MatrixGroup
+            >>> from skcomplex.types import MatrixGroup
             >>> MatrixGroup('U', 1).get_matrices_of([0.0, 1.0]).tolist()
             [[1j]]
         """
@@ -257,7 +257,7 @@ class MatrixGroup:
                 The components, `2 n^2` on the last axis.
 
         Examples:
-            >>> from skcomplex.core.types import MatrixGroup
+            >>> from skcomplex.types import MatrixGroup
             >>> MatrixGroup('U', 1).get_components_of([[1j]]).tolist()
             [0.0, 1.0]
         """
@@ -280,7 +280,7 @@ class MatrixGroup:
 
         Examples:
             >>> import numpy as np
-            >>> from skcomplex.core.types import MatrixGroup
+            >>> from skcomplex.types import MatrixGroup
             >>> projected = MatrixGroup('SU', 2).get_projection_of(1.01 * np.eye(2))
             >>> bool(np.allclose(projected, np.eye(2)))
             True
@@ -320,7 +320,7 @@ class MatrixGroup:
 
         Examples:
             >>> import numpy as np
-            >>> from skcomplex.core.types import MatrixGroup
+            >>> from skcomplex.types import MatrixGroup
             >>> moves = MatrixGroup('SU', 3).get_near_identity_of(0, 0.1, 4)
             >>> bool(np.allclose(np.linalg.det(moves), 1.0))
             True
@@ -355,7 +355,7 @@ class MatrixGroup:
 
         Examples:
             >>> import numpy as np
-            >>> from skcomplex.core.types import MatrixGroup
+            >>> from skcomplex.types import MatrixGroup
             >>> draws = MatrixGroup('SU', 2).get_uniform_of(0, 5)
             >>> draws.shape, bool(np.allclose(np.linalg.det(draws), 1.0))
             ((5, 2, 2), True)
@@ -396,7 +396,7 @@ class MatrixGroup:
 
         Examples:
             >>> import numpy as np
-            >>> from skcomplex.core.types import MatrixGroup
+            >>> from skcomplex.types import MatrixGroup
             >>> group = MatrixGroup('U', 1)
             >>> phases = np.exp(1j * np.array([0.5, 0.25])).reshape(2, 1, 1)
             >>> round(float(np.angle(group.get_holonomy_of(phases, [0, 1], [1, -1]))[0, 0]), 12)
@@ -515,8 +515,8 @@ class Declaration(TypedDict, total=False):
         BaseComponent: Gives the declarations of a component.
 
     Examples:
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.types import Declaration
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.types import Declaration
         >>> declaration: Declaration = Interaction('pull', roles={'target': 'ball'}).get_declarations()['target']
         >>> declaration['kind'], declaration['optional']
         ('role', False)
@@ -571,7 +571,7 @@ class Member:
         Period: Marks a value that wraps around, such as an angle.
 
     Examples:
-        >>> from skcomplex.core.types import Member
+        >>> from skcomplex.types import Member
         >>> Member('firms').group
         'firms'
     """
@@ -633,7 +633,7 @@ class Observable:
         System: Takes observables as an argument of `simulate`.
 
     Examples:
-        >>> from skcomplex.core.types import Observable
+        >>> from skcomplex.types import Observable
         >>> Observable('mean_wealth', group='traders', variable='wealth').kind
         'mean'
     """
@@ -690,7 +690,7 @@ class PerMember:
         Member: Marks a value that names a member of another group.
 
     Examples:
-        >>> from skcomplex.core.types import PerMember
+        >>> from skcomplex.types import PerMember
         >>> PerMember('consumers').role
         'consumers'
     """
@@ -730,7 +730,7 @@ class Period:
 
     Examples:
         >>> import math
-        >>> from skcomplex.core.types import Period
+        >>> from skcomplex.types import Period
         >>> round(Period(2 * math.pi).length, 4)
         6.2832
     """
@@ -786,7 +786,7 @@ class PowerSeries:
         MatrixGroup: Values that are unitary matrices.
 
     Examples:
-        >>> from skcomplex.core.types import PowerSeries
+        >>> from skcomplex.types import PowerSeries
         >>> series = PowerSeries(4)
         >>> series.multiply([1, 1, 0, 0], [1, -1, 0, 0]).tolist()
         [1.0, 0.0, -1.0, 0.0]
@@ -934,7 +934,7 @@ class Quantity:
         ConservationObserver: Checks that the totals of quantities hold.
 
     Examples:
-        >>> from skcomplex.core.types import Quantity
+        >>> from skcomplex.types import Quantity
         >>> Quantity('money').name
         'money'
     """
@@ -981,7 +981,7 @@ class Step:
 
     Examples:
         >>> import numpy as np
-        >>> from skcomplex.core.types import Step
+        >>> from skcomplex.types import Step
         >>> Step(0.0, np.ones(1), np.zeros(0), 1.0).until
         1.0
     """
@@ -1013,7 +1013,7 @@ class StructureState:
         BaseSolver: Collects it after a step.
 
     Examples:
-        >>> from skcomplex.core.types import StructureState
+        >>> from skcomplex.types import StructureState
         >>> StructureState().structures
         {}
     """
@@ -1048,8 +1048,8 @@ class Subshift:
         Neighborhood: The offsets a pattern covers, of the kind `'lattice'`.
 
     Examples:
-        >>> from skcomplex.core.types import Subshift
-        >>> from skcomplex.core.components.spaces import Neighborhood
+        >>> from skcomplex.types import Subshift
+        >>> from skcomplex.components.spaces import Neighborhood
         >>> golden = Subshift(Neighborhood('lattice', {'offsets': ((0,), (1,))}), ((1, 1),))
         >>> golden.forbidden, golden.states
         (((1, 1),), 2)
@@ -1106,7 +1106,7 @@ class Tensor:
         Period: Marks a value that wraps around, such as an angle.
 
     Examples:
-        >>> from skcomplex.core.types import Tensor
+        >>> from skcomplex.types import Tensor
         >>> Tensor('traceless').symmetry
         'traceless'
     """
@@ -1154,7 +1154,7 @@ def check_random_state(random_state: int | np.random.Generator | None) -> np.ran
         BaseSystem: Takes a random state for what it draws and for its runs.
 
     Examples:
-        >>> from skcomplex.core.types import check_random_state
+        >>> from skcomplex.types import check_random_state
         >>> float(check_random_state(0).random()) == float(check_random_state(0).random())
         True
     """

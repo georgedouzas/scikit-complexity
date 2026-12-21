@@ -25,15 +25,15 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from shared.physics.spins import ThermalSamplingInteraction
 from shared.physics.statistical_mechanics_spins import IsingSystem
-from skcomplex.core import systems
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.laws.utils import neighbors
-from skcomplex.core.components.spaces import BaseSpace, LatticeSpace
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver, MetropolisSolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.systems import System
-from skcomplex.core.types import Indices, Observable, Period, Role, check_random_state
+from skcomplex import systems
+from skcomplex.components.elements import Element
+from skcomplex.components.laws.utils import neighbors
+from skcomplex.components.spaces import BaseSpace, LatticeSpace
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver, MetropolisSolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.systems import System
+from skcomplex.types import Indices, Observable, Period, Role, check_random_state
 
 
 class XYSpinElement(Element):

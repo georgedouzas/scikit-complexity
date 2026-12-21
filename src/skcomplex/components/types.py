@@ -61,8 +61,8 @@ class RequirementsResult:
         BaseInteraction: Returns the result of its roles and laws from `get_requirements`.
 
     Examples:
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import RateLaw
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.components.laws import RateLaw
         >>> growth = Interaction('growth', roles={'target': 'rabbits'}, laws=lambda s: [RateLaw(s.target.n, 1.0)])
         >>> list(growth.get_requirements().roles), growth.get_requirements().laws
         (['target'], ())
@@ -89,7 +89,7 @@ class AgentViewProtocol(Protocol):
         UpdateLaw: Runs an agent rule.
 
     Examples:
-        >>> from skcomplex.core.components.types import AgentViewProtocol
+        >>> from skcomplex.components.types import AgentViewProtocol
         >>> hasattr(AgentViewProtocol, 'move_to'), hasattr(AgentViewProtocol, 'get_neighbors')
         (True, True)
     """
@@ -217,7 +217,7 @@ class SystemViewProtocol(Protocol):
         UpdateLaw: Runs an agent rule.
 
     Examples:
-        >>> from skcomplex.core.components.types import SystemViewProtocol
+        >>> from skcomplex.components.types import SystemViewProtocol
         >>> hasattr(SystemViewProtocol, 'get_agents'), hasattr(SystemViewProtocol, 'random_state')
         (True, True)
     """

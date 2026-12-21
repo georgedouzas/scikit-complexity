@@ -23,7 +23,7 @@ The hares rise from 30.0 to 81.2 thousand in 1903 and fall to 18.6 thousand in 1
 ## Observables
 
 An observable is a quantity that a run computes at every frame from the states, such as the total of two populations.
-An [`Observable`][skcomplex.core.types.Observable] pairs a label with an expression, a function of the
+An [`Observable`][skcomplex.types.Observable] pairs a label with an expression, a function of the
 namespace `s` of the system that returns a symbolic expression. `simulate` takes the observables in `observables`,
 records them in the trajectory under their labels, and logs them to Rerun when an observer runs.
 
@@ -34,7 +34,7 @@ The Lotka and Volterra model conserves a quantity along every cycle,
 import numpy as np
 from sage.all__sagemath_symbolics import log
 
-from skcomplex.core.types import Observable
+from skcomplex.types import Observable
 
 
 def total(s):
@@ -57,7 +57,7 @@ solver loses accuracy over long runs.
 An observable must pickle with its system, so its functions are module-level functions. A lambda raises an error.
 
 ```python continuation
-from skcomplex.core.errors import ValidationError
+from skcomplex.errors import ValidationError
 
 try:
     system.set_params(observables=[Observable('total', lambda s: s.prey.x + s.predators.x)]).prepare().simulate(
@@ -101,11 +101,11 @@ near 1 means the phases sit together, and near 0 that they spread around the cir
 import numpy as np
 from sage.all__sagemath_symbolics import I, exp
 
-from skcomplex.core.types import Observable
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.systems import System
+from skcomplex.types import Observable
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.systems import System
 
 
 def turn(s):
@@ -169,7 +169,7 @@ observables when they are compiled, so `prepare(observables)` takes them before 
 ```python continuation
 from sage.all__sagemath_symbolics import cos, sin
 
-from skcomplex.core.types import Role
+from skcomplex.types import Role
 
 
 class MeanField(Interaction):
@@ -222,7 +222,7 @@ the law live:
 
 ## Watching a run with Rerun
 
-Rerun is a viewer for data that change in time. [`RerunObserver`][skcomplex.core.engine.viz.RerunObserver] logs the
+Rerun is a viewer for data that change in time. [`RerunObserver`][skcomplex.engine.viz.RerunObserver] logs the
 frames of a run to it, and `simulate` takes it in `observers`. It sends the frames to a viewer it spawns with
 `spawn=True`, to a running viewer with `connect=True`, or to a `.rrd` file with `save_path`. The blocks of this page
 save to a temporary file, so they run without a viewer.
@@ -233,7 +233,7 @@ from pathlib import Path
 
 import numpy as np
 
-from skcomplex.core.engine.viz import RerunObserver
+from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 
 system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80)
@@ -252,7 +252,7 @@ The recording exists, and with `interval=5` the observer logged every fifth of t
 
 A visual draws one element or group of a system in Rerun, and each type of element declares its default visual. The
 populations of the example are scalar elements, so their visual is a
-[`ScalarsVisual`][skcomplex.core.engine.viz.ScalarsVisual] that logs every state as a time series. The prepared observer
+[`ScalarsVisual`][skcomplex.engine.viz.ScalarsVisual] that logs every state as a time series. The prepared observer
 holds the visual of every element in `visuals_`.
 
 ```python continuation
@@ -260,7 +260,7 @@ holds the visual of every element in `visuals_`.
 ```
 
 Both populations are drawn by a `ScalarsVisual`, one at the path `prey` and one at `predators`. The visuals of
-[`skcomplex.core.engine.viz`][skcomplex.core.engine.viz] are named by a kind, the first item of the tuple
+[`skcomplex.engine.viz`][skcomplex.engine.viz] are named by a kind, the first item of the tuple
 `(kind, options)` that draws an element:
 
 | Kind | Visual | What it draws |
@@ -305,11 +305,11 @@ the observer draws the second atom as points coloured by its velocity `x'` with
 `visuals={'b': ('points', {'position': 'x', 'color_by': "x'"})}`.
 
 ```python continuation
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.spaces import ContinuousSpace
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.components.spaces import ContinuousSpace
+from skcomplex.systems import System
 
 
 def spring(s):
@@ -333,7 +333,7 @@ molecule.prepare().simulate(np.arange(251) * 0.02, observers=[atoms])
 
 The first atom keeps the default visual of a new type of element, a `ScalarsVisual` of time series. The second is drawn
 by a `PointsVisual` with the colours of its speed, and its 3D spatial view comes first. Every visual subclasses
-[`BaseVisual`][skcomplex.core.engine.viz.BaseVisual]. `prepare(problem)` finds the element at the entity path `path` in
+[`BaseVisual`][skcomplex.engine.viz.BaseVisual]. `prepare(problem)` finds the element at the entity path `path` in
 a compiled problem and sets its views in `views_`, and `apply(frame)` logs the element at one frame to the recording
 `recording`. A new visual implements the hook `_log` for elements or `_log_agents` for agents, declares its views with
 `_views`, and is given as the first item of the tuple of a visual, in place of a kind.
@@ -453,7 +453,7 @@ the peak of the hares on one axis and the rate on the other, from the entries `p
 result, a dict of arrays with one entry per run.
 
 ```python continuation
-from skcomplex.core.experiments import sweep
+from skcomplex.experiments import sweep
 
 
 def hare_peak(trajectory):

@@ -23,12 +23,12 @@ from scipy.special import expit
 from shared.checks import check_system, expect_error
 from shared.general.agents import ImitationInteraction
 from shared.social.cooperation import SpatialPrisonersDilemmaSystem
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.spaces import BaseSpace, LatticeSpace, NetworkSpace
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.components.elements import Element
+from skcomplex.components.spaces import BaseSpace, LatticeSpace, NetworkSpace
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.errors import ValidationError
+from skcomplex.systems import System
+from skcomplex.types import Role
 
 SYSTEM = 'spatial_prisoners_dilemma'
 ROUNDS = 100

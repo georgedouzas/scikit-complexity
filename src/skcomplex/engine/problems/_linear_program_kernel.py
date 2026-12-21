@@ -194,10 +194,10 @@ class _LinearProgram:
         LinearProgramKernel: Solves the program.
 
     Examples:
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import ConstraintLaw, ObjectiveLaw
-        >>> from skcomplex.core.systems import System
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.components.laws import ConstraintLaw, ObjectiveLaw
+        >>> from skcomplex.systems import System
         >>> def laws(s):
         ...     v, w = s.target.v, s.target.w
         ...     bounds = [ConstraintLaw(v + w <= 1), ConstraintLaw(v >= 0), ConstraintLaw(w >= 0)]
@@ -284,10 +284,10 @@ class LinearProgramKernel(BaseKernel):
         _LinearProgram: The program the kernel solves.
 
     Examples:
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import ConstraintLaw, ObjectiveLaw
-        >>> from skcomplex.core.systems import System
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.components.laws import ConstraintLaw, ObjectiveLaw
+        >>> from skcomplex.systems import System
         >>> def laws(s):
         ...     v, w = s.target.v, s.target.w
         ...     bounds = [ConstraintLaw(v + w <= 1), ConstraintLaw(v >= 0), ConstraintLaw(w >= 0)]

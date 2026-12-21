@@ -3,8 +3,8 @@
 import numpy as np
 import pytest
 
-from skcomplex.core.analysis import EmergenceResult, emergence, markov
-from skcomplex.core.errors import AnalysisError, UnobservedStatesWarning
+from skcomplex.analysis import EmergenceResult, emergence, markov
+from skcomplex.errors import AnalysisError, UnobservedStatesWarning
 
 BLOCKS = np.asarray([[0.3, 0.7], [0.6, 0.4]])
 NOISY_STATES = 7

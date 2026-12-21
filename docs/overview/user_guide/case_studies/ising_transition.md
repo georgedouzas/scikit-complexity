@@ -28,13 +28,13 @@ same model as the Ising system of the [running examples](../index.md#the-running
 every site of a `LatticeSpace`, an interaction that gives the energy of each spin over the temperature, and a
 `MetropolisSolver` that flips the spins. The class adds a magnetic field `h` and a choice of the starting spins. One unit of
 time is one sweep, an attempt to flip every spin once by the Metropolis rule. An
-[Observable][skcomplex.core.types.Observable] records the magnetization at every sweep, the mean of the variable
+[Observable][skcomplex.types.Observable] records the magnetization at every sweep, the mean of the variable
 `spin` over the group `spins`.
 
 ```python
 import numpy as np
 
-from skcomplex.core.types import Observable
+from skcomplex.types import Observable
 from skcomplex.systems.physics.statistical_mechanics import IsingSystem
 
 magnetization = Observable('magnetization', group='spins', variable='spin', kind='mean')
@@ -56,7 +56,7 @@ the mean of `|m|` after 100 sweeps stays at 0.96 at `T = 1.8`, below `T_c`, and 
 The susceptibility measures how strongly the magnetization fluctuates. For a lattice of `N = L^2` spins it is
 `chi = N (<m^2> - <|m|>^2) / T`, where the brackets are means over the sweeps of a run. It peaks at the transition, and
 on a finite lattice the peak sits a little above `T_c` and moves towards it as the lattice grows.
-[sweep][skcomplex.core.experiments.sweep] runs a grid of the side `shape` and the `temperature`, two replicates per pair.
+[sweep][skcomplex.experiments.sweep] runs a grid of the side `shape` and the `temperature`, two replicates per pair.
 The system records the observable of the magnetization through its parameter `observables`, and a scorer returns
 the first, second, and fourth moments of `|m|` of a run after 300 sweeps of warm-up, so the scores of the runs stack
 into one row per run.
@@ -64,8 +64,8 @@ into one row per run.
 ```python
 import numpy as np
 
-from skcomplex.core.experiments import sweep
-from skcomplex.core.types import Observable
+from skcomplex.experiments import sweep
+from skcomplex.types import Observable
 from skcomplex.systems.physics.statistical_mechanics import IsingSystem
 
 magnetization = Observable('magnetization', group='spins', variable='spin', kind='mean')
@@ -104,15 +104,15 @@ peak cannot be located more finely than that.
 
 Finite-size scaling, the theory of how a transition looks on a finite lattice, predicts that the susceptibility curves
 of all sizes fall onto one curve when they are rescaled. The curve `chi_L(T) L^(-gamma / nu)` is plotted against
-`(T - T_c) L^(1 / nu)`. [data_collapse][skcomplex.core.analysis.data_collapse] fits the exponents that make the rescaled
+`(T - T_c) L^(1 / nu)`. [data_collapse][skcomplex.analysis.data_collapse] fits the exponents that make the rescaled
 curves overlap best. With `kind='crossings'` it finds where the curves of consecutive sizes cross, here the Binder
 cumulant `U = 1 - <m^4> / (3 <m^2>^2)`, whose curves cross near `T_c` independently of the size.
-[scaling][skcomplex.core.analysis.scaling] fits power laws. With `kind='allometric'` it fits the growth of the peak of
+[scaling][skcomplex.analysis.scaling] fits power laws. With `kind='allometric'` it fits the growth of the peak of
 the susceptibility with the side, `chi_max ~ L^(gamma / nu)`, and with `kind='power'` the decay of the magnetization
 below `T_c`, `m ~ (T_c - T)^beta`.
 
 ```python continuation
-from skcomplex.core.analysis import data_collapse, scaling
+from skcomplex.analysis import data_collapse, scaling
 
 binder = 1 - m4.mean(axis=2) / (3 * m2.mean(axis=2) ** 2)
 crossings = data_collapse(

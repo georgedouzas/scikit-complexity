@@ -22,11 +22,11 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from shared.economics.banking import DEFAULTED, DEFAULTING, SOLVENT, BalanceSheetElement, BalanceSheetView
 from shared.economics.policy import PolicyRuleInteraction
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver, SystemView
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Array, Observable, Role, check_random_state
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver, SystemView
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Array, Observable, Role, check_random_state
 
 
 class DefaultCascadeInteraction(PolicyRuleInteraction[SystemView]):

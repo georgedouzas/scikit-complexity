@@ -178,7 +178,7 @@ class BasinStabilityResult:
         basin_stability: Returns this result.
 
     Examples:
-        >>> from skcomplex.core.experiments import BasinStabilityResult
+        >>> from skcomplex.experiments import BasinStabilityResult
         >>> BasinStabilityResult([], [], {'capacity': 1.0}, {'capacity': 0.0}).fractions
         {'capacity': 1.0}
     """
@@ -266,11 +266,11 @@ def basin_stability(
         ensemble: Runs a system many times with independent random streams.
 
     Examples:
-        >>> from skcomplex.core.experiments import basin_stability
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import RateLaw
-        >>> from skcomplex.core.systems import System
+        >>> from skcomplex.experiments import basin_stability
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.components.laws import RateLaw
+        >>> from skcomplex.systems import System
         >>> well = Interaction('well', roles={'target': 'ball'},
         ...     laws=lambda s: [RateLaw(s.target.x, s.target.x - s.target.x**3)])
         >>> system = System(elements=[Element('ball', values={'x': 0.5})], interactions=[well])

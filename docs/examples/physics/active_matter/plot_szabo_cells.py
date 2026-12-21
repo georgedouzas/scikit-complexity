@@ -26,16 +26,16 @@ from sage.modules.free_module_element import FreeModuleElement
 from sage.sets.real_set import RealSet
 
 from shared.checks import check_system
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import NoiseLaw, RateLaw
-from skcomplex.core.components.laws.utils import clip, neighbors, where
-from skcomplex.core.components.spaces import BaseSpace, ContinuousSpace, Neighborhood
-from skcomplex.core.engine.backends import BaseBackend, NumbaBackend
-from skcomplex.core.engine.solvers import BaseSolver, SDESolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Observable, Period, Role, check_random_state
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import NoiseLaw, RateLaw
+from skcomplex.components.laws.utils import clip, neighbors, where
+from skcomplex.components.spaces import BaseSpace, ContinuousSpace, Neighborhood
+from skcomplex.engine.backends import BaseBackend, NumbaBackend
+from skcomplex.engine.solvers import BaseSolver, SDESolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Observable, Period, Role, check_random_state
 
 SOFTENING = 1e-12
 

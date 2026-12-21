@@ -17,7 +17,7 @@ from scipy.optimize import brentq
 
 from shared.checks import check_system
 from shared.physics.fully_connected_spins import CurieWeissSystem
-from skcomplex.core.engine.viz import RerunObserver
+from skcomplex.engine.viz import RerunObserver
 
 SYSTEM = 'curie_weiss'
 

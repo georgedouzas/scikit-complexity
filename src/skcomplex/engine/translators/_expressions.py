@@ -28,7 +28,7 @@ TIME = '(t + START)'
 ZERO_DIVISOR = 1e-6
 INTERPOLATED = 'interpolate'
 SAGE_MODULE = 'sage.all__sagemath_symbolics'
-UTILITIES_MODULE = 'skcomplex.core.components.laws.utils'
+UTILITIES_MODULE = 'skcomplex.components.laws.utils'
 OPERATORS: Mapping[str, Callable[[float, float], float]] = {
     '+': operator.add,
     '-': operator.sub,

@@ -4,8 +4,8 @@ import networkx as nx
 import numpy as np
 import pytest
 
-from skcomplex.core.analysis import ClustersResult, clusters, fit_law
-from skcomplex.core.errors import AnalysisError
+from skcomplex.analysis import ClustersResult, clusters, fit_law
+from skcomplex.errors import AnalysisError
 
 THRESHOLD = 0.5927
 

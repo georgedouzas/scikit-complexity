@@ -10,9 +10,9 @@ from typing import ClassVar
 from shared.general.rewriting._errors import RewritingError
 from shared.general.rewriting._production import ProductionLaw
 from shared.general.rewriting._substitution import SubstitutionLaw
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw
-from skcomplex.core.types import Role
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw
+from skcomplex.types import Role
 
 
 class RewritingInteraction(Interaction):

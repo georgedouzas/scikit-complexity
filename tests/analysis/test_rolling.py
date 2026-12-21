@@ -3,8 +3,8 @@
 import numpy as np
 import pytest
 
-from skcomplex.core.analysis import RollingResult, rolling
-from skcomplex.core.errors import AnalysisError
+from skcomplex.analysis import RollingResult, rolling
+from skcomplex.errors import AnalysisError
 
 
 def _rolling(kind: str, source: object, window: int, **settings: object) -> RollingResult:

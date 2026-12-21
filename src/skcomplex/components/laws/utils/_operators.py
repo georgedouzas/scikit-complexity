@@ -70,8 +70,8 @@ def is_library_operator(operator: object) -> bool:
 
     Examples:
         >>> from sage.all__sagemath_symbolics import sin, var
-        >>> from skcomplex.core.components.laws.utils import laplacian
-        >>> from skcomplex.core.components.laws.utils._operators import is_library_operator
+        >>> from skcomplex.components.laws.utils import laplacian
+        >>> from skcomplex.components.laws.utils._operators import is_library_operator
         >>> x = var('x')
         >>> is_library_operator(laplacian(x).operator()), is_library_operator(sin(x).operator())
         (True, False)
@@ -105,7 +105,7 @@ def gradient(expression: object, n_dim: int = 2) -> FreeModuleElement:
 
     Examples:
         >>> from sage.all__sagemath_symbolics import var
-        >>> from skcomplex.core.components.laws.utils import gradient
+        >>> from skcomplex.components.laws.utils import gradient
         >>> gradient(var('u'))
         (partial(u, 0), partial(u, 1))
     """
@@ -135,7 +135,7 @@ def divergence(components: Sequence[object] | FreeModuleElement) -> Expression:
 
     Examples:
         >>> from sage.all__sagemath_symbolics import var
-        >>> from skcomplex.core.components.laws.utils import divergence
+        >>> from skcomplex.components.laws.utils import divergence
         >>> u = var('u')
         >>> sorted(str(term) for term in divergence([u, 2 * u]).operands())
         ['partial(2*u, 1)', 'partial(u, 0)']
@@ -170,7 +170,7 @@ def advection(expression: object, velocity: Sequence[object] | FreeModuleElement
 
     Examples:
         >>> from sage.all__sagemath_symbolics import var
-        >>> from skcomplex.core.components.laws.utils import advection
+        >>> from skcomplex.components.laws.utils import advection
         >>> sorted(str(term) for term in advection(var('u'), [1.0, 2.0]).operands())
         ['upwind(u, 0, 1.0)', 'upwind(u, 1, 2.0)']
     """
@@ -213,7 +213,7 @@ def inverse_helmholtz(expression: object, screening: object = 0, boundary: objec
 
     Examples:
         >>> from sage.all__sagemath_symbolics import var
-        >>> from skcomplex.core.components.laws.utils import inverse_helmholtz
+        >>> from skcomplex.components.laws.utils import inverse_helmholtz
         >>> inverse_helmholtz(var('q'), 2)
         inverse_helmholtz(q, 2)
     """
@@ -259,7 +259,7 @@ def collision_integral(density: object, kernel: Callable[[Expression, Expression
 
     Examples:
         >>> from sage.all__sagemath_symbolics import pi, var
-        >>> from skcomplex.core.components.laws.utils import collision_integral
+        >>> from skcomplex.components.laws.utils import collision_integral
         >>> collision_integral(var('f'), lambda speed, cosine: 1 / (2 * pi))
         collision_integral(f, 1/2/pi)
     """
@@ -286,7 +286,7 @@ def displacement(axis: int) -> Expression:
         convolve: Sums a field against a kernel of these symbols.
 
     Examples:
-        >>> from skcomplex.core.components.laws.utils import displacement
+        >>> from skcomplex.components.laws.utils import displacement
         >>> displacement(0) ** 2
         displacement_0^2
     """
@@ -322,7 +322,7 @@ def convolve(expression: object, kernel: object, radius: object = None) -> Expre
 
     Examples:
         >>> from sage.all__sagemath_symbolics import var, exp
-        >>> from skcomplex.core.components.laws.utils import convolve, displacement
+        >>> from skcomplex.components.laws.utils import convolve, displacement
         >>> convolve(var('u'), exp(-displacement(0) ** 2), 3)
         convolve(u, e^(-displacement_0^2), 3)
     """
@@ -362,7 +362,7 @@ def shifted(expression: object, offset: Sequence[object], order: int = 1) -> Exp
 
     Examples:
         >>> from sage.all__sagemath_symbolics import var
-        >>> from skcomplex.core.components.laws.utils import shifted
+        >>> from skcomplex.components.laws.utils import shifted
         >>> shifted(var('u'), [var('v'), 1])
         shifted(u, v, 1)
     """

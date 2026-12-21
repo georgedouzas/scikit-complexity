@@ -98,7 +98,7 @@ class Interaction(BaseInteraction):
         BaseInteraction: The base of every interaction.
 
     Examples:
-        >>> from skcomplex.core.components.interactions import Interaction
+        >>> from skcomplex.components.interactions import Interaction
         >>> growth = Interaction('growth', roles={'target': 'fish'}, params={'r': 0.5})
         >>> growth.roles, growth.get_params()['r']
         ({'target': 'fish'}, 0.5)
@@ -142,7 +142,7 @@ class Interaction(BaseInteraction):
                 The parameters by name.
 
         Examples:
-            >>> from skcomplex.core.components.interactions import Interaction
+            >>> from skcomplex.components.interactions import Interaction
             >>> Interaction('growth', roles={'target': 'fish'}, params={'r': 0.5}).get_params()['r']
             0.5
         """
@@ -166,7 +166,7 @@ class Interaction(BaseInteraction):
                 The interaction.
 
         Examples:
-            >>> from skcomplex.core.components.interactions import Interaction
+            >>> from skcomplex.components.interactions import Interaction
             >>> rates = {'r': 0.5}
             >>> Interaction('growth', params=rates).set_params(r=1.0).params, rates
             ({'r': 1.0}, {'r': 0.5})

@@ -42,7 +42,7 @@ class ScalarsVisual(BaseVisual):
         ImageVisual: Draws the values of a grid as images.
 
     Examples:
-        >>> from skcomplex.core.engine.viz import ScalarsVisual
+        >>> from skcomplex.engine.viz import ScalarsVisual
         >>> ScalarsVisual(path='prey')
         ScalarsVisual(path='prey')
     """

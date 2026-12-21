@@ -24,15 +24,15 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from shared.general.agents import ImitationInteraction
 from shared.social.cooperation import ContributorElement
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import hyperedges, reduction
-from skcomplex.core.components.spaces import NetworkSpace
-from skcomplex.core.engine.backends import BaseBackend, NumbaBackend, NumpyBackend
-from skcomplex.core.engine.solvers import BaseSolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Observable, Role, check_random_state
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws.utils import hyperedges, reduction
+from skcomplex.components.spaces import NetworkSpace
+from skcomplex.engine.backends import BaseBackend, NumbaBackend, NumpyBackend
+from skcomplex.engine.solvers import BaseSolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Observable, Role, check_random_state
 
 
 class PlayerElement(ContributorElement):

@@ -20,11 +20,11 @@ sets its laws from them. The example fills a tank through a role `stock` at the 
 ```python
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.systems import System
+from skcomplex.types import Role
 
 
 class Inflow(Interaction):
@@ -72,12 +72,12 @@ dataclass, or a function, and each argument takes some of these.
 Every other value raises an error that lists what the argument takes, so the checks of the parent keep working.
 
 ```python
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.spaces import LatticeSpace, Neighborhood
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.spaces import LatticeSpace, Neighborhood
+from skcomplex.errors import ValidationError
+from skcomplex.systems import System
 
 try:
     flip = Interaction(
@@ -104,18 +104,18 @@ The message names the unknown schedule `'often'` and lists the five schedules a 
 
 This section says whom an agent pairs with, and how both partners settle the amount. A rule of the whole system,
 `UpdateLaw(s, rule)`, reads the agents of two groups with `system.get_agents`, pairs them with `pairs` of
-`skcomplex.core.components.laws.utils`, and settles every pair. In the example, three eaters buy a meal of 2 units
+`skcomplex.components.laws.utils`, and settles every pair. In the example, three eaters buy a meal of 2 units
 from one of two providers, each agent a member of a group in a
 [`ContinuousSpace`](core_components/spaces.md#continuousspace) of 10 by 10.
 
 ```python
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.laws.utils import pairs
-from skcomplex.core.components.spaces import ContinuousSpace
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws.utils import pairs
+from skcomplex.components.spaces import ContinuousSpace
+from skcomplex.systems import System
+from skcomplex.types import Role
 
 
 class Meal(Interaction):
@@ -167,10 +167,10 @@ function of one agent and the system, a rule, appends the current time to them a
 ```python
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.systems import System
 
 
 class QueueElement(Element):
@@ -226,8 +226,8 @@ and its settings as `method_params`, such as `RungeKuttaSolver(method='ssprk', m
 every method with the defaults of its settings in the private class attribute `_methods`, which the base solver checks.
 
 ```python
-from skcomplex.core.components.elements import Element
-from skcomplex.core.errors import ValidationError
+from skcomplex.components.elements import Element
+from skcomplex.errors import ValidationError
 
 
 class TankElement(Element):
@@ -260,7 +260,7 @@ tank with the default capacity of 10 and level of 1 has 9.0 free. The fix is a p
 
 A value such as `MatrixGroup` is a plain frozen dataclass, not an estimator, so it has neither `prepare` nor `apply`. The
 component that reads it checks it, through the private method `_check` of the value when it has one. The states,
-parameters, and roles a component declares are read as plain dicts, the `Declaration` of `skcomplex.core.types`,
+parameters, and roles a component declares are read as plain dicts, the `Declaration` of `skcomplex.types`,
 through `get_declarations`, and their values through `get_params`.
 
 ## Package layout
@@ -268,16 +268,16 @@ through `get_declarations`, and their values through `get_params`.
 This section shows where every class lives, so you know what to import and where a component of your own belongs. The
 package has two subpackages.
 
-- `skcomplex.core` is the general library: what a system is, how it runs, and how you analyse it and experiment with
+- `skcomplex` is the general library: what a system is, how it runs, and how you analyse it and experiment with
   it.
 - `skcomplex.systems` is the catalog of ready-made systems, built from the core.
 
 ```python
-from skcomplex.core.base import BaseConfig
-from skcomplex.core.components.base import BaseComponent
-from skcomplex.core.components.elements import Element
-from skcomplex.core.engine.solvers import RungeKuttaSolver
-from skcomplex.core.systems import BaseSystem, System
+from skcomplex.base import BaseConfig
+from skcomplex.components.base import BaseComponent
+from skcomplex.components.elements import Element
+from skcomplex.engine.solvers import RungeKuttaSolver
+from skcomplex.systems import BaseSystem, System
 from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 
 [issubclass(cls, BaseComponent) for cls in (Element, System, LotkaVolterraSystem)], issubclass(
@@ -297,12 +297,12 @@ issubclass(LotkaVolterraSystem, BaseSystem), LotkaVolterraSystem.get_field()
 `LotkaVolterraSystem` is a `BaseSystem` of the field path `'biology/ecology'`. The packages of the core are layered,
 so that each imports only the packages below it. From top to bottom:
 
-1. `skcomplex.core.experiments` runs many simulations.
-2. `skcomplex.core.analysis` measures systems, trajectories, and data.
-3. `skcomplex.core.engine` runs systems.
-4. `skcomplex.core.components` defines what a system is, with the frozen values its classes read.
-5. `skcomplex.core.base` holds `BaseConfig`.
-6. `skcomplex.core.types`, `skcomplex.core.enums`, and `skcomplex.core.errors` hold the types, the kinds, and the errors.
+1. `skcomplex.experiments` runs many simulations.
+2. `skcomplex.analysis` measures systems, trajectories, and data.
+3. `skcomplex.engine` runs systems.
+4. `skcomplex.components` defines what a system is, with the frozen values its classes read.
+5. `skcomplex.base` holds `BaseConfig`.
+6. `skcomplex.types`, `skcomplex.enums`, and `skcomplex.errors` hold the types, the kinds, and the errors.
 
 No part of the core imports `skcomplex.systems`, and the systems import only the public modules of the core. Tests of
 the import contracts enforce the layering.
@@ -329,7 +329,7 @@ realizations](core_components/general.md#where-a-component-goes) quotes the rule
 5. The core never imports `skcomplex.systems`.
 
 Analyses follow the rule by their users too. An analysis that measures what systems of several fields share goes to
-`skcomplex.core.analysis`, and an analysis of one field goes to `systems/<field>/common/<family>`.
+`skcomplex.analysis`, and an analysis of one field goes to `systems/<field>/common/<family>`.
 
 One example for each step follows.
 
@@ -354,20 +354,20 @@ One example for each step follows.
 
 This section lists the modules that every package of the core shares.
 
-- `skcomplex.core.base` holds `BaseConfig`, the base of every engine class, such as a solver or a backend. It stores
+- `skcomplex.base` holds `BaseConfig`, the base of every engine class, such as a solver or a backend. It stores
   the settings of a class under their own names, as scikit-learn does, so `get_params`, `set_params`, and `clone`
   work on it, and it gives the main public methods `prepare` and `apply`.
-- `skcomplex.core.errors` holds the errors and warnings, such as `ValidationError`, `RoleError`, and `SolverError`.
-- `skcomplex.core.types` holds the types that every layer reads, such as arrays, functions, and keys.
-- `skcomplex.core.enums` holds the kinds that every layer reads, such as `DataKind`, `FormKind`, and `ElementKind`.
-- `skcomplex.core.base` holds `BaseConfig`, the base of the engine classes. The frozen values that declare, record, or
+- `skcomplex.errors` holds the errors and warnings, such as `ValidationError`, `RoleError`, and `SolverError`.
+- `skcomplex.types` holds the types that every layer reads, such as arrays, functions, and keys.
+- `skcomplex.enums` holds the kinds that every layer reads, such as `DataKind`, `FormKind`, and `ElementKind`.
+- `skcomplex.base` holds `BaseConfig`, the base of the engine classes. The frozen values that declare, record, or
   hold what the classes read derive from no base, and each lives beside the class that reads it, such as `Entry` beside
   the problems of the engine. The values users write, such as `Observable` and `MatrixGroup`, live in
-  `skcomplex.core.types`.
+  `skcomplex.types`.
 
 ### The core
 
-This section lists the modules of `skcomplex.core.components`, which defines what a system is and nothing about how it
+This section lists the modules of `skcomplex.components`, which defines what a system is and nothing about how it
 runs. They are listed in their import order, so a module imports only the modules above it.
 
 - `types`: the types of the components, such as the targets of laws and the pairings of transfers, and
@@ -383,12 +383,12 @@ runs. They are listed in their import order, so a module imports only the module
 - `elements` and `interactions`: `Element`, which covers one member, many members, and one member per site, and
   `Interaction`, which binds roles, pairs within a neighbourhood, or the edges of a network.
 
-`skcomplex.core.systems` holds `BaseSystem`, the base of the ready-made systems, and `System`, the composite of
+`skcomplex.systems` holds `BaseSystem`, the base of the ready-made systems, and `System`, the composite of
 elements, interactions, and nested systems.
 
 ### The engine
 
-This section lists the packages of `skcomplex.core.engine`, which runs systems. They are listed in their import order
+This section lists the packages of `skcomplex.engine`, which runs systems. They are listed in their import order
 too. The [API policy](../api_policy.md) says which of their names are public.
 
 - `types`: the types of the engine. It exports the few that the systems, the analyses, and the experiments read too,
@@ -406,9 +406,9 @@ too. The [API policy](../api_policy.md) says which of their names are public.
 
 ### Analysis and experiments
 
-This section names the two packages that study runs. `skcomplex.core.analysis` holds the analysis functions of
+This section names the two packages that study runs. `skcomplex.analysis` holds the analysis functions of
 systems, trajectories, and data, and their frozen results, with the types that only they read in
-`skcomplex.core.analysis.types`. `skcomplex.core.experiments` holds the experiment functions over designs of
+`skcomplex.analysis.types`. `skcomplex.experiments` holds the experiment functions over designs of
 parameters, scenarios, and replicates, sensitivity, basin stability, orbit diagrams, calibration, and the
 identification of a system from data. Its `types` hold the rows of a design, the systems it runs, the scorers of its
 runs, the metrics of its fits, and the runs of data it identifies a system from.

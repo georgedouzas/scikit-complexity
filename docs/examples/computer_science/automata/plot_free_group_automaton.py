@@ -34,18 +34,18 @@ from shared.computer_science.automata import (
     StateTranslationNeighborhood,
     free_group,
 )
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.spaces import BaseSpace, LatticeSpace, Neighborhood
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.problems import Frame
-from skcomplex.core.engine.solvers import BaseSolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.errors import SpaceError, SpaceTooLargeError, ValidationError
-from skcomplex.core.extras import load_extra
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Array, Observable, Role, check_random_state
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.spaces import BaseSpace, LatticeSpace, Neighborhood
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.problems import Frame
+from skcomplex.engine.solvers import BaseSolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.errors import SpaceError, SpaceTooLargeError, ValidationError
+from skcomplex.extras import load_extra
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Array, Observable, Role, check_random_state
 
 
 class FreeGroupAutomatonSystem(BaseSystem):

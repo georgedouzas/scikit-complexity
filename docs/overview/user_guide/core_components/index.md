@@ -87,7 +87,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import oo
 from sage.all__sagemath_symbolics import RealSet
 
-from skcomplex.core.components.elements import Element
+from skcomplex.components.elements import Element
 
 AMOUNT = RealSet.closed_open(0, oo)
 
@@ -119,9 +119,9 @@ and predators grow in proportion to the prey and die at rate one. A rate law of 
 of change of `x`.
 
 ```python continuation
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.types import Role
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.types import Role
 
 
 class PredationInteraction(Interaction):
@@ -162,7 +162,7 @@ A `LatticeSpace` of five by five sites holds the 25 members of the element. Its 
 so every site has the same number of neighbours.
 
 ```python continuation
-from skcomplex.core.components.spaces import LatticeSpace
+from skcomplex.components.spaces import LatticeSpace
 
 grid = LatticeSpace((5, 5), boundary='periodic')
 grid.prepare().size_
@@ -174,7 +174,7 @@ A `System` holds the components. `prepare` finds the states, the values that the
 problem. The laws are rates, so the system flows in continuous time without naming it.
 
 ```python continuation
-from skcomplex.core.systems import System
+from skcomplex.systems import System
 
 habitats = HabitatElement('habitats', prey=start, space=grid)
 ecosystem = System(elements=[habitats], interactions=[predation, dispersal]).prepare()
@@ -233,10 +233,10 @@ checks the [invariants](../glossary.md#invariant) it is given.
 
 | Family | Import from | Reference |
 | --- | --- | --- |
-| Elements | `skcomplex.core.components.elements` | [Elements](elements.md) |
-| Interactions | `skcomplex.core.components.interactions` | |
-| Laws | `skcomplex.core.components.laws` | |
-| Spaces and neighbourhoods | `skcomplex.core.components.spaces` | [Spaces](spaces.md) |
-| Systems | `skcomplex.core.systems` | |
-| Running and recording | `skcomplex.core.engine.runtime` | |
+| Elements | `skcomplex.components.elements` | [Elements](elements.md) |
+| Interactions | `skcomplex.components.interactions` | |
+| Laws | `skcomplex.components.laws` | |
+| Spaces and neighbourhoods | `skcomplex.components.spaces` | [Spaces](spaces.md) |
+| Systems | `skcomplex.systems` | |
+| Running and recording | `skcomplex.engine.runtime` | |
 | Shared recipes | `skcomplex.systems.general` | [General realizations](general.md) |

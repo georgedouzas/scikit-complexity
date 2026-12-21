@@ -132,8 +132,8 @@ class BaseCompiler(BaseConfig[CompositeSystem, Mapping[str, object]]):
         OperatorCompiler: Compiles a system of operator elements.
 
     Examples:
-        >>> from skcomplex.core.engine.compile import BaseCompiler
-        >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
+        >>> from skcomplex.engine.compile import BaseCompiler
+        >>> from skcomplex.engine.compile._pass_compiler import PassCompiler
         >>> issubclass(PassCompiler, BaseCompiler)
         True
     """
@@ -422,7 +422,7 @@ class BasePass(BaseConfig[Compilation, None]):
         PassCompiler: Runs the passes over a compilation.
 
     Examples:
-        >>> from skcomplex.core.engine.compile import BasePass, FlattenPass
+        >>> from skcomplex.engine.compile import BasePass, FlattenPass
         >>> issubclass(FlattenPass, BasePass)
         True
     """
@@ -545,8 +545,8 @@ class BaseLowering[LoweredT, InputT](BaseConfig[Compilation, InputT]):
         DrawLowering: Rewrites random draws as stored numbers.
 
     Examples:
-        >>> from skcomplex.core.engine.compile import BaseLowering
-        >>> from skcomplex.core.engine.compile._draw_lowering import DrawLowering
+        >>> from skcomplex.engine.compile import BaseLowering
+        >>> from skcomplex.engine.compile._draw_lowering import DrawLowering
         >>> issubclass(DrawLowering, BaseLowering)
         True
     """

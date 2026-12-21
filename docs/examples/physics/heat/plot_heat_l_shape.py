@@ -17,13 +17,13 @@ import rerun.blueprint as rrb
 from shared.checks import check_system
 from shared.physics.fields import DiffusivityInteraction
 from shared.physics.heat import HeatElement
-from skcomplex.core.components.spaces import CellComplexSpace
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver, SplitSolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.extras import load_extra
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Array, Observable
+from skcomplex.components.spaces import CellComplexSpace
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver, SplitSolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.extras import load_extra
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Array, Observable
 
 HEAT_L_SHAPE_SOLVER = SplitSolver(dt=0.05)
 

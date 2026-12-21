@@ -6,12 +6,12 @@ from types import SimpleNamespace
 import numpy as np
 from sage.all__sagemath_symbolics import I
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, NoiseLaw, RateLaw, UpdateLaw
-from skcomplex.core.components.spaces import BaseSpace
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, NoiseLaw, RateLaw, UpdateLaw
+from skcomplex.components.spaces import BaseSpace
+from skcomplex.systems import System
+from skcomplex.types import Role
 
 
 class PhaseElement(Element):

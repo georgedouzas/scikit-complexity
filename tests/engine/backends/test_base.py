@@ -12,33 +12,33 @@ import pytest
 from sage.all__sagemath_symbolics import SR, oo, sqrt
 from sage.sets.real_set import RealSet
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import JumpLaw, NoiseLaw, RateLaw, UpdateLaw
-from skcomplex.core.components.spaces import ContinuousSpace, LatticeSpace, Neighborhood
-from skcomplex.core.engine import backends as package
-from skcomplex.core.engine._utils import vector
-from skcomplex.core.engine.backends import (
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import JumpLaw, NoiseLaw, RateLaw, UpdateLaw
+from skcomplex.components.spaces import ContinuousSpace, LatticeSpace, Neighborhood
+from skcomplex.engine import backends as package
+from skcomplex.engine._utils import vector
+from skcomplex.engine.backends import (
     BaseBackend,
     JaxBackend,
     NumbaBackend,
     NumpyBackend,
     _numba,
 )
-from skcomplex.core.engine.problems._lowered_kernels import LoweredKernels
-from skcomplex.core.engine.solvers import (
+from skcomplex.engine.problems._lowered_kernels import LoweredKernels
+from skcomplex.engine.solvers import (
     GillespieSolver,
     IterationSolver,
     RungeKuttaSolver,
     SDESolver,
     SymplecticSolver,
 )
-from skcomplex.core.enums import FormKind, OrderKind
-from skcomplex.core.errors import BackendWarning, SolverError
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Call, Role, Step
+from skcomplex.enums import FormKind, OrderKind
+from skcomplex.errors import BackendWarning, SolverError
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Call, Role, Step
 
-from ....conftest import BodyElement, _sir
+from ...conftest import BodyElement, _sir
 
 CUTOFF = 2.5
 

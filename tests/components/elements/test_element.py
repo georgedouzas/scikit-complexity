@@ -1,4 +1,4 @@
-"""Test the `_element` module of `skcomplex.core.components.elements`."""
+"""Test the `_element` module of `skcomplex.components.elements`."""
 
 from multiprocessing.reduction import ForkingPickler
 from typing import Annotated
@@ -8,16 +8,16 @@ import numpy as np
 import pytest
 from sklearn.base import clone
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import JumpLaw, RateLaw, UpdateLaw
-from skcomplex.core.components.spaces import ContinuousSpace, LatticeSpace, NetworkSpace, PhaseSpace
-from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-from skcomplex.core.errors import LabelError, ValidationError
-from skcomplex.core.systems import System
-from skcomplex.core.types import Observable, Quantity
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import JumpLaw, RateLaw, UpdateLaw
+from skcomplex.components.spaces import ContinuousSpace, LatticeSpace, NetworkSpace, PhaseSpace
+from skcomplex.engine.compile._pass_compiler import PassCompiler
+from skcomplex.errors import LabelError, ValidationError
+from skcomplex.systems import System
+from skcomplex.types import Observable, Quantity
 
-from ....conftest import _horizon
+from ...conftest import _horizon
 
 
 class TallyElement(Element):

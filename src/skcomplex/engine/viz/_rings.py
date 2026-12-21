@@ -44,7 +44,7 @@ class PhaseRingVisual(BaseVisual):
         PointsVisual: Draws a group at its positions in space.
 
     Examples:
-        >>> from skcomplex.core.engine.viz import PhaseRingVisual
+        >>> from skcomplex.engine.viz import PhaseRingVisual
         >>> PhaseRingVisual('theta').phase
         'theta'
     """

@@ -29,15 +29,15 @@ from shared.general.elements import NonnegativeElement
 from shared.general.kinetics import EncounterInteraction
 from shared.physics.fields import AdvectionInteraction
 from shared.physics.kinetic_equations import KINETIC_SOLVER, VELOCITY_AXES, BoltzmannEquationSystem
-from skcomplex.core.components.laws.utils import coordinate, moment
-from skcomplex.core.components.spaces import LatticeSpace, PhaseSpace
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-from skcomplex.core.engine.solvers import BaseSolver, RungeKuttaSolver, SemiLagrangianSolver, StrangSplittingSolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Observable, Role
+from skcomplex.components.laws.utils import coordinate, moment
+from skcomplex.components.spaces import LatticeSpace, PhaseSpace
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.compile._pass_compiler import PassCompiler
+from skcomplex.engine.solvers import BaseSolver, RungeKuttaSolver, SemiLagrangianSolver, StrangSplittingSolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.errors import ValidationError
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Observable, Role
 
 
 class EnskogSystem(BaseSystem):

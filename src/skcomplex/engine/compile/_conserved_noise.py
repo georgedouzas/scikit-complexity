@@ -35,12 +35,12 @@ class ConservedNoisePass(BasePass):
         NoisePass: Corrects the drift of other noise laws.
 
     Examples:
-        >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import NoiseLaw
-        >>> from skcomplex.core.components.spaces import LatticeSpace
-        >>> from skcomplex.core.systems import System
+        >>> from skcomplex.engine.compile._pass_compiler import PassCompiler
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.components.laws import NoiseLaw
+        >>> from skcomplex.components.spaces import LatticeSpace
+        >>> from skcomplex.systems import System
         >>> mixture = Element('mixture', values={'phi': 0.0}, space=LatticeSpace((4, 4)))
         >>> noise = Interaction('noise', roles={'target': 'mixture'},
         ...     laws=lambda s: [NoiseLaw(s.target.phi, 0.1, conserved=True)])

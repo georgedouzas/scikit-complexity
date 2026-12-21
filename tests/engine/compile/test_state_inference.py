@@ -1,4 +1,4 @@
-"""Test the `_state_inference` module of `skcomplex.core.engine.compile`."""
+"""Test the `_state_inference` module of `skcomplex.engine.compile`."""
 
 import importlib
 from collections.abc import Sequence
@@ -17,17 +17,17 @@ from scipy.linalg import expm
 from scipy.special import ive
 from shapely import box
 
-from skcomplex.core.analysis import alignment, displacement
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import (
+from skcomplex.analysis import alignment, displacement
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import (
     BaseLaw,
     ConstraintLaw,
     NoiseLaw,
     RateLaw,
     UpdateLaw,
 )
-from skcomplex.core.components.laws.utils import (
+from skcomplex.components.laws.utils import (
     components,
     divergence,
     draw,
@@ -36,7 +36,7 @@ from skcomplex.core.components.laws.utils import (
     reduction,
     where,
 )
-from skcomplex.core.components.spaces import (
+from skcomplex.components.spaces import (
     BaseSpace,
     CellComplexSpace,
     ContinuousSpace,
@@ -44,15 +44,15 @@ from skcomplex.core.components.spaces import (
     Neighborhood,
     NetworkSpace,
 )
-from skcomplex.core.components.types import AgentViewProtocol
-from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-from skcomplex.core.engine.runtime import ConservationObserver
-from skcomplex.core.engine.solvers import AgentView, BaseSolver, RungeKuttaSolver, SplitSolver
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.systems import System
-from skcomplex.core.types import Member, Observable, Period, Quantity, Role
+from skcomplex.components.types import AgentViewProtocol
+from skcomplex.engine.compile._pass_compiler import PassCompiler
+from skcomplex.engine.runtime import ConservationObserver
+from skcomplex.engine.solvers import AgentView, BaseSolver, RungeKuttaSolver, SplitSolver
+from skcomplex.errors import ValidationError
+from skcomplex.systems import System
+from skcomplex.types import Member, Observable, Period, Quantity, Role
 
-from ....conftest import _horizon, _queue_run
+from ...conftest import _horizon, _queue_run
 
 SITES = 16
 WAVE = 1.0 + 0.5 * np.sin(2 * np.pi * np.arange(SITES) / SITES) + np.eye(SITES)[3]

@@ -29,19 +29,19 @@ from shared.checks import check_system, expect_error
 from shared.economics.resources import RegrowthInteraction
 from shared.general.matching import MatchingInteraction
 from shared.general.matching.types import Match
-from skcomplex.core.analysis import distribution
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import BaseInteraction, Interaction
-from skcomplex.core.components.laws import BaseLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import pairs, transfer
-from skcomplex.core.components.spaces import BaseSpace, LatticeSpace
-from skcomplex.core.components.types import AgentViewProtocol, Pairing
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver, MesaSolver, SystemView
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Array, Member, Observable, PerMember, Quantity, Role, check_random_state
+from skcomplex.analysis import distribution
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import BaseInteraction, Interaction
+from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws.utils import pairs, transfer
+from skcomplex.components.spaces import BaseSpace, LatticeSpace
+from skcomplex.components.types import AgentViewProtocol, Pairing
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver, MesaSolver, SystemView
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.errors import ValidationError
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Array, Member, Observable, PerMember, Quantity, Role, check_random_state
 
 PROPENSITIES = {'fertility': 0.3, 'exploration': 1.0, 'enterprise': 0.3, 'restlessness': 0.1}
 ALIVE, STARVED, AGED = 0.0, 1.0, 2.0

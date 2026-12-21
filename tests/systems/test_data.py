@@ -1,14 +1,14 @@
-"""Test the `_data` module of `skcomplex.core.systems`."""
+"""Test the `_data` module of `skcomplex.systems`."""
 
 import numpy as np
 import pandas as pd
 import pytest
 import xarray as xr
 
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.systems import as_dataset
+from skcomplex.errors import ValidationError
+from skcomplex.systems import as_dataset
 
-from ...conftest import _logistic_growth
+from ..conftest import _logistic_growth
 
 
 def test_as_dataset_dict_series() -> None:

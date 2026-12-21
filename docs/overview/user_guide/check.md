@@ -84,10 +84,10 @@ continuous time, updates step in discrete time, and objectives and constraints a
 problem that `prepare` found.
 
 ```python continuation
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw, UpdateLaw
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw, UpdateLaw
+from skcomplex.systems import System
 
 hares = Element('hares', values={'x': 30.0})
 flow = Interaction('births', roles={'target': 'hares'}, laws=lambda s: [RateLaw(s.target.x, 0.55 * s.target.x)])
@@ -130,7 +130,7 @@ The most frequent error binds a role to an element that lacks the value the inte
 value `n` of the hares, which have `x`.
 
 ```python continuation
-from skcomplex.core.errors import RoleElementError
+from skcomplex.errors import RoleElementError
 
 wrong_state = Interaction('births', roles={'target': 'hares'}, laws=lambda s: [RateLaw(s.target.n, 0.55)])
 try:
@@ -150,7 +150,7 @@ A role names an element by its [label](glossary.md#label), so a typing error or 
 nothing. Here the lynx are left out of the system.
 
 ```python continuation
-from skcomplex.core.errors import RoleError
+from skcomplex.errors import RoleError
 
 try:
     System(elements=[hares], interactions=[hunting]).prepare()
@@ -168,7 +168,7 @@ of an element it holds. A [nested system](glossary.md#nested-system) is reached 
 Every child of a system needs a label of its own, because roles, states, and parameters are named by it.
 
 ```python continuation
-from skcomplex.core.errors import LabelError
+from skcomplex.errors import LabelError
 
 twins = Element('hares', values={'x': 4.0})
 try:
@@ -187,7 +187,7 @@ Model parameters, states, and run parameters are named, and a wrong name fails a
 birth rate of the prey `r`, not `alpha` as in the build tutorial, and its states `prey.x` and `predators.x`.
 
 ```python continuation
-from skcomplex.core.errors import ValidationError
+from skcomplex.errors import ValidationError
 
 messages = []
 try:
@@ -215,14 +215,14 @@ messages
 
 The [solver](glossary.md#solver) advances the compiled system. It can be left out, because the tags of a system decide its default solver.
 Every solver lists what it runs in the `solver_tags` of its `get_tags()`, and `prepare` rejects a solver whose tags do
-not fit the tags of the system with a [TagError][skcomplex.core.errors.TagError] that names both and what fits, through
+not fit the tags of the system with a [TagError][skcomplex.errors.TagError] that names both and what fits, through
 `check_compatible`, before it lowers anything.
 
 ```python continuation
 import numpy as np
 
-from skcomplex.core.engine.solvers import IterationSolver, RungeKuttaSolver
-from skcomplex.core.errors import TagError
+from skcomplex.engine.solvers import IterationSolver, RungeKuttaSolver
+from skcomplex.errors import TagError
 
 fits = tags.law_forms <= RungeKuttaSolver().get_tags().solver_tags.law_forms
 try:

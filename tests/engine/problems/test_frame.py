@@ -1,18 +1,18 @@
-"""Test the `_frame` module of `skcomplex.core.engine.problems`."""
+"""Test the `_frame` module of `skcomplex.engine.problems`."""
 
 from types import SimpleNamespace
 
 import pytest
 from sage.all__sagemath_symbolics import sin
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.engine.runtime import BaseObserver
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.engine.runtime import BaseObserver
+from skcomplex.systems import System
+from skcomplex.types import Role
 
-from ....conftest import _horizon
+from ...conftest import _horizon
 
 
 class _Swinging(Interaction):

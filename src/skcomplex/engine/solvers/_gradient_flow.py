@@ -28,7 +28,7 @@ class GradientFlowSolver(Solver):
         MinimizeSolver: Finds the minimum of the objective in one frame.
 
     Examples:
-        >>> from skcomplex.core.engine.solvers import GradientFlowSolver
+        >>> from skcomplex.engine.solvers import GradientFlowSolver
         >>> solver = GradientFlowSolver(dt=0.1)
         >>> solver.dt
         0.1

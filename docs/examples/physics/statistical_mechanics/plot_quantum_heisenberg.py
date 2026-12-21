@@ -28,21 +28,21 @@ from scipy.special import jv
 
 from shared.checks import check_system, expect_error
 from shared.physics.quantum import QUBIT, ModeElement, QubitElement, SubsystemElement, mode_space, operator_measures
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import BaseInteraction, Interaction
-from skcomplex.core.components.laws import BaseLaw, DissipatorLaw, GeneratorLaw, RateLaw
-from skcomplex.core.components.laws.utils import local_operator
-from skcomplex.core.components.spaces import BaseSpace, LatticeSpace
-from skcomplex.core.engine._utils import symbol
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.compile import OperatorCompiler
-from skcomplex.core.engine.solvers import BaseSolver, LindbladSolver, UnitarySolver
-from skcomplex.core.engine.types import HilbertSpaceProtocol
-from skcomplex.core.engine.viz import ExpectationVisual, RerunObserver
-from skcomplex.core.errors import AnalysisError, IncompatibleLawsError, ParameterError, ValidationError
-from skcomplex.core.extras import load_extra
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Observable, Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import BaseInteraction, Interaction
+from skcomplex.components.laws import BaseLaw, DissipatorLaw, GeneratorLaw, RateLaw
+from skcomplex.components.laws.utils import local_operator
+from skcomplex.components.spaces import BaseSpace, LatticeSpace
+from skcomplex.engine._utils import symbol
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.compile import OperatorCompiler
+from skcomplex.engine.solvers import BaseSolver, LindbladSolver, UnitarySolver
+from skcomplex.engine.types import HilbertSpaceProtocol
+from skcomplex.engine.viz import ExpectationVisual, RerunObserver
+from skcomplex.errors import AnalysisError, IncompatibleLawsError, ParameterError, ValidationError
+from skcomplex.extras import load_extra
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Observable, Role
 
 MIN_SPIN_DIMENSION = 2
 

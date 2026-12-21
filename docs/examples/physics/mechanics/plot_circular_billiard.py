@@ -20,15 +20,15 @@ from sage.sets.real_set import RealSet
 
 from shared.checks import check_system
 from shared.physics.particles import FreeFlightInteraction
-from skcomplex.core import systems
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import EventLaw
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.systems import System
-from skcomplex.core.types import Observable, Role
+from skcomplex import systems
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import EventLaw
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.systems import System
+from skcomplex.types import Observable, Role
 
 WALL_POINTS = 200
 

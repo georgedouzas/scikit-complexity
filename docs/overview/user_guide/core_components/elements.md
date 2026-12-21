@@ -15,11 +15,11 @@ interaction at the rate `r x`.
 ```python
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.systems import System
+from skcomplex.types import Role
 
 
 class Population(Element):
@@ -79,7 +79,7 @@ from typing import Annotated
 from sage.all__sagemath_symbolics import oo
 from sage.all__sagemath_symbolics import RealSet
 
-from skcomplex.core.errors import ValidationError
+from skcomplex.errors import ValidationError
 
 
 class Herd(Element):
@@ -119,12 +119,12 @@ runs `along` the edges reads the member of each link as `s.edge`, beside the two
 import numpy as np
 import networkx as nx
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.spaces import NetworkSpace
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.components.spaces import NetworkSpace
+from skcomplex.systems import System
+from skcomplex.types import Role
 
 
 class Exchange(Interaction):
@@ -154,8 +154,8 @@ may start with one node and the trajectory holds one unbroken run. Here a networ
 attachment, each new node linking to a node drawn by its degree plus one.
 
 ```python continuation
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.components.laws.utils import neighbors
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws.utils import neighbors
 
 
 def degree(node):
@@ -183,7 +183,7 @@ The network holds 500 nodes, and its largest hub has 27 links, far more than a n
 would give.
 
 See its [fact sheet](../../../components/elements.md#element)
-and its [API entry][skcomplex.core.components.elements.Element].
+and its [API entry][skcomplex.components.elements.Element].
 
 ## Quantity
 
@@ -201,13 +201,13 @@ from typing import Annotated
 from sage.all__sagemath_symbolics import oo
 from sage.all__sagemath_symbolics import RealSet
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.types import Quantity
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.engine.runtime import ConservationObserver
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.components.elements import Element
+from skcomplex.types import Quantity
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.engine.runtime import ConservationObserver
+from skcomplex.systems import System
+from skcomplex.types import Role
 
 
 class Tank(Element):
@@ -237,7 +237,7 @@ round(monitor.totals_['water'], 3)
 About 3.679 of the 10 units of water are left after two units of time. A value given through `values=` has no
 quantity, since it has no annotation.
 
-See its [API entry][skcomplex.core.types.Quantity].
+See its [API entry][skcomplex.types.Quantity].
 
 ## Period
 
@@ -251,12 +251,12 @@ import numpy as np
 import math
 from typing import Annotated
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.types import Period
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.components.elements import Element
+from skcomplex.types import Period
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.systems import System
+from skcomplex.types import Role
 
 
 class Clock(Element):
@@ -284,7 +284,7 @@ The angle grows to 3.0, then goes on at -2.283 instead of 4.0, the same point of
 that differ by a whole turn are one value, so the alignment of a group of such clocks reads them as phases.
 
 ```python continuation
-from skcomplex.core.analysis import alignment
+from skcomplex.analysis import alignment
 
 clocks = System(elements=[Clock('clock')], interactions=[Turn('turn')]).prepare()
 alignment(clocks.simulate(horizon=np.arange(6.0)), kind='mean-phase').phase.round(3).tolist()
@@ -293,7 +293,7 @@ alignment(clocks.simulate(horizon=np.arange(6.0)), kind='mean-phase').phase.roun
 The mean phase follows the hand around the circle. A period must be a positive number, so `Period(0)` is rejected
 when the system is prepared.
 
-See its [API entry][skcomplex.core.types.Period].
+See its [API entry][skcomplex.types.Period].
 
 ## Member
 
@@ -306,12 +306,12 @@ every value that names it becomes -1. Here four workers name their firms, and th
 ```python
 from typing import Annotated
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.types import Member
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import UpdateLaw
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.components.elements import Element
+from skcomplex.types import Member
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.systems import System
+from skcomplex.types import Role
 
 
 class Worker(Element):
@@ -344,7 +344,7 @@ trajectory = System(elements=[workers, firms], interactions=[Closing('closing')]
 The firms have the ids 5 and 6, so the workers start with the employers 5, 6, 5, and -1. After the first firm closes,
 its two workers have the employer -1, and the worker of the second firm keeps it.
 
-See its [API entry][skcomplex.core.types.Member].
+See its [API entry][skcomplex.types.Member].
 
 ## Tensor
 
@@ -359,13 +359,13 @@ from typing import Annotated
 
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.types import Tensor
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.spaces import LatticeSpace
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.components.elements import Element
+from skcomplex.types import Tensor
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.components.spaces import LatticeSpace
+from skcomplex.systems import System
+from skcomplex.types import Role
 
 
 class Crystal(Element):
@@ -395,7 +395,7 @@ Every site keeps its axis, the ratio of its two entries, and reaches the order w
 half. A symmetry other than `'full'`, `'symmetric'`, `'antisymmetric'`, or `'traceless'` is rejected when the system
 is prepared.
 
-See its [API entry][skcomplex.core.types.Tensor].
+See its [API entry][skcomplex.types.Tensor].
 
 ## BaseElement
 
@@ -403,10 +403,10 @@ See its [API entry][skcomplex.core.types.Tensor].
 own derives from it. Every other element derives from `Element`.
 
 ```python
-from skcomplex.core.components.elements import BaseElement, Element
+from skcomplex.components.elements import BaseElement, Element
 
 issubclass(Element, BaseElement)
 ```
 
 See its [fact sheet](../../../components/elements.md#baseelement)
-and its [API entry][skcomplex.core.components.elements.BaseElement].
+and its [API entry][skcomplex.components.elements.BaseElement].

@@ -91,8 +91,8 @@ class GradientDescentSolver(BaseSolver[LearningProblem]):
         GradientFlowSolver: Follows the slope of an objective without data.
 
     Examples:
-        >>> from skcomplex.core.engine.solvers import GradientDescentSolver
-        >>> from skcomplex.core.types import Observable
+        >>> from skcomplex.engine.solvers import GradientDescentSolver
+        >>> from skcomplex.types import Observable
         >>> loss = Observable('error', 0)
         >>> GradientDescentSolver(system='net', trained=['W'], loss=loss).optimizer
         'adam'
@@ -145,7 +145,7 @@ class GradientDescentSolver(BaseSolver[LearningProblem]):
     def _load_kernels() -> ModuleType:
         """Return the module of the JAX functions of a training, which imports JAX."""
         return load_extra(
-            'skcomplex.core.engine.solvers._gradient_descent_kernels',
+            'skcomplex.engine.solvers._gradient_descent_kernels',
             'learning',
             'GradientDescentSolver',
         )

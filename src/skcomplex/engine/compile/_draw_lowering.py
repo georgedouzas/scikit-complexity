@@ -94,13 +94,13 @@ class DrawLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], list[tu
         DrawKernel: Draws the numbers before every step.
 
     Examples:
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import UpdateLaw
-        >>> from skcomplex.core.components.laws.utils import draw
-        >>> from skcomplex.core.systems import System
-        >>> from skcomplex.core.engine.compile._draw_lowering import DrawLowering
-        >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.components.laws import UpdateLaw
+        >>> from skcomplex.components.laws.utils import draw
+        >>> from skcomplex.systems import System
+        >>> from skcomplex.engine.compile._draw_lowering import DrawLowering
+        >>> from skcomplex.engine.compile._pass_compiler import PassCompiler
         >>> turns = Interaction('turns', roles={'target': 'birds'},
         ...     laws=lambda s: [UpdateLaw(s.target.theta, s.target.theta + draw('turn', 'uniform'))])
         >>> system = System(elements=[Element('birds', values={'theta': 0.0}, n_members=10)], interactions=[turns])

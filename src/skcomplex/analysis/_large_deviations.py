@@ -82,7 +82,7 @@ class LargeDeviationsResult:
         large_deviations: Returns this result.
 
     Examples:
-        >>> from skcomplex.core.analysis import large_deviations
+        >>> from skcomplex.analysis import large_deviations
         >>> large_deviations([-1.0, 1.0], kind='reweight', kind_params={'log_weights': [0.0, 0.0]}).mean
         0.0
     """
@@ -175,7 +175,7 @@ def large_deviations(
 
     Examples:
         >>> import numpy as np
-        >>> from skcomplex.core.analysis import large_deviations
+        >>> from skcomplex.analysis import large_deviations
         >>> tilts = np.linspace(-3, 3, 6001)
         >>> rate = large_deviations([[2.0]], kind_params={'weights': [[1.0]], 'tilts': tilts, 'values': [3.0]})
         >>> round(float(rate.rate_function[0]), 4)

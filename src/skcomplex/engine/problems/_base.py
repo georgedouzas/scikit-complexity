@@ -33,12 +33,12 @@ class BaseKernel(BaseConfig[object, RunState]):
         OperatorKernel: A kernel of a matrix on a Hilbert space.
 
     Examples:
-        >>> from skcomplex.core.engine.problems import BaseKernel
+        >>> from skcomplex.engine.problems import BaseKernel
         >>> from types import SimpleNamespace
         >>> import numpy as np
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.engine.compile import OperatorCompiler
-        >>> from skcomplex.core.systems import System
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.engine.compile import OperatorCompiler
+        >>> from skcomplex.systems import System
         >>> qubit = SimpleNamespace(dimension=2, basis={'up': 0, 'down': 1}, display='z',
         ...     operators={'z': (np.diag([1.0, -1.0]), True)}, _get_compiler=OperatorCompiler)
         >>> system = System(elements=[Element('a', values={'psi': 'up', 'hilbert': qubit})])
@@ -87,8 +87,8 @@ class BaseSearch(BaseConfig[None, RunState]):
         BaseKernel: Reads the neighbours a search finds.
 
     Examples:
-        >>> from skcomplex.core.engine.problems import BaseSearch
-        >>> from skcomplex.core.engine.problems._neighbor_search import NeighborSearch
+        >>> from skcomplex.engine.problems import BaseSearch
+        >>> from skcomplex.engine.problems._neighbor_search import NeighborSearch
         >>> issubclass(NeighborSearch, BaseSearch)
         True
     """
@@ -126,7 +126,7 @@ class BasePrinter[ContextT, InputT](BaseConfig[ContextT, InputT]):
         ExpressionPrinter: Prints for NumPy, Numba, and LAMMPS.
 
     Examples:
-        >>> from skcomplex.core.engine.problems import BasePrinter, ExpressionPrinter
+        >>> from skcomplex.engine.problems import BasePrinter, ExpressionPrinter
         >>> isinstance(ExpressionPrinter(), BasePrinter)
         True
     """
@@ -148,12 +148,12 @@ class BaseRecord:
         TrajectoryResult: Holds the records of a run in its events.
 
     Examples:
-        >>> from skcomplex.core.engine.problems import BaseRecord
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import JumpLaw
-        >>> from skcomplex.core.components.laws.utils import draw
-        >>> from skcomplex.core.systems import System
+        >>> from skcomplex.engine.problems import BaseRecord
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.components.laws import JumpLaw
+        >>> from skcomplex.components.laws.utils import draw
+        >>> from skcomplex.systems import System
         >>> def laws(s):
         ...     step = {s.target.x: s.target.x + draw('step', 'norm')}
         ...     return [JumpLaw(waiting=draw('wait', 'pareto', b=0.5), reset=step, label='jumps')]

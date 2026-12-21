@@ -23,13 +23,13 @@ from shared.computer_science.automata import (
     MajorityRuleInteraction,
     MemoryNeighborhood,
 )
-from skcomplex.core.components.spaces import BaseSpace
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.extras import load_extra
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Array, Observable, check_random_state
+from skcomplex.components.spaces import BaseSpace
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.extras import load_extra
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Array, Observable, check_random_state
 
 HEISENBERG_GENERATORS = (
     ((1, 1, 0), (0, 1, 0), (0, 0, 1)),

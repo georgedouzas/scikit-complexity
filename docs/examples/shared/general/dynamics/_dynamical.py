@@ -11,13 +11,13 @@ import numpy as np
 from shared.general.dynamics._annotated_element import AnnotatedElement
 from shared.general.dynamics._equation import EquationInteraction
 from shared.general.dynamics.types import Equations, Noises
-from skcomplex.core.components.elements import BaseElement
-from skcomplex.core.components.interactions import BaseInteraction
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Observable
+from skcomplex.components.elements import BaseElement
+from skcomplex.components.interactions import BaseInteraction
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver
+from skcomplex.errors import ValidationError
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Observable
 
 TIMES = ('continuous', 'discrete')
 PRIME = "'"

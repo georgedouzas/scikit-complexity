@@ -114,7 +114,7 @@ class RotationNumberResult:
 
     Examples:
         >>> import numpy as np
-        >>> from skcomplex.core.analysis import rotation_number
+        >>> from skcomplex.analysis import rotation_number
         >>> phases = np.mod(0.3 * np.arange(100), 1.0)
         >>> float(rotation_number(phases, kind_params={'period': 1.0}).winding_numbers[0].round(6))
         0.3
@@ -180,11 +180,11 @@ def rotation_number(
         spectrum: Gives the power spectrum of series.
 
     Examples:
-        >>> from skcomplex.core.analysis import rotation_number
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import UpdateLaw
-        >>> from skcomplex.core.systems import System
+        >>> from skcomplex.analysis import rotation_number
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.components.laws import UpdateLaw
+        >>> from skcomplex.systems import System
         >>> rotation = Interaction('rotation', roles={'target': 'map'}, params={'Omega': 0.3},
         ...     laws=lambda s: [UpdateLaw(s.target.theta, s.target.theta + s.Omega)])
         >>> system = System(elements=[Element('map', values={'theta': 0.0})], interactions=[rotation])

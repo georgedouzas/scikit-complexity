@@ -1,4 +1,4 @@
-"""Test the `base` module of `skcomplex.core.components`."""
+"""Test the `base` module of `skcomplex.components`."""
 
 import inspect
 from collections.abc import Mapping
@@ -10,15 +10,15 @@ from sage.all__sagemath_symbolics import CC, ZZ, var
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sklearn.base import clone
 
-from skcomplex.core.base import BaseConfig
-from skcomplex.core.components.base import BaseComponent
-from skcomplex.core.components.elements import BaseElement, Element
-from skcomplex.core.components.interactions import BaseInteraction, Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.spaces import BaseNeighborhood, BaseSpace
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import MatrixGroup, Role
+from skcomplex.base import BaseConfig
+from skcomplex.components.base import BaseComponent
+from skcomplex.components.elements import BaseElement, Element
+from skcomplex.components.interactions import BaseInteraction, Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.components.spaces import BaseNeighborhood, BaseSpace
+from skcomplex.errors import ValidationError
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import MatrixGroup, Role
 
 
 def _role(**fields):

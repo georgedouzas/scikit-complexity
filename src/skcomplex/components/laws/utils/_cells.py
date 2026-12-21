@@ -40,7 +40,7 @@ def exterior_derivative(expression: object) -> Expression:
 
     Examples:
         >>> from sage.all__sagemath_symbolics import sin, var
-        >>> from skcomplex.core.components.laws.utils import exterior_derivative
+        >>> from skcomplex.components.laws.utils import exterior_derivative
         >>> exterior_derivative(sin(var('theta')))
         exterior_derivative(sin(theta))
     """
@@ -73,7 +73,7 @@ def codifferential(expression: object) -> Expression:
 
     Examples:
         >>> from sage.all__sagemath_symbolics import var
-        >>> from skcomplex.core.components.laws.utils import codifferential
+        >>> from skcomplex.components.laws.utils import codifferential
         >>> codifferential(var('flow'))
         codifferential(flow)
     """
@@ -105,7 +105,7 @@ def hodge_star(expression: object) -> Expression:
 
     Examples:
         >>> from sage.all__sagemath_symbolics import var
-        >>> from skcomplex.core.components.laws.utils import hodge_star
+        >>> from skcomplex.components.laws.utils import hodge_star
         >>> hodge_star(var('flow'))
         hodge_star(flow)
     """
@@ -134,8 +134,8 @@ def cell_operations_in(expression: object) -> list[Expression]:
 
     Examples:
         >>> from sage.all__sagemath_symbolics import var
-        >>> from skcomplex.core.components.laws.utils import codifferential, exterior_derivative
-        >>> from skcomplex.core.components.laws.utils._cells import cell_operations_in
+        >>> from skcomplex.components.laws.utils import codifferential, exterior_derivative
+        >>> from skcomplex.components.laws.utils._cells import cell_operations_in
         >>> cell_operations_in(1 + codifferential(exterior_derivative(var('flow'))))
         [codifferential(exterior_derivative(flow))]
     """

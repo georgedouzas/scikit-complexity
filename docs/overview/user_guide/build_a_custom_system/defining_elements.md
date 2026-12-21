@@ -19,11 +19,11 @@ from sage.all__sagemath_symbolics import oo
 from sage.all__sagemath_symbolics import RealSet
 from sklearn.base import clone
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.systems import System
+from skcomplex.types import Role
 
 
 class Species(Element):
@@ -69,7 +69,7 @@ so `n.diff(s.t)` is its derivative. Preparing a system with a value outside its 
 names it.
 
 ```python continuation
-from skcomplex.core.errors import ValidationError
+from skcomplex.errors import ValidationError
 
 herd = System(elements=[deer], interactions=[birth]).prepare()
 try:
@@ -90,7 +90,7 @@ a switch between two sets of laws, a radius, or a layer. Here a switch turns the
 [`JumpLaw`](../core_components/laws.md#jumplaw).
 
 ```python continuation
-from skcomplex.core.components.laws import JumpLaw
+from skcomplex.components.laws import JumpLaw
 
 
 class SwitchedBirth(Birth):
@@ -197,11 +197,11 @@ values are keyed by dotted name. Here a cull removes one deer a year while the h
 ```python
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.systems import System
+from skcomplex.types import Role
 
 
 class Cull(Interaction):
@@ -232,14 +232,14 @@ crosses 2.0 upward. One tank sits at the top of the system and one inside a nest
 ```python
 import numpy as np
 
-from skcomplex.core.types import Observable
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import EventLaw, JumpLaw, RateLaw, UpdateLaw
-from skcomplex.core.types import Call
-from skcomplex.core.components.laws.utils import reduction
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.types import Observable
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import EventLaw, JumpLaw, RateLaw, UpdateLaw
+from skcomplex.types import Call
+from skcomplex.components.laws.utils import reduction
+from skcomplex.systems import System
+from skcomplex.types import Role
 
 
 class Fill(Interaction):
@@ -414,10 +414,10 @@ from typing import Annotated
 from sage.all__sagemath_symbolics import exp, oo, sqrt
 from sage.all__sagemath_symbolics import RealSet
 
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.laws.utils import where
-from skcomplex.core.types import Role
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws.utils import where
+from skcomplex.types import Role
 
 
 class Crowding(Interaction):
@@ -439,7 +439,7 @@ Crowding('crowding', target='deer')
 The interaction builds with the default capacity 100.0, and its representation lists only the label and the role.
 The symbols in `s` are Sage symbols that carry the allowed values of their values, vector values are Sage vectors, and
 mathematical functions come from Sage. Sage has no condition-based piecewise expression or symbolic remainder. So
-`skcomplex.core.components.laws.utils` adds `where`, `either`, `both`, and `mod`, which every backend lowers, LAMMPS
+`skcomplex.components.laws.utils` adds `where`, `either`, `both`, and `mod`, which every backend lowers, LAMMPS
 included.
 
 Systems written with SymPy move to Sage as the table below shows. A SymPy expression in a law raises a
@@ -467,8 +467,8 @@ from typing import Annotated
 
 from sage.all__sagemath_symbolics import pi
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.types import Period
+from skcomplex.components.elements import Element
+from skcomplex.types import Period
 
 HEALTH = {'susceptible', 'infected', 'recovered'}
 
@@ -501,11 +501,11 @@ number is complex. Here the amplitude turns around the unit circle at the angula
 import numpy as np
 from sage.all__sagemath_symbolics import I
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.systems import System
+from skcomplex.types import Role
 
 
 class Rotation(Interaction):
@@ -549,11 +549,11 @@ derivative `theta.diff(t, 2)`.
 ```python
 from sage.all__sagemath_symbolics import sin
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import ConstraintLaw
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import ConstraintLaw
+from skcomplex.systems import System
+from skcomplex.types import Role
 
 
 class Gravity(Interaction):
@@ -600,7 +600,7 @@ The equations read `"bob.theta'"` for `bob.theta` and `'-gravity.g*sin(bob.theta
   `UpdateLaw(x, x + x(t=t - 1))` with `values={'x': 1, 'x[-1]': 0}` is the Fibonacci recurrence.
 
 ```python continuation
-from skcomplex.core.components.laws import UpdateLaw
+from skcomplex.components.laws import UpdateLaw
 
 fibonacci = Interaction(
     'fibonacci',
@@ -613,6 +613,6 @@ numbers.simulate(horizon=6).get_values('fib.x').tolist()
 
 The recurrence gives 1, 1, 2, 3, 5, 8, and 13.
 
-`symbolic(system)` of `skcomplex.core.analysis` returns these equations in the order they were written.
+`symbolic(system)` of `skcomplex.analysis` returns these equations in the order they were written.
 `symbolic(system, kind='solve', kind_params={'use_initial_state': True})` takes the initial values of every derivative
 and returns a solution only when it has a closed form.

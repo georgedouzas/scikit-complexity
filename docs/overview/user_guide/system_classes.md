@@ -29,7 +29,7 @@ The kinds mirror the linear models of scikit-learn, where `Ridge` and `Lasso` re
 parameters of their own.
 
 ```python
-from skcomplex.core.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, System
 from skcomplex.systems.general.reactions import ReactionNetworkSystem
 from skcomplex.systems.biology.epidemiology import SIRSystem
 
@@ -60,10 +60,10 @@ The example is a tank that drains at a rate proportional to its level, written w
 ```python
 import numpy as np
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.systems import BaseSystem, System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.systems import BaseSystem, System
 
 
 class DrainingTankSystem(BaseSystem):

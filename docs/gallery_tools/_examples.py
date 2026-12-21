@@ -97,7 +97,7 @@ def script_sources(path: Path) -> list[Path]:
     """Return the source files that can change the screenshots of a gallery script.
 
     These are the script, the checks of the gallery package `shared`, the other modules of `shared` the script imports,
-    directly or through one another, and the files of the core package, which compiles, runs, and logs every system.
+    directly or through one another, and the files of the library, which compiles, runs, and logs every system.
     The root of the examples is the nearest folder above the script that holds `shared`.
 
     Args:
@@ -106,7 +106,7 @@ def script_sources(path: Path) -> list[Path]:
 
     Returns:
         paths:
-            The script, the shared checks, the other shared modules sorted, and the Python files of the core sorted.
+            The script, the shared checks, the other shared modules sorted, and the Python files of the library sorted.
 
     Examples:
         >>> from pathlib import Path
@@ -114,7 +114,7 @@ def script_sources(path: Path) -> list[Path]:
         >>> script = Path('docs/examples/physics/statistical_mechanics/plot_quantum_heisenberg.py')
         >>> sources = script_sources(script)
         >>> sources[0].name, any(source.name == 'quantum.py' for source in sources), sources[-1].parent.name
-        ('plot_quantum_heisenberg.py', True, 'core')
+        ('plot_quantum_heisenberg.py', True, 'skcomplex')
     """
     examples = next(parent for parent in path.absolute().parents if (parent / SHARED_PACKAGE).is_dir())
     found: dict[str, Path] = {}
@@ -124,7 +124,7 @@ def script_sources(path: Path) -> list[Path]:
         found.update(new)
         pending.extend(new.values())
     checks = examples.joinpath(*SHARED_CHECKS.split('.')).with_suffix('.py')
-    return [path, checks, *sorted(found.values()), *sorted(Path(str(files('skcomplex.core'))).rglob('*.py'))]
+    return [path, checks, *sorted(found.values()), *sorted(Path(str(files('skcomplex'))).rglob('*.py'))]
 
 
 @functools.cache

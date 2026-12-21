@@ -11,10 +11,10 @@ from types import SimpleNamespace
 
 from sage.all__sagemath_symbolics import Expression
 
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import draw, where
-from skcomplex.core.types import Role
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws.utils import draw, where
+from skcomplex.types import Role
 
 type Matrix = Sequence[Sequence[float]]
 

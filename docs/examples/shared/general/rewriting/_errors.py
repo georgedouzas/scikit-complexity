@@ -3,7 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from skcomplex.core.errors import ValidationError
+from skcomplex.errors import ValidationError
 
 
 class RewritingError(ValidationError):

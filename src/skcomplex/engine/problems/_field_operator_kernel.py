@@ -59,8 +59,8 @@ class FieldOperatorKernel(BaseKernel):
         LinearTerm: A fixed linear operator in the rate of a field.
 
     Examples:
-        >>> from skcomplex.core.engine.problems import BaseKernel
-        >>> from skcomplex.core.engine.problems._field_operator_kernel import FieldOperatorKernel
+        >>> from skcomplex.engine.problems import BaseKernel
+        >>> from skcomplex.engine.problems._field_operator_kernel import FieldOperatorKernel
         >>> issubclass(FieldOperatorKernel, BaseKernel)
         True
     """

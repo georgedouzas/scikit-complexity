@@ -101,13 +101,13 @@ class MonteCarloKernel(BaseKernel):
         RuleKernel: Runs a local rule of a lattice.
 
     Examples:
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import ObjectiveLaw
-        >>> from skcomplex.core.components.laws.utils import neighbors
-        >>> from skcomplex.core.components.spaces import LatticeSpace
-        >>> from skcomplex.core.engine.solvers import MetropolisSolver
-        >>> from skcomplex.core.systems import System
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.components.laws import ObjectiveLaw
+        >>> from skcomplex.components.laws.utils import neighbors
+        >>> from skcomplex.components.spaces import LatticeSpace
+        >>> from skcomplex.engine.solvers import MetropolisSolver
+        >>> from skcomplex.systems import System
         >>> sampling = Interaction('sampling', roles={'target': 'spins'},
         ...     laws=lambda s: [ObjectiveLaw(-s.target.spin * neighbors(s.target.other.spin), s.target.spin)])
         >>> spins = Element('spins', values={'spin': [1.0] * 16}, space=LatticeSpace((4, 4)))

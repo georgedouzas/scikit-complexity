@@ -1,9 +1,9 @@
-"""Test the `_layout` module of `skcomplex.core.engine.problems`."""
+"""Test the `_layout` module of `skcomplex.engine.problems`."""
 
 import numpy as np
 from sage.all__sagemath_symbolics import CC, RR
 
-from skcomplex.core.engine.problems import Entry, Layout
+from skcomplex.engine.problems import Entry, Layout
 
 
 def test_layout_reads_its_entries_and_names_by_method():

@@ -49,11 +49,11 @@ class NoisePass(BasePass):
 
     Examples:
         >>> from sage.all__sagemath_symbolics import sqrt
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import NoiseLaw
-        >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-        >>> from skcomplex.core.systems import System
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.components.laws import NoiseLaw
+        >>> from skcomplex.engine.compile._pass_compiler import PassCompiler
+        >>> from skcomplex.systems import System
         >>> drift = Interaction('drift', roles={'target': 'variables'}, params={'D': 0.5},
         ...     laws=lambda s: [NoiseLaw(s.target.x, sqrt(2 * s.D) * s.target.x, convention='stratonovich')])
         >>> system = System(elements=[Element('variables', values={'x': 1.0})], interactions=[drift])

@@ -8,20 +8,20 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, ConstraintLaw, ObjectiveLaw, RateLaw
-from skcomplex.core.components.laws.utils import divergence, gradient, inverse_helmholtz, laplacian
-from skcomplex.core.components.spaces import CellComplexSpace, LatticeSpace
-from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-from skcomplex.core.engine.problems import Frame
-from skcomplex.core.engine.solvers import BaseSolver, RungeKuttaSolver, SplitSolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.errors import SolverError, ValidationError
-from skcomplex.core.systems import System
-from skcomplex.core.types import Array, Step, check_random_state
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, ConstraintLaw, ObjectiveLaw, RateLaw
+from skcomplex.components.laws.utils import divergence, gradient, inverse_helmholtz, laplacian
+from skcomplex.components.spaces import CellComplexSpace, LatticeSpace
+from skcomplex.engine.compile._pass_compiler import PassCompiler
+from skcomplex.engine.problems import Frame
+from skcomplex.engine.solvers import BaseSolver, RungeKuttaSolver, SplitSolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.errors import SolverError, ValidationError
+from skcomplex.systems import System
+from skcomplex.types import Array, Step, check_random_state
 
-from ....conftest import _horizon, _logistic_growth
+from ...conftest import _horizon, _logistic_growth
 
 FINITE_VOLUME_SOLVER = RungeKuttaSolver(method='ssprk', dt=0.01)
 

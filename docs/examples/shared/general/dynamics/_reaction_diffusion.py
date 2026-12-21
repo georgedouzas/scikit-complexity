@@ -10,13 +10,13 @@ import numpy as np
 
 from shared.general.dynamics._dynamical import DynamicalSystem
 from shared.general.dynamics.types import Equations, Noises
-from skcomplex.core.components.elements import BaseElement, Element
-from skcomplex.core.components.laws.utils import laplacian
-from skcomplex.core.components.spaces import LatticeSpace
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.types import Observable
+from skcomplex.components.elements import BaseElement, Element
+from skcomplex.components.laws.utils import laplacian
+from skcomplex.components.spaces import LatticeSpace
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver
+from skcomplex.errors import ValidationError
+from skcomplex.types import Observable
 
 
 class ReactionDiffusionSystem(DynamicalSystem):

@@ -10,25 +10,25 @@ import numpy.typing as npt
 import pytest
 from sage.all__sagemath_symbolics import cos, var
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import (
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import (
     ObjectiveLaw,
     UpdateLaw,
 )
-from skcomplex.core.components.laws.utils import neighbors
-from skcomplex.core.components.spaces import LatticeSpace, Neighborhood, NetworkSpace
-from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
-from skcomplex.core.engine.compile import LocalRuleLaw
-from skcomplex.core.engine.problems import Frame
-from skcomplex.core.engine.solvers import MetropolisSolver
-from skcomplex.core.engine.viz import RerunObserver, SiteVisual
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.experiments import sweep
-from skcomplex.core.systems import System
-from skcomplex.core.types import Array, PerMember, Role
+from skcomplex.components.laws.utils import neighbors
+from skcomplex.components.spaces import LatticeSpace, Neighborhood, NetworkSpace
+from skcomplex.engine.backends import NumbaBackend, NumpyBackend
+from skcomplex.engine.compile import LocalRuleLaw
+from skcomplex.engine.problems import Frame
+from skcomplex.engine.solvers import MetropolisSolver
+from skcomplex.engine.viz import RerunObserver, SiteVisual
+from skcomplex.errors import ValidationError
+from skcomplex.experiments import sweep
+from skcomplex.systems import System
+from skcomplex.types import Array, PerMember, Role
 
-from ....conftest import _ising
+from ...conftest import _ising
 
 LIFE = {(0, 3): 1, (1, 2): 1, (1, 3): 1}
 MOORE = Neighborhood('radius', {'radius': 1, 'metric': 'chebyshev'})

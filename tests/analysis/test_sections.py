@@ -7,15 +7,15 @@ import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import cos
 
-from skcomplex.core.analysis import section
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, RateLaw
-from skcomplex.core.errors import AnalysisError, TagError
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role
+from skcomplex.analysis import section
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, RateLaw
+from skcomplex.errors import AnalysisError, TagError
+from skcomplex.systems import System
+from skcomplex.types import Role
 
-from ...conftest import _logistic_growth, _logistic_map
+from ..conftest import _logistic_growth, _logistic_map
 from .conftest import _harmonic_oscillator
 
 

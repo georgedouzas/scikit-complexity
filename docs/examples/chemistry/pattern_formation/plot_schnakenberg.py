@@ -25,12 +25,12 @@ from shared.chemistry.kinetics import (
 )
 from shared.general.dynamics import ReactionDiffusionSystem
 from shared.general.reactions import ReactionInteraction
-from skcomplex.core.analysis import spectrum
-from skcomplex.core.components.spaces import LatticeSpace
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver, RungeKuttaSolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.types import Observable
+from skcomplex.analysis import spectrum
+from skcomplex.components.spaces import LatticeSpace
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver, RungeKuttaSolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.types import Observable
 
 SCHNAKENBERG_SOLVER = RungeKuttaSolver(dt=0.005)
 

@@ -4,8 +4,8 @@ import networkx as nx
 import numpy as np
 import pytest
 
-from skcomplex.core.analysis import PassageResult, fit_law, passage
-from skcomplex.core.errors import AnalysisError
+from skcomplex.analysis import PassageResult, fit_law, passage
+from skcomplex.errors import AnalysisError
 
 RUNS = 2000
 

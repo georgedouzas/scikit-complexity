@@ -27,13 +27,13 @@ from shared.physics.flocks import (
     get_orders,
 )
 from shared.physics.particles import PropulsionStepInteraction
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.spaces import BaseSpace, ContinuousSpace
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Observable, Period
+from skcomplex.components.elements import Element
+from skcomplex.components.spaces import BaseSpace, ContinuousSpace
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Observable, Period
 
 
 class NematicParticleElement(Element):

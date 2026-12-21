@@ -22,11 +22,11 @@ from sage.all__sagemath_symbolics import Expression, exp, pi
 from shared.checks import check_system
 from shared.general.dynamics import DynamicalSystem
 from shared.general.dynamics.types import Equations
-from skcomplex.core.components.laws.utils import logistic, pulse_train
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver, ScipyODESolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.types import Observable
+from skcomplex.components.laws.utils import logistic, pulse_train
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.types import Observable
 
 INHIBITOR_CLEARANCE = math.log(2) / 3.9
 

@@ -77,7 +77,7 @@ class PointsVisual(BaseVisual):
         AgentsVisual: Draws agents at their cells, positions, or nodes.
 
     Examples:
-        >>> from skcomplex.core.engine.viz import PointsVisual
+        >>> from skcomplex.engine.viz import PointsVisual
         >>> PointsVisual(position='x', color_by='v').color_by
         'v'
     """

@@ -24,13 +24,13 @@ from scipy.optimize import brentq
 from shared.checks import check_system
 from shared.general.dynamics import DynamicalSystem
 from shared.general.dynamics.types import Equations
-from skcomplex.core.components.interactions import BaseInteraction, Interaction
-from skcomplex.core.components.laws import ObjectiveLaw
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver, OptimalControlSolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.errors import ValidationError
-from skcomplex.core.types import Observable
+from skcomplex.components.interactions import BaseInteraction, Interaction
+from skcomplex.components.laws import ObjectiveLaw
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver, OptimalControlSolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.errors import ValidationError
+from skcomplex.types import Observable
 
 MAX_EFFORT = 1.0
 SOLVER = OptimalControlSolver(method_params={'nodes': 101, 'scheme': 'trapezoidal'})

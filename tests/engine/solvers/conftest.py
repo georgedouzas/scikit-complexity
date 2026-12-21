@@ -9,11 +9,11 @@ import numpy.typing as npt
 import pytest
 from sage.sets.real_set import RealSet
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, ObjectiveLaw, RateLaw
-from skcomplex.core.engine.solvers import BaseSolver
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, ObjectiveLaw, RateLaw
+from skcomplex.engine.solvers import BaseSolver
+from skcomplex.systems import System
 
 HORIZON = 1.0
 

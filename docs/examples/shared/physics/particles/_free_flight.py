@@ -8,9 +8,9 @@ The particle moves along straight lines between the events that change its veloc
 
 from types import SimpleNamespace
 
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.types import Role
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.types import Role
 
 
 class FreeFlightInteraction(Interaction):

@@ -10,14 +10,14 @@ import pytest
 from sage.all__sagemath_symbolics import abs_symbolic
 from scipy.integrate import solve_ivp
 
-from skcomplex.core.analysis import lyapunov
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, RateLaw, UpdateLaw
-from skcomplex.core.errors import AnalysisError
-from skcomplex.core.systems import System
+from skcomplex.analysis import lyapunov
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, RateLaw, UpdateLaw
+from skcomplex.errors import AnalysisError
+from skcomplex.systems import System
 
-from ...conftest import _logistic_map, _lorenz
+from ..conftest import _logistic_map, _lorenz
 from .conftest import _kuramoto_sivashinsky, _van_der_pol
 
 

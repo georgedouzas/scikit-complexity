@@ -52,7 +52,7 @@ class ExpectationVisual(ImageVisual):
         ImageVisual: Draws the plain values of a grid as images.
 
     Examples:
-        >>> from skcomplex.core.engine.viz import ExpectationVisual
+        >>> from skcomplex.engine.viz import ExpectationVisual
         >>> ExpectationVisual(low=-1.0, high=1.0)
         ExpectationVisual(high=1.0, low=-1.0)
     """

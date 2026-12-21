@@ -16,14 +16,14 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import Expression
 
 from shared.physics.fields import AdvectionInteraction, DiffusivityInteraction
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import RateLaw
-from skcomplex.core.components.laws.utils import gradient, inverse_helmholtz
-from skcomplex.core.components.spaces import BaseSpace, LatticeSpace
-from skcomplex.core.engine.solvers import BaseSolver
-from skcomplex.core.systems import System
-from skcomplex.core.types import PerMember, Role
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws.utils import gradient, inverse_helmholtz
+from skcomplex.components.spaces import BaseSpace, LatticeSpace
+from skcomplex.engine.solvers import BaseSolver
+from skcomplex.systems import System
+from skcomplex.types import PerMember, Role
 
 
 class BoussinesqElement(Element):

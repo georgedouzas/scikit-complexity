@@ -14,7 +14,7 @@ from ._run_settings import _RunSettings
 
 VENSIM_SUFFIX = '.mdl'
 XMILE_SUFFIXES = ('.xmile', '.xml', '.stmx')
-READER_MODULE = 'skcomplex.core.engine.translators._system_dynamics_reader'
+READER_MODULE = 'skcomplex.engine.translators._system_dynamics_reader'
 
 
 class SystemDynamicsTranslator(BaseConfig[None, None]):
@@ -64,7 +64,7 @@ class SystemDynamicsTranslator(BaseConfig[None, None]):
 
     Examples:
         >>> import pathlib, tempfile
-        >>> from skcomplex.core.engine.translators import SystemDynamicsTranslator
+        >>> from skcomplex.engine.translators import SystemDynamicsTranslator
         >>> path = pathlib.Path(tempfile.mkdtemp()) / 'growth.mdl'
         >>> _ = path.write_text('Stock=INTEG(2*Stock,1)~~|INITIAL TIME=0~~|FINAL TIME=4~~|TIME STEP=1~~|SAVEPER=1~~|')
         >>> 'class GrowthSystem' in SystemDynamicsTranslator(path).prepare().apply().source_

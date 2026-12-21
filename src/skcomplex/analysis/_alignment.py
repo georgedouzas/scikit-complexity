@@ -73,7 +73,7 @@ class AlignmentResult:
         alignment: Returns this result.
 
     Examples:
-        >>> from skcomplex.core.analysis import alignment
+        >>> from skcomplex.analysis import alignment
         >>> alignment([0.0, 0.0, 0.0]).order.tolist()
         [1.0]
     """
@@ -142,7 +142,7 @@ def alignment(
 
     Examples:
         >>> import numpy as np
-        >>> from skcomplex.core.analysis import alignment
+        >>> from skcomplex.analysis import alignment
         >>> phases = alignment([[0.5, 0.5], [0.0, np.pi]], kind='mean-phase')
         >>> phases.order.round(6).tolist()
         [1.0, 0.0]

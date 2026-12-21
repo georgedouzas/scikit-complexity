@@ -1,18 +1,18 @@
-"""Test the `_linear_program_kernel` module of `skcomplex.core.engine.problems`."""
+"""Test the `_linear_program_kernel` module of `skcomplex.engine.problems`."""
 
 import numpy as np
 import pytest
 from scipy import sparse
 
-from skcomplex.core.engine._enums import LinearProgramBound
-from skcomplex.core.engine.problems import Entry, RunState
-from skcomplex.core.engine.problems._linear_program_kernel import (
+from skcomplex.engine._enums import LinearProgramBound
+from skcomplex.engine.problems import Entry, RunState
+from skcomplex.engine.problems._linear_program_kernel import (
     LinearProgramKernel,
     _LinearProgram,
     _LinearProgramSide,
 )
-from skcomplex.core.engine.problems._reference import Reference
-from skcomplex.core.errors import SolverError
+from skcomplex.engine.problems._reference import Reference
+from skcomplex.errors import SolverError
 
 
 def _program(**settings):

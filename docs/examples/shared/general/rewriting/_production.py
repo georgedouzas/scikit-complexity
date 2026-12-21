@@ -10,8 +10,8 @@ from typing import cast
 
 from shared.general.rewriting._errors import RewritingError
 from shared.general.rewriting.types import Letters, Module
-from skcomplex.core import LawTags, Tags
-from skcomplex.core.components.laws import BaseLaw
+from skcomplex import LawTags, Tags
+from skcomplex.components.laws import BaseLaw
 
 MODULE_SIZE = 2
 

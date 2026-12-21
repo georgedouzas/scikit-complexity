@@ -12,7 +12,7 @@ from collections.abc import Mapping
 
 from shared.biology.metabolism._flux_balance import FluxBalanceInteraction
 from shared.biology.metabolism.types import Reaction
-from skcomplex.core.types import Role
+from skcomplex.types import Role
 
 TOY_REACTIONS = {
     'v1': ({'A': -1.0, 'ATP': 1.0, 'B': 1.0}, 0.0, 1000.0, ''),

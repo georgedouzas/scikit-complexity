@@ -29,14 +29,14 @@ from shared.biology.metabolism import (
 )
 from shared.biology.networks import BooleanNodeElement
 from shared.checks import check_system
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import where
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver, CoSimulationSolver, RungeKuttaSolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Observable, Role
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws.utils import where
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver, CoSimulationSolver, RungeKuttaSolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Observable, Role
 
 GROWTH = 'Biomass_Ecoli_core'
 

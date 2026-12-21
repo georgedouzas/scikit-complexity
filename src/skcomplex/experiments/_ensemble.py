@@ -87,11 +87,11 @@ def ensemble(
         compare_scenarios: Runs named variants of a system with shared seeds.
 
     Examples:
-        >>> from skcomplex.core.experiments import ensemble
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import JumpLaw
-        >>> from skcomplex.core.systems import System
+        >>> from skcomplex.experiments import ensemble
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.components.laws import JumpLaw
+        >>> from skcomplex.systems import System
         >>> death = Interaction('death', roles={'target': 'population'}, params={'d': 0.1},
         ...     laws=lambda s: [JumpLaw(s.d * s.target.x, {s.target.x: -1})])
         >>> system = System(elements=[Element('population', values={'x': 100})], interactions=[death])

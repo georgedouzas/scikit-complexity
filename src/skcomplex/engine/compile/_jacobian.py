@@ -33,11 +33,11 @@ class JacobianPass(BasePass):
         FunctionsPass: Builds the functions the Jacobian differentiates.
 
     Examples:
-        >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import RateLaw
-        >>> from skcomplex.core.systems import System
+        >>> from skcomplex.engine.compile._pass_compiler import PassCompiler
+        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.components.laws import RateLaw
+        >>> from skcomplex.systems import System
         >>> prey, predators = Element('prey', values={'x': 40.0}), Element('predators', values={'x': 9.0})
         >>> growth = Interaction('growth', roles={'target': 'prey'}, params={'r': 1.0},
         ...     laws=lambda s: [RateLaw(s.target.x, s.r * s.target.x)])

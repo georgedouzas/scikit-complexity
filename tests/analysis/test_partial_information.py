@@ -3,8 +3,8 @@
 import numpy as np
 import pytest
 
-from skcomplex.core.analysis import PartialInformationResult, partial_information
-from skcomplex.core.errors import AnalysisError
+from skcomplex.analysis import PartialInformationResult, partial_information
+from skcomplex.errors import AnalysisError
 
 SAMPLES = 20_000
 

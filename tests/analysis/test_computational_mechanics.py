@@ -7,14 +7,14 @@ import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import Expression
 
-from skcomplex.core.analysis import EpsilonMachineResult, epsilon_machine
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.laws import BaseLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import draw, where
-from skcomplex.core.errors import AnalysisError
-from skcomplex.core.systems import System
+from skcomplex.analysis import EpsilonMachineResult, epsilon_machine
+from skcomplex.components.elements import Element
+from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws.utils import draw, where
+from skcomplex.errors import AnalysisError
+from skcomplex.systems import System
 
-from ...conftest import DrawingInteraction
+from ..conftest import DrawingInteraction
 
 EVEN_TRANSITION = ((0.5, 0.5, 0.0), (0.0, 0.0, 1.0), (0.5, 0.5, 0.0))
 EVEN_EMISSION = ((0.0, 1.0), (1.0, 0.0), (1.0, 0.0))

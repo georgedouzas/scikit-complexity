@@ -19,15 +19,15 @@ import numpy.typing as npt
 
 from shared.checks import check_system, expect_error
 from shared.computer_science.automata import PascalCellElement
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, UpdateLaw
-from skcomplex.core.components.spaces import LatticeSpace, Neighborhood
-from skcomplex.core.engine.backends import BaseBackend
-from skcomplex.core.engine.solvers import BaseSolver
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.errors import ParameterError
-from skcomplex.core.systems import BaseSystem, System
-from skcomplex.core.types import Array, Observable, Role
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.spaces import LatticeSpace, Neighborhood
+from skcomplex.engine.backends import BaseBackend
+from skcomplex.engine.solvers import BaseSolver
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.errors import ParameterError
+from skcomplex.systems import BaseSystem, System
+from skcomplex.types import Array, Observable, Role
 
 FORWARD = Neighborhood('lattice', {'offsets': ((0,), (1,))})
 

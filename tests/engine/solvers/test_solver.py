@@ -8,14 +8,14 @@ import numpy as np
 import pytest
 import rerun as rr
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, JumpLaw, NoiseLaw, ObjectiveLaw, RateLaw, UpdateLaw
-from skcomplex.core.components.laws.utils import draw, reduction
-from skcomplex.core.engine.backends import NumbaBackend, NumpyBackend
-from skcomplex.core.engine.problems._renewal_kernel import _RenewalRecord
-from skcomplex.core.engine.problems._steps import step_count
-from skcomplex.core.engine.solvers import (
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, JumpLaw, NoiseLaw, ObjectiveLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws.utils import draw, reduction
+from skcomplex.engine.backends import NumbaBackend, NumpyBackend
+from skcomplex.engine.problems._renewal_kernel import _RenewalRecord
+from skcomplex.engine.problems._steps import step_count
+from skcomplex.engine.solvers import (
     GillespieSolver,
     GradientFlowSolver,
     IterationSolver,
@@ -28,14 +28,14 @@ from skcomplex.core.engine.solvers import (
     Solver,
     SymplecticSolver,
 )
-from skcomplex.core.engine.solvers._defaults import DEFAULT_SOLVERS
-from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.enums import FormKind
-from skcomplex.core.errors import SolverError, TagError
-from skcomplex.core.systems import System
-from skcomplex.core.types import Role, Step
+from skcomplex.engine.solvers._defaults import DEFAULT_SOLVERS
+from skcomplex.engine.viz import RerunObserver
+from skcomplex.enums import FormKind
+from skcomplex.errors import SolverError, TagError
+from skcomplex.systems import System
+from skcomplex.types import Role, Step
 
-from ....conftest import _exponential_growth_laws
+from ...conftest import _exponential_growth_laws
 
 
 def _cobweb_laws(s: SimpleNamespace) -> list[BaseLaw]:

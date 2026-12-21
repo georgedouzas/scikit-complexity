@@ -1,4 +1,4 @@
-"""Test the `_base` module of `skcomplex.core.engine.problems`."""
+"""Test the `_base` module of `skcomplex.engine.problems`."""
 
 import dataclasses
 import enum
@@ -6,9 +6,9 @@ import inspect
 
 import numpy as np
 
-from skcomplex.core.components.base import BaseComponent
-from skcomplex.core.engine import problems as package
-from skcomplex.core.engine.problems import (
+from skcomplex.components.base import BaseComponent
+from skcomplex.engine import problems as package
+from skcomplex.engine.problems import (
     BaseKernel,
     BasePrinter,
     BaseProblem,
@@ -16,7 +16,7 @@ from skcomplex.core.engine.problems import (
     BaseSearch,
     RunState,
 )
-from skcomplex.core.engine.problems._source_loader import SourceLoader
+from skcomplex.engine.problems._source_loader import SourceLoader
 
 BASES = (BaseKernel, BaseSearch, BasePrinter, SourceLoader)
 

@@ -1,4 +1,4 @@
-"""Test the `_points` module of `skcomplex.core.engine.viz`."""
+"""Test the `_points` module of `skcomplex.engine.viz`."""
 
 from types import SimpleNamespace
 
@@ -6,15 +6,15 @@ import numpy as np
 import pytest
 import rerun as rr
 
-from skcomplex.core.components.elements import Element
-from skcomplex.core.components.interactions import Interaction
-from skcomplex.core.components.laws import BaseLaw, RateLaw
-from skcomplex.core.components.spaces import ContinuousSpace
-from skcomplex.core.engine.problems import Frame
-from skcomplex.core.engine.viz import PointsVisual
-from skcomplex.core.systems import System
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import BaseLaw, RateLaw
+from skcomplex.components.spaces import ContinuousSpace
+from skcomplex.engine.problems import Frame
+from skcomplex.engine.viz import PointsVisual
+from skcomplex.systems import System
 
-from ....conftest import BodyElement, _ideal_gas
+from ...conftest import BodyElement, _ideal_gas
 from .conftest import Logs, _first_frame, _frames, _problem_of, _radius
 
 N_MASSES = 15

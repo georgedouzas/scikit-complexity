@@ -60,7 +60,7 @@ def step(t: Expression, at: float, height: float = 1.0) -> Expression:
 
     Examples:
         >>> from sage.all__sagemath_symbolics import var
-        >>> from skcomplex.core.components.laws.utils import step
+        >>> from skcomplex.components.laws.utils import step
         >>> t = var('t')
         >>> [float(step(t, 5, 2).subs({t: time})) for time in (4, 5)]
         [0.0, 2.0]
@@ -99,7 +99,7 @@ def ramp(t: Expression, start: float, end: float, height: float = 1.0) -> Expres
 
     Examples:
         >>> from sage.all__sagemath_symbolics import var
-        >>> from skcomplex.core.components.laws.utils import ramp
+        >>> from skcomplex.components.laws.utils import ramp
         >>> t = var('t')
         >>> [float(ramp(t, 0, 10, 5).subs({t: time})) for time in (-1, 4, 20)]
         [0.0, 2.0, 5.0]
@@ -140,7 +140,7 @@ def pulse(t: Expression, start: float, width: float, height: float = 1.0) -> Exp
 
     Examples:
         >>> from sage.all__sagemath_symbolics import var
-        >>> from skcomplex.core.components.laws.utils import pulse
+        >>> from skcomplex.components.laws.utils import pulse
         >>> t = var('t')
         >>> [float(pulse(t, 2, 1, 3).subs({t: time})) for time in (1.5, 2.5, 3.5)]
         [0.0, 3.0, 0.0]
@@ -198,7 +198,7 @@ def pulse_train(
 
     Examples:
         >>> from sage.all__sagemath_symbolics import var
-        >>> from skcomplex.core.components.laws.utils import pulse_train
+        >>> from skcomplex.components.laws.utils import pulse_train
         >>> t = var('t')
         >>> [float(pulse_train(t, 10, 1).subs({t: time})) for time in (0.5, 5, 20.5)]
         [1.0, 0.0, 1.0]
@@ -250,7 +250,7 @@ def periodic_guard(t: Expression, period: float, start: float = 0.0, n_crossings
 
     Examples:
         >>> from sage.all__sagemath_symbolics import var
-        >>> from skcomplex.core.components.laws.utils import periodic_guard
+        >>> from skcomplex.components.laws.utils import periodic_guard
         >>> t = var('t')
         >>> guard = periodic_guard(t, 2.0, n_crossings=2)
         >>> [round(float(guard.subs({t: time})), 6) for time in (0.0, 1.0, 2.0, 4.0)]
@@ -309,7 +309,7 @@ def series(x: object, points: Sequence[float], values: Sequence[float], kind: st
 
     Examples:
         >>> from sage.all__sagemath_symbolics import var
-        >>> from skcomplex.core.components.laws.utils import series
+        >>> from skcomplex.components.laws.utils import series
         >>> t = var('t')
         >>> data = series(t, [0, 10, 20], [0.0, 5.0, 1.0])
         >>> [float(data.subs({t: time})) for time in (-5, 5, 15, 30)]
