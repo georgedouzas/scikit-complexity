@@ -132,7 +132,7 @@ assert np.nanmin(fitness) >= 0
 assert np.nanmax(fitness) <= 1
 
 # Check that attachment by `k + C` gives the exponent `3 + C / m = 4` of the law of `k + C` within 0.3. The network
-# grows 6000 nodes rather than the 20000 of the former test, which took minutes; the tail still holds 125 nodes.
+# grows 6000 nodes rather than the 20000 of the former test, which took minutes, and the tail still holds 125 nodes.
 graph, _ = _final_graph(BarabasiAlbertSystem(edges=2, offset=2.0, random_state=0), 6000)
 shifted = np.array([degree for _, degree in graph.degree], dtype=float) + 2.0
 tail = shifted[shifted >= 17]

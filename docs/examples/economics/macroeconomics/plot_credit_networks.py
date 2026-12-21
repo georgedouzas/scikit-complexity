@@ -662,7 +662,7 @@ plt.show()
 # Checks
 # ------
 # The system runs as every system must. Faster switching concentrates loans in fewer banks and narrows the spread of
-# rates, net worth moves between firms and banks only by returns and entries, and without leverage no firm borrows.
+# rates, net worth moves between firms and banks only by returns and entries, and at zero `leverage` no firm borrows.
 
 check_system(CreditNetworksSystem(random_state=0))
 

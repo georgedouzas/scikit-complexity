@@ -357,8 +357,7 @@ This section lists the modules that every package of the core shares.
 - `skcomplex.core.base` holds `BaseConfig`, the base of every engine class, such as a solver or a backend. It stores
   the settings of a class under their own names, as scikit-learn does, so `get_params`, `set_params`, and `clone`
   work on it, and it gives the main public methods `prepare` and `apply`.
-- `skcomplex.core.errors` holds the errors and warnings, such as `ValidationError`, `RoleError`, `SolverError`, and
-  `RewritingError`.
+- `skcomplex.core.errors` holds the errors and warnings, such as `ValidationError`, `RoleError`, and `SolverError`.
 - `skcomplex.core.types` holds the types that every layer reads, such as arrays, functions, and keys.
 - `skcomplex.core.enums` holds the kinds that every layer reads, such as `DataKind`, `FormKind`, and `ElementKind`.
 - `skcomplex.core.base` holds `BaseConfig`, the base of the engine classes. The frozen values that declare, record, or

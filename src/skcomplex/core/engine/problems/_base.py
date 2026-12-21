@@ -34,16 +34,14 @@ class BaseKernel(BaseConfig[object, RunState]):
 
     Examples:
         >>> from skcomplex.core.engine.problems import BaseKernel
+        >>> from types import SimpleNamespace
         >>> import numpy as np
         >>> from skcomplex.core.components.elements import Element
         >>> from skcomplex.core.engine.compile import OperatorCompiler
         >>> from skcomplex.core.systems import System
-        >>> class Qubit:
-        ...     dimension, basis, display = 2, {'up': 0, 'down': 1}, 'z'
-        ...     operators = {'z': (np.diag([1.0, -1.0]), True)}
-        ...     def _get_compiler(self):
-        ...         return OperatorCompiler()
-        >>> system = System(elements=[Element('a', values={'psi': 'up', 'hilbert': Qubit()})])
+        >>> qubit = SimpleNamespace(dimension=2, basis={'up': 0, 'down': 1}, display='z',
+        ...     operators={'z': (np.diag([1.0, -1.0]), True)}, _get_compiler=OperatorCompiler)
+        >>> system = System(elements=[Element('a', values={'psi': 'up', 'hilbert': qubit})])
         >>> problem = OperatorCompiler().prepare(system).apply().problem_
         >>> isinstance(problem.generator[0], BaseKernel)
         True

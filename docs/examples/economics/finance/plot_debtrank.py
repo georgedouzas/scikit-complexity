@@ -393,7 +393,7 @@ plt.show()
 # %%
 # Checks
 # ------
-# The system runs as every system must; DebtRank on two banks matches the hand computation, a random network ends with
+# The system runs as every system must. DebtRank on two banks matches the hand computation, a random network ends with
 # every bank inactive or undistressed, and the drawn exposures given back repeat the cascade.
 
 

@@ -580,7 +580,7 @@ plt.show()
 # %%
 # Checks
 # ------
-# The system works as every system of the library must; a neutral walk keeps the fold while an adaptive one approaches
+# The system works as every system of the library must. A neutral walk keeps the fold while an adaptive one approaches
 # it, robustness and evolvability correlate negatively, the analysis gives the known values of a toy map, and a missing
 # extra is named.
 

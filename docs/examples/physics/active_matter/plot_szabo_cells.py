@@ -434,7 +434,7 @@ plt.show()
 # Checks
 # ------
 # The system works as every system of the library must. The cells order collectively above the transition density and
-# less when dilute; a close pair separates and a far one approaches, a pair beyond a diameter exerts no force, and a
+# less when dilute. A close pair separates and a far one approaches, a pair beyond a diameter exerts no force, and a
 # pair across the boundary adheres through it.
 
 

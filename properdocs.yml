@@ -88,7 +88,6 @@ nav:
     - Backends: components/backends.md
     - Analyses: components/analyses.md
     - Experiments: components/experiments.md
-  - Systems: systems/
   - API: api/
   - Examples:
     - Physics: generated/gallery/physics
@@ -174,7 +173,6 @@ plugins:
   - gen-files:
       scripts:
       - docs/generate_api.py
-      - docs/generate_systems.py
       - docs/generate_components.py
   - redirects:
       redirect_maps:

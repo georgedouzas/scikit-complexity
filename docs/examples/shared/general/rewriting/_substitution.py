@@ -8,11 +8,11 @@ from dataclasses import KW_ONLY, dataclass
 
 import numpy as np
 
+from shared.general.rewriting._errors import RewritingError
 from shared.general.rewriting._patch_structure import PLACEMENT_DEFAULTS
 from shared.general.rewriting.types import Placement
 from skcomplex.core import LawTags, Tags
 from skcomplex.core.components.laws import BaseLaw
-from skcomplex.core.errors import RewritingError
 
 PIECE_SIZE = 2
 PLANE_DIMENSION = 2

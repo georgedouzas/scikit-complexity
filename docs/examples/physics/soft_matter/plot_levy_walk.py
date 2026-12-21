@@ -330,7 +330,7 @@ def _exponent(trajectory, name, start):
     return np.polyfit(np.log(times[late]), np.log(squared[late]), 1)[0]
 
 
-# Check that 2000 walkers with flight-time exponent 1.5 run to time 2000 spread as t^(3 - sigma).
+# Check that 2000 walkers with flight-time exponent 1.5 run to time 2000 spread as `t^(3 - sigma)`.
 system = LevyWalkSystem(
     n_walkers=2000,
     sigma=1.5,

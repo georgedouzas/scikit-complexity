@@ -270,28 +270,6 @@ system.prepare().simulate(horizon=0.1).get_values('sheet.S').shape
 
 The run records 11 frames of 16 sites with 3 independent entries each.
 
-## RewritingError
-
-A rewriting system grows a word at every generation, and `max_size` bounds its length. The algae of Lindenmayer
-replace `A` by `AB` and `B` by `A`.
-
-```python
-from skcomplex.core.errors import RewritingError
-from skcomplex.core.systems import System
-from skcomplex.systems.general.rewriting import ProductionLaw, RewritingInteraction, WordElement
-
-growth = RewritingInteraction('growth', target='algae', laws=[ProductionLaw('A', 'AB'), ProductionLaw('B', 'A')])
-try:
-    System(elements=[WordElement('algae', axiom='A', max_size=4)], interactions=[growth]).prepare().simulate(horizon=5)
-except RewritingError as error:
-    message = str(error)
-longer = System(elements=[WordElement('algae', axiom='A', max_size=16)], interactions=[growth]).prepare()
-message, longer.simulate(horizon=5).get_values('algae.size').tolist()
-```
-
-The message says that the word would reach 5 symbols at generation 3, above its maximum size 4. With `max_size=16`
-the sizes run through the Fibonacci numbers 1, 2, 3, 5, 8, and 13.
-
 ## ParameterError
 
 A value of a model parameter that the system cannot take raises this error when the system is prepared. The
@@ -900,9 +878,3 @@ The system DynamicFBASystem needs the extra 'biology-metabolism'. Install it wit
 The message names the feature and the extra and gives the command that installs it. The fix runs the command. The page
 [Install](install.md#optional-extras) lists every extra with the features that need it.
 
-## RegistryError
-
-A run does not raise this error. The catalog of ready-made systems reads the class variables of every system module
-without importing it, and `all_systems` raises this error when a system class is not named with the suffix `System`,
-gives its field path as no string, or computes a listed class variable at run time. It concerns those who add a system
-to the catalog, and the fix writes those class variables as literals, as the page [Share a system](share.md#the-system-class) shows.

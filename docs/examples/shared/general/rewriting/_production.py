@@ -8,10 +8,10 @@ from collections.abc import Sequence
 from dataclasses import KW_ONLY, dataclass
 from typing import cast
 
+from shared.general.rewriting._errors import RewritingError
 from shared.general.rewriting.types import Letters, Module
 from skcomplex.core import LawTags, Tags
 from skcomplex.core.components.laws import BaseLaw
-from skcomplex.core.errors import RewritingError
 
 MODULE_SIZE = 2
 

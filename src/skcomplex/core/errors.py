@@ -25,8 +25,6 @@ __all__: list[str] = [
     'ParameterShapeError',
     'PhaseSpaceTooLargeError',
     'PipelineError',
-    'RegistryError',
-    'RewritingError',
     'RoleElementError',
     'RoleError',
     'SimulationError',
@@ -202,25 +200,6 @@ class TensorSymmetryError(ValidationError):
     Examples:
         >>> from skcomplex.core.errors import TensorSymmetryError, ValidationError
         >>> issubclass(TensorSymmetryError, ValidationError)
-        True
-    """
-
-
-class RewritingError(ValidationError):
-    """An error for a malformed rewriting system or a word that grows too long.
-
-    A generation that rewrites a word or a tiling raises it when the result would pass its largest size, such as a word
-    of algae that doubles beyond `max_size=4`. Raise the limit or run fewer generations. It bounds the growth of a
-    plant, a sentence of a grammar, and a tiling of the plane.
-
-    Read more in the user guide, under Troubleshooting.
-
-    See Also:
-        SpaceTooLargeError: Raised for a space that would hold too many sites.
-
-    Examples:
-        >>> from skcomplex.core.errors import RewritingError, ValidationError
-        >>> issubclass(RewritingError, ValidationError)
         True
     """
 
@@ -664,30 +643,11 @@ class MissingExtraError(SkcomplexError):
     Read more in the user guide, under Troubleshooting.
 
     See Also:
-        RegistryError: Raised for a name registered twice.
+        ValidationError: Raised for a system or a value that breaks a rule.
 
     Examples:
         >>> from skcomplex.core.errors import MissingExtraError, SkcomplexError
         >>> issubclass(MissingExtraError, SkcomplexError)
-        True
-    """
-
-
-class RegistryError(SkcomplexError):
-    """An error for a name registered twice or a registration that is not valid.
-
-    A name registered twice with different meanings, or a registration that misses what it needs, raises it. Choose a
-    new name, or complete the registration. It concerns those who add new kinds of law, solver, or visual, in any
-    field.
-
-    Read more in the user guide, under Troubleshooting.
-
-    See Also:
-        PipelineError: Raised for steps of a compilation that cannot be ordered.
-
-    Examples:
-        >>> from skcomplex.core.errors import RegistryError, SkcomplexError
-        >>> issubclass(RegistryError, SkcomplexError)
         True
     """
 

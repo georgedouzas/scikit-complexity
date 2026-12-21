@@ -254,8 +254,8 @@ plt.show()
 # %%
 # Checks
 # ------
-# The system works as every system of the library must, and the share of fixed replicates is Kimura's probability `(1 -
-# exp(-N s x)) / (1 - exp(-N s))`, and `x` when neutral.
+# The system works as every system of the library must, and the share of fixed replicates is Kimura's probability
+# `(1 - exp(-N s x)) / (1 - exp(-N s))`, and `x` when neutral.
 
 check_system(KimuraDiffusionSystem(replicates=200, solver=solver, random_state=0))
 for Ns in (0.0, 3.0):

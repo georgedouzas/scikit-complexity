@@ -311,7 +311,7 @@ plt.show()
 # %%
 # Checks
 # ------
-# The system works as every system of the library must; 30 fractions of 2 Gy give the biologically effective dose of 72
+# The system works as every system of the library must. 30 fractions of 2 Gy give the biologically effective dose of 72
 # Gy, the protraction factor tends to 1 for an acute dose, and the survival follows the closed form.
 
 check_system(LQCellSurvivalSystem(dose=60.0, fractions=30.0))

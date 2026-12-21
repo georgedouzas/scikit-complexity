@@ -7,6 +7,7 @@ package brings the compiler, the solver, and the drawing of these systems.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from shared.general.rewriting._errors import RewritingError
 from shared.general.rewriting._geometry_visual import GeometryVisual
 from shared.general.rewriting._patch import PatchElement
 from shared.general.rewriting._production import ProductionLaw
@@ -19,6 +20,7 @@ __all__: list[str] = [
     'GeometryVisual',
     'PatchElement',
     'ProductionLaw',
+    'RewritingError',
     'RewritingInteraction',
     'RewritingSolver',
     'SubstitutionLaw',

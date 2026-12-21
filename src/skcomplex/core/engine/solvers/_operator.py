@@ -23,12 +23,14 @@ MAX_DIMENSION = 2**20
 
 
 class OperatorSolver(BaseSolver[OperatorProblem]):
-    """An abstract solver of operator problems, such as evolutions on a Hilbert space.
+    """A base of the solvers that step operator problems with QuTiP.
 
-    They use a stepwise QuTiP solver, from the extra `physics-quantum`. The solver is created at the first frame and
-    again whenever the parameters change, from the current state, so a parameter update or a schedule applies from the
-    next frame on. Coefficients that depend on time stay functions of time, and the others are folded into constant
-    matrices.
+    It runs evolutions on a Hilbert space with a stepwise QuTiP solver, from the extra `physics-quantum`. The solver is
+    created at the first frame and again whenever the parameters change, from the current state, so a parameter update
+    or a schedule applies from the next frame on. Coefficients that depend on time stay functions of time, and the
+    others are folded into constant matrices. Its subclasses solve closed systems, open systems, and quantum jumps.
+
+    Read more in the user guide, under Solvers.
 
     Args:
         atol:
@@ -42,6 +44,17 @@ class OperatorSolver(BaseSolver[OperatorProblem]):
 
         max_dimension:
             The largest dimension of the Hilbert space the solver accepts, which compiling checks.
+
+    See Also:
+        UnitarySolver: Solves the linear evolution of a pure state.
+        LindbladSolver: Solves the Lindblad master equation of an open system.
+        JumpTrajectoriesSolver: Samples the master equation by random jumps of a pure state.
+
+    Examples:
+        >>> from skcomplex.core.engine.solvers import LindbladSolver, OperatorSolver
+        >>> solver = LindbladSolver(max_dimension=64)
+        >>> isinstance(solver, OperatorSolver), solver.max_dimension
+        (True, 64)
     """
 
     def _get_tags(self) -> Tags:

@@ -491,7 +491,7 @@ plt.show()
 # %%
 # Checks
 # ------
-# The system runs as every system must; the volatility exceeds random play for small `alpha` and falls below it near
+# The system runs as every system must. The volatility exceeds random play for small `alpha` and falls below it near
 # `alpha_c`, and the payoff learning that the players use moves, accumulates, and reinforces scores as its rules say.
 
 

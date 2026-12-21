@@ -30,19 +30,11 @@ COMPONENT_RECEIVERS = frozenset({'interaction', 'element', 'component', 'system'
 COMPONENT_BASE = re.compile(
     r'(Interaction|Element|Space|System|Law|Solver|Backend|Component|Config|Observer)(\[.*\])?$',
 )
-COMPUTED_READ_FOLDERS = ('core', 'systems')
+COMPUTED_READ_FOLDERS = ('core',)
 TESTS = Path('tests')
 README = 'README.md'
 USER_GUIDE = Path('docs') / 'overview' / 'user_guide'
 PYTHON_BLOCK = re.compile(r'^```python[^\n]*\n(.*?)^```$', re.MULTILINE | re.DOTALL)
-SYSTEMS = 'skcomplex.systems'
-CATALOG_FUNCTIONS = ('all_systems',)
-GENERAL = f'{SYSTEMS}.general'
-SUBFIELD_PACKAGE = re.compile(rf'{re.escape(SYSTEMS)}\.[a-z]\w*\.[a-z]\w*')
-FAMILY_PACKAGE = re.compile(rf'{re.escape(SYSTEMS)}\.[a-z]\w*\.common\.[a-z]\w*')
-SYSTEMS_PATH = re.compile(rf'{re.escape(SYSTEMS)}\.[\w<>.]*[\w>]')
-SUBFIELD_PLACEHOLDER = f'{SYSTEMS}.<field>.<subfield>'
-CONCEPT_PLACEHOLDER = f'{GENERAL}.<concept>'
 GENERATED = Path('docs') / 'generated'
 FORBIDDEN = (
     'TYPE' + '_CHECKING',
@@ -69,6 +61,9 @@ FAMILY_PAGES = {
     'systems.md': 'skcomplex.core.systems',
 }
 GALLERY = Path('docs') / 'examples'
+SHARED = 'shared'
+SHARED_BY_EVERY_SCRIPT = (SHARED, f'{SHARED}.checks')
+SHARING_SCRIPTS = 2
 API_LINK = re.compile(r'\]\[(skcomplex(?:\.\w+)+)\]')
 OWN_RECEIVERS = ('self', 'cls', 'super()')
 DOCTESTS = doctest.DocTestParser()
@@ -77,7 +72,8 @@ LAYOUT_HEAD = ('summary', 'paragraph', 'user guide')
 LAYOUT_SECTIONS = ('Args:', 'Attributes:', 'Returns:', 'Raises:', 'Warns:', 'See Also:', 'Examples:')
 REQUIRED_SECTIONS = ('See Also:', 'Examples:')
 USER_GUIDE_LINE = re.compile(r'Read more in the user guide, under [A-Z][\w ,]*\.')
-EXAMPLE_LINES = range(3, 7)
+EXAMPLE_LINES = 10
+EXAMPLE_IMPORT = re.compile(r'>>> (?:from \S+ )?import ')
 CLASS_PACKAGES = (
     'skcomplex.core.components',
     'skcomplex.core.engine',
@@ -124,8 +120,6 @@ FIELD_TERMS = (
     'Wolf',
     'Worker',
 )
-RUN_SETTINGS = ('until', 'dt', 'observables', 'invariants')
-HORIZON_SETTINGS = ('until', 'dt')
 MOLECULAR_TERMS = ('rna', 'protein', 'genotype', 'hydrophobicity', 'residue', 'nucleotide')
 ALLOWED_MAGIC_READS = frozenset(
     [
@@ -158,8 +152,7 @@ COMPONENT_PACKAGES = (
     *(f'skcomplex.core.components.{family}' for family in ('elements', 'interactions', 'laws', 'spaces')),
     'skcomplex.core.systems',
 )
-SYSTEM_PACKAGES = ('skcomplex.core.systems', SYSTEMS)
-SYSTEM_VERBS = ('prepare', 'simulate')
+SYSTEM_PACKAGES = ('skcomplex.core.systems',)
 CONCEPT_ROOTS = {
     Path('core') / 'components' / 'laws': ('BaseLaw',),
     Path('core') / 'components' / 'interactions': ('BaseInteraction',),
@@ -168,7 +161,7 @@ CONCEPT_ROOTS = {
 }
 CONCEPT_EXCEPTIONS = (Path('core') / 'components' / 'laws' / 'utils',)
 SOLVERS = Path('core') / 'engine' / 'solvers'
-GUARDED_PACKAGES = ('skcomplex.core', 'skcomplex.systems')
+GUARDED_PACKAGES = ('skcomplex.core',)
 CORE_DEPTH = 3
 HOOK_PACKAGES = ('skcomplex.core.components', 'skcomplex.core.systems')
 CLOCK_READS = frozenset({'perf_counter', 'perf_counter_ns', 'time', 'time_ns', 'monotonic', 'monotonic_ns'})
@@ -183,24 +176,13 @@ COMPONENTS_TYPES = 'types.py'
 DECLARATION_RECORDS = ('_State', '_Parameter', '_RoleBinding')
 COMPONENT_HOOKS = ('apply', '_get_laws')
 GENERATED_CLASSES_ALLOWED = {'core/engine/solvers/_mesa.py': 2}
-FIELDS = (
-    'biology',
-    'chemistry',
-    'computer_science',
-    'economics',
-    'engineering',
-    'mathematics',
-    'physics',
-    'social',
-)
 MOVED_CLASSES = re.compile(
     r'\b(?:HamiltonianInteraction|EulerLagrangeInteraction|GradientInteraction|ExtremalLaw|SimplexSpace|CascadeLaw'
-    r'|GeneratorLaw|DissipatorLaw|HilbertSpec|QuantumCompiler|ProductionLaw|SubstitutionLaw|WordElement|PatchElement'
+    r'|HilbertSpec|QuantumCompiler|ProductionLaw|SubstitutionLaw|WordElement|PatchElement'
     r'|RewritingCompiler|MatchLaw|GradientStepLaw|FluxLaw|CayleySpace|CayleyVisual|MemoryNeighborhood'
     r'|StateTranslationNeighborhood)\b',
 )
 TYPE_ARGUMENTS = 3
-SERVED_FIELDS = 2
 PART_WORD = re.compile(r'(?<![\w`-])parts?(?![\w`-])', re.IGNORECASE)
 NAME_WORD = re.compile(r'[A-Z]+(?![a-z])|[A-Z]?[a-z]+|[0-9]+')
 PART_CONTEXT = 120
@@ -711,63 +693,8 @@ def _python_blocks(path: Path) -> list[tuple[int, str]]:
     return [(text.count('\n', 0, match.start(1)), match.group(1)) for match in PYTHON_BLOCK.finditer(text)]
 
 
-def _imported_names(code: str) -> list[tuple[int, str, str]]:
-    """Return what a block of code imports, each as its line in the block, its module, and its name."""
-    found: list[tuple[int, str, str]] = []
-    for node in ast.walk(ast.parse(code)):
-        if isinstance(node, ast.ImportFrom) and node.module:
-            found += [(node.lineno, node.module, alias.name) for alias in node.names]
-        elif isinstance(node, ast.Import):
-            found += [(node.lineno, alias.name, '') for alias in node.names]
-    return found
-
-
-def _is_allowed_import(module: str, name: str) -> bool:
-    """Return whether an import takes a catalog function, a system class from its subfield, or a general realization.
-
-    An analysis of one field and its result may also come from the family package of that field.
-    """
-    if module == SYSTEMS:
-        return name in CATALOG_FUNCTIONS
-    if module.startswith(f'{GENERAL}.'):
-        return SUBFIELD_PACKAGE.fullmatch(module) is not None
-    if FAMILY_PACKAGE.fullmatch(module) is not None:
-        return name.islower() or name.endswith('Result')
-    if module.startswith(f'{SYSTEMS}.'):
-        return SUBFIELD_PACKAGE.fullmatch(module) is not None and name.endswith('System')
-    return not (module == 'skcomplex' and name == 'systems')
-
-
-def check_documents_import_systems_from_their_subfield(root: Path) -> list[str]:
-    """Return every import of the README and the user guide beyond the system classes of a subfield."""
-    return [
-        f'{document}:{start + line}: imports {module} {name} beyond the system classes of a subfield'
-        for document in _documents(root)
-        for start, code in _python_blocks(root / document)
-        for line, module, name in _imported_names(code)
-        if not _is_allowed_import(module, name)
-    ]
-
-
-def _is_allowed_path(path: str) -> bool:
-    """Return whether a dotted path below the systems names a subfield, a family of a field, or the general package."""
-    if path in (SUBFIELD_PLACEHOLDER, GENERAL, CONCEPT_PLACEHOLDER):
-        return True
-    return SUBFIELD_PACKAGE.fullmatch(path) is not None or FAMILY_PACKAGE.fullmatch(path) is not None
-
-
-def check_documents_name_only_subfield_packages(root: Path) -> list[str]:
-    """Return every line of the README and the user guide that names a path below the systems but a subfield."""
-    return [
-        f'{document}:{number}: names a path below the systems other than a subfield: {line.strip()}'
-        for document in _documents(root)
-        for number, line in enumerate((root / document).read_text(encoding='utf-8').splitlines(), start=1)
-        if not all(_is_allowed_path(path) for path in SYSTEMS_PATH.findall(line))
-    ]
-
-
 def check_readme_custom_system_runs_from_the_core_alone(root: Path) -> list[str]:
-    """Return a finding when the first custom system of the README fails to simulate without the catalog."""
+    """Return a finding when the first custom system of the README fails to simulate in a fresh interpreter."""
     text = (root / README).read_text(encoding='utf-8')
     start = text.index('### Build a custom system')
     match = PYTHON_BLOCK.search(text, start)
@@ -777,17 +704,11 @@ def check_readme_custom_system_runs_from_the_core_alone(root: Path) -> list[str]
     code = match.group(1)
     if 'simulate(' not in code:
         return [f'{README}:{line}: the custom system does not call `simulate`']
-    check = f"""
-import sys
-{code}
-loaded = [name for name in sys.modules if name == {SYSTEMS!r} or name.startswith({SYSTEMS + '.'!r})]
-assert loaded == [], loaded
-"""
-    process = multiprocessing.get_context('spawn').Process(target=exec, args=(check, {'__name__': '__main__'}))
+    process = multiprocessing.get_context('spawn').Process(target=exec, args=(code, {'__name__': '__main__'}))
     process.start()
     process.join()
     if process.exitcode != 0:
-        return [f'{README}:{line}: the custom system fails or loads the catalog in a fresh interpreter']
+        return [f'{README}:{line}: the custom system fails in a fresh interpreter']
     return []
 
 
@@ -848,7 +769,7 @@ def check_documents_read_naturally(root: Path) -> list[str]:
 
 
 def check_core_components_pages_cover_every_class(root: Path) -> list[str]:
-    """Return every public class without a section in its family page, and every import of the catalog there."""
+    """Return every public class of a family of the core components without a section in its family page."""
     found = []
     for page, package in FAMILY_PAGES.items():
         path = root / CORE_COMPONENTS / page
@@ -862,19 +783,6 @@ def check_core_components_pages_cover_every_class(root: Path) -> list[str]:
             and not inspect.isabstract(item)
             and item.__name__ not in headings
             and not (dataclasses.is_dataclass(item) and item.__bases__ == (object,))
-        ]
-        for start, block in _python_blocks(path):
-            found += [
-                f'{path.relative_to(root)}:{start + line}: imports {module_name}'
-                for line, module_name, _ in _imported_names(block)
-                if module_name == SYSTEMS or module_name.startswith(f'{SYSTEMS}.')
-            ]
-    general = root / CORE_COMPONENTS / 'general.md'
-    headings = set(re.findall(r'^## (\w+)$', general.read_text(encoding='utf-8'), flags=re.MULTILINE))
-    for concept in pkgutil.iter_modules(importlib.import_module(GENERAL).__path__):
-        module = importlib.import_module(f'{GENERAL}.{concept.name}')
-        found += [
-            f'{general.relative_to(root)}:1: no section for {name}' for name in module.__all__ if name not in headings
         ]
     return found
 
@@ -944,10 +852,9 @@ def _docstring_examples(path: Path) -> list[tuple[int, str]]:
 
 
 def check_documents_show_only_public_names(root: Path) -> list[str]:
-    """Return every private name that a docstring example, a document, or a gallery example calls or reads."""
+    """Return every private name that a docstring example or a document calls or reads."""
     samples = [(path, *sample) for path in sorted((root / 'src').rglob('*.py')) for sample in _docstring_examples(path)]
     samples += [(root / document, *block) for document in _documents(root) for block in _python_blocks(root / document)]
-    samples += [(path, 0, path.read_text(encoding='utf-8')) for path in sorted((root / GALLERY).rglob('*.py'))]
     return [
         f'{path.relative_to(root)}:{start + line}: uses the private name {name}'
         for path, start, code in samples
@@ -1063,23 +970,11 @@ def _is_public_target(target: str, exports: dict[str, set[str]]) -> bool:
     return False
 
 
-def check_core_never_imports_the_systems(root: Path) -> list[str]:
-    """Return every import of `skcomplex.systems` by a module under `src/skcomplex/core`."""
-    source = root / 'src'
-    return [
-        f'{path.relative_to(root)}:{line}: imports {module}'
-        for path in sorted((source / 'skcomplex' / 'core').rglob('*.py'))
-        for line, module in _imported_modules(path, '.'.join(path.relative_to(source).parent.parts))
-        if module == SYSTEMS or module.startswith(f'{SYSTEMS}.')
-    ]
-
-
 def _foreign_private_imports(source: Path, packages: tuple[str, ...]) -> list[tuple[Path, int, str]]:
     """Return every private name a module of the packages imports from another package of the core.
 
     A package of the core is a subpackage of `skcomplex.core` with its own subpackages, such as the engine. The root
-    modules of the core, such as its types, are shared by every package. A module of `skcomplex.systems` belongs to no
-    package of the core, so every private name it imports from one is foreign.
+    modules of the core, such as its types, are shared by every package.
     """
     found = []
     for package in packages:
@@ -1102,7 +997,7 @@ def _foreign_private_imports(source: Path, packages: tuple[str, ...]) -> list[tu
 
 
 def check_no_package_imports_a_private_name_of_another(root: Path) -> list[str]:
-    """Return every private name a module of the core or of the systems imports from another package of the core."""
+    """Return every private name a module of the core imports from another package of the core."""
     source = root / 'src'
     return [
         f'{path.relative_to(root)}:{line}: imports the private name {module}'
@@ -1114,11 +1009,9 @@ def _package_of(module: str, source: Path) -> str:
     """Return the package of the library that a dotted name belongs to.
 
     It is the package of the core that holds it, such as `skcomplex.core.engine`, the core itself for its root modules,
-    `skcomplex.systems` for every module of the systems, and the name itself outside the library.
+    and the name itself outside the library.
     """
     pieces = module.split('.')
-    if pieces[:2] == ['skcomplex', 'systems']:
-        return SYSTEMS
     if pieces[:2] != ['skcomplex', 'core']:
         return module
     if len(pieces) > CORE_DEPTH - 1 and (source / '/'.join(pieces[:CORE_DEPTH])).is_dir():
@@ -1201,8 +1094,8 @@ def _private_owners(
 def _foreign_private_reads(source: Path, packages: tuple[str, ...]) -> list[tuple[Path, int, str]]:
     """Return every private attribute a module of the packages reads on a class of another package.
 
-    Hooks may be read by every package, and any other private name of the engine, the analysis, the experiments or the
-    systems only inside its package. A receiver that names an imported class belongs to that class. Any other receiver
+    Hooks may be read by every package, and any other private name of the engine, the analysis, or the experiments
+    only inside its package. A receiver that names an imported class belongs to that class. Any other receiver
     belongs to the classes that define the name, and is foreign only when none of them is a hook class or a class of
     the reader's package, so the check reports no read of a name it cannot place.
     """
@@ -1297,7 +1190,7 @@ def _computed_reads(path: Path) -> list[tuple[int, str]]:
 
 
 def check_no_component_parameter_is_read_by_a_computed_name(root: Path) -> list[str]:
-    """Return every read of a component of the core or the general systems by a computed attribute name.
+    """Return every read of a component of the core by a computed attribute name.
 
     The library reads the parameters of a component through `get_params` or `_get_law_params`, as scikit-learn reads
     an estimator, never through `getattr` by a name it computes.
@@ -1316,18 +1209,6 @@ def check_no_class_gives_a_learned_attribute_a_default(root: Path) -> list[str]:
         f'{path.relative_to(root)}:{line}: {name} has a class default, but only `_prepare` sets a learned attribute'
         for path in sorted((root / SOURCE).rglob('*.py'))
         for line, name in _learned_defaults(path)
-    ]
-
-
-def check_shared_packages_hold_only_subpackages(root: Path) -> list[str]:
-    """Return every loose module at the root of `systems/general` or of a field `common`."""
-    systems = root / SOURCE / 'systems'
-    roots = [systems / 'general', *sorted(path.parent for path in systems.glob('*/common/__init__.py'))]
-    return [
-        f'{path.relative_to(root)}:1: loose module at the root of a shared package'
-        for package in roots
-        for path in sorted(package.glob('*.py'))
-        if path.name != '__init__.py'
     ]
 
 
@@ -1379,7 +1260,7 @@ def check_core_components_obey_the_placement_rule(root: Path) -> list[str]:
     """Return every public class of the core components that is neither a base nor a class the engine names.
 
     The core holds bases, primitives the engine handles by their type, and the operators the engine generates. A recipe
-    goes to `skcomplex.systems.general`, to the common package of its field, or to the module of its system.
+    goes to the gallery script of its system, or to the shared code of the gallery when several scripts use it.
     """
     core = root / SOURCE / 'core'
     modules = {path: _named_classes(path) for path in sorted(core.rglob('*.py'))}
@@ -1749,12 +1630,12 @@ def _factory_calls(path: Path) -> list[str]:
 
 
 def _python_files(folders: tuple[str, ...], root: Path) -> list[Path]:
-    """Return the Python files of the checked folders, without the generated pages."""
+    """Return the Python files of the checked folders, without the generated pages and the gallery."""
     return [
         path
         for folder in folders
         for path in sorted((root / folder).rglob('*.py'))
-        if not path.relative_to(root).is_relative_to(GENERATED)
+        if not any(path.relative_to(root).is_relative_to(skipped) for skipped in (GENERATED, GALLERY))
     ]
 
 
@@ -1806,28 +1687,6 @@ def _library_modules(packages: tuple[str, ...]) -> Iterator[ModuleType]:
             yield importlib.import_module(info.name)
 
 
-def _reserved_values(module: ModuleType) -> list[str]:
-    """Return the element classes of a module whose constructors take a reserved name as a value of their own."""
-    element = importlib.import_module('skcomplex.core.components.elements').Element
-    found = []
-    for klass in vars(module).values():
-        if not (isinstance(klass, type) and issubclass(klass, element) and klass.__module__ == module.__name__):
-            continue
-        if '__init__' not in vars(klass):
-            continue
-        parameters = inspect.signature(klass).parameters
-        for name in ('n_members', 'space', 'values'):
-            if name in parameters and parameters[name].default is not None:
-                found.append(f'{module.__name__}.{klass.__name__} takes {name} as a value of its own')
-    return found
-
-
-def check_elements_keep_reserved_names_for_settings(root: Path) -> list[str]:
-    """Return every element class of the systems whose constructor takes `n_members`, `space`, or `values`."""
-    del root
-    return [line for module in _library_modules(('skcomplex.systems',)) for line in _reserved_values(module)]
-
-
 def _own_classes(module: ModuleType) -> Iterator[tuple[str, type]]:
     """Return the name and the class of every class a module defines itself."""
     for name, value in vars(module).items():
@@ -1848,18 +1707,6 @@ def check_components_prepare_and_never_apply(root: Path) -> list[str]:
         if issubclass(value, component)
         for hook in COMPONENT_HOOKS
         if hasattr(value, hook)
-    ]
-
-
-def check_systems_prepare_and_simulate(root: Path) -> list[str]:
-    """Return every public system class that lacks `prepare` or `simulate`."""
-    return [
-        f'{_locate(value, root)}: {module.__name__}.{name} lacks {verb}'
-        for module in _library_modules(SYSTEM_PACKAGES)
-        for name, value in _own_classes(module)
-        if name.endswith('System') and not name.startswith('_')
-        for verb in SYSTEM_VERBS
-        if not callable(getattr(value, verb, None))
     ]
 
 
@@ -1944,9 +1791,9 @@ def check_no_module_calls_a_magic_method(root: Path) -> list[str]:
 
 
 def _core_modules(root: Path) -> Iterator[tuple[Path, str, ast.Module]]:
-    """Return the path, the dotted name, and the syntax tree of every module of the core and the shared recipes."""
+    """Return the path, the dotted name, and the syntax tree of every module of the core."""
     source = root / SOURCE
-    for path in sorted([*(source / 'core').rglob('*.py'), *(source / 'systems' / 'general').rglob('*.py')]):
+    for path in sorted((source / 'core').rglob('*.py')):
         yield path.relative_to(root), _module_name(path, source.parent), _read_tree(path)
 
 
@@ -2065,12 +1912,15 @@ def _layout_faults(docstring: str) -> list[str]:
 
 
 def _example_faults(docstring: str) -> list[str]:
-    """Return what makes the Examples section of a docstring long or built on a class of its own."""
-    _, found, examples = docstring.partition('\nExamples:\n')
-    lines = [line.strip() for line in examples.splitlines() if line.strip()]
+    """Return what makes the Examples section of a docstring long or built on a class of its own.
+
+    The lines that import names do not count toward its length.
+    """
+    lines = [line.strip() for line in docstring.partition('\nExamples:\n')[2].splitlines() if line.strip()]
+    length = sum(not EXAMPLE_IMPORT.match(line) for line in lines)
     faults = []
-    if found and len(lines) not in EXAMPLE_LINES:
-        faults.append(f'an example of {len(lines)} lines')
+    if length > EXAMPLE_LINES:
+        faults.append(f'an example of {length} lines')
     if any(re.match(r'(>>>|\.\.\.) +class ', line) for line in lines):
         faults.append('an example that defines a class')
     return faults
@@ -2180,10 +2030,6 @@ def check_no_spec_exists(root: Path) -> list[str]:
 def check_enums_and_protocols_live_in_their_modules(root: Path) -> list[str]:
     """Return every enum outside an `enums` module and every protocol outside a `types` module, public or private."""
 
-    def skipped(name: str) -> bool:
-        """Return whether a module is a system module."""
-        return name.startswith('skcomplex.systems')
-
     def misplaced(value: type, module: str) -> bool:
         """Return whether an enum or a protocol is defined outside the module of its kind."""
         if issubclass(value, enum.Enum):
@@ -2192,14 +2038,14 @@ def check_enums_and_protocols_live_in_their_modules(root: Path) -> list[str]:
 
     return [
         f'{_locate(value, root)}: {module.__name__}.{value.__qualname__}'
-        for module in _importable_modules(PACKAGE, skipped)
+        for module in _importable_modules(PACKAGE, lambda _: False)
         for value in vars(module).values()
         if inspect.isclass(value) and value.__module__ == module.__name__ and misplaced(value, module.__name__)
     ]
 
 
 def check_every_base_derives_from_the_root(root: Path) -> list[str]:
-    """Return every class named `Base*` outside the systems that derives from neither root of the core.
+    """Return every class named `Base*` of the library that derives from neither root of the core.
 
     The roots are `_BaseEstimator`, the root of `BaseConfig` and `BaseComponent`, and the frozen dataclasses, such as
     `BaseLaw` and `BaseProblem`, which derive from no base.
@@ -2207,7 +2053,7 @@ def check_every_base_derives_from_the_root(root: Path) -> list[str]:
     estimator = importlib.import_module('skcomplex.core.base')._BaseEstimator
     return [
         f'{_locate(value, root)}: {module.__name__}.{name}'
-        for module in _importable_modules(PACKAGE, lambda name: name.startswith('skcomplex.systems'))
+        for module in _importable_modules(PACKAGE, lambda _: False)
         for name, value in vars(module).items()
         if inspect.isclass(value)
         and value.__module__ == module.__name__
@@ -2362,106 +2208,6 @@ def check_components_are_not_called_parts(root: Path) -> list[str]:
     return _parts_of(root, sources, tests, pages)
 
 
-def _relative_imports(path: Path) -> set[Path]:
-    """Return the modules that a module imports relatively, through a package's re-exports too."""
-    found = set()
-    for node in ast.parse(path.read_text()).body:
-        if not isinstance(node, ast.ImportFrom) or node.level == 0:
-            continue
-        target = path.parents[node.level - 1].joinpath(*(node.module or '').split('.'))
-        modules = {target / f'{alias.name}.py' for alias in node.names} if node.module is None else set()
-        found |= {module for module in modules if module.is_file()}
-        if target.with_suffix('.py').is_file():
-            found.add(target.with_suffix('.py'))
-        elif (target / '__init__.py').is_file():
-            names = {alias.name for alias in node.names}
-            for item in ast.parse((target / '__init__.py').read_text()).body:
-                if isinstance(item, ast.ImportFrom) and item.level == 1 and names & {a.name for a in item.names}:
-                    found.add(target.joinpath(*str(item.module).split('.')).with_suffix('.py'))
-    return found
-
-
-def _field_imports(path: Path, field: Path) -> set[Path]:
-    """Return the modules of a field that a module imports relatively, through a package's re-exports too."""
-    return {module for module in _relative_imports(path) if module.is_relative_to(field) and module != path}
-
-
-def _defines_topics(node: ast.ClassDef) -> bool:
-    """Return whether a class body gives the class variable `_topics`, which makes the class a system class."""
-    return any(
-        isinstance(item, ast.Assign) and any(getattr(target, 'id', None) == '_topics' for target in item.targets)
-        for item in node.body
-    )
-
-
-def _run_setting_attributes(path: Path) -> list[tuple[int, str, str]]:
-    """Return every run setting that a system class of a module gives as a class attribute, with its line and class."""
-    found = []
-    for node in _read_tree(path).body:
-        if not isinstance(node, ast.ClassDef) or not node.name.endswith('System'):
-            continue
-        for item in node.body:
-            if isinstance(item, ast.Assign):
-                targets = item.targets
-            elif isinstance(item, ast.AnnAssign) and item.value is not None:
-                targets = [item.target]
-            else:
-                continue
-            found += [
-                (item.lineno, node.name, target.id)
-                for target in targets
-                if isinstance(target, ast.Name) and target.id in RUN_SETTINGS
-            ]
-    return found
-
-
-def check_systems_take_run_settings_as_parameters(root: Path) -> list[str]:
-    """Return every run setting that a ready-made system gives as a class attribute, not a constructor parameter."""
-    return [
-        f'{path.relative_to(root)}:{line}: {name} gives the run setting {setting} as a class attribute'
-        for path in sorted((root / SOURCE / 'systems').rglob('*.py'))
-        for line, name, setting in _run_setting_attributes(path)
-    ]
-
-
-def _horizon_faults(path: Path) -> list[tuple[int, str, str]]:
-    """Return every system class of a module that takes a run setting or leaves its default horizon unstated.
-
-    A system takes no `until` or `dt` in its constructor, since `simulate` takes the horizon, and a system that sets
-    the class attribute `_horizon` states it in a sentence of its docstring that names `simulate()`.
-    """
-    found = []
-    for node in _read_tree(path).body:
-        if not isinstance(node, ast.ClassDef) or not node.name.endswith('System'):
-            continue
-        for item in node.body:
-            if isinstance(item, ast.FunctionDef) and item.name == '__init__':
-                arguments = [*item.args.args, *item.args.kwonlyargs]
-                found += [
-                    (item.lineno, node.name, f'takes the run setting {argument.arg}')
-                    for argument in arguments
-                    if argument.arg in HORIZON_SETTINGS
-                ]
-        horizons = [
-            item
-            for item in node.body
-            if isinstance(item, ast.Assign)
-            and any(getattr(target, 'id', None) == '_horizon' for target in item.targets)
-        ]
-        if horizons and '`simulate()`' not in (ast.get_docstring(node) or ''):
-            found.append((horizons[0].lineno, node.name, 'sets _horizon without stating it with `simulate()`'))
-    return found
-
-
-def check_systems_state_default_horizon(root: Path) -> list[str]:
-    """Return every ready-made system that takes `until` or `dt`, or sets `_horizon` without stating it."""
-    return [
-        f'{path.relative_to(root)}:{line}: {name} {fault}'
-        for path in sorted((root / SOURCE / 'systems').rglob('*.py'))
-        for line, name, fault in _horizon_faults(path)
-    ]
-
-
 def _chain_class(node: ast.expr, classes: dict[str, str]) -> str | None:
     """Return the class that a chain of calls such as `LorenzSystem().prepare()` starts from, through bound names."""
     while isinstance(node, ast.Call | ast.Attribute):
@@ -2596,7 +2342,8 @@ def _system_builds(path: Path) -> list[tuple[int, str, str]]:
 def check_systems_build_only_in_build_system(root: Path) -> list[str]:
     """Return every system class outside the core that defines `prepare` or sets `system_` instead of returning it.
 
-    A ready-made system returns its `System` from `_build_system`, as the class rules of the systems say.
+    A system of the tests or the gallery returns its `System` from `_build_system`, as the class rules of the systems
+    say.
     """
     core = root / SOURCE / 'core'
     paths = [path for folder in FOLDERS for path in sorted((root / folder).rglob('*.py'))]
@@ -2608,108 +2355,8 @@ def check_systems_build_only_in_build_system(root: Path) -> list[str]:
     ]
 
 
-def _defines_system(path: Path) -> bool:
-    """Return whether a module defines a system class."""
-    return any(isinstance(node, ast.ClassDef) and _defines_topics(node) for node in ast.parse(path.read_text()).body)
-
-
-def _owners(field: Path) -> dict[Path, set[Path]]:
-    """Return the system modules that reach every other private module of a field, through modules defining none.
-
-    Public modules, such as the `types` module of a subfield, are part of the interface and serve no single system. A
-    module of `common` that another module of `common` imports belongs to a shared family, such as the force tables of
-    an external engine, and serves no single system either.
-    """
-    modules = [path for path in sorted(field.rglob('_*.py')) if path.name != '__init__.py']
-    imports = {path: _field_imports(path, field) for path in modules}
-    systems = {path for path in modules if _defines_system(path)}
-    common = field / 'common'
-    family = {
-        module
-        for path in modules
-        if path.is_relative_to(common)
-        for module in imports[path]
-        if module.is_relative_to(common)
-    }
-    owners: dict[Path, set[Path]] = {path: set() for path in modules if path not in systems | family}
-    for system in systems:
-        stack, seen = list(imports[system]), set()
-        while stack:
-            module = stack.pop()
-            if module in seen or module in systems or module not in imports:
-                continue
-            seen.add(module)
-            if module in owners:
-                owners[module].add(system)
-            stack.extend(imports[module])
-    return owners
-
-
-def check_no_module_serves_one_system(root: Path) -> list[str]:
-    """Return every module of a field that defines no system and serves only one system, which should hold it."""
-    found = []
-    for field in FIELDS:
-        folder = root / SOURCE / 'systems' / field
-        found += [
-            f'{module.relative_to(root)}:1: serves only {next(iter(systems)).relative_to(root)}'
-            for module, systems in _owners(folder).items()
-            if len(systems) == 1
-        ]
-    return found
-
-
-def check_no_system_module_imports_another(root: Path) -> list[str]:
-    """Return every module defining systems that imports another module defining systems of its subfield."""
-    found = []
-    for field in FIELDS:
-        folder = root / SOURCE / 'systems' / field
-        systems = [path for path in sorted(folder.rglob('_*.py')) if _defines_system(path)]
-        found += [
-            f'{path.relative_to(root)}:1: imports {module.relative_to(root)}'
-            for path in systems
-            for module in sorted(_field_imports(path, folder))
-            if module.parent == path.parent and _defines_system(module)
-        ]
-    return found
-
-
-def _general_users(systems: Path) -> dict[Path, set[str]]:
-    """Return the fields that reach every module of `systems/general`, directly or through other general modules."""
-    general = systems / 'general'
-    modules = [path for path in sorted(general.rglob('_*.py')) if path.name != '__init__.py']
-    importers: dict[Path, set[Path]] = {path: set() for path in modules}
-    for path in sorted(systems.rglob('*.py')):
-        for module in _relative_imports(path):
-            if module in importers and module != path:
-                importers[module].add(path)
-    users: dict[Path, set[str]] = {}
-    for module in modules:
-        stack, seen, fields = [module], set(), set()
-        while stack:
-            current = stack.pop()
-            if current in seen:
-                continue
-            seen.add(current)
-            for importer in importers.get(current, set()):
-                if importer.is_relative_to(general):
-                    stack.append(importer)
-                else:
-                    fields.add(importer.relative_to(systems).parts[0])
-        users[module] = fields
-    return users
-
-
-def check_every_general_module_serves_two_fields(root: Path) -> list[str]:
-    """Return every module of `systems/general` that has importers in fewer than two fields."""
-    return [
-        f'{module.relative_to(root)}:1: serves only {sorted(fields)}'
-        for module, fields in _general_users(root / SOURCE / 'systems').items()
-        if len(fields & set(FIELDS)) < SERVED_FIELDS
-    ]
-
-
 def check_core_names_no_moved_class(root: Path) -> list[str]:
-    """Return every line of the core that names a class moved from the core to the systems.
+    """Return every line of the core that names a class moved out of the core.
 
     A private name that ends like one, such as `_FluxLaw`, is not a moved class.
     """
@@ -2718,6 +2365,53 @@ def check_core_names_no_moved_class(root: Path) -> list[str]:
         for path in sorted((root / SOURCE / 'core').rglob('*.py'))
         for number, line in enumerate(path.read_text().splitlines(), start=1)
         for match in MOVED_CLASSES.finditer(line)
+    ]
+
+
+def _shared_imports(path: Path, module: str, shared: set[str]) -> set[str]:
+    """Return the shared modules of the gallery that a file imports, with the packages that hold them.
+
+    Importing `shared.biology.kinetics` runs the package `shared.biology` too, and `from shared.general import agents`
+    imports the module `shared.general.agents`, so both count.
+    """
+    package = module if path.name == '__init__.py' else module.rpartition('.')[0]
+    found: set[str] = set()
+    for _, name in _imported_modules(path, package):
+        pieces = name.split('.')
+        found |= {'.'.join(pieces[:end]) for end in range(1, len(pieces) + 1)} & shared
+    return found
+
+
+def _shared_users(gallery: Path) -> dict[Path, set[Path]]:
+    """Return the gallery scripts that reach every shared module, directly or through other shared modules."""
+    modules = {_module_name(path, gallery): path for path in sorted((gallery / SHARED).rglob('*.py'))}
+    imports = {name: _shared_imports(path, name, set(modules)) for name, path in modules.items()}
+    users: dict[Path, set[Path]] = {path: set() for path in modules.values()}
+    for script in sorted(gallery.rglob('plot_*.py')):
+        stack = list(_shared_imports(script, '', set(modules)))
+        seen: set[str] = set()
+        while stack:
+            name = stack.pop()
+            if name in seen:
+                continue
+            seen.add(name)
+            users[modules[name]].add(script)
+            stack.extend(imports[name])
+    return {path: users[path] for name, path in modules.items() if name not in SHARED_BY_EVERY_SCRIPT}
+
+
+def check_shared_modules_serve_two_scripts(root: Path) -> list[str]:
+    """Return every module of the shared code of the gallery that fewer than two gallery scripts import.
+
+    A script imports a shared module directly, or through another shared module it imports. The package `shared` and
+    its module `checks` serve every script, so they are left out. Code that serves one script belongs in that script.
+    """
+    gallery = root / GALLERY
+    return [
+        f'{path.relative_to(root)}:1: serves only {", ".join(names) or "no script"}'
+        for path, scripts in _shared_users(gallery).items()
+        if len(scripts) < SHARING_SCRIPTS
+        for names in [[str(script.relative_to(gallery)) for script in sorted(scripts)]]
     ]
 
 
@@ -2794,112 +2488,6 @@ def check_concept_packages_hold_only_their_concept(root: Path) -> list[str]:
     return [
         f'{path.relative_to(root)}:{line}: {name} is not the concept of its package'
         for path, line, name in _concept_findings(source)
-    ]
-
-
-def _reads_own_random_state(node: ast.ClassDef) -> bool:
-    """Return whether the code of a class reads `self.random_state`."""
-    return any(
-        isinstance(item, ast.Attribute)
-        and item.attr == 'random_state'
-        and isinstance(item.value, ast.Name)
-        and item.value.id == 'self'
-        for item in ast.walk(node)
-    )
-
-
-def _drawing_systems(systems: Path) -> set[str]:
-    """Return the names of the ready-made system classes that draw from their `random_state`, or derive from one."""
-    classes = {
-        node.name: node
-        for path in sorted(systems.rglob('*.py'))
-        for node in _read_tree(path).body
-        if isinstance(node, ast.ClassDef) and node.name.endswith('System')
-    }
-    drawing = {name for name, node in classes.items() if _reads_own_random_state(node)}
-    grown = True
-    while grown:
-        derived = {name for name, node in classes.items() if {_base_name(base) for base in node.bases} & drawing}
-        grown = not derived <= drawing
-        drawing |= derived
-    return drawing
-
-
-def _is_simulating(node: ast.FunctionDef) -> bool:
-    """Return whether a function calls `simulate`, or a run helper of the tests, whose name begins with `_run`."""
-    return any(
-        isinstance(item, ast.Call)
-        and (
-            (isinstance(item.func, ast.Attribute) and item.func.attr == 'simulate')
-            or (isinstance(item.func, ast.Name) and item.func.id.startswith('_run'))
-        )
-        for item in ast.walk(node)
-    )
-
-
-def _seeding_dicts(function: ast.FunctionDef) -> set[str]:
-    """Return the names that a function binds to a dict display with the key `random_state`."""
-    return {
-        target.id
-        for statement in ast.walk(function)
-        if isinstance(statement, ast.Assign)
-        and isinstance(statement.value, ast.Dict)
-        and any(isinstance(key, ast.Constant) and key.value == 'random_state' for key in statement.value.keys)
-        for target in statement.targets
-        if isinstance(target, ast.Name)
-    }
-
-
-def _names_seed(call: ast.Call, dicts: set[str]) -> bool:
-    """Return whether a call names the keyword `random_state`, or unpacks a dict of a seed by its name."""
-    return any(
-        keyword.arg == 'random_state'
-        or (keyword.arg is None and isinstance(keyword.value, ast.Name) and keyword.value.id in dicts)
-        for keyword in call.keywords
-    )
-
-
-def _seeded_arguments(function: ast.FunctionDef) -> set[int]:
-    """Return the ids of the calls that a function passes to a call naming `random_state`, which seeds them."""
-    return {
-        id(argument)
-        for call in ast.walk(function)
-        if isinstance(call, ast.Call) and _names_seed(call, set())
-        for argument in [*call.args, *(keyword.value for keyword in call.keywords)]
-    }
-
-
-def _unseeded_simulations(path: Path, drawing: set[str]) -> list[tuple[int, str, str]]:
-    """Return every system that draws and that a simulating function of a test module builds without a seed.
-
-    A function simulates when it calls `simulate` or a run helper. A system is seeded when its call names the keyword
-    `random_state`, when it unpacks a dict of the function that holds the key `random_state`, or when it is passed to
-    a call that names it, as `calibrate` seeds the system it takes. Each finding holds the line of the call, the
-    function, and the system.
-    """
-    tree = _read_tree(path)
-    bodies: list[list[ast.stmt]] = [tree.body, *(node.body for node in tree.body if isinstance(node, ast.ClassDef))]
-    functions = [node for body in bodies for node in body if isinstance(node, ast.FunctionDef)]
-    return [
-        (call.lineno, function.name, name)
-        for function in functions
-        if _is_simulating(function)
-        for seeded, dicts in [(_seeded_arguments(function), _seeding_dicts(function))]
-        for call in ast.walk(function)
-        if isinstance(call, ast.Call)
-        and (name := _base_name(call.func)) in drawing
-        and not _names_seed(call, dicts)
-        and id(call) not in seeded
-    ]
-
-
-def check_tests_seed_the_systems_they_simulate(root: Path) -> list[str]:
-    """Return every test that simulates a ready-made system that draws from its `random_state`, with no seed."""
-    drawing = _drawing_systems(root / SOURCE / 'systems')
-    return [
-        f'{path.relative_to(root)}:{line}: {function} simulates {name} without a random_state'
-        for path in sorted((root / TESTS).rglob('*.py'))
-        for line, function, name in _unseeded_simulations(path, drawing)
     ]
 
 
@@ -3410,29 +2998,6 @@ def check_learned_defaults_are_named(folder: Path) -> list[str]:
     return _expected('_learned_defaults', _learned_defaults(path), [(4, 'Kernel.paths_')])
 
 
-def check_run_setting_attributes_are_named(folder: Path) -> list[str]:
-    """Return a finding unless the run settings a system class gives as class attributes are named, and no other."""
-    path = _write_module(
-        folder,
-        'planted',
-        """
-        class PendulumSystem:
-            _topics = ('pendulum',)
-            until = 10.0
-            dt: float = 0.1
-
-            def __init__(self, observables=()):
-                self.observables = observables
-
-
-        class PendulumElement:
-            until = 1.0
-        """,
-    )
-    expected = [(4, 'PendulumSystem', 'until'), (5, 'PendulumSystem', 'dt')]
-    return _expected('_run_setting_attributes', _run_setting_attributes(path), expected)
-
-
 def check_default_horizons_are_named(folder: Path) -> list[str]:
     """Return a finding unless a class that sets `_horizon` is named, and a class without one is not."""
     path = _write_module(
@@ -3485,64 +3050,6 @@ def check_system_builds_are_named(folder: Path) -> list[str]:
     )
     expected = [(3, 'TankSystem', 'defines prepare'), (7, 'TankSystem', 'sets system_ in _prepare')]
     return _expected('_system_builds', _system_builds(path), expected)
-
-
-def check_unseeded_simulations_are_named(folder: Path) -> list[str]:
-    """Return a finding unless a test that simulates a drawing system with no seed is named, and no other test."""
-    systems = folder / SOURCE / 'systems'
-    systems.mkdir(parents=True)
-    _write_module(
-        systems,
-        '_dice',
-        """
-        class DiceSystem:
-            def _build_system(self):
-                return check_random_state(self.random_state)
-
-
-        class LoadedDiceSystem(DiceSystem):
-            pass
-
-
-        class CoinSystem:
-            def _build_system(self):
-                return None
-        """,
-    )
-    (folder / TESTS).mkdir()
-    _write_module(
-        folder / TESTS,
-        'test_dice',
-        """
-        def _roll(seed):
-            return DiceSystem(random_state=seed).prepare().simulate()
-
-
-        def test_dice_roll():
-            DiceSystem(sides=6).prepare().simulate()
-
-
-        def test_dice_structure():
-            assert DiceSystem().prepare().system_
-
-
-        def test_dice_runs():
-            _run(LoadedDiceSystem(), 1.0, 0.1)
-            CoinSystem().prepare().simulate()
-            calibrate(DiceSystem(), random_state=0)
-            common = {'sides': 6, 'random_state': 1}
-            DiceSystem(**common).prepare().simulate()
-        """,
-    )
-    expected = [
-        'tests/test_dice.py:7: test_dice_roll simulates DiceSystem without a random_state',
-        'tests/test_dice.py:15: test_dice_runs simulates LoadedDiceSystem without a random_state',
-    ]
-    return _expected(
-        'check_tests_seed_the_systems_they_simulate',
-        check_tests_seed_the_systems_they_simulate(folder),
-        expected,
-    )
 
 
 def check_timed_assertions_are_named(folder: Path) -> list[str]:
@@ -3652,6 +3159,10 @@ def check_layout_faults_are_named(folder: Path) -> list[str]:
                 (4,)
                 >>> Grid((5,)).prepare().shape_
                 (5,)
+                >>> Grid((6,)).prepare().shape_
+                (6,)
+                >>> Grid((7,)).prepare().shape_
+                (7,)
             \"\"\"
         """,
     )
@@ -3661,9 +3172,33 @@ def check_layout_faults_are_named(folder: Path) -> list[str]:
         [],
         [],
         ['no summary line, one paragraph, and a link to the user guide', 'no link to the user guide'],
-        ['an example of 8 lines', 'an example that defines a class'],
+        ['an example of 11 lines', 'an example that defines a class'],
     ]
     return _expected('_layout_faults', found, expected)
+
+
+def check_shared_users_are_named(folder: Path) -> list[str]:
+    """Return a finding unless a shared module one script imports is named, and modules reached through others not."""
+    shared = folder / GALLERY / SHARED
+    (shared / 'tools').mkdir(parents=True)
+    (folder / GALLERY / 'physics').mkdir()
+    _write_module(shared, '__init__', '')
+    _write_module(shared, 'checks', 'def check_system(system):\n    return system\n')
+    _write_module(shared / 'tools', '__init__', 'from shared.tools._kernel import kernel\n')
+    _write_module(shared / 'tools', '_kernel', 'def kernel(value):\n    return value\n')
+    _write_module(shared, 'once', 'def once(value):\n    return value\n')
+    _write_module(shared, 'never', 'def never(value):\n    return value\n')
+    _write_module(
+        folder / GALLERY / 'physics',
+        'plot_one',
+        'from shared.checks import check_system\nfrom shared.tools import kernel\nimport shared.once\n',
+    )
+    _write_module(folder / GALLERY / 'physics', 'plot_two', 'def run():\n    from shared import tools\n')
+    expected = [
+        f'{GALLERY / SHARED / "never.py"}:1: serves only no script',
+        f'{GALLERY / SHARED / "once.py"}:1: serves only {Path("physics", "plot_one.py")}',
+    ]
+    return _expected('check_shared_modules_serve_two_scripts', check_shared_modules_serve_two_scripts(folder), expected)
 
 
 def check_api_reference_faults_are_named(folder: Path) -> list[str]:
@@ -3690,11 +3225,10 @@ def check_api_reference_faults_are_named(folder: Path) -> list[str]:
 
 SELF_CHECKS = (
     check_api_reference_faults_are_named,
+    check_shared_users_are_named,
     check_layout_faults_are_named,
-    check_run_setting_attributes_are_named,
     check_system_builds_are_named,
     check_default_horizons_are_named,
-    check_unseeded_simulations_are_named,
     check_timed_assertions_are_named,
     check_misplaced_constants_are_named,
     check_constant_gaps_are_named,
@@ -3716,19 +3250,15 @@ CHECKS = (
     check_api_reference_matches_public_names,
     check_tests_mirror_the_sources,
     check_no_source_hides_a_finding,
-    check_documents_import_systems_from_their_subfield,
-    check_documents_name_only_subfield_packages,
     check_readme_custom_system_runs_from_the_core_alone,
     check_documents_read_naturally,
     check_core_components_pages_cover_every_class,
     check_troubleshooting_covers_every_error,
     check_documents_show_only_public_names,
-    check_core_never_imports_the_systems,
     check_no_package_imports_a_private_name_of_another,
     check_no_package_reads_a_private_attribute_of_another,
     check_no_class_gives_a_learned_attribute_a_default,
     check_no_component_parameter_is_read_by_a_computed_name,
-    check_shared_packages_hold_only_subpackages,
     check_core_components_obey_the_placement_rule,
     check_concept_packages_hold_only_their_concept,
     check_module_constants_lead_their_module,
@@ -3754,18 +3284,11 @@ CHECKS = (
     check_every_base_derives_from_the_root,
     check_library_generates_no_classes_of_components,
     check_components_are_not_called_parts,
-    check_no_module_serves_one_system,
-    check_no_system_module_imports_another,
-    check_every_general_module_serves_two_fields,
     check_core_names_no_moved_class,
-    check_elements_keep_reserved_names_for_settings,
+    check_shared_modules_serve_two_scripts,
     check_components_prepare_and_never_apply,
-    check_systems_prepare_and_simulate,
-    check_systems_take_run_settings_as_parameters,
-    check_systems_state_default_horizon,
     check_systems_keep_no_default_horizon,
     check_systems_build_only_in_build_system,
-    check_tests_seed_the_systems_they_simulate,
     check_tests_assert_wall_time_only_when_marked,
 )
 

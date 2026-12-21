@@ -339,7 +339,7 @@ def _similarity_trajectory(n_nodes: int, seed: int, **settings: float) -> Trajec
 check_system(PopularitySimilarityNetworkSystem(random_state=0))
 
 # Check that 2000 nodes of exponent 2.5 fit a mean over seeds within 0.07 of 2.69, and are clustered. Two seeds,
-# whose runs the next check reuses, keep the check short; the former test averaged four.
+# whose runs the next check reuses, keep the check short. The former test averaged four.
 similar = [_similarity_trajectory(2000, seed, exponent=2.5) for seed in range(2)]
 graphs = [trajectory.get_network(-1).get_graph() for trajectory in similar]
 fitted = [float(network_measures(graph, kind='degrees').exponent[0]) for graph in graphs]

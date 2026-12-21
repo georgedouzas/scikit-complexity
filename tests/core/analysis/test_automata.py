@@ -38,8 +38,6 @@ GOLDEN_RATIO = (1 + np.sqrt(5)) / 2
 QUOTIENT_EDEN = [0, 1, 2, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 25, 26, 28, 29, 30]
 LIFE_EDEN = [*QUOTIENT_EDEN, 33, 35]
 GOLDEN_PAIR = Neighborhood('lattice', {'offsets': ((0,), (1,))})
-
-
 IDENTITY = '1'
 IDENTITY_WORDS = ('', IDENTITY)
 IDENTIFIER = re.compile(r'^[A-Za-z_]\w*$')

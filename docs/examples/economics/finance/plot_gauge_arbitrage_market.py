@@ -392,7 +392,7 @@ plt.show()
 # %%
 # Checks
 # ------
-# The system runs as every system must; the market conserves the good and the Gauss law, moves the good and the exchange
+# The system runs as every system must. The market conserves the good and the Gauss law, moves the good and the exchange
 # rates, and its rates follow the signs of the book.
 
 

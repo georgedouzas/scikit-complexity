@@ -253,7 +253,7 @@ plt.show()
 # %%
 # Checks
 # ------
-# The system runs as every system must; fundamentalists alone follow the eigenvalue `(1 - v) / (1 + r)` of equation
+# The system runs as every system must. Fundamentalists alone follow the eigenvalue `(1 - v) / (1 + r)` of equation
 # 1.37, and with switching the share of fundamentalists is bimodal and chartists make the rate volatile.
 
 

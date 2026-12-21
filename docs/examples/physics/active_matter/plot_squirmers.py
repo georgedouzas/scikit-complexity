@@ -339,9 +339,9 @@ plt.show()
 # %%
 # Checks
 # ------
-# The system works as every system of the library must. A lone squirmer swims at `2 B1 / 3`; side by side pushers
-# attract and pullers repel (Ishikawa et al. 2006), and an oblique neighbour turns them in opposite senses; the
-# suspension keeps unit orientations and separated spheres; and the repulsion follows the current radius.
+# The system works as every system of the library must. A lone squirmer swims at `2 B1 / 3`. Side by side pushers
+# attract and pullers repel (Ishikawa et al. 2006), and an oblique neighbour turns them in opposite senses. The
+# suspension keeps unit orientations and separated spheres, and the repulsion follows the current radius.
 
 
 def _pair(beta, offset, until=8.0):

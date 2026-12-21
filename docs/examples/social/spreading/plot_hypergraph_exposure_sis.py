@@ -317,7 +317,7 @@ plt.show()
 # Checks
 # ------
 # The system works as every system of the library must. A participant is infected after one step with the
-# probability of its doses, with either backend; with the supralinear kernel the epidemic dies out from a small seed
+# probability of its doses, with either backend. With the supralinear kernel the epidemic dies out from a small seed
 # and persists from a large one, and with a linear kernel both seeds reach one endemic state.
 
 

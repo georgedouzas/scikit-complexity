@@ -419,8 +419,8 @@ plt.show()
 # %%
 # Checks
 # ------
-# The system runs as every system must; market impact carries a large shock past the direct holders, leverage targeting
-# sells where thresholds stay passive, and an unknown selling is rejected.
+# The system runs as every system must. Market impact carries a large shock past the direct holders, the selling rule
+# `'leverage'` sells where thresholds stay passive, and an unknown selling is rejected.
 
 
 def _horizon(until, dt=None):

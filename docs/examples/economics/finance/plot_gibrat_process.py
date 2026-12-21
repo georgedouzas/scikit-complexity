@@ -197,7 +197,7 @@ plt.show()
 # %%
 # Checks
 # ------
-# The system runs as every system must; the sizes become lognormal, the gamble grows the mean and shrinks the median,
+# The system runs as every system must. The sizes become lognormal, the gamble grows the mean and shrinks the median,
 # the factors follow their weights, weights that are no law are rejected, and the growth holds its factor law.
 
 

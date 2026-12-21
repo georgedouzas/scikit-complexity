@@ -262,8 +262,8 @@ plt.show()
 # %%
 # Checks
 # ------
-# The system works as every system of the library must, and it settles at `S = gamma / beta` and `I = xi (N - S) /
-# (gamma + xi)`.
+# The system works as every system of the library must, and it settles at `S = gamma / beta` and
+# `I = xi (N - S) / (gamma + xi)`.
 
 
 def _frames(until, dt):

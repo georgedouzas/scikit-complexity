@@ -406,7 +406,7 @@ plt.show()
 # %%
 # Checks
 # ------
-# The system works as every system of the library must; an autocatalytic set forms and spans the species, a fixed
+# The system works as every system of the library must. An autocatalytic set forms and spans the species, a fixed
 # network keeps its links and reaches the Perron vector, a given matrix evolves, bad settings are rejected, and a seeded
 # run keeps its trajectory.
 

@@ -17,12 +17,12 @@ PURITY_TOLERANCE = 1e-8
 class JumpTrajectoriesSolver(OperatorSolver):
     """A solver that samples the master equation by random jumps of a pure state.
 
-    It uses QuTiP's `MCSolver`. Every run is one trajectory, whose jumps are drawn from the simulation's random number
-    generator, so a seeded run is reproducible. A problem stored as a density matrix records the projector on the pure
-    state of every frame.
+    It uses QuTiP's `MCSolver`, from the extra `physics-quantum`. Every run is one trajectory, whose jumps are drawn
+    from the simulation's random number generator, so a seeded run is reproducible. A problem stored as a density
+    matrix records the projector on the pure state of every frame. It suits large open quantum systems, where averaging
+    pure states costs less than the density matrix. It appears in quantum optics, such as the photon counts of a cavity.
 
-    Choose it for large open quantum systems, where averaging pure states costs less than the density matrix. It appears
-    in quantum optics, such as the photon counts of a cavity.
+    Read more in the user guide, under Solvers.
 
     Args:
         atol:
@@ -34,33 +34,22 @@ class JumpTrajectoriesSolver(OperatorSolver):
         nsteps:
             The largest number of internal steps between two frames.
 
+        max_dimension:
+            The largest dimension of the Hilbert space the solver accepts, which compiling checks.
+
     Raises:
         SolverError:
             The initial state is a mixed density matrix.
 
+    See Also:
+        LindbladSolver: Solves the Lindblad master equation of an open system.
+        UnitarySolver: Solves the linear evolution of a pure state.
+
     Examples:
-        >>> import numpy as np
-        >>> from types import SimpleNamespace
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import DissipatorLaw
-        >>> from skcomplex.core.components.laws.utils import local_operator
-        >>> from skcomplex.core.engine.compile import OperatorCompiler
         >>> from skcomplex.core.engine.solvers import JumpTrajectoriesSolver
-        >>> from skcomplex.core.systems import System
-        >>> from skcomplex.core.types import Observable
-        >>> pauli = {'x': (np.array([[0, 1], [1, 0]]), True), 'z': (np.diag([1, -1]), True),
-        ...     'minus': (np.array([[0, 0], [1, 0]]), False)}
-        >>> qubit = SimpleNamespace(dimension=2, operators=pauli, basis={'up': 0, 'down': 1}, display='z',
-        ...     _get_compiler=OperatorCompiler)
-        >>> q = Element('q', values={'psi': 'up', 'hilbert': qubit})
-        >>> z = [Observable('z', element='q', variable='z')]
-        >>> decay = Interaction('decay', roles={'target': 'q'},
-        ...     laws=lambda s: [DissipatorLaw(local_operator(s.target.psi, 'minus'), 1.0)])
-        >>> solver = JumpTrajectoriesSolver()
-        >>> system = System(elements=[q], interactions=[decay], observables=z, solver=solver, random_state=0)
-        >>> float(system.prepare().simulate(horizon=np.arange(21.0)).get_values('q.z')[-1])
-        -1.0
+        >>> solver = JumpTrajectoriesSolver(rtol=1e-8)
+        >>> solver.rtol, solver.max_dimension
+        (1e-08, 1048576)
     """
 
     def _create(self, p: Array) -> object:

@@ -32,8 +32,7 @@ def cache_key(example: Path, sources: Sequence[Path], backend: str, settings: Ca
             The path of the example script.
 
         sources:
-            The source files of the subfield package of the example's system and of the core package, as
-            `system_sources` returns them.
+            The source files that can change the screenshots of the example, as `script_sources` returns them.
 
         backend:
             The capture backend.
@@ -47,9 +46,9 @@ def cache_key(example: Path, sources: Sequence[Path], backend: str, settings: Ca
 
     Examples:
         >>> from pathlib import Path
-        >>> from gallery_tools import CaptureSettings, cache_key, system_sources
+        >>> from gallery_tools import CaptureSettings, cache_key, script_sources
         >>> example = Path('docs/examples/mathematics/dynamical_systems/plot_lorenz.py')
-        >>> len(cache_key(example, system_sources('lorenz'), 'native', CaptureSettings()))
+        >>> len(cache_key(example, script_sources(example), 'native', CaptureSettings()))
         64
     """
     digest = hashlib.sha256()

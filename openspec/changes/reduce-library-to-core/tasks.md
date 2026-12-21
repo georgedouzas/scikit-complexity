@@ -57,16 +57,17 @@
 
 ## 3. Remove the systems package and its tooling
 
-- [ ] 3.1 Delete `src/skcomplex/systems`, `tests/systems`, `docs/generate_systems.py`, `docs/inventory_checks.py`, and
+- [x] 3.1 Delete `src/skcomplex/systems`, `tests/systems`, `docs/generate_systems.py`, `docs/inventory_checks.py`, and
   `docs/overview/inventory.toml`, remove `BaseSystem.get_field`, `SYSTEMS_PACKAGE`, and the `_topics` reads, and verify
   `nox -s fast-3.14` passes and `src/skcomplex` holds `core` alone
 - [ ] 3.2 Remove the 13 systems contracts of import-linter and the contract that forbids the core to import the
   systems, the systems paths of ruff, vulture, and deptry, the Systems section and the `generate_systems.py` script of
   `properdocs.yml`, and the catalogue reads of `docs/gallery_tools`, `docs/gallery_hooks.py`, and
   `docs/generate_components.py`, and verify `lint-imports`, `deptry`, `vulture`, and `nox -s docs` pass
-- [ ] 3.3 Remove the 16 systems rules of `check_conventions.py` and their constants, add a rule that every module of
+- [ ] 3.3 Remove the 12 systems rules of `check_conventions.py` and their constants, add a rule that every module of
   `docs/examples/shared` is imported by at least two gallery scripts, and verify `pdm checks conventions` passes and
-  fails on a planted shared module that one script imports
+  fails on a planted shared module that one script imports. Hold a core docstring example to ten lines without its
+  imports, and trim the longer ones
 - [ ] 3.4 Remove the extras `physics-relativity`, `biology-metabolism`, `biology-structures`, `biology-rna`, and
   `optimization` from `pyproject.toml` and `EXTRAS`, add their libraries to the `gallery` group, relock with
   `pdm lock -G :all --update-reuse`, move the `extra('biology-metabolism')` marks of

@@ -12,6 +12,7 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import NN, SR, Expression
 
 from shared.general.rewriting import _patch, _word
+from shared.general.rewriting._errors import RewritingError
 from shared.general.rewriting._patch_kernel import PatchKernel
 from shared.general.rewriting._production import ProductionLaw
 from shared.general.rewriting._rewriting_problem import RewritingProblem
@@ -24,7 +25,7 @@ from skcomplex.core.components.spaces import BaseSpace
 from skcomplex.core.engine.compile import BaseCompiler, FlattenPass, Issue
 from skcomplex.core.engine.problems import BaseProblem, CompiledElement, CompositeSystem, Entry, GroupElement, Layout
 from skcomplex.core.enums import FormKind
-from skcomplex.core.errors import IncompatibleLawsError, RewritingError, SkcomplexError, ValidationError
+from skcomplex.core.errors import IncompatibleLawsError, SkcomplexError, ValidationError
 from skcomplex.core.types import Visual
 
 LAWS_OF = {'sequence': ProductionLaw, 'tiling': SubstitutionLaw}

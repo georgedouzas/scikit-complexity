@@ -776,7 +776,7 @@ plt.show()
 # Checks
 # ------
 # The system works as every system of the library must. On a 40 by 40 grid with a minority of 0.3, the like share
-# starts at the random value, grows past 0.75, and equals the like share of the grid that `neighbors` computes; the
+# starts at the random value, grows past 0.75, and equals the like share of the grid that `neighbors` computes. The
 # Big Sort segregates more with more choices, the blocks split above the critical `beta`, and unknown rules and
 # settings raise.
 

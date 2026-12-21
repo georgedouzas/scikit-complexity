@@ -105,7 +105,8 @@ See proposal.md for the motivation. The counts below were taken on 2026-12-20 on
   subject, such as logistic growth in four lines with `Element`, `Interaction`, and a rate law. Tests share small
   builders in their nearest `conftest.py`, one per kind of dynamics the tests need: logistic growth, Lotka-Volterra,
   an Ising lattice, an SIR jump process, a logistic map, an ideal gas, and an agent population. The builders return
-  `System` instances, not classes, so no test keeps a ready-made system alive under another name.
+  `System` instances, not classes, so no test keeps a ready-made system alive under another name. Building a system takes
+  more room than importing one, so an example may hold ten lines instead of six, and its import lines do not count.
 - **The removed extras become the `gallery` group.** Their libraries are what the gallery scripts need, and the
   `gallery` group is what the documentation build installs. The remaining extras keep their names.
 - **The test groups.** `TEST_GROUPS` keeps `core` and `documents`. `catalog`, `catalog-runs`, and the `systems-<field>`

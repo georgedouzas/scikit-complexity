@@ -59,8 +59,7 @@ class StrangSplittingSolver(Solver):
         >>> from skcomplex.core.components.spaces import LatticeSpace, PhaseSpace
         >>> from skcomplex.core.engine.solvers import StrangSplittingSolver
         >>> from skcomplex.core.systems import System
-        >>> position = LatticeSpace(8, boundary='reflecting', discretization='finite-volume')
-        >>> space = PhaseSpace(position, [('v', 16, -6.0, 6.0, False)])
+        >>> space = PhaseSpace(LatticeSpace(8, discretization='finite-volume'), [('v', 16, -6.0, 6.0, False)])
         >>> gas = Element('gas', values={'x': np.repeat([1.0, 0.125], 64)}, space=space)
         >>> stream = Interaction('stream', roles={'target': 'gas'},
         ...     laws=lambda s: [RateLaw(s.target.x, -divergence([coordinate('v') * s.target.x, 0]))])

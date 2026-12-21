@@ -445,7 +445,7 @@ plt.show()
 # %%
 # Checks
 # ------
-# The system works as every system of the library must; the cells invade the scratch, a full lattice keeps its cells in
+# The system works as every system of the library must. The cells invade the scratch, a full lattice keeps its cells in
 # G1, the phases are observables, and ABC-SMC compares the three phase counts.
 
 check_system(CellCycleInvasionSystem(random_state=0))

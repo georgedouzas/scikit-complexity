@@ -365,7 +365,6 @@ trajectory = system.prepare().simulate(horizon=np.arange(61) * (1 / 60), observe
 # conserved.
 
 rho = trajectory.get_lattice('road.rho')
-minutes = trajectory.times * 60
 shifts = []
 for earlier, later in zip(rho[30:-10], rho[40:], strict=True):
     correlation = np.fft.irfft(np.conj(np.fft.rfft(earlier - earlier.mean())) * np.fft.rfft(later - later.mean()))

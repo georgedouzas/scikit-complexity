@@ -185,8 +185,8 @@ plt.show()
 # %%
 # Checks
 # ------
-# The system works as every system of the library must, and it settles at the endemic equilibrium `I = N - gamma /
-# beta`, in mean for random events.
+# The system works as every system of the library must, and it settles at the endemic equilibrium
+# `I = N - gamma / beta`, in mean for random events.
 
 
 def _frames(until, dt):

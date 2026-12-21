@@ -443,6 +443,8 @@ class OperatorCompiler(BaseCompiler):
 
         Every other law raises an error. A compiler of a package may accept laws of its own before it calls this one.
         """
+        if isinstance(law, GeneratorLaw | DissipatorLaw):
+            law._check()
         if isinstance(law, GeneratorLaw):
             generators.append((owner, law.operator))
             return

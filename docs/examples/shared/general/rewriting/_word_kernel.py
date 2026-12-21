@@ -16,6 +16,7 @@ from sage.all__sagemath_symbolics import SR, Expression
 
 from shared.general.rewriting import _word
 from shared.general.rewriting._base_structure import BaseStructure
+from shared.general.rewriting._errors import RewritingError
 from shared.general.rewriting._production import ProductionLaw
 from shared.general.rewriting._rewriting_loops import (
     ACTION_CODES,
@@ -37,7 +38,6 @@ from shared.general.rewriting._word_structure import WordStructure
 from shared.general.rewriting.types import Letters, Module
 from skcomplex.core.engine.problems import BaseKernel, ExpressionPrinter, RunState
 from skcomplex.core.engine.types import Arrays
-from skcomplex.core.errors import RewritingError
 
 IDENTIFIER = re.compile(r'^[A-Za-z_][A-Za-z0-9_]*$')
 PROBABILITY_TOLERANCE = 1e-9

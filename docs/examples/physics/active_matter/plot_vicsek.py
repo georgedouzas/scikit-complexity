@@ -126,9 +126,9 @@ plt.show()
 # Checks
 # ------
 # The system works as every system of the library must. Without noise one step of the alignment takes the circular
-# mean of the headings within the unit distance, polar or nematic; the flock orders at low noise and not at high
-# noise, nor when blind; eight topological neighbours order a sparse flock more than one, and nearest neighbourhoods
-# are not mutual; long and negative delays hinder clustering; impossible variants are refused; seeded runs repeat; and
+# mean of the headings within the unit distance, polar or nematic. The flock orders at low noise and not at high
+# noise, nor when blind. Eight topological neighbours order a sparse flock more than one, and nearest neighbourhoods
+# are not mutual. Long and negative delays hinder clustering, impossible variants are refused, seeded runs repeat, and
 # the shared propulsion step moves a walker the speed along its heading every step.
 
 

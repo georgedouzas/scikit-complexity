@@ -36,9 +36,6 @@ from ..conftest import (
     SubsystemElement,
 )
 
-pytestmark = pytest.mark.extra('physics-quantum')
-
-
 ANNIHILATE = np.diag(np.sqrt(np.arange(1.0, 5.0)), k=1).astype(complex)
 MODE_SPACE: dict[str, Any] = {
     'dimension': 5,
@@ -50,6 +47,7 @@ MODE_SPACE: dict[str, Any] = {
     'basis': {},
     'display': 'number',
 }
+pytestmark = pytest.mark.extra('physics-quantum')
 
 
 class ExpmSolver(BaseSolver[OperatorProblem]):
@@ -216,6 +214,23 @@ def test_compiler_rejects_negative_rates():
     """Test that a dissipator with a negative rate raises an error."""
     with pytest.raises(ValidationError, match='non-negative'):
         OperatorCompiler().prepare(_qubit(lambda q: [DissipatorLaw(local_operator(q.psi, 'minus'), -1.0)])).apply()
+
+
+@pytest.mark.parametrize(
+    ('laws', 'message'),
+    [
+        (lambda _: [GeneratorLaw(2.0)], 'A generator takes an operator built from local operators'),
+        (lambda _: [DissipatorLaw(2.0, 1.0)], 'A dissipator takes an operator built from local operators'),
+        (
+            lambda q: [DissipatorLaw(local_operator(q.psi, 'minus'), lambda t: t)],
+            'Dissipators need symbolic operators and rates',
+        ),
+    ],
+)
+def test_compiler_checks_the_fields_of_operator_laws(laws, message):
+    """Test that a law with a wrong operator or a function as its rate raises the error of the law."""
+    with pytest.raises(ValidationError, match=message):
+        OperatorCompiler().prepare(_qubit(laws)).apply()
 
 
 def test_compiler_stores_neel_states():

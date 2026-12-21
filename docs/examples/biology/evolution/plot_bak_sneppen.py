@@ -334,7 +334,7 @@ plt.show()
 # %%
 # Checks
 # ------
-# The system works as every system of the library must; every step renews the least fit species and its neighbours only,
+# The system works as every system of the library must. Every step renews the least fit species and its neighbours only,
 # and the fitnesses gather above the threshold of the ring and of random neighbours.
 
 

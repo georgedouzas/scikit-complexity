@@ -688,7 +688,7 @@ plt.show()
 # %%
 # Checks
 # ------
-# The system runs as every system must; chartists raise the volatility while trades conserve money and shares, imitation
+# The system runs as every system must. Chartists raise the volatility while trades conserve money and shares, imitation
 # drives out chartists, the quotes hold the forecast parameters, and the system checks its totals.
 
 

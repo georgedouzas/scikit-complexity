@@ -18,7 +18,6 @@ from skcomplex.core.engine.compile._operator_compiler import OperatorCompiler
 from skcomplex.core.engine.problems._operator_lowering import OperatorLowering, _LocalOperator, _Operator
 from skcomplex.core.errors import ValidationError
 
-pytestmark = pytest.mark.extra('physics-quantum')
 QUBIT: dict[str, Any] = {
     'dimension': 2,
     'operators': {
@@ -31,6 +30,7 @@ QUBIT: dict[str, Any] = {
     'basis': {'up': 0, 'excited': 0, 'down': 1, 'ground': 1},
     'display': 'z',
 }
+pytestmark = pytest.mark.extra('physics-quantum')
 
 
 class SubsystemElement(Element):

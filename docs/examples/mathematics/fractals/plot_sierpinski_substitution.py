@@ -23,6 +23,7 @@ from shared.checks import check_system, expect_error
 from shared.general.rewriting import (
     GeometryVisual,
     PatchElement,
+    RewritingError,
     SubstitutionLaw,
 )
 from shared.general.rewriting.types import Placement, Vertices
@@ -33,7 +34,7 @@ from skcomplex.core.engine.solvers import (
     BaseSolver,
 )
 from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.errors import RewritingError, ValidationError
+from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import BaseSystem, System
 from skcomplex.core.types import Observable, Role
 
@@ -266,7 +267,7 @@ plt.show()
 # Checks
 # ------
 # The system works as every system of the library must, and the Sierpinski gasket and carpet have their counts and
-# areas; then come the former tests of `shared.general.rewriting`.
+# areas. Then come the former tests of `shared.general.rewriting`.
 
 check_system(SierpinskiSubstitutionSystem())
 

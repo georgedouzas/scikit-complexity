@@ -719,7 +719,7 @@ plt.show()
 # ------
 # The system works as every system of the library must. The propulsion brings every agent to its own target speed and
 # gives it its own noise, and the flocking gives it its own strength, on both backends. The defaults keep the saved
-# trajectory; a second population of the parameters of the first flocks with it; panicked agents move faster; a
+# trajectory, a second population of the parameters of the first flocks with it, panicked agents move faster, and a
 # crowd of the second population alone runs. With flocking on the active agents gather and with it off they do not,
 # passive agents stay near rest and slow at the rate of the propulsion, active ones reach their speed, follow the
 # velocities of both kinds, and feel the repulsion of the book, the populations are ordered, the noise has the

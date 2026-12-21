@@ -532,7 +532,7 @@ plt.show()
 # %%
 # Checks
 # ------
-# The system runs as every system must; holdings are conserved, a guru gathers most followers, returns have fat tails,
+# The system runs as every system must. Holdings are conserved, a guru gathers most followers, returns have fat tails,
 # and the volatilities are parameters of the market.
 
 

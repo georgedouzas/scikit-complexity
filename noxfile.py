@@ -27,18 +27,9 @@ ALL_EXTRAS: list[str] = ['-G', 'all']
 FAST_GROUPS: list[str] = ['-dG', 'tests', '-dG', 'checks', '-dG', 'formatting']
 FAST_WORKERS: str = '2'
 MANIFESTS: list[str] = ['pdm.lock', 'pyproject.toml']
-SYSTEMS_TESTS: Path = Path('tests/systems')
-CATALOG_TESTS: list[str] = ['--slow', 'tests/systems/test_catalog.py']
 TEST_GROUPS: dict[str, list[str]] = {
-    'core': ['--slow', 'tests', '--ignore=tests/systems'],
+    'core': ['--slow', 'tests'],
     'documents': ['src/skcomplex', 'README.md', 'docs/overview/user_guide'],
-    'catalog-runs': [*CATALOG_TESTS, '-k', 'test_system_conforms'],
-    'catalog': [*CATALOG_TESTS, 'tests/systems/test_extras.py', '-k', 'not test_system_conforms'],
-    **{
-        f'systems-{path.name}': ['--slow', path.as_posix()]
-        for path in sorted(SYSTEMS_TESTS.iterdir())
-        if (path / '__init__.py').exists()
-    },
 }
 # The fields of the gallery, one folder of `docs/examples` each, beside the package `shared` they import.
 GALLERY_FIELDS: list[str] = sorted(

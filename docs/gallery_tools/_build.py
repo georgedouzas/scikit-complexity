@@ -16,7 +16,7 @@ from pathlib import Path
 from ._cache import ScreenshotCache, cache_key
 from ._checks import is_placeholder
 from ._errors import GalleryError
-from ._examples import Example, find_examples, system_sources
+from ._examples import Example, find_examples, script_sources
 from ._settings import BACKENDS, DEFAULT_BACKEND, CaptureSettings
 
 SELECTION_VARIABLE = 'SKCOMPLEX_GALLERY'
@@ -265,7 +265,7 @@ class GalleryBuild:
         """
         stale = []
         for example in self.selected():
-            key = cache_key(example.path, system_sources(example.system), self.backend, self.settings)
+            key = cache_key(example.path, script_sources(example.path), self.backend, self.settings)
             stamp = self.stamp(example)
             if self.cache.get(key) is not None and stamp.exists() and stamp.read_text() == key:
                 continue

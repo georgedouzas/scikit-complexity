@@ -71,24 +71,18 @@ class TransferLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], lis
         LowerFlowsPass: The pass that finishes it.
 
     Examples:
-        >>> from typing import Annotated
         >>> from skcomplex.core.components.elements import Element
         >>> from skcomplex.core.components.interactions import Interaction
         >>> from skcomplex.core.components.laws import RateLaw
         >>> from skcomplex.core.engine.compile._flows import TransferLowering
         >>> from skcomplex.core.engine.compile._pass_compiler import PassCompiler
         >>> from skcomplex.core.systems import System
-        >>> from skcomplex.core.types import Quantity
-        >>> class Tub(Element):
-        ...     def __init__(self, label, *, water: Annotated[float, Quantity('water')] = 50.0):
-        ...         super().__init__(label)
-        ...         self.water = water
         >>> flows = Interaction('flows', roles={'target': 'tub'}, laws=lambda s: [
         ...     RateLaw({s.target.water: 1}, 5.0, label='faucet'), RateLaw({s.target.water: -1}, 5.0, label='drain')])
-        >>> system = System(elements=[Tub('tub')], interactions=[flows])
+        >>> system = System(elements=[Element('tub', values={'water': 50.0})], interactions=[flows])
         >>> compilation = PassCompiler().prepare(system).compilation_
-        >>> TransferLowering().prepare(compilation).quantities_
-        {'tub.water': 'water'}
+        >>> [born.flow.path for born in TransferLowering().prepare(compilation).flows_]
+        ['tub.faucet', 'tub.drain']
     """
 
     quantities_: dict[str, str]

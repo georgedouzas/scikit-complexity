@@ -82,16 +82,13 @@ class HilbertSpaceProtocol(Protocol):
         OperatorKernel: A matrix that the compiler builds from the operators of the space.
 
     Examples:
+        >>> from types import SimpleNamespace
         >>> import numpy as np
         >>> from skcomplex.core.engine.compile import OperatorCompiler
         >>> from skcomplex.core.engine.types import HilbertSpaceProtocol
-        >>> class Qubit:
-        ...     dimension, basis, display = 2, {'up': 0, 'down': 1}, 'z'
-        ...     operators = {'z': (np.diag([1.0, -1.0]), True)}
-        ...     def _get_compiler(self):
-        ...         return OperatorCompiler()
-        >>> space = Qubit()
-        >>> isinstance(space, HilbertSpaceProtocol), space.dimension
+        >>> qubit = SimpleNamespace(dimension=2, basis={'up': 0, 'down': 1}, display='z',
+        ...     operators={'z': (np.diag([1.0, -1.0]), True)}, _get_compiler=OperatorCompiler)
+        >>> isinstance(qubit, HilbertSpaceProtocol), qubit.dimension
         (True, 2)
     """
 

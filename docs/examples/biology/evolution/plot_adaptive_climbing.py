@@ -297,7 +297,7 @@ plt.show()
 # %%
 # Checks
 # ------
-# The system works as every system of the library must; large populations only climb, and a single always mutating
+# The system works as every system of the library must. Large populations only climb, and a single always mutating
 # individual escapes to lower fitness.
 
 

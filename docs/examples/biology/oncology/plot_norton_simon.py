@@ -203,7 +203,7 @@ plt.show()
 # %%
 # Checks
 # ------
-# The system works as every system of the library must. A Gompertzian tumour regrows faster just after a dose than
+# The system works as every system of the library must. A Gompertzian tumour regrows faster right after a dose than
 # before it, at a smaller size.
 
 check_system(NortonSimonSystem())

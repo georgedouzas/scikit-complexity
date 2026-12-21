@@ -1403,8 +1403,7 @@ class MesaSolver(ExternalSolver):
         ...             transfer(giver, traders[system.random_state.integers(len(traders))], 1.0, 'wealth')
         >>> gifts = Interaction('gifts', roles={'target': 'traders'}, laws=lambda s: [UpdateLaw(s, give)])
         >>> traders = Element('traders', values={'wealth': 1.0}, n_members=10)
-        >>> solver = MesaSolver(activation='random-sequential')
-        >>> system = System(elements=[traders], interactions=[gifts], solver=solver, random_state=0).prepare()
+        >>> system = System(elements=[traders], interactions=[gifts], solver=MesaSolver(), random_state=0).prepare()
         >>> int(system.simulate(horizon=5).get_agents('traders', 5).values['wealth'].sum())
         10
     """

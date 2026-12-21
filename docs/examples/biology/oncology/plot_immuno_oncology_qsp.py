@@ -461,7 +461,7 @@ plt.show()
 # %%
 # Checks
 # ------
-# The system works as every system of the library must; the treatment shrinks the tumour, one dose of antibody decays in
+# The system works as every system of the library must. The treatment shrinks the tumour, one dose of antibody decays in
 # two exponential phases, and the observables give the diameter and the ratio of the T cells.
 
 check_system(ImmunoOncologyQspSystem())

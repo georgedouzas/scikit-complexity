@@ -244,7 +244,7 @@ plt.show()
 # %%
 # Checks
 # ------
-# The system runs as every system must; no size falls below the fraction `c` of the previous mean, and the floor fattens
+# The system runs as every system must. No size falls below the fraction `c` of the previous mean, and the floor fattens
 # the upper tail against free Gibrat growth.
 
 

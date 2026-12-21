@@ -304,7 +304,7 @@ plt.show()
 # %%
 # Checks
 # ------
-# The system runs as every system must; exchange alone conserves and equalizes the wealth at rate `J N / (N - 1)`, the
+# The system runs as every system must. Exchange alone conserves and equalizes the wealth at rate `J N / (N - 1)`, the
 # exchange with the mean is the complete-graph Laplacian, and the rates are parameters of the interactions.
 
 

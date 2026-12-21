@@ -27,6 +27,7 @@ from shared.general.rewriting import (
     GeometryVisual,
     PatchElement,
     ProductionLaw,
+    RewritingError,
     RewritingInteraction,
     SubstitutionLaw,
     WordElement,
@@ -47,7 +48,7 @@ from skcomplex.core.engine.solvers import (
 )
 from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.core.enums import FormKind
-from skcomplex.core.errors import IncompatibleLawsError, RewritingError, ValidationError
+from skcomplex.core.errors import IncompatibleLawsError, ValidationError
 from skcomplex.core.systems import BaseSystem, System
 from skcomplex.core.types import Observable, Role
 
@@ -211,7 +212,7 @@ plt.show()
 # Checks
 # ------
 # The system works as every system of the library must, and the Koch curve has its length and dimension at every
-# generation; then come the former tests of `shared.general.rewriting`.
+# generation. Then come the former tests of `shared.general.rewriting`.
 
 check_system(KochCurveSystem())
 

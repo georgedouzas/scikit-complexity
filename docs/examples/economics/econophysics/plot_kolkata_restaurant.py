@@ -439,7 +439,7 @@ plt.show()
 # %%
 # Checks
 # ------
-# The system runs as every system must; random choice uses `1 - 1/e` of the restaurants and stochastic crowd avoidance
+# The system runs as every system must. Random choice uses `1 - 1/e` of the restaurants and stochastic crowd avoidance
 # about 0.8, and an unknown strategy is rejected.
 
 

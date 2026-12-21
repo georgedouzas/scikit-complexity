@@ -18,13 +18,12 @@ class GeneratorLaw(BaseLaw):
     """A law that adds a Hermitian operator to the generator of a linear evolution.
 
     The evolution is `dx/dt = -i H x`, where `H` is a Hermitian matrix on a tensor product of subsystems, such as the
-    Hamiltonian of quantum mechanics. Every generator law adds its operator to `H`.
+    Hamiltonian of quantum mechanics, and every generator law adds its operator to `H`. Unlike `DissipatorLaw`, which
+    adds an irreversible loss, it adds a reversible part that keeps the norm of the state, so it suits a state that
+    evolves by a unitary map, as a closed quantum system does. It appears in quantum mechanics, where it gives the
+    Schrödinger equation of spins and atoms, and in quantum walks on networks, which search a graph.
 
-    Unlike `DissipatorLaw`, which adds an irreversible loss, it adds a reversible part that keeps the norm of the state.
-    Choose it when a state evolves by a unitary map, as a closed quantum system does.
-
-    It appears in quantum mechanics, where it gives the Schrödinger equation of spins and atoms, and in quantum walks on
-    networks, which search a graph.
+    Read more in the user guide, under Laws.
 
     Args:
         operator:
@@ -32,6 +31,10 @@ class GeneratorLaw(BaseLaw):
 
         label:
             The name of the law, or the empty string for a law without one.
+
+    See Also:
+        DissipatorLaw: Adds one Lindblad term, a collapse operator and its rate.
+        RateLaw: Adds a rate to a time derivative of a value.
 
     Examples:
         >>> from sage.all__sagemath_symbolics import SR, var

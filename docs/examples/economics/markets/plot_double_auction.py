@@ -13,7 +13,7 @@ losing trades and the efficiency drops.
 # share of the maximum one, and every trader gets a new unit. The blueprint shows the efficiency of every period.
 
 import typing
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated, ClassVar, Protocol, cast, runtime_checkable
 
@@ -591,9 +591,6 @@ assert np.isclose(profits.sum(), run.get_values('ledger.surplus')[1:].sum(), rto
 # The checks of the general matching follow, on participants of their own.
 
 # Former `conftest.py` of the general matching.
-
-
-type Clearing = Callable[..., list[tuple[float, float, float, float, float]]]
 
 
 class ParticipantView(AgentView):

@@ -333,7 +333,7 @@ plt.show()
 # %%
 # Checks
 # ------
-# The system runs as every system must; the sizes settle positive and far below the initial size with a fat upper tail,
+# The system runs as every system must. The sizes settle positive and far below the initial size with a fat upper tail,
 # and the growth holds its bounds and rejects a lower bound above the upper.
 
 

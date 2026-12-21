@@ -967,6 +967,150 @@ The message says that the update law is an increment with the source 0.0 and ask
 See its [fact sheet](../../../components/laws.md#updatelaw)
 and its [API entry][skcomplex.core.components.laws.UpdateLaw].
 
+## GeneratorLaw
+
+A `GeneratorLaw` adds a Hermitian operator to the generator `H` of the linear evolution `dx/dt = -i H x`, which is
+the Schrödinger equation of a closed quantum system, with `ħ = 1`. Its operator is built with `local_operator` from
+the operators of the Hilbert space of an element. An element holds a state in a Hilbert space when one of its values
+gives the `dimension`, the `operators`, the `basis`, and the `display` of that space and names the compiler of operator
+dynamics. A field of strength 1 along `x` turns a two-level atom from up to down and back, a Rabi oscillation.
+
+```python fixture:extra_physics_quantum
+import numpy as np
+
+from skcomplex.core.components.elements import Element
+from skcomplex.core.components.interactions import Interaction
+from skcomplex.core.components.laws import GeneratorLaw
+from skcomplex.core.components.laws.utils import local_operator
+from skcomplex.core.engine.compile import OperatorCompiler
+from skcomplex.core.systems import System
+from skcomplex.core.types import Observable
+
+
+class Qubit:
+    dimension, basis, display = 2, {'up': 0, 'down': 1}, 'z'
+    operators = {
+        'x': (np.array([[0.0, 1.0], [1.0, 0.0]]), True),
+        'z': (np.diag([1.0, -1.0]), True),
+        'minus': (np.array([[0.0, 0.0], [1.0, 0.0]]), False),
+    }
+
+    def _get_compiler(self):
+        return OperatorCompiler()
+
+
+atom = Element('atom', values={'psi': 'up', 'hilbert': Qubit()})
+drive = Interaction(
+    'drive',
+    roles={'target': 'atom'},
+    laws=lambda s: [GeneratorLaw(local_operator(s.target.psi, 'x') / 2)],
+)
+z = Observable('z', element='atom', variable='z')
+system = System(elements=[atom], interactions=[drive], observables=[z]).prepare()
+(system.simulate(horizon=np.arange(5) * (np.pi / 2)).get_values('atom.z').round(3) + 0.0).tolist()
+```
+
+The expectation of `z` reads 1, 0, -1, 0, and 1 over one period, which is `cos(t)`.
+
+**How the engine runs it.** The law needs continuous time. Every element whose state lies in a Hilbert space names
+the `OperatorCompiler`, which builds the matrix of every operator on the tensor product of the spaces of the elements
+and adds the operators of all generator laws into `H`. `LindbladSolver` runs the result by default, and
+`UnitarySolver` takes it as well, both through QuTiP from the extra `physics-quantum`.
+
+**How it combines.** Generator laws add up, so each coupling of a model writes its own law, such as a field on every
+spin and an exchange between neighbours. A `DissipatorLaw` adds an irreversible part and makes the system open.
+
+**Limits and errors.** The generator must be Hermitian, so a law with a ladder operator alone raises a
+`ValidationError` when the system is prepared.
+
+```python continuation fixture:extra_physics_quantum
+from skcomplex.core.errors import ValidationError
+
+ladder = Interaction(
+    'ladder',
+    roles={'target': 'atom'},
+    laws=lambda s: [GeneratorLaw(local_operator(s.target.psi, 'minus'))],
+)
+try:
+    System(elements=[atom], interactions=[ladder]).prepare()
+except ValidationError as error:
+    message = str(error)
+message
+```
+
+The message says that the generator of `ladder` is not Hermitian and asks to add `dagger(term)`, the adjoint of every
+term that is not Hermitian.
+
+See its [fact sheet](../../../components/laws.md#generatorlaw)
+and its [API entry][skcomplex.core.components.laws.GeneratorLaw].
+
+## DissipatorLaw
+
+A `DissipatorLaw` adds one Lindblad term, a collapse operator `L` and its rate, to the master equation of the density
+matrix `rho`, `rate * (L rho L^† - (L^† L rho + rho L^† L) / 2)`. It makes a system open, so that it loses energy or
+coherence to its surroundings. The atom of the generator above, left alone with the lowering operator `minus`, decays
+from up to down by spontaneous emission.
+
+```python continuation fixture:extra_physics_quantum
+from skcomplex.core.components.laws import DissipatorLaw
+
+decay = Interaction(
+    'decay',
+    roles={'target': 'atom'},
+    laws=lambda s: [DissipatorLaw(local_operator(s.target.psi, 'minus'), 1.0)],
+)
+system = System(elements=[atom], interactions=[decay], observables=[z]).prepare()
+((1 + system.simulate(horizon=np.arange(3.0)).get_values('atom.z')) / 2).round(3).tolist()
+```
+
+The probability of the up state falls to 0.368 and 0.135, which is `exp(-t)` at the rate 1.
+
+A drive and a decay together give a damped Rabi oscillation, which settles toward a mixture.
+
+```python continuation fixture:extra_physics_quantum
+damped = Interaction(
+    'damped',
+    roles={'target': 'atom'},
+    laws=lambda s: [
+        GeneratorLaw(local_operator(s.target.psi, 'x') / 2),
+        DissipatorLaw(local_operator(s.target.psi, 'minus'), 0.2),
+    ],
+)
+system = System(elements=[atom], interactions=[damped], observables=[z]).prepare()
+system.simulate(horizon=np.arange(3) * np.pi).get_values('atom.z').round(3).tolist()
+```
+
+The expectation of `z` swings from 1 to -0.657 and back to 0.378, less far each half period than the undamped -1 and 1.
+
+**How the engine runs it.** The law needs continuous time. The `OperatorCompiler` stores the state of a system with
+dissipators as a density matrix, and `LindbladSolver`, the default, solves the master equation with QuTiP from the
+extra `physics-quantum`. `JumpTrajectoriesSolver` samples the same equation by random jumps of a pure state, which
+costs less for large systems.
+
+**How it combines.** Every dissipator adds its own term, so a qubit that decays and loses its phase takes two laws,
+one with `minus` and one with `z`. Generator laws give the reversible part of the same evolution.
+
+**Limits and errors.** A rate is a non-negative number or a symbolic expression, so a negative rate raises a
+`ValidationError` when the system is prepared.
+
+```python continuation fixture:extra_physics_quantum
+gain = Interaction(
+    'gain',
+    roles={'target': 'atom'},
+    laws=lambda s: [DissipatorLaw(local_operator(s.target.psi, 'minus'), -1.0)],
+)
+try:
+    System(elements=[atom], interactions=[gain]).prepare()
+except ValidationError as error:
+    message = str(error)
+message
+```
+
+The message says that the dissipator of `gain` has the rate -1, which is not a non-negative number.
+
+See its [fact sheet](../../../components/laws.md#dissipatorlaw)
+and its [API entry][skcomplex.core.components.laws.DissipatorLaw].
+
 ## BaseLaw
 
 `BaseLaw` is the abstract base of every law. A new kind of dynamics that needs a lowering of its own derives from it,

@@ -12,9 +12,11 @@ from ._operator import OperatorSolver
 class UnitarySolver(OperatorSolver):
     """A solver of the linear evolution `dx/dt = -i H x` of a pure state.
 
-    It uses QuTiP's `SESolver`.
+    It uses QuTiP's `SESolver`, from the extra `physics-quantum`, and the generator laws of a system give `H`. The
+    evolution keeps the norm of the state, so it suits closed quantum systems, and it rejects a system with
+    dissipators. It appears in quantum mechanics, such as spin chains and quantum walks.
 
-    Choose it for closed quantum systems. It appears in quantum mechanics, such as spin chains and quantum walks.
+    Read more in the user guide, under Solvers.
 
     Args:
         atol:
@@ -26,28 +28,18 @@ class UnitarySolver(OperatorSolver):
         nsteps:
             The largest number of internal steps between two frames.
 
+        max_dimension:
+            The largest dimension of the Hilbert space the solver accepts, which compiling checks.
+
+    See Also:
+        LindbladSolver: Solves the Lindblad master equation of an open system.
+        JumpTrajectoriesSolver: Samples the master equation by random jumps of a pure state.
+
     Examples:
-        >>> import numpy as np
-        >>> from types import SimpleNamespace
-        >>> from skcomplex.core.components.elements import Element
-        >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.components.laws import GeneratorLaw
-        >>> from skcomplex.core.components.laws.utils import local_operator
-        >>> from skcomplex.core.engine.compile import OperatorCompiler
         >>> from skcomplex.core.engine.solvers import UnitarySolver
-        >>> from skcomplex.core.systems import System
-        >>> from skcomplex.core.types import Observable
-        >>> pauli = {'x': (np.array([[0, 1], [1, 0]]), True), 'z': (np.diag([1, -1]), True),
-        ...     'minus': (np.array([[0, 0], [1, 0]]), False)}
-        >>> qubit = SimpleNamespace(dimension=2, operators=pauli, basis={'up': 0, 'down': 1}, display='z',
-        ...     _get_compiler=OperatorCompiler)
-        >>> q = Element('q', values={'psi': 'up', 'hilbert': qubit})
-        >>> z = [Observable('z', element='q', variable='z')]
-        >>> flip = Interaction('flip', roles={'target': 'q'},
-        ...     laws=lambda s: [GeneratorLaw(local_operator(s.target.psi, 'x') / 2)])
-        >>> system = System(elements=[q], interactions=[flip], solver=UnitarySolver(), observables=z)
-        >>> float(round(system.prepare().simulate(horizon=[np.pi]).get_values('q.z')[-1], 6))
-        -1.0
+        >>> tags = UnitarySolver().get_tags()
+        >>> sorted(tags.solver_tags.law_forms), sorted(tags.extras)
+        (['operator'], ['physics-quantum'])
     """
 
     def _get_unsupported(self, problem: OperatorProblem) -> list[str]:

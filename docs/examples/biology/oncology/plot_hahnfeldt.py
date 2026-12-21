@@ -299,7 +299,7 @@ plt.show()
 # %%
 # Checks
 # ------
-# The system works as every system of the library must; the untreated tumour approaches its equilibrium volume, a
+# The system works as every system of the library must. The untreated tumour approaches its equilibrium volume, a
 # continuous infusion makes the vasculature and then the tumour regress, and the dosing schedules of the shared
 # pharmacokinetics give the doses they promise.
 

@@ -408,8 +408,8 @@ plt.show()
 # %%
 # Checks
 # ------
-# The system runs as every system must; without saving the wealth is exponential, with saving it is Gamma of shape `1 +
-# 3 lambda / (1 - lambda)`, and with a debt limit it is the shifted exponential of temperature `<w> + d`.
+# The system runs as every system must. Without saving the wealth is exponential, with saving it is Gamma of shape
+# `1 + 3 lambda / (1 - lambda)`, and with a debt limit it is the shifted exponential of temperature `<w> + d`.
 
 
 check_system(KineticWealthExchangeSystem(n_agents=500, random_state=0))

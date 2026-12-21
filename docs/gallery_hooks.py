@@ -22,7 +22,6 @@ from types import ModuleType
 import numpy as np
 from gallery_tools import (
     build_from_environment,
-    check_coverage,
     find_examples,
     gallery_jobs,
     is_worker,
@@ -33,7 +32,6 @@ from gallery_tools import (
 from mkdocs.config.defaults import MkDocsConfig
 from mkdocs.exceptions import PluginError
 from mkdocs.plugins import event_priority
-from mkdocs.structure.files import Files
 from mkdocs.structure.pages import Page
 from mkdocs_gallery import glr_path_static
 
@@ -44,7 +42,6 @@ LOGGER = logging.getLogger('mkdocs.plugins.skcomplex_gallery')
 DOCS = Path(str(files('gallery_tools'))).parent
 EXAMPLES = DOCS / 'examples'
 GALLERY_PAGES = 'generated/gallery/'
-SYSTEMS_NAVIGATION = 'systems/SUMMARY.md'
 USER_GUIDE = 'overview/user_guide/'
 FAMILIES = 'components/'
 SHOW_EXPRESSION = '_show_expression'
@@ -211,28 +208,6 @@ def on_page_markdown(markdown: str, page: Page, config: MkDocsConfig, **kwargs: 
     return f'{head}{_write_shared_code(script, str(config.repo_url).rstrip("/"))}{marker}{tail}'
 
 
-@event_priority(-200)
-def on_files(files: Files, **kwargs: object) -> Files:
-    """Remove the navigation file of the systems.
-
-    The build thus does not publish it as a page. The low priority runs this after `literate-nav`, which reads the file
-    at priority -100.
-
-    Args:
-        files:
-            The files of the documentation.
-
-        **kwargs:
-            The other arguments of the event.
-
-    Returns:
-        files:
-            The files without the navigation file of the systems.
-    """
-    files.remove(files.src_uris[SYSTEMS_NAVIGATION])
-    return files
-
-
 @event_priority(-100)
 def on_config(config: MkDocsConfig, **kwargs: object) -> MkDocsConfig:
     """Run the stale gallery examples on worker processes before `mkdocs-gallery` walks the galleries.
@@ -276,8 +251,8 @@ def on_pre_build(config: MkDocsConfig, **kwargs: object) -> None:
 
     Raises:
         PluginError:
-            A run example failed or has no screenshot, or an example is an orphan, or, in a strict build, a registered
-            system has no example or, when every example runs, an example has no screenshot.
+            A run example failed or has no screenshot, or, in a strict build that runs every example, an example has no
+            screenshot.
     """
     config['nav'] = _without_empty_sections(config['nav'])
     build = build_from_environment(Path(str(files('gallery_tools'))).parent)
@@ -293,12 +268,9 @@ def on_pre_build(config: MkDocsConfig, **kwargs: object) -> None:
         names = ', '.join(example.path.stem for example in failing)
         error_msg = f'These gallery examples ran but have no screenshot as their thumbnail: {names}.'
         raise PluginError(error_msg)
-    coverage = check_coverage(build.examples)
-    if coverage.orphans:
-        error_msg = f'These gallery examples name no registered system or are misplaced: {", ".join(coverage.orphans)}.'
-        raise PluginError(error_msg)
-    problems = coverage.problems([example.path.stem for example in waiting] if build.run_all else [])
-    if problems and config.get('strict'):
-        raise PluginError(' '.join(problems))
-    for problem in problems:
-        LOGGER.warning(problem)
+    if not build.run_all or not waiting:
+        return
+    problem = f'These gallery examples have no screenshot: {", ".join(example.path.stem for example in waiting)}.'
+    if config.get('strict'):
+        raise PluginError(problem)
+    LOGGER.warning(problem)

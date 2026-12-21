@@ -7,11 +7,11 @@ from collections.abc import Sequence
 from types import SimpleNamespace
 from typing import ClassVar
 
+from shared.general.rewriting._errors import RewritingError
 from shared.general.rewriting._production import ProductionLaw
 from shared.general.rewriting._substitution import SubstitutionLaw
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import BaseLaw
-from skcomplex.core.errors import RewritingError
 from skcomplex.core.types import Role
 
 

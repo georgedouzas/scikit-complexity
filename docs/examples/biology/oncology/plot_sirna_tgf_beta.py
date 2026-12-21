@@ -442,7 +442,7 @@ plt.show()
 # %%
 # Checks
 # ------
-# The system works as every system of the library must; the immune system holds the tumour without TGF-beta, TGF-beta
+# The system works as every system of the library must. The immune system holds the tumour without TGF-beta, TGF-beta
 # lets it escape, and siRNA clears it.
 
 check_system(SirnaTGFBetaSystem())

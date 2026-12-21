@@ -475,7 +475,7 @@ plt.show()
 # %%
 # Checks
 # ------
-# The system works as every system of the library must; a fitter mutant fixes with the probability of Moran, mutation
+# The system works as every system of the library must. A fitter mutant fixes with the probability of Moran, mutation
 # spreads the traits, payoffs set the fitness after every event, invalid settings are rejected, and the general
 # `EvolutionInteraction` behind the Moran step selects, mutates, and replaces as it must.
 

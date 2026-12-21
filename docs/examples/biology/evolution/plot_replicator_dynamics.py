@@ -212,7 +212,7 @@ plt.show()
 # %%
 # Checks
 # ------
-# The system works as every system of the library must; hawks settle at the share `V / C`, and rock, paper, and scissors
+# The system works as every system of the library must. Hawks settle at the share `V / C`, and rock, paper, and scissors
 # keep the simplex and the product of shares.
 
 

@@ -467,8 +467,8 @@ plt.show()
 # %%
 # Checks
 # ------
-# The system works as every system of the library must; a fraction without radiosensitizer leaves `exp(-alpha d - beta
-# d^2)` of the cells, and after the last fraction the cells regrow at the inhibited rate.
+# The system works as every system of the library must. A fraction without radiosensitizer leaves
+# `exp(-alpha d - beta d^2)` of the cells, and after the last fraction the cells regrow at the inhibited rate.
 
 check_system(LQRadiosensitizerSystem())
 

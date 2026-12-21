@@ -15,7 +15,7 @@ the chapter are left out.
 import json
 import math
 from collections.abc import Mapping, Sequence
-from importlib.resources import files
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Annotated, Protocol, cast
 
@@ -28,6 +28,7 @@ from sage.sets.real_set import RealSet
 from shapely import Point, Polygon
 from shapely.geometry import shape
 
+import shared
 from shared.checks import check_system, expect_error
 from shared.general.agents import MovementInteraction
 from skcomplex.core.components.elements import Element
@@ -60,7 +61,7 @@ SENTIMENT_RANGE = 2.0
 DEMOGRAPHIC_TERMS = 5
 
 
-PACKAGE = 'shared.social.kauai'
+ISLAND_FOLDER = Path(shared.__file__).parents[1] / 'social' / 'organizations'
 
 
 ISLAND_LAYERS = ('boundary', 'census', 'places', 'facilities')
@@ -414,8 +415,11 @@ class SentimentInteraction(Interaction):
 
 
 def _read_layer(layer: str) -> str:
-    """Return the GeoJSON text of a layer of the synthetic island."""
-    return (files(PACKAGE) / f'island_{layer}.geojson').read_text()
+    """Return the GeoJSON text of a layer of the synthetic island.
+
+    mkdocs-gallery runs a script without `__file__`, so the layers are found from the gallery package.
+    """
+    return (ISLAND_FOLDER / f'island_{layer}.geojson').read_text()
 
 
 def load_island_layers() -> dict[str, list[Polygon]]:

@@ -538,7 +538,7 @@ plt.show()
 # %%
 # Checks
 # ------
-# The system runs as every system must; attendance settles near capacity, the choice holds the capacity, patrons holding
+# The system runs as every system must. Attendance settles near capacity, the choice holds the capacity, patrons holding
 # one predictor go or stay together, and the forecasting heuristics follow their formulas.
 
 

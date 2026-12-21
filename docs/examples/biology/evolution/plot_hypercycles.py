@@ -299,7 +299,7 @@ plt.show()
 # %%
 # Checks
 # ------
-# The system works as every system of the library must; a hypercycle keeps the simplex and every molecule, a complete
+# The system works as every system of the library must. A hypercycle keeps the simplex and every molecule, a complete
 # network selects, and five molecules oscillate with equal rates and lose a member with unequal ones.
 
 

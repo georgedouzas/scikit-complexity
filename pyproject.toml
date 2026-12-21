@@ -287,7 +287,7 @@ select = ["C", "E", "F", "W", "B", "I", "D", "N", "UP", "YTT", "ANN", "S",
 
 [tool.ruff.lint.flake8-bugbear]
 # Specs are frozen dataclasses, so a spec in a default argument is shared safely.
-extend-immutable-calls = ["skcomplex.core.components.elements.VisualSpec", "skcomplex.core.components.elements._visual_spec.VisualSpec", "skcomplex.systems.physics.common.quantum.HilbertSpec", "skcomplex.systems.physics.common.quantum._hilbert_spec.HilbertSpec", "skcomplex.systems.general.matching.RandomSearchSpec", "skcomplex.systems.general.matching._random_search_spec.RandomSearchSpec", "skcomplex.systems.computer_science.evolutionary_computation._optimisers.DifferentialEvolutionSpec"]
+extend-immutable-calls = ["skcomplex.core.components.elements.VisualSpec", "skcomplex.core.components.elements._visual_spec.VisualSpec"]
 
 [tool.ruff.lint.flake8-tidy-imports.banned-api]
 "sympy".msg = "Sage is the symbolic layer. Write expressions with Sage, through `skcomplex.core.components.base` or `sage.all__sagemath_symbolics`."
@@ -308,7 +308,6 @@ known-first-party = ["shared"]
 # The background run keeps any error it meets for `wait` to raise in the calling thread.
 "src/skcomplex/core/engine/runtime/_simulations.py" = ["BLE001"]
 # System element constructors only store their many arguments, which trips the statement count.
-"src/skcomplex/systems/**" = ["PLR0915"]
 # The gallery tools run the installed Rerun viewer in a subprocess and import Playwright only for the web backend.
 "docs/gallery_tools/**" = ["S404", "S603", "PLC0415"]
 
@@ -336,9 +335,9 @@ skip-checking-raises = true
 allow-init-docstring = true
 
 [tool.vulture]
-# One run over both trees, so a source name used only by a test is not reported. Names that a
-# framework calls by convention are declared here rather than suppressed inline.
-paths = ["src", "tests"]
+# One run over the library, its tests, and the gallery scripts, so a name used only by a test or a script is not
+# reported. Names that a framework calls by convention are declared here rather than suppressed inline.
+paths = ["src", "tests", "docs/examples"]
 min_confidence = 60
 # The members of the enums are vocabularies that the code matches by their string values, such as `'thread'`.
 exclude = ["src/skcomplex/core/enums.py", "src/skcomplex/core/engine/_enums.py"]
@@ -388,13 +387,6 @@ ignore_names = [
     "total_order_conf",
     "trapping_time",
     "xlabel",
-    # Public classes of the systems, exported and documented.
-    "CitizenView",
-    "CobwebSystem",
-    "ExponentialGrowthSystem",
-    "ParticleSiteElement",
-    "ProjectileSystem",
-    "SolowSystem",
     # Attributes of test doubles that the code under test reads.
     "hilbert",
     "stale",
@@ -524,300 +516,6 @@ layers = [
     "backends",
     "problems",
     "types | _enums",
-]
-
-[[tool.importlinter.contracts]]
-name = "The core, the engine, experiments, and analysis never import the systems"
-type = "forbidden"
-source_modules = [
-    "skcomplex.core.analysis",
-    "skcomplex.core.components",
-    "skcomplex.core.systems",
-    "skcomplex.core.engine",
-    "skcomplex.core.experiments",
-]
-forbidden_modules = ["skcomplex.systems"]
-
-[[tool.importlinter.contracts]]
-name = "Systems import only public modules of the core, the engine, experiments, and analysis"
-type = "forbidden"
-source_modules = ["skcomplex.systems"]
-forbidden_modules = [
-    "skcomplex.core.analysis.*",
-    "skcomplex.core.components.**",
-    "skcomplex.core.engine.**",
-    "skcomplex.core.experiments.*",
-]
-allow_indirect_imports = true
-ignore_imports = [
-    "skcomplex.systems.** -> skcomplex.core.components.*",
-    "skcomplex.systems.** -> skcomplex.core.components.laws.utils",
-    "skcomplex.systems.** -> skcomplex.core.analysis.types",
-    "skcomplex.systems.** -> skcomplex.core.engine.*",
-]
-
-[[tool.importlinter.contracts]]
-name = "Systems import nothing from the private modules of the engine"
-type = "forbidden"
-source_modules = ["skcomplex.systems"]
-forbidden_modules = ["skcomplex.core.engine._utils"]
-allow_indirect_imports = true
-
-[[tool.importlinter.contracts]]
-name = "Realizations shared by several fields import no field package"
-type = "forbidden"
-source_modules = ["skcomplex.systems.general"]
-forbidden_modules = [
-    "skcomplex.systems.biology",
-    "skcomplex.systems.chemistry",
-    "skcomplex.systems.computer_science",
-    "skcomplex.systems.economics",
-    "skcomplex.systems.engineering",
-    "skcomplex.systems.mathematics",
-    "skcomplex.systems.physics",
-    "skcomplex.systems.social",
-]
-
-[[tool.importlinter.contracts]]
-name = "System subfield packages are self-contained"
-type = "independence"
-modules = [
-    "skcomplex.systems.biology.collective_behaviour",
-    "skcomplex.systems.biology.ecology",
-    "skcomplex.systems.biology.epidemiology",
-    "skcomplex.systems.biology.evolution",
-    "skcomplex.systems.biology.neuroscience",
-    "skcomplex.systems.biology.oncology",
-    "skcomplex.systems.biology.physiology",
-    "skcomplex.systems.biology.systems_biology",
-    "skcomplex.systems.chemistry.kinetics",
-    "skcomplex.systems.chemistry.pattern_formation",
-    "skcomplex.systems.computer_science.automata",
-    "skcomplex.systems.computer_science.evolutionary_computation",
-    "skcomplex.systems.computer_science.neural_networks",
-    "skcomplex.systems.economics.econophysics",
-    "skcomplex.systems.economics.finance",
-    "skcomplex.systems.economics.innovation",
-    "skcomplex.systems.economics.macroeconomics",
-    "skcomplex.systems.economics.markets",
-    "skcomplex.systems.economics.resources",
-    "skcomplex.systems.engineering.circuits",
-    "skcomplex.systems.engineering.control",
-    "skcomplex.systems.engineering.mechatronics",
-    "skcomplex.systems.engineering.power_systems",
-    "skcomplex.systems.engineering.processes",
-    "skcomplex.systems.engineering.robotics",
-    "skcomplex.systems.engineering.traffic",
-    "skcomplex.systems.mathematics.dynamical_systems",
-    "skcomplex.systems.mathematics.fractals",
-    "skcomplex.systems.mathematics.fractional_dynamics",
-    "skcomplex.systems.mathematics.networks",
-    "skcomplex.systems.mathematics.stochastic_processes",
-    "skcomplex.systems.physics.active_matter",
-    "skcomplex.systems.physics.celestial_mechanics",
-    "skcomplex.systems.physics.climate",
-    "skcomplex.systems.physics.cosmology",
-    "skcomplex.systems.physics.criticality",
-    "skcomplex.systems.physics.fluids",
-    "skcomplex.systems.physics.heat",
-    "skcomplex.systems.physics.mechanics",
-    "skcomplex.systems.physics.nonlinear_oscillators",
-    "skcomplex.systems.physics.oceanography",
-    "skcomplex.systems.physics.pattern_formation",
-    "skcomplex.systems.physics.seismology",
-    "skcomplex.systems.physics.soft_matter",
-    "skcomplex.systems.physics.statistical_mechanics",
-    "skcomplex.systems.physics.synchronization",
-    "skcomplex.systems.physics.waves",
-    "skcomplex.systems.social.cooperation",
-    "skcomplex.systems.social.crowds",
-    "skcomplex.systems.social.language",
-    "skcomplex.systems.social.opinion_dynamics",
-    "skcomplex.systems.social.organizations",
-    "skcomplex.systems.social.segregation",
-    "skcomplex.systems.social.spreading",
-]
-
-[[tool.importlinter.contracts]]
-name = "Systems of biology use only the shared code of their own field"
-type = "forbidden"
-source_modules = ["skcomplex.systems.biology"]
-forbidden_modules = [
-    "skcomplex.systems.chemistry.common",
-    "skcomplex.systems.computer_science.common",
-    "skcomplex.systems.economics.common",
-    "skcomplex.systems.engineering.common",
-    "skcomplex.systems.mathematics.common",
-    "skcomplex.systems.physics.common",
-    "skcomplex.systems.social.common",
-]
-
-[[tool.importlinter.contracts]]
-name = "Systems of chemistry use only the shared code of their own field"
-type = "forbidden"
-source_modules = ["skcomplex.systems.chemistry"]
-forbidden_modules = [
-    "skcomplex.systems.biology.common",
-    "skcomplex.systems.computer_science.common",
-    "skcomplex.systems.economics.common",
-    "skcomplex.systems.engineering.common",
-    "skcomplex.systems.mathematics.common",
-    "skcomplex.systems.physics.common",
-    "skcomplex.systems.social.common",
-]
-
-[[tool.importlinter.contracts]]
-name = "Systems of computer_science use only the shared code of their own field"
-type = "forbidden"
-source_modules = ["skcomplex.systems.computer_science"]
-forbidden_modules = [
-    "skcomplex.systems.biology.common",
-    "skcomplex.systems.chemistry.common",
-    "skcomplex.systems.economics.common",
-    "skcomplex.systems.engineering.common",
-    "skcomplex.systems.mathematics.common",
-    "skcomplex.systems.physics.common",
-    "skcomplex.systems.social.common",
-]
-
-[[tool.importlinter.contracts]]
-name = "Systems of economics use only the shared code of their own field"
-type = "forbidden"
-source_modules = ["skcomplex.systems.economics"]
-forbidden_modules = [
-    "skcomplex.systems.biology.common",
-    "skcomplex.systems.chemistry.common",
-    "skcomplex.systems.computer_science.common",
-    "skcomplex.systems.engineering.common",
-    "skcomplex.systems.mathematics.common",
-    "skcomplex.systems.physics.common",
-    "skcomplex.systems.social.common",
-]
-
-[[tool.importlinter.contracts]]
-name = "Systems of engineering use only the shared code of their own field"
-type = "forbidden"
-source_modules = ["skcomplex.systems.engineering"]
-forbidden_modules = [
-    "skcomplex.systems.biology.common",
-    "skcomplex.systems.chemistry.common",
-    "skcomplex.systems.computer_science.common",
-    "skcomplex.systems.economics.common",
-    "skcomplex.systems.mathematics.common",
-    "skcomplex.systems.physics.common",
-    "skcomplex.systems.social.common",
-]
-
-[[tool.importlinter.contracts]]
-name = "Systems of mathematics use only the shared code of their own field"
-type = "forbidden"
-source_modules = ["skcomplex.systems.mathematics"]
-forbidden_modules = [
-    "skcomplex.systems.biology.common",
-    "skcomplex.systems.chemistry.common",
-    "skcomplex.systems.computer_science.common",
-    "skcomplex.systems.economics.common",
-    "skcomplex.systems.engineering.common",
-    "skcomplex.systems.physics.common",
-    "skcomplex.systems.social.common",
-]
-
-[[tool.importlinter.contracts]]
-name = "Systems of physics use only the shared code of their own field"
-type = "forbidden"
-source_modules = ["skcomplex.systems.physics"]
-forbidden_modules = [
-    "skcomplex.systems.biology.common",
-    "skcomplex.systems.chemistry.common",
-    "skcomplex.systems.computer_science.common",
-    "skcomplex.systems.economics.common",
-    "skcomplex.systems.engineering.common",
-    "skcomplex.systems.mathematics.common",
-    "skcomplex.systems.social.common",
-]
-
-[[tool.importlinter.contracts]]
-name = "Systems of social use only the shared code of their own field"
-type = "forbidden"
-source_modules = ["skcomplex.systems.social"]
-forbidden_modules = [
-    "skcomplex.systems.biology.common",
-    "skcomplex.systems.chemistry.common",
-    "skcomplex.systems.computer_science.common",
-    "skcomplex.systems.economics.common",
-    "skcomplex.systems.engineering.common",
-    "skcomplex.systems.mathematics.common",
-    "skcomplex.systems.physics.common",
-]
-
-[[tool.importlinter.contracts]]
-name = "The shared code of a field imports no subfield package"
-type = "forbidden"
-source_modules = [
-    "skcomplex.systems.biology.common",
-    "skcomplex.systems.chemistry.common",
-    "skcomplex.systems.computer_science.common",
-    "skcomplex.systems.economics.common",
-    "skcomplex.systems.engineering.common",
-    "skcomplex.systems.mathematics.common",
-    "skcomplex.systems.physics.common",
-    "skcomplex.systems.social.common",
-]
-forbidden_modules = [
-    "skcomplex.systems.biology.collective_behaviour",
-    "skcomplex.systems.biology.ecology",
-    "skcomplex.systems.biology.epidemiology",
-    "skcomplex.systems.biology.evolution",
-    "skcomplex.systems.biology.neuroscience",
-    "skcomplex.systems.biology.oncology",
-    "skcomplex.systems.biology.physiology",
-    "skcomplex.systems.biology.systems_biology",
-    "skcomplex.systems.chemistry.kinetics",
-    "skcomplex.systems.chemistry.pattern_formation",
-    "skcomplex.systems.computer_science.automata",
-    "skcomplex.systems.computer_science.evolutionary_computation",
-    "skcomplex.systems.computer_science.neural_networks",
-    "skcomplex.systems.economics.econophysics",
-    "skcomplex.systems.economics.finance",
-    "skcomplex.systems.economics.innovation",
-    "skcomplex.systems.economics.macroeconomics",
-    "skcomplex.systems.economics.markets",
-    "skcomplex.systems.economics.resources",
-    "skcomplex.systems.engineering.circuits",
-    "skcomplex.systems.engineering.control",
-    "skcomplex.systems.engineering.mechatronics",
-    "skcomplex.systems.engineering.power_systems",
-    "skcomplex.systems.engineering.processes",
-    "skcomplex.systems.engineering.robotics",
-    "skcomplex.systems.engineering.traffic",
-    "skcomplex.systems.mathematics.dynamical_systems",
-    "skcomplex.systems.mathematics.fractals",
-    "skcomplex.systems.mathematics.fractional_dynamics",
-    "skcomplex.systems.mathematics.networks",
-    "skcomplex.systems.mathematics.stochastic_processes",
-    "skcomplex.systems.physics.active_matter",
-    "skcomplex.systems.physics.celestial_mechanics",
-    "skcomplex.systems.physics.climate",
-    "skcomplex.systems.physics.cosmology",
-    "skcomplex.systems.physics.criticality",
-    "skcomplex.systems.physics.fluids",
-    "skcomplex.systems.physics.heat",
-    "skcomplex.systems.physics.mechanics",
-    "skcomplex.systems.physics.nonlinear_oscillators",
-    "skcomplex.systems.physics.oceanography",
-    "skcomplex.systems.physics.pattern_formation",
-    "skcomplex.systems.physics.seismology",
-    "skcomplex.systems.physics.soft_matter",
-    "skcomplex.systems.physics.statistical_mechanics",
-    "skcomplex.systems.physics.synchronization",
-    "skcomplex.systems.physics.waves",
-    "skcomplex.systems.social.cooperation",
-    "skcomplex.systems.social.crowds",
-    "skcomplex.systems.social.language",
-    "skcomplex.systems.social.opinion_dynamics",
-    "skcomplex.systems.social.organizations",
-    "skcomplex.systems.social.segregation",
-    "skcomplex.systems.social.spreading",
 ]
 
 [tool.pytest.ini_options]

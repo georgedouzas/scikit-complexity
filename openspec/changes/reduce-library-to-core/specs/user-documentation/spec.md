@@ -194,6 +194,18 @@ shows code raising it, its message, and the fix.
 - **THEN** the guide leads to an `Element` with `size` on a `NetworkSpace` with an `UpdateLaw`, which steps in
   discrete time, and links their reference sections
 
+### Requirement: Docstring examples are short and use real parts
+The Examples section of a docstring of the core SHALL hold at most ten lines, output included, and the lines that import
+names SHALL NOT count. It SHALL define no class only to have something to work on.
+
+#### Scenario: A missing example part
+- **WHEN** an example of a core docstring defines a class that is not the subject of the example
+- **THEN** the test session fails and names the docstring
+
+#### Scenario: An example that builds its system
+- **WHEN** an example of a core docstring has five import lines and ten other lines
+- **THEN** the test session accepts it, and an eleventh other line makes the session fail and name the docstring
+
 ## REMOVED Requirements
 
 ### Requirement: The guide documents the shared recipes and where a new component goes

@@ -336,7 +336,7 @@ plt.show()
 # %%
 # Checks
 # ------
-# The system runs as every system must; a chain of exposures defaults bank by bank unless a recovery rate stops it, and
+# The system runs as every system must. A chain of exposures defaults bank by bank unless a recovery rate stops it, and
 # cascades from one bank show the contagion window of Gai and Kapadia.
 
 

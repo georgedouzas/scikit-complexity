@@ -475,7 +475,7 @@ plt.show()
 # %%
 # Checks
 # ------
-# The system works as every system of the library must; the tumour grows faster after the switch of the age of division,
+# The system works as every system of the library must. The tumour grows faster after the switch of the age of division,
 # the springs keep the cells apart, and a recorded run holds the division and invasion draws.
 
 check_system(OffLatticeTumourGrowthSystem(random_state=0))

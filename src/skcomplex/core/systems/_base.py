@@ -87,7 +87,6 @@ SOLVERS: dict[str, type[BaseSolver]] = {
     'symplectic': SymplecticSolver,
 }
 BACKENDS: dict[str, type[BaseBackend]] = {'jax': JaxBackend, 'numba': NumbaBackend, 'numpy': NumpyBackend}
-SYSTEMS_PACKAGE = ('skcomplex', 'systems')
 ROLES = ('start', 'drive', 'compare')
 LEARNING = ('run', 'nudging')
 LEARNING_PARAMS = ('strength',)
@@ -941,28 +940,6 @@ class BaseSystem(BaseComponent[None]):
             self._prepared = True
         self._set_history(data)
         return self
-
-    @classmethod
-    def get_field(cls) -> str:
-        """Return the field path of a system, derived from the package of its module.
-
-        It is the path of the subfield below the package of ready-made systems, such as `'biology/ecology'` for a
-        system of its module `biology.ecology`, which the catalog of `all_systems` reads, or the empty string for a
-        system defined elsewhere.
-
-        Returns:
-            field:
-                The field path, or the empty string.
-
-        Examples:
-            >>> from skcomplex.core.systems import System
-            >>> System.get_field()
-            ''
-        """
-        parts = cls.__module__.split('.')
-        if parts[: len(SYSTEMS_PACKAGE)] != list(SYSTEMS_PACKAGE):
-            return ''
-        return '/'.join(parts[len(SYSTEMS_PACKAGE) : -1])
 
     def _simulate(
         self,

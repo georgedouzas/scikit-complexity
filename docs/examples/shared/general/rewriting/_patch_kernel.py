@@ -13,12 +13,12 @@ from sage.all__sagemath_symbolics import Expression
 
 from shared.general.rewriting import _patch
 from shared.general.rewriting._base_structure import BaseStructure
+from shared.general.rewriting._errors import RewritingError
 from shared.general.rewriting._patch_structure import PatchStructure
 from shared.general.rewriting._substitution import SubstitutionLaw
 from shared.general.rewriting._word_kernel import IDENTIFIER, _Parameters
 from shared.general.rewriting.types import Placement
 from skcomplex.core.engine.problems import BaseKernel, RunState
-from skcomplex.core.errors import RewritingError
 
 
 class PatchKernel(BaseKernel):

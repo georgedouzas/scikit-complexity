@@ -535,7 +535,7 @@ plt.show()
 # %%
 # Checks
 # ------
-# The system runs as every system must; a welfare policy lowers the stationary Gini, the Gini observable matches its
+# The system runs as every system must. A welfare policy lowers the stationary Gini, the Gini observable matches its
 # definition, the system starts with the particle solver, and its wealth distribution is a nonnegative wealth density.
 
 

@@ -472,7 +472,7 @@ plt.show()
 # %%
 # Checks
 # ------
-# The system works as every system of the library must; climbers never lose fitness and end on local maxima, all find
+# The system works as every system of the library must. Climbers never lose fitness and end on local maxima, all find
 # the single peak without epistasis, and the landscape, its peaks, and the fitness of a genome agree.
 
 

@@ -289,7 +289,7 @@ def _horizon(until, dt=None):
 
 check_system(KoopmanSlowManifoldSystem())
 
-# Check that the Koopman eigenfunctions x1 and x2 - b x1^2 decay as exp(mu t) and exp(lam t).
+# Check that the Koopman eigenfunctions `x1` and `x2 - b x1^2` decay as `exp(mu t)` and `exp(lam t)`.
 mu, lam = -0.05, -1.0
 trajectory = KoopmanSlowManifoldSystem(x1=1.0, x2=-1.0, mu=mu, lam=lam).prepare().simulate(horizon=_horizon(40, 0.1))
 times = 0.1 * np.arange(len(trajectory.get_values('flow.x1')))

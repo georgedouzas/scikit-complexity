@@ -694,7 +694,7 @@ dying = (
 assert dying.get_agents('foragers', 102).ids.size == 0
 assert dying.get_values('population')[-1] == 0
 
-# The former test ran 250 foragers living 60 to 100 steps for 500 steps; 150 foragers living 30 to 50 steps for 250
+# The former test ran 250 foragers living 60 to 100 steps for 500 steps. Now 150 foragers living 30 to 50 steps for 250
 # steps keep its property, a constant population, no forager past its lifespan, and a stationary Gini coefficient,
 # at a quarter of the cost.
 constant = (

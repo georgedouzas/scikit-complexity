@@ -23,7 +23,6 @@ from scipy import stats
 
 from shared.checks import check_system, expect_error
 from shared.general.elements import PointElement
-from shared.physics.gases import GasMoleculeElement
 from shared.physics.particles import LAMMPS_FIXES, LAMMPS_PAIRS, InertiaInteraction, LangevinThermostatInteraction
 from skcomplex.core.analysis import alignment, distribution, fit_law
 from skcomplex.core.analysis.types import DataSource
@@ -37,6 +36,12 @@ from skcomplex.core.engine.viz import RerunObserver
 from skcomplex.core.errors import AnalysisError
 from skcomplex.core.systems import BaseSystem, System
 from skcomplex.core.types import Array, Observable, check_random_state
+
+
+class GasMoleculeElement(PointElement):
+    """Molecule of an ideal gas, drawn as a point coloured by its velocity."""
+
+    _visual = ('points', {'position': 'x', 'color_by': "x'", 'states': ()})
 
 
 class IdealGasSystem(BaseSystem):

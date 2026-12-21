@@ -449,14 +449,10 @@ def declared_variables(component: object) -> dict[str, tuple[_Variable, object]]
 
     Examples:
         >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.types import Role
-        >>> class Drain(Interaction):
-        ...     def __init__(self, label, *, target: Role):
-        ...         super().__init__(label)
-        ...         self.target = target
         >>> from skcomplex.core.engine._utils import declared_variables
-        >>> list(declared_variables(Drain))
-        ['target']
+        >>> drain = Interaction('drain', roles={'target': 'tub'}, params={'rate': 2.0})
+        >>> list(declared_variables(drain))
+        ['rate', 'target']
     """
     cls = component if isinstance(component, type) else type(component)
     if not issubclass(cls, BaseComponent):
@@ -505,14 +501,10 @@ def declarations_of(component: object, kind: VariableKind) -> dict[str, _Variabl
 
     Examples:
         >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.types import Role
-        >>> class Drain(Interaction):
-        ...     def __init__(self, label, *, target: Role):
-        ...         super().__init__(label)
-        ...         self.target = target
         >>> from skcomplex.core.engine._utils import declarations_of
         >>> from skcomplex.core.enums import VariableKind
-        >>> list(declarations_of(Drain, VariableKind.ROLE))
+        >>> drain = Interaction('drain', roles={'target': 'tub'}, params={'rate': 2.0})
+        >>> list(declarations_of(drain, VariableKind.ROLE))
         ['target']
     """
     return {name: variable for name, (variable, _) in declared_variables(component).items() if variable.kind == kind}
@@ -543,14 +535,10 @@ def default_of(component: object, name: str) -> object:
 
     Examples:
         >>> from skcomplex.core.components.interactions import Interaction
-        >>> from skcomplex.core.types import Role
-        >>> class Drain(Interaction):
-        ...     def __init__(self, label, *, target: Role):
-        ...         super().__init__(label)
-        ...         self.target = target
         >>> from skcomplex.core.engine._utils import default_of
-        >>> default_of(Drain, 'target')
-        0.0
+        >>> drain = Interaction('drain', roles={'target': 'tub'}, params={'rate': 2.0})
+        >>> default_of(drain, 'rate')
+        2.0
     """
     if isinstance(component, BaseComponent):
         own = own_declarations(component)

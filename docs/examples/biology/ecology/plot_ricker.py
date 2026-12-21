@@ -238,7 +238,7 @@ def _run_until(system, until, *, dt=None, solver=None, random_state=None):
 
 check_system(RickerSystem(r=14.0))
 
-# Check that Ricker's map settles on `ln r` below `r = e^2` and on a two-cycle just above it.
+# Check that Ricker's map settles on `ln r` below `r = e^2` and on a two-cycle slightly above it.
 stable = _run_until(RickerSystem(r=5.0), 200, dt=1).get_values('population.x')
 np.testing.assert_allclose(stable[-1], np.log(5.0), rtol=1e-06, atol=1e-12)
 cycle = _run_until(RickerSystem(r=9.0), 200, dt=1).get_values('population.x')

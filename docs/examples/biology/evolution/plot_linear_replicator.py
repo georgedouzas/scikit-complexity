@@ -244,7 +244,7 @@ plt.show()
 # %%
 # Checks
 # ------
-# The system works as every system of the library must; the shares approach the Perron vector of the matrix, and a
+# The system works as every system of the library must. The shares approach the Perron vector of the matrix, and a
 # matrix that is not square or Metzler, or shares off the simplex, are rejected.
 
 

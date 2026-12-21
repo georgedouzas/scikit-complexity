@@ -256,7 +256,7 @@ class _ModuleWriter:
         )
 
     def _write_flows(self, flows: dict[str, tuple[str | None, str | None]]) -> tuple[list[str], list[str]]:
-        """Return the functions of the flow amounts, the flow table, and the source of their interaction.
+        """Return the flow functions, the flow table, and the source of their interaction.
 
         The interaction returns one rate law per flow, whose mapping target takes the stock the flow leaves to `-1` and
         the stock it enters to `+1`.

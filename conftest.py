@@ -78,17 +78,6 @@ def _get_object_extras(tagged: object) -> frozenset[str]:
         return frozenset()
 
 
-def _get_module_extras(module: ModuleType) -> frozenset[str]:
-    """Return the extras that a module of ready-made systems declares in `_extras`, and those of its systems."""
-    systems = [
-        value
-        for value in vars(module).values()
-        if isinstance(value, type) and issubclass(value, BaseSystem) and value.__module__ == module.__name__
-    ]
-    declared = getattr(module, '_extras', ())
-    return frozenset(declared).union(*(getattr(system, '_extras', ()) for system in systems))
-
-
 def _get_documented(name: str) -> tuple[ModuleType, list[object]]:
     """Return the module of a doctest name and the objects along the rest of the name."""
     parts = name.split('.')
@@ -121,16 +110,11 @@ def _get_exercised(sources: list[str]) -> list[object]:
 
 
 def _get_doctest_extras(item: pytest.Item) -> frozenset[str]:
-    """Return the extras of a docstring example from the tags of the objects it documents and exercises.
-
-    An object without tags in a module of ready-made systems takes the extras of those systems.
-    """
+    """Return the extras of a docstring example from the tags of the objects it documents and exercises."""
     test = vars(item)['dtest']
-    module, documented = _get_documented(test.name)
+    _, documented = _get_documented(test.name)
     objects = [tagged for tagged in documented if tagged is not None]
     extras = frozenset().union(*(_get_object_extras(tagged) for tagged in objects))
-    if not extras and module.__name__.startswith('skcomplex.systems'):
-        extras = _get_module_extras(module)
     exercised = _get_exercised([example.source for example in test.examples])
     return extras.union(*(_get_object_extras(tagged) for tagged in exercised if tagged is not None))
 

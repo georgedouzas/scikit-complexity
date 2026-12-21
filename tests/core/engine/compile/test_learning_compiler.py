@@ -21,10 +21,9 @@ from skcomplex.core.types import Observable
 
 from ....conftest import CallableGrowthInteraction, HoldingElement
 
-pytestmark = pytest.mark.extra('learning')
-
 TRAINED = ('input.D', 'recurrence.A', 'readout.W', 'hidden.b', 'outputs.c')
 N_HIDDEN = 4
+pytestmark = pytest.mark.extra('learning')
 
 
 def _drive_laws(s: SimpleNamespace) -> list[BaseLaw]:

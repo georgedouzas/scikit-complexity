@@ -8,13 +8,13 @@ from collections.abc import Mapping, Sequence
 import numpy as np
 
 from shared.general.rewriting import _rewriting_compiler
+from shared.general.rewriting._errors import RewritingError
 from shared.general.rewriting._geometry_visual import GeometryVisual
 from shared.general.rewriting._substitution import SubstitutionLaw
 from shared.general.rewriting.types import Placement, Vertices
 from skcomplex.core.components.elements import Element
 from skcomplex.core.components.spaces import BaseSpace
 from skcomplex.core.engine.compile import BaseCompiler
-from skcomplex.core.errors import RewritingError
 
 PLANE_DIMENSION = 2
 SEGMENT_VERTICES = 2

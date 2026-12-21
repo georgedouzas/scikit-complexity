@@ -303,7 +303,7 @@ plt.show()
 # %%
 # Checks
 # ------
-# The system runs as every system must; both updates keep the total wealth, random exchange approaches the exponential
+# The system runs as every system must. Both updates keep the total wealth, random exchange approaches the exponential
 # law, the default sweep repeats the run recorded before the pair exchange was added, the pair exchange reaches the
 # geometric law, and an unknown update is rejected.
 

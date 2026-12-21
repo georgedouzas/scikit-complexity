@@ -300,7 +300,7 @@ plt.show()
 # Checks
 # ------
 # The system works as every system of the library must. The centre of mass moves as an active particle of 20 times
-# less noise, passive or active, within 30 percent; a passive chain has the Rouse size `2 D_t (N - 1) / k`, and
+# less noise, passive or active, within 30 percent. A passive chain has the Rouse size `2 D_t (N - 1) / k`, and
 # self-propulsion swells it more than twice.
 
 

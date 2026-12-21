@@ -44,9 +44,7 @@ class JacobianPass(BasePass):
         >>> predation = Interaction('predation', roles={'prey': 'prey', 'predators': 'predators'},
         ...     params={'a': 0.1, 'b': 0.02}, laws=lambda s: [RateLaw(s.prey.x, -s.a * s.prey.x * s.predators.x),
         ...     RateLaw(s.predators.x, s.b * s.prey.x * s.predators.x)])
-        >>> death = Interaction('death', roles={'target': 'predators'}, params={'d': 0.5},
-        ...     laws=lambda s: [RateLaw(s.target.x, -s.d * s.target.x)])
-        >>> system = System(elements=[prey, predators], interactions=[growth, predation, death])
+        >>> system = System(elements=[prey, predators], interactions=[growth, predation])
         >>> PassCompiler().prepare(system).apply().compilation_.jacobian.size
         2
     """

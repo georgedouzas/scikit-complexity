@@ -327,7 +327,7 @@ cycle = NetworkSpace(nx.cycle_graph(4))
 edges = WeightedEdgeElement('edges', space=cycle, on='edges')
 assert (edges.space, edges.on) == (cycle, 'edges')
 
-# Fresh edges draw their weight once in [-1, 1] and keep it without noise; older edges drift with noise.
+# Fresh edges draw their weight once in [-1, 1] and keep it without noise, and older edges drift with noise.
 weights = _weights(0.0, fresh=1.0)
 assert np.all(np.abs(weights[1]) <= 1)
 assert np.allclose(weights[1], weights[-1])

@@ -412,7 +412,7 @@ plt.show()
 # %%
 # Checks
 # ------
-# The system works as every system of the library must; the time spent on each genome follows the stationary law `f^(N -
+# The system works as every system of the library must. The time spent on each genome follows the stationary law `f^(N -
 # 1)`, a large population climbs to the single peak, and the share of the fields reads the fields of the substitution.
 
 

@@ -17,15 +17,14 @@ from .utils import has_operator
 class DissipatorLaw(BaseLaw):
     """A law that adds one Lindblad term, a collapse operator and its rate.
 
-    An open system loses coherence to its surroundings. The Lindblad master equation writes that loss as a sum of terms,
-    each with a collapse operator `L` and a rate. The law adds `rate * (L rho L^† - (L^† L rho + rho L^† L) / 2)` to the
-    rate of the density matrix `rho`.
+    An open system loses coherence to its surroundings, and the Lindblad master equation writes that loss as a sum of
+    terms, each with a collapse operator `L` and a rate. The law adds `rate * (L rho L^† - (L^† L rho + rho L^† L) / 2)`
+    to the rate of the density matrix `rho`. Unlike `GeneratorLaw`, which adds a reversible part to the evolution, it
+    adds an irreversible part that drives the state toward a mixture, so it suits a system that exchanges energy or
+    information with an environment. It appears in quantum optics, where an atom decays by spontaneous emission and a
+    cavity leaks photons, and in quantum computing, where qubits lose their phase.
 
-    Unlike `GeneratorLaw`, which adds a reversible part to the evolution, it adds an irreversible part that drives the
-    state toward a mixture. Choose it when the system exchanges energy or information with an environment.
-
-    It appears in quantum optics, where an atom decays by spontaneous emission and a cavity leaks photons, and in
-    quantum computing, where qubits lose their phase.
+    Read more in the user guide, under Laws.
 
     Args:
         operator:
@@ -36,6 +35,10 @@ class DissipatorLaw(BaseLaw):
 
         label:
             The name of the law, or the empty string for a law without one.
+
+    See Also:
+        GeneratorLaw: Adds a Hermitian operator to the generator of a linear evolution.
+        NoiseLaw: Adds a random change to a derivative of a value.
 
     Examples:
         >>> from sage.all__sagemath_symbolics import SR, var
