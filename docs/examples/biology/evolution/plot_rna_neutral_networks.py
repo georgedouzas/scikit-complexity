@@ -12,7 +12,6 @@ drifts far through sequence space while its phenotype stays fixed, as Raman (202
 # come apart as the walkers drift.
 
 import itertools
-import sys
 import tempfile
 import warnings
 from collections.abc import Callable, Hashable, Iterator, Mapping, Sequence
@@ -25,6 +24,7 @@ import matplotlib.pyplot as plt
 import networkx as nx
 import numpy as np
 import numpy.typing as npt
+import RNA
 from rerun.chunk import RrdReader
 from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from scipy.stats import spearmanr
@@ -37,13 +37,9 @@ from skcomplex.core.engine.backends import BaseBackend
 from skcomplex.core.engine.runtime import TrajectoryResult
 from skcomplex.core.engine.solvers import BaseSolver
 from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.errors import AnalysisError, MissingExtraError, ValidationError
-from skcomplex.core.extras import load_extra
+from skcomplex.core.errors import AnalysisError, ValidationError
 from skcomplex.core.systems import BaseSystem, System
 from skcomplex.core.types import IntArray, Observable, check_random_state
-
-EXTRA = 'biology-rna'
-
 
 FOLD_CACHE = 2**18
 
@@ -102,12 +98,8 @@ def fold_sequence(sequence: str) -> tuple[str, float]:
     Returns:
         fold:
             The structure in dot-bracket notation and its free energy in kcal/mol.
-
-    Raises:
-        MissingExtraError:
-            The extra `biology-rna` is not installed.
     """
-    structure, energy = load_extra('RNA', EXTRA, f'The system {SYSTEM}').fold_compound(sequence).mfe()
+    structure, energy = RNA.fold_compound(sequence).mfe()
     return str(structure), float(energy)
 
 
@@ -126,12 +118,8 @@ def read_base_pair_distance(first: str, second: str) -> int:
     Returns:
         distance:
             The base-pair distance.
-
-    Raises:
-        MissingExtraError:
-            The extra `biology-rna` is not installed.
     """
-    return int(load_extra('RNA', EXTRA, f'The system {SYSTEM}').bp_distance(first, second))
+    return int(RNA.bp_distance(first, second))
 
 
 def read_plane_layout(structure: str) -> npt.NDArray[np.float64]:
@@ -146,12 +134,8 @@ def read_plane_layout(structure: str) -> npt.NDArray[np.float64]:
     Returns:
         positions:
             One row of two coordinates per base.
-
-    Raises:
-        MissingExtraError:
-            The extra `biology-rna` is not installed.
     """
-    layout = load_extra('RNA', EXTRA, f'The system {SYSTEM}').simple_xy_coordinates(structure)
+    layout = RNA.simple_xy_coordinates(structure)
     return np.array([[point.X, point.Y] for point in layout[: len(structure)]], dtype=float)
 
 
@@ -254,9 +238,6 @@ class RNANeutralNetworksSystem(BaseSystem):
             The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
-        MissingExtraError:
-            The extra `biology-rna` is not installed.
-
         ValidationError:
             The regime is unknown, or the start or the target does not have the length of the sequences.
 
@@ -267,7 +248,6 @@ class RNANeutralNetworksSystem(BaseSystem):
     """
 
     _topics = ('rna', 'genotype networks', 'neutral networks', 'robustness', 'evolvability', 'monte carlo')
-    _extras = ('biology-rna',)
 
     def __init__(
         self,
@@ -341,7 +321,6 @@ class RNANeutralNetworksSystem(BaseSystem):
 
     def _build_system(self) -> System:
         """Return the system of walkers of RNA sequences."""
-        load_extra('RNA', 'biology-rna', f'The system {'rna_neutral_networks'}')
         if self.start is None:
             bases = check_random_state(self.random_state).integers(0, len(BASES), size=(self.walkers, self.length))
         else:
@@ -673,14 +652,6 @@ with expect_error(ValidationError, 'regime'):
     RNANeutralNetworksSystem(regime='random', random_state=0).prepare()
 with expect_error(ValidationError, 'length'):
     RNANeutralNetworksSystem(start='GGG', random_state=0).prepare()
-
-hidden = sys.modules.get('RNA')
-sys.modules['RNA'] = None
-try:
-    with expect_error(MissingExtraError, r"RNANeutralNetworksSystem.*pip install 'scikit-complexity\[biology-rna\]'"):
-        RNANeutralNetworksSystem(random_state=0).prepare()
-finally:
-    sys.modules['RNA'] = hidden
 
 
 def _column_of(path, entity, component):

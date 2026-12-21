@@ -6,7 +6,7 @@ strain that takes up glucose faster grows faster, so its share rises for as long
 """
 
 # %%
-# The example builds `DynamicMultispeciesFBASystem`, which needs the extra `biology-metabolism`. The primary view is the
+# The example builds `DynamicMultispeciesFBASystem`. The primary view is the
 # series of the biomass of the strains and the glucose.
 
 from collections.abc import Mapping, Sequence
@@ -50,8 +50,6 @@ DYNAMIC_MULTISPECIESFBA_SOLVER = CoSimulationSolver(
 
 class DynamicMultispeciesFBASystem(BaseSystem):
     """Two E. coli core strains that differ in maximal glucose uptake on one medium.
-
-    It needs the extra `biology-metabolism`.
 
     Each strain has its own program, uptake kinetics, and biomass, and they read one glucose pool (Raman 2021, Section
     11.1.3.4). The strain with the larger uptake grows faster, so its share rises until the glucose runs out. The two
@@ -111,16 +109,12 @@ class DynamicMultispeciesFBASystem(BaseSystem):
             The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
-        MissingExtraError:
-            The extra is not installed.
-
     References:
         - Raman 2021
         - Zhuang et al. 2011
     """
 
     _topics = ('dynamic flux balance', 'competition', 'linear program', 'metabolism', 'co-simulation')
-    _extras = ('biology-metabolism',)
 
     def __init__(
         self,
@@ -171,7 +165,6 @@ class DynamicMultispeciesFBASystem(BaseSystem):
                 'textbook',
                 f'cell_{name}',
                 label=f'fba_{name}',
-                needed_by='dynamic_multispecies_fba',
             ).set_params(parsimonious=True, infeasible='zero')
             cells.append(MetabolicCellElement(network.cell, values=network.get_values()))
             networks.append(network)

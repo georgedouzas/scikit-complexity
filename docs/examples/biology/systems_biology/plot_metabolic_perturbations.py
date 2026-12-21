@@ -7,13 +7,11 @@ and MoMA and ROOM predict the adjusted fluxes from the wild-type solution.
 """
 
 # %%
-# The example builds `MetabolicPerturbationsSystem` with the `pgi` gene knocked out, which needs the extra
-# `biology-metabolism`. The primary view is the bar chart of the fluxes of the one frame.
+# The example builds `MetabolicPerturbationsSystem` with the `pgi` gene knocked out.
+# The primary view is the bar chart of the fluxes of the one frame.
 
 import importlib
-import sys
 from collections.abc import Mapping, Sequence
-from unittest import mock
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -28,21 +26,18 @@ from shared.biology.metabolism import (
     strain_design,
     to_cobra,
 )
-from shared.checks import check_system, expect_error
+from shared.checks import check_system
 from skcomplex.core.components.elements import Element
 from skcomplex.core.engine.backends import BaseBackend
 from skcomplex.core.engine.problems import RunState
 from skcomplex.core.engine.solvers import BaseSolver
 from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.errors import MissingExtraError
 from skcomplex.core.systems import BaseSystem, System
 from skcomplex.core.types import Observable
 
 
 class MetabolicPerturbationsSystem(BaseSystem):
     """The E. coli core system with some genes knocked out.
-
-    It needs the extra `biology-metabolism`.
 
     A gene that is off closes the reactions whose rules need it (Raman 2021, Section 9.1). `cobra_measures` scans the
     deletions and adjusts the fluxes by MoMA and ROOM, `strain_design` finds OptKnock designs, and
@@ -89,9 +84,6 @@ class MetabolicPerturbationsSystem(BaseSystem):
             The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
-        MissingExtraError:
-            The extra is not installed.
-
     References:
         - Raman 2021
         - Segre et al. 2002
@@ -100,7 +92,6 @@ class MetabolicPerturbationsSystem(BaseSystem):
     """
 
     _topics = ('flux balance', 'gene knock-out', 'linear program', 'metabolism', 'static')
-    _extras = ('biology-metabolism',)
 
     def __init__(
         self,
@@ -138,7 +129,7 @@ class MetabolicPerturbationsSystem(BaseSystem):
 
         coli core system with some genes knocked out.
         """
-        network = load_network('textbook', 'cell', needed_by='metabolic_perturbations')
+        network = load_network('textbook', 'cell')
         knocked = {network.get_gene_name(gene): 0.0 for gene in self.genes}
         cell = MetabolicCellElement('cell', values=network.get_values() | knocked)
         return System(self.label, elements=[cell], interactions=[network])
@@ -304,16 +295,6 @@ system = _get_system(FluxBalanceInteraction('fba', cell='net', reactions=reactio
 ranges = flux_variability(system).ranges
 assert ranges.loc['one'].tolist() == [0.0, 4.0]
 assert ranges.loc['in'].tolist() == [4.0, 4.0]
-
-# A function that needs the hidden extra raises an error that names the command.
-with (
-    mock.patch.dict(sys.modules, {'cobra': None}),
-    expect_error(
-        MissingExtraError,
-        r"cobra_measures.*pip install 'scikit-complexity\[biology-metabolism\]'",
-    ),
-):
-    cobra_measures(None, kind='variability')
 
 # The other kinds of strain design return their designs as sets of reaction names.
 for kind, settings in [

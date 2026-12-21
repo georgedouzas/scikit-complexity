@@ -220,7 +220,6 @@ class OppenheimerSnyderCollapseSystem(BaseSystem):
     """
 
     _topics = ('cosmology', 'general relativity', 'pde', 'second order', 'gravity', 'black holes')
-    _extras = ('physics-relativity',)
 
     def __init__(
         self,

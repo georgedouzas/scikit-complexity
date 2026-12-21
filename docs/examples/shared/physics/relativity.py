@@ -6,12 +6,12 @@ Spacetimes derive their geometry from a metric with EinsteinPy, and free bodies 
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-import dataclasses
 from collections.abc import Iterator, Sequence
 from types import SimpleNamespace
 from typing import ClassVar, cast
 
 import numpy as np
+from einsteinpy import symbolic
 from sage.all__sagemath_symbolics import SR, Expression, function, matrix, vector
 from sage.modules.free_module_element import FreeModuleElement
 from sage.structure.element import Matrix
@@ -19,18 +19,14 @@ from sage.symbolic.function import BuiltinFunction, SymbolicFunction
 from sage.symbolic.operators import FDerivativeOperator
 from sklearn.base import clone
 
-from skcomplex.core import Tags
 from skcomplex.core.components.base import BaseComponent
 from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import BaseLaw, RateLaw
 from skcomplex.core.components.spaces import ContinuousSpace
 from skcomplex.core.errors import SpaceError, ValidationError
-from skcomplex.core.extras import load_extra
 from skcomplex.core.types import Role
 
 DERIVED: dict['Derivation', 'Tensors'] = {}
-_extras = ('physics-relativity',)
-
 type Christoffel = tuple[tuple[tuple[Expression, ...], ...], ...]
 type Riemann = tuple[tuple[tuple[tuple[Expression, ...], ...], ...], ...]
 type Derivation = tuple[tuple[str, ...], tuple[str, ...], bool]
@@ -99,10 +95,6 @@ class SpacetimeSpace(ContinuousSpace):
     """
 
     _space_tag: ClassVar[str] = 'curved spacetime'
-
-    def _get_tags(self) -> Tags:
-        """Return the tags of the space, with the extra `physics-relativity`."""
-        return dataclasses.replace(super()._get_tags(), extras=frozenset({'physics-relativity'}))
 
     def __init__(
         self,
@@ -260,7 +252,6 @@ class SpacetimeSpace(ContinuousSpace):
         functions = self._get_functions(self.metric_)
         pairs = [(item, function(f'skcomplex_ansatz_{index}')) for index, item in enumerate(functions)]
         rows = [[self._rename(SR(entry), pairs)._sympy_() for entry in row] for row in self.metric_.rows()]
-        symbolic = load_extra('einsteinpy.symbolic', 'physics-relativity', 'The system SpacetimeSpace')
         tensor = symbolic.MetricTensor(rows, [item._sympy_() for item in self.coordinates_])
         christoffel = symbolic.ChristoffelSymbols.from_metric(tensor)
         values = christoffel.tensor()

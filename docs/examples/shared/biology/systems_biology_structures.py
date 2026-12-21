@@ -13,12 +13,13 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol, TextIO
 
+import mdtraj
 import numpy as np
 import numpy.typing as npt
+from Bio import PDB
 
 from skcomplex.core.base import BaseConfig
 from skcomplex.core.errors import ValidationError
-from skcomplex.core.extras import load_extra
 from skcomplex.core.types import Array
 
 VECTOR_WARNING = "'where' used without 'out'"
@@ -94,9 +95,6 @@ class Structure:
         return np.stack([self.coordinates[:, members == index].mean(axis=1) for index in range(len(order))], axis=1)
 
 
-STRUCTURE_SYSTEMS = 'fuzzy_oil_drop or early_stage_folding_intermediate'
-
-
 POLYMER = ' '
 
 
@@ -104,10 +102,7 @@ FULL_NAME = 4
 
 
 class InternalCoordinatesProtocol(Protocol):
-    """Internal coordinates of a residue in Biopython.
-
-    The extra `biology-structures` holds Biopython.
-    """
+    """Internal coordinates of a residue in Biopython."""
 
     def get_angle(self, name: str) -> float | None:
         """Return the angle of a name in degrees, or `None` when the residue has none.
@@ -134,19 +129,13 @@ class InternalCoordinatesProtocol(Protocol):
 
 
 class ResidueProtocol(Protocol):
-    """Residue of a chain in Biopython.
-
-    The extra `biology-structures` holds Biopython.
-    """
+    """Residue of a chain in Biopython."""
 
     internal_coord: InternalCoordinatesProtocol
 
 
 class AtomProtocol(Protocol):
-    """Atom of a chain in Biopython.
-
-    The extra `biology-structures` holds Biopython.
-    """
+    """Atom of a chain in Biopython."""
 
     coord: npt.NDArray[np.floating]
 
@@ -154,7 +143,7 @@ class AtomProtocol(Protocol):
 class ChainProtocol(Protocol):
     """Chain of a structure in Biopython.
 
-    The extra `biology-structures` holds Biopython. Its `atom_to_internal_coordinates` reads the internal coordinates of
+    Its `atom_to_internal_coordinates` reads the internal coordinates of
     the positions of the atoms, and its `internal_to_atom_coordinates` writes the positions of the atoms from them.
     """
 
@@ -169,10 +158,7 @@ class ChainProtocol(Protocol):
 
 
 class BiopythonStructureProtocol(Protocol):
-    """Structure in Biopython.
-
-    The extra `biology-structures` holds Biopython.
-    """
+    """Structure in Biopython."""
 
     def get_chains(self) -> Iterator[ChainProtocol]:
         """Return the chains of the systems of the structure."""
@@ -194,13 +180,8 @@ def read_biopython_structure(
     Returns:
         object:
             The `Bio.PDB.Structure` of the atoms in their order.
-
-    Raises:
-        MissingExtraError:
-            The extra `biology-structures` is not installed.
     """
-    pdb = load_extra('Bio.PDB', 'biology-structures', f'The system {STRUCTURE_SYSTEMS}')
-    builder = pdb.StructureBuilder.StructureBuilder()
+    builder = PDB.StructureBuilder.StructureBuilder()
     builder.init_structure('structure')
     chosen = range(len(structure.coordinates)) if systems is None else systems
     for serial, index in enumerate(chosen):
@@ -343,8 +324,7 @@ def _read_systems(handle: TextIO | str, *, is_pdb: bool) -> Structure:
 
     It keeps the most occupied of alternate locations.
     """
-    pdb = load_extra('Bio.PDB', 'biology-structures', f'The system {STRUCTURE_SYSTEMS}')
-    parser = pdb.PDBParser(QUIET=True) if is_pdb else pdb.MMCIFParser(QUIET=True)
+    parser = PDB.PDBParser(QUIET=True) if is_pdb else PDB.MMCIFParser(QUIET=True)
     structure = parser.get_structure('structure', handle)
     coordinates, atoms = [], []
     for system in structure:
@@ -383,9 +363,6 @@ def read_structure(source: str | Path) -> Structure:
             The structure.
 
     Raises:
-        MissingExtraError:
-            The extra `biology-structures` is not installed.
-
         ValidationError:
             The source is no bundled entry and no file of a known format.
     """
@@ -410,18 +387,14 @@ def write_structure(structure: Structure, path: str | Path) -> None:
             The path of the file, whose suffix gives the format.
 
     Raises:
-        MissingExtraError:
-            The extra `biology-structures` is not installed.
-
         ValidationError:
             The suffix of the path names no known format.
     """
     target = Path(path)
-    pdb = load_extra('Bio.PDB', 'biology-structures', f'The system {STRUCTURE_SYSTEMS}')
     if target.suffix != SUFFIX_PDB and target.suffix not in SUFFIXES_MMCIF:
         error_msg = f'The structure file {target} has no suffix of a known format, {SUFFIX_PDB} or .cif.'
         raise ValidationError(error_msg)
-    writer = pdb.PDBIO() if target.suffix == SUFFIX_PDB else pdb.MMCIFIO()
+    writer = PDB.PDBIO() if target.suffix == SUFFIX_PDB else PDB.MMCIFIO()
     writer.set_structure(read_biopython_structure(structure))
     writer.save(str(target))
 
@@ -441,12 +414,8 @@ def read_trajectory(path: str | Path, topology: str | Path) -> Structure:
     Returns:
         structure:
             The structure, with one system per frame, in ångström.
-
-    Raises:
-        MissingExtraError:
-            The extra `biology-structures` is not installed.
     """
-    trajectory = load_extra('mdtraj', 'biology-structures', f'The system {STRUCTURE_SYSTEMS}').load(
+    trajectory = mdtraj.load(
         str(path),
         top=str(topology),
     )

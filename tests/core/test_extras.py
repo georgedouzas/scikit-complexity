@@ -21,7 +21,8 @@ ROOT = Path(__file__).parents[2]
 MANIFEST = tomllib.loads((ROOT / 'pyproject.toml').read_text())
 DEVELOPMENT_GROUPS = frozenset(MANIFEST['tool']['pdm']['dev-dependencies']) | frozenset(MANIFEST['dependency-groups'])
 FORMER_EXTRAS = frozenset(
-    {'particles', 'jax', 'fields', 'quantum', 'metabolism', 'structures', 'rna', 'trajectories', 'relativity'},
+    {'particles', 'jax', 'fields', 'quantum', 'metabolism', 'structures', 'rna', 'trajectories', 'relativity'}
+    | {'physics-relativity', 'biology-metabolism', 'biology-structures', 'biology-rna', 'optimization'},
 )
 EXTRA_DECLARATION = re.compile(r'(?:\b_extras\s*=\s*\(|\bmark\.extra\()(?P<names>[^)]*)\)')
 UNLISTED_EXTRA_MODULES = ('sage.all__sagemath_gap', 'sage.all__sagemath_groups', 'sage.all__sagemath_polyhedra', 'kedm')

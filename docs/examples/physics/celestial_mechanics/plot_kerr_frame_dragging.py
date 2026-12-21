@@ -178,7 +178,6 @@ class KerrFrameDraggingSystem(BaseSystem):
     """
 
     _topics = ('general relativity', 'ode', 'second order', 'gravity', 'geodesics', 'frame dragging')
-    _extras = ('physics-relativity',)
 
     def __init__(
         self,

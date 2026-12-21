@@ -13,10 +13,6 @@ EXTRAS: MappingProxyType[str, tuple[str, ...]] = MappingProxyType(
     {
         'physics-particles': ('lammps',),
         'physics-quantum': ('qutip',),
-        'physics-relativity': ('einsteinpy',),
-        'biology-metabolism': ('cobra', 'straindesign', 'micom'),
-        'biology-structures': ('Bio', 'mdtraj'),
-        'biology-rna': ('RNA',),
         'finite-elements': ('skfem',),
         'algebra': ('passagemath_gap', 'passagemath_groups', 'passagemath_polyhedra', 'pysat'),
         'analysis': ('antropy', 'ordpy', 'nolds', 'powerlaw', 'ennemi', 'mrestimator', 'pydtmc', 'dit', 'igraph'),
@@ -34,7 +30,6 @@ EXTRAS: MappingProxyType[str, tuple[str, ...]] = MappingProxyType(
             'pydmd',
             'reservoirpy',
         ),
-        'optimization': ('pymoo',),
         'exchange': ('pysd',),
     },
 )

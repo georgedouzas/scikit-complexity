@@ -8,6 +8,7 @@ The module also reads and writes their standard formats.
 
 import os
 import sys
+from importlib import import_module
 from pathlib import Path
 from types import ModuleType
 
@@ -16,38 +17,31 @@ import numpy as np
 from shared.biology.metabolism._flux_balance import FluxBalanceInteraction
 from skcomplex.core.components.elements import Element
 from skcomplex.core.errors import ValidationError
-from skcomplex.core.extras import load_extra as load_library_extra
 
 SOLVER = 'hybrid'
 BUNDLED_SYSTEM = 'textbook'
 DEFAULT_COMPARTMENT = 'c'
-_extras = ('biology-metabolism',)
 
 
-def load_extra(owner: str) -> ModuleType:
-    """Return COBRApy, the first library of the extra `biology-metabolism`.
+def load_cobra() -> ModuleType:
+    """Return COBRApy, with libSBML loaded before it.
 
-    Args:
-        owner:
-            The name of the class, function, or system that needs the extra, for the error.
+    It is loaded on first use rather than at the import of the module, since on Linux libSBML must be bound to its own
+    symbols.
 
     Returns:
         cobra:
             The module.
-
-    Raises:
-        MissingExtraError:
-            The extra is not installed.
     """
     if sys.platform == 'linux':
         # Once GAP has run, loading libSBML the usual way binds it to a library of GAP, and its parser crashes.
         flags = sys.getdlopenflags()
         sys.setdlopenflags(flags | os.RTLD_DEEPBIND)
         try:
-            load_library_extra('libsbml', 'biology-metabolism', f'The system {owner}')
+            import_module('libsbml')
         finally:
             sys.setdlopenflags(flags)
-    return load_library_extra('cobra', 'biology-metabolism', f'The system {owner}')
+    return import_module('cobra')
 
 
 def from_cobra(
@@ -55,7 +49,6 @@ def from_cobra(
     cell: str = 'network',
     *,
     label: str = 'fba',
-    needed_by: str = 'from_cobra',
 ) -> FluxBalanceInteraction:
     """Return the flux balance of a COBRApy model.
 
@@ -72,21 +65,15 @@ def from_cobra(
         label:
             The label of the interaction.
 
-        needed_by:
-            The name of what needs the extra, for the error.
-
     Returns:
         network:
             The flux balance of the model.
 
     Raises:
-        MissingExtraError:
-            The extra is not installed.
-
         ValidationError:
             The system is not a `cobra.Model`.
     """
-    cobra = load_extra(needed_by)
+    cobra = load_cobra()
     if not isinstance(system, cobra.Model):
         error_msg = f'from_cobra converts a `cobra.Model`, not a {type(system).__name__}.'
         raise ValidationError(error_msg)
@@ -114,7 +101,7 @@ def from_cobra(
     )
 
 
-def to_cobra(network: FluxBalanceInteraction, cell: Element | None = None, *, needed_by: str = 'to_cobra') -> object:
+def to_cobra(network: FluxBalanceInteraction, cell: Element | None = None) -> object:
     """Return the COBRApy model of a flux balance.
 
     The model keeps the reactions, rules, and objective of the network and the bounds of its cell.
@@ -129,18 +116,11 @@ def to_cobra(network: FluxBalanceInteraction, cell: Element | None = None, *, ne
         cell:
             The cell whose values hold the bounds and the switches, or `None` for the values the network starts with.
 
-        needed_by:
-            The name of what needs the extra, for the error.
-
     Returns:
         system:
             The `cobra.Model`.
-
-    Raises:
-        MissingExtraError:
-            The extra is not installed.
     """
-    cobra = load_extra(needed_by)
+    cobra = load_cobra()
     given = dict(cell.get_params()['values'] or {}) if cell is not None else {}
     values = network.get_values() | {name: float(np.asarray(value)) for name, value in given.items()}
     system = cobra.Model(network.cell if cell is None else cell.label)
@@ -171,7 +151,6 @@ def load_network(
     cell: str = 'network',
     *,
     label: str = 'fba',
-    needed_by: str = 'load_network',
 ) -> FluxBalanceInteraction:
     """Return the flux balance of a network in a file or of a BiGG identifier.
 
@@ -188,18 +167,11 @@ def load_network(
         label:
             The label of the interaction.
 
-        needed_by:
-            The name of what needs the extra, for the error.
-
     Returns:
         network:
             The flux balance of the network.
-
-    Raises:
-        MissingExtraError:
-            The extra is not installed.
     """
-    cobra = load_extra(needed_by)
+    cobra = load_cobra()
     path = Path(source)
     if path.suffix == '.json':
         return from_cobra(cobra.io.load_json_model(str(path)), cell, label=label)
@@ -228,13 +200,10 @@ def save_network(network: FluxBalanceInteraction, path: str | Path, cell: Elemen
             The cell whose values hold the bounds and the switches, or `None` for the values the network starts with.
 
     Raises:
-        MissingExtraError:
-            The extra is not installed.
-
         ValidationError:
             The suffix names no format.
     """
-    cobra = load_extra('save_network')
+    cobra = load_cobra()
     target = Path(path)
     if target.suffix == '.json':
         cobra.io.save_json_model(to_cobra(network, cell), str(target))

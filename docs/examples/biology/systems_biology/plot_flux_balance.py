@@ -56,7 +56,7 @@ class FluxBalanceSystem(BaseSystem):
 
     The steady-state balances of the metabolites and the bounds of the reactions confine the fluxes, and the optimum of
     the growth flux sets them (Raman 2021, Section 8.6). The toy network of Table 8.2 reaches growth 50, set by the
-    bound 1000 on `v6`. The E. coli core system needs the extra `biology-metabolism`, and grows at 0.8739 h^-1 on
+    bound 1000 on `v6`. The E. coli core system grows at 0.8739 h^-1 on
     glucose with oxygen and at 0.2117 h^-1 without.
 
     Args:
@@ -108,9 +108,6 @@ class FluxBalanceSystem(BaseSystem):
     Raises:
         ValidationError:
             The network is unknown.
-
-        MissingExtraError:
-            The E. coli core system needs the extra, which is not installed.
 
     References:
         - Raman 2021
@@ -174,7 +171,7 @@ class FluxBalanceSystem(BaseSystem):
             network = ToyFluxBalanceInteraction('fba', parsimonious=self.parsimonious)
             cell = MetabolicCellElement('cell', values=network.get_values())
             return System(self.label, elements=[cell], interactions=[network])
-        network = load_network('textbook', 'cell', needed_by='flux_balance').set_params(
+        network = load_network('textbook', 'cell').set_params(
             parsimonious=self.parsimonious,
         )
         identifier = f'lower_{network._get_identifier(OXYGEN_EXCHANGE)}'
@@ -213,7 +210,7 @@ plt.show()
 # %%
 # Growth against oxygen
 # ---------------------
-# On the E. coli core system, which needs the extra `biology-metabolism`, a `sweep` over a grid of the oxygen
+# On the E. coli core system, a `sweep` over a grid of the oxygen
 # uptake bound should give growth 0.2117 h⁻¹ without oxygen, a rise with oxygen, and 0.8739 h⁻¹ once oxygen no longer
 # limits.
 
@@ -253,19 +250,6 @@ AEROBIC = 0.8739215
 
 
 ANAEROBIC = 0.2116629
-
-
-HIDE_EXTRA = """
-import sys
-
-class Blocker:
-    def find_spec(self, name, path=None, target=None):
-        if name.partition('.')[0] in {'cobra', 'straindesign', 'micom', 'optlang'}:
-            raise ImportError(f'{name} is hidden')
-        return None
-
-sys.meta_path.insert(0, Blocker())
-"""
 
 
 def _get_system(network, **values):
@@ -430,19 +414,6 @@ with expect_error(ValidationError, r'cobra\.Model'):
 
 # A BiGG identifier downloads a system of Mycobacterium tuberculosis.
 assert len(load_network('iNJ661', 'cell').reactions) == 1025
-
-# The systems import and list without the extra, and that the toy network runs.
-code = HIDE_EXTRA + (
-    f'sys.path.insert(0, {str(Path(shared.__file__).parent.parent)!r})\n'
-    'from shared.biology.metabolism import MetabolicCellElement, ToyFluxBalanceInteraction\n'
-    'from skcomplex.core.systems import System\n'
-    "network = ToyFluxBalanceInteraction('fba')\n"
-    "cell = MetabolicCellElement('cell', values=network.get_values())\n"
-    'trajectory = System(elements=[cell], interactions=[network]).prepare().simulate(horizon=0.0)\n'
-    "assert abs(float(trajectory.get_values('cell.v_vbio')[0]) - 50) < 1e-9\n"
-    "assert not {'cobra', 'straindesign', 'micom'} & set(sys.modules)\n"
-)
-assert _exit_code_of(code) == 0
 
 # Reading a network in a process that has already run GAP does not crash it.
 code = (

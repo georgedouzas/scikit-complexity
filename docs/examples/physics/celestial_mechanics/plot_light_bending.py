@@ -98,7 +98,6 @@ class LightBendingSystem(BaseSystem):
     """
 
     _topics = ('general relativity', 'ode', 'second order', 'gravity', 'geodesics', 'light')
-    _extras = ('physics-relativity',)
 
     def __init__(
         self,

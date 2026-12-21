@@ -8,7 +8,7 @@ diffusion coefficients, inoculum, and step of 0.1 h, for the first 14 h.
 """
 
 # %%
-# The example builds `CometsSystem`, which needs the extra `biology-metabolism`. The primary view is the image of the
+# The example builds `CometsSystem`. The primary view is the image of the
 # growth flux of every box, beside the images of the fields.
 
 import inspect
@@ -69,8 +69,6 @@ class ColonyCellElement(Element):
 
 class CometsSystem(BaseSystem):
     """An expanding colony of the E. coli core system on a lattice.
-
-    It needs the extra `biology-metabolism`.
 
     Run with `SplitSolver`, every step is a growth step and then a diffusion step, the two steps that COMETS
     alternates (Raman 2021, Section 11.1.3.4). The growth step solves the program of every site that holds biomass and
@@ -165,16 +163,12 @@ class CometsSystem(BaseSystem):
             The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
-        MissingExtraError:
-            The extra is not installed.
-
     References:
         - Raman 2021
         - Harcombe et al. 2014
     """
 
     _topics = ('COMETS', 'dynamic flux balance', 'lattice', 'diffusion', 'linear program', 'metabolism')
-    _extras = ('biology-metabolism',)
 
     def __init__(
         self,
@@ -227,7 +221,7 @@ class CometsSystem(BaseSystem):
 
     def _build_system(self) -> System:
         """Return the system of an expanding colony of the E. coli core system on a lattice."""
-        source = load_network('textbook', 'cells', needed_by='comets')
+        source = load_network('textbook', 'cells')
         plain = {
             name: (coefficients, lower, upper, '') for name, (coefficients, lower, upper, _) in source.reactions.items()
         }

@@ -7,13 +7,11 @@ biomass and the glucose, until the glucose runs out and growth stops.
 """
 
 # %%
-# The example builds `DynamicFBASystem`, which needs the extra `biology-metabolism`, with a program in a discrete
+# The example builds `DynamicFBASystem`, with a program in a discrete
 # partition that solves at every synchronisation point. The primary view is the series of the biomass and the glucose.
 
 import math
-import sys
 from collections.abc import Mapping, Sequence
-from unittest import mock
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -31,7 +29,7 @@ from shared.checks import check_system, expect_error
 from skcomplex.core.engine.backends import BaseBackend
 from skcomplex.core.engine.solvers import BaseSolver, CoSimulationSolver, RungeKuttaSolver
 from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.errors import MissingExtraError, ValidationError
+from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import BaseSystem, System
 from skcomplex.core.types import Observable
 
@@ -52,8 +50,6 @@ ODE_STEP = 0.005
 
 class DynamicFBASystem(BaseSystem):
     """A batch culture of the E. coli core system.
-
-    It needs the extra `biology-metabolism`.
 
     The program solves for the fluxes with Michaelis-Menten glucose uptake and then the smallest total flux. By the
     static optimisation approach it solves in a discrete partition at every synchronisation point, and the biomass and
@@ -120,9 +116,6 @@ class DynamicFBASystem(BaseSystem):
         ValidationError:
             The approach is unknown.
 
-        MissingExtraError:
-            The extra is not installed.
-
     References:
         - Raman 2021
         - Mahadevan et al. 2002
@@ -130,7 +123,6 @@ class DynamicFBASystem(BaseSystem):
     """
 
     _topics = ('dynamic flux balance', 'linear program', 'metabolism', 'batch culture', 'co-simulation')
-    _extras = ('biology-metabolism',)
 
     def __init__(
         self,
@@ -190,7 +182,7 @@ class DynamicFBASystem(BaseSystem):
 
     def _build_system(self) -> System:
         """Return the system of a batch culture of the E. coli core system."""
-        network = load_network('textbook', 'cell', needed_by='dynamic_fba').set_params(
+        network = load_network('textbook', 'cell').set_params(
             parsimonious=True,
             infeasible='zero',
         )
@@ -320,15 +312,3 @@ assert errors[2] <= errors[1] * 0.75 + 1e-9
 # An unknown approach raises an error that names the approaches.
 with expect_error(ValidationError, 'static, direct'):
     DynamicFBASystem(approach='mixed').prepare()
-
-# Without the extra, the system raises an error that names it and the extra.
-hidden = {name: None for name in [*sys.modules, 'cobra', 'optlang'] if name.split('.')[0] in {'cobra', 'optlang'}}
-message = None
-with mock.patch.dict(sys.modules, hidden):
-    try:
-        DynamicFBASystem().prepare()
-    except MissingExtraError as error:
-        message = str(error)
-assert message is not None, 'The system prepares without its extra.'
-assert 'DynamicFBASystem' in message
-assert 'biology-metabolism' in message

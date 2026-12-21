@@ -179,7 +179,6 @@ class FLRWCosmologySystem(BaseSystem):
     """
 
     _topics = ('cosmology', 'general relativity', 'ode', 'second order', 'gravity', 'dark energy')
-    _extras = ('physics-relativity',)
 
     def __init__(
         self,

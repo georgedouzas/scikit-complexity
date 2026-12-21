@@ -12,28 +12,26 @@ how far the environment departs from water.
 # effective atoms of the chain, the mean atom of each residue, joined in sequence order.
 
 import dataclasses
-import importlib
-import multiprocessing
-import sys
 import tempfile
 import warnings
 from collections.abc import Mapping, Sequence
-from contextlib import contextmanager
 from dataclasses import dataclass
 from functools import lru_cache, partial
 from pathlib import Path
-from types import ModuleType, SimpleNamespace
+from types import SimpleNamespace
 from unittest import mock
 
 import matplotlib.pyplot as plt
+import mdtraj
 import numpy as np
 import numpy.typing as npt
 import rerun as rr
+from Bio.Data.IUPACData import protein_letters_1to3
+from Bio.SeqUtils.ProtParamData import kd
 from rerun.chunk import RrdReader
 from scipy.optimize import minimize_scalar
 from scipy.special import rel_entr
 
-import shared
 from shared.biology.sequences import SequenceSamplingInteraction
 from shared.biology.systems_biology_structures import (
     BackboneGeometry,
@@ -53,8 +51,7 @@ from skcomplex.core.engine.problems import BaseProblem, CompiledElement, Frame
 from skcomplex.core.engine.runtime import TrajectoryResult
 from skcomplex.core.engine.solvers import BaseSolver
 from skcomplex.core.engine.viz import PointsVisual, RerunObserver
-from skcomplex.core.errors import AnalysisError, MissingExtraError, ValidationError
-from skcomplex.core.extras import load_extra
+from skcomplex.core.errors import AnalysisError, ValidationError
 from skcomplex.core.systems import BaseSystem, System
 from skcomplex.core.types import Array, Observable, Role, Visual
 
@@ -333,16 +330,9 @@ def read_kyte_doolittle_scale() -> dict[str, float]:
     Returns:
         scale:
             The hydrophobicity by the three-letter name of a residue.
-
-    Raises:
-        MissingExtraError:
-            The extra `biology-structures` is not installed.
     """
-    system = 'fuzzy_oil_drop'
-    letters = load_extra('Bio.SeqUtils.ProtParamData', 'biology-structures', f'The system {system}').kd
-    names = load_extra('Bio.Data.IUPACData', 'biology-structures', f'The system {system}').protein_letters_1to3
-    low, high = min(letters.values()), max(letters.values())
-    return {names[letter].upper(): (value - low) / (high - low) for letter, value in letters.items()}
+    low, high = min(kd.values()), max(kd.values())
+    return {protein_letters_1to3[letter].upper(): (value - low) / (high - low) for letter, value in kd.items()}
 
 
 def _read_hydrophobicity(structure: Structure, scale: Mapping[str, float] | None) -> Array:
@@ -579,9 +569,6 @@ class FuzzyOilDropSystem(BaseSystem):
             The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
-        MissingExtraError:
-            The extra `biology-structures` is not installed.
-
         ValidationError:
             The dynamics are unknown.
 
@@ -591,7 +578,6 @@ class FuzzyOilDropSystem(BaseSystem):
     """
 
     _topics = ('protein', 'hydrophobicity', 'divergence entropy', 'structures', 'monte carlo')
-    _extras = ('biology-structures',)
 
     @staticmethod
     @lru_cache(maxsize=4)
@@ -724,7 +710,6 @@ class FuzzyOilDropSystem(BaseSystem):
 
     def _build_system(self) -> System:
         """Return the system of the fuzzy oil drop of a protein."""
-        load_extra('Bio.PDB', 'biology-structures', 'The system fuzzy_oil_drop')
         structure = read_structure(self.entry)
         if self.dynamics == 'replay':
             ensemble = structure.effective_atoms
@@ -828,35 +813,6 @@ plt.show()
 # ------
 # The system works as every system of the library must, and the ensemble, the folding, the shared structures, and the
 # measures hold.
-
-EXTRAS = ('Bio', 'RNA', 'mdtraj')
-HIDE = """
-import sys
-EXTRAS = ('Bio', 'RNA', 'mdtraj')
-for name in EXTRAS:
-    sys.modules[name] = None
-"""
-
-
-@contextmanager
-def _without_extras():
-    """Hide the libraries of the extras, as an install without them has none."""
-    hidden = {name: None for name in [*sys.modules, *EXTRAS] if name.split('.')[0] in EXTRAS}
-    with mock.patch.dict(sys.modules, hidden):
-        yield
-
-
-def _exit_code_of(code):
-    """Return the exit code of a program in a fresh interpreter.
-
-    The process starts while the main module is an empty one, since a fresh interpreter would run the main module, this
-    script, again.
-    """
-    with mock.patch.dict(sys.modules, {'__main__': ModuleType('__main__')}):
-        process = multiprocessing.get_context('spawn').Process(target=exec, args=(code,))
-        process.start()
-    process.join()
-    return process.exitcode
 
 
 def _column_of(path, entity, component):
@@ -1005,28 +961,6 @@ with tempfile.TemporaryDirectory() as folder:
     assert len(points) == 3
     assert np.shape(points[0]) == (20, 3)
 
-# The error of a missing extra names the system, the extra, and the install command.
-message = None
-with _without_extras():
-    try:
-        FuzzyOilDropSystem().prepare()
-    except MissingExtraError as error:
-        message = str(error)
-assert message is not None, 'The system prepares without its extra.'
-assert 'FuzzyOilDropSystem' in message
-assert "'biology-structures'" in message
-assert "pip install 'scikit-complexity[biology-structures]'" in message
-
-# Importing the shared modules of the protein systems without the extras imports none of the extras.
-code = HIDE + f"""
-sys.path.insert(0, {str(Path(shared.__file__).parent.parent)!r})
-import skcomplex.core.analysis, skcomplex.core.components, skcomplex.core.engine
-import shared.biology.sequences, shared.biology.systems_biology_structures
-loaded = [name for name in sys.modules if name.split('.')[0] in EXTRAS and sys.modules[name] is not None]
-assert loaded == [], loaded
-"""
-assert _exit_code_of(code) == 0
-
 # Test the systems, residues, and atoms of the bundled entries.
 for entry, systems, residues, atoms in [('1L2Y', 38, 20, 304), ('1UBQ', 1, 76, 602), ('5PTI', 1, 58, None)]:
     structure = read_structure(entry)
@@ -1066,7 +1000,6 @@ with expect_error(ValidationError, 'one entry'):
 # A DCD file written by MDTraj reads back in angstrom as the systems of a structure.
 with tempfile.TemporaryDirectory() as folder:
     tmp_path = Path(folder)
-    mdtraj = importlib.import_module('mdtraj')
     topology = mdtraj.Topology()
     residue = topology.add_residue('GLY', topology.add_chain(), resSeq=1)
     topology.add_atom('N', mdtraj.element.nitrogen, residue)

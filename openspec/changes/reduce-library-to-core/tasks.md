@@ -73,9 +73,9 @@
   `pdm lock -G :all --update-reuse`, move the `extra('biology-metabolism')` marks of
   `tests/core/engine/solvers/test_split.py` and `tests/core/engine/viz/test_linear_programs.py` to systems that need
   no extra, and verify `pdm lock --check` passes and `nox -s extras` passes for every remaining extra
-- [ ] 3.5 Remove the reads of system extras from the root `conftest.py`, keep the doctest extras of library modules,
+- [x] 3.5 Remove the reads of system extras from the root `conftest.py`, keep the doctest extras of library modules,
   and verify `pytest src/skcomplex --doctest-modules` passes in the core install
-- [ ] 3.6 Reduce `TEST_GROUPS` to `core` and `documents`, update `nightly.yml` to run the test groups and one
+- [x] 3.6 Reduce `TEST_GROUPS` to `core` and `documents`, update `nightly.yml` to run the test groups and one
   `gallery-run` job per field, `ci.yml` to drop the catalogue steps and hash `docs/examples/**` in the gallery cache
   key, and `docs.yml` and `release.yml` to install the `gallery` group in place of the removed extras, and verify
   `actionlint` passes on the four files

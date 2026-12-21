@@ -10,6 +10,7 @@ import tempfile
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from functools import partial
+from importlib import import_module
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -19,7 +20,7 @@ from sage.all__sagemath_symbolics import Expression
 from sklearn.base import clone
 
 from shared.biology.metabolism._analyses import _check_choice, _networks_of
-from shared.biology.metabolism._cobra_io import load_extra, to_cobra
+from shared.biology.metabolism._cobra_io import load_cobra, to_cobra
 from shared.biology.metabolism._culture import CommunityInteraction
 from shared.biology.metabolism._flux_balance import FluxBalanceInteraction
 from skcomplex.core.analysis.types import DataSource
@@ -28,7 +29,6 @@ from skcomplex.core.components.interactions import Interaction
 from skcomplex.core.components.laws import BaseLaw, ConstraintLaw, ObjectiveLaw
 from skcomplex.core.engine.problems import Problem, RunState
 from skcomplex.core.errors import AnalysisError
-from skcomplex.core.extras import load_extra as load_library_extra
 from skcomplex.core.systems import BaseSystem, System
 
 COMMUNITY_KINDS = ('steadycom', 'tradeoff')
@@ -70,9 +70,9 @@ def community_growth(
     """Return the growth of a community of metabolic networks that share a medium.
 
     - `'steadycom'`: the largest common growth rate of the members, after Chan et al. (2017), by a bisection on the rate
-      with the solve of the core, without the extra. The fluxes of a member scale with its abundance, the abundances
+      with the solve of the core, not of MICOM. The fluxes of a member scale with its abundance, the abundances
       sum to at most 1, and a shared exchange of the medium stays above the bound that `medium` gives.
-    - `'tradeoff'`: the cooperative trade-off of MICOM, which needs the extra `biology-metabolism`.
+    - `'tradeoff'`: the cooperative trade-off of MICOM.
 
     Args:
         source:
@@ -98,13 +98,8 @@ def community_growth(
     Raises:
         AnalysisError:
             The kind is unknown, or the source is not a system with a metabolic network.
-
-        MissingExtraError:
-            The kind `'tradeoff'` needs the extra.
     """
     _check_choice('community_growth', 'kind', kind, COMMUNITY_KINDS)
-    if kind == 'tradeoff':
-        load_extra(f'community_growth(kind={kind!r})')
     if isinstance(source, BaseSystem) and not isinstance(source, System):
         source = source.prepare().system_
     members = _get_members(source) if isinstance(source, System) else []
@@ -297,8 +292,8 @@ def _tradeoff(
 
     They are the ones of the cooperative trade-off.
     """
-    cobra = load_extra('community_growth')
-    micom = load_library_extra('micom', 'biology-metabolism', 'The system community_growth')
+    cobra = load_cobra()
+    micom = import_module('micom')
     shares = abundances or [1.0 / len(members)] * len(members)
     labels = [cell.label for _, cell in members]
     with tempfile.TemporaryDirectory() as folder:

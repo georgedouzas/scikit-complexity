@@ -16,7 +16,7 @@ from shared.biology.metabolism._analyses import (
     production_scan,
     strain_design,
 )
-from shared.biology.metabolism._cobra_io import from_cobra, load_extra, load_network, save_network, to_cobra
+from shared.biology.metabolism._cobra_io import from_cobra, load_cobra, load_network, save_network, to_cobra
 from shared.biology.metabolism._community import CommunityGrowthResult, community_growth
 from shared.biology.metabolism._culture import (
     BiomassElement,
@@ -50,7 +50,7 @@ __all__: list[str] = [
     'community_growth',
     'flux_variability',
     'from_cobra',
-    'load_extra',
+    'load_cobra',
     'load_network',
     'production_scan',
     'save_network',

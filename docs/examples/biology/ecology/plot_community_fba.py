@@ -7,7 +7,7 @@ other secretes, 2-oxoglutarate one way and glutamate the other, and both grow.
 """
 
 # %%
-# The example builds `CommunityFBASystem`, which needs the extra `biology-metabolism`. The programs of the members merge
+# The example builds `CommunityFBASystem`. The programs of the members merge
 # through the medium, whose law holds the growth weighted by the abundances. The primary view is the bar chart of the
 # fluxes of the first member.
 
@@ -36,8 +36,6 @@ OPEN_UPTAKE = -1000.0
 
 class CommunityFBASystem(BaseSystem):
     """Two members of the E. coli core system that share a medium.
-
-    It needs the extra `biology-metabolism`.
 
     The programs of the members merge through a medium, and the joint program minimises the growth weighted by the
     abundances with its sign changed, recorded as `medium.objective_0` (Raman 2021, Section 11.1.3). By default one
@@ -99,9 +97,6 @@ class CommunityFBASystem(BaseSystem):
             The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
-        MissingExtraError:
-            The extra is not installed.
-
     References:
         - Raman 2021
         - Khandelwal et al. 2013
@@ -110,7 +105,6 @@ class CommunityFBASystem(BaseSystem):
     """
 
     _topics = ('community flux balance', 'SteadyCom', 'cross-feeding', 'linear program', 'metabolism', 'static')
-    _extras = ('biology-metabolism',)
 
     def __init__(
         self,
@@ -161,7 +155,6 @@ class CommunityFBASystem(BaseSystem):
                 'textbook',
                 f'member_{position}',
                 label=f'fba_{position}',
-                needed_by='community_fba',
             ).set_params(objective={})
             values = network.get_values()
             for reaction in shared:

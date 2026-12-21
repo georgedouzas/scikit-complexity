@@ -105,7 +105,6 @@ class SchwarzschildPrecessionSystem(BaseSystem):
     """
 
     _topics = ('general relativity', 'ode', 'second order', 'gravity', 'geodesics')
-    _extras = ('physics-relativity',)
 
     def __init__(
         self,

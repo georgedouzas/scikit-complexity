@@ -16,6 +16,7 @@ jobs:
 
     outputs:
       groups: ${{ steps.list.outputs.groups }}
+      fields: ${{ steps.list.outputs.fields }}
 
     steps:
     - name: Checkout
@@ -29,12 +30,16 @@ jobs:
       with:
         python-version: '3.14'
 
-    - name: List the test groups
+    - name: List the test groups and the gallery fields
       id: list
       run: |
         pip install nox
-        groups=$(nox --list --json | python -c "import json, sys; print(json.dumps(sorted({s['call_spec']['group'] for s in json.load(sys.stdin) if s['name'] == 'suite'})))")
-        echo "groups=$groups" >> "$GITHUB_OUTPUT"
+        nox --list --json > sessions.json
+        list() {
+          python -c "import json, sys; print(json.dumps(sorted({s['call_spec'][sys.argv[2]] for s in json.load(open('sessions.json')) if s['name'] == sys.argv[1]})))" "$1" "$2"
+        }
+        echo "groups=$(list suite group)" >> "$GITHUB_OUTPUT"
+        echo "fields=$(list gallery-run field)" >> "$GITHUB_OUTPUT"
 
   tests-full:
 
@@ -76,3 +81,37 @@ jobs:
       run: >-
         pdm run nox --default-venv-backend uv --error-on-external-run -R
         -s "suite-${{ matrix.python-version }}(group='${{ matrix.group }}')"
+
+  gallery-run:
+
+    needs: groups
+
+    strategy:
+      fail-fast: false
+      matrix:
+        field: ${{ fromJSON(needs.groups.outputs.fields) }}
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v7
+      with:
+        ref: ${{ github.event_name == 'schedule' && 'development' || github.ref }}
+
+    - name: Set up PDM
+      uses: pdm-project/setup-pdm@v4
+      with:
+        python-version: '3.13'
+        cache: true
+        cache-dependency-path: pyproject.toml
+
+    - name: Set up uv
+      uses: astral-sh/setup-uv@v10.3.3
+
+    - name: Install dependencies
+      run: pdm install --no-default -dG maintenance
+
+    - name: Run the gallery scripts of the field
+      run: pdm run nox --error-on-external-run -R -s "gallery-run(field='${{ matrix.field }}')"

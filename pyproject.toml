@@ -132,17 +132,6 @@ physics-particles = [
     "mpich>=4.3.0",
 ]
 physics-quantum = ["qutip<6,>=5.3"]
-physics-relativity = ["einsteinpy>=0.5.0"]
-biology-metabolism = [
-    "cobra>=0.32.1",
-    "straindesign>=1.19.1",
-    "micom>=0.39.1",
-]
-biology-structures = [
-    "biopython>=1.88",
-    "mdtraj>=1.11.2",
-]
-biology-rna = ["ViennaRNA>=2.7.2"]
 finite-elements = ["scikit-fem>=10.0"]
 algebra = [
     "passagemath-gap>=10.8.13",
@@ -178,11 +167,9 @@ inference = [
     "numpyro>=0.22.0",
     "pypesto>=0.8.0",
 ]
-optimization = ["pymoo>=0.6.2"]
 exchange = ["pysd>=3.14.3,<4"]
 all = [
-    "scikit-complexity[physics-particles,physics-quantum,physics-relativity,biology-metabolism,biology-structures]",
-    "scikit-complexity[biology-rna,finite-elements,algebra,analysis,learning,inference,optimization,exchange]",
+    "scikit-complexity[physics-particles,physics-quantum,finite-elements,algebra,analysis,learning,inference,exchange]",
 ]
 
 [project.urls]
@@ -253,6 +240,15 @@ release = [
 gallery = [
     "pillow>=11.0",
     "playwright>=1.50",
+    # The libraries that only gallery scripts import.
+    "biopython>=1.88",
+    "cobra>=0.32.1",
+    "einsteinpy>=0.5.0",
+    "mdtraj>=1.11.2",
+    "micom>=0.39.1",
+    "pymoo>=0.6.2",
+    "straindesign>=1.19.1",
+    "ViennaRNA>=2.7.2",
 ]
 
 [tool.black]
@@ -417,8 +413,6 @@ passagemath-symbolics = "sage"
 SALib = "SALib"
 scikit-fem = "skfem"
 python-sat = "pysat"
-biopython = "Bio"
-ViennaRNA = "RNA"
 
 [tool.deptry.per_rule_ignores]
 # Maxima and cysignals are loaded by Sage, and MPI by LAMMPS, so the package never imports them. The libraries of the
@@ -454,14 +448,6 @@ DEP002 = [
     "pyabc",
     "numpyro",
     "pypesto",
-    "pymoo",
-    "cobra",
-    "straindesign",
-    "micom",
-    "biopython",
-    "ViennaRNA",
-    "mdtraj",
-    "einsteinpy",
 ]
 
 [tool.importlinter]

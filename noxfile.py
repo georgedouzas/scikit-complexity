@@ -112,7 +112,7 @@ def docs(session: nox.Session) -> None:
         session: The nox session.
     """
     arg = check_cli(session, ['serve', 'build'], default='serve')
-    session.run('pdm', 'install', '-dG', 'docs', *ALL_EXTRAS, external=True)
+    session.run('pdm', 'install', '-dG', 'docs', '-dG', 'gallery', *ALL_EXTRAS, external=True)
     # mkdocs-gallery imports MkDocs' deprecated `warning_filter` when the plugin loads, before any hook can filter it.
     env = {'PYTHONWARNINGS': "ignore:warning_filter doesn't do anything:DeprecationWarning", 'PYTHONPATH': 'docs'}
     session.run('properdocs', arg, env=env)
@@ -154,7 +154,7 @@ def gallery_run(session: nox.Session, field: str) -> None:
         session: The nox session.
         field: The field, a folder of `docs/examples`.
     """
-    session.run('pdm', 'install', '-dG', 'gallery', *ALL_EXTRAS, external=True)
+    session.run('pdm', 'install', '-dG', 'docs', '-dG', 'gallery', *ALL_EXTRAS, external=True)
     jobs = str(max(1, (os.cpu_count() or 2) // 2))
     run = ['pdm', 'run', 'python', '-m', 'gallery_tools', 'run', '--all', '--no-capture', '--field', field]
     session.run(*run, '--jobs', jobs, env={'PYTHONPATH': 'docs'}, external=True)

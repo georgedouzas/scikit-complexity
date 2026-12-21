@@ -8,19 +8,19 @@ The analyses are flux variability, flux scans, COBRApy methods, and strain desig
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
+from importlib import import_module
 
 import numpy as np
 import pandas as pd
 from sklearn.base import clone
 
-from shared.biology.metabolism._cobra_io import load_extra, to_cobra
+from shared.biology.metabolism._cobra_io import load_cobra, to_cobra
 from shared.biology.metabolism._culture import ObjectiveFloorInteraction
 from shared.biology.metabolism._flux_balance import FluxBalanceInteraction
 from skcomplex.core.analysis.types import DataSource
 from skcomplex.core.components.elements import BaseElement, Element
 from skcomplex.core.engine.problems import Problem, RunState
 from skcomplex.core.errors import AnalysisError
-from skcomplex.core.extras import load_extra as load_library_extra
 from skcomplex.core.systems import BaseSystem, System
 from skcomplex.core.types import Array
 
@@ -29,7 +29,6 @@ DESIGN_KINDS = ('optknock', 'robustknock', 'optcouple', 'mcs')
 DESIGN_NAMES = {'optknock': 'OPTKNOCK', 'robustknock': 'ROBUSTKNOCK', 'optcouple': 'OPTCOUPLE', 'mcs': 'SUPPRESS'}
 LETHAL_GROWTH = 1e-6
 PAIR_SIZE = 2
-_extras = ('biology-metabolism',)
 
 
 @dataclass(frozen=True)
@@ -59,7 +58,7 @@ class FluxVariabilityResult:
 def flux_variability(source: DataSource, *, fraction: float = 1.0, network: str | None = None) -> FluxVariabilityResult:
     """Return the range of every flux at an optimum.
 
-    The ranges come from the solve of the core, which runs without the extra.
+    The ranges come from the solve of the core, not from COBRApy.
 
     Every flux is maximised and minimised with the objective kept at a fraction of its optimum, `c' v >= f` (Raman 2021,
     Eq. 8.11d). A network of a genome's size is faster with `cobra_measures(system, kind='variability')`.
@@ -136,7 +135,7 @@ def production_scan(
 ) -> ProductionScanResult:
     """Return the scan of fluxes with enforced objective flux (FSEOF).
 
-    The scan comes from the solve of the core, without the extra.
+    The scan comes from the solve of the core, not from COBRApy.
 
     The target flux is enforced at increasing levels from its value at the optimum to its maximum, and every level
     maximises the objective, with the total absolute flux minimised after it. The scan reports the reactions whose
@@ -233,8 +232,6 @@ def cobra_measures(
 ) -> CobraMeasuresResult:
     """Return the analysis of a metabolic network with COBRApy.
 
-    It needs the extra `biology-metabolism`.
-
     - `'variability'`: the range of every flux at a fraction of the optimum.
     - `'parsimonious'`: the fluxes of the smallest total flux at the optimum.
     - `'deletions'`: the growth after single or double deletions of genes or reactions.
@@ -274,16 +271,12 @@ def cobra_measures(
     Raises:
         AnalysisError:
             The kind or the target is unknown, or the source is not a system with the network.
-
-        MissingExtraError:
-            The extra is not installed.
     """
     _check_choice('cobra_measures', 'kind', kind, COBRA_KINDS)
     _check_choice('cobra_measures', 'target', target, ('gene', 'reaction'))
-    load_extra(f'cobra_measures(kind={kind!r})')
     _, element, cell = _read_network(source, network, 'cobra_measures')
-    model = to_cobra(element, cell, needed_by='cobra_measures')
-    cobra = load_extra('cobra_measures')
+    model = to_cobra(element, cell)
+    cobra = load_cobra()
     if kind == 'variability':
         table = cobra.flux_analysis.flux_variability_analysis(model, fraction_of_optimum=fraction, processes=1)
         ranges = pd.DataFrame({'minimum': table['minimum'], 'maximum': table['maximum']})
@@ -348,8 +341,6 @@ def strain_design(
 ) -> StrainDesignResult:
     """Return the strain designs of a metabolic network with StrainDesign.
 
-    It needs the extra `biology-metabolism`.
-
     - `'optknock'`, `'robustknock'`, and `'optcouple'`: the knock-outs that couple a product to growth.
     - `'mcs'`: the minimal cut sets that suppress the flux states of a constraint.
 
@@ -385,15 +376,11 @@ def strain_design(
     Raises:
         AnalysisError:
             The kind is unknown, or the source is not a system with the network.
-
-        MissingExtraError:
-            The extra is not installed.
     """
     _check_choice('strain_design', 'kind', kind, DESIGN_KINDS)
-    load_extra(f'strain_design(kind={kind!r})')
     _, element, cell = _read_network(source, network, 'strain_design')
-    model = to_cobra(element, cell, needed_by='strain_design')
-    straindesign = load_library_extra('straindesign', 'biology-metabolism', 'The system strain_design')
+    model = to_cobra(element, cell)
+    straindesign = import_module('straindesign')
     inner = growth or next(iter(element.objective))
     module_kind = getattr(straindesign.names, DESIGN_NAMES[kind])
     options: dict[str, object] = {'constraints': constraints}
@@ -576,7 +563,7 @@ def _deletions(model: object, target: str, order: int) -> pd.Series:
 
     The growth is keyed by the name or the pair of names.
     """
-    cobra = load_extra('cobra_measures')
+    cobra = load_cobra()
     functions = {
         ('gene', 1): cobra.flux_analysis.single_gene_deletion,
         ('gene', PAIR_SIZE): cobra.flux_analysis.double_gene_deletion,
@@ -593,7 +580,7 @@ def _adjusted(model: object, kind: str, knockouts: Sequence[str], *, linear: boo
 
     They are adjusted against the wild-type solution.
     """
-    cobra = load_extra('cobra_measures')
+    cobra = load_cobra()
     if not isinstance(model, cobra.Model):
         error_msg = f'cobra_measures adjusts a `cobra.Model`, not a {type(model).__name__}.'
         raise AnalysisError(error_msg)

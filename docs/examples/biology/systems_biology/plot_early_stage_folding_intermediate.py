@@ -10,11 +10,9 @@ secondary structures, and it is the limited conformational space of the early st
 # The residues of BPTI sample the cells of the path by heat bath. The default blueprint shows one row of colors, with
 # the cell of every residue at the current frame.
 
-import sys
 from collections.abc import Mapping, Sequence
 from functools import lru_cache, partial
 from typing import Annotated
-from unittest import mock
 
 import matplotlib.pyplot as plt
 import networkx as nx
@@ -32,8 +30,7 @@ from skcomplex.core.engine.backends import BaseBackend
 from skcomplex.core.engine.compile._pass_compiler import PassCompiler
 from skcomplex.core.engine.solvers import BaseSolver
 from skcomplex.core.engine.viz import RerunObserver
-from skcomplex.core.errors import MissingExtraError, ValidationError
-from skcomplex.core.extras import load_extra
+from skcomplex.core.errors import ValidationError
 from skcomplex.core.systems import BaseSystem, System
 from skcomplex.core.types import Array, Observable
 
@@ -241,10 +238,6 @@ def read_native_pairs(structure: Structure) -> tuple[list[str], Array]:
     Returns:
         pairs:
             The names of the residues, and their `phi` and `psi` in radians, residues by 2.
-
-    Raises:
-        MissingExtraError:
-            The extra `biology-structures` is not installed.
     """
     angles = BackboneGeometry(structure).prepare().angles_
     split = angles.size // 2
@@ -270,10 +263,6 @@ def read_cell_probabilities(cells: int = CELLS) -> Array:
     Returns:
         probabilities:
             One row per amino acid, in the order of `AMINO_ACIDS`, and one column per cell.
-
-    Raises:
-        MissingExtraError:
-            The extra `biology-structures` is not installed.
     """
     counts = np.ones((len(AMINO_ACIDS), cells))
     path = EllipsePath(cells=cells).prepare()
@@ -345,9 +334,6 @@ class EarlyStageFoldingIntermediateSystem(BaseSystem):
             The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
-        MissingExtraError:
-            The extra `biology-structures` is not installed.
-
         ValidationError:
             The temperature is not positive.
 
@@ -358,7 +344,6 @@ class EarlyStageFoldingIntermediateSystem(BaseSystem):
     """
 
     _topics = ('protein', 'ramachandran', 'early stage', 'heat bath', 'monte carlo')
-    _extras = ('biology-structures',)
 
     def __init__(
         self,
@@ -417,7 +402,6 @@ class EarlyStageFoldingIntermediateSystem(BaseSystem):
 
     def _build_system(self) -> System:
         """Return the residues of a protein sampling the cells of an ellipse path by heat bath."""
-        load_extra('Bio.PDB', 'biology-structures', 'The system early_stage_folding_intermediate')
         names = [residue for _, _, residue in read_structure(self.entry).residues]
         amino = np.array([AMINO_ACIDS.index(name) for name in names], dtype=float)
         energies = -np.log(read_cell_probabilities(self.cells))
@@ -759,18 +743,3 @@ assert 'law-space' in {issue.code for issue in report.issues}
 for intensity in [0.0, -1.0]:
     with expect_error(ValidationError, r'walk\.intensity'):
         _bits(intensity=intensity).prepare()
-
-# The error of a missing extra names the system, the extra, and the install command.
-hidden = {
-    name: None for name in [*sys.modules, 'Bio', 'RNA', 'mdtraj'] if name.split('.')[0] in ('Bio', 'RNA', 'mdtraj')
-}
-message = None
-with mock.patch.dict(sys.modules, hidden):
-    try:
-        EarlyStageFoldingIntermediateSystem().prepare()
-    except MissingExtraError as error:
-        message = str(error)
-assert message is not None, 'The system prepares without its extra.'
-assert 'EarlyStageFoldingIntermediateSystem' in message
-assert "'biology-structures'" in message
-assert "pip install 'scikit-complexity[biology-structures]'" in message

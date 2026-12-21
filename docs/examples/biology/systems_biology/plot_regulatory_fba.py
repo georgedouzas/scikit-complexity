@@ -7,7 +7,7 @@ to release the genes, the lag of a diauxic shift.
 """
 
 # %%
-# The example builds `RegulatoryFBASystem`, which needs the extra `biology-metabolism`. The Boolean nodes and the
+# The example builds `RegulatoryFBASystem`. The Boolean nodes and the
 # program run in a discrete partition beside the differential equations of the culture. The primary view is the series
 # of the biomass, the glucose, and the acetate.
 
@@ -108,8 +108,6 @@ class GlucoseSensorInteraction(Interaction):
 class RegulatoryFBASystem(BaseSystem):
     """A batch culture on glucose and acetate with Boolean catabolite repression.
 
-    It needs the extra.
-
     Boolean rules alternate with the program (Raman 2021, Eq. 9.7). A node reads whether glucose lies above a threshold,
     a chain of nodes delays it, and while the last node is on it holds the genes of acetate kinase off through update
     laws. So the culture leaves acetate alone while glucose lasts, stops at depletion, and grows again on acetate after
@@ -178,16 +176,12 @@ class RegulatoryFBASystem(BaseSystem):
             The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
-        MissingExtraError:
-            The extra is not installed.
-
     References:
         - Raman 2021
         - Covert et al. 2001
     """
 
     _topics = ('regulatory flux balance', 'boolean network', 'linear program', 'metabolism', 'diauxie', 'co-simulation')
-    _extras = ('biology-metabolism',)
 
     def __init__(
         self,
@@ -234,7 +228,7 @@ class RegulatoryFBASystem(BaseSystem):
 
     def _build_system(self) -> System:
         """Return the system of a batch culture with Boolean catabolite repression."""
-        network = load_network('textbook', 'cell', needed_by='regulatory_fba').set_params(
+        network = load_network('textbook', 'cell').set_params(
             parsimonious=True,
             infeasible='zero',
         )
