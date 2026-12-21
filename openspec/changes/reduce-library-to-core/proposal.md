@@ -88,7 +88,7 @@ None.
 - `pyproject.toml`: the extras, the `gallery` group, 13 import contracts removed and 4 renamed, the ruff, vulture, and
   deptry settings, `testpaths`. `pdm.lock` is relocked.
 - `noxfile.py`, `.github/workflows/ci.yml`, `nightly.yml`, `docs.yml`, `release.yml`.
-- `openspec/scripts/check_conventions.py`: 16 rules about systems go, and the rules about the core path read the new
+- `openspec/scripts/check_conventions.py`: 12 rules about systems go, and the rules about the core path read the new
   paths.
 - `README.md`, the 52 pages of the user guide, `CONTRIBUTING.md`, and the changelog.
 - `openspec/constitution.md` and 31 active changes with their issues.
