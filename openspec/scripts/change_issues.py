@@ -37,7 +37,7 @@ ORDER = ('proposal.md', 'tasks.md', 'design.md')
 CHANGES = Path('openspec/changes')
 METADATA = '.openspec.yaml'
 LABEL = 'enhancement'
-SYSTEMS = frozenset({'model-catalog', 'model-library'})
+SYSTEMS = frozenset({'model-catalog', 'model-gallery', 'model-library'})
 DOCUMENTATION = frozenset({'user-documentation'})
 
 
