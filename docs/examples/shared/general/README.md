@@ -1308,8 +1308,10 @@ tract_in_metres = translate(projected, -low_x, -low_y)
 
 The tract spans about 21000 metres from west to east and 22000 metres from south to north.
 
-The script [`plot_kauai_population.py`](../../social/organizations/plot_kauai_population.py) places one agent per
-resident of the census regions of an island this way.
+The script [`plot_kauai_population.py`][kauai] places one agent per resident of the census regions of an island this
+way.
+
+[kauai]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/social/organizations/plot_kauai_population.py
 
 ## ChoiceInteraction
 

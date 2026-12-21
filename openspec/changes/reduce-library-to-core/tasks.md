@@ -60,11 +60,11 @@
 - [x] 3.1 Delete `src/skcomplex/systems`, `tests/systems`, `docs/generate_systems.py`, `docs/inventory_checks.py`, and
   `docs/overview/inventory.toml`, remove `BaseSystem.get_field`, `SYSTEMS_PACKAGE`, and the `_topics` reads, and verify
   `nox -s fast-3.14` passes and `src/skcomplex` holds `core` alone
-- [ ] 3.2 Remove the 13 systems contracts of import-linter and the contract that forbids the core to import the
+- [x] 3.2 Remove the 13 systems contracts of import-linter and the contract that forbids the core to import the
   systems, the systems paths of ruff, vulture, and deptry, the Systems section and the `generate_systems.py` script of
   `properdocs.yml`, and the catalogue reads of `docs/gallery_tools`, `docs/gallery_hooks.py`, and
   `docs/generate_components.py`, and verify `lint-imports`, `deptry`, `vulture`, and `nox -s docs` pass
-- [ ] 3.3 Remove the 12 systems rules of `check_conventions.py` and their constants, add a rule that every module of
+- [x] 3.3 Remove the 12 systems rules of `check_conventions.py` and their constants, add a rule that every module of
   `docs/examples/shared` is imported by at least two gallery scripts, and verify `pdm checks conventions` passes and
   fails on a planted shared module that one script imports. Hold a core docstring example to ten lines without its
   imports, and trim the longer ones
@@ -93,24 +93,24 @@
   `pyproject.toml` (with `testpaths` set to `tests`), and the workflows, and verify
   `grep -rn "skcomplex\.core\|skcomplex/core\|tests/core"` finds nothing outside `openspec` and the changelog, since
   groups 5 and 6 and the archive rewrite the constitution, the active changes, and the specs
-- [ ] 4.3 Rename the four layering contracts of import-linter to the new package names, update the rules of
+- [x] 4.3 Rename the four layering contracts of import-linter to the new package names, update the rules of
   `check_conventions.py` that name `core` (`LAYOUT_PACKAGES`, `COMPUTED_READ_FOLDERS`, the placement maps,
   `GENERATED_CLASSES_ALLOWED`), and verify `lint-imports` and `pdm checks conventions` pass
 - [ ] 4.4 Run `nox -s tests` and `nox -s gallery` once in full, and verify both pass
 
 ## 5. Documentation and constitution
 
-- [ ] 5.1 Rewrite the README and the user guide without ready-made systems: remove `select_a_ready_made_system.md`
-  and `system_classes.md`, move `core_components/general.md` into the gallery page of the general field, point every
-  example at the gallery, and verify `nox -s docs` passes and
-  `grep -rn "skcomplex\.systems\.[a-z]" README.md docs/overview` finds nothing
-- [ ] 5.2 Add a changelog entry that lists the removed package, the moved paths, and the removed extras, and say on
+- [x] 5.1 Rewrite the README and the user guide without ready-made systems: remove `select_a_ready_made_system.md` and
+  `system_classes.md`, move `core_components/general.md` beside its code to `docs/examples/shared/general/README.md`,
+  point every example at the gallery, and verify `nox -s docs` passes and `grep -rn "skcomplex\.systems\.[a-z]"
+  README.md docs/overview` finds nothing
+- [x] 5.2 Add a changelog entry that lists the removed package, the moved paths, and the removed extras, and say on
   the first page of the user guide where the systems went and how to copy one, and verify the built page shows it
-- [ ] 5.3 Amend `openspec/constitution.md`: the shared-leaf and top-level rules of the body, the placement rule
+- [x] 5.3 Amend `openspec/constitution.md`: the shared-leaf and top-level rules of the body, the placement rule
   without `skcomplex.systems`, the Project Profile without the model library, its extension points of
   `skcomplex.systems.general`, and the removed extras, the new paths throughout, version 2.0.0, and verify
   `grep -n "skcomplex\.core\|skcomplex\.systems\.[a-z]" openspec/constitution.md` finds nothing
-- [ ] 5.4 Update `CONTRIBUTING.md` and `docs/development/index.md` for the gallery checks and the new paths, and
+- [x] 5.4 Update `CONTRIBUTING.md` and `docs/development/index.md` for the gallery checks and the new paths, and
   verify the commands they name run as written
 
 ## 6. Active changes
