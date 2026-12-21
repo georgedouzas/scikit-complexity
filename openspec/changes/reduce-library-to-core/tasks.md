@@ -48,11 +48,11 @@
 - [x] 2.5 Write self-contained stock-and-flow modules in the translator, built from `System`, `Interaction`, and rate
   laws with mapping targets, translate `social/organizations/plot_translated_world_population.py` again, and verify
   `pytest tests/core/engine/translators` passes and the written module imports only public names of the library
-- [ ] 2.6 Move the custom visuals of the systems, `GeometryVisual`, `CayleyVisual`, and `BackboneVisual`, with their
+- [x] 2.6 Move the custom visuals of the systems, `GeometryVisual`, `CayleyVisual`, and `BackboneVisual`, with their
   observers into the scripts that use them or into `docs/examples/shared`, add a gallery script whose custom observer
   records the largest cluster beside the default `RerunObserver`, and verify its page shows both outputs and
   `check_system` fails when a planted observer raises
-- [ ] 2.7 Show on the gallery page of a script the source link of each shared module it imports, in place of the
+- [x] 2.7 Show on the gallery page of a script the source link of each shared module it imports, in place of the
   "About the system" block, and verify the built page of a script that imports `shared.physics.quantum` links it
 
 ## 3. Remove the systems package and its tooling
