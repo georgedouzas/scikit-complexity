@@ -6,15 +6,37 @@ matplotlib. It follows the hare and lynx model of the tutorial [Build a custom s
 
 ## The running example
 
-`LotkaVolterraSystem` of `skcomplex.systems.biology.ecology` holds the predator and prey model of Lotka and Volterra
-with the rates of Carpenter (2018). It starts from the pelt records of 1900, 30.0 thousand hares and 4.0 thousand lynx.
+The system below holds the predator and prey model of Lotka and Volterra with the rates of Carpenter (2018). The hares
+are the element `prey` and the lynx the element `predators`, and one interaction holds the four rates. It starts from
+the pelt records of 1900, 30.0 thousand hares and 4.0 thousand lynx.
 
 ```python
 import numpy as np
 
-from skcomplex.systems.biology.ecology import LotkaVolterraSystem
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.systems import System
 
-system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80)
+
+def hunt(s):
+    prey, predators = s.prey.x, s.predators.x
+    return [
+        RateLaw(prey, s.r * prey - s.a * prey * predators),
+        RateLaw(predators, s.b * prey * predators - s.d * predators),
+    ]
+
+
+predation = Interaction(
+    'predation',
+    roles={'prey': 'prey', 'predators': 'predators'},
+    params={'r': 0.55, 'a': 0.028, 'b': 0.024, 'd': 0.80},
+    laws=hunt,
+)
+system = System(
+    elements=[Element('prey', values={'x': 30.0}), Element('predators', values={'x': 4.0})],
+    interactions=[predation],
+)
 system.prepare().simulate(horizon=np.arange(21.0)).get_values('prey.x').round(1)[:6].tolist()
 ```
 
@@ -71,19 +93,26 @@ message.splitlines()[1][:80]
 The message says that the expression of the observable `'total'` cannot be pickled, and asks for a module-level
 function or a symbolic expression instead of a lambda or a local function.
 
-An observable reads the derivatives of a state as a law does, with `x.diff(s.t)`. The oscillator of
-`LqrOscillatorSystem` moves by `x'' = -x + force`, so its speed `x'` is a state the observable can read.
+An observable reads the derivatives of a state as a law does, with `x.diff(s.t)`. The damped oscillator below moves by
+`x'' = -x - x'`, so its speed `x'` is a state the observable can read.
 
 ```python continuation
-from skcomplex.systems.engineering.control import LqrOscillatorSystem
+def swing(s):
+    x = s.target.x
+    return [RateLaw(x.diff(s.t, 2), -x - x.diff(s.t))]
 
 
 def speed(s):
     return s.oscillator.x.diff(s.t)
 
 
-regulated = LqrOscillatorSystem(observables=[Observable('speed', speed)]).prepare().simulate(horizon=10)
-np.allclose(regulated.get_values('speed'), regulated.get_values("oscillator.x'"))
+oscillator = System(
+    elements=[Element('oscillator', values={'x': 1.0})],
+    interactions=[Interaction('swing', roles={'target': 'oscillator'}, laws=swing)],
+    observables=[Observable('speed', speed)],
+)
+damped = oscillator.prepare().simulate(horizon=10)
+np.allclose(damped.get_values('speed'), damped.get_values("oscillator.x'"))
 ```
 
 The observable equals the recorded derivative `oscillator.x'` at every frame. A derivative that no law reads, such as
@@ -233,10 +262,31 @@ from pathlib import Path
 
 import numpy as np
 
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
 from skcomplex.engine.viz import RerunObserver
-from skcomplex.systems.biology.ecology import LotkaVolterraSystem
+from skcomplex.systems import System
 
-system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80)
+
+def hunt(s):
+    prey, predators = s.prey.x, s.predators.x
+    return [
+        RateLaw(prey, s.r * prey - s.a * prey * predators),
+        RateLaw(predators, s.b * prey * predators - s.d * predators),
+    ]
+
+
+predation = Interaction(
+    'predation',
+    roles={'prey': 'prey', 'predators': 'predators'},
+    params={'r': 0.55, 'a': 0.028, 'b': 0.024, 'd': 0.80},
+    laws=hunt,
+)
+system = System(
+    elements=[Element('prey', values={'x': 30.0}), Element('predators', values={'x': 4.0})],
+    interactions=[predation],
+)
 folder = Path(tempfile.mkdtemp())
 observer = RerunObserver('pelts', save_path=folder / 'pelts.rrd', interval=5)
 system.prepare().simulate(np.arange(201) * 0.1, observers=[observer])
@@ -280,9 +330,10 @@ Both populations are drawn by a `ScalarsVisual`, one at the path `prey` and one 
 | `'expectations'` | `ExpectationVisual` | the local expectations of operator elements and groups |
 | `'linear_program'` | `LinearProgramVisual` | the linear program of an element |
 
-A visual of a system package has no kind and is named by its class, as `(CayleyVisual, {})` does. `CayleyVisual`
-of [`skcomplex.systems.computer_science.common.automata`][skcomplex.systems.computer_science.common.automata] draws
-every state of a lattice group on the Cayley graph of a group, and a group on such a space takes it by default.
+A visual of your own has no kind and is named by its class, as `(CayleyVisual, {})` does. The
+[`CayleyVisual`](https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/computer_science/automata/_cayley.py)
+of the gallery draws every state of a lattice group on the Cayley graph of a group, and a group on such a space takes it
+by default.
 
 The default visuals follow the kind of element:
 
@@ -305,11 +356,7 @@ the observer draws the second atom as points coloured by its velocity `x'` with
 `visuals={'b': ('points', {'position': 'x', 'color_by': "x'"})}`.
 
 ```python continuation
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
 from skcomplex.components.spaces import ContinuousSpace
-from skcomplex.systems import System
 
 
 def spring(s):
@@ -344,11 +391,13 @@ written as an expression of parameters, such as the radius `'R_0 / 2'` of a poin
 the radius of a disc from the interaction that holds it. A value of the element hides a parameter of the same name, and
 a name that two interactions of the element give to different parameters names neither.
 
-As the displays of scikit-learn take their styling in the plotting call, the value that colours agents is an argument
-of the drawing, not of the element class. `AgentsVisual(color_by=...)` takes a state of the agents or the dotted name
-of a parameter of an interaction, so the residents of `SchellingSystem` are coloured by the kind their relocation
-holds with `visuals={'residents': ('agents', {'color_by': 'relocation.kind'})}`. A parameter per member gives every
-agent the value of its place among the members its group starts with, which a snapshot holds in `members`.
+As the displays of scikit-learn take their styling in the plotting call, the value that colours agents is an argument of
+the drawing, not of the element class. `AgentsVisual(color_by=...)` takes a state of the agents or the dotted name of a
+parameter of an interaction. The residents of the [Schelling
+model](https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/social/segregation/plot_schelling.py)
+of the gallery are thus coloured by the kind their relocation holds with
+`visuals={'residents': ('agents', {'color_by': 'relocation.kind'})}`. A parameter per member gives every agent the value
+of its place among the members its group starts with, which a snapshot holds in `members`.
 
 ### Layouts and blueprints
 
@@ -412,7 +461,19 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import numpy as np
 
-from skcomplex.systems.biology.ecology import LotkaVolterraSystem
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.systems import System
+
+
+def hunt(s):
+    prey, predators = s.prey.x, s.predators.x
+    return [
+        RateLaw(prey, s.r * prey - s.a * prey * predators),
+        RateLaw(predators, s.b * prey * predators - s.d * predators),
+    ]
+
 
 years = np.arange(1900, 1921)
 hares = np.array(
@@ -423,7 +484,16 @@ lynx = np.array(
     [4.0, 6.1, 9.8, 35.2, 59.4, 41.7, 19.0, 13.0, 8.3, 9.1, 7.4]
     + [8.0, 12.3, 19.5, 45.7, 51.1, 29.7, 15.8, 9.7, 10.1, 8.6]
 )
-system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80)
+predation = Interaction(
+    'predation',
+    roles={'prey': 'prey', 'predators': 'predators'},
+    params={'r': 0.55, 'a': 0.028, 'b': 0.024, 'd': 0.80},
+    laws=hunt,
+)
+system = System(
+    elements=[Element('prey', values={'x': 30.0}), Element('predators', values={'x': 4.0})],
+    interactions=[predation],
+)
 trajectory = system.prepare().simulate(horizon=np.arange(201) * 0.1)
 times = 1900 + np.asarray(trajectory.times)
 
@@ -448,8 +518,8 @@ panel draws the phase plane, the lynx against the hares, where the model runs on
 around it. `get_values` returns the series of a state path and `times` the times of the frames, which the block shifts
 to calendar years.
 
-An experiment result gives its arrays in the same way. Below, a sweep of the growth rate of the hares is drawn with
-the peak of the hares on one axis and the rate on the other, from the entries `param_r` and `score_peak` of the
+An experiment result gives its arrays in the same way. Below, a sweep of the growth rate of the hares is drawn with the
+peak of the hares on one axis and the rate on the other, from the entries `param_predation__r` and `score_peak` of the
 result, a dict of arrays with one entry per run.
 
 ```python continuation
@@ -461,9 +531,9 @@ def hare_peak(trajectory):
 
 
 rates = np.linspace(0.4, 0.7, 7)
-swept = sweep(system, {'r': rates}, scoring={'peak': hare_peak}, horizon=np.arange(41) * 0.5)
+swept = sweep(system, {'predation__r': rates}, scoring={'peak': hare_peak}, horizon=np.arange(41) * 0.5)
 figure, axes = plt.subplots(figsize=(5, 4))
-axes.plot(swept['param_r'], swept['score_peak'], 'o-')
+axes.plot(swept['param_predation__r'], swept['score_peak'], 'o-')
 axes.set(xlabel='growth rate of the hares (per year)', ylabel='highest count of hares (thousands)')
 figure.savefig(path.with_name('sweep.png'))
 plt.close(figure)

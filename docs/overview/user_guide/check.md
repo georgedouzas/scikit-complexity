@@ -7,29 +7,52 @@ system found, and triggers the validation errors a builder meets most, each with
 ## The running example
 
 The model is the cycle of the snowshoe hare and the Canada lynx, with the rates that Carpenter (2018) estimated from
-the pelt records of the Hudson's Bay Company. The catalog class `LotkaVolterraSystem` writes it in one line, starting
-from the records of 1900, 30.0 thousand hares and 4.0 thousand lynx.
+the pelt records of the Hudson's Bay Company. Two elements hold the populations and one interaction holds the equations
+of Lotka and Volterra. The runs start from the records of 1900, 30.0 thousand hares and 4.0 thousand lynx.
 
 ```python
-from skcomplex.systems.biology.ecology import LotkaVolterraSystem
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.systems import System
+from skcomplex.types import Role
 
-system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80).prepare()
-[(component.label, type(component).__name__) for component in (*system.system_.elements, *system.system_.interactions)]
+
+class Predation(Interaction):
+    def __init__(self, label, *, prey: Role, predators: Role, r=0.55, a=0.028, b=0.024, d=0.80):
+        super().__init__(label)
+        self.prey = prey
+        self.predators = predators
+        self.r = r
+        self.a = a
+        self.b = b
+        self.d = d
+
+    def _prepare(self, s):
+        super()._prepare(s)
+        x, y = s.prey.x, s.predators.x
+        self.laws_ = [RateLaw(x.diff(s.t), s.r * x - s.a * x * y), RateLaw(y.diff(s.t), s.b * x * y - s.d * y)]
+
+
+system = System(
+    elements=[Element('prey', values={'x': 30.0}), Element('predators', values={'x': 4.0})],
+    interactions=[Predation('predation', prey='prey', predators='predators')],
+)
+system.prepare()
+[(component.label, type(component).__name__) for component in (*system.elements, *system.interactions)]
 ```
 
-`prepare` builds the components of the system from its [model parameters](glossary.md#model-parameter) and checks them.
-A [system class](glossary.md#system-class), a [BaseSystem](core_components/systems.md#basesystem), keeps them in its
-attribute `system_`, a [System](core_components/systems.md#system). Here it holds the populations
-`prey` and `predators`, and the interactions `growth`, `predation`, and `death`, the three terms of the equations of
-Lotka and Volterra.
+`prepare` checks the components of the [System](core_components/systems.md#system) and returns the system itself, which
+keeps them in its attributes `elements` and `interactions`. Here it holds the populations `prey` and `predators`, and
+the interaction `predation`, whose [model parameters](glossary.md#model-parameter) are the four rates.
 
 ## Tags
 
 Every component says what it is through its [tags](glossary.md#tag). `get_tags()` returns one `Tags` whose `kind`
-says what the object is and whose `system_tags` hold what it holds. `get_tags()` of an interaction returns the kinds and
-forms of the [laws](glossary.md#law) it emits and the time they run in. `get_tags()` of a system joins those of its
-interactions with the [domains](glossary.md#domain) of its [states](glossary.md#state), the set of values a state may
-take, such as `real`, and a prepared system adds the form of its problem.
+says what the object is and whose `system_tags` hold what it holds. `get_tags()` of a [law](glossary.md#law) returns its
+kind, its form, and the time it runs in. `get_tags()` of a prepared system joins those of all its laws with the
+[domains](glossary.md#domain) of its [states](glossary.md#state), the set of values a state may take, such as `real`,
+and adds the form of its problem.
 
 ```python continuation
 tags = system.get_tags().system_tags
@@ -37,16 +60,18 @@ sorted(tags.time), sorted(tags.laws), sorted(tags.domains), tags.randomness
 ```
 
 The system runs in continuous time, its laws are rates, its states are real numbers, and it draws no random numbers. So
-it is an [ordinary differential equation](glossary.md#ordinary-differential-equation). The tags of one component show
-where each tag comes from.
+it is an [ordinary differential equation](glossary.md#ordinary-differential-equation). The tags of one law and one
+element show where each tag comes from.
 
 ```python continuation
-prey, predators = system.system_.elements
-growth, predation, death = system.system_.interactions
-sorted(predation.get_tags().system_tags.laws), sorted(predation.get_tags().system_tags.time)
+law = RateLaw.get_tags().law_tags
+prey = system.elements[0]
+law.kind, sorted(law.time), sorted(prey.get_tags().system_tags.domains)
 ```
 
-`predation` gives the [law kind](glossary.md#law-kind) `rate` and the time `continuous`.
+The rate laws of `predation` give the [law kind](glossary.md#law-kind) `rate` and the time `continuous`, and the element
+`prey` gives the domain `real`. The tags of an interaction written by hand leave its laws unknown, so ask the
+prepared system for them.
 The component pages list the tags of every [element](../../components/elements.md),
 [interaction](../../components/interactions.md), [law](../../components/laws.md), [solver](../../components/solvers.md), and
 [backend](../../components/backends.md) of the core, each with a compatible and an incompatible example. Start there to find
@@ -62,8 +87,8 @@ the result in `states_` and `parameters_`.
 system.states_, system.parameters_
 ```
 
-The states are the populations `prey.x` and `predators.x`, and the parameters are the rates of the three
-interactions. A value of one member is one number, and an element with `n_members=` holds one value per member.
+The states are the populations `prey.x` and `predators.x`, and the parameters are the four rates of the interaction,
+such as `predation.r`. A value of one member is one number, and an element with `n_members=` holds one value per member.
 
 - An `Element` without `n_members` or `space` is one [member](glossary.md#member) with its values.
 - An `Element` with `n_members=` is a [group](glossary.md#group) of many identical members.
@@ -72,14 +97,15 @@ interactions. A value of one member is one number, and an element with `n_member
 
 ## What an interaction needs
 
-An interaction binds elements to its roles, the named slots it reads and changes, such as `predator` and `prey`.
+An interaction binds elements to its roles, the named slots it reads and changes, such as `prey` and `predators`.
 `get_requirements()` returns what it needs for the arguments it was given, with the roles it binds.
 
 ```python continuation
+predation = system.interactions[0]
 list(predation.get_requirements().roles)
 ```
 
-`predation` has the roles `predator` and `prey`. The time of a system follows from the kinds of its laws: rates flow in
+`predation` has the roles `prey` and `predators`. The time of a system follows from the kinds of its laws: rates flow in
 continuous time, updates step in discrete time, and objectives and constraints alone are static. `form_` names the
 problem that `prepare` found.
 
@@ -183,15 +209,15 @@ Renaming the second element to `lynx` fixes it.
 
 ### A name that does not exist
 
-Model parameters, states, and run parameters are named, and a wrong name fails at once. The catalog class names the
-birth rate of the prey `r`, not `alpha` as in the build tutorial, and its states `prey.x` and `predators.x`.
+Model parameters, states, and run parameters are named, and a wrong name fails at once. The system names the birth rate
+of the prey `predation__r`, not `predation__alpha`, and its states `prey.x` and `predators.x`.
 
 ```python continuation
 from skcomplex.errors import ValidationError
 
 messages = []
 try:
-    system.set_params(alpha=0.6)
+    system.set_params(predation__alpha=0.6)
 except ValueError as error:
     messages.append(str(error).split('. ')[-1])
 try:
@@ -205,8 +231,8 @@ except ValidationError as error:
 messages
 ```
 
-- `set_params` raises a `ValueError`, as scikit-learn does, and lists the valid parameters: `K`, `a`, `b`, `backend`,
-  `d`, `label`, `predators`, `prey`, `r`, and `solver`.
+- `set_params` raises a `ValueError`, as scikit-learn does, and lists the valid parameters of the interaction: `a`, `b`,
+  `d`, `label`, `predators`, `prey`, and `r`.
 - Data name the variables of the system by their path, start values such as `prey.x` and drive data such as
   `predation.a`. A wrong name, in the data of `prepare` or of `simulate`, raises a `ValidationError` that lists the
   variables of the system and shows how `bindings` maps a name of the data to one of them.

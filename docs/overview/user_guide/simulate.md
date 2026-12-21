@@ -19,7 +19,28 @@ San Diego State University) to Purves, Sadava, Orians, and Heller, *Life: The Sc
 ```python
 import numpy as np
 
-from skcomplex.systems.biology.ecology import LotkaVolterraSystem
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.systems import System
+from skcomplex.types import Role
+
+
+class Predation(Interaction):
+    def __init__(self, label, *, prey: Role, predators: Role, r=0.55, a=0.028, b=0.024, d=0.80):
+        super().__init__(label)
+        self.prey = prey
+        self.predators = predators
+        self.r = r
+        self.a = a
+        self.b = b
+        self.d = d
+
+    def _prepare(self, s):
+        super()._prepare(s)
+        x, y = s.prey.x, s.predators.x
+        self.laws_ = [RateLaw(x.diff(s.t), s.r * x - s.a * x * y), RateLaw(y.diff(s.t), s.b * x * y - s.d * y)]
+
 
 years = np.arange(1900, 1921)
 hares = np.array(
@@ -30,7 +51,10 @@ lynx = np.array(
     [4.0, 6.1, 9.8, 35.2, 59.4, 41.7, 19.0, 13.0, 8.3, 9.1, 7.4]
     + [8.0, 12.3, 19.5, 45.7, 51.1, 29.7, 15.8, 9.7, 10.1, 8.6]
 )
-system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80)
+system = System(
+    elements=[Element('prey', values={'x': 30.0}), Element('predators', values={'x': 4.0})],
+    interactions=[Predation('predation', prey='prey', predators='predators')],
+)
 trajectory = system.prepare().simulate(horizon=np.arange(21.0))
 trajectory.get_values('prey.x').round(1)[:6].tolist()
 ```
@@ -59,8 +83,8 @@ of its component and the name of the value, such as `prey.x` or `predation.a`.
 trajectory.names, trajectory.times[:3].tolist(), trajectory.states.shape, trajectory.parameters.shape
 ```
 
-- `names` lists the states `prey.x` and `predators.x`, then the parameters `growth.r`, `predation.a`, `predation.b`,
-  and `death.d`, the parameters of the built components.
+- `names` lists the states `prey.x` and `predators.x`, then the parameters `predation.r`, `predation.a`, `predation.b`,
+  and `predation.d` of the interaction.
 - `times` holds the time of every frame, 0, 1, 2, and so on.
 - `states` holds one row per frame and one column per state, here 21 frames of 2 states.
 - `parameters` holds one row per frame and one column per parameter, 21 by 4.
@@ -91,7 +115,7 @@ frame times themselves, such as `np.arange(201) * 0.5`. Every system that is not
 needs the rows, and no system keeps one of its own.
 
 ```python continuation
-model = LotkaVolterraSystem().prepare()
+model = system.prepare()
 len(model.simulate(horizon=np.arange(501) * 0.1).times), len(model.simulate(horizon=20).times)
 ```
 
@@ -139,32 +163,47 @@ A forecast with forcing drives a parameter over the horizon. Here the birth rate
 
 ```python continuation
 rates = 0.55 + 0.01 * np.arange(21.0)
-forecast = system.prepare().simulate(np.arange(21.0), data={'growth.r': (np.arange(21.0), rates)})
-forecast.get_values('growth.r')[[0, -1]].round(2).tolist()
+forecast = system.prepare().simulate(np.arange(21.0), data={'predation.r': (np.arange(21.0), rates)})
+forecast.get_values('predation.r')[[0, -1]].round(2).tolist()
 ```
 
 The trajectory records the driven rate, 0.55 in the first year and 0.75 in the last. A DataFrame indexed by year, with
 one column per driven variable, gives the same data.
 
 The states of agents start the same way, one value per agent or one shared value. Here the hub and five leaves of a
-star of eleven voters start with opinion 1.
+star of eleven voters start with opinion 1. At every step each voter copies the opinion of a random neighbour.
 
 ```python continuation
 import networkx as nx
 
-from skcomplex.systems.social.opinion_dynamics import VoterSystem
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.spaces import NetworkSpace
 
+
+def copy_neighbor(agent, system):
+    around = agent.get_neighbors()
+    agent.opinion = around[int(system.random_state.integers(len(around)))].opinion
+
+
+election = System(
+    elements=[Element('voters', values={'opinion': 0.0}, n_members=11)],
+    interactions=[
+        Interaction('voting', roles={'target': 'voters'}, laws=lambda s: [UpdateLaw(s.target, copy_neighbor)])
+    ],
+    space=NetworkSpace(nx.star_graph(10)),
+    random_state=0,
+)
 opinions = [1.0] * 6 + [0.0] * 5
-voters = VoterSystem(graph=nx.star_graph(10), random_state=0).prepare({'voters.opinion': opinions}).simulate(horizon=1)
+voters = election.prepare({'voters.opinion': opinions}).simulate(horizon=1)
 voters.get_agents('voters', 0).values['opinion'].tolist()
 ```
 
 The first frame holds the given opinions. The node of an agent on a network, such as `walkers.node`, and the
 coordinates of an agent on a lattice are states too, so the same data choose where the agents start.
 
-A changed [model parameter](glossary.md#model-parameter), such as `LotkaVolterraSystem(r=0.65)` or `set_params(r=0.65)`,
-builds a new set of components, which compile again. Drive data change a value of the built components, so they name
-it by its path, such as `growth.r`.
+A [model parameter](glossary.md#model-parameter) belongs to the constructor of its component, so
+`set_params(predation__r=0.65)` changes the model, and the next `prepare` checks it again. Drive data change a value
+during a run and leave the model as it is, so they name the value by its path, such as `predation.r`.
 
 ### Learning from the history
 
@@ -174,21 +213,43 @@ every compared state toward its data at the rate `strength` of `learning_params`
 history in `initial_state_` and its time in `start_time_`, so the next `simulate` continues from there, as a weather
 forecast starts from the observed present.
 
-Here a Lorenz system starts far from the truth and sees only the observed `x` of a true run over twenty time units.
+Here a Lorenz system starts far from the truth and sees only the observed `x` of a true run over twenty time units. It
+is written as a [system class](glossary.md#system-class), a [BaseSystem](core_components/systems.md#basesystem) that
+builds its components from its own parameters, so that two starts share one model.
 
 ```python continuation
-from skcomplex.systems.mathematics.dynamical_systems import LorenzSystem
+from skcomplex.systems import BaseSystem
 
-truth = LorenzSystem().prepare().simulate(horizon=np.arange(2001) * 0.01)
+
+def get_flow(s):
+    x, y, z = s.target.x, s.target.y, s.target.z
+    return [RateLaw(x, s.sigma * (y - x)), RateLaw(y, x * (s.rho - z) - y), RateLaw(z, x * y - s.beta * z)]
+
+
+class Lorenz(BaseSystem):
+    def __init__(self, *, x=1.0, y=1.0, z=1.0, learning=None, learning_params=None):
+        super().__init__('lorenz', learning=learning, learning_params=learning_params)
+        self.x = x
+        self.y = y
+        self.z = z
+
+    def _build_system(self):
+        start = {'x': self.x, 'y': self.y, 'z': self.z}
+        params = {'sigma': 10.0, 'rho': 28.0, 'beta': 8 / 3}
+        flow = Interaction('flow', roles={'target': 'lorenz'}, params=params, laws=get_flow)
+        return System(self.label, elements=[Element('lorenz', values=start)], interactions=[flow])
+
+
+truth = Lorenz().prepare().simulate(horizon=np.arange(2001) * 0.01)
 observed = {'lorenz.x': (truth.times, truth.get_values('lorenz.x'))}
-nudged = LorenzSystem(x=-5.0, y=10.0, z=40.0, learning='nudging', learning_params={'strength': 10.0})
+nudged = Lorenz(x=-5.0, y=10.0, z=40.0, learning='nudging', learning_params={'strength': 10.0})
 nudged.prepare(observed)
 end = [truth.get_values(name)[-1] for name in ('lorenz.x', 'lorenz.y', 'lorenz.z')]
 learned = [nudged.initial_state_[name] for name in ('lorenz.x', 'lorenz.y', 'lorenz.z')]
 nudged.bindings_, nudged.start_time_, np.round(learned, 1).tolist(), np.round(end, 1).tolist()
 ```
 
-`bindings_` gives `lorenz.x` the role compare. The nudged system ends the history at time 20 next to the true state,
+`bindings_` gives `lorenz.x` the role compare. The nudged system ends the history at time 20 near the true state,
 the unobserved `y` and `z` included, which the coupling of the equations carries from `x`. A call of `simulate` then
 forecasts from time 20.
 
@@ -334,13 +395,13 @@ amplitudes are constant, has an exact Gaussian transition over any step. `ExactL
 interval from it in one step, so the recorded states carry no discretisation error whatever the time between frames.
 It is chosen explicitly, by `solver=ExactLinearSDESolver()` or `solver='exact_linear_sde'`, and it refuses a system that
 is not linear with a `SolverError` that names the state and suggests `SDESolver`. Its draws differ from those of
-`SDESolver` for the same seed. `OrnsteinUhlenbeckSystem`, particles pulled back to a mean with noise, takes it by
-default. With a step of one time unit and a return rate of 1, the exact samples keep the autocorrelation `e^(-1)` of
+`SDESolver` for the same seed. The Ornstein-Uhlenbeck process, a particle pulled back to a mean with noise, is such a
+system. With a step of one time unit and a return rate of 1, the exact samples keep the autocorrelation `e^(-1)` of
 the process from one frame to the next, while Euler-Maruyama at the same step forgets the past entirely.
 
 ```python continuation fixture:extra_learning
-from skcomplex.engine.solvers import SDESolver
-from skcomplex.systems.mathematics.stochastic_processes import OrnsteinUhlenbeckSystem
+from skcomplex.components.laws import NoiseLaw
+from skcomplex.engine.solvers import ExactLinearSDESolver, SDESolver
 
 
 def lag_one(series):
@@ -348,7 +409,15 @@ def lag_one(series):
     return float((centred[:-1] * centred[1:]).sum() / (centred * centred).sum())
 
 
-process, frames = OrnsteinUhlenbeckSystem(n_particles=1, random_state=0), np.arange(5001.0)
+relaxation = Interaction(
+    'relaxation',
+    roles={'target': 'particles'},
+    params={'k': 1.0, 'D': 0.25},
+    laws=lambda s: [RateLaw(s.target.x, -s.k * s.target.x), NoiseLaw(s.target.x, (2 * s.D) ** 0.5)],
+)
+particles = Element('particles', values={'x': 0.0}, n_members=1)
+process = System(elements=[particles], interactions=[relaxation], solver=ExactLinearSDESolver(), random_state=0)
+frames = np.arange(5001.0)
 exact = process.prepare().simulate(frames).get_values('particles.x')[:, 0]
 stepped = process.set_params(solver=SDESolver(dt=1.0)).prepare().simulate(frames).get_values('particles.x')[:, 0]
 round(lag_one(exact), 2), round(lag_one(stepped), 2)
@@ -378,22 +447,32 @@ system again skips compilation.
 The equations follow the mean of many animals. A small population also feels chance: a lynx may die before it finds a
 hare, and the last predators may vanish. This section runs the model as random events and makes the runs reproducible.
 
-The pelt model is a set of four reactions, and
-[ReactionNetworkSystem](core_components/general.md#reactionnetworksystem) of `skcomplex.systems.general.reactions`
-runs them as random events with `mode='jump'`. Each reaction fires one at a time, at random times whose rate is its
-[propensity](glossary.md#propensity), the rate constant times the product of the reactant amounts. The amounts become counts of animals, as if
-the records described a small local population.
+The pelt model is a set of four reactions, and a [`JumpLaw`](core_components/laws.md#jumplaw) for each runs them as
+random events. Each reaction fires one at a time, at random times whose rate is its
+[propensity](glossary.md#propensity), the rate constant times the product of the reactant amounts. The gallery builds
+larger networks from a table of reactions with a
+[class of its own](https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/general/README.md#reactionnetworksystem).
+The amounts become counts of animals, as if the records described a small local population.
 
 ```python continuation fixture:extra_learning
-from skcomplex.systems.general.reactions import ReactionNetworkSystem
+def get_reactions(s):
+    x, y = s.hares.x, s.lynx.x
+    births = JumpLaw(s.r * x, {x: +1})
+    hunting = JumpLaw(s.a * x * y, {x: -1})
+    feeding = JumpLaw(s.b * x * y, {y: +1})
+    deaths = JumpLaw(s.d * y, {y: -1})
+    return [births, hunting, feeding, deaths]
 
-reactions = {
-    'births': ({'hares': 1}, {'hares': 2}, 0.55),
-    'hunting': ({'hares': 1, 'lynx': 1}, {'lynx': 1}, 0.028),
-    'feeding': ({'hares': 1, 'lynx': 1}, {'hares': 1, 'lynx': 2}, 0.024),
-    'deaths': ({'lynx': 1}, {}, 0.80),
-}
-jumps = ReactionNetworkSystem(species={'hares': 30, 'lynx': 4}, reactions=reactions, mode='jump')
+
+reactions = Interaction(
+    'reactions',
+    roles={'hares': 'hares', 'lynx': 'lynx'},
+    params={'r': 0.55, 'a': 0.028, 'b': 0.024, 'd': 0.80},
+    laws=get_reactions,
+)
+jumps = System(
+    elements=[Element('hares', values={'x': 30}), Element('lynx', values={'x': 4})], interactions=[reactions]
+)
 runs = [
     jumps.set_params(random_state=seed).prepare().simulate(horizon=np.arange(21.0)).get_values('hares.x')[:6].tolist()
     for seed in (0, 0, 1)
@@ -406,9 +485,9 @@ random events in continuous time. The `random_state` fixes its random numbers. T
 hares, 30, 41, 58, 78, 44, and 9, and the seed 1 gives another path, 30, 49, 64, 48, 35, and 43. A run without a
 `random_state` draws a fresh path each time.
 
-A ready-made system can draw values of its own when it is prepared, such as the initial headings of a flock or a
-random network. Its parameter `random_state`, as in `VicsekSystem(random_state=4)`, seeds those draws and the run, so
-a run repeats exactly when it is fixed.
+Values drawn while a system is written, such as the initial headings of a flock or a random network, come from a
+generator of your own, such as `np.random.default_rng(4)`. A run repeats exactly when that generator is seeded and
+`random_state` is fixed.
 
 A random run answers a question the equations cannot, such as how often the lynx die out within ten years.
 
@@ -455,8 +534,7 @@ draws as `log_probability`.
 recorded = jumps.set_params(random_state=0).prepare().simulate(horizon=np.arange(21.0), record_draws=True)
 scores = {}
 for birth_rate in (0.45, 0.55, 0.65):
-    changed = {**reactions, 'births': ({'hares': 1}, {'hares': 2}, birth_rate)}
-    candidate = ReactionNetworkSystem(species={'hares': 30, 'lynx': 4}, reactions=changed, mode='jump', random_state=0)
+    candidate = jumps.set_params(reactions__r=birth_rate, random_state=0)
     replayed = candidate.prepare().simulate(horizon=np.arange(21.0), replay=recorded)
     scores[birth_rate] = round(float(replayed.log_probability), 1)
 len(recorded.draws.firing_times), bool((replayed.states == recorded.states).all()), scores
@@ -478,16 +556,33 @@ The recorded run fires 614 reactions in twenty years. Every replay follows the s
 ## Large systems
 
 The two populations run in a fraction of a second. A system of many members needs a compiled backend, and the next
-example, a gas of 50,000 molecules, shows one.
+example, a gas of 50,000 molecules, shows one. The molecules feel no force and bounce off the walls of a box.
 
 ```python
 import numpy as np
 
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.components.spaces import ContinuousSpace
 from skcomplex.engine.backends import NumbaBackend
 from skcomplex.engine.solvers import RungeKuttaSolver
-from skcomplex.systems.physics.statistical_mechanics import IdealGasSystem
+from skcomplex.systems import System
 
-gas = IdealGasSystem(n_molecules=50_000, random_state=0, solver=RungeKuttaSolver(dt=0.01), backend=NumbaBackend())
+rng = np.random.default_rng(0)
+box = ContinuousSpace(extent=[1.0, 1.0], boundary='reflecting')
+start = {'x': rng.uniform(0.0, 1.0, (50_000, 2)), "x'": rng.normal(0.0, 1.0, (50_000, 2))}
+gas = System(
+    elements=[Element('gas', values=start, n_members=50_000, space=box)],
+    interactions=[
+        Interaction(
+            'flight', roles={'target': 'gas'}, laws=lambda s: [RateLaw(s.target.x.diff(s.t, 2), 0 * s.target.x)]
+        )
+    ],
+    space=box,
+    solver=RungeKuttaSolver(dt=0.01),
+    backend=NumbaBackend(),
+)
 trajectory = gas.prepare().simulate(horizon=np.arange(51) * 0.01)
 trajectory.get_values('gas.x').shape
 ```
@@ -618,8 +713,9 @@ the interactions in LAMMPS.
 - `fixes` maps interaction classes to native fixes, with a function that writes the fix. It is called with the keyword
   arguments `name`, `group`, `value`, `mass`, and `seed`, and takes `**kwargs` for those it ignores.
 
-Both maps are written for each class of one's own, as above, and the ready-made particle systems come with theirs. A
-function in `fixes` reads a seed from the random state of the run with `seed()`, for a stochastic fix such as
+Both maps are written for each class of one's own, as above, and the gallery holds those of its
+[particle interactions](https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/physics/particles/_lammps.py).
+A function in `fixes` reads a seed from the random state of the run with `seed()`, for a stochastic fix such as
 `fix langevin`.
 
 Before the first frame the solver checks the system. It raises one error that lists every element, interaction, and
@@ -627,11 +723,11 @@ law it cannot run. The library translates a system to LAMMPS as follows.
 
 - Elements and groups with a vector position whose laws set its second derivative, such as `atoms`, become one atom
   type per element or group. The velocities of the atoms are the first derivatives of the positions. Their mass is
-  the parameter `mass` of the interaction that binds them, such as an `InertiaInteraction`, or 1 without one.
+  the parameter `mass` of the interaction that binds them, or 1 without one.
 - Two or three dimensions become `dimension 2` with `fix enforce2d`, or `dimension 3`.
 - `ContinuousSpace(extent, boundary='reflecting')` becomes `fix wall/reflect` at `0` and the extent.
 - `ContinuousSpace(extent, boundary='periodic')` becomes periodic boundaries of the extent, shared by every group.
-- A class in `pairs`, such as `LennardJonesInteraction`, becomes its native pair style, such as `pair_style lj/cut`.
+- A class in `pairs`, such as `LennardJones` above, becomes its native pair style, such as `pair_style lj/cut`.
 - A class in `fixes` becomes its native fix, such as `fix addforce`, `fix viscous`, or `fix langevin`.
 - Any other interaction that only changes the derivatives of the positions becomes `fix external`, which the library
   evaluates at every step.
@@ -643,9 +739,30 @@ the land they harvest. Such a system is split into [partitions](glossary.md#part
 systems](glossary.md#nested-system), and each partition runs with its own solver.
 
 ```python
-from skcomplex.systems.economics.resources import HarvestingSystem
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw, UpdateLaw
+from skcomplex.components.laws.utils import reduction
+from skcomplex.systems import System
 
-trajectory = HarvestingSystem(n_farmers=10, effort=0.05).prepare().simulate(horizon=50)
+
+def collect(agent, system):
+    agent.wealth += 0.05 * float(system.inputs['land/stock.n'])
+
+
+growth = Interaction(
+    'growth', roles={'target': 'stock'}, laws=lambda s: [RateLaw(s.target.n, s.target.n * (1 - s.target.n / 1000))]
+)
+income = Interaction('income', roles={'target': 'farmers'}, laws=lambda s: [UpdateLaw(s.target, collect)])
+harvest = Interaction(
+    'harvest',
+    roles={'stock': 'land/stock', 'farmers': 'village/farmers'},
+    params={'effort': 0.05},
+    laws=lambda s: [RateLaw(s.stock.n, -s.effort * reduction(1, kind='count', over=s.farmers) * s.stock.n)],
+)
+land = System('land', elements=[Element('stock', values={'n': 1000.0})], interactions=[growth])
+village = System('village', elements=[Element('farmers', values={'wealth': 0.0}, n_members=10)], interactions=[income])
+trajectory = System(systems=[land, village], interactions=[harvest]).prepare().simulate(horizon=50)
 round(trajectory.get_values('land/stock.n')[-1]), trajectory.get_agents('village/farmers', 50).values['wealth'].size
 trajectory.get_values('village/farmers_count.value')[-1]
 ```

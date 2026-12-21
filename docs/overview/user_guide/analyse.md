@@ -13,14 +13,38 @@ plain arrays of measured data, then its settings as keyword arguments, and retur
 what it measured. Below, `x` stands for the source, so `distribution(x, kind='gini')` is the Gini coefficient of the
 values of `x`.
 
-The running example is the catalog class `LotkaVolterraSystem` with the rates that Carpenter (2018) estimated from the
-pelt records of the Hudson's Bay Company, run for a hundred years from the records of 1900.
+The running example is the predator and prey model with the rates that Carpenter (2018) estimated from the pelt records
+of the Hudson's Bay Company, run for a hundred years from the records of 1900.
 
 ```python
 from skcomplex.analysis import applicable_analyses
-from skcomplex.systems.biology.ecology import LotkaVolterraSystem
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.systems import System
+from skcomplex.types import Role
 
-system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80)
+
+class Predation(Interaction):
+    def __init__(self, label, *, prey: Role, predators: Role, r=0.55, a=0.028, b=0.024, d=0.80):
+        super().__init__(label)
+        self.prey = prey
+        self.predators = predators
+        self.r = r
+        self.a = a
+        self.b = b
+        self.d = d
+
+    def _prepare(self, s):
+        super()._prepare(s)
+        x, y = s.prey.x, s.predators.x
+        self.laws_ = [RateLaw(x.diff(s.t), s.r * x - s.a * x * y), RateLaw(y.diff(s.t), s.b * x * y - s.d * y)]
+
+
+system = System(
+    elements=[Element('prey', values={'x': 30.0}), Element('predators', values={'x': 4.0})],
+    interactions=[Predation('predation', prey='prey', predators='predators')],
+)
 trajectory = system.prepare().simulate(horizon=100)
 found = applicable_analyses(trajectory)
 found.kinds, found.readings['series'], len(found.analyses['series']) > 10
@@ -34,16 +58,21 @@ they refuse a system they cannot read.
 
 ```python continuation
 from skcomplex.analysis import lyapunov
+from skcomplex.components.laws import JumpLaw
 from skcomplex.errors import TagError
-from skcomplex.systems.general.reactions import ReactionNetworkSystem
 
-reactions = {
-    'births': ({'hares': 1}, {'hares': 2}, 0.55),
-    'hunting': ({'hares': 1, 'lynx': 1}, {'lynx': 1}, 0.028),
-    'feeding': ({'hares': 1, 'lynx': 1}, {'hares': 1, 'lynx': 2}, 0.024),
-    'deaths': ({'lynx': 1}, {}, 0.80),
-}
-jumps = ReactionNetworkSystem(species={'hares': 30, 'lynx': 4}, reactions=reactions, mode='jump')
+
+def get_events(s):
+    x, y = s.hares.x, s.lynx.x
+    births, hunting = JumpLaw(0.55 * x, {x: +1}), JumpLaw(0.028 * x * y, {x: -1})
+    feeding, deaths = JumpLaw(0.024 * x * y, {y: +1}), JumpLaw(0.80 * y, {y: -1})
+    return [births, hunting, feeding, deaths]
+
+
+jumps = System(
+    elements=[Element('hares', values={'x': 30}), Element('lynx', values={'x': 4})],
+    interactions=[Interaction('events', roles={'hares': 'hares', 'lynx': 'lynx'}, laws=get_events)],
+)
 try:
     lyapunov(jumps, kind_params={'until': 20})
 except TagError as error:
@@ -52,7 +81,7 @@ message
 ```
 
 The same model as random events, as the tutorial [Simulate](simulate.md#random-runs) runs it, is [stochastic](glossary.md#stochastic). The
-message says that `lyapunov` of kind `'spectrum'` needs the randomness `deterministic`, but the system has the
+message says that `lyapunov` needs the randomness `deterministic`, but the system has the
 randomness `stochastic`. A [Lyapunov exponent](glossary.md#lyapunov-exponent) measures how fast nearby paths separate, which is defined for a
 [deterministic](glossary.md#deterministic) flow. The fix is the deterministic model, or an analysis of the series of a random run.
 
@@ -68,8 +97,8 @@ symbolic(system).equations
 ```
 
 The result holds one equation per [state](glossary.md#state), as Sage relations. The prey change at
-`r_growth*x_prey - a_predation*x_predators*x_prey`, and the predators at
-`b_predation*x_predators*x_prey - d_death*x_predators`. These are the equations of Lotka and Volterra, with each
+`r_predation*x_prey - a_predation*x_predators*x_prey`, and the predators at
+`b_predation*x_predators*x_prey - d_predation*x_predators`. These are the equations of Lotka and Volterra, with each
 parameter named after the component that holds it.
 
 The kind `'solve'` solves the equations exactly where a closed form exists. The Lotka and Volterra equations have none,
@@ -133,18 +162,19 @@ returned: a root of the equations whose value has an imaginary part at the param
 root that Sage writes with complex numbers, such as the three real roots of a cubic by Cardano's formula, is kept.
 Points given through `points` are analysed as given.
 
-A plain equation needs no system class of its own. The normal form `dm/dt = a m - b m^3` of a pitchfork bifurcation
-is a `DynamicalSystem` of one line:
+A plain equation needs one element and one law. The normal form `dm/dt = a m - b m^3` of a pitchfork bifurcation is
+such a system:
 
 ```python continuation
 from skcomplex.analysis import stability
-from skcomplex.systems.general.dynamics import DynamicalSystem
 
-pitchfork = DynamicalSystem(
-    states={'m': 0.1},
-    equations={'m': lambda s: s.a * s.target.m - s.b * s.target.m**3},
-    parameters={'a': 1.0, 'b': 1.0},
+bifurcation = Interaction(
+    'bifurcation',
+    roles={'target': 'state'},
+    params={'a': 1.0, 'b': 1.0},
+    laws=lambda s: [RateLaw(s.target.m, s.a * s.target.m - s.b * s.target.m**3)],
 )
+pitchfork = System(elements=[Element('state', values={'m': 0.1})], interactions=[bifurcation])
 normal = stability(pitchfork)
 [str(point['state.m']) for point in normal.fixed_points], normal.classifications
 ```
@@ -154,14 +184,23 @@ critical temperature.
 
 A state that the rates read only through periodic functions, such as a phase, has its fixed points listed over one
 period. A state is periodic when its declaration gives a period, or when every rate is unchanged by a shift of `2 pi`.
-Sage solves `Δω + ε sin φ = 0` of the Adler equation for its principal branch alone, and `stability` adds the other
-branch of the period:
+The
+[Adler equation](https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/physics/nonlinear_oscillators/plot_adler_equation.py)
+`dφ/dt = Δω + ε sin φ` gives the phase difference of an oscillator and its drive. Sage solves `Δω + ε sin φ = 0` for its
+principal branch alone, and `stability` adds the other branch of the period:
 
 ```python continuation
-from skcomplex.analysis import stability
-from skcomplex.systems.physics.nonlinear_oscillators import AdlerEquationSystem
+from sage.all__sagemath_symbolics import sin
 
-locked = stability(AdlerEquationSystem(phi=0.0, detuning=0.5, epsilon=1.0))
+from skcomplex.analysis import stability
+
+locking = Interaction(
+    'locking',
+    roles={'target': 'difference'},
+    params={'detuning': 0.5, 'epsilon': 1.0},
+    laws=lambda s: [RateLaw(s.target.phi, s.detuning + s.epsilon * sin(s.target.phi))],
+)
+locked = stability(System(elements=[Element('difference', values={'phi': 0.0})], interactions=[locking]))
 [str(point['difference.phi']) for point in locked.fixed_points], locked.classifications
 ```
 
@@ -170,15 +209,33 @@ Points that differ by whole periods are reported once. When `|Δω| > ε` there 
 
 A group on a fixed network is written out one equation per member, with every sum, mean, or count over the neighbours
 written out too, so the Jacobian holds the coupling. A point gives a group state by its name, with one value per
-member. Four tipping elements on a path, the first forced past its fold, sit at a stable state close to a fold:
+member. Four [tipping elements](https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/physics/climate/plot_tipping_cascade_network.py)
+on a path, the first forced past its fold, sit at a stable state close to a fold:
 
 ```python continuation
+import networkx as nx
 import numpy as np
 
 from skcomplex.analysis import stability
-from skcomplex.systems.physics.climate import TippingCascadeNetworkSystem
+from skcomplex.components.laws.utils import neighbors
+from skcomplex.components.spaces import NetworkSpace
 
-cascade = TippingCascadeNetworkSystem(c=[1.2, 0.0, 0.0, 0.0], d=0.17)
+
+def get_folds(s):
+    x = s.target.x
+    push = neighbors(s.d * (s.target.other.x + 1))
+    return [RateLaw(x, x - x**3 + (4 / 27) ** 0.5 * s.c + push)]
+
+
+tipping = Interaction(
+    'tipping',
+    roles={'target': 'elements'},
+    params={'c': [1.2, 0.0, 0.0, 0.0], 'd': 0.17},
+    per_member={'c': 'target'},
+    laws=get_folds,
+)
+elements = Element('elements', values={'x': -1.0}, space=NetworkSpace(nx.path_graph(4)))
+cascade = System(elements=[elements], interactions=[tipping])
 near_fold = stability(cascade, kind_params={'points': [{'elements.x': [1.199, -0.633, -0.967, -0.997]}]})
 near_fold.classifications, np.sort(near_fold.eigenvalues[0].real).round(3).tolist()
 ```
@@ -202,16 +259,33 @@ doubles its period show the other readings.
 
 ```python continuation
 from skcomplex.analysis import lyapunov
+from skcomplex.components.laws import UpdateLaw
 from skcomplex.experiments import orbit_diagram
-from skcomplex.systems.mathematics.dynamical_systems import LogisticMapSystem, LorenzSystem
 
-exponents = lyapunov(LorenzSystem(), kind_params={'until': 200}).exponents.round(2).tolist()
-logistic_map = LogisticMapSystem()
+
+def get_convection(s):
+    x, y, z = s.target.x, s.target.y, s.target.z
+    return [RateLaw(x, 10 * (y - x)), RateLaw(y, x * (28 - z) - y), RateLaw(z, x * y - 8 / 3 * z)]
+
+
+lorenz = System(
+    elements=[Element('lorenz', values={'x': 1.0, 'y': 1.0, 'z': 1.0})],
+    interactions=[Interaction('flow', roles={'target': 'lorenz'}, laws=get_convection)],
+)
+exponents = lyapunov(lorenz, kind_params={'until': 200}).exponents.round(2).tolist()
+growth = Interaction(
+    'logistic',
+    roles={'target': 'map'},
+    params={'r': 3.7},
+    laws=lambda s: [UpdateLaw(s.target.x, s.r * s.target.x * (1 - s.target.x))],
+)
+logistic_map = System(elements=[Element('map', values={'x': 0.3})], interactions=[growth])
 periods = orbit_diagram(logistic_map, 'logistic.r', [2.9, 3.2, 3.5], 'map.x', transient=500, keep=32).periods
 exponents, periods.tolist()
 ```
 
-The Lorenz system has the exponents 0.9, 0.0, and -14.57. The positive one makes it chaotic. The logistic map
+The Lorenz system has the exponents 0.91, -0.01, and -14.57. The positive one makes it chaotic, and the second is zero
+up to the error of a finite run. The logistic map
 `x -> r x (1 - x)` settles on a cycle of period 1, 2, and 4 at `r` of 2.9, 3.2, and 3.5, the start of its cascade of
 period doublings. The experiments `orbit_diagram` and `basin_stability` run a system over parameters or initial
 conditions, as the tutorial [Run experiments](run_experiments.md) shows.
@@ -223,12 +297,22 @@ number, the turns per unit time or per iteration. The sine circle map `θ -> θ 
 its winding number to rational values over intervals of `Ω`, the Arnold tongues.
 
 ```python continuation
-from skcomplex.analysis import rotation_number
-from skcomplex.systems.mathematics.dynamical_systems import CircleMapSystem
+from sage.all__sagemath_symbolics import pi
 
+from skcomplex.analysis import rotation_number
+from skcomplex.components.laws.utils import mod
+
+
+def turn(s):
+    theta = s.target.theta
+    return [UpdateLaw(theta, mod(theta + s.Omega - s.K / (2 * pi) * sin(2 * pi * theta), 1))]
+
+
+rotation = Interaction('rotation', roles={'target': 'map'}, params={'Omega': 0.25, 'K': 0.9}, laws=turn)
+circle_map = System(elements=[Element('map', values={'theta': 0.1})], interactions=[rotation])
 windings = []
 for Omega in (0.1, 0.3, 0.5):
-    circle = CircleMapSystem(theta=0.1, Omega=Omega, K=0.9).prepare().simulate(horizon=1000)
+    circle = circle_map.set_params(rotation__Omega=Omega).prepare().simulate(horizon=1000)
     settings = {'period': 1.0, 'expected_step': Omega}
     windings.append(rotation_number(circle, variables=['map.theta'], kind_params=settings).winding_numbers[0])
 np.round(windings, 3).tolist()
@@ -249,13 +333,18 @@ between the copies. The master stability function of Pecora and Carroll (1998), 
 eigenvalue of the Laplacian of the network. Here Rössler flows are coupled through `x` on a ring of six.
 
 ```python continuation
-import networkx as nx
+def get_band(s):
+    x, y, z = s.target.x, s.target.y, s.target.z
+    return [RateLaw(x, -y - z), RateLaw(y, x + 0.2 * y), RateLaw(z, 0.2 + z * (x - 5.7))]
 
-from skcomplex.systems.mathematics.dynamical_systems import RosslerSystem
 
+rossler = System(
+    elements=[Element('rossler', values={'x': 1.0, 'y': 1.0, 'z': 1.0})],
+    interactions=[Interaction('flow', roles={'target': 'rossler'}, laws=get_band)],
+)
 alphas = 0.4 * nx.laplacian_spectrum(nx.cycle_graph(6))[1:]
 settings = {'coupling': ['rossler.x'], 'alphas': alphas, 'until': 200, 'transient': 20}
-master = lyapunov(RosslerSystem(), kind='master-stability', kind_params=settings)
+master = lyapunov(rossler, kind='master-stability', kind_params=settings)
 master.alphas.round(1).tolist(), bool((master.exponents < 0).all())
 ```
 
@@ -280,17 +369,29 @@ crossings.states.round(2)[0].tolist(), gaps.round(2)[:3].tolist()
 Every crossing falls on the same point, 33.33 thousand hares and 3.96 thousand lynx, so the orbit is closed. The time
 between crossings is the period of the cycle, 10.57 years, longer than the 9.5 years of small cycles because this
 cycle is large. A stroboscopic section samples a periodically forced system once per period of the force, as for the
-Duffing oscillator, a spring with a cubic force driven at the angular frequency 1.2.
+Duffing oscillator `x'' = -0.3 x' + x - x^3 + 0.5 cos(1.2 t)`, a spring with a cubic force driven at the angular
+frequency 1.2.
 
 ```python continuation
 import math
 
 import numpy as np
+from sage.all__sagemath_symbolics import cos
 
 from skcomplex.analysis import section
-from skcomplex.systems.physics.nonlinear_oscillators import DuffingSystem
 
-points = section(DuffingSystem(), kind='stroboscopic', kind_params={'period': 2 * math.pi / 1.2, 'n_points': 200})
+
+def get_spring(s):
+    x, t = s.target.x, s.t
+    return [RateLaw(x.diff(t, 2), -s.delta * x.diff(t) - s.alpha * x - s.beta * x**3 + s.gamma * cos(s.omega * t))]
+
+
+constants = {'delta': 0.3, 'alpha': -1.0, 'beta': 1.0, 'gamma': 0.5, 'omega': 1.2}
+duffing = System(
+    elements=[Element('duffing', values={'x': 1.0, "x'": 0.0})],
+    interactions=[Interaction('spring', roles={'target': 'duffing'}, params=constants, laws=get_spring)],
+)
+points = section(duffing, kind='stroboscopic', kind_params={'period': 2 * math.pi / 1.2, 'n_points': 200})
 len(np.unique(np.round(points.states, 4), axis=0))
 ```
 
@@ -468,7 +569,9 @@ The three methods differ in what they fit and add:
   of the variables that are control inputs, it fits dynamic mode decomposition with control,
   `g(t + dt) = A g(t) + B u(t)`, with the `DMDc` of PyDMD. It then adds `operator` and `input_matrix`, and its system
   takes every input as a parameter whose allowed values are its range in the samples, which drive data of
-  `simulate` set. The system `koopman_model_predictive_control` uses these matrices to predict.
+  `simulate` set. The gallery script of
+  [Koopman model predictive control](https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/engineering/control/plot_koopman_model_predictive_control.py)
+  uses these matrices to predict.
 - `'sindy'` fits sparse identification of nonlinear dynamics with PySINDy. It adds the monomials of the variables in
   `features`, their coefficients in `coefficients`, and a system with one symbolic rate law per variable. With the
   setting `discrete` it fits a map with the `DiscreteSINDy` of PySINDy, and its system holds one update law per
@@ -483,16 +586,35 @@ The three methods differ in what they fit and add:
 ## Kinds of data
 
 Every analysis consumes one kind of data, never a system or a field of science: a series, a jump path, a field, agent
-snapshots, a network, or an [ensemble](glossary.md#ensemble) of runs. The pelt model holds series alone, and a lattice of spins shows another
-kind.
+snapshots, a network, or an [ensemble](glossary.md#ensemble) of runs. The pelt model holds series alone, and a lattice of
+spins shows another kind. In the Ising model each spin is up or down, its energy falls when it agrees with its
+neighbours, and random flips sample the states of a temperature.
 
 ```python
 import numpy as np
 
 from skcomplex.analysis import applicable_analyses, spectrum
-from skcomplex.systems.physics.statistical_mechanics import IsingSystem
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import ObjectiveLaw
+from skcomplex.components.laws.utils import neighbors
+from skcomplex.components.spaces import LatticeSpace
+from skcomplex.engine.solvers import MetropolisSolver
+from skcomplex.systems import System
 
-spins = IsingSystem(shape=32).prepare().simulate(horizon=20)
+alignment = Interaction(
+    'alignment',
+    roles={'target': 'spins'},
+    laws=lambda s: [ObjectiveLaw(-s.target.spin * neighbors(s.target.other.spin), s.target.spin)],
+)
+start = np.random.default_rng(0).choice([-1.0, 1.0], 32 * 32)
+ising = System(
+    elements=[Element('spins', values={'spin': start}, space=LatticeSpace((32, 32)))],
+    interactions=[alignment],
+    solver=MetropolisSolver(temperature=2.0, moves={'spins.spin': 'flip'}),
+    random_state=0,
+)
+spins = ising.prepare().simulate(horizon=20)
 wavenumbers = spectrum(spins, kind='structure-factor').wavenumbers[:3].round(3).tolist()
 discovery = applicable_analyses(np.zeros((16, 16)))
 applicable_analyses(spins).kinds, wavenumbers, discovery.kinds
@@ -822,7 +944,7 @@ round(synergy, 2), round(parts.redundancy, 2), round(parts.synergy, 2), test.p_v
 ```
 
 Two random bits and their XOR have the O-information -1.0 bit, fully synergistic, since no single bit tells anything
-about the others. For the AND gate, the inputs tell 0.31 bit about the output redundantly and 0.49 bit synergistically.
+about the others. For the AND gate, the inputs tell 0.32 bit about the output redundantly and 0.5 bit synergistically.
 The surrogate test gives the p-value 0.05, the smallest that 19 shuffled copies allow, so the synergy is not an
 accident of the sample.
 
@@ -899,7 +1021,7 @@ bool(criteria.psi > 0.5), round(closure.gap, 2), len(machine.histories), round(m
 
 The parity of the four bits changes every 100 samples, a slow rhythm no single bit shows, so Ψ exceeds 0.5. The
 coarse-graining of four random states into two blocks is closed, with a gap of 0.0. The golden mean process, which
-never repeats a 0, has two causal states and a statistical complexity of 0.92 bit.
+never repeats a 0, has two causal states and a statistical complexity of 0.91 bit.
 
 The kind `'criteria'` of `emergence` computes the criteria of Rosas et al. (2020) for a macro feature of micro
 variables, given by `partition`:
@@ -1095,14 +1217,35 @@ The mixing runs give 0.0, -1.0, and 0.0, and the runs frozen near -1 or 1 give 0
 ## Fields and lattices
 
 Patterns can be predicted before a run, and their domains, wavelengths, clusters, and transitions measured after it.
+The [Brusselator](https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/chemistry/pattern_formation/plot_brusselator.py)
+below is a chemical reaction of two concentrations that diffuse at different speeds, started at its uniform steady
+state.
 
 ```python
 import numpy as np
 
 from skcomplex.analysis import clusters, distribution, domains, stability
-from skcomplex.systems.chemistry.pattern_formation import BrusselatorSystem
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws.utils import laplacian
+from skcomplex.components.spaces import LatticeSpace
+from skcomplex.systems import System
 
-relation = stability(BrusselatorSystem(shape=(128,), b=1.9), kind='dispersion')
+
+def get_reactions(s):
+    u, v = s.target.u, s.target.v
+    return [
+        RateLaw(u, 1 - (s.b + 1) * u + u**2 * v + laplacian(u)),
+        RateLaw(v, s.b * u - u**2 * v + 8 * laplacian(v)),
+    ]
+
+
+brusselator = System(
+    elements=[Element('cells', values={'u': 1.0, 'v': 1.9}, space=LatticeSpace((128,)))],
+    interactions=[Interaction('reactions', roles={'target': 'cells'}, params={'b': 1.9}, laws=get_reactions)],
+)
+relation = stability(brusselator, kind='dispersion')
 stripes = np.cos(2 * np.pi * np.arange(64) / 8)[:, None] * np.ones(64)
 grid = np.random.default_rng(2).random((128, 128)) < 0.7
 samples = np.random.default_rng(3).standard_normal(10_000)
@@ -1158,15 +1301,43 @@ of `'points'`. Read along a closed contour of a two-dimensional field, the windi
 
 ## Agent populations
 
-Agents align, spread in [space](glossary.md#space), and segregate into groups, and each has a measure.
+Agents align, spread in [space](glossary.md#space), and segregate into groups, and each has a measure. In the flock
+below every bird turns a little toward the mean velocity of the birds within a radius of 5 and flies on. The
+[boids](https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/biology/collective_behaviour/plot_boids.py)
+of Reynolds also steer toward the centre of their neighbours and away from those too close.
 
 ```python
 import numpy as np
 
 from skcomplex.analysis import alignment, coarse_grain, neighbors
-from skcomplex.systems.biology.collective_behaviour import BoidsSystem
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.spaces import ContinuousSpace
+from skcomplex.systems import System
 
-flock = BoidsSystem().prepare().simulate(horizon=5)
+
+def fly(agent, system):
+    velocity = np.array([agent.get_value("x'"), agent.get_value("y'")])
+    seen = [[other.get_value("x'"), other.get_value("y'")] for other in agent.get_neighbors(radius=5.0)]
+    if seen:
+        velocity += 0.1 * (np.mean(seen, axis=0) - velocity)
+    agent.set_value("x'", velocity[0])
+    agent.set_value("y'", velocity[1])
+    agent.move_to(tuple(np.mod(np.asarray(agent.location) + velocity, 30.0)))
+
+
+rng = np.random.default_rng(0)
+headings, places = rng.uniform(0.0, 2 * np.pi, 40), rng.uniform(0.0, 30.0, (40, 2))
+start = {'x': places[:, 0], 'y': places[:, 1], "x'": np.cos(headings), "y'": np.sin(headings)}
+space = ContinuousSpace(extent=(30.0, 30.0), boundary='periodic')
+birds = System(
+    elements=[Element('flock', values=start, n_members=40, space=space)],
+    interactions=[Interaction('flight', roles={'target': 'flock'}, laws=lambda s: [UpdateLaw(s.target, fly)])],
+    space=space,
+    random_state=0,
+)
+flock = birds.prepare().simulate(horizon=5)
 positions = np.random.default_rng(4).random((1000, 2))
 ratio = neighbors(positions, kind='clark-evans', kind_params={'box': [1.0, 1.0]}).ratio
 field = coarse_grain(positions, shape=[8, 8], box=[1.0, 1.0]).field
@@ -1180,8 +1351,9 @@ The flock has one polar order per frame, 6 frames in five time units. Uniform ra
   phases. It uses the length of the mean vector, the mean rotation, the axial order, or the mean phase. The active
   matter systems name them the polar, milling, and nematic orders, and the synchronization systems the Kuramoto order.
 - `distribution` and `fit_law` read the speeds of moving agents. So `fit_law(x, kind='maxwell')` in three
-  dimensions and `fit_law(x, kind='rayleigh')` in two compare the speeds of a gas, such as the system `ideal_gas`, with
-  the Maxwell-Boltzmann law.
+  dimensions and `fit_law(x, kind='rayleigh')` in two compare the speeds of a gas, such as the
+  [ideal gas](https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/physics/statistical_mechanics/plot_ideal_gas.py)
+  of the gallery, with the Maxwell-Boltzmann law.
 - `neighbors` describes point patterns in open or periodic boxes by their nearest-neighbour `'distances'`, their
   `'clark-evans'` ratio, and their `'radial-distribution'`. Its kind `'radius'` gives the pairs within `r_max` and
   the degree of every agent at every frame, the interaction graph of a flock.
@@ -1218,7 +1390,8 @@ mean number of events each event causes, which the estimate recovers. A ratio of
   unbiased under subsampling.
 - The exponents `tau_S` of the sizes and `tau_T` of the durations predict the mean size against the duration,
   `<S>(T) ~ T^((tau_T - 1) / (tau_S - 1))`. This is the crackling-noise relation of avalanches, such as those of the
-  system `sandpile`.
+  [sandpile](https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/physics/criticality/plot_sandpile.py)
+  of the gallery.
 - `distribution(x, kind='moments')` gives the order parameter and its variance over a sweep, and
   `scaling(x, kind='power')` fits the order-parameter exponent.
 - `correlation(x, kind='overlap')` compares replicas.
@@ -1293,7 +1466,9 @@ Two groups of 5 series, each sharing a common signal, give the 20 links within t
 modularity 0.5.
 
 `motifs` counts motifs of three and four nodes, and scores them against degree-preserving edge switches or the
-configuration model. The system `network_structure_analysis` records a network with these measures.
+configuration model. The gallery script of
+[network structure analysis](https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/mathematics/networks/plot_network_structure_analysis.py)
+records a network with these measures.
 
 `renormalization` coarse-grains a graph, or the network of the last frame of a trajectory with its node states
 as attributes. It sets `graphs`, `degrees`, `exponents`, and `clustering` per scale.
@@ -1342,7 +1517,9 @@ the food set.
 - The food set is `food`, or the nodes present that no reaction produces.
 - The algorithm of Hordijk and Steel removes the reactions with a reactant outside the closure of the food set or
   without a catalyst in it, until none is removed. It sets `reactions`, `products`, `sizes`, `fractions`, and
-  `exists` per frame. The system `tap_catalysis` grows such a network.
+  `exists` per frame. The
+  [TAP model of catalysis](https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/economics/innovation/plot_tap_catalysis.py)
+  of the gallery grows such a network.
 
 `scaling(x, kind='allometric')` fits the exponent of a quantity against system size across runs. It reads a mapping
 from size to samples, such as the results of a `sweep` over a grid, or two columns.

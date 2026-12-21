@@ -508,6 +508,8 @@ layers = [
 python_files = ["test_*.py"]
 addopts = "--doctest-modules --markdown-docs"
 testpaths = ["tests"]
+# The page of the gallery package `shared.general` imports `shared`, which the library does not hold.
+pythonpath = ["docs/examples"]
 doctest_optionflags = ["ELLIPSIS"]
 # A signal timeout resets SIGALRM after its test, which kills the cysignals alarms of the elementary modes.
 timeout_method = "thread"

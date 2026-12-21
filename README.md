@@ -97,7 +97,7 @@ states, interactions change them through laws, and systems nest and compose.
   </tr>
 </table>
 
-<p align="center"><em>A few of the ready-to-run systems, each with a documented example in the
+<p align="center"><em>A few of the systems of the gallery, each a documented script in the
 <a href="https://georgedouzas.github.io/scikit-complexity">gallery</a>.</em></p>
 
 ## Features
@@ -118,8 +118,8 @@ states, interactions change them through laws, and systems nest and compose.
   scaling laws, and system identification. The experiment functions run parameter sweeps, sensitivity analyses,
   calibrations, and studies of basin stability.
 - **Mature libraries underneath.** SciPy, NetworkX, Mesa, LAMMPS, QuTiP, JAX, and others do the numerical work.
-- **Components of your own.** The ready-made systems use the same public classes as you do, so each one is also an
-  example for a system of your own.
+- **Components of your own.** The systems of the gallery use the same public classes as you do, so each one is also
+  an example for a system of your own.
 
 ## Installation
 
@@ -131,7 +131,7 @@ pip install scikit-complexity
 ```
 
 The core install includes Sage through the [passagemath](https://github.com/passagemath/passagemath) distributions,
-Numba, Mesa, and Rerun, and runs most ready-made systems of every field. Windows has no passagemath wheels, so on
+Numba, Mesa, and Rerun. Windows has no passagemath wheels, so on
 Windows the package runs in WSL. Optional extras add the libraries of one group of features, such as `physics-quantum`
 for QuTiP or `analysis` for the series analyses, and `all` adds every extra:
 
@@ -168,44 +168,18 @@ prepared once, as a model is fitted, and simulated many times, as a fitted model
 Analyses and experiments are functions. An analysis measures a run, as `sklearn.metrics` scores a model, and an
 experiment runs many copies of a system, as the model selection functions do.
 
-You can start in two ways. Select a ready-made system from the catalog, or build a custom system from the classes of
-`skcomplex`.
+You can start in two ways. Copy a ready-made system from a script of the gallery, or build a custom system from the
+classes of `skcomplex`.
 
-### Select a ready-made system
+### Start from a system of the gallery
 
-Every ready-made system is a class with a field, topics, references, and parameters. You import it from its subfield,
-the package `skcomplex.systems.<field>.<subfield>`, and `all_systems` lists the classes, as `all_estimators` does in
-scikit-learn.
-
-```python
-import numpy as np
-
-from skcomplex.systems import all_systems
-
-ecology = [name for name, _ in all_systems(field='biology/ecology')]
-oscillators = [name for name, _ in all_systems(topics='oscillation')]
-stochastic = [name for name, _ in all_systems(field='chemistry', tags={'randomness': 'stochastic'})]
-```
-
-The class you choose says what it models and where it comes from.
-
-```python continuation
-from skcomplex.systems.biology.ecology import LotkaVolterraSystem
-
-LotkaVolterraSystem.__doc__.splitlines()[0], LotkaVolterraSystem().get_params()
-```
-
-The docstring of `LotkaVolterraSystem` describes it and lists its references, Lotka (1925) and
-Volterra (1926), and its parameters start from 40 prey and 9 predators. `prepare().simulate(horizon=...)` runs it to a
-horizon, an end time or the times of the frames, with its own parameters or with parameters of your own.
-
-```python continuation
-trajectory = LotkaVolterraSystem().prepare().simulate(horizon=50)
-fast_prey = LotkaVolterraSystem(r=1.5).prepare().simulate(horizon=np.arange(501) * 0.1)
-round(float(fast_prey.get_values('prey.x').max()))
-```
-
-With a prey growth rate of 1.5, the prey peak at 49. Each run can also stream to the Rerun viewer.
+The [gallery](https://georgedouzas.github.io/scikit-complexity) holds systems of every field, one script each. A script
+defines its system as a class, runs it, and checks its results. The package itself holds no system of a field, so you
+copy the class into your own project and change it. The script
+[`plot_lotka_volterra.py`](https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/biology/ecology/plot_lotka_volterra.py)
+holds the predators and prey of Lotka (1925) and Volterra (1926), and the
+[user guide](https://georgedouzas.github.io/scikit-complexity/overview/user_guide/#where-the-ready-made-systems-are)
+says how to copy a script with the code it shares with others.
 
 <table>
   <tr>
@@ -214,9 +188,6 @@ With a prey growth rate of 1.5, the prey peak at 49. Each run can also stream to
     <td align="center" valign="top" width="33%"><img src="https://raw.githubusercontent.com/georgedouzas/scikit-complexity/main/docs/assets/readme/wolf_sheep.png" alt="Wolves, sheep and grass on a grid" width="100%"><br><code>wolf_sheep</code><br><sub>Wolves, sheep and grass on a grid</sub></td>
   </tr>
 </table>
-
-The [catalog](https://georgedouzas.github.io/scikit-complexity/systems/catalog/) lists every system by field and topic,
-and the page of each system shows the classes it is built from.
 
 ### Build a custom system
 

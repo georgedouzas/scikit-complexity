@@ -1,8 +1,8 @@
 # An epidemic calibrated to case data
 
 This case study fits the epidemic model of Kermack and McKendrick to the daily counts of an influenza outbreak in an
-English boarding school in 1978. It selects the model from the catalog, checks it, fits its two rates, checks the fit
-and the posterior, asks whether the data determine the rates, and compares scenarios of earlier isolation.
+English boarding school in 1978. It writes the model, checks it, fits its two rates, checks the fit and the posterior,
+asks whether the data determine the rates, and compares scenarios of earlier isolation.
 
 ## The data
 
@@ -39,24 +39,51 @@ dI/dt = beta S I - gamma I
 dR/dt = gamma I
 ```
 
-The catalog holds this model as [SIRSystem](../../../systems/biology/epidemiology/sir.md). The study assumes that
-the boys in bed are the infected compartment. The school starts with 3 boys in bed and 760 susceptible boys.
+The function `get_school` writes the model as three elements, the compartments, and two interactions, which hold the two
+rates. The study assumes that the boys in bed are the infected compartment. The school starts with 3 boys in bed and 760
+susceptible boys. The gallery holds a larger [SIR
+model](https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/biology/epidemiology/plot_sir.py),
+which also runs as random events and as agents on a network.
 
 ```python continuation
-from skcomplex.systems.biology.epidemiology import SIRSystem
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.systems import System
 
-school = SIRSystem(susceptible=760.0, infected=3.0, recovered=0.0)
+
+def infect(s):
+    cases = s.beta * s.healthy.x * s.sick.x
+    return [RateLaw(s.healthy.x, -cases), RateLaw(s.sick.x, cases)]
+
+
+def recover(s):
+    cured = s.gamma * s.sick.x
+    return [RateLaw(s.sick.x, -cured), RateLaw(s.immune.x, cured)]
+
+
+def get_school(beta=0.0003, gamma=0.1):
+    infection = Interaction('infection', roles={'healthy': 'S', 'sick': 'I'}, params={'beta': beta}, laws=infect)
+    recovery = Interaction('recovery', roles={'sick': 'I', 'immune': 'R'}, params={'gamma': gamma}, laws=recover)
+    start = {'S': 760.0, 'I': 3.0, 'R': 0.0}
+    return System(
+        elements=[Element(label, values={'x': size}) for label, size in start.items()],
+        interactions=[infection, recovery],
+    )
+
+
+school = get_school()
 tags = school.prepare().get_tags().system_tags
-[element.label for element in school.prepare().system_.elements], sorted(tags.laws), tags.randomness
+[element.label for element in school.elements], sorted(tags.laws), tags.randomness
 ```
 
-`prepare` builds the components and checks that they fit together. The system has the elements `S`, `I`, and `R`, its
-laws are rates, and it is deterministic, so one run gives the answer and no ensemble is needed. The tags tell `simulate`
-which solver fits.
+`prepare` checks that the components fit together. The system has the elements `S`, `I`, and `R`, its laws are rates,
+and it is deterministic, so one run gives the answer and no ensemble is needed. The tags tell `simulate` which solver
+fits.
 
 ## A first simulation
 
-The default rates of `SIRSystem` describe a slow epidemic, so the first run shows how far they are from the school.
+The default rates of `get_school` describe a slow epidemic, so the first run shows how far they are from the school.
 
 ```python continuation
 trajectory = school.prepare().simulate(horizon=np.arange(14.0))
@@ -68,20 +95,21 @@ With `beta = 0.0003` and `gamma = 0.1` per day, the number infected creeps from 
 
 ## Calibrating the rates
 
-[calibrate][skcomplex.experiments.calibrate] fits the model parameters to observed series. Each series is a pair of
-times and values under the path of a state, here `I.x`, the number infected. The bounds keep each rate in a range that a
-school epidemic allows. The default method `'local'` is a least squares fit. The basic reproduction number, the number
-of boys one sick boy infects in a school of susceptible boys, follows from the fit as `R0 = beta N / gamma` with `N` the
-763 boys.
+[calibrate][skcomplex.experiments.calibrate] fits parameters of a system to observed series. A parameter is named by its
+interaction and its own name, such as `infection__beta`. Each series is a pair of times and values under the path of a
+state, here `I.x`, the number infected. The bounds keep each rate in a range that a school epidemic allows. The default
+method `'local'` is a least squares fit. The basic reproduction number, the number of boys one sick boy infects in a
+school of susceptible boys, follows from the fit as `R0 = beta N / gamma` with `N` the 763 boys.
 
 ```python continuation
 from skcomplex.experiments import calibrate
 
 data = {'I.x': (days, in_bed)}
-bounds = {'beta': (0.0005, 0.005), 'gamma': (0.1, 1.0)}
+bounds = {'infection__beta': (0.0005, 0.005), 'recovery__gamma': (0.1, 1.0)}
 fit = calibrate(school, data, bounds)
-reproduction = fit.estimates['beta'] * 763 / fit.estimates['gamma']
-estimates = round(fit.estimates['beta'], 5), round(fit.estimates['gamma'], 3), round(reproduction, 1)
+beta, gamma = fit.estimates['infection__beta'], fit.estimates['recovery__gamma']
+reproduction = beta * 763 / gamma
+estimates = round(beta, 5), round(gamma, 3), round(reproduction, 1)
 estimates, round(fit.scores['r2'], 3), round(fit.scores['rmse'], 1)
 ```
 
@@ -111,25 +139,16 @@ A least squares fit gives one value per rate. A posterior method gives a distrib
 which says how well the data pin each rate down. The method `'variational'` fits a normal distribution to the posterior,
 and the loss `'likelihood'` reads the data as the model plus Gaussian noise of unknown size. The result also holds a
 posterior predictive check: the band of runs drawn from the posterior and the share of observed counts inside it. The
-block starts again from the counts, so it runs on its own.
+block uses the school, the data, and the bounds of the fit above.
 
-```python fixture:extra_inference
-import numpy as np
-
-from skcomplex.experiments import calibrate
-from skcomplex.systems.biology.epidemiology import SIRSystem
-
-days = np.arange(14.0)
-in_bed = np.array([3, 8, 26, 76, 225, 298, 258, 233, 189, 128, 68, 29, 14, 4], dtype=float)
-school = SIRSystem(susceptible=760.0, infected=3.0, recovered=0.0)
-data = {'I.x': (days, in_bed)}
-bounds = {'beta': (0.0005, 0.005), 'gamma': (0.1, 1.0)}
+```python continuation fixture:extra_inference
 settings = {'n_samples': 200, 'n_steps': 1000}
 posterior = calibrate(
     school, data, bounds, method='variational', loss='likelihood', method_params=settings, random_state=0
 )
-low, high = np.quantile(posterior.samples['gamma'], [0.05, 0.95])
-round(posterior.estimates['gamma'], 3), round(float(low), 3), round(float(high), 3), posterior.predictive['coverage']
+low, high = np.quantile(posterior.samples['recovery__gamma'], [0.05, 0.95])
+median = posterior.estimates['recovery__gamma']
+round(median, 3), round(float(low), 3), round(float(high), 3), posterior.predictive['coverage']
 ```
 
 The posterior median of `gamma` is 0.448 per day, and 90% of the posterior lies between 0.423 and 0.474. The band from
@@ -142,14 +161,10 @@ holds the true value. A calibrated method covers the truth with its 90% interval
 prior here is narrower than the bounds of the fit, so that every draw makes an outbreak, and the noise of 15 boys
 matches the error of the fit.
 
-```python fixture:extra_inference
-import numpy as np
-
+```python continuation fixture:extra_inference
 from skcomplex.experiments import posterior_coverage
-from skcomplex.systems.biology.epidemiology import SIRSystem
 
-school = SIRSystem(susceptible=760.0, infected=3.0, recovered=0.0)
-prior = {'beta': (0.0015, 0.003), 'gamma': (0.3, 0.6)}
+prior = {'infection__beta': (0.0015, 0.003), 'recovery__gamma': (0.3, 0.6)}
 check = posterior_coverage(
     school,
     prior,
@@ -178,17 +193,10 @@ profile likelihood of each rate. It fixes the rate at values on both sides of th
 and keeps the values whose likelihood stays within the 95% threshold of a likelihood ratio test. A rate is identifiable
 when this interval ends inside its bounds on both sides.
 
-```python fixture:extra_inference
-import numpy as np
-
+```python continuation fixture:extra_inference
 from skcomplex.experiments import identifiability
-from skcomplex.systems.biology.epidemiology import SIRSystem
 
-days = np.arange(14.0)
-in_bed = np.array([3, 8, 26, 76, 225, 298, 258, 233, 189, 128, 68, 29, 14, 4], dtype=float)
-school = SIRSystem(susceptible=760.0, infected=3.0, recovered=0.0)
-bounds = {'beta': (0.0005, 0.005), 'gamma': (0.1, 1.0)}
-profile = identifiability(school, {'I.x': (days, in_bed)}, bounds, method_params={'n_starts': 1}, random_state=0)
+profile = identifiability(school, data, bounds, method_params={'n_starts': 1}, random_state=0)
 intervals = {name: tuple(float(f'{value:.3g}') for value in pair) for name, pair in profile.intervals.items()}
 profile.verdicts, intervals
 ```
@@ -210,8 +218,31 @@ series of the infected. The result is a dict of arrays with one entry per run, a
 ```python
 import numpy as np
 
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
 from skcomplex.experiments import compare_scenarios
-from skcomplex.systems.biology.epidemiology import SIRSystem
+from skcomplex.systems import System
+
+
+def infect(s):
+    cases = s.beta * s.healthy.x * s.sick.x
+    return [RateLaw(s.healthy.x, -cases), RateLaw(s.sick.x, cases)]
+
+
+def recover(s):
+    cured = s.gamma * s.sick.x
+    return [RateLaw(s.sick.x, -cured), RateLaw(s.immune.x, cured)]
+
+
+def get_school(beta=0.0003, gamma=0.1):
+    infection = Interaction('infection', roles={'healthy': 'S', 'sick': 'I'}, params={'beta': beta}, laws=infect)
+    recovery = Interaction('recovery', roles={'sick': 'I', 'immune': 'R'}, params={'gamma': gamma}, laws=recover)
+    start = {'S': 760.0, 'I': 3.0, 'R': 0.0}
+    return System(
+        elements=[Element(label, values={'x': size}) for label, size in start.items()],
+        interactions=[infection, recovery],
+    )
 
 
 def peak_in_bed(trajectory):
@@ -222,7 +253,7 @@ def infected(trajectory):
     return trajectory.get_values('I.x')
 
 
-fitted = SIRSystem(susceptible=760.0, infected=3.0, recovered=0.0, beta=0.00223, gamma=0.447)
+fitted = get_school(beta=0.00223, gamma=0.447)
 scenarios = {
     'baseline': {},
     'isolation from day 4': {'data': {'infection.beta': ([4.0], [0.00223 / 2])}},

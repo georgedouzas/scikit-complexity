@@ -1,46 +1,46 @@
 # General interactions
 
-This page finds the general interaction behind a process and configures it for a model. An interaction reads the
-values of the elements it binds and sets the laws that change them. Many processes already exist as a general
-interaction: you pick the class that does what you need, bind it to your elements, and pass the functions that make it
-your process. Here a stock of 8 units decays at the rate 0.5, through an
-[`EquationInteraction`](../core_components/general.md#equationinteraction) that gives the value `x` its rate.
+This page finds the mechanism behind a process and configures it for a model. An interaction reads the values of the
+elements it binds and sets the laws that change them. Many processes share one mechanism, such as a rate, a jump, or a
+transfer: you pick the law that does what you need, bind the interaction to your elements, and write the expressions
+that make it your process. Here a stock of 8 units decays at the rate 0.5, through an
+[`Interaction`](../core_components/interactions.md#interaction) whose
+[`RateLaw`](../core_components/laws.md#ratelaw) gives the value `x` its rate.
 
 ```python
 from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
 from skcomplex.systems import System
-from skcomplex.systems.general.dynamics import EquationInteraction
 
-decay = EquationInteraction('decay', target='stock', equations={'x': lambda s: -0.5 * s.target.x})
+decay = Interaction('decay', roles={'target': 'stock'}, laws=lambda s: [RateLaw(s.target.x, -0.5 * s.target.x)])
 system = System(elements=[Element('stock', values={'x': 8.0})], interactions=[decay]).prepare()
 round(float(system.simulate(horizon=2.0).get_values('stock.x')[-1]), 3)
 ```
 
 The stock holds 2.943 after two time units, which is `8 exp(-1)`.
 
-The general interactions are the classes of `skcomplex.components.interactions` and the recipes that several
-fields share in `skcomplex.systems.general`, each for one mathematical operation, such as a rate, a gradient, a flow, a
-coupling, a jump, a transition, or a grouping. Where no recipe fits, an
-[`Interaction`](../core_components/interactions.md#interaction) sets one of the seven kinds of law. Find the operation
-you need in the list below, then follow the link to its subsection.
+Every mechanism is an `Interaction` that sets laws of `skcomplex.components.laws`. The gallery also shares recipes, each
+a class for one mathematical operation that several fields use, in the folder [`shared/general`][general]. They are not
+installed with the library, so you copy a recipe into your project to use it. Find the operation you need in the list
+below, then follow the link to its subsection.
 
 - Change a state continuously by a rate, towards a goal, or with noise:
-  [`EquationInteraction`](../core_components/general.md#equationinteraction), in [Rates and relaxation](#rates-and-relaxation).
-- Move states down a potential, or write the mechanics of a Lagrangian or a Hamiltonian:
-  [`GradientInteraction`](../core_components/general.md#gradientinteraction),
-  [`EulerLagrangeInteraction`][skcomplex.systems.general.mechanics], and
-  [`HamiltonianInteraction`][skcomplex.systems.physics.common.mechanics], in [Gradients and mechanics](#gradients-and-mechanics).
-- Evolve a metric by the Einstein equations, or move a particle along its geodesics: the physics classes in
-  [Curved spacetimes](#curved-spacetimes).
+  [`RateLaw`](../core_components/laws.md#ratelaw) and [`NoiseLaw`](../core_components/laws.md#noiselaw), in
+  [Rates and relaxation](#rates-and-relaxation).
+- Move states down a potential, or write the mechanics of a Lagrangian or a Hamiltonian: rate laws of the derivatives
+  that Sage takes, in [Gradients and mechanics](#gradients-and-mechanics).
+- Evolve a metric by the Einstein equations, or move a particle along its geodesics: rate laws of the second derivative,
+  in [Curved spacetimes](#curved-spacetimes).
 - Conserve, carry, or spread a quantity over a field: the rate `-divergence(flux)` on a finite-volume field, in
   [Conservation laws](#conservation-laws).
-- Update a state in steps, search by trial and error, or run a cellular automaton: `EquationInteraction` with
-  `time='discrete'` and an [`UpdateLaw`](../core_components/laws.md#updatelaw) with a neighbourhood, in
+- Update a state in steps, search by trial and error, or run a cellular automaton: an
+  [`UpdateLaw`](../core_components/laws.md#updatelaw), with a neighbourhood for an automaton, in
   [Discrete time](#discrete-time).
-- Couple members over the whole group or over close pairs: the kinds `'sum'` and `'count'` of `reduction`, and the binding
-  `within=Neighborhood('radius', {'radius': r})`, in [Coupling over a structure](#coupling-over-a-structure).
-- Move particles through a viscous fluid by the forces, torques, and active slip of all of them: the physics
-  `StokesianMobilityInteraction`, in [Coupling over a structure](#coupling-over-a-structure).
+- Couple members over the whole group or over close pairs: the kinds `'sum'` and `'count'` of `reduction`, and the
+  binding `within=Neighborhood('radius', {'radius': r})`, in [Coupling over a structure](#coupling-over-a-structure).
+- Move particles through a viscous fluid by the forces, torques, and active slip of all of them: a recipe
+  of physics, in [Coupling over a structure](#coupling-over-a-structure).
 - Fire random events: a [`JumpLaw`](../core_components/laws.md#jumplaw), in [Jumps](#jumps).
 - Move a member between discrete values, such as susceptible and infected: an update law with a random draw or a jump
   law, in [Transitions between values](#transitions-between-values).
@@ -51,59 +51,93 @@ you need in the list below, then follow the link to its subsection.
 - Set a state from the time or the random stream of the step: an update law whose value is a function, in
   [Updates that read the step](#updates-that-read-the-step).
 - Write an operation as symbolic laws or as agent rules: in [Agent and symbolic forms](#agent-and-symbolic-forms).
-- Learn from payoffs: `EquationInteraction`, in [Learning](#learning).
-- Move amounts between stocks, form groups, or rewire a network: rate laws whose targets map stocks to signs and
-  [`FlowInteraction`](../core_components/general.md#flowinteraction), the binding `along='partition', along_params={'size': k}`, and
-  update laws whose target is the kind of a change of a network, in [Agents, groups, and exchange](#agents-groups-and-exchange).
+- Learn from payoffs: an update law of a score, in [Learning](#learning).
+- Move amounts between stocks, form groups, or rewire a network: rate laws whose targets map stocks to signs, the
+  binding `along='partition', along_params={'size': k}`, and update laws whose target is the kind of a change of a
+  network, in [Agents, groups, and exchange](#agents-groups-and-exchange).
 - Move agents, create and remove them, let them choose, imitate, and evolve, match partners, fire reactions, or give
   the encounters of a kinetic system: the recipes that several fields share, in
-  [General realizations](../core_components/general.md).
+  [`shared/general`][general].
 - Write laws with Hill functions, delays, pulses, or group reductions: `skcomplex.components.laws.utils`, in
   [Law utilities](#law-utilities).
 - Evolve a tensor value of a field: `Tensor` in `Annotated`, in [Tensor fields](#tensor-fields).
-- Do something no general class covers: the bindings of `Interaction`, in
+- Do something the list does not cover: the bindings of `Interaction`, in
   [When no general class fits](#when-no-general-class-fits).
 
 ## How the general classes are configured
 
-This section shows the arguments that turn a general class into a process of a field. A class names what it does,
-never what a state means. No core class or argument names a force, a position, a price,
-an infection, or a harvest. You configure a class by the roles it binds, the names of the states it reads and writes,
-and the functions you pass.
+This section shows the arguments that turn a general mechanism into a process of a field. `Interaction`, the laws, and
+their operators name what they do, never what a state means. No core class or argument names a force, a position, a
+price, an infection, or a harvest. You configure an interaction by the roles it binds, the states its laws read and
+write, and the expressions you give.
 
-- `target` is the [role](../glossary.md#role) whose states the laws change, the slot of the interaction that an
-  element fills. `sources` are roles the laws only read.
-- `state`, `states`, `read`, and `write` name the states, so one class serves any meaning. A force is a rate of the
-  second derivative of a position.
-- Functions are callables of the namespace `s` that return symbolic expressions, such as
-  `rate=lambda s: -s.k * s.target.x`. Where an argument allows it, a number stands for a constant function.
-- A variant is a string checked against the constants of its module, such as `mode='increment'`. A variant that
-  carries an algorithm of its own is a frozen dataclass instead, such as the totalistic rule of a cellular automaton.
+- `roles` maps each [role](../glossary.md#role), the slot of the interaction that an element fills, to an element.
+  `target` usually names the element whose states the laws change, and other roles are read.
+- A law names the state it changes, so one law serves any meaning. A force is a rate of the second derivative of a
+  position.
+- `laws` is a function of the namespace `s` that returns the laws, whose expressions read states and parameters, such as
+  `-s.k * s.target.x`.
+- `params` holds the model parameters, such as `{'k': 0.5}`, which the expressions read as `s.k` and `set_params`
+  changes as `<label>__k`.
+- A variant is a string, such as `kind='count'` of `reduction` or `rule='totalistic'` of an `UpdateLaw`, and its
+  settings go into a dict, such as `along_params={'size': 3}`.
 
 ## What enters the core
 
 This section tells where a component of your own belongs. A class enters the core when it is a structural base, or when
 the engine handles it by type, such as a variational principle, a conservation law, or a Markov jump process, and when
 it applies in principle to other domains than the one that first needs it. Every other component is a recipe written
-with core components, placed by the systems that use it. The [placement
-rule](../core_components/general.md#where-a-component-goes) states the test.
+with core components, placed beside the systems that use it. The [placement
+rule](../extend_the_library.md#where-a-new-component-goes) states the test.
 
-The case of one field is a thin subclass of a general class in `skcomplex.systems`, even when it only renames arguments.
-It lives with the one system that uses it, or with the code its field shares when several systems use it. A recipe that
-several fields share lives in `skcomplex.systems.general`. These subclasses double as examples of how to build a
-component of your own, and the page of each system shows them. The interactions of `LotkaVolterraSystem`, for example,
-live with the population models of biology. `prepare` builds the components of a system class in `system_`:
+The case of one field is a thin subclass of `Interaction` or a function that returns one, even when it only names the
+roles in the words of its field. In the gallery it lives in the script of the one system that uses it, or in the folder
+its field shares when several systems use it. A recipe that several fields share lives in
+[`shared/general`][general]. These components double as examples of how to build one of your own. The predation of hares
+by lynxes, for example, is three interactions of the core:
 
 ```python
-from skcomplex.systems.biology.ecology import LotkaVolterraSystem
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.systems import System
 
-system = LotkaVolterraSystem().prepare().system_
-{type(component).__name__: type(component).__module__.rpartition('.')[0] for component in system.interactions}
+
+def predation(s):
+    meetings = s.prey.x * s.predators.x
+    return [RateLaw(s.prey.x, -s.a * meetings), RateLaw(s.predators.x, s.b * meetings)]
+
+
+system = System(
+    elements=[Element('prey', values={'x': 30.0}), Element('predators', values={'x': 4.0})],
+    interactions=[
+        Interaction(
+            'growth',
+            roles={'target': 'prey'},
+            params={'r': 0.55},
+            laws=lambda s: [RateLaw(s.target.x, s.r * s.target.x)],
+        ),
+        Interaction(
+            'predation',
+            roles={'prey': 'prey', 'predators': 'predators'},
+            params={'a': 0.028, 'b': 0.024},
+            laws=predation,
+        ),
+        Interaction(
+            'death',
+            roles={'target': 'predators'},
+            params={'d': 0.8},
+            laws=lambda s: [RateLaw(s.target.x, -s.d * s.target.x)],
+        ),
+    ],
+).prepare()
+system.equations_
 ```
 
-`ExponentialGrowthInteraction`, `PredationInteraction`, and `MortalityInteraction` come from
-`skcomplex.systems.biology.common.populations`. Each is a short subclass of `Interaction` that sets rate laws. Growth
-and mortality change one population, and predation changes both at once.
+The rate of the prey is `growth.r*prey.x - predation.a*predators.x*prey.x`, and that of the predators
+`predation.b*predators.x*prey.x - death.d*predators.x`. Growth and mortality change one population, and predation
+changes both at once. The gallery holds the three as subclasses of `Interaction` in
+[`shared/biology/populations`][populations], since several systems of ecology use them.
 
 ## Elements of an interaction
 
@@ -115,11 +149,12 @@ interaction needs.
 import numpy as np
 
 from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
 from skcomplex.systems import System
-from skcomplex.systems.general.dynamics import EquationInteraction
 
 stock = Element('stock', values={'x': 5.0})
-decay = EquationInteraction('decay', target='stock', equations={'x': lambda s: -s.target.x})
+decay = Interaction('decay', roles={'target': 'stock'}, laws=lambda s: [RateLaw(s.target.x, -s.target.x)])
 system = System(elements=[stock], interactions=[decay]).prepare()
 round(float(system.simulate(horizon=np.arange(2.0)).get_values('stock.x')[-1]), 3)
 ```
@@ -128,11 +163,10 @@ The stock falls from 5 to 1.839, which is `5 exp(-1)`.
 
 - A subclass of `Element` lists its values as the arguments of its `__init__`, with their allowed values in
   `Annotated`, as [Defining elements](defining_elements.md) shows.
-- `Element(label, values=..., n_members=n)` holds `n` members, and `space=` places one member at every site of a space, as
-  [Groups of many elements](groups_of_many_elements.md) and [Fields](fields.md) show.
+- `Element(label, values=..., n_members=n)` holds `n` members, and `space=` places one member at every site of a space,
+  as [Groups of many elements](groups_of_many_elements.md) and [Fields](fields.md) show.
 - A value whose laws give its second derivative, such as `x.diff(t, 2)`, is the position of a point, and its velocity
-  `x'` is a state too. The general realization [`PointElement`](../core_components/general.md#pointelement) is such an
-  element.
+  `x'` is a state too. The recipe [`PointElement`][point] of the gallery is such an element.
 
 ## Continuous time
 
@@ -140,21 +174,24 @@ This section writes differential equations, with or without noise, from rates, p
 
 ### Rates and relaxation
 
-Here you add a rate to a state, as the decay at the top of this page does, or pull a state towards a goal, with an
-`EquationInteraction`.
+Here you add a rate to a state, as the decay at the top of this page does, or pull a state towards a goal, with a
+`RateLaw`.
 
-`EquationInteraction(label, target=..., equations=..., noises=None, convention='ito', time='continuous',
-params=None)` adds the rate `equations[x](s)`, and the noise `noises[x](s) dW`, to every state `x` it names, or to its
-derivative of order `k` when the state is named with `k` primes, such as `"x''"`. Its functions read the entries of
-`params` as `s.<name>`, so one interaction holds the parameters of all its equations once.
+`RateLaw(x, rate)` adds the rate to the state `x`, and `RateLaw(x.diff(s.t, k), rate)` to its derivative of order `k`.
+`NoiseLaw(x, amplitude)` adds the noise `amplitude dW`. The expressions read the entries of `params` as `s.<name>`, so
+one interaction holds the parameters of all its laws once.
 
 ```python
 from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
 from skcomplex.systems import System
-from skcomplex.systems.general.dynamics import EquationInteraction
 
-smoothing = EquationInteraction(
-    'smoothing', target='belief', equations={'x': lambda s: (s.goal - s.target.x) / 0.5}, params={'goal': 10.0}
+smoothing = Interaction(
+    'smoothing',
+    roles={'target': 'belief'},
+    params={'goal': 10.0},
+    laws=lambda s: [RateLaw(s.target.x, (s.goal - s.target.x) / 0.5)],
 )
 system = System(elements=[Element('belief', values={'x': 0.0})], interactions=[smoothing]).prepare()
 round(float(system.simulate(horizon=5.0).get_values('belief.x')[-1]), 3)
@@ -162,42 +199,47 @@ round(float(system.simulate(horizon=5.0).get_values('belief.x')[-1]), 3)
 
 The belief reaches the goal 10.0 within five time units, ten times its relaxation time of 0.5. The rate
 `(goal - x) / time` relaxes a state towards a goal. With noise, it is an Ornstein-Uhlenbeck process, a random walk
-pulled back towards a mean. A field that has its own term for this form names it by a subclass, such as the physics
-`RelaxationTimeInteraction` or the neuroscience `LeakyIntegrationInteraction`.
+pulled back towards a mean. The recipe [`EquationInteraction`][equation] of the gallery writes such laws from a dict of
+one function per state. A field that has its own term for this form names it by a subclass, such as the relaxation time
+of the [BGK equation][bgk] in physics or the [leaky integration][leaky] of neuroscience.
 
 ### Gradients and mechanics
 
-Here a state moves down a potential through a `GradientInteraction`. On a state of order 1 it is a gradient flow.
+Here a state moves down a potential, whose derivative Sage takes. On a state of order 1 it is a gradient flow. The
+potential is written in a symbol `q`, and the law puts the state in its place.
 
 ```python
 import numpy as np
+from sage.all__sagemath_symbolics import var
 
 from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
 from skcomplex.systems import System
-from skcomplex.systems.general.gradients import GradientInteraction
 
-well = GradientInteraction('well', target='walker', states='x', potential=lambda s: s.target.x**2 / 2)
+q = var('q')
+slope = (q**2 / 2).diff(q)
+well = Interaction('well', roles={'target': 'walker'}, laws=lambda s: [RateLaw(s.target.x, -slope.subs(q=s.target.x))])
 flow = System(elements=[Element('walker', values={'x': 1.0})], interactions=[well]).prepare()
 round(float(flow.simulate(horizon=1.0).get_values('walker.x')[-1]), 4)
 ```
 
 The walker slides from 1.0 to 0.3679 in the well `x^2 / 2`, the decay `exp(-t)` of the flow `x' = -x`.
 
-With `inertia=True` the interaction gives Newton's equations, the force going to the second derivative of the
-position, divided by the mass `m` of an element that has one. The trajectory reports the first derivative as
-`"point.x'"`.
+The same slope gives Newton's equations when the force goes to the second derivative of the position, divided by the
+mass when it is not one. The trajectory reports the first derivative as `"point.x'"`.
 
 ```python continuation
-spring = GradientInteraction('spring', target='point', potential=lambda s: s.target.x * s.target.x / 2, inertia=True)
-newton = System(
-    elements=[Element('point', values={'x': [1.0]})], interactions=[spring]).prepare()
-round(float(newton.simulate(horizon=np.append(np.arange(315) * 0.01, 3.1416)).get_values('point.x')[-1][0]), 3)
+spring = Interaction(
+    'spring', roles={'target': 'point'}, laws=lambda s: [RateLaw(s.target.x.diff(s.t, 2), -slope.subs(q=s.target.x))]
+)
+newton = System(elements=[Element('point', values={'x': 1.0})], interactions=[spring]).prepare()
+round(float(newton.simulate(horizon=np.append(np.arange(315) * 0.01, 3.1416)).get_values('point.x')[-1]), 3)
 ```
 
 The point starts at 1.0 and reaches -1.0 after half a period `pi` of the harmonic spring.
 
-`GradientInteraction(label, target=..., states=..., potential=..., sources=(), variational=False, conserved=False,
-inertia=False)` also
+The recipe [`GradientInteraction`][gradient] of the gallery takes the potential as a function of the namespace, and also
 gives the variational or conserved dynamics of a field.
 
 An interaction states Newton's or Hamilton's equations directly as rate laws written in Sage. Here a pendulum swings
@@ -224,8 +266,7 @@ class Swing(Interaction):
         self.laws_ = [RateLaw(q.diff(s.t, 2), -sin(q))]
 
 
-pendulum = System(
-    elements=[Element('bob', values={'q': 0.1})], interactions=[Swing('swing')]).prepare()
+pendulum = System(elements=[Element('bob', values={'q': 0.1})], interactions=[Swing('swing')]).prepare()
 round(float(pendulum.simulate(horizon=3.2).get_values('bob.q')[-1]), 2)
 ```
 
@@ -275,26 +316,40 @@ round(float(system.simulate(horizon=np.append(np.arange(7) * 1.0, 6.2832)).get_v
 
 The planet returns to `x = 1.0` after one period `2 pi` of its circular orbit.
 
-The [solver](../glossary.md#solver) `SymplecticSolver(order=4)` integrates a separable Hamiltonian at fourth order by three
-velocity Verlet steps. It first splits the states into two blocks whose rates read only the other block. It keeps the
-energy bounded over long runs.
+The [solver](../glossary.md#solver) `SymplecticSolver(order=4)` integrates a separable Hamiltonian at fourth order by
+three velocity Verlet steps. It first splits the states into two blocks whose rates read only the other block. It keeps
+the energy bounded over long runs.
 
-The shared mechanics `skcomplex.systems.general.mechanics` writes the equations of motion from a Lagrangian with its
-`EulerLagrangeInteraction`, whose Lagrangian writes the velocity of a coordinate `q` as `q.diff(t)`. Here the pendulum
-above swings again from the Lagrangian `q'^2 / 2 + cos q`.
+A Lagrangian gives the equation of motion of a coordinate `q` as `d/dt (dL/dq') = dL/dq`. Sage takes the derivatives in
+symbols for the coordinate, its velocity, and its acceleration, and a
+[`ConstraintLaw`](../core_components/laws.md#constraintlaw) states the equation. Here the pendulum above swings again
+from the Lagrangian `q'^2 / 2 + cos q`.
 
 ```python continuation
-from sage.all__sagemath_symbolics import cos
+from sage.all__sagemath_symbolics import cos, var
 
-from skcomplex.systems.general.mechanics import EulerLagrangeInteraction
+from skcomplex.components.laws import ConstraintLaw
 
-lagrangian = lambda s: s.target.q.diff(s.t) ** 2 / 2 + cos(s.target.q)
-swing = EulerLagrangeInteraction('swing', target='bob', states='q', lagrangian=lagrangian)
-pendulum = System(elements=[Element('bob', values={'q': 0.1})], interactions=[swing]).prepare()
+q, velocity, acceleration = var('q velocity acceleration')
+lagrangian = velocity**2 / 2 + cos(q)
+momentum = lagrangian.diff(velocity)
+motion = momentum.diff(q) * velocity + momentum.diff(velocity) * acceleration - lagrangian.diff(q)
+
+
+def swing(s):
+    angle = s.target.q
+    values = {q: angle, velocity: angle.diff(s.t), acceleration: angle.diff(s.t, 2)}
+    return [ConstraintLaw(motion.subs(values) == 0, target=angle)]
+
+
+bob = Element('bob', values={'q': 0.1})
+pendulum = System(elements=[bob], interactions=[Interaction('swing', roles={'target': 'bob'}, laws=swing)]).prepare()
 round(float(pendulum.simulate(horizon=3.2).get_values('bob.q')[-1]), 2)
 ```
 
-The angle is -0.1 at the time 3.2, as with the rate law written by hand.
+The angle is -0.1 at the time 3.2, as with the rate law written by hand. The recipe
+[`EulerLagrangeInteraction`][euler-lagrange] of the gallery does this for any number of coordinates, with a dissipation
+and a forcing.
 
 `invariants` decides whether expressions given as `Observable`s are conserved by the equations of any system.
 
@@ -316,58 +371,75 @@ express(invariants(system).namespace, momentum)
 ```
 
 The formula is `x py - y px` in the symbols of the planet. The same call gives the total population of an epidemic or
-the money of an exchange economy. The mechanics family of physics adds `poisson_brackets`, the brackets over the canonical
-pairs, and `noether`, which checks a symmetry against the Hamiltonian or the Lagrangian and gives its Noether charge,
-the quantity that a continuous symmetry conserves.
+the money of an exchange economy. The module [`shared/physics/mechanics.py`][mechanics] of the gallery adds
+`poisson_brackets`, the brackets over the canonical pairs, and `noether`, which checks a symmetry against the
+Hamiltonian or the Lagrangian and gives its Noether charge, the quantity that a continuous symmetry conserves.
 
 ### Curved spacetimes
 
-This section points to the recipes that evolve a metric or move a point along its geodesics. General relativity is a
-recipe of physics, written with the rate laws of the core. `SpacetimeSpace` derives the
-Christoffel symbols of a metric through EinsteinPy, and `GeodesicInteraction` moves a point along the geodesics of the
-metric, as in `SchwarzschildPrecessionSystem` of `skcomplex.systems.physics.celestial_mechanics`, whose page shows the
-precession of an orbit around a static mass. Both need the extra `physics-relativity`.
+This section evolves a metric and points to the recipes for the motion along its geodesics. General relativity is
+written with the rate laws of the core. When the metric itself is the unknown, a symmetry reduces the Einstein equations
+to ordinary differential equations of a few functions of time. A flat universe of dust has one, the scale factor
+`a(t)`, whose second derivative is `-H^2 / (2 a^2)` with the initial expansion rate `H`, here 1.
 
-The physics `EinsteinFieldEquationsInteraction` of `skcomplex.systems.physics.cosmology` evolves the metric when the
-metric itself is the unknown, reduced by a symmetry to functions of time, such as the scale factor `a(t)` of a flat
-universe of dust in `FLRWCosmologySystem`.
+```python
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.systems import System
 
-`EinsteinFieldEquationsInteraction(target, states, space, components, source=None, coupling=8π,
-cosmological_constant=0.0, time=0, axes=None)` names every function of the metric after a state or parameter of the
-target. It takes one component `(mu, nu)` of the mixed equations `G^mu_nu + Λ δ^mu_nu = κ T^mu_nu` per state, and solves
-them for the second time derivatives. The source returns the mixed energy-momentum tensor, for dust of density `ρ /
-a³`, so the scale factor grows as `(3 t / 2 + 1)^(2/3)`. The other components, such as the Friedmann equation `G^t_t`,
-are constraints the initial values satisfy. A function of a spatial coordinate too, such as the radius `R(t, r)` of the
-shells of a dust ball, needs that coordinate on a lattice axis of a field, `axes={1: 0}`, and its derivatives become
-`partial` of the field. An equation that mixes time and space derivatives, or keeps a coordinate, raises an error.
+expansion = Interaction(
+    'expansion',
+    roles={'target': 'universe'},
+    params={'H': 1.0},
+    laws=lambda s: [RateLaw(s.target.a.diff(s.t, 2), -(s.H**2) / (2 * s.target.a**2))],
+)
+universe = Element('universe', values={'a': 1.0, "a'": 1.0})
+system = System(elements=[universe], interactions=[expansion]).prepare()
+round(float(system.simulate(horizon=2.0).get_values('universe.a')[-1]), 3)
+```
+
+The scale factor grows from 1 to 2.52 after two units of time, which is `(3 t / 2 + 1)^(2/3)`. The Friedmann equation
+is a constraint that the initial values satisfy, since the starting rate `a'` equals `H`.
+
+Three recipes of the gallery derive such laws from a metric.
+
+- The `EinsteinFieldEquationsInteraction` of [`shared/physics/metric_cosmologies.py`][cosmologies] takes one component
+  of the mixed Einstein equations per unknown function and solves them for the second time derivatives. The source is a
+  function that returns the energy-momentum tensor. The [expanding universe][flrw] uses it.
+- The `SpacetimeSpace` of [`shared/physics/relativity.py`][relativity] derives the Christoffel symbols of a metric
+  through EinsteinPy.
+- The `GeodesicInteraction` of the same module moves a point along the geodesics of the metric, as in the
+  [precession of an orbit][schwarzschild] around a static mass.
 
 ### Conservation laws
 
-Here a quantity of a field is only moved around, never created or lost except by a source. The example runs
-Burgers' flux, a drift, and diffusion on a periodic finite-volume field of a
-[`LatticeSpace`](../core_components/spaces.md#latticespace). A finite-volume field stores the mean of a cell, so the total
-changes only through the boundary.
+Here a quantity of a field is only moved around, never created or lost except by a source. The example runs Burgers'
+flux, a drift, and diffusion on a periodic finite-volume field of a
+[`LatticeSpace`](../core_components/spaces.md#latticespace). A finite-volume field stores the mean of a cell, so the
+total changes only through the boundary.
 
 ```python
 import numpy as np
 
 from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
 from skcomplex.components.laws.utils import divergence, laplacian
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.systems import System
-from skcomplex.systems.general.dynamics import EquationInteraction
 
 space = LatticeSpace((50,), spacing=0.1, boundary='periodic', discretization='finite-volume')
 values = {'u': 1.0 + np.sin(2 * np.pi * np.arange(50) / 50)}
 rates = {
-    'burgers': lambda s: -divergence([s.target.u**2 / 2]),
-    'drift': lambda s: -divergence([1.0 * s.target.u]),
-    'heat': lambda s: 0.1 * laplacian(s.target.u),
+    'burgers': lambda s: [RateLaw(s.target.u, -divergence([s.target.u**2 / 2]))],
+    'drift': lambda s: [RateLaw(s.target.u, -divergence([1.0 * s.target.u]))],
+    'heat': lambda s: [RateLaw(s.target.u, 0.1 * laplacian(s.target.u))],
 }
 totals = {}
-for label, rate in rates.items():
+for label, laws in rates.items():
     wave = Element('wave', values=values, space=space)
-    interaction = EquationInteraction(label, target='wave', equations={'u': rate})
+    interaction = Interaction(label, roles={'target': 'wave'}, laws=laws)
     system = System(elements=[wave], interactions=[interaction]).prepare()
     total = system.simulate(horizon=0.5).get_values('wave.u')[-1].sum()
     totals[label] = round(float(total), 6)
@@ -382,21 +454,23 @@ The total stays 50.0 under each of the three rates.
   operators.
 - A drift `a` carries a state as the flux `a u`.
 - Diffusion is the rate `D laplacian(u)`, the divergence of the flux `-D gradient(u)`, which keeps the total of a
-  periodic field. Physics names these forms by the interactions `AdvectionInteraction` and `DiffusivityInteraction`.
+  periodic field. The module [`shared/physics/fields.py`][fields] of the gallery names these forms by the interactions
+  `AdvectionInteraction` and `DiffusivityInteraction`.
 
 ## Discrete time
 
-This section updates states in steps, as maps, searches, cellular automata, and cascades. An `EquationInteraction`
-with `time='discrete'` sets the next value of a state from the current one, and a system of next values steps once per
-unit of time. Here it is the logistic map `x(t+1) = 3 x (1 - x)`.
+This section updates states in steps, as maps, searches, cellular automata, and cascades. An
+[`UpdateLaw`](../core_components/laws.md#updatelaw) sets the next value of a state from the current one, and a system of
+next values steps once per unit of time. Here it is the logistic map `x(t+1) = 3 x (1 - x)`.
 
 ```python
 from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
 from skcomplex.systems import System
-from skcomplex.systems.general.dynamics import EquationInteraction
 
-logistic = EquationInteraction(
-    'map', target='value', equations={'x': lambda s: 3 * s.target.x * (1 - s.target.x)}, time='discrete'
+logistic = Interaction(
+    'map', roles={'target': 'value'}, laws=lambda s: [UpdateLaw(s.target.x, 3 * s.target.x * (1 - s.target.x))]
 )
 system = System(elements=[Element('value', values={'x': 0.5})], interactions=[logistic]).prepare()
 system.simulate(horizon=2).get_values('value.x').tolist()
@@ -410,24 +484,28 @@ by the sign of a signal and keeps within bounds:
 
 ```python
 from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
 from skcomplex.components.laws.utils import clip, sign
 from skcomplex.systems import System
-from skcomplex.systems.general.dynamics import EquationInteraction
 
-step = lambda s: clip(s.target.x * (1 + 0.5 * sign(2 - s.target.x)), None, 2.0)
-search = EquationInteraction('search', target='quote', equations={'x': step}, time='discrete')
+
+def step(s):
+    return [UpdateLaw(s.target.x, clip(s.target.x * (1 + 0.5 * sign(2 - s.target.x)), None, 2.0))]
+
+
+search = Interaction('search', roles={'target': 'quote'}, laws=step)
 system = System(elements=[Element('quote', values={'x': 1.0})], interactions=[search]).prepare()
 system.simulate(horizon=3).get_values('quote.x').tolist()
 ```
 
 The quote rises from 1.0 to 1.5 and to 2.0, where the signal `2 - x` vanishes, and it stays there. The next value is
-`x (1 + step sign(signal))` kept within `[lower, upper]`. Economics names this search `PriceAdjustmentInteraction`,
-with an additive stepping and a schedule that walks the agents.
+`x (1 + step sign(signal))` kept within `[lower, upper]`. The gallery script of the [shops][shops] names this search
+`PriceAdjustmentInteraction`, with an additive stepping and a schedule that walks the agents.
 
-A cellular automaton updates each cell from the cells around it by a fixed rule. An
-[`UpdateLaw`](../core_components/laws.md#updatelaw) with a `neighborhood` runs one, and here its
-[`Neighborhood`](../core_components/spaces.md#neighborhood) of the kind `'radius'` takes the two nearest cells. The
-cells are an element on a row of five sites.
+A cellular automaton updates each cell from the cells around it by a fixed rule. An `UpdateLaw` with a `neighborhood`
+runs one, and here its [`Neighborhood`](../core_components/spaces.md#neighborhood) of the kind `'radius'` takes the two
+nearest cells. The cells are an element on a row of five sites.
 
 ```python
 import numpy as np
@@ -457,8 +535,8 @@ function of the ordered neighbourhood, as [Lattice systems](lattice_systems.md) 
 
 A cascade, which relaxes every member at or above a threshold until none is left, is an `UpdateLaw` whose value is
 the operator [`relax`](../core_components/laws.md#relax) of the core, in
-[Cascades](lattice_systems.md#cascades). Physics names the cascade of a sandpile `TopplingInteraction`, as in
-`SandpileSystem` of `skcomplex.systems.physics.criticality`.
+[Cascades](lattice_systems.md#cascades). The gallery names the cascade of a [sandpile][sandpile]
+`TopplingInteraction`.
 
 ## Coupling over a structure
 
@@ -541,32 +619,26 @@ round(float(distances.min()), 2), round(float(distances.max()), 2)
 The distance between the atoms oscillates between 0.67 and 1.5 around the minimum of the potential at 1. The laws
 give the second derivative of the positions, so their velocities `pair.x'` are states too.
 
-The physics `StokesianMobilityInteraction` moves spheres in a viscous fluid at low Reynolds number, where the force on
-one sphere moves all the others through the flow it creates, as in `SquirmersSystem`. Two spheres that sediment side by
-side fall faster than one alone.
+Spheres in a viscous fluid at low Reynolds number couple through the flow, since the force on one sphere moves all the
+others. Two spheres that sediment side by side fall faster than one alone. A lone sphere moves at `F / (6 pi eta a)`,
+and a second sphere adds the fraction `3 a / (4 r) + a^3 / (2 r^3)` to the speed of the first, about a quarter at the
+distance `r = 3`. The grand mobility `M` is the linear map from the forces and torques on all spheres to their
+velocities and angular velocities. It is a recipe of physics, the `StokesianMobilityInteraction` of the gallery module
+[`_stokesian_mobility.py`][mobility].
 
-`StokesianMobilityInteraction(target, position='x', orientation=None, tensor='rotne-prager-yamakawa', form='rate',
-force, torque, velocity, stresslet, dipole, potential, cutoff, root='cholesky', radius, viscosity, temperature, dt)`
-moves the spheres of a group by the grand mobility `M`, the linear map from the forces and torques on all spheres to
-their velocities and angular velocities. A lone sphere moves at `F / (6 pi eta a)`, and a second sphere adds the
-fraction `3 a / (4 r) + a^3 / (2 r^3)` to the speed of the first, about a quarter at the distance `r = 3`.
+- The tensor is that of Oseen, the flow of a point force, or that of Rotne, Prager, and Yamakawa, which adds the finite
+  size of the spheres and stays positive definite when they overlap. Without coupling the spheres drain freely.
+- The force, the torque, an intrinsic velocity, a stresslet, and a potential dipole are functions of the namespace of a
+  member. The stresslet and the dipole are force-free sources whose flows move and turn the other spheres, so together
+  with the intrinsic velocity they carry the active slip of a microswimmer.
+- In discrete time every step is the Ermak-McCammon step `x + M F dt + sqrt(2 kT dt) B xi` of Brownian dynamics, where
+  `B B^T = M`.
+- The fluid is unbounded and three-dimensional, every evaluation costs `O(N^2)`, and the Cholesky factor of `M` costs
+  `O(N^3)`.
 
-- The tensor is `'oseen'`, the flow of a point force, `'rotne-prager-yamakawa'`, which adds the finite size of the
-  spheres and stays positive definite when they overlap, or `'free-draining'`, which couples no pair. The rotlet couples
-  torques to velocities and forces to angular velocities, and an `orientation` state turns at `Omega x p`.
-- The force, the torque, an intrinsic `velocity`, a `stresslet`, and a potential `dipole` are functions of the namespace
-  of a member. The stresslet and the dipole are force-free sources whose flows move and turn the other spheres, so
-  together with the intrinsic velocity they carry the active slip of a microswimmer. A pair `potential(s, r)` of the
-  distance adds its forces within `cutoff`.
-- In `form='map'`, in discrete time, every step is the Ermak-McCammon step `x + M F dt + sqrt(2 kT dt) B xi` of Brownian
-  dynamics, where `B B^T = M`. `root='cholesky'` factors `M`, and `root='lanczos'` applies a Krylov approximation of
-  its square root with the matrix-free product, for larger groups. The time of the namespace then counts steps.
-- Positions in the plane are the plane `z = 0` of a three-dimensional fluid. The fluid is unbounded, every evaluation
-  costs `O(N^2)`, and Cholesky costs `O(N^3)`.
-
-The library has `SquirmersSystem` of `skcomplex.systems.physics.active_matter`, spherical microswimmers whose slip
-modes make them pushers or pullers, and `HydrodynamicallyCoupledTrapsSystem` of `skcomplex.systems.physics.soft_matter`,
-two Brownian spheres in blinking optical tweezers whose free steps correlate through the mobility.
+The gallery uses it for [squirmers][squirmers], spherical microswimmers whose slip modes make them pushers or pullers,
+and for two [hydrodynamically coupled traps][traps], Brownian spheres in blinking optical tweezers whose free steps
+correlate through the mobility.
 
 ## Events and discrete states
 
@@ -586,8 +658,7 @@ from skcomplex.components.laws import JumpLaw
 from skcomplex.systems import System
 
 arrivals = Interaction('arrivals', roles={'target': 'queue'}, laws=lambda s: [JumpLaw(2.0, {s.target.x: 1})])
-queue = System(
-    elements=[Element('queue', values={'x': 0.0})], interactions=[arrivals], random_state=0).prepare()
+queue = System(elements=[Element('queue', values={'x': 0.0})], interactions=[arrivals], random_state=0).prepare()
 counts = queue.simulate(horizon=np.arange(6.0)).get_values('queue.x')
 all(count == round(count) for count in counts)
 ```
@@ -598,15 +669,15 @@ Every recorded length of the queue is a whole number.
 reset=...)` fires them after drawn waiting times. A system of jump laws is a jump process, which Gillespie's method
 runs.
 
-A reaction between species at a product propensity is a recipe on these jumps and on rates, the general realization
-[`ReactionInteraction`](../core_components/general.md#reactioninteraction).
+A reaction between species at a product propensity is a recipe on these jumps and on rates, the
+[`ReactionInteraction`][reaction] of the gallery.
 
 ### Transitions between values
 
-A member moves between discrete values, such as states of health or of ownership, by an update law with a random draw
-in discrete time, or by a jump law in continuous time. Here each of 1000 holders leaves the value 1 for the value 2
-with the probability 0.2 per step. `draw('leave', 'bernoulli', p=0.2)` is a draw of 1 with probability 0.2 for every member at
-every step.
+A member moves between discrete values, such as states of health or of ownership, by an update law with a random draw in
+discrete time, or by a jump law in continuous time. Here each of 1000 holders leaves the value 1 for the value 2 with
+the probability 0.2 per step. `draw('leave', 'bernoulli', p=0.2)` is a draw of 1 with probability 0.2 for every member
+at every step.
 
 ```python
 import numpy as np
@@ -656,8 +727,8 @@ values = system.prepare().simulate(horizon=np.arange(11.0)).get_values('sites.st
 values[-1].mean() > 0.3
 ```
 
-More than three in ten sites are infected at the time 10. The ready-made systems of
-`skcomplex.systems.biology.epidemiology` build on such laws.
+More than three in ten sites are infected at the time 10. The epidemics of the
+[gallery](https://georgedouzas.github.io/scikit-complexity) build on such laws.
 
 ### Crossings and impulses
 
@@ -693,9 +764,9 @@ to 0.75.
 
 - `EventLaw(guard, reset=None, direction=0, terminal=False)` fires an event when a guard crosses zero. The event resets
   states, or ends the run.
-- A guard `s.t - t_k` resets states at the time `t_k`, and the guard `periodic_guard(s.t, period, start, n_crossings)` of
-  `skcomplex.components.laws.utils` at periodic times. Engineering names these resets `PulseInteraction`, and
-  physics names periodic ones `KickInteraction`.
+- A guard `s.t - t_k` resets states at the time `t_k`, and the guard `periodic_guard(s.t, period, start, n_crossings)`
+  of `skcomplex.components.laws.utils` at periodic times. The gallery names these resets `PulseInteraction` in its
+  [signals of engineering][signals], and periodic ones `KickInteraction` in its [impulsive oscillator][kicks].
 
 ### Monte Carlo sampling
 
@@ -737,10 +808,9 @@ the change of the objective with probability `exp(-change)`, so an energy over a
 weight at that temperature, which stays a value of the system. With the move `'cluster'`, it makes Wolff cluster flips
 instead.
 
-An interaction that scores more than local terms returns its own Monte Carlo sweep as an `UpdateLaw` of a NumPy function of the whole array. Biology
-samples whole rows of sequences this way with `SequenceSamplingInteraction`, as in `RNANeutralNetworksSystem` of
-`skcomplex.systems.biology.evolution`, and physics samples matrix links with `WilsonSamplingInteraction`, as in
-`LatticeYangMillsSystem` of `skcomplex.systems.physics.waves`. A temperature near zero accepts a move only when the
+An interaction that scores more than local terms returns its own Monte Carlo sweep as an `UpdateLaw` of a NumPy function
+of the whole array. The gallery samples whole rows of [RNA sequences][rna] this way, and the matrix links of a
+[lattice gauge field][yang-mills]. A temperature near zero accepts a move only when the
 objective does not grow.
 
 ## Updates that read the step
@@ -763,13 +833,13 @@ replay.target
 The law targets the one state `x`.
 
 The function receives the time of the step and the current values by name. It can then set a lattice state to one
-member of an ensemble per step, as `FuzzyOilDropSystem` of `skcomplex.systems.biology.systems_biology` does, and hold
-the last member after the end.
+member of an ensemble per step, as the [fuzzy oil drop][oil-drop] of the gallery does, and hold the last
+member after the end.
 
 ## Agent and symbolic forms
 
-This section writes one operation either as symbolic laws or as an agent rule. A symbolic law, such as the next
-value of an `EquationInteraction` with `time='discrete'`, updates every member at once and runs on every solver. An
+This section writes one operation either as symbolic laws or as an agent rule. A symbolic law, such as an
+`UpdateLaw` whose value is an expression, updates every member at once and runs on every solver. An
 agent rule, `UpdateLaw(s.target, rule)`, is a Python function that reads and changes one agent, so it can also read
 the history of the system and the agent's neighbours and cell. Choose it when your members are agents, as
 [Agent-based systems](agent_based_systems.md) shows. Here three walkers step by one, first as a symbolic map and then
@@ -781,7 +851,6 @@ from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import UpdateLaw
 from skcomplex.systems import System
 from skcomplex.types import Role
-from skcomplex.systems.general.dynamics import EquationInteraction
 
 
 class Step(Interaction):
@@ -798,7 +867,7 @@ class Step(Interaction):
         agent.steps = agent.x
 
 
-symbolic = EquationInteraction('step', target='walkers', equations={'x': lambda s: s.target.x + 1}, time='discrete')
+symbolic = Interaction('step', roles={'target': 'walkers'}, laws=lambda s: [UpdateLaw(s.target.x, s.target.x + 1)])
 walkers = Element('walkers', values={'x': 0.0, 'steps': 0.0}, n_members=3)
 mapped = System(elements=[walkers], interactions=[symbolic]).prepare()
 ruled = System(elements=[walkers], interactions=[Step('step')], random_state=0).prepare()
@@ -821,42 +890,40 @@ Each of the three walkers records 4.0 steps after four steps.
 
 ## Learning
 
-This section lets members learn from payoffs. When members keep a score per option, an `EquationInteraction` moves
-every score towards the payoff its option realized, here 1.0 for the first option and 2.0 for the second, at the
-learning rate it holds.
+This section lets members learn from payoffs. When members keep a score per option, an update law moves every score
+towards the payoff its option realized, here 1.0 for the first option and 2.0 for the second, at the learning rate the
+interaction holds.
 
 ```python
 from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
 from skcomplex.systems import System
-from skcomplex.systems.general.dynamics import EquationInteraction
 
-first = lambda s: s.target.first + s.rate * (1.0 - s.target.first)
-second = lambda s: s.target.second + s.rate * (2.0 - s.target.second)
-learning = [
-    EquationInteraction(
-        'learning',
-        target='learners',
-        equations={'first': first, 'second': second},
-        time='discrete',
-        params={'rate': 0.5},
-    ),
-]
+
+def learn(s):
+    first, second = s.target.first, s.target.second
+    return [UpdateLaw(first, first + s.rate * (1.0 - first)), UpdateLaw(second, second + s.rate * (2.0 - second))]
+
+
+learning = Interaction('learning', roles={'target': 'learners'}, params={'rate': 0.5}, laws=learn)
 learners = Element('learners', values={'first': 0.0, 'second': 0.0}, n_members=2)
-trajectory = System(elements=[learners], interactions=learning).prepare().simulate(horizon=10)
+trajectory = System(elements=[learners], interactions=[learning]).prepare().simulate(horizon=10)
 first, second = trajectory.get_values('learners.first')[-1][0], trajectory.get_values('learners.second')[-1][0]
 round(float(first), 2), round(float(second), 2)
 ```
 
 After ten steps the scores are 1.0 and 2.0, the payoffs of the two options.
 
-Each score moves by `rate (payoff - score)`. Economics names this learning `PayoffLearningInteraction`, with the
-average and cumulative rules, a chosen option, and a schedule that walks the agents.
+Each score moves by `rate (payoff - score)`. The gallery names this learning `PayoffLearningInteraction` in
+[`shared/economics/learning.py`][learning], with the average and cumulative rules, a chosen option, and a schedule that
+walks the agents.
 
 ## Agents, groups, and exchange
 
 This section passes amounts between agents, gathers them into groups, and changes the network they live on. The
-movement, the birth and death, and the matching of agents are general realizations, such as
-[`MovementInteraction`](../core_components/general.md#movementinteraction).
+movement, the birth and death, and the matching of agents are recipes of the gallery, such as
+[`MovementInteraction`][movement].
 
 ### Transfers
 
@@ -901,9 +968,8 @@ The two levels still sum to 4.0, and the flow falls from 2.0 to 1.213 as the upp
   and a flow out of it only the stock it leaves.
 - The [loops analysis](stocks_and_flows.md#feedback-loops) and its flow matrix read the signs of the stocks, so they
   draw every flow from the stock it leaves to the stock it enters.
-- [`FlowInteraction`](../core_components/general.md#flowinteraction) writes such flows between the stocks of one
-  element from functions of their amounts, and [`StockFlowSystem`](../core_components/general.md#stockflowsystem) builds a
-  whole system of stocks and flows.
+- The recipe [`FlowInteraction`][flow] of the gallery writes such flows between the stocks of one element from functions
+  of their amounts, and [`StockFlowSystem`][stock-flow] builds a whole system of stocks and flows.
 
 Amounts can also move within one group in discrete time, as in the exclusion process of particles hopping along a lane.
 Every site holds at most one particle, and a particle hops to the next site with probability one half when that site is
@@ -949,8 +1015,9 @@ Every recorded step holds 10.0 particles.
 ### Grouping
 
 An [`Interaction`](../core_components/interactions.md#interaction) with `along='partition'` and
-`along_params={'size': k}` lets the members of the group `among` meet in random groups of `k` at every step and act together, here the majority vote of Galam's
-majority rule. The laws read the member they change as `s.member` and its group as `s.members`.
+`along_params={'size': k}` lets the members of the group `among` meet in random groups of `k` at every step and act
+together, here the majority vote of Galam's majority rule. The laws read the member they change as `s.member` and its
+group as `s.members`.
 
 ```python
 from skcomplex.components.elements import Element
@@ -972,8 +1039,8 @@ trajectory.get_values('voters.s')[-1].tolist()
 
 The three voters held `[1.0, 1.0, 0.0]` and all hold 1.0 after one vote.
 
-`along_params={'size': 2}` draws pairs, and `along='neighborhoods'` groups every member with the members around it in the
-space, as [Networks](networks.md#random-groups-and-neighbourhoods) shows.
+`along_params={'size': 2}` draws pairs, and `along='neighborhoods'` groups every member with the members around it in
+the space, as [Networks](networks.md#random-groups-and-neighbourhoods) shows.
 
 ### Network topology
 
@@ -1004,14 +1071,14 @@ len(trajectory.get_network(0).sources), len(trajectory.get_network(1).sources)
 
 The ring has 5 edges at the start and none after the step.
 
-`UpdateLaw(None, value, request=kind, request_params={'edges': 1, 'toward': None, ...})` adds or removes nodes and edges of a
-network, and rewires edges, preferentially towards a weight. An interaction without roles fires it once per step, such as a node that arrives from
-outside the network, as [Networks](networks.md#topology-requests) shows.
+`UpdateLaw(None, value, request=kind, request_params={'edges': 1, 'toward': None, ...})` adds or removes nodes and edges
+of a network, and rewires edges, preferentially towards a weight. An interaction without roles fires it once per step,
+such as a node that arrives from outside the network, as [Networks](networks.md#topology-requests) shows.
 
 ### When no general class fits
 
 This section names the bindings of [`Interaction`](../core_components/interactions.md#interaction) for an operation
-the general classes do not cover. They fix only which members the laws of an interaction run for.
+the sections above do not cover. They fix only which members the laws of an interaction run for.
 
 - Named roles, such as `Interaction('pipe', roles={'upper': 'upper', 'lower': 'lower'}, laws=...)`, for laws over the
   elements the roles bind.
@@ -1047,8 +1114,8 @@ is the symbolic `arctan2(reduction(sin(theta)), reduction(cos(theta)))`.
 - `where`, `either`, `both`, and `mod` select, combine conditions, and take remainders.
 - `hill(x, half, n)`, `logistic(x, center, width)`, `clip(x, low, high)`, and `sign(x)` are pointwise functions.
 - `minimum` and `maximum` of several expressions compare them. Of one expression, they reduce it over a group.
-- `reduction` reduces over a group, with the kinds `'sum'`, `'mean'`, `'count'`, and `'circular-mean'`. With `by=`, they reduce over the members that
-  share the value of a state, such as the members of one household or one cell.
+- `reduction` reduces over a group, with the kinds `'sum'`, `'mean'`, `'count'`, and `'circular-mean'`. With `by=`, they
+  reduce over the members that share the value of a state, such as the members of one household or one cell.
 - `distributed_delay(value, time, order, conserved=True)` is the material delay of stock-and-flow systems, and the
   smoothing with `conserved=False`.
 - `pulse_train(t, period, width, height, start, n_pulses=None)` is a train of rectangular pulses, finite with a
@@ -1098,8 +1165,7 @@ x, y = np.meshgrid(np.arange(size) * spacing, np.arange(size) * spacing, indexin
 start = np.stack([0.1 * np.cos(x).ravel(), 0.1 * np.sin(y).ravel()], axis=1)
 lattice = LatticeSpace((size, size), spacing=spacing, discretization='spectral')
 film = Film('film', Q=start, space=lattice)
-system = System(
-    elements=[film], interactions=[Interaction('stir', roles={'target': 'film'}, laws=stir)]).prepare()
+system = System(elements=[film], interactions=[Interaction('stir', roles={'target': 'film'}, laws=stir)]).prepare()
 trajectory = system.simulate(horizon=0.2)
 bool(np.max(np.abs(trajectory.get_values('film.Q')[-1])) < np.max(np.abs(start)))
 ```
@@ -1134,3 +1200,33 @@ The operations on vectors and tensors are:
 The `boundary` of a field takes a matrix of the symmetry of the state as the fixed value `('fixed', matrix)`, which
 gives every edge of the lattice that matrix. `simulate` reports a rate law that breaks the declared symmetry with
 the code `tensor-symmetry`, and a tensor operation given the wrong shape with the code `law-domain`.
+
+[general]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/general/README.md
+[point]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/general/README.md#pointelement
+[equation]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/general/README.md#equationinteraction
+[gradient]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/general/README.md#gradientinteraction
+[reaction]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/general/README.md#reactioninteraction
+[movement]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/general/README.md#movementinteraction
+[flow]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/general/README.md#flowinteraction
+[euler-lagrange]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/general/README.md#eulerlagrangeinteraction
+[stock-flow]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/general/README.md#stockflowsystem
+[populations]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/biology/populations/__init__.py
+[bgk]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/physics/fluids/plot_bgk_equation.py
+[leaky]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/biology/neuroscience.py
+[mechanics]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/physics/mechanics.py
+[cosmologies]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/physics/metric_cosmologies.py
+[flrw]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/physics/cosmology/plot_flrw_cosmology.py
+[relativity]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/physics/relativity.py
+[schwarzschild]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/physics/celestial_mechanics/plot_schwarzschild_precession.py
+[fields]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/physics/fields.py
+[shops]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/economics/markets/plot_shops.py
+[sandpile]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/physics/criticality/plot_sandpile.py
+[mobility]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/physics/particles/_stokesian_mobility.py
+[squirmers]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/physics/active_matter/plot_squirmers.py
+[traps]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/physics/soft_matter/plot_hydrodynamically_coupled_traps.py
+[signals]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/engineering/signals.py
+[kicks]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/physics/nonlinear_oscillators/plot_impulsive_oscillator.py
+[rna]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/biology/evolution/plot_rna_neutral_networks.py
+[yang-mills]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/physics/waves/plot_lattice_yang_mills.py
+[oil-drop]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/biology/systems_biology/plot_fuzzy_oil_drop.py
+[learning]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/economics/learning.py

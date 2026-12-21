@@ -56,9 +56,9 @@ The training is a setting of the outer system, its solver, and no component of i
 - Each system keeps the time its laws imply. The inner map steps through its inputs, and the outer system steps once
   per epoch, so the horizon of `simulate` counts epochs.
 
-Training differs from [`GradientInteraction`](../core_components/general.md#gradientinteraction).
+Training differs from the [gradient interaction][gradientinteraction] of the gallery.
 
-- `GradientInteraction` moves the states of its target down the gradient of a potential, in the own time of the
+- The gradient interaction moves the states of its target down the gradient of a potential, in the own time of the
   system, and compiles to rate laws.
 - `GradientDescentSolver` takes optimizer steps on the trained parameters of a nested system once per epoch. It
   follows the gradient of a loss over unrolled runs of that system, computed by automatic differentiation with JAX.
@@ -78,8 +78,8 @@ This section describes each component of a training run and the options it takes
   parameter, and the loss reads the states that the step gives. Every sequence starts from the initial states of the
   system. A variable over `sample` and `step` named `solver/loss` weights the steps of the loss, and one named
   `solver/<metric label>` those of a metric, where a weight of 0 masks a step out. The coordinate `step` gives the
-  inner times of an ODE system, `1, 2, ...` by default. A system class that trains, such as `ElmanNetworkSystem`,
-  supplies its own data when `prepare` gets none.
+  inner times of an ODE system, `1, 2, ...` by default. A system class that trains can supply its own data when
+  `prepare` gets none, as the Elman network of the gallery does.
 - **The loss and the metrics.** `loss` and `metrics` are `Observable`s over the symbols of the inner system. The
   loss of a batch is the weighted mean of the observable over its sequences and steps. The trajectory records the
   trained parameters under their inner paths, such as `decay/unit.a`, the mean batch loss of every epoch as
@@ -102,9 +102,9 @@ This section describes each component of a training run and the options it takes
 - **Flat functions.** `heaviside`, `sign`, `floor`, and `ceil` have a zero gradient almost everywhere. So a loss that
   reads a parameter only through them does not train it, and no error says so.
 - **Local rules.** Local learning rules, such as those of Hebb and Oja, change a weight from its own activity. So they
-  are update or rate laws on weight states, as in `HopfieldSystem`, and need no training.
+  are update or rate laws on weight states, as in the [Hopfield network][hopfield], and need no training.
 
-`ElmanNetworkSystem` of the catalog trains the simple recurrent network of Elman on the temporal XOR stream. Its
+The [Elman network][elman-network] of the gallery trains a simple recurrent network on the temporal XOR stream. Its
 visual draws the loss and the metrics as the first view, and the trained matrices as heat maps through `MatrixVisual`,
 chosen by `('matrix', {})`.
 
@@ -130,8 +130,8 @@ such as `optimizer='adam'`, the default.
 
 This section gives an interaction a weight matrix whose shape follows the groups it binds. A parameter of an
 interaction given as an array keeps its shape, here one row per target member and one column per source member. Three
-cells, the members of an [`Element`](../core_components/elements.md#element) with `n_members=3`, relax towards the weighted
-sum of two inputs through an [`Interaction`](../core_components/interactions.md#interaction) subclass with a
+cells, the members of an [`Element`](../core_components/elements.md#element) with `n_members=3`, relax towards the
+weighted sum of two inputs through an [`Interaction`](../core_components/interactions.md#interaction) subclass with a
 [`RateLaw`](../core_components/laws.md#ratelaw). Drive data double the weights at time 20.
 
 ```python
@@ -210,4 +210,10 @@ Every species settles at 0.39. With all coefficients -1 the rate is `x (1 - x - 
 `(sqrt(17) - 1) / 8` is 0.390.
 
 A tensor of order `k` over `N` members holds `N^k` entries, a million for order 3 over 100 members.
-`HigherOrderRandomLotkaVolterraSystem` builds the random community of Sidhom and Galla (2024) on such a tensor.
+The [higher-order random community][higher-order-random-lotka-volterra] of the gallery builds the one of Sidhom and
+Galla (2024) on such a tensor.
+
+[elman-network]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/computer_science/neural_networks/plot_elman_network.py
+[gradientinteraction]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/general/README.md#gradientinteraction
+[higher-order-random-lotka-volterra]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/biology/ecology/plot_higher_order_random_lotka_volterra.py
+[hopfield]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/computer_science/neural_networks/plot_hopfield.py

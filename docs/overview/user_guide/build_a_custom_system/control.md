@@ -62,9 +62,9 @@ value. Without one it keeps its initial value.
 
 This section finds the control that minimises a cost over a run. The cost is an objective law that names the values it
 steers, `ObjectiveLaw(cost, controls=[s.plant.u])`, and the bounds of a control are the allowed values of its element.
-The plant `x' = u` starts at `x = 1`, and the cost integrates `(x^2 + u^2) / 2` over one time unit, so the control must
-pull the state to zero without spending too much effort. `OptimalControlSolver(method='pontryagin')` solves the problem by the maximum
-principle of Pontryagin.
+The plant `x' = u` starts at `x = 1`, and the cost integrates `(x^2 + u^2) / 2` over one time unit, so the control
+must pull the state to zero without spending too much effort. `OptimalControlSolver(method='pontryagin')` solves the
+problem by the maximum principle of Pontryagin.
 
 ```python
 import numpy as np
@@ -125,21 +125,23 @@ minimised with its sign changed.
 
 Two solvers optimise the objective over the controls of the system.
 
-- `OptimalControlSolver(method='pontryagin')` builds the Hamiltonian `H = L + λ · f` of the running cost `L` and the rates `f`. It derives
-  the costate equations `λ' = -∂H/∂x` and the stationarity condition `∂H/∂u = 0` symbolically, and projects the
-  controls onto their bounds. Where `H` is linear in a control, it takes a bound. It solves the two-point problem by a
-  forward-backward sweep.
-- `OptimalControlSolver(method_params={'nodes': ..., 'scheme': ...})` transcribes the problem with the `'hermite-simpson'` or `'trapezoidal'`
-  scheme, and solves it with the `minimize` of SciPy, with the Jacobians derived symbolically. Collocation solves
-  bang-bang controls, singular arcs, and saddle paths on which the sweep diverges.
+- `OptimalControlSolver(method='pontryagin')` builds the Hamiltonian `H = L + λ · f` of the running cost `L` and the
+  rates `f`. It derives the costate equations `λ' = -∂H/∂x` and the stationarity condition `∂H/∂u = 0` symbolically,
+  and projects the controls onto their bounds. Where `H` is linear in a control, it takes a bound. It solves the
+  two-point problem by a forward-backward sweep.
+- `OptimalControlSolver(method_params={'nodes': ..., 'scheme': ...})` transcribes the problem with the
+  `'hermite-simpson'` or `'trapezoidal'` scheme, and solves it with the `minimize` of SciPy, with the Jacobians
+  derived symbolically. Collocation solves bang-bang controls, singular arcs, and saddle paths on which the sweep
+  diverges.
 
 Both solve the problem over the whole run when it starts. A solver prepared on the `problem` of a trajectory, with the
 same end time, holds in its `solution_` the solution on its grid, its cost, and, for
 `OptimalControlSolver(method='pontryagin')`, the costates.
 
 Every solver declares what it supports. The optimal control solvers declare continuous time, no space, rate,
-constraint, and objective laws, real and angle states, and elements. `OptimalControlSolver(method='pontryagin')` also applies boundary laws
-after every step of its sweep, and `OptimalControlSolver` keeps the states of nonnegative domains nonnegative instead.
+constraint, and objective laws, real and angle states, and elements. `OptimalControlSolver(method='pontryagin')` also
+applies boundary laws after every step of its sweep, and `OptimalControlSolver` keeps the states of nonnegative
+domains nonnegative instead.
 
 | Solver | Laws | Method |
 | --- | --- | --- |
@@ -185,7 +187,8 @@ controller is an [`Interaction`](../core_components/interactions.md#interaction)
 - A state feedback controller sets it to `-K x`.
 
 The update sets the control after every solver step. So a fixed-step solver with small steps makes the controller
-close to a continuous one. `PidInvertedPendulumSystem` and `LqrOscillatorSystem` of the catalog are built this way.
+close to a continuous one. The [inverted pendulum][pid-inverted-pendulum] and the [regulated oscillator][lqr-oscillator]
+of the gallery are built this way.
 
 ## Linear analysis
 
@@ -239,6 +242,14 @@ linear.gain.round(3).tolist()
 The gain is `[[1.0, 1.732]]`, which is `[1, sqrt(3)]`, so the regulator pushes with the force `-x - 1.732 x'`. The
 states are `cart.x` and `cart.x'`, named with a prime for the derivative as in trajectories.
 
-The systems of the catalog with optimal controls are `OptimalHarvestingSystem` in resources, `OptimalConsumptionSystem`
-in macroeconomics, `SIRVaccinationSystem` in epidemiology, and `OptimalChemotherapySystem` and
-`OptimalImmunotherapySystem` in oncology.
+These scripts of the gallery compute optimal controls: the [harvest of a stock][optimal-harvesting], the [consumption
+of an economy][optimal-consumption], the [vaccination against an epidemic][sir-vaccination], and the
+[chemotherapy][optimal-chemotherapy] and [immunotherapy][optimal-immunotherapy] of a tumour.
+
+[lqr-oscillator]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/engineering/control/plot_lqr_oscillator.py
+[optimal-chemotherapy]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/biology/oncology/plot_optimal_chemotherapy.py
+[optimal-consumption]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/economics/macroeconomics/plot_optimal_consumption.py
+[optimal-harvesting]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/economics/resources/plot_optimal_harvesting.py
+[optimal-immunotherapy]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/biology/oncology/plot_optimal_immunotherapy.py
+[pid-inverted-pendulum]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/engineering/control/plot_pid_inverted_pendulum.py
+[sir-vaccination]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/biology/epidemiology/plot_sir_vaccination.py

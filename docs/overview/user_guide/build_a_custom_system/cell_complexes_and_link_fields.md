@@ -182,11 +182,10 @@ element of SU(3) must.
   the loop only up to a cyclic shift, which leaves it unchanged.
 
 Sampling matrix links by a class function of the holonomy of every face, such as the real part of the trace for the
-Wilson action, is a recipe of physics. `WilsonSamplingInteraction` reads the holonomies of the faces around a link
-with `get_holonomy_of`. It proposes Metropolis or Glauber moves that rotate a
-link by a random matrix of the group near the identity, or draw a new one from the Haar measure.
-`LatticeYangMillsSystem` and the analysis `gauge_observables` with a `group`, both of `skcomplex.systems.physics.waves`,
-realize SU(2) and SU(3) lattice gauge theory with its average plaquette, Wilson loops, and Polyakov loop.
+Wilson action, is a recipe of physics. The [lattice Yang-Mills theory][lattice-yang-mills] of the gallery realizes
+SU(2) and SU(3) with an interaction that reads the holonomies of the faces around a link with `get_holonomy_of`. It
+proposes Metropolis or Glauber moves that rotate a link by a random matrix of the group near the identity, or draw a
+new one from the Haar measure. The script measures the average plaquette, Wilson loops, and the Polyakov loop.
 
 ## Analysing complexes
 
@@ -221,3 +220,5 @@ complex from a trajectory, or an array with the complex as `space`.
 `CellVisual`, named `('cell', {})`, draws edge states as coloured segments. It draws their face sums and
 hyperedge states as an image on a lattice complex, or as polygons on a network complex, with a cyclic palette for
 angle states.
+
+[lattice-yang-mills]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/physics/waves/plot_lattice_yang_mills.py

@@ -159,37 +159,72 @@ The functions of the block follow these rules.
 ## Simplex domains
 
 This section holds a density over the frequencies of three strategies, which sum to one. A simplex is the set of
-points whose coordinates are nonnegative and sum to at most one. The space `SimplexSpace` of
-`skcomplex.systems.social.cooperation` is a phase space whose class axes are the free frequencies of a simplex,
-each on `[0, 1]` with the same number of cells. `TrimorphicMultilevelSelectionSystem` holds groups of cooperators,
-defectors, and punishers on such a space, with a uniform density of two on the 2-simplex, a triangle of area one half,
-so the integral is one.
+points whose coordinates are nonnegative and sum to at most one. It is a
+[`PhaseSpace`](../core_components/spaces.md#phasespace) whose class axes are the free frequencies, each on `[0, 1]`
+with the same number of cells, and whose cells and faces count only by their share inside the simplex. A subclass
+gives these shares from two methods. Here groups with the frequencies `x` and `y` of two strategies win conflicts against
+groups with a smaller `x`. The density starts at two on the 2-simplex, a triangle of area one half, so its integral is
+one.
 
 ```python
 import numpy as np
+from sage.all__sagemath_symbolics import tanh
 
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws.utils import coordinate, integral_transform, integration_variable
+from skcomplex.components.spaces import LatticeSpace, PhaseSpace
 from skcomplex.engine.solvers import RungeKuttaSolver
-from skcomplex.systems.social.cooperation import TrimorphicMultilevelSelectionSystem
+from skcomplex.systems import System
 
-system = TrimorphicMultilevelSelectionSystem(n_cells=20, solver=RungeKuttaSolver(dt=0.01)).prepare()
-simplex = system.system_.elements[0].space.prepare()
-trajectory = system.simulate(horizon=np.arange(2.0))
-density = np.asarray(trajectory.get_values('groups.x'))[-1]
-round(float((density * simplex.volumes_.ravel()).sum() / 20**2), 6)
+
+class TriangleSpace(PhaseSpace):
+    def _prepare(self, context=None):
+        super()._prepare(context)
+        size = self.axes[0][1]
+        room = size - np.add.outer(np.arange(size + 1), np.arange(size))
+        faces = (room > 0).astype(float)[np.newaxis]
+        self.volumes_ = np.clip(room[:size], 0, 2)[np.newaxis] / 2
+        self.apertures_ = (np.ones((1, 1, 1)), faces, faces.transpose(0, 2, 1))
+
+    def _get_volumes(self):
+        return self.volumes_
+
+    def _get_apertures(self):
+        return self.apertures_
+
+
+def fight(s):
+    f = s.target.f
+    gain = tanh(2 * (coordinate('x') - integration_variable('x')))
+    return [RateLaw(f, f * integral_transform(f, gain, ('x', 'y')))]
+
+
+axes = [('x', 20, 0.0, 1.0, False), ('y', 20, 0.0, 1.0, False)]
+simplex = TriangleSpace(LatticeSpace((1,)), axes).prepare()
+groups = Element('groups', values={'f': 2.0 * (simplex.volumes_ > 0)}, space=simplex)
+conflict = Interaction('conflict', roles={'target': 'groups'}, laws=fight)
+system = System(elements=[groups], interactions=[conflict], solver=RungeKuttaSolver(dt=0.01))
+density = np.asarray(system.prepare().simulate(horizon=np.arange(2.0)).get_values('groups.f'))[-1]
+round(float((density.ravel() * simplex.volumes_.ravel()).sum() / 20**2), 6)
 ```
 
-The integral of the density over the triangle stays `1.0`. The space weights each cell by the part of it that lies
-inside the simplex.
+The integral of the density over the triangle stays `1.0`, since the gain of one group is the loss of another. The
+space weights each cell by the part of it that lies inside the simplex. The gallery builds such a space for any number
+of strategies and adds selection within the groups, in the [multilevel selection of three
+strategies][trimorphic-multilevel-selection].
 
-- `volumes_` holds the fraction of every cell inside the simplex. Cells below the slanted face are whole, cells along
-  it are partial, which is half a cell in two dimensions, and cells beyond it are empty. `apertures_` holds the
-  fraction of every face inside the simplex.
+- `volumes_` holds the fraction of every cell inside the simplex, which `_get_volumes` returns. Cells below the
+  slanted face are whole, cells along it are partial, which is half a cell in two dimensions, and cells beyond it are
+  empty. `apertures_` holds the fraction of every face inside the simplex, which `_get_apertures` returns.
 - Finite-volume fluxes pass only through the open part of every face and change a cell by its volume. So the total is
   conserved and no density enters the empty cells. A density on a simplex starts at zero in the empty cells.
 - `moment`, `reduce_axes`, `integral_transform`, and `cumulative_integral` weight every cell by its volume.
-- `simulate` rejects a local operator of a field on a simplex, such as `laplacian` or a finite-difference advection,
-  with the issue `law-space`. `SemiLagrangianSolver` refuses partial cells, and `RungeKuttaSolver(method='ssprk')` divides its wave speed
-  by the smallest cell volume.
+- A local operator of finite differences, such as `laplacian`, does not suit partial cells. The space of the gallery
+  refuses these operators through its method `_supports_operator`, so `simulate` rejects them with the issue
+  `law-space`. `SemiLagrangianSolver` refuses partial cells, and `RungeKuttaSolver(method='ssprk')` divides its wave
+  speed by the smallest cell volume.
 - Any space can cut its cells the same way. The engine asks every space for the fraction of its cells inside the
   domain, the open fraction of its faces, and the operators it takes, and a plain lattice answers whole cells, open
   faces, and every operator.
@@ -216,17 +251,17 @@ relax = Interaction('relax', roles={'target': 'gas'}, laws=bgk)
 relax.roles
 ```
 
-The block returns `{'target': 'gas'}`, the gas whose density the relaxation changes. The encounters of the classes at one
-position are the recipe [`EncounterInteraction`](../core_components/general.md#encounterinteraction) of the general
-realizations, which writes them as rate laws of the `bilinear` form of the core.
+The block returns `{'target': 'gas'}`, the gas whose density the relaxation changes. The encounters of the classes at
+one position are the [encounter interaction][encounterinteraction] of the general realizations of the gallery, which
+writes them as rate laws of the `bilinear` form of the core.
 
 ## Collisions
 
 This section adds binary collisions between particles of different velocities, as in the Boltzmann equation. The
-function `collision_integral(f, kernel)` of `skcomplex.components.laws.utils` is the binary collision integral
-over two interval class axes, and a `RateLaw` of an interaction adds it to the rate of a density. The general realization
-`EncounterInteraction` with a `cross_section` and a `factor` writes the same rate. The pages of the catalog listed at
-the end build these collisions in full.
+function `collision_integral(f, kernel)` of `skcomplex.components.laws.utils` is the binary collision integral over
+two interval class axes, and a `RateLaw` of an interaction adds it to the rate of a density. The encounter interaction
+of the gallery writes the same rate from a `cross_section` and a `factor`. The scripts listed at the end build these
+collisions in full.
 
 - The cross-section is the kernel `B(speed, cosine)` of the relative speed and of the cosine of the deflection angle.
   It returns an expression of the two and numbers, written with Sage functions.
@@ -268,10 +303,24 @@ The block returns `0.1`, the step of the split method. Each solver plays its own
 also logs the moments over the class axes, as a bar series over a one-dimensional position lattice and as an image
 over a two-dimensional one.
 
-## Systems of the catalog
+## Systems of the gallery
 
-`BoltzmannEquationSystem`, `BGKEquationSystem`, `VlasovEquationSystem`, and `EnskogSystem` in `physics.fluids`, and
-`BertinDrozGregoireSystem` in `physics.active_matter`, are the kinetic equations of the library.
-`NonlinearPairwiseGroupConflictSystem` and `TrimorphicMultilevelSelectionSystem` in `social.cooperation` integrate
-against two-point kernels, the second on the simplex. `ForestSizeStructureSystem` in `biology.ecology` shades trees by
-a cumulative integral over height.
+These scripts of the gallery build densities on a phase space.
+
+- Kinetic equations: those of [Boltzmann][boltzmann-equation], [BGK][bgk-equation], [Vlasov][vlasov-equation], and
+  [Enskog][enskog], and that of [Bertin, Droz, and Grégoire][bertin-droz-gregoire] for active matter.
+- Integrals against kernels of two points: the [nonlinear conflict between pairs of
+  groups][nonlinear-pairwise-group-conflict] and the [multilevel selection of three
+  strategies][trimorphic-multilevel-selection], the second on the simplex.
+- A cumulative integral over height: the [size structure of a forest][forest-size-structure], where taller trees shade
+  the others.
+
+[bertin-droz-gregoire]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/physics/active_matter/plot_bertin_droz_gregoire.py
+[bgk-equation]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/physics/fluids/plot_bgk_equation.py
+[boltzmann-equation]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/physics/fluids/plot_boltzmann_equation.py
+[encounterinteraction]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/general/README.md#encounterinteraction
+[enskog]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/physics/fluids/plot_enskog.py
+[forest-size-structure]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/biology/ecology/plot_forest_size_structure.py
+[nonlinear-pairwise-group-conflict]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/social/cooperation/plot_nonlinear_pairwise_group_conflict.py
+[trimorphic-multilevel-selection]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/social/cooperation/plot_trimorphic_multilevel_selection.py
+[vlasov-equation]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/physics/fluids/plot_vlasov_equation.py

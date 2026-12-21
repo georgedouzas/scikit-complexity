@@ -1,16 +1,45 @@
 # User guide
 
-This guide follows the work of a modeler in order. It starts from a ready-made system, changes it, builds a system of
-your own, and then simulates, analyses, evaluates, calibrates, and shares it. Each page builds on the ones before it.
-The first run takes three lines.
+This guide follows the work of a modeler in order. It starts from a system, changes it, builds a system of your own, and
+then simulates, analyses, evaluates, calibrates, and shares it. Each page builds on the ones before it. The first run is
+an epidemic with an infection and a recovery.
 
 ```python
-from skcomplex.systems.biology.epidemiology import SIRSystem
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.systems import System
 
-SIRSystem().prepare().simulate(horizon=160).get_values('I.x').max().round()
+
+def spread(s):
+    infected, recovered = 0.0003 * s.healthy.x * s.sick.x, 0.1 * s.sick.x
+    return [RateLaw(s.healthy.x, -infected), RateLaw(s.sick.x, infected - recovered), RateLaw(s.immune.x, recovered)]
+
+
+people = [Element(name, values={'x': count}) for name, count in (('S', 990.0), ('I', 10.0), ('R', 0.0))]
+epidemic = Interaction('epidemic', roles={'healthy': 'S', 'sick': 'I', 'immune': 'R'}, laws=spread)
+sir = System(elements=people, interactions=[epidemic])
+sir.prepare().simulate(horizon=160).get_values('I.x').max().round()
 ```
 
-The epidemic of `SIRSystem` peaks at 304 infected people out of 1000 within the 160 days of the horizon.
+The epidemic peaks at 304 infected people out of 1000 within the 160 days of the horizon.
+
+## Where the ready-made systems are
+
+The library holds the components that systems are built from, and no system of a field. Every system that earlier
+releases exported from `skcomplex.systems`, such as `SIRSystem`, is now a script of the
+[gallery](https://georgedouzas.github.io/scikit-complexity), grouped by field and subfield. The package
+`skcomplex.systems` holds `BaseSystem` and `System` alone.
+
+A script defines its system as a class, runs it, plots it, and checks its results against theory or data. To use one,
+copy it.
+
+1. Find the example in the gallery and open its script, such as
+   [`plot_lotka_volterra.py`](https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/biology/ecology/plot_lotka_volterra.py).
+2. Copy the class into a module of your own. Its imports from `skcomplex` need no change.
+3. Copy the classes it imports from `shared` too. The page of the example links the source of each module under Shared
+   code. They are part of the repository and not of the installed package.
+4. Change its parameters or its components as [Change it](change_it.md) shows, since the copy is yours.
 
 ## If you know scikit-learn
 
@@ -19,12 +48,11 @@ to it is a function.
 
 | scikit-learn | scikit-complexity |
 | --- | --- |
-| an estimator, such as `Ridge`, with `get_params`, `set_params`, and `clone` | a component of a system, an element, an interaction, a space, or a system, such as `SIRSystem` |
+| an estimator, such as `Ridge`, with `get_params`, `set_params`, and `clone` | a component of a system, an element, an interaction, a space, or a system |
 | `Pipeline` | `System`, the composite of elements, interactions, and nested systems, with nested parameters such as `gravity__g` |
 | `fit` | `prepare`, which checks and compiles a system once |
 | `predict` | `simulate`, which returns a `TrajectoryResult` |
 | estimator tags | capability tags, from `get_tags()` |
-| `all_estimators()` | `all_systems()` |
 | `solver=` of `LogisticRegression`, `metric_params` | `solver=` of a system, a name such as `'gillespie'` or a solver such as `ScipyODESolver()`, with `solver_params` |
 | `n_jobs` | `backend=`, a name such as `'numba'` or a backend, with `backend_params` |
 | `sklearn.metrics` | the analysis functions, such as `lyapunov` and `entropy` |
@@ -108,51 +136,44 @@ it from the kinds of law and the solver.
 
 ## Two ways in
 
-You can start from the catalog or from the core.
+You can start from the gallery or from the components.
 
-- **Select a ready-made system.** Import a system class from its subfield, such as `SIRSystem` from
-  `skcomplex.systems.biology.epidemiology`, build it with the parameters you choose, and run it with
-  `prepare().simulate(horizon)`.
-  `all_systems` lists the classes of the catalog by field, topic, or tag.
+- **Copy a system of the gallery.** Find a script close to your problem, copy its class, and change it, as the section
+  [Where the ready-made systems are](#where-the-ready-made-systems-are) describes.
 - **Build a custom system.** Write elements and interactions with `skcomplex.components`, put them in a `System`
   of `skcomplex.systems`, run it with `prepare().simulate(horizon)`, and study the results with
   `skcomplex.analysis`.
 
-Every ready-made system is written with the same classes as a custom one, so the page of a system under
-[Systems](../../systems/index.md) also serves as a pattern.
+Every system of the gallery is written with the same classes as a custom one, so its script also serves as a pattern.
 
 ## The order of the guide
 
 Read the pages in order. Each line says what you can do after reading the page.
 
-1. [Select a ready-made system](select_a_ready_made_system.md). Find a system of the catalog, read what it models, and
-   run it to a horizon.
-2. [Change it](change_it.md). Give a ready-made system your own parameters and run settings, and nest it in a larger
-   system.
-3. [System classes](system_classes.md). Change what a ready-made system builds by subclassing it, and write a system
-   class of your own.
-4. [Learn the core components](core_components/index.md). Know how elements, interactions, laws, spaces, and systems
+1. [Install](install.md). Install the library with the extras your system needs.
+2. [Change it](change_it.md). Give a system your own parameters and run settings, replace its components, and nest it in
+   a larger system.
+3. [Learn the core components](core_components/index.md). Know how elements, interactions, laws, spaces, and systems
    fit together. The reference pages on [elements](core_components/elements.md),
    [interactions](core_components/interactions.md), [laws](core_components/laws.md),
-   [spaces](core_components/spaces.md), and [systems](core_components/systems.md) explain each class, the page on
-   [general realizations](core_components/general.md) explains the recipes that several fields share, and
+   [spaces](core_components/spaces.md), and [systems](core_components/systems.md) explain each class, and
    [Choosing components](core_components/choosing_components.md) leads from the features of a problem to its components.
-5. [Build a custom system](build_a_custom_system/index.md). Write a model of hares and lynx from core components, as a
-   subclass of a shared recipe, and as a system class.
-6. [Check a system](check.md). Read the tags and requirements of components, and fix the validation errors a builder
+4. [Build a custom system](build_a_custom_system/index.md). Write a model of hares and lynx from the components of the
+   library.
+5. [Check a system](check.md). Read the tags and requirements of components, and fix the validation errors a builder
    meets most.
-7. [Simulate](simulate.md). Choose the run settings, the solver, and the backend, and read the trajectory a run
+6. [Simulate](simulate.md). Choose the run settings, the solver, and the backend, and read the trajectory a run
    returns.
-8. [Analyse](analyse.md). Find the analyses that apply to a system and read their results.
-9. [Evaluate](evaluate.md). Compare a model with data and judge the fit and the identifiability of its parameters.
-10. [Calibrate](calibrate.md). Fit the parameters of a system to data with each method of `calibrate`.
-11. [Run experiments](run_experiments.md). Sweep parameters, run ensembles, measure sensitivity, and compare scenarios
+7. [Analyse](analyse.md). Find the analyses that apply to a system and read their results.
+8. [Evaluate](evaluate.md). Compare a model with data and judge the fit and the identifiability of its parameters.
+9. [Calibrate](calibrate.md). Fit the parameters of a system to data with each method of `calibrate`.
+10. [Run experiments](run_experiments.md). Sweep parameters, run ensembles, measure sensitivity, and compare scenarios
     over many runs.
-12. [Visualise](observe.md). Stream a run to the Rerun viewer and plot trajectories and results.
-13. [Share](share.md). Turn a model into a system class of the catalog with its inventory entry and gallery example.
-14. [Extend the library](extend_the_library.md). Give the general classes the words of your field, and find where a
+11. [Visualise](observe.md). Stream a run to the Rerun viewer and plot trajectories and results.
+12. [Share](share.md). Turn a model into a script of the gallery with its checks.
+13. [Extend the library](extend_the_library.md). Give the general classes the words of your field, and find where a
     new component belongs.
-15. [Case studies](case_studies/index.md). Follow one system of each of three fields through the whole workflow,
+14. [Case studies](case_studies/index.md). Follow one system of each of three fields through the whole workflow,
     against data or an exact result.
 
 The [glossary](glossary.md) defines the terms of the guide, and [Troubleshooting](troubleshooting.md) shows each error

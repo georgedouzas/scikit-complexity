@@ -97,7 +97,7 @@ message
 
 The message reads "herd.x = -5.0 is not in its domain [0, +oo)." The fix is a starting size of zero or more.
 
-**A field realization.** The catalog writes its elements as classes that name the values of one field, such as a
+**A field realization.** The gallery writes its elements as classes that name the values of one field, such as a
 capacitor whose value is a voltage and whose capacitance belongs to it alone.
 
 ```python continuation

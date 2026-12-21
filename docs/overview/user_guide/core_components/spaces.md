@@ -505,10 +505,11 @@ The 80 sites have a periodic position axis, from the ring of the lattice, and a 
 `Element` on the space holds one density per site, and its laws read `coordinate('v')`, the velocity of the site,
 for streaming. Moments such as the density at each position, `moment(u, 0, axes=('v',))`, reduce over the class axes.
 
-**How it combines.** The usual partners are an `Element` on the space with the finite-volume discretization, a
-rate law of a divergence, `RateLaw(u, -divergence(flux))`, for streaming and forces, and a rate law for collisions. A phase space whose class
-axes are frequencies that sum to at most one, as in `TrimorphicMultilevelSelectionSystem` of
-`skcomplex.systems.social.cooperation`, cuts the cells along its slanted face.
+**How it combines.** The usual partners are an `Element` on the space with the finite-volume discretization, a rate law
+of a divergence, `RateLaw(u, -divergence(flux))`, for streaming and forces, and a rate law for collisions. A phase space
+whose class axes are frequencies that sum to at most one, as in the [trimorphic multilevel
+selection](https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/social/cooperation/plot_trimorphic_multilevel_selection.py)
+of the gallery, cuts the cells along its slanted face.
 
 **Limits and errors.** The number of sites is the product of the sizes of all axes, so it grows fast. The argument
 `limit` guards memory, and `prepare` raises a `PhaseSpaceTooLargeError` above it.
@@ -544,11 +545,11 @@ and its [API entry][skcomplex.components.spaces.PhaseSpace].
 ## BaseSpace
 
 `BaseSpace` is the base of every space. A new kind of structure that members sit on, beyond lattices, networks,
-continuous boxes, and meshes, derives from it and answers the hooks the engine reads, such as the neighbours of a
-site. A space with sites says so with `_has_sites`, and the solvers, local rules, and reductions over neighbours then
-read it as they read a lattice. The Cayley graph of a group, `CayleySpace` of
-[`skcomplex.systems.computer_science.common.automata`][skcomplex.systems.computer_science.common.automata], is such a
-space, written outside the core.
+continuous boxes, and meshes, derives from it and answers the hooks the engine reads, such as the neighbours of a site.
+A space with sites says so with `_has_sites`, and the solvers, local rules, and reductions over neighbours then read it
+as they read a lattice. The Cayley graph of a group is such a space, written outside the package as the
+[`CayleySpace`](https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/computer_science/automata/_cayley.py)
+of the gallery.
 
 ```python
 from skcomplex.components.spaces import BaseSpace, ContinuousSpace, LatticeSpace

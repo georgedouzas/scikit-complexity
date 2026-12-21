@@ -116,9 +116,8 @@ what chance alone can do. See [Run experiments](run_experiments.md#ensembles).
 ## Field realization
 
 A field realization is a subclass of a core component that names it in the words of one field and fixes its arguments,
-such as a compartment of an epidemic written as an `Element` with one value. The catalog writes its systems this way.
-See
-[System classes](system_classes.md#field-realizations).
+such as a compartment of an epidemic written as an `Element` with one value. The gallery writes its systems this way.
+See [Systems](core_components/systems.md).
 
 ## Fixed point
 
@@ -233,7 +232,7 @@ The No-U-Turn Sampler follows the gradient of the likelihood to move faster. See
 
 The law of mass action makes the rate of a reaction proportional to the product of the amounts of its reactants.
 Epidemiology calls the same assumption homogeneous mixing. See
-[ReactionNetworkSystem](core_components/general.md#reactionnetworksystem).
+[ReactionNetworkSystem](https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/general/README.md#reactionnetworksystem).
 
 ## Member
 
@@ -312,9 +311,9 @@ the rate constant times the product of the reactant amounts. See [Simulate](simu
 
 ## Recipe
 
-A recipe is a general system of `skcomplex.systems.general`, such as a reaction network or a stock and flow model,
-that a field system subclasses or fills with data. See
-[Build a custom system](build_a_custom_system/index.md#as-a-subclass-of-a-shared-recipe).
+A recipe is a component or a system written with the public classes of the library, such as a reaction network or a stock
+and flow model. The gallery shares its recipes between scripts in the package
+[`shared`](https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/general/README.md), which is not installed with the library.
 
 ## Recurrence
 
@@ -397,7 +396,7 @@ them reproducible. See [Simulate](simulate.md#random-runs).
 
 The stoichiometry of a reaction is the number of units of each species it consumes and produces. Its stoichiometric
 vector is the change of every amount when the reaction fires once. See
-[ReactionInteraction](core_components/general.md#reactioninteraction).
+[ReactionInteraction](https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/general/README.md#reactioninteraction).
 
 ## Surrogate
 
@@ -412,14 +411,13 @@ A sweep runs a system once per row of a design of parameter values and collects 
 ## System
 
 A system composes elements, interactions, nested systems, and a space into one model, which `prepare` compiles and
-`simulate` runs. A system class
-builds its components from model parameters. See [Systems](core_components/systems.md).
+`simulate` runs. A system class builds its components from model parameters. See [Systems](core_components/systems.md).
 
 ## System class
 
 A system class is a subclass of `BaseSystem` that builds its components from model parameters and tunes its run
-settings. The call to `simulate` gives the horizon. The catalog holds ready-made system classes. See
-[System classes](system_classes.md).
+settings. The call to `simulate` gives the horizon. Every script of the gallery defines one. See
+[BaseSystem](core_components/systems.md#basesystem).
 
 ## Tag
 

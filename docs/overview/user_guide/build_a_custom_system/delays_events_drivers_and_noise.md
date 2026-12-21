@@ -53,8 +53,8 @@ start.
 ## Events
 
 Here a law changes states at the moment a condition is met, such as a ball that bounces off the floor. A
-[`EventLaw`](../core_components/laws.md#eventlaw), `EventLaw(guard, reset, direction, terminal, label='')`, fires when the
-guard crosses zero. The ball falls from the height 1 and keeps 0.8 of its speed `h'` at each impact.
+[`EventLaw`](../core_components/laws.md#eventlaw), `EventLaw(guard, reset, direction, terminal, label='')`, fires when
+the guard crosses zero. The ball falls from the height 1 and keeps 0.8 of its speed `h'` at each impact.
 
 ```python
 from skcomplex.components.elements import Element
@@ -126,8 +126,8 @@ correct side of it, so a step response is exact to the solver tolerance.
 
 Here a noise law is read in the convention of your field. A convention fixes where in a step the amplitude of the
 noise is evaluated: at the start for Itô, at the midpoint for Stratonovich, and at the end for anti-Itô. A
-[`NoiseLaw`](../core_components/laws.md#noiselaw) with `convention='stratonovich'` or `'anti-ito'` declares how it is read. The
-example grows an asset at the rate 0.5 with a noise of amplitude `0.8 x`.
+[`NoiseLaw`](../core_components/laws.md#noiselaw) with `convention='stratonovich'` or `'anti-ito'` declares how it is
+read. The example grows an asset at the rate 0.5 with a noise of amplitude `0.8 x`.
 
 ```python
 from skcomplex.components.elements import Element
@@ -271,33 +271,64 @@ This section matches a solver to the noise of a system. Solvers and backends dec
 - `'correlated'` is Wiener processes `(label, dimension, covariance)` with a covariance.
 - `'conserved'` is the link processes of conserved noise.
 
-`SDESolver`, `SDESolver(method='heun')`, and the NumPy and Numba backends support all four. `SDESolver(method='milstein')`, whose
-derivative-free correction holds for diagonal noise only, and `LammpsSolver` support diagonal noise. Validation
-reports a system with shared, correlated, or conserved noise for them before compiling it. The [solvers page](../../../components/solvers.md)
-lists their supported tags.
+`SDESolver`, `SDESolver(method='heun')`, and the NumPy and Numba backends support all four.
+`SDESolver(method='milstein')`, whose derivative-free correction holds for diagonal noise only, and `LammpsSolver`
+support diagonal noise. Validation reports a system with shared, correlated, or conserved noise for them before
+compiling it. The [solvers page](../../../components/solvers.md) lists their supported tags.
 
 The solvers of SciPy, RK4, Euler-Maruyama, Milstein, and Heun integrate delays, events, and drivers. Velocity Verlet,
 Gillespie, and map iteration reject delays and events, with an error that names the solvers to use.
 
-## Ready-made systems with delays and events
+## Systems of the gallery with delays and events
 
-This section lists ready-made systems to start from. Each uses delays, events, drivers, or noise, and each is a
-class of the subfield of `skcomplex.systems` in brackets.
+This section lists scripts of the gallery to start from. Each uses delays, events, drivers, or noise.
 
-- Delays, events, and drivers: `MackeyGlassSystem` (`biology.physiology`), `HutchinsonSystem` (`biology.ecology`),
-  `IntegrateAndFireSystem` and `IzhikevichSystem` (`biology.neuroscience`), `KuramotoSystem` with a delay `tau`
-  (`physics.synchronization`), `StochasticResonanceSystem` and `BrownianNearWallSystem` (`physics.soft_matter`), and
-  `BouncingBallSystem`, `NewtonsCradleSystem`, and `CircularBilliardSystem` (`physics.mechanics`).
-- Noise: `BindingInteraction` and `DissociationInteraction` take `langevin=True` for chemical Langevin equations, as in
-  `ChemicalLangevinNetworkSystem` (`chemistry.kinetics`). `CorrelatedGeometricBrownianMotionSystem`
-  (`economics.finance`) drives two assets with correlated processes, and `ActiveSystemBSystem`
-  (`physics.active_matter`) and `CahnHilliardSystem` (`physics.pattern_formation`) with a `temperature` take conserved
-  noise.
+- Delays: the [Mackey-Glass][mackey-glass] and [Hutchinson][hutchinson] equations, and the [Kuramoto
+  oscillators][kuramoto] with a delay `tau`.
+- Events: the [integrate-and-fire][integrate-and-fire] and [Izhikevich][izhikevich] neurons, the [bouncing
+  ball][bouncing-ball], [Newton's cradle][newtons-cradle], and the [circular billiard][circular-billiard].
+- Drivers and noise: [stochastic resonance][stochastic-resonance] and a [Brownian particle near a
+  wall][brownian-near-wall].
+- Correlated or conserved noise: two assets driven by [correlated geometric Brownian
+  motions][correlated-geometric-brownian-motion], and the conserved noise of [active System B][active-system-b] and of
+  [Cahn-Hilliard][cahn-hilliard] with a `temperature`.
+- Chemical Langevin equations: the [chemical Langevin network][chemical-langevin-network].
+
+The bouncing ball needs only a few lines. The ball falls from the height 1, and every impact on the floor reverses its
+velocity and scales it by `e = 0.8`.
 
 ```python
-from skcomplex.systems.physics.mechanics import BouncingBallSystem
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import EventLaw, RateLaw
+from skcomplex.systems import System
 
-len(BouncingBallSystem().prepare().simulate(horizon=3).events) > 0
+
+def bounce(s):
+    height = s.target.h
+    velocity = height.diff(s.t)
+    impact = EventLaw(height, {velocity: -s.e * velocity}, direction=-1, label='impact')
+    return [RateLaw(height.diff(s.t, 2), -s.g), impact]
+
+
+ball = Element('ball', values={'h': 1.0})
+bouncing = Interaction('bouncing', roles={'target': 'ball'}, params={'g': 9.81, 'e': 0.8}, laws=bounce)
+len(System(elements=[ball], interactions=[bouncing]).prepare().simulate(horizon=3).events)
 ```
 
-The bouncing ball of the catalog records its impacts as events, so the block returns `True`.
+The trajectory records the impacts as events, 6 of them in 3 units of time.
+
+[active-system-b]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/physics/active_matter/plot_active_system_b.py
+[bouncing-ball]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/physics/mechanics/plot_bouncing_ball.py
+[brownian-near-wall]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/physics/soft_matter/plot_brownian_near_wall.py
+[cahn-hilliard]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/physics/pattern_formation/plot_cahn_hilliard.py
+[chemical-langevin-network]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/chemistry/kinetics/plot_chemical_langevin_network.py
+[circular-billiard]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/physics/mechanics/plot_circular_billiard.py
+[correlated-geometric-brownian-motion]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/economics/finance/plot_correlated_geometric_brownian_motion.py
+[hutchinson]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/biology/ecology/plot_hutchinson.py
+[integrate-and-fire]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/biology/neuroscience/plot_integrate_and_fire.py
+[izhikevich]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/biology/neuroscience/plot_izhikevich.py
+[kuramoto]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/physics/synchronization/plot_kuramoto.py
+[mackey-glass]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/biology/physiology/plot_mackey_glass.py
+[newtons-cradle]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/physics/mechanics/plot_newtons_cradle.py
+[stochastic-resonance]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/physics/soft_matter/plot_stochastic_resonance.py

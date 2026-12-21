@@ -9,9 +9,9 @@ per site.
 This section spreads heat from a hot spot along a rod. An [`Element`](../core_components/elements.md#element) with
 `space=` places one member on every site of a space, and its values hold one entry per site. The space says how the
 field becomes numbers: its discretization, the edge of each state, and the symmetry of each state. Here the rod is a
-[`LatticeSpace`](../core_components/spaces.md#latticespace) of 400 sites, 0.05 apart, whose temperature `u` has insulated
-ends, `boundary={'u': 'zero-flux'}`. It starts at zero except for 20 units of heat at its middle site, and the
-interaction `Conduction` gives the temperature the rate `D` times its Laplacian, the heat equation.
+[`LatticeSpace`](../core_components/spaces.md#latticespace) of 400 sites, 0.05 apart, whose temperature `u` has
+insulated ends, `boundary={'u': 'zero-flux'}`. It starts at zero except for 20 units of heat at its middle site, and
+the interaction `Conduction` gives the temperature the rate `D` times its Laplacian, the heat equation.
 
 ```python
 import numpy as np
@@ -81,16 +81,18 @@ Agents on a grid of the same shape couple to a field by co-simulation. A rule re
 `system.get_field('ground/pheromone.level', cell)` and adds to it with `system.deposit(name, cell, amount)`. The
 deposits reach the field at the next point of synchronisation. Lattice fields stream to Rerun as images.
 
-The catalog holds `HeatDiffusionSystem`, `FisherKPPSystem`, `GrayScottSystem`, `BrusselatorSystem`,
-`FitzhughNagumoSystem`, `SchnakenbergSystem`, and `PheromoneForagingSystem`. Each is imported from its subfield, such
-as `from skcomplex.systems.chemistry.pattern_formation import GrayScottSystem`.
+These scripts of the gallery build fields on lattices: [heat diffusion][heat-diffusion], the [Fisher-KPP
+front][fisher-kpp], the patterns of [Gray and Scott][gray-scott], the [Brusselator][brusselator], and
+[Schnakenberg][schnakenberg], the excitable medium of [FitzHugh and Nagumo][fitzhugh-nagumo], and ants that forage on
+a [pheromone field][pheromone-foraging].
 
 ## Discretizations and stiff solvers
 
 This section runs the same laws on another discretization and takes long steps through stiff equations. The
 Kuramoto-Sivashinsky equation `u_t = -u u_x - u_xx - u_xxxx` grows waves at long wavelengths and damps them at short
 ones, and its fourth derivative makes it stiff. Below it runs spectrally on a periodic line of 128 sites,
-`LatticeSpace(128, discretization='spectral')`, and `SplitSolver(method='etdrk4')` steps it by 0.25, far beyond the explicit limit.
+`LatticeSpace(128, discretization='spectral')`, and `SplitSolver(method='etdrk4')` steps it by 0.25, far beyond the
+explicit limit.
 
 ```python
 import numpy as np
@@ -133,46 +135,59 @@ follows it.
 - `'finite-difference'`, the default, uses the stencils above.
 - `'spectral'` fields on periodic lattices multiply Fourier modes, and the two-thirds rule removes aliasing from every
   operator, so `laplacian(u)` is exact for smooth fields. `inverse_helmholtz(u)` solves Poisson equations. The lattice
-  argument `symmetry={'u': (None, 'odd')}` keeps a state odd or even along an axis, which represents walls on a doubled
-  lattice, as `RayleighBenardSystem` does. `LatticeSpace(spacing=(dx, dy))` sets a spacing per axis.
-- `'finite-volume'` fields read a rate `RateLaw(u, -divergence(flux))` of a state as the conservation law
-  `du/dt + divergence(flux) = 0`, and its other terms as sources. They update with MUSCL reconstruction, minmod or van
-  Leer limiters, and Rusanov or exact Godunov fluxes, which the lattice arguments `scheme` and `scheme_params` choose,
-  such as `LatticeSpace(200, discretization='finite-volume', scheme='godunov')`.
-  `RungeKuttaSolver(method='ssprk')` steps them by the CFL condition and by the stability limit of their Laplacian rates at the current
-  parameters, and it conserves their totals. A [`PhaseSpace`](../core_components/spaces.md#phasespace) takes the
-  discretization of its position lattice.
-- Finite-element fields live on a [`CellComplexSpace`](../core_components/spaces.md#cellcomplexspace) of the points and
-  cells of a scikit-fem mesh, such as `CellComplexSpace(points=grid.p, cells=grid.t, boundary={'u': ('fixed', 0.0)})`
-  for `grid = skfem.MeshTri.init_lshaped().refined(3)`. Their stiffness and mass matrices come from scikit-fem, and
-  their fixed values can be functions of the coordinates, as `HeatLShapeSystem` shows. A state without an edge of its
-  own has zero flux through the edge of the mesh. They stream to Rerun as colored meshes.
+  argument `symmetry={'u': (None, 'odd')}` keeps a state odd or even along an axis, which represents walls on a
+  doubled lattice, as the [Rayleigh-Bénard convection][rayleigh-benard] of the gallery does.
+  `LatticeSpace(spacing=(dx, dy))` sets a spacing per axis.
+- `'finite-volume'` fields read a rate `RateLaw(u, -divergence(flux))` of a state as the conservation law `du/dt +
+  divergence(flux) = 0`, and its other terms as sources. They update with MUSCL reconstruction, minmod or van Leer
+  limiters, and Rusanov or exact Godunov fluxes, which the lattice arguments `scheme` and `scheme_params` choose, such
+  as `LatticeSpace(200, discretization='finite-volume', scheme='godunov')`. `RungeKuttaSolver(method='ssprk')` steps
+  them by the CFL condition and by the stability limit of their Laplacian rates at the current parameters, and it
+  conserves their totals. A [`PhaseSpace`](../core_components/spaces.md#phasespace) takes the discretization of its
+  position lattice.
+- Finite-element fields live on a [`CellComplexSpace`](../core_components/spaces.md#cellcomplexspace) of the points
+  and cells of a scikit-fem mesh, such as `CellComplexSpace(points=grid.p, cells=grid.t, boundary={'u': ('fixed',
+  0.0)})` for `grid = skfem.MeshTri.init_lshaped().refined(3)`. Their stiffness and mass matrices come from
+  scikit-fem, and their fixed values can be functions of the coordinates, as the [heat on an L-shaped
+  plate][heat-l-shape] shows. A state without an edge of its own has zero flux through the edge of the mesh. They
+  stream to Rerun as colored meshes.
 
 A stiff equation has rates that decay on very different time scales, so explicit steps must follow the fastest one.
 Implicit and exponential steps do not. The compiler splits the rate of every field into a linear part with constant
 coefficients, such as `D * laplacian(u)` or `-laplacian(laplacian(u))`, and a nonlinear remainder.
 
-- `SplitSolver`, `SplitSolver(method='imex2')`, and `SplitSolver(method='crank-nicolson')` treat the linear part implicitly. They solve sparse
-  systems for finite differences and finite elements, and one equation per Fourier mode for spectral fields.
-- `SplitSolver(method='etdrk4')` integrates the linear part exactly per mode, coupled states included, which is why the run above took
-  steps far beyond the explicit limit.
+- `SplitSolver`, `SplitSolver(method='imex2')`, and `SplitSolver(method='crank-nicolson')` treat the linear part
+  implicitly. They solve sparse systems for finite differences and finite elements, and one equation per Fourier mode
+  for spectral fields.
+- `SplitSolver(method='etdrk4')` integrates the linear part exactly per mode, coupled states included, which is why
+  the run above took steps far beyond the explicit limit.
 
 For finite-difference and finite-element fields, the implicit methods of `ScipyODESolver` are the stiff path. Unlike
 the split steppers of fixed step, they control the error and adapt the step. Below, BDF runs the Fisher-KPP equation of
-a spreading population on 400 sites.
+a spreading population on 400 sites, of which the first 20 start occupied.
 
 ```python
 import numpy as np
 
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws.utils import laplacian
+from skcomplex.components.spaces import LatticeSpace
 from skcomplex.engine.solvers import ScipyODESolver
-from skcomplex.systems.biology.ecology import FisherKPPSystem
+from skcomplex.systems import System
 
-stiff = (
-    FisherKPPSystem(length=400, D=1.0, spacing=0.05)
-    .set_params(solver=ScipyODESolver(method='BDF'))
-    .prepare()
-    .simulate(horizon=np.arange(6.0))
-)
+
+def invade(s):
+    u = s.target.u
+    return [RateLaw(u, s.D * laplacian(u) + s.r * u * (1 - u))]
+
+
+space = LatticeSpace(400, spacing=0.05, boundary={'u': 'zero-flux'})
+line = Element('line', values={'u': (np.arange(400) < 20).astype(float)}, space=space)
+invasion = Interaction('invasion', roles={'target': 'line'}, params={'D': 1.0, 'r': 1.0}, laws=invade)
+system = System(elements=[line], interactions=[invasion], solver=ScipyODESolver(method='BDF'))
+stiff = system.prepare().simulate(horizon=np.arange(6.0))
 pattern = ScipyODESolver(method='BDF').prepare(stiff.problem).jacobian_pattern_
 pattern.nnz, stiff.get_values('line.u')[-1].max().round(3)
 ```
@@ -196,14 +211,15 @@ operators, and callables.
 
 The pattern decides the cost of a stiff run. On Fisher-KPP with 4000 points, whose largest eigenvalue is about 1600,
 run to `t = 10`, BDF with the dense estimate took 35 to 50 s. With the pattern it took about 0.2 s, with the exact
-Jacobian 0.3 s, Radau with the pattern 0.7 s, and `SplitSolver(method='crank-nicolson', dt=0.01)` 0.8 s. These times come from one
-machine and change with it. Spectral fields keep `SplitSolver(method='etdrk4')` and the IMEX steppers, because their linear part is
-diagonal in Fourier space while its pattern is dense.
+Jacobian 0.3 s, Radau with the pattern 0.7 s, and `SplitSolver(method='crank-nicolson', dt=0.01)` 0.8 s. These times
+come from one machine and change with it. Spectral fields keep `SplitSolver(method='etdrk4')` and the IMEX steppers,
+because their linear part is diagonal in Fourier space while its pattern is dense.
 
-The catalog holds `DecayingTurbulenceSystem`, two-dimensional incompressible flow in the form of vorticity and
-streamfunction, and `RayleighBenardSystem`, which adds Boussinesq convection with the numbers `Ra` and `Pr`. It also
-holds `KuramotoSivashinskySystem`, `ComplexGinzburgLandauSystem`, `SwiftHohenbergSystem`, `HeatLShapeSystem`,
-`BurgersSystem`, and `ShallowWaterSystem`.
+These scripts of the gallery use such discretizations. The [decaying turbulence][decaying-turbulence] is
+two-dimensional incompressible flow in the form of vorticity and streamfunction, and the [Rayleigh-Bénard
+convection][rayleigh-benard] adds Boussinesq buoyancy with the numbers `Ra` and `Pr`. Others are the
+[Kuramoto-Sivashinsky][kuramoto-sivashinsky], [complex Ginzburg-Landau][complex-ginzburg-landau],
+[Swift-Hohenberg][swift-hohenberg], [Burgers][burgers], and [shallow water][shallow-water] equations.
 
 ## Nonlocal operators
 
@@ -324,6 +340,27 @@ The total stays at 1.0 after two units of time, since each exchange moves as muc
 A constant times `s.target.other.u - s.target.u` becomes `laplacian`, so spectral and finite-element fields keep their
 own operator.
 
-The catalog uses these operators in its models. `AmariNeuralFieldSystem` holds a bump of neural activity with a
-convolution, `DoubleGyreSystem` streams the streamfunction of a closed basin, `GktTrafficSystem` brakes on the traffic
-read ahead, and `ActiveViscoelasticGelSystem` solves its force balance at every step.
+The gallery uses these operators in its scripts. The [neural field of Amari][amari-neural-field] holds a bump of
+activity with a convolution, the [double gyre][double-gyre] streams the streamfunction of a closed basin, the [GKT
+traffic][gkt-traffic] brakes on the traffic read ahead, and the [active viscoelastic gel][active-viscoelastic-gel]
+solves its force balance at every step.
+
+[active-viscoelastic-gel]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/physics/active_matter/plot_active_viscoelastic_gel.py
+[amari-neural-field]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/biology/neuroscience/plot_amari_neural_field.py
+[brusselator]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/chemistry/pattern_formation/plot_brusselator.py
+[burgers]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/physics/fluids/plot_burgers.py
+[complex-ginzburg-landau]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/physics/pattern_formation/plot_complex_ginzburg_landau.py
+[decaying-turbulence]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/physics/fluids/plot_decaying_turbulence.py
+[double-gyre]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/physics/oceanography/plot_double_gyre.py
+[fisher-kpp]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/biology/ecology/plot_fisher_kpp.py
+[fitzhugh-nagumo]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/biology/neuroscience/plot_fitzhugh_nagumo.py
+[gkt-traffic]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/engineering/traffic/plot_gkt_traffic.py
+[gray-scott]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/chemistry/pattern_formation/plot_gray_scott.py
+[heat-diffusion]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/physics/heat/plot_heat_diffusion.py
+[heat-l-shape]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/physics/heat/plot_heat_l_shape.py
+[kuramoto-sivashinsky]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/physics/fluids/plot_kuramoto_sivashinsky.py
+[pheromone-foraging]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/biology/collective_behaviour/plot_pheromone_foraging.py
+[rayleigh-benard]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/physics/fluids/plot_rayleigh_benard.py
+[schnakenberg]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/chemistry/pattern_formation/plot_schnakenberg.py
+[shallow-water]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/physics/fluids/plot_shallow_water.py
+[swift-hohenberg]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/physics/pattern_formation/plot_swift_hohenberg.py

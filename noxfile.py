@@ -29,7 +29,7 @@ FAST_WORKERS: str = '2'
 MANIFESTS: list[str] = ['pdm.lock', 'pyproject.toml']
 TEST_GROUPS: dict[str, list[str]] = {
     'core': ['--slow', 'tests'],
-    'documents': ['src/skcomplex', 'README.md', 'docs/overview/user_guide'],
+    'documents': ['src/skcomplex', 'README.md', 'docs/overview/user_guide', 'docs/examples/shared/general/README.md'],
 }
 # The fields of the gallery, one folder of `docs/examples` each, beside the package `shared` they import.
 GALLERY_FIELDS: list[str] = sorted(

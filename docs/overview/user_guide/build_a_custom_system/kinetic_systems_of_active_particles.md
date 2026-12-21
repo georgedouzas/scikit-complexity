@@ -255,8 +255,7 @@ class Policy(Interaction):
 
 
 government = Element('government', values={'f': 1.0}, space=LatticeSpace(1))
-welfare = System(
-    elements=[wealth, government], interactions=[Exchange('exchange'), Policy('policy')])
+welfare = System(elements=[wealth, government], interactions=[Exchange('exchange'), Policy('policy')])
 welfare.prepare().simulate(horizon=np.arange(11) * 10.0).get_values('wealth.f')[-1].round(3).tolist()
 ```
 
@@ -299,8 +298,8 @@ The mean wealth ends at 0.5, since the exchange is symmetric about the middle cl
 - `normalized=True` divides by the density, so the normalized moment of order 1 is the mean activity.
 - `central=True` takes the moment about the mean, so the central moment of order 2 is the variance.
 
-Moments are expressions of `reduction` with a shared row of weights, a vector with one weight per reduced member. So laws
-read them and observables record them. An observable of an element with many members receives the namespace of one
+Moments are expressions of `reduction` with a shared row of weights, a vector with one weight per reduced member. So
+laws read them and observables record them. An observable of an element with many members receives the namespace of one
 member, and its function must be defined at module level so that it pickles.
 
 ## The particle solver
@@ -368,9 +367,10 @@ levels connect in both directions.
   and the constructor of the group builds them, as the line that draws `wealths` does.
 - A system can then run one level in a partition of a co-simulation and feed another level its moments.
 
-The library has `KineticWealthWelfareSystem`, `ImmuneCompetitionSystem`, `KineticOpinionSystem`, `EvacuationSystem`, and
-`CriminalitySystem`. `EvacuationSystem` holds a crowd on a network of rooms as an element on a two-dimensional lattice
-indexed by room and speed class, whose walking encounters read the doors of the building.
+The gallery holds larger kinetic systems, of [wealth under a welfare policy][welfare], of the [competition of tumour and
+immune cells][immune], of [opinions][opinion], of an [evacuation][evacuation], and of [criminality][criminality]. The
+evacuation holds a crowd on a network of rooms as an element on a two-dimensional lattice indexed by room and speed
+class, whose walking encounters read the doors of the building.
 
 ## Automata on groups
 
@@ -378,88 +378,126 @@ This section runs a cellular automaton on the elements of a group in place of a 
 needs only a group. Its cells are the elements, and a cell at `g` reads the cells at `g s` for the elements `s` of a
 finite memory set (Ceccherini-Silberstein and Coornaert 2023). A free group on two generators `a` and `b` has as
 elements all reduced words in the generators and their inverses, and its Cayley graph, the graph that joins `g` to
-`g s` for every generator `s`, is a tree. The package
-[`skcomplex.systems.computer_science.common.automata`][skcomplex.systems.computer_science.common.automata] holds the
-space and the neighbourhood of such automata. Its `CayleySpace` holds a ball of the tree, the words up to a length, and
-its `MemoryNeighborhood` lists the memory set as words, such as the identity `'1'` followed by every generator and its
-inverse. `FreeGroupAutomatonSystem` of `skcomplex.systems.computer_science.automata` builds them into an
-[`UpdateLaw`](../core_components/laws.md#updatelaw) with a neighbourhood, a local rule that applies a majority rule
-over these five cells on the ball of radius 4.
+`g s` for every generator `s`, is a tree.
+
+The core has no space made from a group, but a [`NetworkSpace`](../core_components/spaces.md#networkspace) takes any
+Cayley graph. The function below lists the elements of a group by word length, starting from the identity, and joins
+them by the generators. A `radius` keeps the ball of the words up to that length. The rule is an
+[`UpdateLaw`](../core_components/laws.md#updatelaw) that gives every cell the majority of itself and its neighbours,
+and a tie keeps its value. The automaton runs on the ball of radius 4 of the free group.
 
 ```python fixture:extra_algebra
+import networkx as nx
 import numpy as np
+from sage.all__sagemath_gap import libgap
 
-from skcomplex.systems.computer_science.automata import FreeGroupAutomatonSystem
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws.utils import neighbors, where
+from skcomplex.components.spaces import NetworkSpace
+from skcomplex.systems import System
 
-majority = FreeGroupAutomatonSystem(radius=4, random_state=0).prepare()
-tree = majority.system_.elements[0].space.prepare()
-tree.ball_sizes_, majority.simulate(horizon=np.arange(4.0)).get_values('cells.alive').shape
+
+def cayley_graph(generators, radius=None):
+    letters = {}
+    for name, generator in generators.items():
+        letters |= {name: generator, f'{name}^-1': generator**-1}
+    identity = generator * generator**-1
+    elements, sites, words, sizes, frontier = [identity], {str(identity): 0}, ['1'], [1], [0]
+    while frontier and (radius is None or len(sizes) <= radius):
+        found = []
+        for site in frontier:
+            for name, letter in letters.items():
+                element = elements[site] * letter
+                if str(element) not in sites:
+                    sites[str(element)] = len(elements)
+                    found.append(len(elements))
+                    elements.append(element)
+                    words.append(name if site == 0 else f'{words[site]}*{name}')
+        sizes.append(len(elements))
+        frontier = found
+    graph = nx.empty_graph(len(elements))
+    products = ((site, sites.get(str(elements[site] * letter))) for site in graph for letter in letters.values())
+    graph.add_edges_from((first, second) for first, second in products if second not in (None, first))
+    return graph, words, sizes
+
+
+def majority(s):
+    alive = s.target.alive
+    total, count = alive + neighbors(s.target.other.alive), 1 + neighbors(1)
+    return [UpdateLaw(alive, where(2 * total > count, 1, where(2 * total < count, 0, alive)))]
+
+
+free = libgap.FreeGroup(['a', 'b'])
+tree, words, sizes = cayley_graph(dict(zip('ab', libgap.GeneratorsOfGroup(free))), radius=4)
+start = np.random.default_rng(0).integers(0, 2, len(tree))
+cells = Element('cells', values={'alive': start}, space=NetworkSpace(tree))
+automaton = System(elements=[cells], interactions=[Interaction('majority', roles={'target': 'cells'}, laws=majority)])
+sizes, automaton.prepare().simulate(horizon=np.arange(4.0)).get_values('cells.alive').shape
 ```
 
 The balls of radius 0 to 4 hold 1, 5, 17, 53, and 161 elements, so the number of words triples at every length. The
 run returns four frames of 161 cells. A cell turns alive when more than half of itself and its neighbours inside the
 ball are alive.
 
-A `CayleySpace` without a ball is the whole of a finite group, such as a finite quotient, where configurations are
-periodic. The symmetric group on three letters, generated by a swap and a cycle, has six elements, and
-`SelfIndexedShiftSystem` of the same subfield takes it as its group.
+Without a radius the function lists the whole of a finite group, such as a finite quotient, where configurations are
+periodic. The symmetric group on three letters, generated by a swap and a cycle, has six elements.
 
-```python fixture:extra_algebra
+```python continuation fixture:extra_algebra
 from sage.all__sagemath_gap import PermutationGroup
 
-from skcomplex.systems.computer_science.automata import SelfIndexedShiftSystem
-
-shift = SelfIndexedShiftSystem(group=PermutationGroup([[(1, 2)], [(1, 2, 3)]]), radius=None, random_state=0)
-shift.prepare().system_.elements[0].space.prepare().words_
+letters = PermutationGroup([[(1, 2)], [(1, 2, 3)]])
+swap, cycle = letters([(1, 2)]), letters([(1, 2, 3)])
+cayley_graph({'a': swap, 'b': cycle})[1]
 ```
 
-The shortest words of the six elements are `'1'`, `'a'`, `'b'`, `'b^-1'`, `'a*b'`, and `'a*b^-1'`. The group spaces
-follow these rules.
+The shortest words of the six elements are `'1'`, `'a'`, `'b'`, `'b^-1'`, `'a*b'`, and `'a*b^-1'`.
 
-- A group space is a space with sites, so local rules and the other lattice laws run on it with the NumPy and Numba
-  backends, and a run reads only its neighbour table.
-- Preparing the space enumerates its sites, numbered by word length. `generators_` names the generators, `words_` gives
-  the shortest word of every site, and `ball_sizes_` gives the growth of the balls. Cells outside a ball read the
-  `fill` of the space.
-- The memory set is a `MemoryNeighborhood` of words such as `'a'`, `'a^-1'`, or `'a*b'`, with `'1'` for the cell
+The gallery shares a fuller recipe, the `CayleySpace` of [`shared/computer_science/automata`][cayley], for larger
+groups and for rules that tell the neighbours apart. It is not installed with the library.
+
+- It is a space with sites, so local rules and the other lattice laws run on it with the NumPy and Numba backends, and a
+  run reads only its neighbour table.
+- Preparing it enumerates its sites, numbered by word length, with the shortest word of every site and the growth of the
+  balls. Cells outside a ball read the `fill` of the space.
+- Its `MemoryNeighborhood` lists the memory set as words such as `'a'`, `'a^-1'`, or `'a*b'`, with `'1'` for the cell
   itself.
+- Its `CayleyVisual` places the nodes on rings by word length, colours them by state, and logs the edges of the
+  generators once.
 
 The group is a native Sage or GAP group, so any presentation works whose word problem a library solves. The word
 problem asks whether two words name the same element.
 
 - A free group, `libgap.FreeGroup(['a', 'b'])`, reduces its words directly. A finitely presented group,
-  `free / relators`, is solved by Knuth-Bendix completion with KBMAG in GAP. A presentation it cannot complete raises
-  `SpaceError`, which asks for a finite quotient.
+  `free / relators`, is solved by Knuth-Bendix completion with KBMAG in GAP, as the recipe of the gallery does. A
+  presentation it cannot complete needs a finite quotient.
 - An automaton group of the AutomGrp package, which `libgap.LoadPackage('automgrp')` loads, tells its elements apart
   by their action on a level of the tree. An example is `libgap.AutomatonGroup('t = (1, t)(1, 2)')` for the adding
   machine, and `libgap.PermGroupOnLevel(group, n)` is its finite quotient on level `n`.
 - A Sage `PermutationGroup` or `MatrixGroup` compares its elements directly.
 
-GAP comes with the `passagemath-gap` dependency and starts on the first ball that needs it. A ball whose size bound
-exceeds `max_sites`, 100,000 by default, raises `SpaceTooLargeError` before GAP is called. `simulate` reports it with
-the issue `space-too-large`, which names the largest radius that fits.
+GAP comes with the `passagemath-gap` dependency and starts on the first group that needs it.
 
-A group space lacks the regular geometry of a square lattice and an image layout. So validation reports a checkerboard
-schedule as `schedule-unsupported`, and a member drawn as an image is drawn as the group space instead. Groups on group
-spaces stream to Rerun with `CayleyVisual` of the same package, which places the nodes on rings by word length,
-colours them by state, and logs the edges of the generators once.
-
-The core names no group space, so a named group is written in one of the forms above. The Grigorchuk group acts on
+The core names no group, so a named group is written in one of the forms above. The Grigorchuk group acts on
 the binary tree by `a = (1, 1)(1, 2)`, `b = (a, c)`, `c = (a, d)`, `d = (1, b)`, so it is an automaton group. It is not
 finitely presented, and its balls grow faster than any polynomial and slower than any exponential. Its action on
-level 3 of the tree is a finite quotient.
+level 3 of the tree is a finite quotient. Its action on level 8 tells apart all the words up to length 6, so the
+permutations of that level give the ball.
 
-```python fixture:extra_algebra
-from sage.all__sagemath_gap import libgap
-
-from skcomplex.systems.computer_science.automata import GrigorchukAutomatonSystem, SelfIndexedShiftSystem
-
+```python continuation fixture:extra_algebra
 libgap.LoadPackage('automgrp')
 grigorchuk = libgap.AutomatonGroup('a = (1, 1)(1, 2), b = (a, c), c = (a, d), d = (1, b)')
-ball = GrigorchukAutomatonSystem(radius=6, random_state=0).prepare().system_.elements[0].space.prepare()
-level = SelfIndexedShiftSystem(group=libgap.PermGroupOnLevel(grigorchuk, 3), radius=None, random_state=0)
-quotient = level.prepare().system_.elements[0].space.prepare()
-ball.ball_sizes_, quotient.size_
+
+
+def act_on_level(level):
+    generators = libgap.GeneratorsOfGroup(grigorchuk)
+    return {name: libgap.PermOnLevel(generator, level) for name, generator in zip('abcd', generators)}
+
+
+ball_sizes = cayley_graph(act_on_level(8), radius=6)[2]
+quotient = cayley_graph(act_on_level(3))[0]
+ball_sizes, len(quotient)
 ```
 
 The balls of radius 0 to 6 hold 1, 5, 11, 23, 40, 68, and 108 elements, far fewer than the balls of the free group.
@@ -667,7 +705,20 @@ The run ends at `[1, 1, 0, 0, 0]`, the forbidden pattern included. The other kin
 - `entropy(frames, kind='rate')` of the frames of a run as columns gives the spatial entropy rate of every frame, which
   never increases under an automaton.
 
-The library has `FreeGroupAutomatonSystem`, `LamplighterAutomatonSystem`, `HeisenbergAutomatonSystem`,
-`BaumslagSolitarAutomatonSystem`, `GrigorchukAutomatonSystem`, the Laplacian `LinearRingAutomatonSystem`, and the golden
-mean shift `SubshiftsSystem`, in `skcomplex.systems.computer_science.automata`. Their groups are written in the forms
-above.
+The gallery runs automata on the [free group][free], the [lamplighter group][lamplighter], the [Heisenberg
+group][heisenberg], the [Baumslag-Solitar group][baumslag], and the [Grigorchuk group][grigorchuk], the [linear
+automata][linear] of a ring, and the [golden mean shift][subshifts]. Their groups are written in the forms above.
+
+[welfare]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/economics/econophysics/plot_kinetic_wealth_welfare.py
+[immune]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/biology/oncology/plot_immune_competition.py
+[opinion]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/social/opinion_dynamics/plot_kinetic_opinion.py
+[evacuation]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/social/crowds/plot_evacuation.py
+[criminality]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/social/crowds/plot_criminality.py
+[cayley]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/computer_science/automata/_cayley.py
+[free]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/computer_science/automata/plot_free_group_automaton.py
+[lamplighter]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/computer_science/automata/plot_lamplighter_automaton.py
+[heisenberg]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/computer_science/automata/plot_heisenberg_automaton.py
+[baumslag]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/computer_science/automata/plot_baumslag_solitar_automaton.py
+[grigorchuk]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/computer_science/automata/plot_grigorchuk_automaton.py
+[linear]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/computer_science/automata/plot_linear_ring_automaton.py
+[subshifts]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/computer_science/automata/plot_subshifts.py

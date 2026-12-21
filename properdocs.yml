@@ -22,9 +22,7 @@ nav:
     - User guide:
       - overview/user_guide/index.md
       - Install: overview/user_guide/install.md
-      - Select a ready-made system: overview/user_guide/select_a_ready_made_system.md
       - Change it: overview/user_guide/change_it.md
-      - System classes: overview/user_guide/system_classes.md
       - Core components:
         - overview/user_guide/core_components/index.md
         - Elements: overview/user_guide/core_components/elements.md
@@ -32,7 +30,6 @@ nav:
         - Laws: overview/user_guide/core_components/laws.md
         - Spaces, neighbourhoods, and times: overview/user_guide/core_components/spaces.md
         - Systems: overview/user_guide/core_components/systems.md
-        - General realizations: overview/user_guide/core_components/general.md
         - Choosing components: overview/user_guide/core_components/choosing_components.md
       - Build a custom system:
         - overview/user_guide/build_a_custom_system/index.md
@@ -185,6 +182,8 @@ plugins:
         parts/backends.md: components/backends.md
         parts/analyses.md: components/analyses.md
         parts/experiments.md: components/experiments.md
+        overview/user_guide/select_a_ready_made_system.md: overview/user_guide/index.md
+        overview/user_guide/system_classes.md: overview/user_guide/core_components/systems.md
         overview/user_guide/core_components/choosing_parts.md: overview/user_guide/core_components/choosing_components.md
   - literate-nav:
       nav_file: SUMMARY.md

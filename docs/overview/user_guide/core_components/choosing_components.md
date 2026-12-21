@@ -38,10 +38,10 @@ flowchart TD
 | --- | --- |
 | the numbers are data | [`Element`](elements.md#element) with `values={'x': 1.0}` |
 | the model is a class of its own | a subclass of [`Element`](elements.md#element) whose arguments are its values |
-| a vector, such as a position | a value given as a list, such as `values={'x': [0.0, 1.0]}`, or the recipe [`PointElement`](general.md#pointelement) |
+| a vector, such as a position | a value given as a list, such as `values={'x': [0.0, 1.0]}`, or the recipe [`PointElement`](https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/general/README.md#pointelement) |
 | many alike members | [`Element`](elements.md#element) with `n_members=n` and one value per member |
 | a value at every site of a space | [`Element`](elements.md#element) with `space=`, or `on='edges'` for the links of a network |
-| a word or a pattern of tiles | the recipe [`WordElement`](general.md#wordelement) or [`PatchElement`](general.md#patchelement) |
+| a word or a pattern of tiles | the recipe [`WordElement`](https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/general/README.md#wordelement) or [`PatchElement`](https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/general/README.md#patchelement) |
 
 A value says what it may be through `Annotated`, only where it matters. An amount that cannot be negative, such as a
 count or a sum of money, takes its allowed values, `Annotated[float, RealSet.closed_open(0, oo)]`, a category takes its
@@ -108,9 +108,15 @@ flowchart TD
 Inside the laws, the `neighbors` reduction reads the neighbours of every member, such as
 `neighbors(s.target.other.x, kind='mean')`.
 
-The shared recipes of [General realizations](general.md) cover interactions that several fields use, such as
-[`MovementInteraction`](general.md#movementinteraction) and [`ChoiceInteraction`](general.md#choiceinteraction), and
-reactions at a product propensity with [`ReactionInteraction`](general.md#reactioninteraction).
+The shared recipes of the gallery, on the page [General
+realizations](https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/general/README.md), cover
+interactions that several fields use, such as
+[`MovementInteraction`](https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/general/README.md#movementinteraction)
+and
+[`ChoiceInteraction`](https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/general/README.md#choiceinteraction),
+and reactions at a product propensity with
+[`ReactionInteraction`](https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/general/README.md#reactioninteraction).
+The recipes are not installed with the package, so a model copies the one it needs.
 
 ## Does the state flow or step?
 

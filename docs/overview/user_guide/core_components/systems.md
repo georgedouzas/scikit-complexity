@@ -119,8 +119,11 @@ message
 The message says that the interaction `interest` binds the role `target` to `acount`, which is not an element or
 group path of the system. The fix is the label of the element, `account`.
 
-**A field realization.** The catalog writes a system as a `BaseSystem` subclass whose `_build_system` returns the
-`System` of its components, as the next section shows.
+**A field realization.** The systems of the [gallery](https://georgedouzas.github.io/scikit-complexity) are scripts.
+Each script defines a `BaseSystem` subclass whose `_build_system` returns the `System` of its components, as the next
+section shows, and then runs it. The [Lotka-Volterra
+script](https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/biology/ecology/plot_lotka_volterra.py)
+holds the prey and predators above without the lattice.
 
 See its [API entry][skcomplex.systems.System].
 
@@ -293,7 +296,9 @@ The message says that the parameter `beta` of the system changed since it was pr
 again.
 
 **A field realization.** The subclasses above are field realizations, an outbreak of epidemiology and the cooling of
-physics. The catalog writes each of its systems the same way.
+physics. Each script of the gallery writes its system the same way, with a docstring that states its parameters and its
+references. To use one, copy its class into your own code, as [Share a system](../share.md) shows for a class of your
+own.
 
 See its [fact sheet](../../../components/systems.md#basesystem)
 and its [API entry][skcomplex.systems.BaseSystem].

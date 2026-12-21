@@ -61,6 +61,7 @@ FAMILY_PAGES = {
 }
 GALLERY = Path('docs') / 'examples'
 SHARED = 'shared'
+FIELD_PACKAGE = re.compile(r'skcomplex\.systems\.(?P<name>[a-z]\w*)')
 SHARED_BY_EVERY_SCRIPT = (SHARED, f'{SHARED}.checks')
 SHARING_SCRIPTS = 2
 API_LINK = re.compile(r'\]\[(skcomplex(?:\.\w+)+)\]')
@@ -802,6 +803,45 @@ def check_troubleshooting_covers_every_error(root: Path) -> list[str]:
     if not errors:
         return [f'{page.relative_to(root)}:1: the core defines no error class']
     return [f'{page.relative_to(root)}:1: no section for {name}' for name in errors if name not in headings]
+
+
+def _gallery_uses(root: Path, documents: list[Path], exports: list[str]) -> list[str]:
+    """Return every import of the gallery by the documents and the library, and every field package a document names."""
+    scripts = {path.stem for path in (root / GALLERY).rglob('plot_*.py')}
+    samples = [(document, *block) for document in documents for block in _python_blocks(root / document)]
+    samples += [
+        (path.relative_to(root), 0, path.read_text(encoding='utf-8')) for path in sorted((root / SOURCE).rglob('*.py'))
+    ]
+    found = []
+    for path, start, code in samples:
+        for node in ast.walk(ast.parse(code)):
+            if isinstance(node, ast.Import):
+                names = [alias.name for alias in node.names]
+            elif isinstance(node, ast.ImportFrom) and node.module and not node.level:
+                names = [node.module]
+            else:
+                continue
+            found += [
+                f'{path}:{start + node.lineno}: imports {name} of the gallery'
+                for name in names
+                if name.split('.')[0] == SHARED or name.split('.')[-1] in scripts
+            ]
+    for document in documents:
+        for number, line in enumerate((root / document).read_text(encoding='utf-8').splitlines(), start=1):
+            found += [
+                f'{document}:{number}: names {match.group(0)}, which the library does not hold'
+                for match in FIELD_PACKAGE.finditer(line)
+                if match['name'] not in exports
+            ]
+    return found
+
+
+def check_documents_and_library_use_nothing_of_the_gallery(root: Path) -> list[str]:
+    """Return every import of the gallery by a document or the library, and every field package a document names.
+
+    The README and the user guide build custom systems from `skcomplex` alone, since the gallery is not installed.
+    """
+    return _gallery_uses(root, _documents(root), importlib.import_module('skcomplex.systems').__all__)
 
 
 def _is_private(name: str) -> bool:
@@ -3170,6 +3210,26 @@ def check_layout_faults_are_named(folder: Path) -> list[str]:
     return _expected('_layout_faults', found, expected)
 
 
+def check_gallery_uses_are_named(folder: Path) -> list[str]:
+    """Return a finding unless imports of the gallery and names of field packages are named, and public names not."""
+    (folder / GALLERY / 'physics').mkdir(parents=True)
+    _write_module(folder / GALLERY / 'physics', 'plot_one', '')
+    (folder / SOURCE).mkdir(parents=True)
+    _write_module(folder / SOURCE, '_rule', 'import shared.checks\n')
+    (folder / README).write_text(
+        '`skcomplex.systems.physics`, `skcomplex.systems.as_dataset`\n\n'
+        '```python\nfrom shared.general import agents\nfrom plot_one import A\n'
+        'from skcomplex.systems import System\n```\n',
+    )
+    expected = [
+        f'{README}:4: imports shared.general of the gallery',
+        f'{README}:5: imports plot_one of the gallery',
+        f'{SOURCE / "_rule.py"}:1: imports shared.checks of the gallery',
+        f'{README}:1: names skcomplex.systems.physics, which the library does not hold',
+    ]
+    return _expected('_gallery_uses', _gallery_uses(folder, [Path(README)], ['as_dataset']), expected)
+
+
 def check_shared_users_are_named(folder: Path) -> list[str]:
     """Return a finding unless a shared module one script imports is named, and modules reached through others not."""
     shared = folder / GALLERY / SHARED
@@ -3218,6 +3278,7 @@ def check_api_reference_faults_are_named(folder: Path) -> list[str]:
 
 SELF_CHECKS = (
     check_api_reference_faults_are_named,
+    check_gallery_uses_are_named,
     check_shared_users_are_named,
     check_layout_faults_are_named,
     check_system_builds_are_named,
@@ -3247,6 +3308,7 @@ CHECKS = (
     check_documents_read_naturally,
     check_core_components_pages_cover_every_class,
     check_troubleshooting_covers_every_error,
+    check_documents_and_library_use_nothing_of_the_gallery,
     check_documents_show_only_public_names,
     check_no_package_imports_a_private_name_of_another,
     check_no_package_reads_a_private_attribute_of_another,

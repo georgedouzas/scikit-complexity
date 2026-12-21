@@ -18,11 +18,18 @@ Every error of the library subclasses `SkcomplexError`, so one `except` clause c
 maps meets a system of rates.
 
 ```python
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
 from skcomplex.engine.solvers import IterationSolver
 from skcomplex.errors import SkcomplexError
-from skcomplex.systems.biology.ecology import LotkaVolterraSystem
+from skcomplex.systems import System
 
-system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80)
+hares = Element('hares', values={'x': 30.0})
+births = Interaction(
+    'births', roles={'target': 'hares'}, laws=lambda s: [RateLaw(s.target.x.diff(s.t), 0.55 * s.target.x)]
+)
+system = System(elements=[hares], interactions=[births])
 try:
     system.set_params(solver=IterationSolver()).prepare().simulate(horizon=20)
 except SkcomplexError as error:
@@ -68,15 +75,30 @@ The message reads "The system 'system' must be prepared before it simulates. Cal
 ## ValidationError
 
 A value that breaks a rule of its component or of the run raises a `ValidationError`, the parent of most errors below.
-Here the start data name the hares by the label of the build tutorial, while the catalog class calls them `prey`.
+Here the start data name the hares by the label of the build tutorial, while the system calls them `prey`.
 
 ```python
 import numpy as np
 
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
 from skcomplex.errors import ValidationError
-from skcomplex.systems.biology.ecology import LotkaVolterraSystem
+from skcomplex.systems import System
 
-system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80).prepare()
+
+def hunt(s):
+    prey, predators = s.prey.x, s.predators.x
+    return [
+        RateLaw(prey, 0.55 * prey - 0.028 * prey * predators),
+        RateLaw(predators, 0.024 * prey * predators - 0.80 * predators),
+    ]
+
+
+system = System(
+    elements=[Element('prey', values={'x': 30.0}), Element('predators', values={'x': 4.0})],
+    interactions=[Interaction('hunting', roles={'prey': 'prey', 'predators': 'predators'}, laws=hunt)],
+).prepare()
 try:
     system.prepare({'hares.x': 10.0}).simulate(horizon=np.arange(2.0))
 except ValidationError as error:
@@ -102,8 +124,8 @@ Data and the horizon raise a `ValidationError` with a message that names the fix
   drive or compare data over `time` to `prepare`.
 - Nudging of a form other than ordinary or stochastic differential equations, such as a map.
 
-The run settings of the old interface are no arguments of the constructor, so `LotkaVolterraSystem(until=5)` raises a
-`TypeError` for the unexpected keyword `until`. The horizon goes to `simulate`.
+The run settings of the old interface are no arguments of the constructor, so `System(until=5)` raises a `TypeError` for
+the unexpected keyword `until`. The horizon goes to `simulate`.
 
 ## ContextError
 
@@ -113,11 +135,26 @@ context, they raise this error.
 ```python
 import numpy as np
 
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
 from skcomplex.engine.solvers import RungeKuttaSolver
 from skcomplex.errors import ContextError
-from skcomplex.systems.biology.ecology import LotkaVolterraSystem
+from skcomplex.systems import System
 
-system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80)
+
+def hunt(s):
+    prey, predators = s.prey.x, s.predators.x
+    return [
+        RateLaw(prey, 0.55 * prey - 0.028 * prey * predators),
+        RateLaw(predators, 0.024 * prey * predators - 0.80 * predators),
+    ]
+
+
+system = System(
+    elements=[Element('prey', values={'x': 30.0}), Element('predators', values={'x': 4.0})],
+    interactions=[Interaction('hunting', roles={'prey': 'prey', 'predators': 'predators'}, laws=hunt)],
+)
 try:
     RungeKuttaSolver().prepare()
 except ContextError as error:
@@ -164,12 +201,21 @@ Euler drifts off it.
 ```python
 import numpy as np
 
-from skcomplex.types import Observable
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
 from skcomplex.engine.solvers import RungeKuttaSolver
 from skcomplex.errors import ConservationError
-from skcomplex.systems.biology.ecology import LotkaVolterraSystem
+from skcomplex.systems import System
+from skcomplex.types import Observable
 
-system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80)
+
+def hunt(s):
+    prey, predators = s.prey.x, s.predators.x
+    return [
+        RateLaw(prey, 0.55 * prey - 0.028 * prey * predators),
+        RateLaw(predators, 0.024 * prey * predators - 0.80 * predators),
+    ]
 
 
 def get_constant(t, values):
@@ -177,6 +223,10 @@ def get_constant(t, values):
     return 0.024 * prey - 0.80 * np.log(prey) + 0.028 * predators - 0.55 * np.log(predators)
 
 
+system = System(
+    elements=[Element('prey', values={'x': 30.0}), Element('predators', values={'x': 4.0})],
+    interactions=[Interaction('hunting', roles={'prey': 'prey', 'predators': 'predators'}, laws=hunt)],
+)
 constant = Observable('constant', function=get_constant)
 try:
     system.set_params(
@@ -272,25 +322,67 @@ The run records 11 frames of 16 sites with 3 independent entries each.
 
 ## ParameterError
 
-A value of a model parameter that the system cannot take raises this error when the system is prepared. The
-nilpotent automaton of the catalog reaches the empty ring in `n` steps, and `n` is at least 2.
+A value of a model parameter that the system cannot take raises this error when the system is prepared. A component of
+your own raises it from its private method `_check`. The nilpotent automaton below empties a ring of cells in `n` steps,
+and `n` is at least 2. A cell dies when its whole window holds ones, and at the left end of a run of ones.
 
 ```python
+import numpy as np
+
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.errors import ParameterError
-from skcomplex.systems.computer_science.automata import NilpotentAutomatonSystem
+from skcomplex.systems import System
+from skcomplex.types import Role
+
+
+def get_next(*window, **settings):
+    left, cell = window[:2]
+    dies = np.all(np.stack(window) == 1, axis=0) | ((left == 0) & (cell == 1))
+    return np.where(dies, 0.0, cell)
+
+
+class NilpotentRule(Interaction):
+    def __init__(self, label, *, target: Role = 'cells', n=4):
+        super().__init__(label)
+        self.target = target
+        self.n = n
+
+    def _check(self):
+        super()._check()
+        if self.n < 2:
+            error_msg = f'The nilpotency class of the automaton is at least 2, but it is {self.n}.'
+            raise ParameterError(error_msg)
+
+    def _prepare(self, s):
+        super()._prepare(s)
+        window = Neighborhood('lattice', {'offsets': tuple((offset,) for offset in range(-1, self.n))})
+        self.laws_ = [UpdateLaw(s.target.alive, get_next, neighborhood=window)]
+
+
+def get_ring(n):
+    alive = np.array([0.0, 1.0, 1.0, 1.0, 0.0, 1.0, 1.0, 0.0])
+    return System(
+        elements=[Element('cells', values={'alive': alive}, space=LatticeSpace(8))],
+        interactions=[NilpotentRule('rule', n=n)],
+    )
+
 
 try:
-    NilpotentAutomatonSystem(n=1).prepare()
+    get_ring(n=1).prepare()
 except ParameterError as error:
     message = str(error)
-message, NilpotentAutomatonSystem(n=2).prepare().simulate(horizon=6).get_values('cells.alive')[-1].sum()
+message, get_ring(n=2).prepare().simulate(horizon=6).get_values('cells.alive')[-1].sum()
 ```
 
-The message reads "The nilpotency class of the automaton is at least 2, but it is 1." With `n=2` the ring is empty
-after six steps. A `ParameterError` is a `ValidationError`, so a handler of the parent catches it too. Drive
-data name the parameters of the built components by their path, and a wrong name raises the `ValidationError` above.
-`get_params` of a system lists its model parameters, and `names` of a trajectory lists the paths of the built
-components.
+The message says "The nilpotency class of the automaton is at least 2, but it is 1." With `n=2` the ring is empty after
+six steps. The gallery holds the [nilpotent
+automaton](https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/computer_science/automata/plot_nilpotent_automaton.py)
+as a system class. A `ParameterError` is a `ValidationError`, so a handler of the parent catches it too. Drive data name
+the parameters of the built components by their path, and a wrong name raises the `ValidationError` above. `get_params`
+of a system lists its model parameters, and `names` of a trajectory lists the paths of the built components.
 
 ## ParameterShapeError
 
@@ -430,11 +522,18 @@ an analysis, or an experiment whose tags do not fit the tags of a system raises 
 draw different random numbers, meets a deterministic system.
 
 ```python
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
 from skcomplex.errors import TagError
 from skcomplex.experiments import ensemble
-from skcomplex.systems.biology.ecology import LotkaVolterraSystem
+from skcomplex.systems import System
 
-system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80)
+hares = Element('hares', values={'x': 30.0})
+births = Interaction(
+    'births', roles={'target': 'hares'}, laws=lambda s: [RateLaw(s.target.x.diff(s.t), 0.55 * s.target.x)]
+)
+system = System(elements=[hares], interactions=[births])
 try:
     ensemble(system, replicates=2, horizon=1)
 except TagError as error:
@@ -488,11 +587,12 @@ then start in the park.
 
 ## SpaceTooLargeError
 
-A space that would hold more sites than its limit raises this error before it allocates them. The Cayley graph of a
-group in the automata of `skcomplex.systems.computer_science.automata` raises it past 100000 sites, such as the ball of
-radius eleven of the free group in `FreeGroupAutomatonSystem(radius=11)`, and a phase space raises its subclass
-`PhaseSpaceTooLargeError`. Catching this error catches both. Here a phase space of fifty by fifty positions and 32
-speeds is too large for its limit.
+A space that would hold more sites than its limit raises this error before it allocates them. A phase space raises its
+subclass `PhaseSpaceTooLargeError`. In the gallery, the Cayley graph of a group raises it past 100000 sites, such as the
+ball of radius eleven of the free group in the [free group
+automaton](https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/computer_science/automata/plot_free_group_automaton.py).
+Catching this error catches both. Here a phase space of fifty by fifty positions and 32 speeds is too large for its
+limit.
 
 ```python
 from skcomplex.components.spaces import LatticeSpace, PhaseSpace
@@ -599,10 +699,10 @@ except IncompatibleLawsError as error:
 message.splitlines()[-1]
 ```
 
-The message says that the `RateLaw` of births holds the random draw `normal_kick(0.55, 0.1)`. It suggests noise laws for
+The message says that the `RateLaw` of births holds the random draw `norm_kick(0.55, 0.1)`. It suggests noise laws for
 Wiener processes, jump laws for random events, or renewal laws in continuous time. A system whose own laws mix kinds
-that imply different times, such as a rate and an update, raises the same error with the code `laws-mixed`, and the
-fix moves each kind into a nested system of its own, as the tutorial [Simulate](simulate.md#co-simulation) shows.
+that imply different times, such as a rate and an update, raises the same error with the code `laws-mixed`, and the fix
+moves each kind into a nested system of its own, as the tutorial [Simulate](simulate.md#co-simulation) shows.
 
 ## BackendError
 
@@ -610,11 +710,26 @@ A backend turns laws into numeric functions, and a law it cannot write raises th
 positions and velocities, so it cannot run two populations.
 
 ```python fixture:extra_physics_particles
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
 from skcomplex.engine.solvers import LammpsSolver
 from skcomplex.errors import BackendError
-from skcomplex.systems.biology.ecology import LotkaVolterraSystem
+from skcomplex.systems import System
 
-system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80)
+
+def hunt(s):
+    prey, predators = s.prey.x, s.predators.x
+    return [
+        RateLaw(prey, 0.55 * prey - 0.028 * prey * predators),
+        RateLaw(predators, 0.024 * prey * predators - 0.80 * predators),
+    ]
+
+
+system = System(
+    elements=[Element('prey', values={'x': 30.0}), Element('predators', values={'x': 4.0})],
+    interactions=[Interaction('hunting', roles={'prey': 'prey', 'predators': 'predators'}, laws=hunt)],
+)
 try:
     system.set_params(solver=LammpsSolver()).prepare().simulate(horizon=[1.0])
 except BackendError as error:
@@ -712,11 +827,19 @@ with fractional noise drawn up to a horizon of 1 cannot run until 2.
 ```python
 import numpy as np
 
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import NoiseLaw
 from skcomplex.engine.solvers import FractionalEulerMaruyamaSolver
 from skcomplex.errors import HorizonError
-from skcomplex.systems.physics.soft_matter import FractionalBrownianMotionSystem
+from skcomplex.systems import System
 
-walkers = FractionalBrownianMotionSystem(n_walkers=10, solver=FractionalEulerMaruyamaSolver(dt=0.01, horizon=1.0))
+noise = Interaction('noise', roles={'target': 'walkers'}, laws=lambda s: [NoiseLaw(s.target.x, 1.4, hurst=0.3)])
+walkers = System(
+    elements=[Element('walkers', values={'x': np.zeros(10)}, n_members=10)],
+    interactions=[noise],
+    solver=FractionalEulerMaruyamaSolver(dt=0.01, horizon=1.0),
+)
 try:
     walkers.prepare().simulate(horizon=np.arange(41) * 0.05)
 except HorizonError as error:
@@ -790,13 +913,17 @@ An experiment that cannot run its tasks raises this error. A factory of systems 
 forgets to return it gives `None`.
 
 ```python
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
 from skcomplex.errors import ExperimentError
 from skcomplex.experiments import sweep
-from skcomplex.systems.biology.ecology import LotkaVolterraSystem
+from skcomplex.systems import System
 
 
 def build(r):
-    LotkaVolterraSystem(prey=30.0, predators=4.0, r=r, a=0.028, b=0.024, d=0.80)
+    births = Interaction('births', roles={'target': 'hares'}, laws=lambda s: [RateLaw(s.target.x, r * s.target.x)])
+    System(elements=[Element('hares', values={'x': 30.0})], interactions=[births])
 
 
 try:
@@ -817,10 +944,25 @@ form, so the exact solution fails.
 
 ```python
 from skcomplex.analysis import symbolic
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
 from skcomplex.errors import AnalysisError
-from skcomplex.systems.biology.ecology import LotkaVolterraSystem
+from skcomplex.systems import System
 
-system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80)
+
+def hunt(s):
+    prey, predators = s.prey.x, s.predators.x
+    return [
+        RateLaw(prey, 0.55 * prey - 0.028 * prey * predators),
+        RateLaw(predators, 0.024 * prey * predators - 0.80 * predators),
+    ]
+
+
+system = System(
+    elements=[Element('prey', values={'x': 30.0}), Element('predators', values={'x': 4.0})],
+    interactions=[Interaction('hunting', roles={'prey': 'prey', 'predators': 'predators'}, laws=hunt)],
+)
 try:
     symbolic(system, kind='solve')
 except AnalysisError as error:
@@ -868,11 +1010,11 @@ exchanges: the three pairs that trade back and forth and the two cycles through 
 ## MissingExtraError
 
 Some features need an optional extra, a group of libraries installed apart from the core: a solver such as
-`LammpsSolver`, a backend such as `JaxBackend`, an analysis, an experiment, a translator, or a ready-made system. A
-feature whose extra is missing raises this error when it is prepared or run, with a message such as the one below.
+`LammpsSolver`, a backend such as `JaxBackend`, an analysis, an experiment, or a translator. A feature whose extra is
+missing raises this error when it is prepared or run, with a message such as the one below.
 
 ```text
-The system DynamicFBASystem needs the extra 'biology-metabolism'. Install it with `pip install 'scikit-complexity[biology-metabolism]'`.
+LammpsSolver needs the extra 'physics-particles'. Install it with `pip install 'scikit-complexity[physics-particles]'`.
 ```
 
 The message names the feature and the extra and gives the command that installs it. The fix runs the command. The page

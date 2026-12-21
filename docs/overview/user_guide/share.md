@@ -1,27 +1,22 @@
 # Share a system
 
-This tutorial turns the hare and lynx model into a system class of the catalog, checks it the way the tests of the
-catalog do, and writes its inventory entry and its gallery example. It ends with the steps of a contribution to the
-repository. The page [Extend the library](extend_the_library.md) explains where a new component goes, and this page
-follows its placement rule.
+This tutorial turns the hare and lynx model into a system class of your own, checks it the way the gallery does, and
+writes the gallery script that shows it. It ends with the steps of a contribution to the repository. The library holds
+no system of a field, so a system is shared as a script that defines its class, runs it, and checks it. The page [Extend
+the library](extend_the_library.md) explains where a new component goes, and this page follows its placement rule.
 
 ## The system class
 
-A system of the catalog is a subclass of [`BaseSystem`][skcomplex.systems.BaseSystem] whose name ends in `System`.
-It takes its model parameters as arguments, stores each under its own name, and builds its components in
-`_build_system`, which returns the [`System`][skcomplex.systems.System] of its components and which `prepare`
-prepares as `system_`. Its field path, a field and a subfield of the catalog such as `'biology/ecology'`, is the package
-of its module, which `get_field()` returns. Its docstring ends with a References section, which lists the works the
-model comes from, each an author and a year. The private class variable `_topics` holds the words that `all_systems`
-filters by, such as `'predator-prey'`. The class keeps no horizon: the caller passes one to `simulate`, as the call of
-`predict` passes the rows.
+A system class is a subclass of [`BaseSystem`][skcomplex.systems.BaseSystem] whose name ends in `System`. It takes its
+model parameters as arguments, stores each under its own name, and builds its components in `_build_system`, which
+returns the [`System`][skcomplex.systems.System] of its components and which `prepare` prepares as `system_`. Its
+docstring ends with a References section, which lists the works the model comes from, each an author and a year. The
+class keeps no horizon: the caller passes one to `simulate`, as the call of `predict` passes the rows.
 
 The tutorial [Build a custom system](build_a_custom_system/index.md) wrote the model as `PeltSystem` from core
-components. The class below builds it from the same core components. A class of the catalog would build it from the
-components that the systems of ecology share in `skcomplex.systems.biology.common`, a population element and the
-growth, predation, and mortality interactions, so that one model has one implementation. Its defaults are the rates
-of Carpenter (2018) and the pelt records of 1900, and its docstring follows the style of the catalog: a summary, a
-paragraph on what the model shows, the arguments, the references, and an example.
+components. The class below builds it from the same components. Its defaults are the rates of Carpenter (2018) and the
+pelt records of 1900, and its docstring follows the style of the gallery: a summary, a paragraph on what the model
+shows, the arguments, and the references.
 
 ```python
 import numpy as np
@@ -88,13 +83,7 @@ class HareLynxSystem(BaseSystem):
     References:
         - Hewitt 1921
         - Carpenter 2018
-
-    Examples:
-        >>> HareLynxSystem().prepare().system_.elements[0].label
-        'hares'
     """
-
-    _topics = ('predator-prey', 'ode', 'oscillation', 'data')
 
     def __init__(
         self,
@@ -152,19 +141,22 @@ class HareLynxSystem(BaseSystem):
         ]
         return System(self.label, elements=elements, interactions=interactions)
 
+
 HareLynxSystem().get_params()
 ```
 
-`get_params` returns the initial populations, the four rates, the label, and the run settings by name, as for any estimator of
-scikit-learn, so `set_params`, `clone`, and the experiments of the library change them. The constructor only stores its arguments, which is what makes this
-work.
+`get_params` returns the initial populations, the four rates, the label, and the run settings by name, as for any
+estimator of scikit-learn, so `set_params`, `clone`, and the experiments of the library change them. The constructor
+only stores its arguments, which is what makes this work.
 
 ## Checking the class
 
-The catalog tests run every system class through one generic check. It builds the class with its default parameters,
-simulates it for ten frames while a [`RerunObserver`][skcomplex.engine.viz.RerunObserver] saves the run, and
-requires a frame logged for every simulated frame. Then it clones the system and compiles the copy. The block below
-runs the same check on the new class, saving to a temporary file so that no viewer opens.
+Every gallery script runs its system through one shared check, `check_system` of
+[`shared.checks`](https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/checks.py). It builds
+the class, simulates it for ten frames while a [`RerunObserver`][skcomplex.engine.viz.RerunObserver] saves the run, and
+requires a frame logged for every simulated frame. Then it clones the system and compiles the copy. The module `shared`
+is part of the repository and not of the installed package, so the block below runs the main steps of the check by hand,
+saving to a temporary file so that no viewer opens.
 
 ```python continuation
 import tempfile
@@ -177,7 +169,7 @@ from skcomplex.engine.viz import RerunObserver
 system = HareLynxSystem().prepare()
 observer = RerunObserver('hare_lynx', save_path=Path(tempfile.mkdtemp()) / 'run.rrd')
 trajectory = system.simulate(np.arange(11.0), observers=[observer])
-copy = clone(system)
+copy = clone(system).prepare()
 hares = trajectory.get_values('hares.x').round(1)[:4].tolist()
 observer.logged_frames_ == len(trajectory.times), copy is not system, hares
 ```
@@ -185,94 +177,53 @@ observer.logged_frames_ == len(trajectory.times), copy is not system, hares
 The observer logged all eleven frames, the clone is a new object, and the hares rise from 30.0 to 81.2 thousand in
 1903, as in the build tutorial. The horizon `np.arange(11.0)`, frames one year apart, gives the ten steps.
 
-A class of the catalog must also run like the same components put together by hand, and it must say what it is, such as
-the kind of problem it is. The block below compares the states of a run with those of `LotkaVolterraSystem`, which holds
-the same model with the rates `r`, `a`, `b`, and `d`, and reads the form of the prepared system.
+A system class must also run like the same components put together by hand, and its form must be the one the model has.
+The block below compares the states of a run with those of a `System` that holds the same equations in one interaction,
+and reads the form of the prepared system.
 
 ```python continuation
-import numpy as np
+def hunt(s):
+    hares, lynx = s.prey.x, s.predator.x
+    return [RateLaw(hares, 0.55 * hares - 0.028 * hares * lynx), RateLaw(lynx, 0.024 * hares * lynx - 0.80 * lynx)]
 
-from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 
-reference = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80)
+reference = System(
+    elements=[Element('hares', values={'x': 30.0}), Element('lynx', values={'x': 4.0})],
+    interactions=[Interaction('hunting', roles={'prey': 'hares', 'predator': 'lynx'}, laws=hunt)],
+)
 years = np.arange(21.0)
 difference = HareLynxSystem().prepare().simulate(years).states - reference.prepare().simulate(years).states
 bool(np.abs(difference).max() < 1e-9), system.form_
 ```
 
-The states of the two systems agree to within rounding error, below 1e-9 thousand animals, so the new class adds the
-data and the names, not a new model. The form says that the system is an ordinary differential equation. A class of
-the catalog also says what it is through its capability tags, which its catalog test and the inventory read from the
-class rather than repeating them.
-
-A class is listed by `all_systems` when its module lives in the package `skcomplex.systems` and its body sets
-`_topics`. The listing reads the sources without importing them, so `_topics` must be a literal value.
-A class defined anywhere else, such as on this page, stays out of the listing.
-
-```python continuation
-from skcomplex.systems import all_systems
-
-listed = [name for name, _ in all_systems(field='biology/ecology')]
-'LotkaVolterraSystem' in listed, 'HareLynxSystem' in listed
-```
-
-`LotkaVolterraSystem` is listed and `HareLynxSystem` is not. The listing raises a `RegistryError` for a class of the
-package whose name lacks the suffix `System` or whose field is computed at run time.
+The states of the two systems agree to within rounding error, below 1e-9 thousand animals, so the class adds the data
+and the names, not a new model. The form says that the system is an ordinary differential equation.
 
 ## The files of a contribution
 
-A new system adds a module, an export, an inventory entry, and a gallery example. The catalog already holds this model
-as `LotkaVolterraSystem`, so the files below show the steps rather than a contribution the catalog needs. A real one
-adds a system the catalog lacks.
+A new system adds one file, its gallery script. The gallery already holds this model as the [Lotka-Volterra
+script](https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/biology/ecology/plot_lotka_volterra.py),
+so the files below show the steps rather than a contribution the gallery needs. A real one adds a system the gallery
+lacks.
 
 ```text
-src/skcomplex/systems/biology/ecology/
-    _pelts.py                    the class HareLynxSystem
-    __init__.py                  imports HareLynxSystem and lists it in __all__
-tests/systems/biology/ecology/
-    test_pelts.py                the tests of the class, mirroring the source
-docs/overview/inventory.toml     the entry hare_lynx under [biology.ecology]
 docs/examples/biology/ecology/
-    plot_hare_lynx.py            the gallery example
+    plot_hare_lynx.py            the class HareLynxSystem, its run, its figure, and its checks
+docs/examples/shared/biology/
+    populations/                 the components that several scripts of biology use
 ```
 
-The module holds one system with the components only it uses. A component that several systems of ecology share goes to
-`skcomplex.systems.biology.common`, and a component that several fields share goes to `skcomplex.systems.general`, as
-the placement rule of [Extend the library](extend_the_library.md#where-a-new-component-goes) says.
-
-### The inventory entry
-
-The inventory `docs/overview/inventory.toml` lists every system surveyed from the reference books and articles, with
-its status. The name of an entry is the class name without `System` in snake case, so `HareLynxSystem` is `hare_lynx`.
-The entry sits in the table of its field path, and the check of the inventory, which the documentation build runs,
-compares it with the class.
-
-```toml
-[biology.ecology]
-hare_lynx = { title = "Hare and lynx pelts", sources = ["Hewitt 1921", "Carpenter 2018"], primitives = ["rates", "interactions"], system = { components = ["element"], bindings = ["members"] }, priority = "example", status = "implemented" }
-```
-
-The fields of the entry are these:
-
-- `title` names the system in the gallery.
-- `sources` are keys of the table `sources` with a section, arXiv identifiers, or citations of an author and a year.
-- `primitives` are the capabilities of the core the system exercises, from the table `primitives`.
-- `system` maps the system to the vocabulary: its components, here single elements, and its bindings, here roles bound
-  to elements.
-- `priority` is `'core'` when the system exercises a set of primitives that no earlier entry exercises, and
-  `'example'` otherwise. The rates and interactions of this model repeat those of `lotka_volterra`.
-- `status` is `'implemented'` once the class exists, or `'pending <change>'` while an OpenSpec change builds it.
-
-An implemented entry does not write its time, space, laws, or domains, since the check reads them from `get_tags()` of
-the class, as the block above did.
+The script holds one system with the components only it uses. A component that several systems of biology share goes to
+`docs/examples/shared/biology`, and a component that several fields share goes to `docs/examples/shared/general`, as the
+placement rule of [Extend the library](extend_the_library.md#where-a-new-component-goes) says. A script imports them as
+`shared.biology.populations`, for example.
 
 ### The gallery example
 
-Every system of the catalog has one example in the gallery, a script under
-`docs/examples/<field>/<subfield>/plot_<name>.py`. After the inventory entry exists, the command
-`PYTHONPATH=docs python -m gallery_tools scaffold` writes a scaffold for every system without an example. The finished
-script sets `SYSTEM` to the gallery name, runs the system with a `RerunObserver` and a blueprint, and draws one figure
-of an analysis whose result the caption predicts.
+The script `docs/examples/<field>/<subfield>/plot_<name>.py` has four parts. Its docstring gives the title and a
+caption. Its first cell defines the class, sets `SYSTEM` to the gallery name, and runs the system with a `RerunObserver`
+and a blueprint. The next cell draws a figure of an analysis whose result its text predicts. The last cell, Checks,
+asserts what must hold. The class is the one above, shortened here.
 
 ```text
 """
@@ -288,8 +239,17 @@ by a peak of the lynx a year later.
 import matplotlib.pyplot as plt
 import numpy as np
 
+from shared.checks import check_system
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
 from skcomplex.engine.viz import RerunObserver
-from skcomplex.systems.biology.ecology import HareLynxSystem
+from skcomplex.systems import BaseSystem, System
+
+
+class HareLynxSystem(BaseSystem):
+    ...
+
 
 SYSTEM = 'hare_lynx'
 
@@ -301,20 +261,32 @@ trajectory = HareLynxSystem().prepare().simulate(horizon=np.arange(21.0), observ
 # ---------------
 # The run is one closed cycle around the equilibrium (gamma / delta, alpha / beta).
 
+hares, lynx = trajectory.get_values('hares.x'), trajectory.get_values('lynx.x')
 fig, axes = plt.subplots()
-axes.plot(trajectory.get_values('hares.x'), trajectory.get_values('lynx.x'))
+axes.plot(hares, lynx)
 axes.set(xlabel='hares (thousands)', ylabel='lynx (thousands)', title='The phase plane')
 plt.show()
+
+# %%
+# Checks
+# ------
+# The system works as every system of the gallery must, the lynx peak a year after the hares, and the cycle encloses the
+# equilibrium.
+
+check_system(HareLynxSystem())
+assert lynx[:8].argmax() - hares[:8].argmax() == 1
+assert hares.min() < 0.80 / 0.024 < hares.max()
+assert lynx.min() < 0.55 / 0.028 < lynx.max()
 ```
 
-The docstring gives the title and a caption of the behaviour the thumbnail must show. The command
-`PYTHONPATH=docs python -m gallery_tools run hare_lynx` runs the example and captures its screenshot, which a reviewer
-compares with the caption.
+The caption describes the behaviour the thumbnail must show. The command
+`PYTHONPATH=docs python -m gallery_tools run hare_lynx` runs the script and captures its screenshot, which a reviewer
+compares with the caption. An assertion that fails stops the run and names the line.
 
 ## Contributing
 
 A contribution goes to the repository as a pull request. The [contributing guide](../../development/contributing.md)
 lists the tasks that format the code, run the checks and the tests, and build the documentation, with the convention of
-commit messages and the guidelines of pull requests. Before the pull request, run the tests of the catalog,
-`pytest tests/systems/test_catalog.py`, which apply the checks of this page to the new class, and build the
-documentation, which runs the check of the inventory and the gallery example.
+commit messages and the guidelines of pull requests. Before the pull request, run the scripts of the field with
+`nox -s "gallery-run(field='biology')"`, which runs the checks of the new script beside the others, and build the
+documentation, which adds its page to the gallery.

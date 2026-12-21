@@ -1,60 +1,78 @@
 # Rewriting systems
 
 This page grows a structure generation by generation, as an L-system grows a plant or a substitution tiling grows a
-fractal. A rewriting system replaces every part of its structure in parallel at every step, so one generation rewrites every symbol
-of a word or every tile of a patch at once.
+fractal. A rewriting system replaces every part of its structure in parallel at every step, so one generation rewrites
+every symbol of a word or every tile of a patch at once.
+
+The core has no element for a word or a tiling. It runs the numbers of a rewriting system, such as the count of every
+symbol, as a map in discrete time. The gallery shares a full recipe in the folder [`shared/general/rewriting`][folder],
+which is not installed with the library. It holds the structure itself, a compiler, a solver that rewrites one
+generation per step, and a visual.
 
 ## A first rewriting system
 
 This section grows the algae of Lindenmayer, a word over the symbols `A` and `B` where every `A` becomes `AB` and every
-`B` becomes `A`. A [`WordElement`](../core_components/general.md#wordelement) holds the word, and a
-[`RewritingInteraction`](../core_components/general.md#rewritinginteraction) rewrites it by one
-[`ProductionLaw`](../core_components/general.md#productionlaw) per rule. The system runs five generations from the axiom
-`A`, the word of generation 0.
+`B` becomes `A`. The count of a symbol in the next generation is the sum of its counts in the successors, so an
+[`UpdateLaw`](../core_components/laws.md#updatelaw) per symbol gives the counts. The system runs five generations from
+the axiom `A`, the word of generation 0, and a function of Python writes the word itself.
 
 ```python
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
 from skcomplex.systems import System
-from skcomplex.systems.general.rewriting import ProductionLaw, RewritingInteraction, WordElement
 
-growth = RewritingInteraction('growth', target='algae', laws=[ProductionLaw('A', 'AB'), ProductionLaw('B', 'A')])
-algae = System(elements=[WordElement('algae', axiom='A')], interactions=[growth]).prepare()
+productions = {'A': 'AB', 'B': 'A'}
+
+
+def grow(s):
+    counts = {symbol: getattr(s.target, symbol) for symbol in productions}
+    return [
+        UpdateLaw(state, sum(counts[old] * new.count(symbol) for old, new in productions.items()))
+        for symbol, state in counts.items()
+    ]
+
+
+def rewrite(word, productions, generations):
+    for _ in range(generations):
+        word = ''.join(productions.get(symbol, symbol) for symbol in word)
+    return word
+
+
+growth = Interaction('growth', roles={'target': 'algae'}, laws=grow)
+algae = System(elements=[Element('algae', values={'A': 1.0, 'B': 0.0})], interactions=[growth]).prepare()
 trajectory = algae.simulate(horizon=5)
-trajectory.get_values('algae.size').tolist(), trajectory.get_structure('algae', 5).text
+sizes = trajectory.get_values('algae.A') + trajectory.get_values('algae.B')
+sizes.tolist(), rewrite('A', productions, 5)
 ```
 
 The lengths of the words are 1, 2, 3, 5, 8, and 13, the Fibonacci numbers, and the word of generation 5 is
 `ABAABABAABAAB`.
 
-There are two kinds of rewritten element.
+The recipe of the gallery has two kinds of rewritten element.
 
-- A `WordElement` is a string of symbols that grows by string productions, in the style of L-systems.
-- A [`PatchElement`](../core_components/general.md#patchelement) is a set of tiles that grows by affine
-  substitutions.
+- A [`WordElement`][word] is a string of symbols that grows by string productions, in the style of L-systems.
+- A [`PatchElement`][patch] is a set of tiles that grows by affine substitutions.
 
-`prepare` compiles a system of words or patches to the rewriting form, and every step is one generation.
-`system.simulate(horizon=n)` records the generations `0` to `n`. The structure itself lives next to the state vector.
-The states are the count of every symbol or prototile that is a word, and the size `<element>.size`.
-`TrajectoryResult.get_structure(path, frame)` returns the recorded structure of a frame, which later generations do not
-change.
+A [`RewritingInteraction`][interaction] rewrites either by one law per rule, and every step of the run is one
+generation. The states are the count of every symbol or prototile that is a word, and the size of the structure. The
+structure itself lives next to the state vector, and the trajectory returns the recorded structure of every frame.
 
 ## Words and productions
 
-This section writes the rules of a word as productions with parameters and conditions. A word or a patch is
-rewritten by the laws the interactions that bind it set, a `ProductionLaw` for every rule of a word. Strings are words
-of one-character symbols, and a module, the tuple `(name, parameters)`, gives a symbol parameters, such as the length
-of a segment. A word with modules is a list of strings and modules. Here an apex
-`A(x)` lays down a segment `F(x)` and a new apex of half the length, as long as `x` exceeds 0.1. The ratio one half is
-a parameter of the interaction, which sets its production in `_prepare`.
+This section writes the rules of a word as productions with parameters and conditions. A production replaces a symbol by
+a string. A module, the tuple `(name, parameters)`, gives a symbol parameters, such as the length of a segment. Here an
+apex `A(x)` lays down a segment `F(x)` and a new apex of half the length, as long as `x` exceeds 0.1. The ratio one half
+is a parameter of the interaction, which sets its laws in `_prepare`. The state `x` holds the length of the apex, and
+the state `stem` the total length of the segments.
 
 ```python
-from sage.all__sagemath_symbolics import var
-
+from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws.utils import where
 from skcomplex.systems import System
 from skcomplex.types import Role
-from skcomplex.systems.general.rewriting import ProductionLaw, WordElement
-
-x = var('x')
 
 
 class Shrinking(Interaction):
@@ -65,19 +83,23 @@ class Shrinking(Interaction):
 
     def _prepare(self, context):
         super()._prepare(context)
-        successor = [('F', (x,)), ('A', (context.ratio * x,))]
-        self.laws_ = [ProductionLaw(('A', (x,)), successor, condition=x > 0.1)]
+        x, stem = context.target.x, context.target.stem
+        self.laws_ = [
+            UpdateLaw(x, where(x > 0.1, context.ratio * x, x)),
+            UpdateLaw(stem, where(x > 0.1, stem + x, stem)),
+        ]
 
 
-word = WordElement('plant', axiom=[('A', (1.0,))], alphabet={'A': 1, 'F': 1})
-plant = System(elements=[word], interactions=[Shrinking('shrinking', target='plant')]).prepare()
-plant.simulate(horizon=5).get_structure('plant', 5).text
+apex = Element('plant', values={'x': 1.0, 'stem': 0.0})
+plant = System(elements=[apex], interactions=[Shrinking('shrinking', target='plant')]).prepare()
+trajectory = plant.simulate(horizon=5)
+trajectory.get_values('plant.x').tolist(), float(trajectory.get_values('plant.stem')[-1])
 ```
 
-After five generations the word is `F(1) F(0.5) F(0.25) F(0.125) A(0.0625)`. The apex stops at 0.0625, since the
-condition `x > 0.1` fails there.
+After five generations the word is `F(1) F(0.5) F(0.25) F(0.125) A(0.0625)`, a stem of length 1.875 under its apex. The
+apex stops at 0.0625, since the condition `x > 0.1` fails there.
 
-A production can take several forms.
+A [`ProductionLaw`][production] of the gallery writes such a rule on the word itself and can take several forms.
 
 - **Stochastic.** Its probabilities sum to one per predecessor and context, and it draws from the random stream of
   the run.
@@ -88,70 +110,115 @@ A production can take several forms.
   parameters of its successor are expressions of these symbols and of the parameters of the interaction, such as
   `shrinking.ratio`. Drive data of `simulate` change those parameters between generations.
 
-A generation
-that would make a word longer than `max_size` raises `RewritingError` before allocating it. The frames before it stay
-recorded.
+A word grows at every generation, so the element of the recipe bounds it with `max_size` and raises an error before it
+allocates a longer word. The frames before it stay recorded.
 
 ## Word geometries
 
-This section draws a word as a curve and measures it. A `WordElement` given an `angle` is drawn as line segments in
-two or three dimensions, as the turtle interpretation of L-systems does, and its keywords `step`, `contraction`,
-`symbols`, `dimension`, and `heading` set the rest of the drawing. The Koch curve replaces every
-segment by four segments of a third of its length, turning by 60 degrees.
+This section draws a word as a curve and measures it. The turtle interpretation of L-systems reads a word as line
+segments, where `F` draws a step and `+` and `-` turn. The Koch curve replaces every segment by four segments of a third
+of its length, turning by 60 degrees. The system holds the number and the length of the segments, and the turtle draws
+the word in the complex plane.
 
 ```python
-from skcomplex.analysis import scaling
-from skcomplex.systems import System
-from skcomplex.systems.general.rewriting import (
-    PatchElement,
-    ProductionLaw,
-    RewritingInteraction,
-    SubstitutionLaw,
-    WordElement,
-)
+import numpy as np
 
-word = WordElement('koch', axiom='F', angle=60.0, contraction=1 / 3)
-bend = RewritingInteraction('bend', target='koch', laws=[ProductionLaw('F', 'F+F--F+F')])
-curve = System(elements=[word], interactions=[bend]).prepare().simulate(horizon=4).get_structure('koch', 4)
-len(curve.get_segments()), round(curve.get_length(), 6)
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.systems import System
+
+
+def bend(s):
+    return [UpdateLaw(s.target.segments, 4 * s.target.segments), UpdateLaw(s.target.step, s.target.step / 3)]
+
+
+def draw_curve(word, step, angle):
+    points, heading = [0j], 1.0 + 0j
+    for symbol in word:
+        if symbol == 'F':
+            points.append(points[-1] + step * heading)
+        else:
+            heading *= np.exp(1j * np.deg2rad(angle if symbol == '+' else -angle))
+    return np.array(points)
+
+
+koch = Element('koch', values={'segments': 1.0, 'step': 1.0})
+curve = System(elements=[koch], interactions=[Interaction('bend', roles={'target': 'koch'}, laws=bend)]).prepare()
+segments, step = (curve.simulate(horizon=4).get_values(f'koch.{name}')[-1] for name in ('segments', 'step'))
+
+word = 'F'
+for _ in range(4):
+    word = word.replace('F', 'F+F--F+F')
+points = draw_curve(word, step, 60.0)
+float(segments), round(float(np.abs(np.diff(points)).sum()), 6), round(abs(points[-1]), 6)
 ```
 
-After four generations the curve has 256 segments and the length 3.160494, which is `(4/3)^4`. The symbols of the
-turtle have fixed meanings.
+After four generations the curve has 256 segments and the length 3.160494, which is `(4/3)^4`, while its ends stay at
+the distance 1. The `WordElement` of the gallery draws its word this way when it is given an `angle`, in two or three
+dimensions. The symbols of its turtle have fixed meanings.
 
 - `F` draws forward, and `f` moves forward without drawing.
 - `+` and `-` turn by the angle.
 - `[` and `]` push and pop a branch.
 - `contraction` scales the step at every generation.
 
+The gallery script of the [Koch curve][koch] draws it.
+
 ## Patches and measures
 
-This section grows a patch of tiles and measures it as a fractal. A `PatchElement` holds tiles. Each tile is a
-prototile, a segment or a polygon given in the dict `prototiles` by its name and its vertices, under an affine
-placement. A [`SubstitutionLaw`](../core_components/general.md#substitutionlaw) replaces every tile of a prototile by
-pieces, each placed relative to it by an affine map, the dict of the keywords `scale`, `rotation`, `translation`, and
-`reflect`. The Cantor set below keeps the outer thirds of every interval.
+This section grows a patch of tiles and measures it as a fractal. A patch holds tiles, each a segment or a polygon under
+an affine placement, and a substitution replaces every tile by smaller pieces. The Cantor set below keeps the outer
+thirds of every interval. Its tiles are the runs of ones on a lattice of 729 sites, and generation `t` clears the middle
+third of every interval, through an `UpdateLaw` whose value is a function of the time and the values.
 
-```python continuation
-interval = {'interval': [(0, 0), (1, 0)]}
-thirds = [('interval', {'scale': 1 / 3}), ('interval', {'scale': 1 / 3, 'translation': (2 / 3, 0)})]
-removal = RewritingInteraction('removal', target='cantor', laws=[SubstitutionLaw('interval', thirds)])
-cantor = System(elements=[PatchElement('cantor', prototiles=interval)], interactions=[removal]).prepare()
-trajectory = cantor.simulate(horizon=5)
-trajectory.get_values('cantor.size')[-1], round(trajectory.get_values('cantor.length')[-1], 6)
+```python
+import numpy as np
+
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.spaces import LatticeSpace
+from skcomplex.systems import System
+
+
+def clear_middles(t, values):
+    thirds = np.arange(729) // 3 ** (5 - int(t)) % 3
+    return values['cantor.kept'] * (thirds != 1)
+
+
+removal = Interaction('removal', roles={'target': 'cantor'}, laws=lambda s: [UpdateLaw(s.target.kept, clear_middles)])
+interval = Element('cantor', values={'kept': np.ones(729)}, space=LatticeSpace(729, boundary='fixed'))
+kept = System(elements=[interval], interactions=[removal]).prepare().simulate(horizon=5).get_values('cantor.kept')
+n_intervals = int(np.sum(np.diff(kept[-1], prepend=0.0) == 1))
+n_intervals, round(float(kept[-1].sum() / 729), 6)
 ```
 
-After five generations the patch holds 32 intervals of total length 0.131687, which is `(2/3)^5`. Structures with a
-geometry report `<element>.length` and `<element>.area` at every frame. They also give `get_bounds()`, and
-`get_raster(resolution)`, a boolean grid that the analysis `scaling` reads. The box-counting dimension counts the boxes
-of each size that the set touches, and its slope against the size on a log scale estimates the fractal dimension.
+After five generations the patch holds 32 intervals of total length 0.131687, which is `(2/3)^5`. The analysis `scaling`
+reads the sites as a boolean grid. The box-counting dimension counts the boxes of each size that the set touches, and
+its slope against the size on a log scale estimates the fractal dimension.
 
 ```python continuation
-grid = trajectory.get_structure('cantor', 5).get_raster(729)
-round(scaling(grid, kind='box-counting', kind_params={'scales': [3, 9, 27]}).exponent, 2)
+from skcomplex.analysis import scaling
+
+round(scaling(kept[-1] > 0, kind='box-counting', kind_params={'scales': [3, 9, 27]}).exponent, 2)
 ```
 
-The estimate is 0.65, close to the dimension `log 2 / log 3`, about 0.63, of the Cantor set.
+The estimate is 0.63, the dimension `log 2 / log 3` of the Cantor set.
 
-The `geometry` visual logs segments and outlines as line strips, and a patch with `filled=True` as an image of its
-raster. It draws within the bounds the element declares, or else within the bounds of its first tiles.
+A [`SubstitutionLaw`][substitution] of the gallery writes the rule on the tiles themselves. It replaces every tile of a
+prototile by pieces, each placed relative to it by an affine map with a scale, a rotation, a translation, and a
+reflection, so it also tiles the plane. Its structures report their length and area at every frame and give the boolean
+grid that `scaling` reads. The gallery scripts of the [Cantor set][cantor] and of the [Sierpinski triangle][sierpinski]
+grow patches, and the [`GeometryVisual`][visual] draws them.
+
+[folder]: https://github.com/georgedouzas/scikit-complexity/tree/main/docs/examples/shared/general/rewriting
+[word]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/general/README.md#wordelement
+[patch]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/general/README.md#patchelement
+[interaction]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/general/README.md#rewritinginteraction
+[production]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/general/README.md#productionlaw
+[substitution]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/general/README.md#substitutionlaw
+[visual]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/general/README.md#geometryvisual
+[koch]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/mathematics/fractals/plot_koch_curve.py
+[cantor]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/mathematics/fractals/plot_cantor_set.py
+[sierpinski]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/mathematics/fractals/plot_sierpinski_substitution.py

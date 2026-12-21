@@ -234,9 +234,13 @@ checks the [invariants](../glossary.md#invariant) it is given.
 | Family | Import from | Reference |
 | --- | --- | --- |
 | Elements | `skcomplex.components.elements` | [Elements](elements.md) |
-| Interactions | `skcomplex.components.interactions` | |
-| Laws | `skcomplex.components.laws` | |
+| Interactions | `skcomplex.components.interactions` | [Interactions](interactions.md) |
+| Laws | `skcomplex.components.laws` | [Laws](laws.md) |
 | Spaces and neighbourhoods | `skcomplex.components.spaces` | [Spaces](spaces.md) |
-| Systems | `skcomplex.systems` | |
+| Systems | `skcomplex.systems` | [Systems](systems.md) |
 | Running and recording | `skcomplex.engine.runtime` | |
-| Shared recipes | `skcomplex.systems.general` | [General realizations](general.md) |
+
+The gallery adds recipes that systems of several fields share, such as movement and choice. They are not installed with
+the package, and the page [General
+realizations](https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/general/README.md)
+explains them.

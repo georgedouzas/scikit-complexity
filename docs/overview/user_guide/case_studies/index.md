@@ -1,9 +1,9 @@
 # Case studies
 
-The case studies take one system of the catalog through the whole workflow, from selecting and checking it to
-simulating, analysing, evaluating or calibrating, experimenting, and drawing a figure. Each study comes from a different
-field and tests the model against data or a known result, which the page cites. The data enter as short inline arrays,
-so the pages need no download, and every page runs in under a minute with small budgets and fixed seeds.
+The case studies take one system each through the whole workflow, from writing and checking it to simulating, analysing,
+evaluating or calibrating, experimenting, and drawing a figure. Each study comes from a different field and tests the
+model against data or a known result, which the page cites. The data enter as short inline arrays, so the pages need no
+download, and every page runs in under a minute with small budgets and fixed seeds.
 
 - [An epidemic calibrated to case data](epidemic_calibration.md) fits the SIR model to the daily counts of an influenza
   outbreak in an English boarding school in 1978, reported in the British Medical Journal. It checks the fit and the

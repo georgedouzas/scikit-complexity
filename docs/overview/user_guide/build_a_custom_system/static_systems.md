@@ -55,24 +55,53 @@ that is not a state.
 
 ## Log-sum-exp
 
-This section reduces over a group without overflow. `reduction(expression, kind='logsumexp')` reduces over the members of a
-group like a sum, as `log sum_j exp(a_j)`, without overflow for values of any size. A system-level observable cannot
-reach a group from another element. So a quantity built on it is an `ConstraintLaw` on a scalar element, read by an
-interaction that binds the group. The random energy system of Derrida, `RandomEnergySystem` of the catalog, computes
-its entropy this way, from the energies of all the configurations of its spins.
+This section reduces over a group without overflow. `reduction(expression, kind='logsumexp')` reduces over the members
+of a group like a sum, as `log sum_j exp(a_j)`, without overflow for values of any size. A system-level observable
+cannot reach a group from another element. So a quantity built on it is a `ConstraintLaw` on a scalar element, read by
+an interaction that binds the group. The random energy system of Derrida computes its entropy this way, from the
+energies of all the configurations of its spins. The energies are independent Gaussian numbers of variance `N / 2` for
+`N` spins, one per member of the group `levels`.
 
 ```python
-from skcomplex.systems.physics.statistical_mechanics import RandomEnergySystem
+import numpy as np
+from sage.all__sagemath_symbolics import exp
 
-trajectory = RandomEnergySystem(n_spins=12, temperature=2.0, random_state=0).prepare().simulate(horizon=1.0)
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import ConstraintLaw
+from skcomplex.components.laws.utils import reduction
+from skcomplex.systems import System
+
+n_spins = 12
+energies = np.random.default_rng(0).normal(0.0, np.sqrt(n_spins / 2), 2**n_spins)
+
+
+def average(s):
+    weight = -s.energy / s.temperature
+    log_partition = reduction(weight, kind='logsumexp', over=s.levels)
+    energy = reduction(s.energy * exp(weight - log_partition), over=s.levels)
+    entropy = (log_partition + energy / s.temperature) / n_spins
+    return [ConstraintLaw(s.target.entropy == entropy, target=s.target.entropy)]
+
+
+sums = Interaction(
+    'sums',
+    roles={'target': 'ensemble', 'levels': 'levels'},
+    params={'temperature': 2.0, 'energy': energies},
+    per_member={'energy': 'levels'},
+    laws=average,
+)
+levels, ensemble = Element('levels', n_members=2**n_spins), Element('ensemble', values={'entropy': 0.0})
+trajectory = System(elements=[levels, ensemble], interactions=[sums]).prepare().simulate(horizon=1.0)
 round(float(trajectory.get_values('ensemble.entropy')[0]), 4)
 ```
 
-With 12 spins at temperature 2.0, the entropy per spin is 0.6309.
+With 12 spins at temperature 2.0, the entropy per spin is 0.6309. The [random energy][random-energy] script of the
+gallery compares it with the exact entropy at every temperature.
 
 Quenched disorder, randomness drawn once and then held fixed, is drawn when the system builds its components. So a
-disorder average sweeps its `random_state` as an axis of `sweep`. The `replicates` of `ensemble` share one draw of the
-disorder and vary only the dynamics.
+system class draws it from its `random_state`, and a disorder average sweeps the `random_state` as an axis of `sweep`.
+The `replicates` of `ensemble` share one draw of the disorder and vary only the dynamics.
 
 ## Contact clusters
 
@@ -88,3 +117,5 @@ clusters([[0, 0], [1, 0], [5, 5]], kind='sizes', radius=0.6).sizes.tolist()
 
 The first two points lie one apart, less than twice the radius 0.6, so they form a cluster of size 2. The third point
 stands alone.
+
+[random-energy]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/physics/statistical_mechanics/plot_random_energy.py

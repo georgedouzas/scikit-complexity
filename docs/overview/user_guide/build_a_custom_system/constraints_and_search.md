@@ -45,34 +45,64 @@ a Gaussian move, and a Metropolis acceptance keeps it with a probability that fa
 objective reads no neighbours, so every candidate searches alone, and the solver moves every state it names.
 
 The solver of sampling takes no other laws. So what tracks a run, such as the lowest energy so far, sits in a nested
-system, as in `EvolutionaryOptimisersSystem(algorithm='annealing')`.
+system, as in the annealing of the [evolutionary optimisers][evolutionary-optimisers] of the gallery.
 
 ## Logical constraints
 
-A search that needs a solver of its own is a recipe of the field that uses it. `SatisfiabilityInteraction` reveals
-logical constraints step by step to one PySAT solver, which keeps what it learned, as in
-`PerceptronSatisfiabilitySystem` of `skcomplex.systems.computer_science.neural_networks`. Each constraint is a clause,
-a disjunction of literals, or a cardinality constraint, a bound on how many literals hold. The interaction reports at
-every step whether the constraints so far are satisfiable.
+A search that needs a solver of its own is an interaction of the field that uses it. The [satisfiability of a
+perceptron][perceptron-satisfiability] in the gallery reveals logical constraints step by step to one PySAT solver,
+which keeps what it learned. Each constraint is a clause, a disjunction of literals, or a cardinality constraint, a
+bound on how many literals hold. The interaction reports at every step whether the constraints so far are satisfiable.
 
 ## Populations of candidates
 
-This section optimises an objective with a population of candidates that moves through the library pymoo, one
-generation per step. `OptimizationInteraction` of `EvolutionaryOptimisersSystem` holds each candidate as a vector state
-in the box `bounds`. Here a particle swarm searches for 20 steps.
+This section optimises an objective with a population of candidates, one generation per step. In a particle swarm,
+every candidate moves with a velocity that pulls it towards the best position it has seen and towards the best
+position of the swarm. Here 40 candidates search the Rastrigin function, whose many local minima surround the global
+minimum 0, for 20 steps in the plane. The rule `fly` is an [`UpdateLaw`](../core_components/laws.md#updatelaw) of the
+whole system, which reads and writes the vector states of the candidates.
 
-```python fixture:extra_optimization
-from skcomplex.systems.computer_science.evolutionary_computation import EvolutionaryOptimisersSystem
+```python
+import numpy as np
 
-system = EvolutionaryOptimisersSystem(algorithm='particle-swarm', random_state=1).prepare()
-system.simulate(horizon=20).get_values('search.best')[-1] < 20
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.systems import System
+
+
+def rastrigin(x):
+    return 10 * x.shape[1] + (x**2 - 10 * np.cos(2 * np.pi * x)).sum(axis=1)
+
+
+def fly(system):
+    agents = system.get_agents('candidates')
+    x, v, best = (np.array([getattr(agent, name) for agent in agents]) for name in ('x', 'v', 'best'))
+    best = np.where((rastrigin(x) < rastrigin(best))[:, np.newaxis], x, best)
+    leader = best[rastrigin(best).argmin()]
+    own, shared = system.random_state.random((2, *x.shape))
+    v = 0.7 * v + 1.5 * own * (best - x) + 1.5 * shared * (leader - x)
+    for agent, *row in zip(agents, x + v, v, best, strict=True):
+        agent.x, agent.v, agent.best = row
+
+
+start = np.random.default_rng(1).uniform(-5.12, 5.12, (40, 2))
+candidates = Element('candidates', values={'x': start, 'v': np.zeros((40, 2)), 'best': start}, n_members=40)
+search = Interaction('search', roles={'target': 'candidates'}, laws=lambda s: [UpdateLaw(s, fly)])
+swarm = System(elements=[candidates], interactions=[search], random_state=1)
+found = swarm.prepare().simulate(horizon=np.arange(21.0)).get_values('candidates.best')
+round(float(rastrigin(start).min()), 1), round(float(rastrigin(found[-1].reshape(40, 2)).min()), 1)
 ```
 
-The block returns `True`, so the best objective after 20 steps lies below 20. The interaction follows these rules.
+The lowest value the swarm has seen falls from 13.2 at the start to 0.7 after 20 steps. The search follows these
+rules.
 
-- The `objective` takes the array of candidates.
-- The `algorithm` names it, `'differential-evolution'`, `'particle-swarm'`, `'evolution-strategy'`, or
-  `'covariance-adaptation'`, and `algorithm_params` holds its settings, such as `{'inertia': 0.7}` for the swarm. An
-  unknown key raises an error that names the interaction and the keys the algorithm takes.
-- It reports `best` and `mean` at every step. Once the algorithm stops itself, the candidates stay.
-- Runs with the same seed repeat.
+- The objective takes the array of candidates, one row per candidate.
+- The random numbers come from `system.random_state`, so runs with the same seed repeat.
+- The state `best` of a candidate never gets worse, since a new position replaces it only when its value is lower.
+
+The [evolutionary optimisers][evolutionary-optimisers] of the gallery drive the algorithms of the library pymoo in the
+same way, with differential evolution, a particle swarm, an evolution strategy, and covariance matrix adaptation.
+
+[evolutionary-optimisers]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/computer_science/evolutionary_computation/plot_evolutionary_optimisers.py
+[perceptron-satisfiability]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/computer_science/neural_networks/plot_perceptron_satisfiability.py

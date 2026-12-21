@@ -96,6 +96,8 @@ def draw_row(name, matrix, value):
 
 
 class Weather(Interaction):
+    _draws = True
+
     def __init__(self, label, *, target: Role, stay=0.9):
         super().__init__(label)
         self.target = target
@@ -127,19 +129,30 @@ The two laws follow these rules.
 - Both are update laws, so they combine with other update laws.
 - Matrix entries are numbers or expressions of parameters, such as `s.stay`.
 
-## Ready-made stochastic maps
+## Stochastic maps of the gallery
 
-This section points to the catalog systems that are stochastic maps, so you can start from one of them. They are
-`PersistentRandomWalkSystem`, `MarkovSourceSystem`, `HiddenMarkovSourceSystem`, and `RandomWalkWithMemorySystem` of
-`skcomplex.systems.mathematics.stochastic_processes`, `ChaosGameSystem` of `skcomplex.systems.mathematics.fractals`,
-`ProbabilisticBooleanNetworkSystem` of `skcomplex.systems.biology.systems_biology`, `IntrinsicInstabilitySystem` of
-`skcomplex.systems.biology.ecology`, and `DilutedHopfieldSystem` of
-`skcomplex.systems.computer_science.neural_networks`.
+This section points to the scripts of the gallery that are stochastic maps, so you can start from one of them. The
+tags of a system say whether it draws random numbers. An interaction class declares its draws with the class attribute
+`_draws = True`, as `Weather` above does.
 
 ```python continuation
-from skcomplex.systems.mathematics.stochastic_processes import MarkovSourceSystem
-
-MarkovSourceSystem().get_tags().system_tags.randomness
+system.get_tags().system_tags.randomness
 ```
 
-The tag `randomness` of `MarkovSourceSystem` reads `'stochastic'`.
+The tag `randomness` reads `'stochastic'`. These scripts build systems with the same tag.
+
+- Processes: the [persistent random walk][persistent-random-walk], the [Markov source][markov-source], the [hidden
+  Markov source][hidden-markov-source], and the [random walk with memory][random-walk-with-memory].
+- Fractals: the [chaos game][chaos-game].
+- Biology: the [probabilistic Boolean network][probabilistic-boolean-network] of genes and the [intrinsic
+  instability][intrinsic-instability] of a population.
+- Neural networks: the [diluted Hopfield network][diluted-hopfield].
+
+[chaos-game]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/mathematics/fractals/plot_chaos_game.py
+[diluted-hopfield]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/computer_science/neural_networks/plot_diluted_hopfield.py
+[hidden-markov-source]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/mathematics/stochastic_processes/plot_hidden_markov_source.py
+[intrinsic-instability]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/biology/ecology/plot_intrinsic_instability.py
+[markov-source]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/mathematics/stochastic_processes/plot_markov_source.py
+[persistent-random-walk]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/mathematics/stochastic_processes/plot_persistent_random_walk.py
+[probabilistic-boolean-network]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/biology/systems_biology/plot_probabilistic_boolean_network.py
+[random-walk-with-memory]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/mathematics/stochastic_processes/plot_random_walk_with_memory.py

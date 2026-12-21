@@ -63,8 +63,8 @@ node in compressed sparse row form.
 This section gives every edge a value of its own, such as the weight of a synapse, and changes it from the values at
 both ends. An [`Element`](../core_components/elements.md#element) with `on='edges'` holds one member per edge of the
 network. An [`Interaction`](../core_components/interactions.md#interaction) with `among`, the group on the nodes, and
-`along='edges'`, the edges of its network, runs its laws once per edge. In the Hebbian rule, the weight of a synapse grows
-with the product of the activities at its two ends. Here the first three neurons of a ring of six are active.
+`along='edges'`, the edges of its network, runs its laws once per edge. In the Hebbian rule, the weight of a synapse
+grows with the product of the activities at its two ends. Here the first three neurons of a ring of six are active.
 
 ```python
 import networkx as nx
@@ -101,7 +101,8 @@ other four stay at 0.1.
 
 - The laws read `s.source` and `s.target`, the members at both ends, and `s.edge`, the member of the edge.
 - Rate, noise, and jump laws may target any of the three, and update laws the edge member.
-- `along` takes the name of a layer in place of `True`, such as `along='edges', along_params={'layer': 'work'}`, for the edges of that layer.
+- `along` takes the name of a layer in place of `True`, such as `along='edges', along_params={'layer': 'work'}`, for the
+  edges of that layer.
 
 ## Hypergraphs and laws per hyperedge
 
@@ -114,11 +115,11 @@ A hyperedge is a set of nodes that interact together, and a hypergraph is a set 
 - an XGI `SimplicialComplex`, whose faces of at least two nodes are its hyperedges.
 
 An [`Interaction`](../core_components/interactions.md#interaction) with `among`, the group on the nodes, and
-`along='hyperedges', along_params={'size': 3}` runs its laws once per hyperedge of three members, and `along='hyperedges'` once per hyperedge
-of every size. Here five phase oscillators on a complete graph pull on each other through the three-body term
-`K sin(theta_j + theta_k - 2 theta_i)` over all triangles. The `problem` of a trajectory is the compiled system. Its
-`drift` gives the rates of every state at a time, a state, and parameters, and `problem.states.read` picks the rates of
-one state.
+`along='hyperedges', along_params={'size': 3}` runs its laws once per hyperedge of three members, and
+`along='hyperedges'` once per hyperedge of every size. Here five phase oscillators on a complete graph pull on each
+other through the three-body term `K sin(theta_j + theta_k - 2 theta_i)` over all triangles. The `problem` of a
+trajectory is the compiled system. Its `drift` gives the rates of every state at a time, a state, and parameters, and
+`problem.states.read` picks the rates of one state.
 
 ```python
 import itertools
@@ -172,10 +173,10 @@ gather table per size of hyperedge, so the laws run as gathers and scatter-adds 
 blocks below read rates through `drift` as this one does.
 
 An element on the hyperedges is read as `s.hyperedge`, or else an element on the edges as `s.edge`, the edge that joins
-the first two members of the hyperedge. A law that targets either runs once per hyperedge. Hyperedges that share an
-edge would set it several times, so a link that several nodes act on lists them all in one hyperedge. The catalog
-system `SpatialTriadicPercolationSystem` lists the negative and then the positive regulators of every link, whose
-numbers the link holds, and pads the hyperedges to one size with members its law leaves out.
+the first two members of the hyperedge. A law that targets either runs once per hyperedge. Hyperedges that share an edge
+would set it several times, so a link that several nodes act on lists them all in one hyperedge. The gallery script of
+[spatial triadic percolation][triadic] lists the negative and then the positive regulators of every link, whose numbers
+the link holds, and pads the hyperedges to one size with members its law leaves out.
 
 Validation rejects two mistakes with the issue code `binding`, an interaction whose size no hyperedge of the network
 has, and an element on the edges whose edge does not join the first two members of a hyperedge.
@@ -183,10 +184,10 @@ has, and an element on the edges whose edge does not join the first two members 
 ### Random groups and neighbourhoods
 
 This section lets members meet in small groups that form anew at every step. An
-[`Interaction`](../core_components/interactions.md#interaction) with `among`, a group, and `along='partition', along_params={'size': k}`
-splits the group into random groups of `k` members at every step, and runs its laws once for every member of every
-group. In the majority rule of Galam, voters talk in random groups of three, and every group adopts the opinion of its
-majority. Here each of 30 voters starts with opinion 1 with a probability of 0.7.
+[`Interaction`](../core_components/interactions.md#interaction) with `among`, a group, and
+`along='partition', along_params={'size': k}` splits the group into random groups of `k` members at every step, and runs
+its laws once for every member of every group. In the majority rule of Galam, voters talk in random groups of three, and
+every group adopts the opinion of its majority. Here each of 30 voters starts with opinion 1 with a probability of 0.7.
 
 ```python
 import numpy as np
@@ -238,8 +239,8 @@ The laws of a group run on the same path as the laws per hyperedge, and the grou
 - An update law gives the value of the member in the next step, so the system runs in discrete time.
 - A member takes the sum of the values of the groups that hold it. A member in no group keeps its value.
 - `along='partition'` draws the groups again at every step from the random stream of the simulation, and
-  `along_params={'size': 2}` draws pairs. Two runs with one seed draw the same groups, on the NumPy and the Numba backends
-  alike.
+  `along_params={'size': 2}` draws pairs. Two runs with one seed draw the same groups, on the NumPy and the Numba
+  backends alike.
 - `'neighborhoods'` takes every member and the members around it in the space, fixed for the run.
 
 ### Coupling over the hyperedges of a member
@@ -428,8 +429,8 @@ The share of cooperators falls from 0.46 to 0.04 over 30 steps.
 
 ## Reductions over neighbourhoods
 
-This section sums, averages, or counts a quantity over the neighbours of every member, weighted by the state of the
-edge between them. `neighbors(expression, kind=..., neighborhood=..., weights=...)` reduces an expression written for one
+This section sums, averages, or counts a quantity over the neighbours of every member, weighted by the state of the edge
+between them. `neighbors(expression, kind=..., neighborhood=..., weights=...)` reduces an expression written for one
 neighbour, through `s.other`, over the neighbours of every member. Here heat diffuses along a path of three nodes whose
 second edge conducts ten times better than the first, and the interaction is a class of its own derived from
 [`Interaction`](../core_components/interactions.md#interaction).
@@ -523,8 +524,8 @@ problem.states.read(drift, 'sites.occupied').tolist()
 The sizes are `[3.0, 3.0, 3.0, 1.0, 2.0, 2.0]`. The first three sites form one cluster and the last two another, and
 the empty site is a component of its own.
 
-`components(active, kind='label', neighborhood=None)` reduces over the connected components of the active links between the
-members of a group. The links are the pairs of neighbours of the neighbourhood, the graph of the network by default.
+`components(active, kind='label', neighborhood=None)` reduces over the connected components of the active links between
+the members of a group. The links are the pairs of neighbours of the neighbourhood, the graph of the network by default.
 The expression `active` is written for one link, as in `neighbors`. It reads `s.other`, `s`, and the edge group of a
 role, so a condition on both ends gives site percolation and an edge weight gives bond percolation. The reductions are
 these.
@@ -576,9 +577,9 @@ trajectory = System(elements=[nodes, links], interactions=[cascade], space=space
 The network keeps 100 nodes at the start, 99 after the first failure, and 36 after the cascade that follows, where it
 stays.
 
-`shortest_paths(active, kind='betweenness', neighborhood=None)` reduces over the shortest paths of the active links between
-the members of a group, read without direction, with the links and the activity of `components`. The reductions are
-these.
+`shortest_paths(active, kind='betweenness', neighborhood=None)` reduces over the shortest paths of the active links
+between the members of a group, read without direction, with the links and the activity of `components`. The reductions
+are these.
 
 - `'betweenness'`, the number of shortest paths between other members through every member, as
   `networkx.betweenness_centrality(graph, normalized=False)` gives it,
@@ -586,18 +587,18 @@ these.
 
 NetworkX computes the reduction, again only when the active links changed since the last evaluation, so it follows a
 network whose topology changes during a run. The Numba backend runs the laws that read it in Python, with a
-`BackendWarning`. The catalog system `MotterLaiOverloadSystem` removes the node of the largest load, of the largest
-degree, or a random node, and lets the cascade run.
+`BackendWarning`. The gallery script of the [overload cascade of Motter and Lai][motter-lai] removes the node of the
+largest load, of the largest degree, or a random node, and lets the cascade run.
 
 ## Topology requests
 
 This section grows, shrinks, and rewires a network while it runs. A change of structure is a kind of request, such as
 `'add-node'`, with a dict of its settings, and an [`UpdateLaw`](../core_components/laws.md#updatelaw) whose target is
-the kind fires it with a probability at every step, such as `UpdateLaw(None, 1, request='add-node', request_params={'edges': 2})`. In
-the growth of Barabási and Albert, one node joins with two edges at every step, and the new edges prefer nodes of high
-degree. Here the growth starts from a triangle and runs 200 steps. The links carry no value, so their element on the
-edges takes no values. An interaction without roles, such as `growth` below, runs its laws once per step for the whole
-network.
+the kind fires it with a probability at every step, such as
+`UpdateLaw(None, 1, request='add-node', request_params={'edges': 2})`. In the growth of Barabási and Albert, one node
+joins with two edges at every step, and the new edges prefer nodes of high degree. Here the growth starts from a
+triangle and runs 200 steps. The links carry no value, so their element on the edges takes no values. An interaction
+without roles, such as `growth` below, runs its laws once per step for the whole network.
 
 ```python
 import networkx as nx
@@ -644,8 +645,8 @@ A request has the kind `'add-node'`, `'remove-node'`, `'replace-node'`, `'add-ed
 `'add-hyperedge'`, `'remove-hyperedge'`, `'close-triangle'`, `'contract-edge'`, or `'duplicate-node'`, and its settings,
 such as `edges`, `toward`, `keep`, `values`, `further`, `closing`, and `mark`, form a dict. `UpdateLaw` lists them all.
 
-- `UpdateLaw(None, probability, request=kind, request_params=params)` fires the request with a probability at every step, for every
-  member or edge its law runs for.
+- `UpdateLaw(None, probability, request=kind, request_params=params)` fires the request with a probability at every
+  step, for every member or edge its law runs for.
 - [`JumpLaw(rate, request=kind, request_params=params)`](../core_components/laws.md#jumplaw) fires it at a rate.
 
 The iteration and Gillespie steppers apply the requests between steps. A request that joins nodes draws the new ends
@@ -694,13 +695,13 @@ After 50 steps the network holds 50 edges, and every one of them joins two nodes
 - An `'add-edge'` request fired for an edge starts its new edge at the end `keep` names, as `'rewire'` keeps it, so a
   link of a ring adds a shortcut from its lattice end.
 - `mark` names a variable of the member or edge a request fires for, which is set to 1 when it fires. A law that
-  fires while the mark is 0 fires once, as each ring edge of `RandomGraphEnsemblesSystem(ensemble='newman_watts')`
-  adds at most one shortcut.
+  fires while the mark is 0 fires once, as each ring edge of the Newman-Watts graph in the gallery script of
+  [random graph ensembles][ensembles] adds at most one shortcut.
 - An interaction without roles fires its requests once per step, and an interaction with a role once for every member
   it binds, with the probability its law gives that member.
 - Where fewer candidates have a positive weight than the edges to draw, the new ends are drawn uniformly.
 
-The catalog systems `PopularitySimilarityNetworkSystem` and `UrbanScalingInteractionsSystem` grow by the hyperbolic
+The gallery networks of [popularity and similarity][popularity] and of [urban scaling][urban] grow by the hyperbolic
 distance. The second adds internal links at a fixed rate per resident, and the exponent of its meetings rises with that
 rate. It is near 1 without internal links, and near the 1.15 that Ribeiro and Netto (2024) review at the rate 0.002 over
 sizes from 100 to 800.
@@ -733,7 +734,8 @@ trajectory.get_network(-1).hyperedges.shape, trajectory.get_network(-1).sources.
 After 20 steps the network holds 21 triangles of 3 members and 43 edges, the first triangle and its 3 edges plus 20
 triangles with 2 new edges each.
 
-`UpdateLaw(None, 1, request='add-node', request_params={'hyperedge': k})` makes every new node form a hyperedge of `k` members with `k
+`UpdateLaw(None, 1, request='add-node', request_params={'hyperedge': k})` makes every new node form a hyperedge of `k`
+members with `k
 - 1` existing nodes, and join each of them by an edge.
 
 - The first two members are the ends of an edge drawn uniformly, the others are drawn by `toward`, and the new node is
@@ -795,10 +797,10 @@ with -1 in the unused places.
 - With `edges=0` or `independent=True`, a new node with a hyperedge draws every other member by `toward`, and joins
   them by no edge of its own.
 
-A new node can also join a random number of nodes. With `independent=True`, every candidate becomes a new end on its
-own with the probability `toward`, and on a directed layer `direction` sends the new edges `'out'` of the node, `'in'`
-to it, or `'both'` ways, each way drawn apart. The catalog system `TapCatalysisSystem` grows goods whose production
-functions are hyperedges of every size up to the number of parents, with catalysis edges both ways, and
+A new node can also join a random number of nodes. With `independent=True`, every candidate becomes a new end on its own
+with the probability `toward`, and on a directed layer `direction` sends the new edges `'out'` of the node, `'in'` to
+it, or `'both'` ways, each way drawn apart. The gallery script of [catalysis among goods][tap] grows goods whose
+production functions are hyperedges of every size up to the number of parents, with catalysis edges both ways, and
 `autocatalytic_sets` finds the largest autocatalytic set of its production functions.
 
 ### Choices, closures, contractions, and copies
@@ -889,8 +891,9 @@ len(trajectory.get_network(-1).nodes)
 
 After 500 steps the network still holds 50 nodes, because each replacement removes one node and adds one.
 
-The catalog systems `ExplosivePercolationSystem`, `DavidsenEbelBornholdtSystem`, `NodeMergingSystem`, and
-`DuplicationDeletionSystem` build on these requests.
+The gallery scripts of [explosive percolation][explosive], of the [acquaintance network of Davidsen, Ebel, and
+Bornholdt][davidsen], of [node merging][merging], and of [duplication and deletion][duplication] build on these
+requests.
 
 ## Sets of members on the nodes
 
@@ -901,6 +904,18 @@ neighbours read it. The members of a variable agent group placed on the nodes ar
 - `agent.get_neighbors(group=group)` reads the collections of the nodes around it, without the agents of other groups,
 - `agent.create(group)` adds a member to the collection of its node, and `remove` takes one out.
 
-The catalog system `InteractingUrnsNetworkSystem` places an urn with triggering on every node of a network, with one
+The gallery script of [interacting urns][urns] places an urn with triggering on every node of a network, with one
 ball agent per colour and its multiplicity, and every urn draws from its own balls and from the colours of the urns
 around it. [Agent-based systems](agent_based_systems.md) describes the rules and phases that act on such collections.
+
+[triadic]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/mathematics/networks/plot_spatial_triadic_percolation.py
+[motter-lai]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/mathematics/networks/plot_motter_lai_overload.py
+[ensembles]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/mathematics/networks/plot_random_graph_ensembles.py
+[popularity]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/mathematics/networks/plot_popularity_similarity_network.py
+[urban]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/social/organizations/plot_urban_scaling_interactions.py
+[tap]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/economics/innovation/plot_tap_catalysis.py
+[explosive]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/mathematics/networks/plot_explosive_percolation.py
+[davidsen]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/mathematics/networks/plot_davidsen_ebel_bornholdt.py
+[merging]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/mathematics/networks/plot_node_merging.py
+[duplication]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/mathematics/networks/plot_duplication_deletion.py
+[urns]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/economics/innovation/plot_interacting_urns_network.py

@@ -17,7 +17,28 @@ Science of Biology*.
 ```python
 import numpy as np
 
-from skcomplex.systems.biology.ecology import LotkaVolterraSystem
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.systems import System
+from skcomplex.types import Role
+
+
+class Predation(Interaction):
+    def __init__(self, label, *, prey: Role, predators: Role, r=0.55, a=0.028, b=0.024, d=0.80):
+        super().__init__(label)
+        self.prey = prey
+        self.predators = predators
+        self.r = r
+        self.a = a
+        self.b = b
+        self.d = d
+
+    def _prepare(self, s):
+        super()._prepare(s)
+        x, y = s.prey.x, s.predators.x
+        self.laws_ = [RateLaw(x.diff(s.t), s.r * x - s.a * x * y), RateLaw(y.diff(s.t), s.b * x * y - s.d * y)]
+
 
 years = np.arange(1900, 1921)
 hares = np.array(
@@ -28,20 +49,28 @@ lynx = np.array(
     [4.0, 6.1, 9.8, 35.2, 59.4, 41.7, 19.0, 13.0, 8.3, 9.1, 7.4]
     + [8.0, 12.3, 19.5, 45.7, 51.1, 29.7, 15.8, 9.7, 10.1, 8.6]
 )
-system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80)
+system = System(
+    elements=[Element('prey', values={'x': 30.0}), Element('predators', values={'x': 4.0})],
+    interactions=[Predation('predation', prey='prey', predators='predators')],
+)
 times = years - 1900.0
 data = {'prey.x': (times, hares), 'predators.x': (times, lynx)}
-bounds = {'r': (0.3, 0.9), 'a': (0.01, 0.05), 'b': (0.01, 0.05), 'd': (0.5, 1.2)}
+bounds = {
+    'predation__r': (0.3, 0.9),
+    'predation__a': (0.01, 0.05),
+    'predation__b': (0.01, 0.05),
+    'predation__d': (0.5, 1.2),
+}
 len(times), sorted(data)
 ```
 
-The data map the path of a [state](glossary.md#state), `prey.x` or `predators.x`, to its observed times and values,
-here 21 years counted from 1900. They take any type of [data](glossary.md#data) that `prepare` takes, such as a pandas
-DataFrame indexed by year or the `to_dataset()` of a trajectory. The bounds map each
-[model parameter](glossary.md#model-parameter) of the [system](glossary.md#system) to a pair `(low, high)`. The rates
-are `r`, the growth rate of the hares, `a`, the rate at which hunting removes hares, `b`, the rate at which it feeds the lynx, and `d`, the
-death rate of the lynx. Every run starts from the records of 1900, so the fits below estimate the four rates and keep
-the initial populations fixed.
+The data map the path of a [state](glossary.md#state), `prey.x` or `predators.x`, to its observed times and values, here
+21 years counted from 1900. They take any type of [data](glossary.md#data) that `prepare` takes, such as a pandas
+DataFrame indexed by year or the `to_dataset()` of a trajectory. The bounds map each [model
+parameter](glossary.md#model-parameter) of the [system](glossary.md#system) to a pair `(low, high)`, and name it by the
+label of its interaction, such as `predation__r`. The rates are `r`, the growth rate of the hares, `a`, the rate at
+which hunting removes hares, `b`, the rate at which it feeds the lynx, and `d`, the death rate of the lynx. Every run
+starts from the records of 1900, so the fits below estimate the four rates and keep the initial populations fixed.
 
 The [posterior](glossary.md#posterior) methods run thousands of simulations, so their sections below each start a new block that repeats the
 records. Each section then runs on its own.
@@ -78,7 +107,7 @@ others.
 fit = calibrate(system, data, bounds)
 by_likelihood = calibrate(system, data, bounds, loss='likelihood')
 estimates = {name: round(value, 3) for name, value in fit.estimates.items()}
-estimates, bool(abs(by_likelihood.estimates['d'] - fit.estimates['d']) < 0.001)
+estimates, bool(abs(by_likelihood.estimates['predation__d'] - fit.estimates['predation__d']) < 0.001)
 ```
 
 The fit gives `r = 0.548`, `a = 0.028`, `b = 0.027`, and `d = 0.843` per year. They lie close to the posterior means
@@ -96,7 +125,8 @@ metric of the argument `scoring` by name, functions of the observed and the simu
 ```python continuation
 standard_errors = np.sqrt(np.diag(fit.covariance))
 scores = fit.scores
-fit.success, round(scores['r2'], 3), round(scores['rmse'], 1), round(fit.system.r, 3), standard_errors.round(3).tolist()
+rate = fit.system.get_params()['predation__r']
+fit.success, round(scores['r2'], 3), round(scores['rmse'], 1), round(rate, 3), standard_errors.round(3).tolist()
 ```
 
 The optimiser converged, and the fit explains 95.5% of the variance of the counts with a root mean square error of 4.2
@@ -116,7 +146,8 @@ candidates lie. Every method takes its settings in `method_params`, as a solver 
 ```python continuation fixture:extra_inference
 searched = calibrate(system, data, bounds, method='global', method_params={'n_trials': 100}, random_state=0)
 estimates = searched.estimates
-bool(abs(estimates['r'] - 0.55) < 0.05), bool(abs(estimates['d'] - 0.80) < 0.1), searched.scores['r2'] > 0.9
+close = bool(abs(estimates['predation__r'] - 0.55) < 0.05), bool(abs(estimates['predation__d'] - 0.80) < 0.1)
+close, searched.scores['r2'] > 0.9
 ```
 
 A hundred evaluations land within 0.05 of the growth rate 0.55 and within 0.1 of the death rate 0.80, with an R²
@@ -141,8 +172,29 @@ fixed at their values in the system.
 ```python fixture:extra_inference
 import numpy as np
 
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
 from skcomplex.experiments import calibrate
-from skcomplex.systems.biology.ecology import LotkaVolterraSystem
+from skcomplex.systems import System
+from skcomplex.types import Role
+
+
+class Predation(Interaction):
+    def __init__(self, label, *, prey: Role, predators: Role, r=0.55, a=0.028, b=0.024, d=0.80):
+        super().__init__(label)
+        self.prey = prey
+        self.predators = predators
+        self.r = r
+        self.a = a
+        self.b = b
+        self.d = d
+
+    def _prepare(self, s):
+        super()._prepare(s)
+        x, y = s.prey.x, s.predators.x
+        self.laws_ = [RateLaw(x.diff(s.t), s.r * x - s.a * x * y), RateLaw(y.diff(s.t), s.b * x * y - s.d * y)]
+
 
 hares = np.array(
     [30.0, 47.2, 70.2, 77.4, 36.3, 20.6, 18.1, 21.4, 22.0, 25.4, 27.1]
@@ -152,7 +204,10 @@ lynx = np.array(
     [4.0, 6.1, 9.8, 35.2, 59.4, 41.7, 19.0, 13.0, 8.3, 9.1, 7.4]
     + [8.0, 12.3, 19.5, 45.7, 51.1, 29.7, 15.8, 9.7, 10.1, 8.6]
 )
-system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80)
+system = System(
+    elements=[Element('prey', values={'x': 30.0}), Element('predators', values={'x': 4.0})],
+    interactions=[Predation('predation', prey='prey', predators='predators')],
+)
 times = np.arange(21.0)
 data = {'prey.x': (times, hares), 'predators.x': (times, lynx)}
 
@@ -161,23 +216,23 @@ def means(series):
     return [series['prey.x'].mean(), series['predators.x'].mean()]
 
 
-rates = {'r': (0.3, 0.9), 'd': (0.5, 1.2)}
+rates = {'predation__r': (0.3, 0.9), 'predation__d': (0.5, 1.2)}
 settings = {'summary': means, 'n_samples': 40, 'max_simulations': 300}
 approximate = calibrate(system, data, rates, method='abc_smc', method_params=settings, random_state=0)
 estimates = approximate.estimates
 diagnostics = approximate.diagnostics
-close = bool(abs(estimates['r'] - 0.55) < 0.1), bool(abs(estimates['d'] - 0.80) < 0.1)
-close, approximate.samples['r'].shape, len(diagnostics['epsilons']), diagnostics['simulations'] >= 300
+close = bool(abs(estimates['predation__r'] - 0.55) < 0.1), bool(abs(estimates['predation__d'] - 0.80) < 0.1)
+close, approximate.samples['predation__r'].shape, len(diagnostics['epsilons']), diagnostics['simulations'] > 200
 ```
 
 The posterior medians, which are the estimates of a posterior method, lie within 0.1 of `r = 0.55` and `d = 0.80`.
-`samples` holds the 40 samples of every rate and `weights` their normalised weights. The diagnostics hold the
-tolerance `epsilons` and the acceptance rate `acceptance_rates` of every generation, here three generations, and the
-number of simulations, at least 300. The distance between summaries is rescaled at every generation, so the
-tolerances of two generations do not compare directly. `max_simulations` stops the sampler after about 300
-simulations. The default is 20000, and a real study would draw thousands of samples. Without `summary`, the method
-compares the whole series point by point, which needs more simulations. pyabc draws its particles from the global
-random state of NumPy, which the library leaves alone, so a run of ABC-SMC repeats only after `np.random.seed`.
+`samples` holds the 40 samples of every rate and `weights` their normalised weights. The diagnostics hold the tolerance
+`epsilons` and the acceptance rate `acceptance_rates` of every generation, here three generations, and the number of
+their simulations, more than 200. The distance between summaries is rescaled at every generation, so the tolerances of
+two generations do not compare directly. `max_simulations` stops the sampler after about 300 simulations, those that set
+the first tolerance included. The default is 20000, and a real study would draw thousands of samples. Without `summary`,
+the method compares the whole series point by point, which needs more simulations. pyabc draws its particles from the
+global random state of NumPy, which the library leaves alone, so a run of ABC-SMC repeats only after `np.random.seed`.
 
 ## Markov chain Monte Carlo
 
@@ -190,8 +245,29 @@ of chains.
 ```python fixture:extra_inference
 import numpy as np
 
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
 from skcomplex.experiments import calibrate
-from skcomplex.systems.biology.ecology import LotkaVolterraSystem
+from skcomplex.systems import System
+from skcomplex.types import Role
+
+
+class Predation(Interaction):
+    def __init__(self, label, *, prey: Role, predators: Role, r=0.55, a=0.028, b=0.024, d=0.80):
+        super().__init__(label)
+        self.prey = prey
+        self.predators = predators
+        self.r = r
+        self.a = a
+        self.b = b
+        self.d = d
+
+    def _prepare(self, s):
+        super()._prepare(s)
+        x, y = s.prey.x, s.predators.x
+        self.laws_ = [RateLaw(x.diff(s.t), s.r * x - s.a * x * y), RateLaw(y.diff(s.t), s.b * x * y - s.d * y)]
+
 
 hares = np.array(
     [30.0, 47.2, 70.2, 77.4, 36.3, 20.6, 18.1, 21.4, 22.0, 25.4, 27.1]
@@ -201,19 +277,27 @@ lynx = np.array(
     [4.0, 6.1, 9.8, 35.2, 59.4, 41.7, 19.0, 13.0, 8.3, 9.1, 7.4]
     + [8.0, 12.3, 19.5, 45.7, 51.1, 29.7, 15.8, 9.7, 10.1, 8.6]
 )
-system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80)
+system = System(
+    elements=[Element('prey', values={'x': 30.0}), Element('predators', values={'x': 4.0})],
+    interactions=[Predation('predation', prey='prey', predators='predators')],
+)
 times = np.arange(21.0)
 data = {'prey.x': (times, hares), 'predators.x': (times, lynx)}
-bounds = {'r': (0.3, 0.9), 'a': (0.01, 0.05), 'b': (0.01, 0.05), 'd': (0.5, 1.2)}
+bounds = {
+    'predation__r': (0.3, 0.9),
+    'predation__a': (0.01, 0.05),
+    'predation__b': (0.01, 0.05),
+    'predation__d': (0.5, 1.2),
+}
 settings = {'n_samples': 200, 'n_chains': 2}
 chain = calibrate(system, data, bounds, method='mcmc', loss='likelihood', method_params=settings, random_state=0)
 estimates = chain.estimates
-close = bool(abs(estimates['r'] - 0.55) < 0.05), bool(abs(estimates['d'] - 0.84) < 0.05)
-system.get_tags().system_tags.differentiable, chain.diagnostics['sampler'], close
+close = bool(abs(estimates['predation__r'] - 0.55) < 0.05), bool(abs(estimates['predation__d'] - 0.84) < 0.05)
+system.prepare().get_tags().system_tags.differentiable, chain.diagnostics['sampler'], close
 ```
 
-The system holds the tag, so the sampler is NUTS. The medians lie within 0.05 of the rates of the local fit, as they
-should with a flat prior. The diagnostics also hold the split R-hat and the effective sample size of every rate.
+The prepared system holds the tag, so the sampler is NUTS. The medians lie within 0.05 of the rates of the local fit, as
+they should with a flat prior. The diagnostics also hold the split R-hat and the effective sample size of every rate.
 
 ```python continuation fixture:extra_inference
 rhat = chain.diagnostics['rhat']
@@ -222,7 +306,7 @@ chain.success, all(value < 1.05 for value in rhat.values()), all(value > 10 for 
 ```
 
 The split R-hat compares the halves of every chain with each other and with the other chain, and is close to 1 when
-they agree. `success` holds when every R-hat lies below 1.05. Here every R-hat lies within 0.01 of 1, so `success` is
+they agree. `success` holds when every R-hat lies below 1.05. Here every R-hat lies within 0.02 of 1, so `success` is
 true and the two chains have settled on one posterior. The effective sample size counts the independent draws the
 correlated chains are worth, above 70 for every rate out of 400 draws. Two chains of 200 draws keep the demonstration
 short. A study would run four chains, the default, of 1000 draws each.
@@ -236,8 +320,29 @@ it. It runs stochastic variational inference with numpyro over `n_steps` steps o
 ```python fixture:extra_inference
 import numpy as np
 
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
 from skcomplex.experiments import calibrate
-from skcomplex.systems.biology.ecology import LotkaVolterraSystem
+from skcomplex.systems import System
+from skcomplex.types import Role
+
+
+class Predation(Interaction):
+    def __init__(self, label, *, prey: Role, predators: Role, r=0.55, a=0.028, b=0.024, d=0.80):
+        super().__init__(label)
+        self.prey = prey
+        self.predators = predators
+        self.r = r
+        self.a = a
+        self.b = b
+        self.d = d
+
+    def _prepare(self, s):
+        super()._prepare(s)
+        x, y = s.prey.x, s.predators.x
+        self.laws_ = [RateLaw(x.diff(s.t), s.r * x - s.a * x * y), RateLaw(y.diff(s.t), s.b * x * y - s.d * y)]
+
 
 hares = np.array(
     [30.0, 47.2, 70.2, 77.4, 36.3, 20.6, 18.1, 21.4, 22.0, 25.4, 27.1]
@@ -247,17 +352,25 @@ lynx = np.array(
     [4.0, 6.1, 9.8, 35.2, 59.4, 41.7, 19.0, 13.0, 8.3, 9.1, 7.4]
     + [8.0, 12.3, 19.5, 45.7, 51.1, 29.7, 15.8, 9.7, 10.1, 8.6]
 )
-system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80)
+system = System(
+    elements=[Element('prey', values={'x': 30.0}), Element('predators', values={'x': 4.0})],
+    interactions=[Predation('predation', prey='prey', predators='predators')],
+)
 times = np.arange(21.0)
 data = {'prey.x': (times, hares), 'predators.x': (times, lynx)}
-bounds = {'r': (0.3, 0.9), 'a': (0.01, 0.05), 'b': (0.01, 0.05), 'd': (0.5, 1.2)}
+bounds = {
+    'predation__r': (0.3, 0.9),
+    'predation__a': (0.01, 0.05),
+    'predation__b': (0.01, 0.05),
+    'predation__d': (0.5, 1.2),
+}
 settings = {'n_samples': 200, 'n_steps': 500}
 approximation = calibrate(
     system, data, bounds, method='variational', loss='likelihood', method_params=settings, random_state=0
 )
 estimates = approximation.estimates
 losses = approximation.diagnostics['losses']
-close = bool(abs(estimates['r'] - 0.55) < 0.05), bool(abs(estimates['d'] - 0.80) < 0.05)
+close = bool(abs(estimates['predation__r'] - 0.55) < 0.05), bool(abs(estimates['predation__d'] - 0.80) < 0.05)
 close, losses.shape, bool(losses[-1] < losses[0])
 ```
 
@@ -299,8 +412,28 @@ a state path, whose last value counts, or a function of a [trajectory](glossary.
 ```python
 import numpy as np
 
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
 from skcomplex.experiments import virtual_population
-from skcomplex.systems.biology.ecology import LotkaVolterraSystem
+from skcomplex.systems import System
+from skcomplex.types import Role
+
+
+class Predation(Interaction):
+    def __init__(self, label, *, prey: Role, predators: Role, r=0.55, a=0.028, b=0.024, d=0.80):
+        super().__init__(label)
+        self.prey = prey
+        self.predators = predators
+        self.r = r
+        self.a = a
+        self.b = b
+        self.d = d
+
+    def _prepare(self, s):
+        super()._prepare(s)
+        x, y = s.prey.x, s.predators.x
+        self.laws_ = [RateLaw(x.diff(s.t), s.r * x - s.a * x * y), RateLaw(y.diff(s.t), s.b * x * y - s.d * y)]
 
 
 def hare_peak(trajectory):
@@ -311,9 +444,13 @@ def lynx_peak(trajectory):
     return float(trajectory.get_values('predators.x').max())
 
 
+system = System(
+    elements=[Element('prey', values={'x': 30.0}), Element('predators', values={'x': 4.0})],
+    interactions=[Predation('predation', prey='prey', predators='predators')],
+)
 population = virtual_population(
-    LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80),
-    {'r': (0.3, 0.9), 'd': (0.5, 1.2)},
+    system,
+    {'predation__r': (0.3, 0.9), 'predation__d': (0.5, 1.2)},
     {'hare_peak': hare_peak, 'lynx_peak': lynx_peak},
     {'hare_peak': (60.0, 95.0), 'lynx_peak': (40.0, 70.0)},
     n=60,
@@ -337,8 +474,29 @@ own first counts.
 ```python
 import numpy as np
 
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
 from skcomplex.experiments import calibrate_individuals
-from skcomplex.systems.biology.ecology import LotkaVolterraSystem
+from skcomplex.systems import System
+from skcomplex.types import Role
+
+
+class Predation(Interaction):
+    def __init__(self, label, *, prey: Role, predators: Role, r=0.55, a=0.028, b=0.024, d=0.80):
+        super().__init__(label)
+        self.prey = prey
+        self.predators = predators
+        self.r = r
+        self.a = a
+        self.b = b
+        self.d = d
+
+    def _prepare(self, s):
+        super()._prepare(s)
+        x, y = s.prey.x, s.predators.x
+        self.laws_ = [RateLaw(x.diff(s.t), s.r * x - s.a * x * y), RateLaw(y.diff(s.t), s.b * x * y - s.d * y)]
+
 
 hares = np.array(
     [30.0, 47.2, 70.2, 77.4, 36.3, 20.6, 18.1, 21.4, 22.0, 25.4, 27.1]
@@ -348,14 +506,22 @@ lynx = np.array(
     [4.0, 6.1, 9.8, 35.2, 59.4, 41.7, 19.0, 13.0, 8.3, 9.1, 7.4]
     + [8.0, 12.3, 19.5, 45.7, 51.1, 29.7, 15.8, 9.7, 10.1, 8.6]
 )
-system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80)
+system = System(
+    elements=[Element('prey', values={'x': 30.0}), Element('predators', values={'x': 4.0})],
+    interactions=[Predation('predation', prey='prey', predators='predators')],
+)
 decade = np.arange(11.0)
 decades = {
     '1900s': {'prey.x': (decade, hares[:11]), 'predators.x': (decade, lynx[:11])},
     '1910s': {'prey.x': (decade, hares[10:]), 'predators.x': (decade, lynx[10:])},
 }
-known = {'1900s': {'prey': 30.0, 'predators': 4.0}, '1910s': {'prey': 27.1, 'predators': 7.4}}
-bounds = {'r': (0.3, 0.9), 'a': (0.01, 0.05), 'b': (0.01, 0.05), 'd': (0.5, 1.2)}
+known = {'1900s': {'prey__x': 30.0, 'predators__x': 4.0}, '1910s': {'prey__x': 27.1, 'predators__x': 7.4}}
+bounds = {
+    'predation__r': (0.3, 0.9),
+    'predation__a': (0.01, 0.05),
+    'predation__b': (0.01, 0.05),
+    'predation__d': (0.5, 1.2),
+}
 twins = calibrate_individuals(system, decades, bounds, known=known)
 twins.estimates.round(2).to_dict('index')
 ```

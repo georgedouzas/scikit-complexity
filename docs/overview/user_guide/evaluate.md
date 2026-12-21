@@ -17,7 +17,28 @@ Science of Biology*.
 ```python
 import numpy as np
 
-from skcomplex.systems.biology.ecology import LotkaVolterraSystem
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.systems import System
+from skcomplex.types import Role
+
+
+class Predation(Interaction):
+    def __init__(self, label, *, prey: Role, predators: Role, r=0.55, a=0.028, b=0.024, d=0.80):
+        super().__init__(label)
+        self.prey = prey
+        self.predators = predators
+        self.r = r
+        self.a = a
+        self.b = b
+        self.d = d
+
+    def _prepare(self, s):
+        super()._prepare(s)
+        x, y = s.prey.x, s.predators.x
+        self.laws_ = [RateLaw(x.diff(s.t), s.r * x - s.a * x * y), RateLaw(y.diff(s.t), s.b * x * y - s.d * y)]
+
 
 years = np.arange(1900, 1921)
 hares = np.array(
@@ -28,16 +49,26 @@ lynx = np.array(
     [4.0, 6.1, 9.8, 35.2, 59.4, 41.7, 19.0, 13.0, 8.3, 9.1, 7.4]
     + [8.0, 12.3, 19.5, 45.7, 51.1, 29.7, 15.8, 9.7, 10.1, 8.6]
 )
-system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80)
+system = System(
+    elements=[Element('prey', values={'x': 30.0}), Element('predators', values={'x': 4.0})],
+    interactions=[Predation('predation', prey='prey', predators='predators')],
+)
 times = years - 1900.0
 data = {'prey.x': (times, hares), 'predators.x': (times, lynx)}
-bounds = {'r': (0.3, 0.9), 'a': (0.01, 0.05), 'b': (0.01, 0.05), 'd': (0.5, 1.2)}
-system.r, system.d
+bounds = {
+    'predation__r': (0.3, 0.9),
+    'predation__a': (0.01, 0.05),
+    'predation__b': (0.01, 0.05),
+    'predation__d': (0.5, 1.2),
+}
+rates = system.get_params()
+rates['predation__r'], rates['predation__d']
 ```
 
-The [system](glossary.md#system) holds the rates that Carpenter estimated: `r`, the growth rate of the hares, `a`, the rate at which
-hunting removes hares, `b`, the rate at which it feeds the lynx, and `d`, the death rate of the lynx. Every run starts
-from the records of 1900.
+The interaction `predation` of the [system](glossary.md#system) holds the rates that Carpenter estimated: `r`, the
+growth rate of the hares, `a`, the rate at which hunting removes hares, `b`, the rate at which it feeds the lynx, and
+`d`, the death rate of the lynx. The system names them by the label of the interaction, such as `predation__r`. Every
+run starts from the records of 1900.
 
 ## A run against the records
 
@@ -118,12 +149,37 @@ times of the data but not the records, so its block starts afresh.
 ```python fixture:extra_inference
 import numpy as np
 
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
 from skcomplex.experiments import posterior_coverage
-from skcomplex.systems.biology.ecology import LotkaVolterraSystem
+from skcomplex.systems import System
+from skcomplex.types import Role
 
+
+class Predation(Interaction):
+    def __init__(self, label, *, prey: Role, predators: Role, r=0.55, a=0.028, b=0.024, d=0.80):
+        super().__init__(label)
+        self.prey = prey
+        self.predators = predators
+        self.r = r
+        self.a = a
+        self.b = b
+        self.d = d
+
+    def _prepare(self, s):
+        super()._prepare(s)
+        x, y = s.prey.x, s.predators.x
+        self.laws_ = [RateLaw(x.diff(s.t), s.r * x - s.a * x * y), RateLaw(y.diff(s.t), s.b * x * y - s.d * y)]
+
+
+system = System(
+    elements=[Element('prey', values={'x': 30.0}), Element('predators', values={'x': 4.0})],
+    interactions=[Predation('predation', prey='prey', predators='predators')],
+)
 check = posterior_coverage(
-    LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80),
-    {'r': (0.4, 0.7)},
+    system,
+    {'predation__r': (0.4, 0.7)},
     np.arange(21.0),
     method='mcmc',
     n=3,
@@ -132,7 +188,7 @@ check = posterior_coverage(
     method_params={'n_samples': 50, 'n_chains': 1},
     random_state=0,
 )
-check.levels, check.ranks['r'].shape, len(check.results)
+check.levels, check.ranks['predation__r'].shape, len(check.results)
 ```
 
 `coverage` maps each level to the share of data sets whose interval holds the truth, by parameter. `ranks` holds the
@@ -152,8 +208,29 @@ repeats the records, so this section runs on its own.
 ```python
 import numpy as np
 
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
 from skcomplex.experiments import identifiability
-from skcomplex.systems.biology.ecology import LotkaVolterraSystem
+from skcomplex.systems import System
+from skcomplex.types import Role
+
+
+class Predation(Interaction):
+    def __init__(self, label, *, prey: Role, predators: Role, r=0.55, a=0.028, b=0.024, d=0.80):
+        super().__init__(label)
+        self.prey = prey
+        self.predators = predators
+        self.r = r
+        self.a = a
+        self.b = b
+        self.d = d
+
+    def _prepare(self, s):
+        super()._prepare(s)
+        x, y = s.prey.x, s.predators.x
+        self.laws_ = [RateLaw(x.diff(s.t), s.r * x - s.a * x * y), RateLaw(y.diff(s.t), s.b * x * y - s.d * y)]
+
 
 hares = np.array(
     [30.0, 47.2, 70.2, 77.4, 36.3, 20.6, 18.1, 21.4, 22.0, 25.4, 27.1]
@@ -163,10 +240,18 @@ lynx = np.array(
     [4.0, 6.1, 9.8, 35.2, 59.4, 41.7, 19.0, 13.0, 8.3, 9.1, 7.4]
     + [8.0, 12.3, 19.5, 45.7, 51.1, 29.7, 15.8, 9.7, 10.1, 8.6]
 )
-system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80)
+system = System(
+    elements=[Element('prey', values={'x': 30.0}), Element('predators', values={'x': 4.0})],
+    interactions=[Predation('predation', prey='prey', predators='predators')],
+)
 times = np.arange(21.0)
 data = {'prey.x': (times, hares), 'predators.x': (times, lynx)}
-bounds = {'r': (0.3, 0.9), 'a': (0.01, 0.05), 'b': (0.01, 0.05), 'd': (0.5, 1.2)}
+bounds = {
+    'predation__r': (0.3, 0.9),
+    'predation__a': (0.01, 0.05),
+    'predation__b': (0.01, 0.05),
+    'predation__d': (0.5, 1.2),
+}
 settings = {'n_copies': 5, 'noise': (0.05,)}
 refits = identifiability(system, data, bounds, method='refits', method_params=settings, random_state=0)
 refits.verdicts, {name: bool(errors[0.05] < 0.05) for name, errors in refits.errors.items()}
@@ -185,7 +270,7 @@ inside its bounds. A profile costs many fits, so this example profiles two rates
 
 ```python continuation fixture:extra_inference
 early = {'prey.x': (times[:3], hares[:3])}
-rates = {'b': (0.01, 0.05), 'd': (0.5, 1.2)}
+rates = {'predation__b': (0.01, 0.05), 'predation__d': (0.5, 1.2)}
 profile = identifiability(system, early, rates, method_params={'n_starts': 1}, random_state=0)
 profile.verdicts, {name: np.round(ends, 3).tolist() for name, ends in profile.intervals.items()}
 ```

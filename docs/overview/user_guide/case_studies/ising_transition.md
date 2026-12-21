@@ -1,9 +1,9 @@
 # A lattice phase transition
 
 This case study locates the phase transition of the two-dimensional Ising model and estimates its critical exponents
-from small lattices. It checks the model from the catalog, sweeps it over temperature on lattices of three sizes, finds
-the peak of the susceptibility near the exact critical temperature of Onsager, and estimates the exponents by
-finite-size scaling.
+from small lattices. It writes and checks the model, sweeps it over temperature on lattices of three sizes, finds the
+peak of the susceptibility near the exact critical temperature of Onsager, and estimates the exponents by finite-size
+scaling.
 
 ## The model and the exact result
 
@@ -23,27 +23,50 @@ susceptibility, and `nu = 1` for the correlation length, the distance over which
 
 ## Selecting and checking the model
 
-The catalog holds the model as [IsingSystem](../../../systems/physics/statistical_mechanics/ising.md). It is the
-same model as the Ising system of the [running examples](../index.md#the-running-examples): an element with a spin on
-every site of a `LatticeSpace`, an interaction that gives the energy of each spin over the temperature, and a
-`MetropolisSolver` that flips the spins. The class adds a magnetic field `h` and a choice of the starting spins. One unit of
-time is one sweep, an attempt to flip every spin once by the Metropolis rule. An
-[Observable][skcomplex.types.Observable] records the magnetization at every sweep, the mean of the variable
-`spin` over the group `spins`.
+The function `get_lattice` writes the model as the Ising system of the [running
+examples](../index.md#the-running-examples): an element with a spin on every site of a `LatticeSpace`, an interaction
+that gives the energy of each spin over the temperature, and a `MetropolisSolver` that flips the spins. Every spin
+starts up. One unit of time is one sweep, an attempt to flip every spin once by the Metropolis rule. The [Ising
+module](https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/physics/statistical_mechanics_spins.py)
+of the gallery adds a magnetic field, a choice of the starting spins, and spins on a graph. An
+[Observable][skcomplex.types.Observable] records the magnetization at every sweep, the mean of the variable `spin` over
+the group `spins`.
 
 ```python
 import numpy as np
 
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import ObjectiveLaw
+from skcomplex.components.laws.utils import neighbors
+from skcomplex.components.spaces import LatticeSpace
+from skcomplex.engine.solvers import MetropolisSolver
+from skcomplex.systems import System
 from skcomplex.types import Observable
-from skcomplex.systems.physics.statistical_mechanics import IsingSystem
 
-magnetization = Observable('magnetization', group='spins', variable='spin', kind='mean')
-lattice = IsingSystem(shape=16, temperature=1.8, initial='up')
+
+def align(s):
+    spin = s.target.spin
+    return [ObjectiveLaw(-spin * neighbors(s.target.other.spin) / s.temperature, spin)]
+
+
+def get_lattice(side=16, temperature=1.8):
+    spins = Element('spins', values={'spin': np.ones(side**2)}, space=LatticeSpace((side, side)))
+    coupling = Interaction('coupling', roles={'target': 'spins'}, params={'temperature': temperature}, laws=align)
+    return System(
+        elements=[spins],
+        interactions=[coupling],
+        observables=[Observable('magnetization', group='spins', variable='spin', kind='mean')],
+        solver=MetropolisSolver(moves={'spins.spin': 'flip'}),
+    )
+
+
+lattice = get_lattice()
 tags = lattice.prepare().get_tags().system_tags
 order = []
 for temperature in (1.8, 3.0):
-    lattice.set_params(temperature=temperature)
-    run = lattice.set_params(observables=[magnetization], random_state=0).prepare().simulate(horizon=500)
+    lattice.set_params(coupling__temperature=temperature, random_state=0)
+    run = lattice.prepare().simulate(horizon=500)
     order.append(round(float(np.abs(run.get_values('magnetization')[100:]).mean()), 2))
 sorted(tags.space), tags.randomness, order
 ```
@@ -56,19 +79,12 @@ the mean of `|m|` after 100 sweeps stays at 0.96 at `T = 1.8`, below `T_c`, and 
 The susceptibility measures how strongly the magnetization fluctuates. For a lattice of `N = L^2` spins it is
 `chi = N (<m^2> - <|m|>^2) / T`, where the brackets are means over the sweeps of a run. It peaks at the transition, and
 on a finite lattice the peak sits a little above `T_c` and moves towards it as the lattice grows.
-[sweep][skcomplex.experiments.sweep] runs a grid of the side `shape` and the `temperature`, two replicates per pair.
-The system records the observable of the magnetization through its parameter `observables`, and a scorer returns
-the first, second, and fourth moments of `|m|` of a run after 300 sweeps of warm-up, so the scores of the runs stack
-into one row per run.
+[sweep][skcomplex.experiments.sweep] takes the function `get_lattice` as a factory of systems and runs a grid of its
+arguments `side` and `temperature`, two replicates per pair. A scorer returns the first, second, and fourth moments of
+`|m|` of a run after 300 sweeps of warm-up, so the scores of the runs stack into one row per run.
 
-```python
-import numpy as np
-
+```python continuation
 from skcomplex.experiments import sweep
-from skcomplex.types import Observable
-from skcomplex.systems.physics.statistical_mechanics import IsingSystem
-
-magnetization = Observable('magnetization', group='spins', variable='spin', kind='mean')
 
 
 def moments(trajectory):
@@ -79,8 +95,8 @@ def moments(trajectory):
 sizes = np.array([8, 16, 32])
 temperatures = np.round(np.arange(1.9, 2.95, 0.1), 2)
 swept = sweep(
-    IsingSystem(initial='up', observables=[magnetization]),
-    {'shape': sizes, 'temperature': temperatures},
+    get_lattice,
+    {'side': sizes, 'temperature': temperatures},
     replicates=2,
     horizon=1500,
     scoring={'moments': moments},

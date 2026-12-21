@@ -8,21 +8,32 @@ each stock to the sign of its change, such as `RateLaw({s.alive: -1, s.dead: +1}
 
 ## Stocks and their flows
 
-This section builds a population whose only changes are births and deaths. A
-[`FlowInteraction`](../core_components/general.md#flowinteraction) moves amounts between stocks, one named flow at a
-time, and holds the rates the flows read. A flow from outside the system leaves `None`, and a flow out of it enters
-`None`. The population is an [`AnnotatedElement`](../core_components/general.md#annotatedelement) with ten people of
-the quantity `people`, and the flows hold a birth rate of 3 percent a year and a death rate of 1 percent. The birth rate falls to zero between 100 and 200 people
-through `series(x, points, values)`, a table function that is piecewise linear between its points and flat outside
-them.
+This section builds a population whose only changes are births and deaths. An
+[`Interaction`](../core_components/interactions.md#interaction) returns one
+[`RateLaw`](../core_components/laws.md#ratelaw) per flow, whose target maps each stock to the sign of its change and
+whose label names the flow. A flow from outside the system only enters a stock, and a flow out of it only leaves one.
+The population is an [`Element`](../core_components/elements.md#element) with ten people of the quantity `people`, and
+the interaction holds a birth rate of 3 percent a year and a death rate of 1 percent. The birth rate falls to zero
+between 100 and 200 people through `series(x, points, values)`, a table function that is piecewise linear between its
+points and flat outside them.
 
 ```python
+from typing import Annotated
+
 import numpy as np
 
-from skcomplex.types import Observable
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
 from skcomplex.components.laws.utils import series
 from skcomplex.systems import System
-from skcomplex.systems.general.dynamics import AnnotatedElement, FlowInteraction
+from skcomplex.types import Observable, Quantity
+
+
+class Population(Element):
+    def __init__(self, label, n: Annotated[float, Quantity('people')] = 0.0):
+        super().__init__(label)
+        self.n = n
 
 
 def birth_rate(n, b):
@@ -33,26 +44,23 @@ def observed_birth_rate(s):
     return birth_rate(s.crowd.n, s.flows.b)
 
 
-people = AnnotatedElement('crowd', values={'n': 10.0}, quantities={'n': 'people'})
-flows = FlowInteraction(
-    'flows',
-    target='crowd',
-    flows={
-        'births': (None, 'n', lambda s: birth_rate(s.target.n, s.b)),
-        'deaths': ('n', None, lambda s: s.d * s.target.n),
-    },
-    params={'b': 0.03, 'd': 0.01},
-)
-crowd = System(elements=[people], interactions=[flows]).prepare()
+def turnover(s):
+    n = s.target.n
+    return [RateLaw({n: +1}, birth_rate(n, s.b), label='births'), RateLaw({n: -1}, s.d * n, label='deaths')]
+
+
+flows = Interaction('flows', roles={'target': 'crowd'}, params={'b': 0.03, 'd': 0.01}, laws=turnover)
+crowd = System(elements=[Population('crowd', n=10.0)], interactions=[flows]).prepare()
 observed = [Observable('birth_rate', observed_birth_rate)]
 trajectory = crowd.set_params(observables=observed).prepare().simulate(horizon=np.arange(11.0))
 round(float(trajectory.get_values('crowd.births')[-1]), 3), round(float(trajectory.get_values('crowd.deaths')[-1]), 3)
 ```
 
-After ten years the births run at 0.366 people a year and the deaths at 0.122. A `FlowInteraction` sets one rate law
-per flow whose target maps each stock to the sign of its change, such as `RateLaw({s.alive: -1, s.dead: +1}, f, label='deaths')`,
-and an interaction of your own may set it directly. The trajectory records every flow `f` under its label, after the element of its stocks, such as
-`crowd.births`, or after the interaction when its stocks belong to several elements.
+After ten years the births run at 0.366 people a year and the deaths at 0.122. A flow between two stocks maps both,
+such as `RateLaw({s.alive: -1, s.dead: +1}, f, label='deaths')`. The trajectory records every flow `f` under its
+label, after the element of its stocks, such as `crowd.births`, or after the interaction when its stocks belong to
+several elements. The gallery shares an interaction that takes the flows as a table, the [flow
+interaction][flowinteraction] of its general realizations.
 
 An intermediate expression, such as the birth rate, is a function that the laws call. `Observable(label, function)`
 records it from the namespace of the system, which holds the values of every element under its label, such as
@@ -78,8 +86,8 @@ from skcomplex.engine.runtime import ConservationObserver
 symbolic(crowd, kind='conservation').inflows
 ```
 
-The inflow of `people` is the birth rate times the population, `b_crowd*n_crowd` times the table of the birth rate,
-minus the deaths `d_crowd*n_crowd`. The compiler accumulates this inflow in the hidden state `__boundary.<quantity>`,
+The inflow of `people` is the birth rate times the population, `b_flows*n_crowd` times the table of the birth rate,
+minus the deaths `d_flows*n_crowd`. The compiler accumulates this inflow in the hidden state `__boundary.<quantity>`,
 and the observer `ConservationObserver` checks at every frame that each total changed only by it. The analysis
 `loops(trajectory, kind='flow-matrix', kind_params={'frame': frame})` gives the transaction-flow matrix of a frame of a
 trajectory, with one row per flow and one column per holder.
@@ -132,9 +140,15 @@ predator, prey growth closes a reinforcing self-loop, predator death a balancing
 through both populations.
 
 ```python continuation
-from skcomplex.systems.biology.ecology import LotkaVolterraSystem
+def hunt(s):
+    x, y = s.prey.x, s.predators.x
+    return [RateLaw(x, s.r * x - s.a * x * y), RateLaw(y, s.b * x * y - s.d * y)]
 
-predation = loops(LotkaVolterraSystem(), kind_params={'state': [1.0, 1.0]})
+
+rates = {'r': 1.1, 'a': 0.4, 'b': 0.1, 'd': 0.4}
+hunting = Interaction('hunting', roles={'prey': 'prey', 'predators': 'predators'}, params=rates, laws=hunt)
+animals = [Element('prey', values={'x': 10.0}), Element('predators', values={'x': 5.0})]
+predation = loops(System(elements=animals, interactions=[hunting]), kind_params={'state': [1.0, 1.0]})
 dict(zip(predation.loops, predation.polarities, strict=True))
 ```
 
@@ -145,11 +159,11 @@ The loops read `('prey.x',)` reinforcing, `('predators.x',)` balancing, and `('p
 This section moves money and claims between agents so that the totals stay constant, and lets the run check it. Agents
 move conserved quantities between each other inside rules. `transfer(source, sink, amount, state)` moves an amount
 between two agents at once. A negative holding is an amount owed, and the total holdings stay constant. Here three
-traders, an [`Element`](../core_components/elements.md#element) with `n_members=3`, each hold 10 units of cash, and at every
-step each one lends a unit to the first trader in exchange for a claim, through a rule, an
+traders, an [`Element`](../core_components/elements.md#element) with `n_members=3`, each hold 10 units of cash, and at
+every step each one lends a unit to the first trader in exchange for a claim, through a rule, an
 [`UpdateLaw`](../core_components/laws.md#updatelaw) whose value is a function. A run checks that an expression keeps
-its first value with the parameter `invariants={name: tolerance}` of the system, where the name is an observable of the run, here the
-total net worth.
+its first value with the parameter `invariants={name: tolerance}` of the system, where the name is an observable of
+the run, here the total net worth.
 
 ```python
 from typing import Annotated
@@ -246,10 +260,9 @@ The run lasts 100 years with steps of 0.25 years, as the control section of the 
 the population are its only flows, so the module defines two things.
 
 - The system class `PeopleSystem`, named after the file, a subclass of
-  [`StockFlowSystem`](../core_components/general.md#stockflowsystem) from `skcomplex.systems.general.dynamics`. Its
-  keyword arguments are the constants, with the values of the file as defaults. It returns the stocks from
-  `_get_stocks`, the constants from `_get_parameters`, and the flows from `_get_flows`. Its tuned observables are one
-  per auxiliary.
+  [`BaseSystem`](../core_components/systems.md#basesystem). Its keyword arguments are the constants, with the values
+  of the file as defaults. It builds an element that holds the stocks and the constants, and an interaction `flows`
+  with one labelled rate law per flow. Its default observables are one per auxiliary.
 - The constants `START`, `UNTIL`, `DT`, `SAVE_EVERY`, and `HORIZON`, the frame times of the run of the file, which
   span its length in frames of the saving interval.
 
@@ -258,7 +271,7 @@ The class runs like any system, with its constants as model parameters, to the h
 ```python continuation fixture:extra_exchange
 system = module.PeopleSystem(birth_fraction=0.04)
 trajectory = system.prepare().simulate(horizon=module.HORIZON)
-trajectory.get_values('people.births')[0], trajectory.get_values('doubling_share')[0]
+trajectory.get_values('people.births')[0], trajectory.get_values('people.doubling_share')[0]
 ```
 
 With a birth fraction of 0.04, the births start at 4.0 people a year and the doubling share at 0.5, a population of
@@ -268,39 +281,35 @@ With a birth fraction of 0.04, the births start at 4.0 people a year and the dou
 loops(system).polarities
 ```
 
-The block returns `['reinforcing', 'balancing']`, the births and the deaths. The class is a subclass of the recipe,
-and its model parameters are the constants of the file.
+The block returns `['reinforcing', 'balancing']`, the births and the deaths. The model parameters of the class are the
+constants of the file.
 
 ```python continuation fixture:extra_exchange
-from skcomplex.systems.general.dynamics import StockFlowSystem
+from skcomplex.systems import BaseSystem
 
-issubclass(module.PeopleSystem, StockFlowSystem), list(system.get_params())
+issubclass(module.PeopleSystem, BaseSystem), list(system.get_params())
 ```
 
 The block returns `True` and the parameters `birth_fraction`, `label`, and `lifetime`, with settings such as `backend`
-and `solver`. A file whose stocks also change outside flow variables, or are subscripted, keeps the shape of a custom
-system. It gets one element class, whose states
-are the stocks and whose parameters are the constants, and a system class on
-[`BaseSystem`](../core_components/systems.md#basesystem) that builds the element and its interactions.
+and `solver`. A file whose stocks also change outside flow variables gets one more interaction per remaining rate.
 
 Time in the module runs from zero, and `Time` in the file becomes `t + START`. The variables of the file become these.
 
 - A flow variable that leaves one stock and enters another is a flow between them, named after the variable, in the
-  one [`FlowInteraction`](../core_components/general.md#flowinteraction) of the flows, labelled `flows`. A flow
+  one interaction of the flows, labelled `flows`, whose laws follow the table `FLOWS` of the module. A flow
   variable of one stock is a flow with the environment, with only the stock it enters or leaves. The trajectory
   reports each flow as `<element>.<flow>`.
 - The rest of the net rate of a stock is a [`RateLaw`](../core_components/laws.md#ratelaw) of an interaction.
   When it has the form `(goal - stock) / time` or `(goal - stock) * rate`, its rate is `(goal - stock) / time` of a
   goal function and a time function.
 - An auxiliary is a private function `_name(s, t)` of the module that the laws call, and an `Observable` under its
-  snake-case name. In a subclass of `StockFlowSystem` the interaction of the flows holds the constants, so the
-  observable reads the namespace of the system and the trajectory records it under its name alone, such as
-  `doubling_share`, and in a custom system it reads the element and is recorded under it.
+  snake-case name. The observable reads the element, and the trajectory records it under the element, such as
+  `people.doubling_share`.
 - A lookup is a `series` of its input through its points. The built-in functions are `where`, `step`, `ramp`, `pulse`,
   `pulse_train`, `distributed_delay` for the delays and smoothings, `delayed`, `minimum`, `maximum`, `clip`, and the
   uniform and normal draws of `draw`.
-- A system whose stocks are all subscripted over one range is an `Element` with `n_members=`, one member per subscript. `SUM`
-  over the range is `reduction`, and a read of one subscript is a `reduction` over that member.
+- A system whose stocks are all subscripted over one range is an `Element` with `n_members=`, one member per
+  subscript. `SUM` over the range is `reduction`, and a read of one subscript is a `reduction` over that member.
 
 The default solver finds the exact solution. Vensim and Stella integrate with Euler steps by default. A run with
 `solver=RungeKuttaSolver(method='euler', dt=module.DT)` and frames at every step of `module.DT` reproduces their run
@@ -330,11 +339,27 @@ The library sets these limits on what a translated module does.
 - A trajectory records the flow of one member from the values of that member. So in a group, a flow variable that
   reads `SUM` or one named subscript stays in the rate of its stock, without a flow, and its value stays an observable.
 
-The systems of the catalog built on flows cover several fields.
+These scripts of the gallery build systems on flows.
 
-- Engineering processes: `BathtubSystem`, `RiceMillingSystem`, `SolidWasteSystem`, `FoodReliefSystem`, and
-  `IrrigationSystem`.
-- Markets: `CarDealerSystem`, `CommodityCycleSystem`, and `BeerGameSystem`.
-- Innovation: `BassDiffusionSystem`.
-- Macroeconomics: `StockFlowConsistentEconomySystem`.
-- Organizations: `SuccessToTheSuccessfulSystem`, `ShiftingTheBurdenSystem`, and `EscalationSystem`.
+- Engineering processes: the [bathtub][bathtub], [rice milling][rice-milling], [solid waste][solid-waste], [food
+  relief][food-relief], and [irrigation][irrigation].
+- Markets: the [car dealer][car-dealer], the [commodity cycle][commodity-cycle], and the [beer game][beer-game].
+- Innovation: the [diffusion of Bass][bass-diffusion].
+- Macroeconomics: the [stock-flow consistent economy][stock-flow-consistent-economy].
+- Organizations: [success to the successful][success-to-the-successful], [shifting the burden][shifting-the-burden],
+  and [escalation][escalation].
+
+[bass-diffusion]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/economics/innovation/plot_bass_diffusion.py
+[bathtub]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/engineering/processes/plot_bathtub.py
+[beer-game]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/economics/markets/plot_beer_game.py
+[car-dealer]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/economics/markets/plot_car_dealer.py
+[commodity-cycle]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/economics/markets/plot_commodity_cycle.py
+[escalation]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/social/organizations/plot_escalation.py
+[flowinteraction]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/general/README.md#flowinteraction
+[food-relief]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/engineering/processes/plot_food_relief.py
+[irrigation]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/engineering/processes/plot_irrigation.py
+[rice-milling]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/engineering/processes/plot_rice_milling.py
+[shifting-the-burden]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/social/organizations/plot_shifting_the_burden.py
+[solid-waste]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/engineering/processes/plot_solid_waste.py
+[stock-flow-consistent-economy]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/economics/macroeconomics/plot_stock_flow_consistent_economy.py
+[success-to-the-successful]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/social/organizations/plot_success_to_the_successful.py

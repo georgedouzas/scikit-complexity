@@ -13,25 +13,50 @@ and its `horizon` to `simulate`, the end time or the frame times of every run.
 ## The running example
 
 The model is the predator and prey cycle of the snowshoe hare and the Canada lynx, built in the tutorial
-[Build a custom system](build_a_custom_system/index.md). `LotkaVolterraSystem` of `skcomplex.systems.biology.ecology`
-holds it with the rates of Carpenter (2018): the growth rate `r` of the hares, the rate `a` at which the lynx remove
-hares, the rate `b` at which eating hares feeds the lynx, and the death rate `d` of the lynx, all per year. The runs
-start from the pelt records of 1900, 30.0 thousand hares and 4.0 thousand lynx.
+[Build a custom system](build_a_custom_system/index.md). The interaction `Predation` holds it with the rates of
+Carpenter (2018): the growth rate `r` of the hares, the rate `a` at which the lynx remove hares, the rate `b` at which
+eating hares feeds the lynx, and the death rate `d` of the lynx, all per year. The runs start from the pelt records of
+1900, 30.0 thousand hares and 4.0 thousand lynx.
 
 ```python
 import numpy as np
 
-from skcomplex.systems.biology.ecology import LotkaVolterraSystem
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import RateLaw
+from skcomplex.systems import System
+from skcomplex.types import Role
 
-system = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80)
-[interaction.label for interaction in system.prepare().system_.interactions]
+
+class Predation(Interaction):
+    def __init__(self, label, *, prey: Role, predators: Role, r=0.55, a=0.028, b=0.024, d=0.80):
+        super().__init__(label)
+        self.prey = prey
+        self.predators = predators
+        self.r = r
+        self.a = a
+        self.b = b
+        self.d = d
+
+    def _prepare(self, s):
+        super()._prepare(s)
+        x, y = s.prey.x, s.predators.x
+        self.laws_ = [RateLaw(x.diff(s.t), s.r * x - s.a * x * y), RateLaw(y.diff(s.t), s.b * x * y - s.d * y)]
+
+
+system = System(
+    elements=[Element('prey', values={'x': 30.0}), Element('predators', values={'x': 4.0})],
+    interactions=[Predation('predation', prey='prey', predators='predators')],
+)
+system.prepare().parameters_
 ```
 
-The system has the populations `prey` and `predators`, each with the [state](glossary.md#state) `x`, and the [interactions](glossary.md#interaction) `growth`,
-`predation`, and `death`. An experiment names a value in two ways. A name without a dot is a name that `set_params`
-takes, such as the model parameter `r` of a ready-made system or the nested name `growth__r` of a `System`. It is set on
-a clone, which is prepared again. A dotted path, such as `growth.r` or `prey.x`, is a parameter or an initial state of
-a component, which keeps its value for the whole run of a clone prepared once.
+The system has the populations `prey` and `predators`, each with the [state](glossary.md#state) `x`, and the
+[interaction](glossary.md#interaction) `predation`, which holds the four rates. An experiment names a value in two ways.
+A name without a dot is a name that `set_params` takes, such as `predation__r`, the label of a component and the name of
+its parameter joined by two underscores. It is set on a clone, which is prepared again. A dotted path, such as
+`predation.r` or `prey.x`, is a parameter or an initial state of a component, which keeps its value for the whole run of
+a clone prepared once.
 
 ## Sweeps
 
@@ -53,8 +78,8 @@ def lynx(trajectory):
 
 
 scoring = {'peak': hare_peak, 'lynx': lynx, 'last_lynx': 'predators.x'}
-swept = sweep(system, {'r': [0.45, 0.55, 0.65]}, scoring=scoring, horizon=np.arange(21.0))
-swept['param_r'].tolist(), swept['score_peak'].round(1).tolist()
+swept = sweep(system, {'predation__r': [0.45, 0.55, 0.65]}, scoring=scoring, horizon=np.arange(21.0))
+swept['param_predation__r'].tolist(), swept['score_peak'].round(1).tolist()
 ```
 
 The highest count of hares over twenty years rises with their growth rate, from 69.8 thousand at `r = 0.45` through
@@ -81,12 +106,12 @@ range of each rate. A pandas data frame reads the result as a table, one row per
 ```python continuation
 import pandas as pd
 
-bounds = {'growth.r': (0.4, 0.7), 'death.d': (0.6, 1.0)}
+bounds = {'predation.r': (0.4, 0.7), 'predation.d': (0.6, 1.0)}
 sampled = sweep(
     system, bounds, design='latin_hypercube', n=8, horizon=np.arange(21.0), scoring={'peak': hare_peak}, random_state=0
 )
 frame = pd.DataFrame({name: values for name, values in sampled.items() if name != 'params'})
-frame[['param_growth.r', 'param_death.d', 'score_peak']].round(2).head(3).values.tolist()
+frame[['param_predation.r', 'param_predation.d', 'score_peak']].round(2).head(3).values.tolist()
 ```
 
 The first three rows pair a growth rate and a death rate with the peak of the hares they produce, such as 0.53 and 0.79
@@ -98,16 +123,21 @@ with a peak of 77.85 thousand. The designs are these:
 - `'sobol'` takes `n` points of a scrambled Sobol sequence, best with `n` a power of 2.
 
 The sweep prepared the model once for all eight rows. Runs that change only dotted paths or initial states simulate one
-prepared clone, while each new value of a [model parameter](glossary.md#model-parameter) such as `r` clones and prepares the
-system again. A study of thousands of rows should therefore sweep dotted paths.
+prepared clone, while each new value of a [model parameter](glossary.md#model-parameter) such as `predation__r` clones
+and prepares the system again. A study of thousands of rows should therefore sweep dotted paths.
 
 A sequence of mappings is a design of given rows, which run as they are. The first argument may also be a factory of
-systems, such as the [system class](glossary.md#system-class) itself, which takes the values of a row as keyword arguments.
+systems, a function that takes the values of a row as keyword arguments and returns the system of that row.
 
 ```python continuation
-records = {'prey': 30.0, 'predators': 4.0, 'r': 0.55, 'a': 0.028, 'b': 0.024, 'd': 0.80}
-rows = [records, {**records, 'predators': 8.0}]
-given = sweep(LotkaVolterraSystem, rows, scoring={'peak': hare_peak}, horizon=np.arange(21.0))
+def get_pelts(hares, lynx, **rates):
+    elements = [Element('prey', values={'x': hares}), Element('predators', values={'x': lynx})]
+    return System(elements=elements, interactions=[Predation('predation', prey='prey', predators='predators', **rates)])
+
+
+records = {'hares': 30.0, 'lynx': 4.0, 'r': 0.55, 'a': 0.028, 'b': 0.024, 'd': 0.80}
+rows = [records, {**records, 'lynx': 8.0}]
+given = sweep(get_pelts, rows, scoring={'peak': hare_peak}, horizon=np.arange(21.0))
 given['score_peak'].round(1).tolist()
 ```
 
@@ -116,13 +146,12 @@ Twice as many lynx in 1900 hold the highest count of the hares down from 81.2 to
 ### Systems of components
 
 A [`System`][skcomplex.systems.System] reaches the parameters of its components by nested names,
-`<label>__<parameter>`, as a scikit-learn `Pipeline` reaches the parameters of its steps. Here the model is a component
-labelled `pelts` of a system, so its growth rate is `pelts__r` and its hares are `pelts/prey.x`.
+`<label>__<parameter>`, as a scikit-learn `Pipeline` reaches the parameters of its steps. A
+[nested system](glossary.md#nested-system) adds its own label. Here the model is the component `pelts` of a larger
+system, so its growth rate is `pelts__predation__r` and its hares are `pelts/prey.x`.
 
 ```python continuation
-from skcomplex.systems import System
-
-pelts = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80, label='pelts')
+pelts = System('pelts', elements=system.elements, interactions=system.interactions)
 records = System(systems=[pelts])
 before = records.get_params()
 
@@ -131,12 +160,12 @@ def nested_peak(trajectory):
     return float(trajectory.get_values('pelts/prey.x').max())
 
 
-nested = sweep(records, {'pelts__r': [0.45, 0.65]}, scoring={'peak': nested_peak}, horizon=np.arange(21.0))
+nested = sweep(records, {'pelts__predation__r': [0.45, 0.65]}, scoring={'peak': nested_peak}, horizon=np.arange(21.0))
 nested['score_peak'].round(1).tolist(), records.get_params() == before
 ```
 
-The peaks are those of the sweep of `r` above, 69.8 and 85.8 thousand, and the system keeps its parameters, since every
-run sets `pelts__r` on a clone.
+The peaks are those of the sweep of `predation__r` above, 69.8 and 85.8 thousand, and the system keeps its parameters,
+since every run sets `pelts__predation__r` on a clone.
 
 ### Analyses of every run
 
@@ -154,7 +183,8 @@ def period(trajectory):
     return float(1 / power.frequencies[power.power[0].argmax()])
 
 
-cycles = sweep(system, {'r': [0.45, 0.65]}, scoring={'period': period}, horizon=np.arange(121) * 0.5)
+rates = {'predation__r': [0.45, 0.65]}
+cycles = sweep(system, rates, scoring={'period': period}, horizon=np.arange(121) * 0.5)
 cycles['score_period'].round(1).tolist()
 ```
 
@@ -179,26 +209,39 @@ except TagError as error:
 message
 ```
 
-The message says that `ensemble` needs the randomness `stochastic` while `LotkaVolterraSystem` is deterministic, and
-suggests running it once with `simulate` or giving it a component or a [solver](glossary.md#solver) that draws. The
+The message says that `ensemble` needs the randomness `stochastic` while the system is deterministic. The fix is to run
+it once with `simulate`, or to give it a component or a [solver](glossary.md#solver) that draws. The
 randomness is one of the capability [tags](glossary.md#tag) of a system, which the page [Check a system](check.md)
 describes.
 
-On a small island the populations are counted one animal at a time, and chance decides each birth and death. The
-[recipe](glossary.md#recipe) `ReactionNetworkSystem` of `skcomplex.systems.general.reactions` runs the four terms of the model as reactions.
-In the mode `'jump'` each reaction is a random event that changes a count by one animal, drawn by the algorithm of
-Gillespie. Each row of the table holds the reactants, the products, and the rate constant.
+On a small island the populations are counted one animal at a time, and chance decides each birth and death. A
+[`JumpLaw`](core_components/laws.md#jumplaw) for each of the four terms of the model makes it a random event that
+changes a count by one animal, drawn by the algorithm of Gillespie. Each law holds the rate of its event and the change
+of the count.
 
 ```python continuation
-from skcomplex.systems.general.reactions import ReactionNetworkSystem
+from skcomplex.components.laws import JumpLaw
 
-reactions = {
-    'births': ({'prey': 1}, {'prey': 2}, 0.55),
-    'hunting': ({'prey': 1, 'predators': 1}, {'predators': 1}, 0.028),
-    'feeding': ({'prey': 1, 'predators': 1}, {'prey': 1, 'predators': 2}, 0.024),
-    'deaths': ({'predators': 1}, {}, 0.80),
-}
-island = ReactionNetworkSystem(species={'prey': 30, 'predators': 4}, reactions=reactions, mode='jump')
+
+def get_events(s):
+    x, y = s.prey.x, s.predators.x
+    return [
+        JumpLaw(s.r * x, {x: +1}),
+        JumpLaw(s.a * x * y, {x: -1}),
+        JumpLaw(s.b * x * y, {y: +1}),
+        JumpLaw(s.d * y, {y: -1}),
+    ]
+
+
+events = Interaction(
+    'events',
+    roles={'prey': 'prey', 'predators': 'predators'},
+    params={'r': 0.55, 'a': 0.028, 'b': 0.024, 'd': 0.80},
+    laws=get_events,
+)
+island = System(
+    elements=[Element('prey', values={'x': 30}), Element('predators', values={'x': 4})], interactions=[events]
+)
 runs = ensemble(island, replicates=20, scoring={'lynx': lynx}, random_state=0, horizon=np.arange(11.0))
 values = runs['score_lynx']
 values.shape, int((values[:, -1] == 0).sum())
@@ -243,7 +286,7 @@ of structure. Here trappers raise the death rate of the lynx from 0.80 to 1.0 fr
 ```python continuation
 from skcomplex.experiments import compare_scenarios
 
-scenarios = {'baseline': {}, 'trapping': {'data': {'death.d': ([10.0], [1.0])}}}
+scenarios = {'baseline': {}, 'trapping': {'data': {'predation.d': ([10.0], [1.0])}}}
 
 
 def hares_after_trapping(trajectory):
@@ -271,7 +314,12 @@ path given as `scoring`, so the runs stop at year 3.
 ```python continuation
 from skcomplex.experiments import sensitivity
 
-rates = {'growth.r': (0.45, 0.65), 'predation.a': (0.023, 0.033), 'predation.b': (0.019, 0.029), 'death.d': (0.7, 0.9)}
+rates = {
+    'predation.r': (0.45, 0.65),
+    'predation.a': (0.023, 0.033),
+    'predation.b': (0.019, 0.029),
+    'predation.d': (0.7, 0.9),
+}
 one_at_a_time = sensitivity(system, rates, scoring='prey.x', method='oat', horizon=np.arange(4.0))
 one_at_a_time.ranking, {name: round(effect, 1) for name, effect in one_at_a_time.effects.items()}
 ```
@@ -330,13 +378,24 @@ time, so the initial states fill the whole box and not only its diagonal. Every 
 named by an indexed path such as `elements.x[0]`. An indexed path also gives one component bounds of its own, and a
 component that no path names keeps the initial value of the system. Every experiment that takes dotted paths, a sweep
 included, takes indexed paths. Below, two tipping elements in a chain start with the first anywhere in its range and
-the second already tipped.
+the second already tipped. Each element has a lower and an upper stable state and is pushed up by its tipped neighbours,
+as in the gallery script of the
+[tipping cascade](https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/physics/climate/plot_tipping_cascade_network.py).
 
 ```python continuation fixture:extra_inference
 import networkx as nx
-from skcomplex.systems.physics.climate import TippingCascadeNetworkSystem
 
-chain = TippingCascadeNetworkSystem(graph=nx.path_graph(2))
+from skcomplex.components.laws.utils import neighbors
+from skcomplex.components.spaces import NetworkSpace
+
+
+def get_folds(s):
+    x = s.target.x
+    return [RateLaw(x, x - x**3 + neighbors(0.2 * (s.target.other.x + 1)))]
+
+
+tipping = Element('elements', values={'x': -1.0}, space=NetworkSpace(nx.path_graph(2)))
+chain = System(elements=[tipping], interactions=[Interaction('cascade', roles={'target': 'elements'}, laws=get_folds)])
 bounds = {'elements.x': (-2.0, 2.0), 'elements.x[1]': (0.5, 1.5)}
 first = basin_stability(chain, bounds, lambda run: 'any', n=3, horizon=1, random_state=0).rows[0]
 sorted(first), bool(0.5 <= first['elements.x[1]'] <= 1.5)
@@ -352,16 +411,23 @@ before any run. A classifier may return any hashable label, a string, a number, 
 An [orbit diagram](glossary.md#orbit-diagram) shows the values a state visits after a transient, for every value of a parameter. A single value
 means the run settles at a [steady state](glossary.md#steady-state), a few values a periodic cycle, and many values a cycle that does not repeat
 at the sampled times. With a carrying capacity `K` the hares grow logistically, and the cycles of the model damp
-towards a steady state. [`orbit_diagram`][skcomplex.experiments.orbit_diagram] runs three capacities for 200 years
+towards a steady state. The interaction `crowding` below adds the missing term of the logistic growth, `-r x^2 / K`.
+[`orbit_diagram`][skcomplex.experiments.orbit_diagram] runs three capacities for 200 years
 and keeps the next 20 yearly values of the lynx.
 
 ```python continuation fixture:extra_inference
 from skcomplex.experiments import orbit_diagram
 
-crowded = LotkaVolterraSystem(prey=30.0, predators=4.0, r=0.55, a=0.028, b=0.024, d=0.80, K=200.0)
+crowding = Interaction(
+    'crowding',
+    roles={'target': 'prey'},
+    params={'r': 0.55, 'K': 200.0},
+    laws=lambda s: [RateLaw(s.target.x, -s.r * s.target.x**2 / s.K)],
+)
+crowded = System(elements=system.elements, interactions=[*system.interactions, crowding])
 diagram = orbit_diagram(
     crowded,
-    'growth.K',
+    'crowding.K',
     [40.0, 200.0, 2000.0],
     'predators.x',
     transient=200,

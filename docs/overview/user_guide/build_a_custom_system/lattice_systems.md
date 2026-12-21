@@ -107,7 +107,7 @@ They are `{'cells.alive[i]': "life(neighbors(cells.alive, kind='each'))"}`.
 - Rules update synchronously by default, every cell from the previous configuration. `schedule='random-sequential'`,
   `'random-site'`, `'checkerboard'`, or `'colored'` update cells one at a time, or one class of sites at a time.
 - Several rules of one state run one after the other in every step, such as the acceleration and the movement of the
-  cars of `NagelSchreckenbergSystem`.
+  cars of the [Nagel-Schreckenberg traffic][nagel-schreckenberg] of the gallery.
 - One unit of time is one application of every rule, so the frame times of the horizon are whole numbers.
   `trajectory.get_lattice(name)` returns the states in the shape of the lattice.
 - A rule of the whole system, `UpdateLaw(s, rule)` with `def rule(system): ...`, runs once per step and changes a
@@ -117,15 +117,51 @@ They are `{'cells.alive[i]': "life(neighbors(cells.alive, kind='each'))"}`.
 
 This section drives a lattice slowly and lets it relax fast, in avalanches. Self-organised criticality is the state
 that such systems reach, where avalanches of every size occur. In the sandpile of Bak, Tang, and Wiesenfeld, a grain
-falls on a random site, and a site with four grains or more topples and gives one grain to each neighbour. The
-catalog class `SandpileSystem` records the size of every avalanche.
+falls on a random site, and a site with four grains or more topples and gives one grain to each neighbour. The rule
+`drop` adds the grain, the rule `topple` relaxes every site once, and the run records the size of every avalanche.
 
 ```python
 import numpy as np
 
-from skcomplex.systems.physics.criticality import SandpileSystem
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws.utils import relax
+from skcomplex.components.spaces import LatticeSpace, Neighborhood
+from skcomplex.systems import System
 
-sandpile = SandpileSystem(shape=(20, 20), random_state=0)
+CROSS = Neighborhood('radius', {'radius': 1, 'metric': 'manhattan', 'center': True})
+
+
+def drop(heights, *, random, **kwargs):
+    following = heights.copy()
+    following[tuple(random.integers(size) for size in heights.shape)] += 1
+    return following
+
+
+def topple(height, *around, **kwargs):
+    return height - 4.0 * (height >= 4) + sum((item >= 4).astype(float) for item in around)
+
+
+def is_stable(heights):
+    return bool((heights < 4).all())
+
+
+def is_active(heights):
+    return heights >= 4
+
+
+def avalanche(s):
+    height = s.target.height
+    rules = [UpdateLaw(height, topple, neighborhood=CROSS)]
+    drive = [UpdateLaw(height, drop, arrays=True, stochastic=True)]
+    return [UpdateLaw(height, relax(height, rules, is_stable, drive=drive, activity=is_active), label='avalanche')]
+
+
+heights = np.random.default_rng(0).integers(0, 4, size=(20, 20)).astype(float)
+pile = Element('pile', values={'height': heights.ravel()}, space=LatticeSpace((20, 20), boundary='fixed'))
+toppling = Interaction('toppling', roles={'target': 'pile'}, laws=avalanche)
+sandpile = System(elements=[pile], interactions=[toppling], random_state=0)
 trajectory = sandpile.prepare().simulate(horizon=np.arange(21) * 100.0)
 max(event.size for event in trajectory.events)
 ```
@@ -133,23 +169,19 @@ max(event.size for event in trajectory.events)
 Over 2000 steps of the drive on a grid of 20 by 20, the largest avalanche has the size 613.
 
 An `UpdateLaw` whose value is [`relax(state, rules, stable, drive=...)`](../core_components/laws.md#relax) separates
-the slow drive from the fast cascade. Every step applies the drive laws once, and the rules until `stable` holds. Each cascade is recorded
-among the events of the [trajectory](../glossary.md#trajectory) with its size, duration, area, and profile, the number
-of active sites of every round, which sums to the size. `activity` marks the sites that count as updates, such as the
-toppling sites of a sandpile.
+the slow drive from the fast cascade. Every step applies the drive laws once, and the rules until `stable` holds. Each
+cascade is recorded among the events of the [trajectory](../glossary.md#trajectory) with its size, duration, area, and
+profile, the number of active sites of every round, which sums to the size. `activity` marks the sites that count as
+updates, such as the toppling sites of a sandpile.
 
 The profiles give the shapes of the avalanches and the activity in fast time. `events(trajectory.events,
 kind='excursions')` returns the profiles as the shapes, which `crackling_noise` collapses, and
 `events(trajectory.events, kind='activity')` returns the activity of every round of every cascade, each cascade after
 one quiet round for the grain that starts it. A grain that starts no avalanche leaves no record, so it adds no round.
 
-```python
-import numpy as np
-
+```python continuation
 from skcomplex.analysis import events, spectrum
-from skcomplex.systems.physics.criticality import SandpileSystem
 
-trajectory = SandpileSystem(shape=(20, 20), random_state=0).prepare().simulate(horizon=np.arange(21) * 100.0)
 activity = events(trajectory.events, kind='activity')
 power = spectrum(activity.activity, kind_params={'segment_length': 256})
 len(activity.activity) == sum(event.duration + 1 for event in trajectory.events)
@@ -165,21 +197,42 @@ burning site, records every burst of activity connected in space and time as an 
 active sites that are nearest neighbours of the space at one step, or the same site or nearest neighbours at
 consecutive steps, belong to one event, which closes once none of its sites is active. Its size sums the activity, its
 duration counts the steps, its area counts the distinct sites, and its profile holds the activity of every step. An
-event still active when the run ends is left out. A fire from the corner of a full forest burns in diamonds.
+event still active when the run ends is left out. Here a site is empty at 0, a tree at 1, and burning at 2. A fire from
+the corner of a full forest burns in diamonds.
 
 ```python
 import numpy as np
 
-from skcomplex.systems.physics.criticality import ForestFireSystem
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws.utils import where
+from skcomplex.components.spaces import LatticeSpace, Neighborhood
+from skcomplex.systems import System
+
+CROSS = Neighborhood('radius', {'radius': 1, 'metric': 'manhattan', 'center': True})
+
+
+def burn(cover, *around, **kwargs):
+    ignites = (cover == 1) & np.any(np.stack(around) == 2, axis=0)
+    return np.where(cover == 2, 0.0, np.where(ignites, 2.0, cover))
+
+
+def burning(s):
+    cover = s.target.cover
+    return [UpdateLaw(cover, burn, neighborhood=CROSS, activity=where(cover == 2, 1, 0), label='fire')]
+
 
 cover = np.ones(100)
 cover[0] = 2
-forest = ForestFireSystem(shape=(10, 10), boundary='fixed', growth=0.0, lightning=0.0).prepare()
-(fire,) = forest.prepare({'forest.cover': cover}).simulate(horizon=np.arange(31.0)).events
+trees = Element('forest', values={'cover': cover}, space=LatticeSpace((10, 10), boundary='fixed'))
+forest = System(elements=[trees], interactions=[Interaction('fire', roles={'target': 'forest'}, laws=burning)])
+(fire,) = forest.prepare().simulate(horizon=np.arange(31.0)).events
 fire.size, fire.duration, fire.profile[:4]
 ```
 
-The fire burns 100 trees in 19 steps, with the profile `1, 2, 3, 4, ...`. A member of no lattice or network connects
+The fire burns 100 trees in 19 steps, with the profile `1, 2, 3, 4, ...`. The [forest fire][forest-fire] of the
+gallery adds the growth of trees and lightning. A member of no lattice or network connects
 only to itself, so its events are its runs of positive activity, such as the avalanches of the self-organised branching
 process.
 
@@ -337,25 +390,22 @@ graph stays ordered too.
 
 ## Label copies and regions
 
-This section names the recipe for sites that copy labels, so that the sites of one label form a region whose total size
-matters. The cellular Potts model of biology works this way, with one label per biological cell.
-`RegionSamplingInteraction` of `skcomplex.systems.biology.physiology` returns its own sweep of label copies with the
-objective
-`sum_<i,j> w_ij contact(l_i, l_j) [l_i != l_j] + sum_l a_l (V_l - A_l)^2 + b_l (S_l - B_l)^2` over integer labels. It
-keeps the volume `V_l` and the surface `S_l` of every region up to date on every accepted copy. The catalog class
-`CellularPottsSystem` of the same module sorts cells of two kinds by differential adhesion on square, triangular, and
-disordered lattices.
+This section names the recipe for sites that copy labels, so that the sites of one label form a region whose total
+size matters. The cellular Potts model of biology works this way, with one label per biological cell. The core has no
+law for it, since the change of the objective after a copy depends on the size of two whole regions. The script of the
+[cellular Potts model][cellular-potts] in the gallery writes an interaction with a sweep of label copies of its own,
+for the objective `sum_<i,j> w_ij contact(l_i, l_j) [l_i != l_j] + sum_l a_l (V_l - A_l)^2 + b_l (S_l - B_l)^2` over
+integer labels. It keeps the volume `V_l` and the surface `S_l` of every region up to date on every accepted copy, and
+it sorts cells of two kinds by differential adhesion on square, triangular, and disordered lattices.
 
 ## Reads that follow the state, and series in the cells
 
-This section builds rules whose reads depend on the configuration and states whose values are formal power series. The
-neighbourhood `StateTranslationNeighborhood` of
-[`skcomplex.systems.computer_science.common.automata`][skcomplex.systems.computer_science.common.automata] chooses the
-cell a rule reads from the state itself, such as the map `τ(x)(g) = x(g · x(g))` whose alphabet is the group itself. A
-cell of a `CayleySpace` of the same package holds an element of a group as the number of its site, and the rule reads
-the cells at `g x(g) s` for the words `s` of the neighbourhood. `SelfIndexedShiftSystem` of
-`skcomplex.systems.computer_science.automata` writes the map as an `UpdateLaw` with this neighbourhood. Here it runs
-once on the symmetric group of three letters, whose six elements are the sites.
+This section builds rules whose reads depend on the configuration and states whose values are formal power series. In
+the map `τ(x)(g) = x(g · x(g))`, the alphabet is the group itself. Each cell holds an element of the group as the
+number of its site, and it reads the cell at the product of its site and its own value. The rule is an `UpdateLaw`
+with `arrays=True`, a function of the values of all the cells at once, which looks the products up in a table. Here it
+runs once on the symmetric group of three letters, whose six elements are the sites. The sites are numbered by word
+length, the smallest number of generators whose product gives the element.
 
 ```python fixture:extra_algebra
 from typing import Annotated
@@ -369,20 +419,38 @@ from skcomplex.components.laws import UpdateLaw
 from skcomplex.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.types import PowerSeries
 from skcomplex.systems import System
-from skcomplex.systems.computer_science.automata import SelfIndexedShiftSystem
 
-shift = SelfIndexedShiftSystem(
-    group=SymmetricGroup(3), radius=None, initial=[1, 2, 3, 4, 5, 0], random_state=0)
-shift.prepare().simulate(horizon=1).get_values('cells.value')[-1].tolist()
+group = SymmetricGroup(3)
+letters = [letter for generator in group.gens() for letter in (generator, generator.inverse())]
+sites = [group.one()]
+for site in sites:
+    for letter in letters:
+        if site * letter not in sites:
+            sites.append(site * letter)
+products = np.array([[sites.index(site * other) for other in sites] for site in sites])
+
+
+def translate(values, **kwargs):
+    return values[products[np.arange(6), values.astype(int)]]
+
+
+def move(s):
+    return [UpdateLaw(s.target.value, translate, arrays=True)]
+
+
+cells = Element('cells', values={'value': [1, 2, 3, 4, 5, 0]}, space=LatticeSpace(6))
+system = System(elements=[cells], interactions=[Interaction('shift', roles={'target': 'cells'}, laws=move)])
+system.prepare().simulate(horizon=1).get_values('cells.value')[-1].tolist()
 ```
 
 The map sends the values `[1, 2, 3, 4, 5, 0]` to `[2.0, 1.0, 0.0, 3.0, 3.0, 0.0]`.
 
-- The first state a rule reads holds the group elements. On a finite group every product is a site. On a ball a
-  product outside it, or reached through a site outside it, reads the fill value of the space, as does a value that
-  names no site, so a run truncates a map of unbounded memory on an infinite group to a stated boundary.
-- The products of every pair of sites are tabulated once, so balls of a few thousand sites fit. Translated reads run
-  on the synchronous and random schedules, and refuse colorings and `degree`, which need a fixed table.
+- On a finite group every product is a site. An infinite group needs a ball of words, and a product outside the ball
+  reads a fill value, so a run truncates a map of unbounded memory to a stated boundary.
+- The products of every pair of sites are tabulated once, so groups of a few thousand sites fit.
+- The [self-indexed shift][self-indexed-shift] of the gallery runs the map on the free group. The [shared code of the
+  group automata][cayley] holds a space whose sites are the elements of a group and a neighbourhood that follows the
+  state.
 
 A `PowerSeries` in `Annotated` gives a value its values in a ring of formal power series, truncated at an order.
 Here the automaton `x(n) - t x(n + 1)` over `K[[t]]` runs three steps on a line of six cells whose fourth cell holds the
@@ -477,38 +545,65 @@ changed.tolist(), int(np.argmin(fitness))
 The first step changes three sites, the least fit species, at the site the second value names, and its two
 neighbours.
 
-- `reduction(s.target.fitness, kind='min')` reduces over the whole group, and
-  `neighbors(s.target.other.fitness, kind='min', neighborhood=BESIDE)` over the neighbours of every member. Comparing the
-  two finds the members whose neighbourhood holds the extremum, so the update needs no index of the extremal site. A
-  largest value takes `kind='max'` in both.
+- `reduction(s.target.fitness, kind='min')` reduces over the whole group, and `neighbors(s.target.other.fitness,
+  kind='min', neighborhood=BESIDE)` over the neighbours of every member. Comparing the two finds the members whose
+  neighbourhood holds the extremum, so the update needs no index of the extremal site. A largest value takes
+  `kind='max'` in both.
 - On a network, `Neighborhood('adjacency')` gives the neighbours of every node, and an isolated node renews only when it
   holds the extremum itself.
 - Ties of the extremum renew every tied member with its neighbours. Uniform draws make them vanishingly rare.
-- One extinction per step makes time count the extinctions, and the frame times of the horizon set how many of them lie between two recorded frames.
-  `BakSneppenSystem` of `skcomplex.systems.biology.evolution` runs the ready-made model on a ring or a graph.
+- One extinction per step makes time count the extinctions, and the frame times of the horizon set how many of them
+  lie between two recorded frames. The [Bak-Sneppen script][bak-sneppen] of the gallery runs the model on a ring or a
+  graph.
 
-## Viewing lattices and ready-made lattice systems
+## Viewing lattices and lattice systems of the gallery
 
-This section shows lattices in Rerun and finds the lattice systems of the catalog. Square lattice groups stream to
+This section shows lattices in Rerun and finds the lattice systems of the gallery. Square lattice groups stream to
 Rerun as images colored by value. Triangular lattices and graph lattices stream as sites with `SiteVisual`, hexagonal
-cells at the site positions or nodes colored by state with their edges logged once.
-
-`all_systems` of `skcomplex.systems` lists the lattice systems of the catalog by their topic `lattice`, optionally of
-one field or subfield.
+cells at the site positions or nodes colored by state with their edges logged once. A prepared space names the visual
+of its groups.
 
 ```python
-from skcomplex.systems import all_systems
+from skcomplex.components.spaces import LatticeSpace
 
-[name for name, _ in all_systems(field='physics/criticality', topics='lattice')]
+square, triangular = LatticeSpace((4, 3)), LatticeSpace((4, 3), geometry='triangular')
+[space.prepare().default_visual_ for space in (square, triangular)]
 ```
 
-In `physics/criticality` the list holds `FixedEnergySandpileSystem`, `ForestFireSystem`, `HexagonalForestFireSystem`,
-`MannaSandpileSystem`, `SandpileSystem`, and `ZhangSandpileSystem`.
+The square lattice shows as an `'image'` and the triangular one as `'sites'`.
 
-Other lattice systems, by subfield of `skcomplex.systems`, include these.
+These scripts of the [gallery][gallery] build lattice systems, among others.
 
-- `computer_science.automata`: `ElementaryAutomatonSystem`, `GameOfLifeSystem`, and `LangtonsAntSystem`.
-- `physics.statistical_mechanics`: `IsingSystem`, on a lattice or a graph, `PottsSystem`, and `XYSystem`.
-- `physics.seismology`: `EarthquakesSystem`, and `physics.fluids`: `FHPLatticeGasSystem`.
-- `social.opinion_dynamics`: `MajorityRuleSystem`, `engineering.traffic`: `NagelSchreckenbergSystem`,
-  `chemistry.kinetics`: `HodgepodgeSystem`, and `biology.evolution`: `BakSneppenSystem`.
+- Criticality: the [sandpile][sandpile] of Bak, Tang, and Wiesenfeld, those of [Manna][manna-sandpile] and
+  [Zhang][zhang-sandpile], the [sandpile of fixed energy][fixed-energy-sandpile], and the forest fire on
+  [square][forest-fire] and [hexagonal][hexagonal-forest-fire] cells.
+- Automata: the [elementary automaton][elementary-automaton], the [Game of Life][game-of-life], and [Langton's
+  ant][langtons-ant].
+- Statistical mechanics: the [Ising][ising], [Potts][potts], and [XY][xy] magnets.
+- Physics of the earth and of fluids: [earthquakes][earthquakes] and the [FHP lattice gas][fhp-lattice-gas].
+- Other fields: the [majority rule][majority-rule] of opinions, the [Nagel-Schreckenberg
+  traffic][nagel-schreckenberg], the [hodgepodge machine][hodgepodge] of chemistry, and the [Bak-Sneppen
+  model][bak-sneppen] of evolution.
+
+[bak-sneppen]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/biology/evolution/plot_bak_sneppen.py
+[cayley]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/computer_science/automata/_cayley.py
+[cellular-potts]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/biology/physiology/plot_cellular_potts.py
+[earthquakes]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/physics/seismology/plot_earthquakes.py
+[elementary-automaton]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/computer_science/automata/plot_elementary_automaton.py
+[fhp-lattice-gas]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/physics/fluids/plot_fhp_lattice_gas.py
+[fixed-energy-sandpile]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/physics/criticality/plot_fixed_energy_sandpile.py
+[forest-fire]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/physics/criticality/plot_forest_fire.py
+[gallery]: https://georgedouzas.github.io/scikit-complexity
+[game-of-life]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/computer_science/automata/plot_game_of_life.py
+[hexagonal-forest-fire]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/physics/criticality/plot_hexagonal_forest_fire.py
+[hodgepodge]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/chemistry/kinetics/plot_hodgepodge.py
+[ising]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/physics/statistical_mechanics/plot_ising.py
+[langtons-ant]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/computer_science/automata/plot_langtons_ant.py
+[majority-rule]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/social/opinion_dynamics/plot_majority_rule.py
+[manna-sandpile]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/physics/criticality/plot_manna_sandpile.py
+[nagel-schreckenberg]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/engineering/traffic/plot_nagel_schreckenberg.py
+[potts]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/physics/statistical_mechanics/plot_potts.py
+[sandpile]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/physics/criticality/plot_sandpile.py
+[self-indexed-shift]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/computer_science/automata/plot_self_indexed_shift.py
+[xy]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/physics/statistical_mechanics/plot_xy.py
+[zhang-sandpile]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/physics/criticality/plot_zhang_sandpile.py

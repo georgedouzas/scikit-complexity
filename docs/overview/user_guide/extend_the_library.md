@@ -44,8 +44,8 @@ round(float(inflow.prepare().simulate(horizon=np.arange(11) * 0.1).get_values('t
 ```
 
 The level rises from 1.0 to 2.0 in one unit of time. The laws read the role as `s.stock` and the parameter as `s.q`,
-so `get_params` and `set_params` name the parameter `fill__q` in the system. A subclass of an interaction of the
-catalog renames nothing: it keeps the arguments of its parent and adds its own.
+so `get_params` and `set_params` name the parameter `fill__q` in the system. A subclass of an interaction
+renames nothing: it keeps the arguments of its parent and adds its own.
 
 A one-off `Interaction` takes the same parameter in `params`, as scikit-learn's `FunctionTransformer` takes `kw_args`.
 Its laws read it as `s.q`, and the system names it `fill__q` too, so the class and the one-off rule are interchangeable.
@@ -99,6 +99,44 @@ message
 ```
 
 The message names the unknown schedule `'often'` and lists the five schedules a local rule takes.
+
+### Roles of one kind of value
+
+This section types a role that accepts only elements of one kind. A word after the role in `Annotated`, such as
+`'boolean'`, states what the role accepts, and `prepare` checks it before any run. Here a rule on bits is bound to a
+group of real values.
+
+```python
+from typing import Annotated
+
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import UpdateLaw
+from skcomplex.errors import RoleElementError
+from skcomplex.systems import System
+from skcomplex.types import Role
+
+
+class BitRule(Interaction):
+    def __init__(self, label, *, target: Annotated[Role, 'boolean']):
+        super().__init__(label)
+        self.target = target
+
+    def _prepare(self, s):
+        super()._prepare(s)
+        self.laws_ = [UpdateLaw(s.target.bit, 1 - s.target.bit)]
+
+
+rule = BitRule('flip', target='bits')
+try:
+    System(elements=[Element('bits', values={'bit': 0.0}, n_members=2)], interactions=[rule]).prepare()
+except RoleElementError as error:
+    message = str(error)
+message
+```
+
+The message says that the role `target` of `flip` accepts the domain `boolean`, but the element `bits` has the state
+`bit` of the domain `real`. The fix is a Boolean value, such as `values={'bit': False}`.
 
 ### Partners and settlement
 
@@ -266,11 +304,8 @@ through `get_declarations`, and their values through `get_params`.
 ## Package layout
 
 This section shows where every class lives, so you know what to import and where a component of your own belongs. The
-package has two subpackages.
-
-- `skcomplex` is the general library: what a system is, how it runs, and how you analyse it and experiment with
-  it.
-- `skcomplex.systems` is the catalog of ready-made systems, built from the core.
+package `skcomplex` is the general library: what a system is, how it runs, and how you analyse it and experiment with
+it. It holds no system of a field. Those are scripts of the gallery, under `docs/examples` of the repository.
 
 ```python
 from skcomplex.base import BaseConfig
@@ -278,58 +313,55 @@ from skcomplex.components.base import BaseComponent
 from skcomplex.components.elements import Element
 from skcomplex.engine.solvers import RungeKuttaSolver
 from skcomplex.systems import BaseSystem, System
-from skcomplex.systems.biology.ecology import LotkaVolterraSystem
 
-[issubclass(cls, BaseComponent) for cls in (Element, System, LotkaVolterraSystem)], issubclass(
-    RungeKuttaSolver, BaseConfig
-)
+[issubclass(cls, BaseComponent) for cls in (Element, BaseSystem, System)], issubclass(RungeKuttaSolver, BaseConfig)
 ```
 
 All four checks return `True`. Every component, an element, an interaction, a law, and a system, derives from
 `BaseComponent`, which gives parameters, cloning, tags, and `prepare`. The engine that runs them, such as a solver,
 derives from `BaseConfig`, which adds `apply`. A system is prepared and simulated by its own methods, and the
-analyses and the experiments, calibration among them, are functions of these estimators. Every ready-made system belongs to a field and a subfield of the catalog.
+analyses and the experiments, calibration among them, are functions of these estimators.
 
-```python continuation
-issubclass(LotkaVolterraSystem, BaseSystem), LotkaVolterraSystem.get_field()
-```
-
-`LotkaVolterraSystem` is a `BaseSystem` of the field path `'biology/ecology'`. The packages of the core are layered,
-so that each imports only the packages below it. From top to bottom:
+The packages are layered, so that each imports only the packages below it. From top to bottom:
 
 1. `skcomplex.experiments` runs many simulations.
 2. `skcomplex.analysis` measures systems, trajectories, and data.
-3. `skcomplex.engine` runs systems.
-4. `skcomplex.components` defines what a system is, with the frozen values its classes read.
-5. `skcomplex.base` holds `BaseConfig`.
-6. `skcomplex.types`, `skcomplex.enums`, and `skcomplex.errors` hold the types, the kinds, and the errors.
+3. `skcomplex.systems` holds `BaseSystem` and `System`.
+4. `skcomplex.engine` runs systems.
+5. `skcomplex.components` defines what a system is made of, with the frozen values its classes read.
+6. `skcomplex.base` holds `BaseConfig`.
+7. `skcomplex.types`, `skcomplex.extras`, `skcomplex.enums`, and `skcomplex.errors` hold the types, the optional
+   extras, the kinds, and the errors.
 
-No part of the core imports `skcomplex.systems`, and the systems import only the public modules of the core. Tests of
-the import contracts enforce the layering.
+The library never imports the gallery. Tests of the import contracts enforce the layering.
 
 ### Where a new component goes
 
 This section decides where a component of your own belongs. One ordered test, the placement rule, decides where any
-component goes, and `openspec/scripts/check_conventions.py` checks it mechanically. The page [General
-realizations](core_components/general.md#where-a-component-goes) quotes the rule word for word.
+component goes, and `openspec/scripts/check_conventions.py` checks it mechanically.
+
+> A structural base, a law kind, an operator generated from one function, or a space that systems of several fields use
+> SHALL go to the core under a mathematical name. Any other component SHALL go to
+> `docs/examples/shared/general/<concept>` for several fields, to `docs/examples/shared/<field>/<family>` for one field,
+> or to its system's gallery script for one system. Analyses follow the same test by their users. The core SHALL never
+> import the gallery.
 
 1. A structural base, such as a `Base` class, `Element`, `Interaction`, `System`, a space, or a neighbourhood, goes to
-   the core.
+   the core, which is the package `skcomplex`.
 2. A law kind, an operator generated from one function, such as `laplacian` or `relax`, and numerics the engine handles
    by type, through a compile pass, a kernel, a solver, a backend lowering, or an analysis, go to the core. They are
-   named by their mathematics and must be cross-domain in principle. The engine keys only on the seven law kinds and
-   never names a class of `skcomplex.systems`.
+   named by their mathematics and must be cross-domain in principle.
 3. Every other component is a recipe, written with core components, and a law of one field is first written as a
-   recipe of the seven law kinds and the core operators. Its users place it. Several fields:
-   `skcomplex.systems.general.<concept>`. One field with several systems: `systems/<field>/common/<family>`. One
-   system: that system's module. A field with its own term names it, and `general` uses neutral names.
+   recipe of the law kinds and the core operators. Its users place it. Several fields:
+   `docs/examples/shared/general/<concept>`. One field with several systems: `docs/examples/shared/<field>/<family>`.
+   One system: the gallery script of that system. A field with its own term names it, and `general` uses neutral names.
 4. A recipe that needs something the core cannot express reveals a missing core primitive, which enters by step 2.
    Numerics that serve one field alone, such as the Lindblad equation or rewriting, come as a solver or a compiler
-   built on the public engine bases, in the package of that field, and its elements name it.
-5. The core never imports `skcomplex.systems`.
+   built on the public engine bases, in the shared code of that field, and its elements name it.
+5. The core never imports the gallery.
 
 Analyses follow the rule by their users too. An analysis that measures what systems of several fields share goes to
-`skcomplex.analysis`, and an analysis of one field goes to `systems/<field>/common/<family>`.
+`skcomplex.analysis`, and an analysis of one field goes to `docs/examples/shared/<field>/<family>`.
 
 One example for each step follows.
 
@@ -338,17 +370,16 @@ One example for each step follows.
 2. The binding `along='partition'` of [`Interaction`](core_components/interactions.md#random-groups) stays in the
    core, since a compile pass lowers it to kernels over random groups redrawn every step. Its name is the mathematics
    it does, and economics and social science both form groups.
-3. [`MovementInteraction`](core_components/general.md#movementinteraction) returns agent rules, which the core already
-   runs, and systems of biology, economics, engineering, mathematics, and social science use it, so it lives in
-   `skcomplex.systems.general.agents`. The toppling of a sandpile serves several systems of physics only, so it lives
-   in a family of the physics `common` package under the physics name `TopplingInteraction`. The satisfiability of
-   logical constraints serves one system, so `SatisfiabilityInteraction` lives in the module of
-   `PerceptronSatisfiabilitySystem`.
+3. [`MovementInteraction`](https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/general/README.md#movementinteraction)
+   returns agent rules, which the core already runs, and systems of several fields use it, so it lives in
+   `docs/examples/shared/general/agents`. The toppling of a sandpile serves several systems of physics only, so it lives
+   in `docs/examples/shared/physics` under the physics name `TopplingInteraction`. The satisfiability of logical
+   constraints serves one system, so `SatisfiabilityInteraction` lives in the script of the perceptron that uses it.
 4. The satisfiability once had a check of its own in the compiler, which is engine support inside a recipe. The check
    that a role accepts only Boolean states is a primitive of the core, `Annotated[Role, 'boolean']`, so the recipe
    declares its role with it and the compiler keeps no code for the class.
 5. The experiment `identify` of the core returns a `System` of core components, never a class of
-   `skcomplex.systems`, so the core runs without the catalog.
+   the gallery, so the library runs without it.
 
 ### The root modules
 
@@ -383,7 +414,7 @@ runs. They are listed in their import order, so a module imports only the module
 - `elements` and `interactions`: `Element`, which covers one member, many members, and one member per site, and
   `Interaction`, which binds roles, pairs within a neighbourhood, or the edges of a network.
 
-`skcomplex.systems` holds `BaseSystem`, the base of the ready-made systems, and `System`, the composite of
+`skcomplex.systems` holds `BaseSystem`, the base of system classes, and `System`, the composite of
 elements, interactions, and nested systems.
 
 ### The engine
@@ -413,17 +444,13 @@ parameters, scenarios, and replicates, sensitivity, basin stability, orbit diagr
 identification of a system from data. Its `types` hold the rows of a design, the systems it runs, the scorers of its
 runs, the metrics of its fits, and the runs of data it identifies a system from.
 
-### The systems
+### The gallery
 
-This section describes the layout of the catalog. `all_systems` lists its classes, and each class is importable from
-its subfield package. The systems are organised by field, `biology`, `chemistry`, `computer_science`, `economics`,
-`engineering`, `mathematics`, `physics`, and `social`, and by subfield inside each field, such as `physics.mechanics`
-or `biology.ecology`.
+This section describes the layout of the gallery, `docs/examples`. A script `plot_<system>.py` lives in the folder of its
+field and subfield, such as `physics/mechanics` or `biology/ecology`.
 
-- A subfield package is self-contained, and imports no other subfield.
-- A realization that several subfields of one field share lives in a family of the `common` package of that field,
-  such as `physics.common.avalanches`.
-- A realization that several fields share lives in a concept subpackage of `skcomplex.systems.general`, such as its
-  `agents` or `reactions`, described in [General realizations](core_components/general.md).
-- Every system is written with the same public classes of the core as a custom system, so its source also serves as a
-  pattern.
+- A script defines its system as a class, runs it, and checks its results.
+- Code that the scripts of one field share lives in `docs/examples/shared/<field>`, such as the kinetics of biology.
+- Code that several fields share lives in `docs/examples/shared/general`, such as its `agents` or `reactions`, described
+  in [General realizations](https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/general/README.md).
+- Every system is written with the same public classes as a custom system, so its script also serves as a pattern.

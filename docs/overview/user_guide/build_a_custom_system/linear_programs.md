@@ -158,8 +158,8 @@ flowing.round(3).tolist(), stepped.simulate(horizon=2).get_values('store.stock')
 Both stores hold 7 after one unit of time and 14 after two, since the roads carry 7 at every time.
 
 - Beside rate laws, the system flows in continuous time, and the drift solves the program first at each evaluation.
-  This is the direct approach. Its right side is only piecewise smooth, so fixed steps, such as `RungeKuttaSolver`, suit it
-  better than an adaptive integrator.
+  This is the direct approach. Its right side is only piecewise smooth, so fixed steps, such as `RungeKuttaSolver`,
+  suit it better than an adaptive integrator.
 - Beside update laws, the system steps in discrete time, and each step solves the program first.
 - Alone, each frame solves the program from the current parameters.
 - In a nested system that steps beside a sibling with rate laws, the program solves at every synchronisation point of
@@ -209,23 +209,61 @@ combinatorially, so the enumeration stops after `timeout` seconds with `Enumerat
 
 ## Metabolism
 
-The metabolic systems of the catalog, such as `FluxBalanceSystem`, `DynamicFBASystem`, `CommunityFBASystem`, and
-`CometsSystem`, are built from the components above. A metabolic network is an element whose data are its reactions. It
-has one algebraic state per reaction, one adaptive switch per gene, and one lower and one upper bound parameter per
-reaction.
+The metabolic systems of the gallery are built from the components above. A metabolic network is an element whose data
+are its reactions. It has one algebraic state per reaction, one adaptive switch per gene, and one lower and one upper
+bound parameter per reaction. In the smallest case, a cell takes up at most 10 units of a nutrient, grows on it, and
+may leak it, and the program finds the fluxes of the largest growth.
 
-`ElementaryFluxModesSystem` runs on the default install. The systems built on the E. coli core model, which COBRApy
-bundles, need the extra `biology-metabolism`: `FluxBalanceSystem`, `DynamicFBASystem`, `RegulatoryFBASystem`,
-`MetabolicPerturbationsSystem`, `CommunityFBASystem`, `DynamicMultispeciesFBASystem`, and `CometsSystem`. The command
-`pip install 'scikit-complexity[biology-metabolism]'` installs it. Without it they raise `MissingExtraError`.
+```python
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import ConstraintLaw, ObjectiveLaw
+from skcomplex.systems import System
 
-The extra holds COBRApy, StrainDesign, and MICOM. COBRApy brings GLPK into the environment, which is under the GPL-3.0.
-The package imports no module of GLPK, and it points COBRApy to the `hybrid` solver interface. The extra also holds
-pandas below version 3, since COBRApy caps it.
+
+def balance(s):
+    uptake, growth, leak = s.cell.uptake, s.cell.growth, s.cell.leak
+    return [
+        ObjectiveLaw(-growth, [uptake, growth, leak]),
+        ConstraintLaw(uptake - growth - leak == 0, target=uptake),
+        ConstraintLaw(uptake <= s.supply, target=uptake),
+        *(ConstraintLaw(flux >= 0, target=flux) for flux in (uptake, growth, leak)),
+    ]
+
+
+cell = Element('cell', values={'uptake': 0.0, 'growth': 0.0, 'leak': 0.0})
+metabolism = Interaction('metabolism', roles={'cell': 'cell'}, params={'supply': 10.0}, laws=balance)
+fluxes = System(elements=[cell], interactions=[metabolism]).prepare().simulate(horizon=0.0)
+[float(fluxes.get_values(f'cell.{name}')[-1]) for name in ('uptake', 'growth', 'leak')]
+```
+
+The whole uptake of 10 goes into growth, and nothing leaks.
+
+These scripts of the gallery build larger networks.
+
+- One organism: [flux balance analysis][flux-balance], its [dynamic][dynamic-fba] and [regulatory][regulatory-fba]
+  forms, [metabolic perturbations][metabolic-perturbations], and the [elementary flux modes][elementary-flux-modes] of
+  a small network.
+- Communities: [flux balance of a community][community-fba], its [dynamic form for several
+  species][dynamic-multispecies-fba], and [colonies on a lattice][comets].
+
+The scripts on the E. coli core model need COBRApy, a library of the gallery that the package does not install, as
+[Install](../install.md#libraries-of-the-gallery) says. COBRApy brings GLPK into the environment, which is under the
+GPL-3.0. The library imports neither of them.
 
 ## Isotope labelling
 
-Only `Carbon13MFASystem` uses isotope labelling. It takes the atom transitions of the reactions, the isotopomer
-fractions of a substrate, and the measured fragments. From these it simulates the mass isotopomer distributions by
-elementary metabolite units. It fits the fluxes to the measurements from seeded starts, with 95% intervals and a
-chi-square test. It is imported from `skcomplex.systems.biology.systems_biology`.
+The [carbon-13 metabolic flux analysis][carbon13-mfa] of the gallery uses isotope labelling. It takes the atom
+transitions of the reactions, the isotopomer fractions of a substrate, and the measured fragments. From these it
+simulates the mass isotopomer distributions by elementary metabolite units. It fits the fluxes to the measurements
+from seeded starts, with 95% intervals and a chi-square test.
+
+[carbon13-mfa]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/biology/systems_biology/plot_carbon13_mfa.py
+[comets]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/biology/ecology/plot_comets.py
+[community-fba]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/biology/ecology/plot_community_fba.py
+[dynamic-fba]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/biology/systems_biology/plot_dynamic_fba.py
+[dynamic-multispecies-fba]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/biology/ecology/plot_dynamic_multispecies_fba.py
+[elementary-flux-modes]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/biology/systems_biology/plot_elementary_flux_modes.py
+[flux-balance]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/biology/systems_biology/plot_flux_balance.py
+[metabolic-perturbations]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/biology/systems_biology/plot_metabolic_perturbations.py
+[regulatory-fba]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/biology/systems_biology/plot_regulatory_fba.py

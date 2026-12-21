@@ -4,9 +4,9 @@ This page builds systems of many identical elements, such as the molecules of a 
 neurons of a network. A group writes the laws once for one member and runs them over all members with array
 operations.
 
-Here one [`Element`](../core_components/elements.md#element) with `n_members=1000` holds 1000 atoms, each with a position
-`x` in the plane. The law `x.diff(t, 2) = 0` lets every atom coast, so the position has a velocity `"x'"`, given with
-the starting values. The atoms start at random places with random velocities inside a unit box, a
+Here one [`Element`](../core_components/elements.md#element) with `n_members=1000` holds 1000 atoms, each with a
+position `x` in the plane. The law `x.diff(t, 2) = 0` lets every atom coast, so the position has a velocity `"x'"`,
+given with the starting values. The atoms start at random places with random velocities inside a unit box, a
 [`ContinuousSpace`](../core_components/spaces.md#continuousspace) with reflecting walls, and a
 [`System`](../core_components/systems.md#system) holds them.
 
@@ -23,8 +23,7 @@ rng = np.random.default_rng(0)
 values = {'x': rng.uniform(0, 1, (1_000, 2)), "x'": rng.normal(0, 1, (1_000, 2))}
 box = ContinuousSpace(extent=(1.0, 1.0), boundary='reflecting')
 coast = Interaction('coast', roles={'target': 'gas'}, laws=lambda s: [RateLaw(s.target.x.diff(s.t, 2), 0.0)])
-gas = System(
-    elements=[Element('gas', values=values, n_members=1_000, space=box)], interactions=[coast]).prepare()
+gas = System(elements=[Element('gas', values=values, n_members=1_000, space=box)], interactions=[coast]).prepare()
 trajectory = gas.simulate(horizon=0.5)
 trajectory.get_values('gas.x').shape
 ```
@@ -33,24 +32,32 @@ The positions hold 51 frames of 1000 atoms in two dimensions. A group holds N me
 one row per member. It compiles once, whatever its size, and every law written for one member runs over all members
 with array operations. A group follows these rules.
 
-- A group is `Element(label, values={...}, n_members=...)`, with per-member values by name, or an element class of your own
-  given `n_members=`. The values of agents cannot take the names of the agent view, such as `location` or `alive`.
+- A group is `Element(label, values={...}, n_members=...)`, with per-member values by name, or an element class of your
+  own given `n_members=`. The values of agents cannot take the names of the agent view, such as `location` or `alive`.
 - A value is an array whose first dimension is the size of the group, or one value shared by every member.
 - An interaction whose [role](../glossary.md#role) binds to a group applies to every member. A single element bound
   next to the group receives the sum over the members, unless its law reads the group only through reductions.
 - Group values are named by the group path, such as `gas.x` with shape `(1000, 2)`.
 - A group parameter takes one value for every member, or one value per member, in the drive data of `simulate`.
 
-The ready-made `IdealGasSystem` builds such a gas of non-interacting molecules in a reflecting box, with the model
-parameters `n_molecules`, `kT`, and `size`. `prepare` builds its components in `system_`.
+A function can build such a gas of non-interacting molecules in a reflecting box from its model parameters, here the
+number of molecules, the temperature `kT`, and the side `size` of the box. The velocities are normal with the variance
+`kT`.
 
-```python
-from skcomplex.systems.physics.statistical_mechanics import IdealGasSystem
+```python continuation
+def ideal_gas(n_molecules, kT, size):
+    x = rng.uniform(0, size, (n_molecules, 2))
+    v = rng.normal(0, np.sqrt(kT), (n_molecules, 2))
+    box = ContinuousSpace(extent=(size, size), boundary='reflecting')
+    molecules = Element('gas', values={'x': x, "x'": v}, n_members=n_molecules, space=box)
+    return System(elements=[molecules], interactions=[coast])
 
-IdealGasSystem(n_molecules=200, kT=2.0, size=1.0).prepare().system_.elements[0].n_members
+
+ideal_gas(n_molecules=200, kT=2.0, size=1.0).prepare().simulate(horizon=0.5).get_values('gas.x').shape
 ```
 
-The first element of the built system is a group of 200 molecules.
+The positions hold 51 frames of the 200 molecules. The gallery script of the [ideal gas][ideal-gas] runs
+such a gas.
 
 ## Reductions over a group
 
@@ -75,8 +82,7 @@ def relax(s):
 
 
 units = Element('units', values={'x': np.linspace(-1, 1, 50)}, n_members=50)
-system = System(
-    elements=[units], interactions=[Interaction('relax', roles={'target': 'units'}, laws=relax)]).prepare()
+system = System(elements=[units], interactions=[Interaction('relax', roles={'target': 'units'}, laws=relax)]).prepare()
 system.simulate(horizon=np.arange(5) * 0.5).get_values('units.x')[-1, :3].round(3).tolist()
 ```
 
@@ -84,11 +90,11 @@ The first three units end at -0.861, -0.855, and -0.85 at time 2. The initial va
 error of about `4e-15`, but this balance is unstable. Each unit feeds the total back to all 50, so the error grows, the
 total turns strongly negative, and every unit is pulled toward -1.
 
-`reduction` of `skcomplex.components.laws.utils`, with the kinds `'sum'`, `'mean'`, `'max'`, `'min'`, `'var'`, and `'count'`, reduces an
-expression over the members of a group inside any law. Inside the reduction, the symbols of a member stand for the
-reduced member. Outside it, they stand for the reading member. So `RateLaw(x.diff(t), -x + tanh(reduction(x)))` reads
-the group total in every member's own law, and `system.equations_` shows it as
-`{'units.x[i]': '-units.x[i] + tanh(sum(units.x))'}`.
+`reduction` of `skcomplex.components.laws.utils`, with the kinds `'sum'`, `'mean'`, `'max'`, `'min'`, `'var'`, and
+`'count'`, reduces an expression over the members of a group inside any law. Inside the reduction, the symbols of a
+member stand for the reduced member. Outside it, they stand for the reading member. So
+`RateLaw(x.diff(t), -x + tanh(reduction(x)))` reads the group total in every member's own law, and `system.equations_`
+shows it as `{'units.x[i]': '-units.x[i] + tanh(sum(units.x))'}`.
 
 The engine evaluates a reduction once per evaluation of the laws, before the member laws, at a cost linear in the
 size of the group, on NumPy and Numba.
@@ -124,21 +130,21 @@ game.simulate(horizon=np.arange(41.0)).get_values('population.x')[-1].round(3).t
 The shares settle at 0.667 and 0.333, where the two payoffs `-0.5 x_1 + 2 x_2` and `x_2` are equal. A reduction takes
 these arguments.
 
-- `where` selects the members with a condition on the reduced member, such as `reduction(1, kind='count', where=s.x > 0.5)`. A reduction
-  that selects no member is 0.
-- `weights` gives the kinds `'sum'` and `'mean'` a constant matrix, a NumPy array or a SciPy sparse matrix, with one row per
-  reading member and one column per reduced member. Member `i` then reads `sum_j W_ij a_j`, such as a payoff matrix.
+- `where` selects the members with a condition on the reduced member, such as
+  `reduction(1, kind='count', where=s.x > 0.5)`. A reduction that selects no member is 0.
+- `weights` gives the kinds `'sum'` and `'mean'` a constant matrix, a NumPy array or a SciPy sparse matrix, with one row
+  per reading member and one column per reduced member. Member `i` then reads `sum_j W_ij a_j`, such as a payoff matrix.
   A vector with one weight per reduced member is a row that every reading member shares, such as the activities of a
   moment. A parameter of a matrix shape, such as `weights=s.W`, gives weights that drive data, an experiment, or a
-  training change, as [Shaped parameters](learning_by_gradient_steps.md#shaped-parameters) and
-  [Coupling tensors](learning_by_gradient_steps.md#coupling-tensors) show.
+  training change, as [Shaped parameters](learning_by_gradient_steps.md#shaped-parameters) and [Coupling
+  tensors](learning_by_gradient_steps.md#coupling-tensors) show.
 - `over` names the group by its namespace, such as `over=s.neurons`, when the expression reads no symbol of it.
 
 Reductions follow these rules.
 
 - A reduction reads one group, and an argument that reads two groups raises an error.
-- Reductions nest, so the mean fitness `reduction(s.x * reduction(s.x, weights=A))` of replicator dynamics evaluates the inner
-  reduction first.
+- Reductions nest, so the mean fitness `reduction(s.x * reduction(s.x, weights=A))` of replicator dynamics evaluates the
+  inner reduction first.
 - An interaction reads groups member by member outside reductions, which needs groups of one size. It reads other
   groups through reductions.
 - A law that sets a single element from reductions alone runs once, not once per member.
@@ -235,8 +241,8 @@ The node `out` reads 0.0, then `1 + 2 + 10 * 3 = 33.0`, then 3.0 once the third 
   set like any parameter.
 
 An element set and a variadic role both bind a list. An element set applies the laws once per element, each element
-read like a single element. A variadic role gives one law the whole sequence. `YeastCellCycleSystem` of
-`skcomplex.systems.biology.systems_biology` reads the inputs of every node through one variadic role.
+read like a single element. A variadic role gives one law the whole sequence. The gallery script of the
+[yeast cell cycle][yeast] reads the inputs of every node through one variadic role.
 
 An argument typed `WienerProcess` binds a shared noise process instead of a path, as the shared and correlated
 noise of [Delays, events, drivers, and noise](delays_events_drivers_and_noise.md) shows.
@@ -290,8 +296,9 @@ member `offset` places along the group order, the member index.
 - The read compiles to an index table of the group, so one kernel runs over every member on the NumPy and the Numba
   [backends](../glossary.md#backend).
 
-The ring roads of `OptimalVelocitySystem` and `IntelligentDriverSystem` of `skcomplex.systems.engineering.traffic`
-read the car ahead this way, with `mod` for the headway across the point where positions wrap.
+The ring roads of the gallery, of the [optimal velocity model][optimal-velocity] and of the [intelligent driver
+model][intelligent-driver], read the car ahead this way, with `mod` for the headway across the point where positions
+wrap.
 
 Roles of one interaction can also bind several groups of one size, and the laws read row `i` of every group together.
 Groups of different sizes raise a `RoleError`, since coupling every member of one group with every member of another
@@ -321,8 +328,7 @@ def relax(s):
 
 
 units = Element('units', values={'x': np.linspace(-1, 1, 50)}, n_members=50)
-system = System(
-    elements=[units], interactions=[Interaction('relax', roles={'target': 'units'}, laws=relax)]).prepare()
+system = System(elements=[units], interactions=[Interaction('relax', roles={'target': 'units'}, laws=relax)]).prepare()
 problem = system.simulate(horizon=1).problem
 state = RunState(0.0, problem.initial_state, problem.initial_parameters)
 jacobian = problem.jacobian.prepare(problem).apply(state).values_
@@ -433,3 +439,8 @@ that a reflected walk with this drift settles into. Boundaries follow these rule
 - A `ContinuousSpace` with `boundary='reflecting'` mirrors the position states of its elements at the walls, and
   reverses their velocities `x'`. With `boundary='periodic'`, it wraps positions around
   the box.
+
+[ideal-gas]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/physics/statistical_mechanics/plot_ideal_gas.py
+[yeast]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/biology/systems_biology/plot_yeast_cell_cycle.py
+[optimal-velocity]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/engineering/traffic/plot_optimal_velocity.py
+[intelligent-driver]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/engineering/traffic/plot_intelligent_driver.py

@@ -153,7 +153,8 @@ The variance of the positions at time 1 is 1.0, the variance `t^(2H)` of fractio
 noise follows these rules.
 
 - The increments anticorrelate for `H < 1/2` and correlate for `H > 1/2`.
-- A Hurst index of 1/2 compiles to a noise law without one. For other indices the amplitude must not depend on any state.
+- A Hurst index of 1/2 compiles to a noise law without one. For other indices the amplitude must not depend on any
+  state.
 - `FractionalEulerMaruyamaSolver(dt, horizon)` is the stepper of systems with fractional noise. When it first advances,
   it draws the increments of the whole run on its grid, with the circulant embedding of Davies and Harte over
   `scipy.fft`. So frames must fall on multiples of `dt`.
@@ -161,9 +162,10 @@ noise follows these rules.
 - Other SDE steppers reject fractional noise with an error that names `FractionalEulerMaruyamaSolver`.
 - `fractional_gaussian_noise` returns the noise paths themselves.
 
-These ready-made systems have memory: `ContinuousTimeRandomWalkSystem`, `LevyWalkSystem`,
-`AnnealedTransientTimeMotionSystem`, `FractionalBrownianMotionSystem`, and `LevyFlightSystem` of
-`skcomplex.systems.physics.soft_matter`, and `TrapSystem` of `skcomplex.systems.physics.statistical_mechanics`.
+These scripts of the gallery build systems with memory or heavy tails: the [continuous-time random
+walk][continuous-time-random-walk], the [Lévy walk][levy-walk], the [annealed transient time
+motion][annealed-transient-time-motion], the [fractional Brownian motion][fractional-brownian-motion], the [Lévy
+flight][levy-flight], and the [trap model][trap].
 
 ## Fractional derivatives
 
@@ -211,9 +213,10 @@ A system with a state of a fractional order compiles to the fractional form, wit
 in `problem.orders`. The states of order 1 of the same system keep their ordinary equations. Three steppers integrate
 the fractional form on a fixed grid from the start of the run, so frames must fall on multiples of their `dt`.
 
-- `FractionalSolver(method='grunwald-letnikov', dt=dt, method_params={'memory': None})` weighs the past states with the binomial weights
-  `(-1)^j binomial(alpha, j)`.
-- `FractionalSolver(method='l1', dt=dt, method_params={'memory': None})` interpolates the state linearly between grid points inside the Caputo integral.
+- `FractionalSolver(method='grunwald-letnikov', dt=dt, method_params={'memory': None})` weighs the past states with
+  the binomial weights `(-1)^j binomial(alpha, j)`.
+- `FractionalSolver(method='l1', dt=dt, method_params={'memory': None})` interpolates the state linearly between grid
+  points inside the Caputo integral.
 - `FractionalSolver(dt=dt)` is the predictor-corrector of Diethelm, Ford, and Freed, of order `1 + alpha` for smooth
   solutions, and the default.
 
@@ -231,7 +234,8 @@ the changed state.
 - `solver-unsupported`: a law on a fractional state that no fractional solver runs, such as a noise law.
 
 Solvers and backends declare the kinds of order they integrate in the `orders` field of the `solver_tags` or
-`backend_tags` of their `get_tags()`, `'integer'` or `'fractional'`. The NumPy and Numba backends run the fractional form.
+`backend_tags` of their `get_tags()`, `'integer'` or `'fractional'`. The NumPy and Numba backends run the fractional
+form.
 
 `symbolic(system, kind='solve')` solves one linear fractional relaxation `D^alpha x = c x` as
 `x(0) E_alpha(c t^alpha)`. It writes the solution with the symbolic function `mittag_leffler`, which evaluates
@@ -240,6 +244,17 @@ expansion for large ones.
 `symbolic(system)` writes a Caputo derivative as `caputo(x(t), t, alpha)`.
 
 The [`fractional`](../core_components/laws.md#fractional) section of the laws page shows the operator in full. These
-ready-made systems of `skcomplex.systems.mathematics.fractional_dynamics` are written this way and take the order as a
-model parameter: `FractionalRelaxationSystem`, `FractionalOscillatorSystem`, and `FractionalLorenzSystem`, and so does
-`VanDerPolSystem` of `skcomplex.systems.physics.nonlinear_oscillators` with an `order` below 1.
+scripts of the gallery write their systems this way and take the order as a model parameter: the [fractional
+relaxation][fractional-relaxation], the [fractional oscillator][fractional-oscillator], the [fractional Lorenz
+system][fractional-lorenz], and the [van der Pol oscillator][van-der-pol] with an `order` below 1.
+
+[annealed-transient-time-motion]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/physics/soft_matter/plot_annealed_transient_time_motion.py
+[continuous-time-random-walk]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/physics/soft_matter/plot_continuous_time_random_walk.py
+[fractional-brownian-motion]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/physics/soft_matter/plot_fractional_brownian_motion.py
+[fractional-lorenz]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/mathematics/fractional_dynamics/plot_fractional_lorenz.py
+[fractional-oscillator]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/mathematics/fractional_dynamics/plot_fractional_oscillator.py
+[fractional-relaxation]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/mathematics/fractional_dynamics/plot_fractional_relaxation.py
+[levy-flight]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/physics/soft_matter/plot_levy_flight.py
+[levy-walk]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/physics/soft_matter/plot_levy_walk.py
+[trap]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/physics/statistical_mechanics/plot_trap.py
+[van-der-pol]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/physics/nonlinear_oscillators/plot_van_der_pol.py
