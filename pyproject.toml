@@ -454,7 +454,7 @@ DEP002 = [
 root_package = "skcomplex"
 
 [[tool.importlinter.contracts]]
-name = "Experiments build on analysis, which builds on systems, which build on the engine, which builds on the components, which build on the root modules"
+name = "Library packages import only the packages listed after them"
 type = "layers"
 layers = [
     "skcomplex.experiments",
@@ -470,7 +470,7 @@ layers = [
 ]
 
 [[tool.importlinter.contracts]]
-name = "Core packages import only the packages listed before them"
+name = "Component packages import only the packages listed after them"
 type = "layers"
 containers = ["skcomplex.components"]
 layers = [
@@ -481,7 +481,7 @@ layers = [
 ]
 
 [[tool.importlinter.contracts]]
-name = "System modules of the core import only the modules listed after them"
+name = "System modules import only the modules listed after them"
 type = "layers"
 containers = ["skcomplex.systems"]
 layers = [
@@ -490,7 +490,7 @@ layers = [
 ]
 
 [[tool.importlinter.contracts]]
-name = "Engine packages import only the packages listed before them"
+name = "Engine packages import only the packages listed after them"
 type = "layers"
 containers = ["skcomplex.engine"]
 layers = [

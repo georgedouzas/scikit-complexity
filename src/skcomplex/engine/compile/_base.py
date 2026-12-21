@@ -96,8 +96,7 @@ class BaseCompiler(BaseConfig[CompositeSystem, Mapping[str, object]]):
     `apply(initial_state)` raises the errors of the report and sets `problem_`, the compiled problem, and `solver_`, the
     solver that runs it. A subclass fills in the hooks `_issues` and `_compile`, and a compiler of a kind of problem
     that the engine does not know names the solver of its problems in `_get_solver`. `PassCompiler` compiles every
-    system of the catalog, and a field package writes its own compiler on this base, as the quantum package does for
-    operators.
+    system built from the components of the library, and a compiler of another kind of problem derives from this base.
 
     Read more in the user guide, under Extend the library.
 

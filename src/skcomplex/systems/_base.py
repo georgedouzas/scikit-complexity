@@ -111,7 +111,7 @@ class BaseSystem(BaseComponent[None]):
     with an error that names the system and the parameter, and then its `_build_system` returns the `System` of its
     components, which `prepare` prepares as `system_`. A solver or a backend is a name, such as `solver='runge_kutta'`
     with `solver_params={'dt': 0.01}`, or an object, as `LogisticRegression` takes `solver`. It is the base of the
-    ready-made systems of predators and prey, of reactions in a cell, and of prices in a market.
+    systems of the gallery, such as predators and prey, reactions in a cell, and prices in a market.
 
     Read more in the user guide, under Systems.
 
@@ -125,7 +125,7 @@ class BaseSystem(BaseComponent[None]):
 
         initial_state_:
             The starting values of a run, by dotted state name, `None` for the values of the elements. They are the
-            start data of `prepare`, the values a ready-made system tunes from the parameters of its model, such as the
+            start data of `prepare`, the values a system class tunes from the parameters of its model, such as the
             ground state of a chain of spins, or the end state of the history that the learning option ran.
 
         start_time_:
@@ -136,7 +136,7 @@ class BaseSystem(BaseComponent[None]):
             `prepare`, by the name of the data variable.
 
     See Also:
-        System: The system of components that every ready-made system builds.
+        System: The system of components that every system class builds.
 
     Examples:
         >>> from skcomplex.components.elements import Element
@@ -507,7 +507,7 @@ class BaseSystem(BaseComponent[None]):
     def _get_default_data(self) -> Data | None:
         """Return the history `prepare` takes when it is given no data, `None` for none.
 
-        A ready-made system that learns from data of its own, such as the stream of bits a recurrent network trains on,
+        A system class that learns from data of its own, such as the stream of bits a recurrent network trains on,
         returns them.
         """
         return None

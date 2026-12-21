@@ -206,9 +206,9 @@ def _get_kind_params(
 
 
 def _get_system(source: DataSource) -> DataSource:
-    """Return the `System` a ready-made system builds, or another source as is.
+    """Return the `System` a system class builds, or another source as is.
 
-    A copy of the ready-made system builds it, so the source is left unprepared.
+    A copy of the system builds it, so the source is left unprepared.
 
     Args:
         source:
@@ -216,7 +216,7 @@ def _get_system(source: DataSource) -> DataSource:
 
     Returns:
         source:
-            The `System` of the components of a ready-made system, or the source itself.
+            The `System` a system class builds, or the source itself.
     """
     if isinstance(source, systems.BaseSystem) and not isinstance(source, systems.System):
         built = clone(source)
@@ -228,7 +228,7 @@ def _get_system(source: DataSource) -> DataSource:
 def _composite(source: DataSource) -> DataSource:
     """Return the composite of a system class, or another source as is.
 
-    An example of a system class is a ready-made system.
+    A system class derives from `BaseSystem`, such as the systems of the gallery.
 
     Args:
         source:
@@ -236,7 +236,7 @@ def _composite(source: DataSource) -> DataSource:
 
     Returns:
         source:
-            The prepared system tree of a ready-made system, or the source itself.
+            The prepared system tree of a system class, or the source itself.
     """
     if isinstance(source, systems.BaseSystem):
         return source._get_composite()

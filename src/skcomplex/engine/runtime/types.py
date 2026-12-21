@@ -90,7 +90,7 @@ class DatasetSourceProtocol(Protocol):
 class SimulatorProtocol(Protocol):
     """A protocol of a prepared system that simulates, which a trajectory reads.
 
-    A ready-made system or a `System` satisfies it once prepared, and `TrajectoryResult.get_member` reads the layout of
+    A system class or a `System` satisfies it once prepared, and `TrajectoryResult.get_member` reads the layout of
     one member from a run of no length, for an epidemic, a flock, or a market alike.
 
     Read more in the user guide, under Simulate.

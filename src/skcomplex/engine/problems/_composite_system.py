@@ -73,8 +73,8 @@ class CompositeSystem(BaseComponent[BaseSpace]):
                 The interactions between the elements.
 
             systems:
-                The nested systems, composites or system classes such as the ready-made systems of the catalog, each
-                with a label of its own.
+                The nested systems, composites or system classes such as the systems of the gallery, each with a
+                label of its own.
 
             space:
                 The space the elements live on, which gives vector states their dimension, or `None` for none.

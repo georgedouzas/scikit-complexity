@@ -66,7 +66,7 @@ class System(BaseSystem):
             The backend that evaluates the compiled functions.
 
     See Also:
-        BaseSystem: The base of ready-made systems, which build a system from the parameters of their model.
+        BaseSystem: The base of system classes, which build a system from the parameters of their model.
 
     Examples:
         >>> from skcomplex.components.elements import Element
@@ -122,7 +122,7 @@ class System(BaseSystem):
             random_state:
                 The seed or the generator of the random numbers of every run, or `None` for fresh entropy. A seed
                 starts the stream of a run spawned from `np.random.SeedSequence(random_state)`, and a generator is used
-                as it is. What a nested ready-made system draws when it is built comes from its own `random_state`.
+                as it is. What a nested system class draws when it is built comes from its own `random_state`.
 
             observables:
                 The observables compiled with the problem and recorded at every frame, such as the total of two
