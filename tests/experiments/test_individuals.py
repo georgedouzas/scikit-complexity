@@ -36,8 +36,8 @@ def test_calibrate_individuals_fits_every_individual():
 def test_calibrate_individuals_passes_known_parameters_to_a_factory():
     """Test that a factory of systems receives the known parameters of every individual."""
     data = {'a': {'population.x': (TIMES, 100 / (1 + 4 * np.exp(-0.5 * TIMES)))}}
-    result = calibrate_individuals(_logistic_growth, data, {'growth__r': (0.1, 2.0)}, known={'a': {'n': 20.0}})
-    assert result.estimates.loc['a', 'growth__r'] == pytest.approx(0.5, rel=1e-3)
+    result = calibrate_individuals(_logistic_growth, data, {'r': (0.1, 2.0)}, known={'a': {'n': 20.0}})
+    assert result.estimates.loc['a', 'r'] == pytest.approx(0.5, rel=1e-3)
 
 
 @pytest.mark.parametrize(
