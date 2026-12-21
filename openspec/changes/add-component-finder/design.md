@@ -36,11 +36,11 @@ the rules of agent members.
   and the core never imports the systems packages, so it cannot live in the core. Keeping it in `_catalog.py` keeps
   the two finders side by side. No new module or package is created.
 - **Name and arguments: `all_components(type_filter=None, package=None)`.** The code calls these parts components, as
-  in `BaseComponent` and `skcomplex.core.components`, and `type_filter` is the scikit-learn name. Its values are
+  in `BaseComponent` and `skcomplex.components`, and `type_filter` is the scikit-learn name. Its values are
   `'element'`, `'interaction'`, `'space'`, and `'neighborhood'`, one or several. `package` takes the slash path below
   `skcomplex`, the same form `field` takes in `all_systems`, such as `'core'` or `'systems/physics'`.
 - **Static reading by `__all__` and suffix.** A private reader, a sibling of `_SystemClasses`, walks the package
-  `__init__` files under `skcomplex/core` and `skcomplex/systems`, reads `__all__` statically, and keeps the names whose
+  `__init__` files under `skcomplex`, reads `__all__` statically, and keeps the names whose
   suffix matches a selected kind. It then imports only the selected packages and checks that each class is a subclass
   of the base of its kind, `BaseElement`, `BaseInteraction`, `BaseSpace`, or `BaseNeighborhood`. A name with the suffix
   that is not such a subclass raises `RegistryError`. Detecting subclasses with `ast` alone was rejected, since bases

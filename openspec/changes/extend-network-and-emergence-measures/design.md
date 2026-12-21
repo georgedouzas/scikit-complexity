@@ -1,7 +1,7 @@
 ## Context
 
 `network_measures(source, *, kind='summary', kind_params=None, random_state=None)` in
-`src/skcomplex/core/analysis/_networks.py` dispatches on `kind` over `KINDS`, which lists the settings of every kind
+`src/skcomplex/analysis/_networks.py` dispatches on `kind` over `KINDS`, which lists the settings of every kind
 with their defaults. The kind `'communities'` takes its algorithm as the setting `method`, checked against `METHODS`.
 `_communities` wraps NetworkX.
 
@@ -9,7 +9,7 @@ The constitution has no spec: a variant is a string option of its owner with its
 quantity family is one function with `kind` and `kind_params`, and a value returned to users is a frozen `*Result`.
 Every new option here follows that rule.
 
-`emergence(source, *, kind='causal', kind_params=None, variables=None)` in `src/skcomplex/core/analysis/_emergence.py`
+`emergence(source, *, kind='causal', kind_params=None, variables=None)` in `src/skcomplex/analysis/_emergence.py`
 computes the gain of `'causal'` in `_causal` from a square matrix that `_square` normalises by row, with
 `_effective_information` and `_coarse_matrix`. A partition is given or found by the setting `method`, `'greedy'` or
 `'exhaustive'`. `scaling(kind='allometric')` in `_scaling.py` already runs `scipy.stats.bootstrap` with the settings
@@ -17,7 +17,7 @@ computes the gain of `'causal'` in `_causal` from a square matrix that `_square`
 `interval`.
 
 Agent systems with a shared pool exist, such as `PolymerAssemblyPoolSystem` in `systems/biology/evolution/_assembly.py`,
-a ready-made system whose `_prepare` sets `system_`, a `System` of one element whose members a rule adds and removes,
+a system whose `_prepare` sets `system_`, a `System` of one element whose members a rule adds and removes,
 and one interaction that draws from it every step. The engine enlarges the arrays of a group as members are added, so
 a pool needs no capacity.
 
@@ -89,7 +89,7 @@ every variable independently and compares a scalar field of an analysis on the d
   over NumPy, and the k-core comes from NetworkX. SciPy 1.18.1 (2026-08-21) gives the bootstrap.
 
 - **Causal network.** `causal_network(source, *, method='pcmci', method_params=None, variables=None, max_lag=5,
-  level=0.05, random_state=None)` in `core/analysis/_causal_network.py` reads trajectories, arrays, or the observed
+  level=0.05, random_state=None)` in `analysis/_causal_network.py` reads trajectories, arrays, or the observed
   runs of `add-learning-foundation`, data along `sample`. The settings that only one method reads are in
   `method_params`, listed with their defaults in `METHOD_PARAMS`: `'pcmci'` takes `test`, `'ccm'` takes `embedding`
   and `libraries`, and `'granger'` and `'transfer'` take none beyond the keywords. A setting the method does not take

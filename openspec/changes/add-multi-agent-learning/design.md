@@ -1,14 +1,14 @@
 ## Context
 
-`add-learning-foundation` adds `PolicyInteraction`, whose plain keywords `observation`, `actions`, `reward`,
-`terminal`, and `interval` read its system as an environment, with no environment class, and `train_policy`, which
-finds every policy of a system by type and returns a frozen `PolicyTrainingResult`. A policy bound to a group acts for every member with shared weights.
-`add-off-policy-learning` adds `'dqn'`, `'sac'`, and `'fqi'`. `add-learning-bridges` exposes several policies as the
-agents of a PettingZoo environment. `PrisonersDilemmaTournamentSystem` in `social/cooperation/_tournaments.py` plays
-fixed strategies of Axelrod's tournaments. `ChoiceInteraction` of `skcomplex.systems.general.agents` draws an option by
-the rules `'logit'`, `'metropolis'`, `'fermi'`, and `'best'`, and sets symbolic update laws without a `schedule` and one
-rule of the whole system, `UpdateLaw(s, rule)`, with one. `PayoffLearningInteraction` of `economics/common/learning`
-follows the same pattern.
+`add-learning-foundation` adds `PolicyInteraction`, whose plain keywords `observation`, `actions`, `reward`, `terminal`,
+and `interval` read its system as an environment, with no environment class, and `train_policy`, which finds every
+policy of a system by type and returns a frozen `PolicyTrainingResult`. A policy bound to a group acts for every member
+with shared weights. `add-off-policy-learning` adds `'dqn'`, `'sac'`, and `'fqi'`. `add-learning-bridges` exposes
+several policies as the agents of a PettingZoo environment. `PrisonersDilemmaTournamentSystem` in
+`social/cooperation/_tournaments.py` plays fixed strategies of Axelrod's tournaments. `ChoiceInteraction` of
+`shared.general.agents` draws an option by the rules `'logit'`, `'metropolis'`, `'fermi'`, and `'best'`, and sets
+symbolic update laws without a `schedule` and one rule of the whole system, `UpdateLaw(s, rule)`, with one.
+`PayoffLearningInteraction` of `shared/economics/learning` follows the same pattern.
 
 Every part follows the current API. Interactions own the parameters of the relation and set their laws in `laws_` from
 `_prepare`. Laws are one of the seven kinds, and the engine keys only on these kinds. A system is prepared once and
@@ -35,11 +35,11 @@ simulated many times, and experiments are functions.
 
 | Component | Placement step | Where | Domains that use it |
 | --- | --- | --- | --- |
-| Independent learners, `centralised`, `opponents` | 2, options of an experiment over any system | `core/experiments/_policy_training.py` | social systems (games, norms), economics (markets of learning traders), ecology (foraging and predator and prey learning), computer science (games) |
+| Independent learners, `centralised`, `opponents` | 2, options of an experiment over any system | `experiments/_policy_training.py` | social systems (games, norms), economics (markets of learning traders), ecology (foraging and predator and prey learning), computer science (games) |
 | `LearningPrisonersDilemmaSystem` | 3, one system | `social/cooperation/_learning_dilemma.py` | social |
-| `online` of `PolicyInteraction` | 2, an option of a core interaction that states one more `UpdateLaw`, so the engine sees only a law kind | `core/components/interactions/_policy.py` | economics (traders that learn while trading), social systems (norms), ecology (foraging), neuroscience (learning animals), computer science (games) |
-| `TemporalDifferenceInteraction` | 3, a recipe of core update laws and rules used by several fields | `skcomplex.systems.general.agents`, existing | economics (learning traders and firms), social systems (norms and conventions), neuroscience (dopamine prediction errors, Sutton and Barto ch. 15), ecology (foraging), computer science (games) |
-| `'epsilon-greedy'` of `ChoiceInteraction` | 3, a rule of an existing recipe | `general/agents/_choice.py` | as above |
+| `online` of `PolicyInteraction` | 2, an option of a core interaction that states one more `UpdateLaw`, so the engine sees only a law kind | `components/interactions/_policy.py` | economics (traders that learn while trading), social systems (norms), ecology (foraging), neuroscience (learning animals), computer science (games) |
+| `TemporalDifferenceInteraction` | 3, a recipe of core update laws and rules used by several fields | `shared.general.agents`, existing | economics (learning traders and firms), social systems (norms and conventions), neuroscience (dopamine prediction errors, Sutton and Barto ch. 15), ecology (foraging), computer science (games) |
+| `'epsilon-greedy'` of `ChoiceInteraction` | 3, a rule of an existing recipe | `shared/general/agents.py` | as above |
 | `MultiArmedBanditSystem`, `CliffWalkingSystem` | 3, one system each | `computer_science/reinforcement_learning/_reinforcement_tasks.py` | computer science |
 
 ### Independent learners
@@ -86,7 +86,7 @@ simulated many times, and experiments are functions.
   and learning stay two components, as payoff learning and choice already are. `ChoiceInteraction` gains the rule
   `'epsilon-greedy'`: the best option, ties broken as `ties` says, with probability `1 - epsilon`, and a uniform draw
   otherwise.
-- `PayoffLearningInteraction` of `economics/common/learning` is the stateless case with payoffs of every option. It
+- `PayoffLearningInteraction` of `shared/economics/learning` is the stateless case with payoffs of every option. It
   stays where it is, since moving it is a package move that needs the maintainer's approval and nobody asked for it.
 - No library: the updates are update laws on NumPy values.
 

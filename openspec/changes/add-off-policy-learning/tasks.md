@@ -8,12 +8,12 @@
 
 ## 1. Transitions
 
-- [ ] 1.1 Add the private store of transitions in `src/skcomplex/core/experiments/_policy_training.py`, filled from
+- [ ] 1.1 Add the private store of transitions in `src/skcomplex/experiments/_policy_training.py`, filled from
   rollouts with recorded draws, read through `TrajectoryResult.to_dataset()`, and from the logged episodes of `data`
   over `episode` and `step`, and verify the missing-reward scenario and a round trip of
-  recorded transitions in `tests/core/experiments/test_policy_training.py`
+  recorded transitions in `tests/experiments/test_policy_training.py`
 - [ ] 1.2 Add the temporal-difference gradient to the shared loop of `GradientDescentSolver`, and verify it on a
-  two-state chain with known action values in `tests/core/engine/solvers/test_gradient_descent.py`
+  two-state chain with known action values in `tests/engine/solvers/test_gradient_descent.py`
 
 ## 2. Methods
 
@@ -28,9 +28,9 @@
 ## 3. Pendulum
 
 - [ ] 3.1 Add the constructor parameter `policy` and the reward observable to `PendulumSwingUpSystem` in
-  `src/skcomplex/systems/engineering/control/_control.py`, and verify the reference-controller and
-  default-behaviour-kept scenarios in `tests/systems/engineering/control/test_control.py`
-- [ ] 3.2 Verify the pendulum-swung-up scenario with `'sac'`, marked slow, and add the gallery example
+  `docs/examples/engineering/control/plot_pendulum_swing_up.py`, and verify the reference-controller and
+  default-behaviour-kept scenarios in the Checks cell of `docs/examples/engineering/control/plot_pendulum_swing_up.py`
+- [ ] 3.2 Verify the pendulum-swung-up scenario with `'sac'`, and add the gallery example
   `docs/examples/engineering/control/plot_pendulum_soft_actor_critic.py` that compares the learned policy with the
   energy-pumping controller, and verify the gallery build runs it
 

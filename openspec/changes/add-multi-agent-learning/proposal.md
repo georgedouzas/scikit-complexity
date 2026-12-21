@@ -27,7 +27,7 @@ difference learning, and the weights of a `PolicyInteraction` of `add-learning-f
   policy or several.
 - New system `LearningPrisonersDilemmaSystem` in `social/cooperation`, two learners of the iterated prisoner's dilemma
   with a memory of the last joint action and the payoffs of Foerster et al. (2018).
-- **Learning during a run.** New recipe `TemporalDifferenceInteraction` in `skcomplex.systems.general.agents`, an
+- **Learning during a run.** New recipe `TemporalDifferenceInteraction` in `shared.general.agents`, an
   existing subpackage, which updates a table of action values or state values of every member by Q-learning, SARSA,
   expected SARSA, or TD(0) after every step (Sutton and Barto ch. 6). It states `UpdateLaw` laws only. Like
   `ChoiceInteraction`, it sets symbolic update laws without a `schedule` and one rule of the whole system that walks
@@ -53,13 +53,13 @@ None.
 
 - `reinforcement-learning`: independent learners, centralised critics, self-play, and online policies.
 - `general-realizations`: temporal difference learners and epsilon-greedy choice.
-- `model-library`: the learning prisoner's dilemma, the multi-armed bandit, and the cliff walk.
+- `model-gallery`: the learning prisoner's dilemma, the multi-armed bandit, and the cliff walk.
 
 ## Impact
 
-- Core: `core/experiments/_policy_training.py` and `core/components/interactions/_policy.py`, both added by
+- Core: `experiments/_policy_training.py` and `components/interactions/_policy.py`, both added by
   `add-learning-foundation`.
-- Systems: a new module of `social/cooperation`, `general/agents/_temporal_difference.py` and `_choice.py`, and a new
+- Systems: a new module of `social/cooperation`, `shared/general/agents.py` and `_choice.py`, and a new
   module `computer_science/reinforcement_learning/_reinforcement_tasks.py` in the new subfield
   `computer_science/reinforcement_learning`, which the user approved on 2026-11-10.
 - No new dependency.

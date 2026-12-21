@@ -32,16 +32,16 @@ None.
 
 - `general-mechanisms`: array updates of well-mixed groups.
 - `complexity-measures`: high-order entropy by compression.
-- `model-library`: the BFF primordial soup.
+- `model-gallery`: the BFF primordial soup.
 
 ## Impact
 
-- Core: the requirement on the space of the private array-update record in `core/engine/compile/_array_update_law.py`,
+- Core: the requirement on the space of the private array-update record in `engine/compile/_array_update_law.py`,
   onto which `UpdateLaw(..., arrays=True)` lowers, the lowering of the NumPy and Numba backends for a group with no
-  space, and the docstring of `UpdateLaw` in `core/components/laws/_update.py`. `core/analysis/_entropy.py` (the new
+  space, and the docstring of `UpdateLaw` in `components/laws/_update.py`. `analysis/_entropy.py` (the new
   kind and its settings).
-- Systems: a new module in `skcomplex.systems.computer_science.evolutionary_computation`.
+- Systems: a new module in `docs/examples/computer_science/evolutionary_computation`.
 - Dependencies: `brotli` 1.2.1, released 2026-10-22.
-- Docs: the entropy section of the analysis guide, a gallery example, and the inventory, where the system uses the
+- Docs: the entropy section of the analysis guide, and a gallery script, where the system uses the
   existing primitives `agents`, `draws`, and `updates` and the new `compression-entropy`.
 - Independent of the other changes. The open-endedness measures of `add-diversity-search` can read the soup later.

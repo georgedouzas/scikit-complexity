@@ -1,7 +1,7 @@
 ## Context
 
-See proposal.md for the motivation. Paths below are those after `reduce-library-to-core`, which moves
-`skcomplex.core.<x>` to `skcomplex.<x>`. Counts were taken on 2026-12-20.
+See proposal.md for the motivation. Paths below are those after `reduce-library-to-core`, which removes
+the level `core` from every import path. Counts were taken on 2026-12-20.
 
 - The seven public laws are frozen dataclasses on `BaseLaw` in `components/laws`, each with positional fields and
 tags `(kind, form, time)`. `UpdateLaw` has 18 fields, `ObjectiveLaw` 8, `NoiseLaw` 7, `JumpLaw` 7, `EventLaw` 5,

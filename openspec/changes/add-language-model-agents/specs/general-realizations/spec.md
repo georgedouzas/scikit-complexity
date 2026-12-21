@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Language models answer as oracles
-`skcomplex.systems.general.language_models` SHALL provide `chat_oracle(model, ...)`, which returns the oracle pair
+`shared.general.language_models` SHALL provide `chat_oracle(model, ...)`, which returns the oracle pair
 `(respond, model)` whose function sends the request with the call seed to an endpoint compatible with the OpenAI chat
 API, reads the key from the environment variable it names, and returns the text of the reply. It SHALL sit behind the
 optional extra `language-models`.
@@ -15,7 +15,7 @@ optional extra `language-models`.
 - **THEN** it raises `ValidationError`, whose message names `NO_SUCH_KEY` and not any value
 
 ### Requirement: Options are read from free text
-`skcomplex.systems.general.language_models` SHALL provide `parse_options(answer, options, count)`, which returns the
+`shared.general.language_models` SHALL provide `parse_options(answer, options, count)`, which returns the
 first `count` options that appear in an answer as whole tokens.
 
 #### Scenario: Options in free text

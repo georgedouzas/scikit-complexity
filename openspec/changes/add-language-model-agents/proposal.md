@@ -20,12 +20,12 @@ record replays. Without that, a run that costs money and time cannot be reproduc
   `SystemViewProtocol` declares it. A query draws a call seed from a random stream of the run kept for queries, returns
   a cached answer for the same model, request, and seed when one exists, and calls the oracle otherwise.
 - Every query is kept in the `queries` of the `TrajectoryResult` as a frozen `QueryResult` in
-  `skcomplex.core.engine.runtime`, with the oracle name, the model, the time, the agent, the request, the seed, the
+  `skcomplex.engine.runtime`, with the oracle name, the model, the time, the agent, the request, the seed, the
   answer, and whether the cache served it. `system.simulate(replay=...)` returns the recorded answers without calling
   the oracle and raises `ValidationError`, as a replay of draws does, when a rule sends a request that differs from the
   record. `save_queries` and `load_queries` write and read the records as JSON lines, so a run can be replayed on a
   machine without credentials.
-- New concept subpackage `skcomplex.systems.general.language_models`, which needs the maintainer's approval, with
+- New concept subpackage `shared.general.language_models`, which needs the maintainer's approval, with
   `chat_oracle(model, *, base_url, api_key_variable, temperature, system_prompt)`, which returns the oracle pair of a
   function that calls any endpoint compatible with the OpenAI chat API, and `parse_options(answer, options, count)`,
   which reads the chosen options from a free-text answer. It sits behind the new optional extra `language-models`.
@@ -53,20 +53,19 @@ record replays. Without that, a run that costs money and time cannot be reproduc
 - `agent-based-modeling`: agent rules query oracles through the system view.
 - `simulation`: runs take oracles, record their queries, and replay them.
 - `general-realizations`: the subpackage `language_models` with the chat oracle and the parsing of options.
-- `model-library`: the language-model naming game, network growth, and group guessing game.
+- `model-gallery`: the language-model naming game, network growth, and group guessing game.
 
 ## Impact
 
 - Core: `QueryResult`, `save_queries`, and `load_queries` in a new private module `_queries.py` of
-  `core/engine/runtime`, `TrajectoryResult` in `core/engine/runtime/_trajectories.py`, `BaseSystem.simulate` in
-  `core/systems/_base.py`, the agent system view in `core/engine/solvers/_mesa.py`, and `SystemViewProtocol` in
-  `core/components/types.py`. No change to the law kinds, and runs without agent rules are unchanged.
-- Systems: a new concept subpackage `skcomplex.systems.general.language_models`, and new modules in
+  `engine/runtime`, `TrajectoryResult` in `engine/runtime/_trajectories.py`, `BaseSystem.simulate` in
+  `systems/_base.py`, the agent system view in `engine/solvers/_mesa.py`, and `SystemViewProtocol` in
+  `components/types.py`. No change to the law kinds, and runs without agent rules are unchanged.
+- Systems: a new concept subpackage `shared.general.language_models`, and new modules in
   `social/language`, `mathematics/networks`, and `social/organizations`.
 - Dependencies: the optional extra `language-models` holds `openai` 3.49.0, released 2026-11-10. The core uses only
   the standard library (`hashlib`, `json`, `sqlite3`) for seeds, records, and the cache.
-- Docs: the agent section of the user guide, a gallery example of each probe that replays recorded queries, and the
-  inventory with the primitive `oracle-queries`.
+- Docs: the agent section of the user guide, and a gallery example of each probe that replays recorded queries.
 - Lands after `system-data-and-run-query`, whose `simulate(horizon=None, data=None, ...)` it extends.
 - Depends on `add-learning-foundation` only for the policy keywords of the probes and the learned player. The oracle
   primitive, its record, and its replay do not need it.

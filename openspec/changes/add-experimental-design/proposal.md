@@ -17,7 +17,7 @@ and policies as interactions, so these become experiments with no new concept or
 
 - New experiment `design_experiment(system, candidates, *, parameters, variables, noise, noise_params, criterion,
   criterion_params, size, horizon, data, ...)` in
-  `skcomplex.core.experiments`, which chooses observation times, inputs, or conditions among candidates or within
+  `skcomplex.experiments`, which chooses observation times, inputs, or conditions among candidates or within
   bounds by the D-optimal or A-optimal criterion of the Fisher information at given parameter values, or by the expected
   information gain over a prior, and returns a frozen `DesignResult` with the design, its value, and the value of every
   candidate.
@@ -26,15 +26,15 @@ and policies as interactions, so these become experiments with no new concept or
   information gain, after the policy-based adaptive design of Rainforth et al. (sect. 6). Its result holds the trained
   system, prepared, so `result.system.simulate()` runs adaptive experiments.
 - New experiment `optimize(system, parameters, objective, *, method='bayesian', method_params=None, horizon=None,
-  data=None, ...)`, which searches bounded
-  parameters, named as `get_params` names them, such as `'switch'` or `'gravity__g'`, for the best value of an observable or a function of the run, with `'bayesian'` (Optuna's tree-structured
-  Parzen estimator), `'cma'` (CMA-ES of pymoo), and `'nsga2'` for several objectives (pymoo), and returns a frozen
-  `OptimizationResult` with the best parameters, the history, the Pareto front of several objectives, and a prepared
-  clone of the system set to the best values. Like every experiment it clones the system, sets parameters, prepares,
-  and simulates, and the user's system is unchanged.
-- `identifiability` gains `method='structural'`, with `order` in `method_params`, the local structural identifiability of every parameter from the rank
-  of the Jacobian of the Taylor coefficients of the observed outputs, computed with Sage on the symbolic equations that
-  `prepare` derives.
+  data=None, ...)`, which searches bounded parameters, named as `get_params` names them, such as `'switch'` or
+  `'gravity__g'`, for the best value of an observable or a function of the run, with `'bayesian'` (Optuna's
+  tree-structured Parzen estimator), `'cma'` (CMA-ES of pymoo), and `'nsga2'` for several objectives (pymoo), and
+  returns a frozen `OptimizationResult` with the best parameters, the history, the Pareto front of several objectives,
+  and a prepared clone of the system set to the best values. Like every experiment it clones the system, sets
+  parameters, prepares, and simulates, and the user's system is unchanged.
+- `identifiability` gains `method='structural'`, with `order` in `method_params`, the local structural identifiability
+  of every parameter from the rank of the Jacobian of the Taylor coefficients of the observed outputs, computed with
+  Sage on the symbolic equations that `prepare` derives.
 - `MinimumTimeControlSystem` gains the model parameters `control`, with `'open-loop'` beside the default `'feedback'`,
   and `switch`, the switch time of the bang-bang control as a model
   parameter, whose optimum is known in closed form, as the probe of `optimize`.
@@ -48,11 +48,11 @@ and policies as interactions, so these become experiments with no new concept or
 ### Modified Capabilities
 
 - `experiments`: structural identifiability.
-- `model-library`: the open-loop form of minimum time control.
+- `model-gallery`: the open-loop form of minimum time control.
 
 ## Impact
 
-- Core: new modules `core/experiments/_experimental_design.py` and `_optimization.py`, and `_identifiability.py`.
+- Core: new modules `experiments/_experimental_design.py` and `_optimization.py`, and `_identifiability.py`.
 - Systems: `engineering/control/_minimum_time_control.py`.
 - No new dependency. Optuna 5.0.0 and pymoo 0.6.2 are runtime dependencies, and pymoo brings `cma` 4.5.0.
 - Docs: a design section in the experiments page of the user guide and gallery examples of D-optimal sampling times

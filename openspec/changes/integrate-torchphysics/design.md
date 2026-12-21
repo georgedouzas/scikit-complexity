@@ -50,11 +50,11 @@ Libraries surveyed for the two methods:
 `DeepRitzSolver` is a solver like any other, the `solver` setting of the system. It accepts a system whose only law is
 one `ObjectiveLaw` over a field on a space with fixed boundary values, and its support check, which `prepare` runs,
 checks this, so a wrong system fails at `prepare` with the names of the laws it cannot read. `parametric_surrogate` is
-an experiment of `skcomplex.core.experiments`, not a solver, because its product is a new system over a range of
+an experiment of `skcomplex.experiments`, not a solver, because its product is a new system over a range of
 parameters, and it runs clones of the system at held-out parameter values to validate it, as experiments run clones.
 It is not a method of `identify`, which makes systems from data, since it trains on the laws of the system alone. Its
 frozen `ParametricSurrogateResult` holds `system`, `training_error`, and `validation_error`, with the names that
-`IdentificationResult` gives them. Decided on 2026-12-07; an analysis of `skcomplex.core.analysis` was rejected, since
+`IdentificationResult` gives them. Decided on 2026-12-07; an analysis of `skcomplex.analysis` was rejected, since
 analyses read runs and make no system.
 
 ### Lowering through the prepared problem
@@ -66,7 +66,7 @@ share it.
 
 ### The surrogate system
 
-The `system` of a `parametric_surrogate` result is a private ready-made system whose model parameters keep the names and
+The `system` of a `parametric_surrogate` result is a private system whose model parameters keep the names and
 the trained ranges of the parameters of the original system, so `set_params(k=1.3)` works on both. Its `_prepare` sets
 `system_` to one `Element` on the space of the original and one `Interaction` whose `UpdateLaw` sets the field to the
 trained network evaluated at the time of every frame, through a vectorised `Call`, as the reservoir method of `identify`

@@ -1,15 +1,15 @@
 ## Context
 
-`GradientInteraction` in `skcomplex.systems.general.gradients` gives the rate `RateLaw(x, -U.diff(x))` of a potential
+`GradientInteraction` in `shared.general.gradients` gives the rate `RateLaw(x, -U.diff(x))` of a potential
 `U` written as a Sage expression. Laws differentiate with Sage's `.diff`, and the library defines no derivative
 function of its own. The reductions `total`, `mean`, `variance`, `maximum`, and others in
-`core/components/laws/utils/_reductions.py` are instances of one private `_ReductionFunction`, a symbolic function of
+`components/laws/utils/_reductions.py` are instances of one private `_ReductionFunction`, a symbolic function of
 an expression, a set `over`, and a condition `where`, and the backends lower them over neighbours of radius, network,
 or lattice sets. The class defines no `_derivative_` hook, so Sage cannot differentiate an expression that holds them.
 The Vicsek system of `physics/active_matter` already reads neighbours in a vision cone through `where` on angles.
 
 Every part follows the current API. An element holds its values, an interaction owns the parameters of the relation
-and sets its laws in `laws_` from `_prepare`, and a ready-made system sets `system_` from `_prepare` and is used as
+and sets its laws in `laws_` from `_prepare`, and a system sets `system_` from `_prepare` and is used as
 `system.prepare().simulate(until=...)`.
 
 ## Goals / Non-Goals
@@ -32,12 +32,12 @@ and sets its laws in `laws_` from `_prepare`, and a ready-made system sets `syst
 
 | Component | Placement step | Where | Domains that use it |
 | --- | --- | --- | --- |
-| `_derivative_` of `_ReductionFunction` for `total`, `mean`, `variance` | 2, operators the compiler lowers, whose derivative is part of the operator | `core/components/laws/utils/_reductions.py` | active inference in collective behaviour, gradient-based crowd models in social systems, mean-field games in economics, energy minimisation of particle clusters in physics, belief dynamics on networks in opinion dynamics |
+| `_derivative_` of `_ReductionFunction` for `total`, `mean`, `variance` | 2, operators the compiler lowers, whose derivative is part of the operator | `components/laws/utils/_reductions.py` | active inference in collective behaviour, gradient-based crowd models in social systems, mean-field games in economics, energy minimisation of particle clusters in physics, belief dynamics on networks in opinion dynamics |
 | `FreeEnergyInteraction` | 3, one system | `biology/collective_behaviour/_active_inference_flock.py` | biology |
 | `ActiveInferenceFlockSystem` | 3, one system | same module | biology |
 
 `FreeEnergyInteraction` is a recipe. It writes the free energy with the core reductions, differentiates it with
-`.diff`, and sets `UpdateLaw` laws in `laws_`, so it needs no engine support. It moves to `skcomplex.systems.general`
+`.diff`, and sets `UpdateLaw` laws in `laws_`, so it needs no engine support. It moves to `shared.general`
 when a
 system of another field, such as predictive coding in neuroscience, uses it.
 

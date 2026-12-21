@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: Members learn by temporal differences
-`skcomplex.systems.general.agents` SHALL provide `TemporalDifferenceInteraction`, which moves the value of the last
+`shared.general.agents` SHALL provide `TemporalDifferenceInteraction`, which moves the value of the last
 observation and action of every member towards the target of Q-learning, SARSA, expected SARSA, or TD(0) after every
 step, as one `UpdateLaw` of the values of a group without a `schedule`, and as one rule of the whole system that walks
 the agents with a `schedule`, as `ChoiceInteraction` does.

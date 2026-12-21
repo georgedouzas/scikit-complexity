@@ -10,16 +10,17 @@ load them back later, on another machine or with another version of the library,
 library, and the description of the system: the import path of its class and its parameters as `get_params(deep=False)`
 returns them, with every nested estimator described in the same way.
 
-#### Scenario: Ready-made system
-- **WHEN** a user saves `LotkaVolterraSystem(prey=10.0, random_state=0, solver='scipy_ode', solver_params={'method':
-  'LSODA'})` and loads the file
+#### Scenario: System of a module
+- **WHEN** a user copies `LotkaVolterraSystem` from its gallery script to a module `ecology`, saves
+  `LotkaVolterraSystem(prey=10.0, random_state=0, solver='scipy_ode', solver_params={'method': 'LSODA'})` and loads the
+  file
 - **THEN** the loaded system is a `LotkaVolterraSystem`, it is not prepared, and its parameters equal those of the saved
   system
 
 #### Scenario: Readable file
 - **WHEN** a user saves `LotkaVolterraSystem()` and reads the file with `json.load`
 - **THEN** the file names the format version 1, the version of the library, and the class
-  `skcomplex.systems.biology.ecology:LotkaVolterraSystem`
+  `ecology:LotkaVolterraSystem`
 
 ### Requirement: Loaded systems are unprepared copies of the saved ones
 `load_system(path)` SHALL return an unprepared system of the saved class whose parameters, and those of every nested
@@ -30,14 +31,19 @@ estimator, equal the saved ones. Saving a prepared system SHALL write its settin
 - **THEN** the loaded system is not prepared, and its parameters equal those of the saved system
 
 #### Scenario: Nested system of components
-- **WHEN** a user saves a `System` that holds a ready-made system and a `System` of an `Element` and an `Interaction`
-  whose laws are a module-level function, and loads the file
+- **WHEN** a user saves a `System` that holds a `LotkaVolterraSystem` and a `System` of an `Element` and an
+  `Interaction` whose laws are a module-level function, and loads the file
 - **THEN** the loaded system holds the same nested systems, element, and interaction, each with the parameters of the
   saved one
 
-#### Scenario: Every ready-made system
-- **WHEN** every system of `all_systems()`, built with its defaults, is saved and loaded
-- **THEN** each loads with parameters equal to the saved ones
+#### Scenario: Every system of the gallery
+- **WHEN** a gallery script calls `check_system` of `shared.checks` on its system
+- **THEN** the system is saved and loaded, and its loaded parameters equal the saved ones
+
+#### Scenario: Class of a script
+- **WHEN** a user saves a system whose class a script or a notebook defines, and loads the file in a process that does
+  not define it
+- **THEN** `SerializationError` names `__main__` and the class, and asks for a class of an importable module
 
 ### Requirement: A description holds data and named code only
 A description SHALL hold `None`, booleans, numbers, complex numbers, strings, lists, tuples, dicts, NumPy arrays and
@@ -65,8 +71,8 @@ version above the one it reads, a path that does not import, a path to an object
 name that the class does not take, with a message that names the version, the path, or the class and the parameter.
 
 #### Scenario: Unknown class
-- **WHEN** a user loads a file whose system class is `skcomplex.systems.biology.ecology:MissingSystem`
-- **THEN** `SerializationError` names `skcomplex.systems.biology.ecology:MissingSystem`
+- **WHEN** a user loads a file whose system class is `ecology:MissingSystem`
+- **THEN** `SerializationError` names `ecology:MissingSystem`
 
 #### Scenario: Unknown parameter
 - **WHEN** a user loads a file of `LotkaVolterraSystem` whose parameters hold `rate`

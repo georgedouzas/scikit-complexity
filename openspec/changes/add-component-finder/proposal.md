@@ -43,7 +43,7 @@ None.
 
 - New public function in `skcomplex.systems`, next to `all_systems`, in `src/skcomplex/systems/_catalog.py`. No
   breaking change.
-- Docstrings of `Element` and `Interaction` in `skcomplex.core.components`.
+- Docstrings of `Element` and `Interaction` in `skcomplex.components`.
 - Guide pages `core_components/choosing_components.md`, `build_a_custom_system/defining_elements.md`, and
   `build_a_custom_system/agent_based_systems.md`.
 - New tests in `tests/systems/test_catalog.py`, which mirrors `src/skcomplex/systems/_catalog.py`.

@@ -1,27 +1,28 @@
 ## Context
 
-See proposal.md for the motivation. `calibrate` already has its `method` argument (`'local'`, `'global'`,
-`'abc_smc'`, `'mcmc'`, `'variational'`), priors read from the bounds, the private `_CalibrationObjective` in
-`core/experiments/_calibration.py`, posterior fields of `CalibrationResult`, and `posterior_coverage` in
-`core/experiments/_coverage.py`, all from the archived `add-bayesian-calibration`. The drafted
-`add-neural-particle-simulators` gives the method `'force_matching'` of `identify` in
-`core/experiments/_force_matching.py`, with `kind='linear'` and `kind='network'` in `method_params`, and particle mappings in `coarse_grain`. Its network kind holds the learned pair energy as a
-`learned_function` of `add-learning-foundation`, and its graph network runs a fitted Python map through an `UpdateLaw`
-with a vectorised `Call`, as `identify(method='reservoir')` does with `_ReservoirStep` in
-`core/experiments/_identify.py`.
+See proposal.md for the motivation. `calibrate` already has its `method` argument (`'local'`, `'global'`, `'abc_smc'`,
+`'mcmc'`, `'variational'`), priors read from the bounds, the private `_CalibrationObjective` in
+`experiments/_calibration.py`, posterior fields of `CalibrationResult`, and `posterior_coverage` in
+`experiments/_coverage.py`, all from the archived `add-bayesian-calibration`. The drafted
+`add-neural-particle-simulators` gives the method `'force_matching'` of `identify` in `experiments/_force_matching.py`,
+with `kind='linear'` and `kind='network'` in `method_params`, and particle mappings in `coarse_grain`. Its network kind
+holds the learned pair energy as a `learned_function` of `add-learning-foundation`, and its graph network runs a fitted
+Python map through an `UpdateLaw` with a vectorised `Call`, as `identify(method='reservoir')` does with `_ReservoirStep`
+in `experiments/_identify.py`.
 
 `system-data-and-run-query` and `add-learning-foundation` are prerequisites. Observed runs are the data of systems, an
 `xarray.Dataset` or any type `as_dataset` reads, with one run per value of `sample`, NaN where a variable is not
 observed, and the roles start, drive, and compare, which `calibrate` and `identify` read. `calibrate` takes `method`
-with `method_params`, and frame times come from `horizon` or from the time coordinate of the data. `add-learning-foundation` makes `identify(data, *, system=None, method=..., method_params=None, ...)` the one
-function that makes a system from data, returning a frozen `IdentificationResult` whose fields `system`, `scores`,
-`fitted`, `training_error`, and `validation_error` are the convention of every function that learns a system, and adds
+with `method_params`, and frame times come from `horizon` or from the time coordinate of the data.
+`add-learning-foundation` makes `identify(data, *, system=None, method=..., method_params=None, ...)` the one function
+that makes a system from data, returning a frozen `IdentificationResult` whose fields `system`, `scores`, `fitted`,
+`training_error`, and `validation_error` are the convention of every function that learns a system, and adds
 `split_runs` and `forecast_skill`. Its shared Optax loop and `learned_function` serve JAX models. Torch models stay in
 their own libraries.
 
 Pair energies are symbolic today: an interaction bound with `within=` gives its pair energy as `ObjectiveLaw(V(r))`,
-from which the engine derives the forces, and `GradientInteraction` of `skcomplex.systems.general.gradients` takes a
-Sage expression. `LammpsSolver` in `core/engine/solvers/_lammps.py` translates native pair styles and prints other pair
+from which the engine derives the forces, and `GradientInteraction` of `shared.general.gradients` takes a
+Sage expression. `LammpsSolver` in `engine/solvers/_lammps.py` translates native pair styles and prints other pair
 energies as Lepton expressions. Interactions it cannot translate that only set accelerations already run through
 `fix external`, evaluated by the framework. The installed LAMMPS wheel holds ML-IAP but
 not the PYTHON package, so `pair_style mliap unified` and `pair_style mace` are not available, while `fix external` with
@@ -31,14 +32,14 @@ lattices with the spectral and stiff steppers. `lyapunov(kind='largest')` and `s
 measure series. `chain_shape` measures chains.
 
 The core holds only `BaseInteraction`, `Interaction`, and the interactions the engine reads by type, and every recipe of
-core laws lives in `skcomplex.systems.general` when several fields share it, or in the `common` package of one field.
-The engine never names a class of the systems packages.
+core laws lives in `shared.general` when several fields share it, or in the `common` package of one field.
+The engine never names a class of the gallery.
 
 ## Goals / Non-Goals
 
 **Goals:**
 - Wrap the torch libraries of the papers behind the existing public verbs and functions: `calibrate`, analysis
-  functions with frozen results, interactions of the systems packages, and solvers that are settings of a system. No
+  functions with frozen results, interactions of the gallery, and solvers that are settings of a system. No
   estimator classes.
 - Every learned or pretrained object ends as a runnable `system` or as a field of a frozen result.
 - Tests run offline, on CPU, in seconds, with small untrained or tiny networks.
@@ -80,9 +81,9 @@ Checked on PyPI on 2026-11-08, with the requirements each release declares.
   cp314 wheels for macOS arm64 and Linux x86_64.
 - **torchmd-net is dropped.** Its 3.1.0 release is an sdist only. Installing it compiles torch C++ and CUDA extensions,
   which needs a compiler and torch at build time and fails under the isolated builds of pip and pdm. It also pulls
-  `warp-lang` (28 to 150 MB per platform), `torch_geometric`, and `lightning`. Its role, a learned force field fitted
-  by force matching (2310.18278), is taken by mace-torch through `kind='equivariant'` of the method `'force_matching'`, so one torch
-  potential library serves both the atomistic and the coarse-grained probes.
+  `warp-lang` (28 to 150 MB per platform), `torch_geometric`, and `lightning`. Its role, a learned force field fitted by
+  force matching (2310.18278), is taken by mace-torch through `kind='equivariant'` of the method `'force_matching'`, so
+  one torch potential library serves both the atomistic and the coarse-grained probes.
 - **neuraloperator does not declare torch** and pulls `wandb`, `tensorly`, `tensorly-torch`, `configmypy`, `zencfg`,
   and `h5py`. torch is declared by this project, so the wrapper never relies on it implicitly.
 - **Stale transitive packages.** nflows 0.14 (2020-12, from sbi), tensorly-torch 0.5.0 and configmypy 0.2.0
@@ -117,7 +118,7 @@ Checked on PyPI on 2026-11-08, with the requirements each release declares.
   the priors, and the objective are shared.
 - **Simulator.** `_CalibrationObjective` gains a method that maps a batch of parameter vectors to summaries. It clones
   the system, sets every vector through `set_params`, prepares, and simulates, with the batch spread over the executors
-  of `core/experiments/_runs.py`, and returns a float32 torch tensor. Runs that fail
+  of `experiments/_runs.py`, and returns a float32 torch tensor. Runs that fail
   return NaN, and sbi drops them.
 - **Priors.** The SciPy priors of the bounds map to `torch.distributions` (`Uniform`, `Normal`, `LogNormal`, `Beta`,
   `Gamma`, `Exponential`) joined by `sbi.utils.MultipleIndependent`. Any other family raises `ValidationError` naming
@@ -133,9 +134,10 @@ Checked on PyPI on 2026-11-08, with the requirements each release declares.
   posterior, which is the test-time adaptation of 2601.07413 in its simplest form.
 - **Embeddings.** `embedding='mlp'` and `'cnn'` use `sbi.neural_nets.embedding_nets.FCEmbedding` and `CNNEmbedding`
   on the series at the data times. Learned summaries are what 2508.12939 recommends when no expert summary exists.
-- **Diagnostics.** The training and validation losses come from the inference object. `posterior_coverage` with a
-  neural method trains once on `budget` runs and conditions on every truth, and adds the TARP curve from
-  `sbi.diagnostics.run_tarp` and the ranks from `run_sbc`. The `predictive` checks of `CalibrationResult` apply unchanged.
+- **Diagnostics.** The training and validation losses come from the inference object. `posterior_coverage` with a neural
+  method trains once on `budget` runs and conditions on every truth, and adds the TARP curve from
+  `sbi.diagnostics.run_tarp` and the ranks from `run_sbc`. The `predictive` checks of `CalibrationResult` apply
+  unchanged.
 - **Result.** `CalibrationResult` gains `estimator: object | None`. Pickling the result pickles the estimator, as sbi
   supports.
 
@@ -162,32 +164,32 @@ Checked on PyPI on 2026-11-08, with the requirements each release declares.
   channels and conditions as constant extra channels. A plain torch loop with Adam and the relative L2 loss of
   `neuralop.losses.LpLoss`. Alternative: neuraloperator's `Trainer`, rejected because it is tied to its config files
   and to wandb logging.
-- **System.** As for `'reservoir'`, a private `_OperatorStep` of `core/experiments/_neural_operator.py` holds the
-  network and its normalisation. The result's `system` is a private ready-made system whose model parameters are
-  `shape` and the conditions, and whose `_prepare` sets `system_` to a `System` of one `Element` placed on a
-  `LatticeSpace` of that shape with `space=` and one `Interaction` whose `UpdateLaw` per field calls the step through
-  a vectorised `Call`. Its time is discrete, since its laws are updates. The conditions are parameters of that
-  interaction, read by the step. Changing `shape` through `set_params` runs a Fourier operator on another grid, which
-  is the discretisation convergence of 2412.10354. A forecast is a run of that system, `system.prepare().simulate(horizon)`,
-  so the earlier keyword `horizon` and the field `forecast` are dropped.
+- **System.** As for `'reservoir'`, a private `_OperatorStep` of `experiments/_neural_operator.py` holds the network and
+  its normalisation. The result's `system` is a private system whose model parameters are `shape` and the conditions,
+  and whose `_prepare` sets `system_` to a `System` of one `Element` placed on a `LatticeSpace` of that shape with
+  `space=` and one `Interaction` whose `UpdateLaw` per field calls the step through a vectorised `Call`. Its time is
+  discrete, since its laws are updates. The conditions are parameters of that interaction, read by the step. Changing
+  `shape` through `set_params` runs a Fourier operator on another grid, which is the discretisation convergence of
+  2412.10354. A forecast is a run of that system, `system.prepare().simulate(horizon)`, so the earlier keyword `horizon`
+  and the field `forecast` are dropped.
 - **Result.** The `IdentificationResult` of every method: `system`, `labels`, the fields, `states`, `scores`,
   `training_error`, `validation_error`, and `fitted`, which holds `network`, `parameters`, the names of the
   conditions, and `lead`. The class `NeuralOperatorResult` of the earlier draft is dropped.
 
 ### Pretrained forecasts
 
-- **Function.** `pretrained_forecast(source, steps_ahead, *, variables=None, context=512, model='amazon/chronos-bolt-small',
-  quantiles=(0.1, 0.5, 0.9), truth=None, threshold=30.0, device='cpu')` in `core/analysis/_pretrained_forecast.py`,
-  with `chronos.BaseChronosPipeline.from_pretrained`. `steps_ahead` is the number of samples forecast past the end of
-  the source, the name `identify` and `make_arrays` give a count of observation steps, since `horizon` names the frame
-  times of a run. Variables are forecast one by one, channel-independent, as in
+- **Function.** `pretrained_forecast(source, steps_ahead, *, variables=None, context=512,
+  model='amazon/chronos-bolt-small', quantiles=(0.1, 0.5, 0.9), truth=None, threshold=30.0, device='cpu')` in
+  `analysis/_pretrained_forecast.py`, with `chronos.BaseChronosPipeline.from_pretrained`. `steps_ahead` is the number of
+  samples forecast past the end of the source, the name `identify` and `make_arrays` give a count of observation steps,
+  since `horizon` names the frame times of a run. Variables are forecast one by one, channel-independent, as in
   2409.15771. Chronos-Bolt small is the default because it is fast on CPU and permissively licensed. Any Chronos or
   Chronos-2 name or path is accepted.
 - **Comparison.** With `truth`, `forecast_skill(forecast, truth, metric='smape', threshold=threshold)` of
   `add-learning-foundation` gives the symmetric mean absolute percentage error per step and the valid prediction time,
-  the first step where it exceeds `threshold` percent (2409.15771), so no error is computed here. The attractor statistics reuse
-  `lyapunov(kind='largest')` and `scaling(kind='correlation-dimension')` on forecast and truth, so no measure is
-  duplicated.
+  the first step where it exceeds `threshold` percent (2409.15771), so no error is computed here. The attractor
+  statistics reuse `lyapunov(kind='largest')` and `scaling(kind='correlation-dimension')` on forecast and truth, so no
+  measure is duplicated.
 - **Weights and the network.** A named model downloads into the Hugging Face cache on first use. When the hub is
   offline and the model is missing, the hub error is caught and re-raised as `AnalysisError` naming the model and the
   cache. Tests never reach the network. A test fixture builds a tiny Chronos-Bolt model from a config with random
@@ -195,13 +197,13 @@ Checked on PyPI on 2026-11-08, with the requirements each release declares.
   `HF_HUB_OFFLINE=1`. One slow test uses the real default model and is skipped unless it is already in the cache. The
   gallery example downloads the default model once, which the docs build caches.
 - **Result.** `PretrainedForecastResult` holds `forecast`, `quantiles`, `model`, `context`, and with `truth` also
-  `skill`, the `ForecastSkillResult` of the comparison, and `attractor`, a mapping of the largest exponent and the correlation dimension of forecast
-  and truth.
+  `skill`, the `ForecastSkillResult` of the comparison, and `attractor`, a mapping of the largest exponent and the
+  correlation dimension of forecast and truth.
 
 ### Equivariant potentials
 
 - **Shared recipe.** Both new systems drive one new interaction, `EquivariantPotentialInteraction`, in
-  `systems/general/mechanics/_equivariant_potential.py`, beside `EulerLagrangeInteraction`, since atomistic physics,
+  `shared/general/mechanics.py`, beside `EulerLagrangeInteraction`, since atomistic physics,
   chemistry, materials, and coarse-grained biomolecules share it. It is the numeric counterpart of
   `GradientInteraction`: arguments `label`, `target` (a `Role`), `network` (a path to a saved model or a loaded torch
   module), `kinds` (one integer per member), and `divisor`. Its `_prepare` sets `laws_` to one `RateLaw` on the second
@@ -210,51 +212,53 @@ Checked on PyPI on 2026-11-08, with the requirements each release declares.
   autograd gradient over the divisor. The potential is recorded as an observable. It is a recipe of core laws, so it
   stays out of the core. Alternative: a symbolic pair energy or `GradientInteraction` potential, rejected because a
   network is not an expression, as `add-neural-particle-simulators` found for its graph network.
-- **Field case.** `MaceInteraction` in `physics/common/particles/_mace.py` is a subclass that takes chemical symbols
+- **Field case.** `MaceInteraction` in `shared/physics/particles.py` is a subclass that takes chemical symbols
   and a published model name (`'mace-mp-0-small'` by default) and loads it with `mace.calculators.mace_mp`, mapping
   symbols to kinds. Both new systems are physics, so the case lives in the field's `common`.
 - **Evaluation.** The network runs in float64 on CPU by default, so energy drift and the LAMMPS comparison meet tight
   tolerances. MACE takes the positions, the cell, the periodic flags, and one-hot kinds in its `AtomicData` layout,
   built from NumPy arrays without ASE in the loop.
-- **LAMMPS.** `LammpsSolver` already runs every interaction that only sets accelerations and has no native style
-  through `fix external`, so it runs this interaction with no change and without naming it. Its callback reads the
-  positions, calls the same `Call`, and writes the gradient back as per-atom values, while LAMMPS keeps the
-  integrator, the thermostat, and the translated pair styles. This change only tests it. Alternatives: `pair_style mace` and `pair_style mliap unified`, which
-  need a LAMMPS built with libtorch or with the PYTHON package. The wheel has neither.
-- **Coarse-grained fits.** `identify(data, method='force_matching', method_params={'kind': 'equivariant', ...})` builds a small MACE model (`mace.modules.MACE`, two
-  interaction layers, few channels, cutoff from the argument) with one kind per bead type and trains it on the mapped
-  forces with a force-only loss in a plain torch loop, beside the repulsive prior `(σ / r)^12` of the network kind of
-  `add-neural-particle-simulators`. The core cannot import `EquivariantPotentialInteraction` of the systems packages, so the result system holds
-  an `Interaction` whose `RateLaw` calls a private `_EquivariantForces` of `core/experiments/_force_matching.py`, as
-  `reservoir` holds `_ReservoirStep`, and an `Interaction` bound with `within=` whose pair energy `ObjectiveLaw` is the
-  prior. `fitted` of the result also holds the fitted `network`, which `EquivariantPotentialInteraction` takes. Alternative:
-  mace-torch's training script, rejected because it reads files and a command line.
+- **LAMMPS.** `LammpsSolver` already runs every interaction that only sets accelerations and has no native style through
+  `fix external`, so it runs this interaction with no change and without naming it. Its callback reads the positions,
+  calls the same `Call`, and writes the gradient back as per-atom values, while LAMMPS keeps the integrator, the
+  thermostat, and the translated pair styles. This change only tests it. Alternatives: `pair_style mace` and `pair_style
+  mliap unified`, which need a LAMMPS built with libtorch or with the PYTHON package. The wheel has neither.
+- **Coarse-grained fits.** `identify(data, method='force_matching', method_params={'kind': 'equivariant', ...})` builds
+  a small MACE model (`mace.modules.MACE`, two interaction layers, few channels, cutoff from the argument) with one kind
+  per bead type and trains it on the mapped forces with a force-only loss in a plain torch loop, beside the repulsive
+  prior `(σ / r)^12` of the network kind of `add-neural-particle-simulators`. The core cannot import
+  `EquivariantPotentialInteraction` of the gallery, so the result system holds an `Interaction` whose `RateLaw` calls a
+  private `_EquivariantForces` of `experiments/_force_matching.py`, as `reservoir` holds `_ReservoirStep`, and an
+  `Interaction` bound with `within=` whose pair energy `ObjectiveLaw` is the prior. `fitted` of the result also holds
+  the fitted `network`, which `EquivariantPotentialInteraction` takes. Alternative: mace-torch's training script,
+  rejected because it reads files and a command line.
 
 ### Physics-informed solver
 
-- **Solver.** `PinnSolver` in `core/engine/solvers/_pinn.py`, a solver of field systems with rate laws on rectangular
+- **Solver.** `PinnSolver` in `engine/solvers/_pinn.py`, a solver of field systems with rate laws on rectangular
   lattices in one or two dimensions, given as the `solver` setting of the system, as `System(..., solver=PinnSolver())`
-  or `HeatDiffusionSystem(solver=PinnSolver())`, with arguments `layers=(64, 64, 64, 64)`, `fourier_features=0`, `iterations=10000`,
-  `refine=True` (L-BFGS after Adam), `collocation=4096`, `device='cpu'`, and `random_state=None`. It uses deepxde's
-  `TimePDE`, `GeometryXTime`, `IC`, `DirichletBC`, and `PeriodicBC`, and returns frames at the requested times on the
-  system lattice.
+  or `HeatDiffusionSystem(solver=PinnSolver())`, with arguments `layers=(64, 64, 64, 64)`, `fourier_features=0`,
+  `iterations=10000`, `refine=True` (L-BFGS after Adam), `collocation=4096`, `device='cpu'`, and `random_state=None`. It
+  uses deepxde's `TimePDE`, `GeometryXTime`, `IC`, `DirichletBC`, and `PeriodicBC`, and returns frames at the requested
+  times on the system lattice.
 - **Backend.** deepxde reads its backend once at import from `DDE_BACKEND`. The solver module sets
   `os.environ['DDE_BACKEND'] = 'pytorch'` before it imports deepxde, and raises `SolverError` if deepxde was already
   imported with another backend. The constitution forbids hidden global state, so the solver docs say this
   explicitly.
 - **Residuals from the declared laws.** A private `_PinnResidual` walks the compiled field laws of the problem and
   prints each rate expression to torch through a subclass of `ExpressionPrinter` of
-  `core/engine/problems/_expression_printer.py`. `partial(u, k)` becomes `dde.grad.jacobian` and `laplacian(u)` the sum
+  `engine/problems/_expression_printer.py`. `partial(u, k)` becomes `dde.grad.jacobian` and `laplacian(u)` the sum
   of `dde.grad.hessian` diagonals. Noise, jump, update, constraint, event, and objective laws and callable values are
   rejected in the solver's support check, which `prepare` runs, as `LammpsSolver` rejects unsupported laws.
 - **Fourier features** follow 2308.08468 as a fixed random feature layer applied to the space inputs through
   deepxde's `apply_feature_transform`. Causal weighting is left out, see the open questions.
 - **Inverse mode.** `calibrate(method='pinn')` builds the same network and residuals for a field system, with the
   settings of the solver, `layers`, `fourier_features`, `iterations`, `refine`, `collocation`, and `device`, as keys of
-  `method_params`, declares the calibrated parameters as `dde.Variable` within their bounds, adds the observed values
-  of the data, variables bound with the role compare at their sites and times, as `PointSetBC` constraints, and trains both, after the inverse problems of Cuomo et al. (2201.05624, sect. 2.4). The
-  result holds the trained values as the estimates and the loss history as diagnostics, with no posterior. It is a
-  method of `calibrate` and not an option of the solver, since fitting parameters to data is an experiment.
+  `method_params`, declares the calibrated parameters as `dde.Variable` within their bounds, adds the observed values of
+  the data, variables bound with the role compare at their sites and times, as `PointSetBC` constraints, and trains
+  both, after the inverse problems of Cuomo et al. (2201.05624, sect. 2.4). The result holds the trained values as the
+  estimates and the loss history as diagnostics, with no posterior. It is a method of `calibrate` and not an option of
+  the solver, since fitting parameters to data is an experiment.
 - **Probes.** `HeatDiffusionSystem` and `AllenCahnSystem` in one dimension for the tests. A short window of
   `GrayScottSystem` and of `KuramotoSivashinskySystem` in the gallery, compared with the spectral run.
 
@@ -263,7 +267,7 @@ Checked on PyPI on 2026-11-08, with the requirements each release declares.
 - **`MaceWaterSystem`** in `physics/statistical_mechanics/_mace_water.py`, next to the Lennard-Jones gases. Arguments
   `n_molecules=32`, `density=0.997` (g/cm³), `temperature=300.0`, `friction=0.01` (1/fs), `model='mace-mp-0-small'`,
   `random_state`, and `label`. Molecules start on a cubic lattice with the experimental geometry. One group of atoms
-  with masses per kind, a `MaceInteraction`, and the Langevin thermostat of `physics/common/particles`. MACE-MP-0 is the
+  with masses per kind, a `MaceInteraction`, and the Langevin thermostat of `shared/physics/particles`. MACE-MP-0 is the
   model of 2401.00096 and is MIT licensed, unlike MACE-OFF. The tags hold `stochastic` through the noise law of the
   thermostat.
 - **`CgProteinFoldingSystem`** in `physics/soft_matter/_cg_proteins.py`. Arguments `resolution='coarse'`,
@@ -286,16 +290,16 @@ so a torch method differs from a JAX one only in the model it wraps and the loop
 ### Fit with system data and the one `identify`
 
 Written on 2026-12-07. The earlier draft read a frozen record of observed runs from the foundation, which is gone:
-observed runs are now the data of systems. The vectorised call of a law is the value `Call`. The new arguments of `calibrate` became keys of
-`method_params`, the analysis `neural_operator` became the method `'neural_operator'` of `identify`, and the forecast
-length of `pretrained_forecast` became `steps_ahead`. No requirement of this change is MODIFIED, so it shares no block
-with `system-data-and-run-query`.
+observed runs are now the data of systems. The vectorised call of a law is the value `Call`. The new arguments of
+`calibrate` became keys of `method_params`, the analysis `neural_operator` became the method `'neural_operator'` of
+`identify`, and the forecast length of `pretrained_forecast` became `steps_ahead`. No requirement of this change is
+MODIFIED, so it shares no block with `system-data-and-run-query`.
 
 ## Risks / Trade-offs
 
 - [The install grows by several gigabytes on Linux with the default CUDA wheel] → the CPU source in the lock file, the
   install guide, and the size stated in the changelog.
-- [Importing torch adds about a second to `import skcomplex.core.analysis`] → the torch modules import it at their top
+- [Importing torch adds about a second to `import skcomplex.analysis`] → the torch modules import it at their top
   like every other library. A task measures the import time before and after and records it in the changelog.
 - [torch and JAX both start thread pools] → the tests cap threads with `OMP_NUM_THREADS` and `torch.set_num_threads`
   in the nox sessions, as for NUMBA and BLAS.
@@ -318,9 +322,9 @@ and the CPU-only install steps.
 
 ## Open Questions
 
-- `EquivariantPotentialInteraction` lives in `skcomplex.systems.general.mechanics`, so the method `'force_matching'` of the core
+- `EquivariantPotentialInteraction` lives in `shared.general.mechanics`, so the method `'force_matching'` of the core
   builds its result system with a private callable of its own, and the evaluation of an equivariant network is written
-  twice. The alternative is a public law function of `skcomplex.core.components.laws.utils` that evaluates a network
+  twice. The alternative is a public law function of `skcomplex.components.laws.utils` that evaluates a network
   potential, which both would call. To be decided before the interaction is built.
 
 - Causal training weights of 2308.08468 are not part of deepxde. They can be added later as a solver option without

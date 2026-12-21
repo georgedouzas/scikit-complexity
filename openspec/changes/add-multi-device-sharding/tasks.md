@@ -4,14 +4,14 @@
 
 - [ ] 1.1 Check that `add-device-execution`, `add-batched-runs`, `add-large-system-kernels`, and
   `add-cluster-executors` are applied, and stop if one is not
-- [ ] 1.2 Add a fixture in `tests/core/engine/backends/conftest.py` that runs a test body in a subprocess with
+- [ ] 1.2 Add a fixture in `tests/engine/backends/conftest.py` that runs a test body in a subprocess with
   `XLA_FLAGS=--xla_force_host_platform_device_count=4`, and verify `jax.devices('cpu')` lists four devices in it
 
 ## 2. Several devices
 
 - [ ] 2.1 Accept a sequence of devices as `device` of `JaxBackend`, build `mesh_` in
-  `core/engine/backends/_jax_sharding.py`, and verify the emulated-devices scenario in
-  `tests/core/engine/backends/test_jax_sharding.py`
+  `engine/backends/_jax_sharding.py`, and verify the emulated-devices scenario in
+  `tests/engine/backends/test_jax_sharding.py`
 - [ ] 2.2 Check the devices against `jax.process_count()`, and verify the devices-of-one-process-in-a-cluster-run
   scenario with two local processes
 
@@ -40,9 +40,9 @@
 
 ## 6. Stores of trajectories
 
-- [ ] 6.1 Add `store` to `System.simulate`, `run_problem`, and the recorder through the Zarr writer of `add-cluster-executors`, read states of
-  a stored trajectory from the store, and verify the run-on-one-device-with-a-store scenario in
-  `tests/core/systems/test_base.py`
+- [ ] 6.1 Add `store` to `System.simulate`, `run_problem`, and the recorder through the Zarr writer of
+  `add-cluster-executors`, read states of a stored trajectory from the store, and verify the
+  run-on-one-device-with-a-store scenario in `tests/systems/test_base.py`
 - [ ] 6.2 Write the shards of every process at every frame, and verify the sharded-run-with-a-store scenario
 
 ## 7. Benchmarks

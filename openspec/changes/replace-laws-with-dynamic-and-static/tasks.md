@@ -68,7 +68,7 @@
 - [ ] 6.2 Lower a `DynamicLaw` on a Hilbert-space target, its `rate` to the generator and its jumps to the
   dissipators, make `GeneratorLaw` and `DissipatorLaw` private parts, add the issue `operator-part`, rewrite the
   gallery's `SubstitutionLaw` and `ProductionLaw` as `DynamicLaw`s with an `update`, and verify
-  `pytest tests/core/engine/solvers/test_operator.py`, `nox -s "gallery-run(field='physics')"`, and the rewriting
+  `pytest tests/engine/solvers/test_operator.py`, `nox -s "gallery-run(field='physics')"`, and the rewriting
   scripts pass
 - [ ] 6.3 Remove the public aliases of the seven classes and the re-export of `BaseLaw`, and verify `nox -s tests` and
   `nox -s gallery` pass

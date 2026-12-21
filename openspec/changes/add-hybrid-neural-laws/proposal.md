@@ -13,7 +13,7 @@ need learned functions on the sites of a lattice, trained through the unrolled r
 ## What Changes
 
 - The JAX path of the ODE solvers steps on the breakpoints of pulse inputs and of drive data, so dosing schedules of
-  the existing `DosingInteraction` of `biology/common/pharmacokinetics`, given per patient as drive data of its dose
+  the existing `DosingInteraction` of `shared/biology/pharmacokinetics`, given per patient as drive data of its dose
   over `member` and `time`, are differentiable.
 - `identify(data, system=..., method='gradient', method_params=...)` of `add-learning-foundation` gains the key
   `individual` of `method_params`, a dict from per-member values of a group element, named as `get_params` names them,
@@ -25,7 +25,7 @@ need learned functions on the sites of a lattice, trained through the unrolled r
   covariates. Covariates are data variables over `member` without `time`, which drive the parameters of the group, so
   no option is added for them.
 - New systems in `biology/physiology`, beside the existing two-compartment pharmacokinetics, dosed through
-  `DosingInteraction` of `biology/common/pharmacokinetics`:
+  `DosingInteraction` of `shared/biology/pharmacokinetics`:
   - `tacrolimus_population_pk`: a group of patients with transit absorption, two compartments, covariates, and
     log-normal random effects, with linear or saturable elimination, and a latent neural form
   - `oral_iv_pk_hybrid`: compounds given orally and intravenously, whose rates follow from descriptors through a fixed
@@ -46,18 +46,17 @@ None.
 
 - `learning-dynamics`: infusion schedules are differentiable.
 - `experiments`: mixed effects, covariate maps, and refits of new members in `identify(method='gradient')`.
-- `model-library`: the systems `tacrolimus_population_pk`, `oral_iv_pk_hybrid`, and
+- `model-gallery`: the systems `tacrolimus_population_pk`, `oral_iv_pk_hybrid`, and
   `growing_neural_cellular_automaton`.
 
 ## Impact
 
-- Code: `core/engine/solvers/_gradient_descent.py` and the Diffrax constants it shares,
-  `core/experiments/_identify.py`, two modules in `src/skcomplex/systems/biology/physiology/`, and one module in
-  `src/skcomplex/systems/computer_science/automata/`.
+- Code: `engine/solvers/_gradient_descent.py` and the Diffrax constants it shares, `experiments/_identify.py`, two
+  gallery scripts in `docs/examples/biology/physiology`, and one in `docs/examples/computer_science/automata`.
 - Dependencies: none new. Equinox comes with `add-learning-foundation`.
 - Depends on `system-data-and-run-query`, which makes observed series, doses, and covariates the data of systems with
   the roles start, drive, and compare, and on `add-learning-foundation`, which adds `learned_function` with weights as
   array parameters of interactions, observed runs with missing values as NaN, the shared loop, and the method
   `'gradient'` of `identify`. `calibrate` stays the function for
   posteriors of known parameters.
-- Docs: a user guide section on mixed effects, gallery examples, and the inventory.
+- Docs: a user guide section on mixed effects, and gallery examples.

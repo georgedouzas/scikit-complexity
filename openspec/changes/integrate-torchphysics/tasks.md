@@ -18,12 +18,12 @@
 
 ## 3. Deep Ritz solver
 
-- [ ] 3.1 Add `DeepRitzSolver` in `src/skcomplex/core/engine/solvers/_deep_ritz.py`, lowering the space to a domain, the
+- [ ] 3.1 Add `DeepRitzSolver` in `src/skcomplex/engine/solvers/_deep_ritz.py`, lowering the space to a domain, the
   energy to an integral condition, and the fixed boundary values to a penalty, and training with Lightning logging and
-  checkpoints off. Test the loaded membrane scenario in `tests/core/engine/solvers/test_deep_ritz.py`, marked slow
+  checkpoints off. Test the loaded membrane scenario in `tests/engine/solvers/test_deep_ritz.py`, marked slow
   where it passes 10 seconds
 - [ ] 3.2 Reject at `prepare`, in the support check of the solver, a system whose laws are not one energy over a field.
-  Test the heat equation scenario in `tests/core/engine/solvers/test_deep_ritz.py` and check that the message names
+  Test the heat equation scenario in `tests/engine/solvers/test_deep_ritz.py` and check that the message names
   its rate laws
 - [ ] 3.3 Compare with finite elements on the same square. Test the scenario of agreement within 2e-2
 - [ ] 3.4 Add the docstring with a short example, export the solver, and add the gallery example of the loaded
@@ -31,14 +31,14 @@
 
 ## 4. Parametric surrogates
 
-- [ ] 4.1 Add `parametric_surrogate` in `src/skcomplex/core/experiments/_parametric_surrogate.py`, lowering the named
+- [ ] 4.1 Add `parametric_surrogate` in `src/skcomplex/experiments/_parametric_surrogate.py`, lowering the named
   parameters to parameter variables of the network, and return the frozen `ParametricSurrogateResult` with `system`,
   `training_error`, and `validation_error`. Test the diffusion sweep scenario in
-  `tests/core/experiments/test_parametric_surrogate.py`
+  `tests/experiments/test_parametric_surrogate.py`
 - [ ] 4.2 Compute the validation error against solves of the system at held out parameter values. Test the validation
   scenario
 - [ ] 4.3 Make the surrogate system reject at `prepare` a parameter value outside its range. Test the scenario at
-  `k = 3.0` and the message naming `k` and its range in `tests/core/experiments/test_parametric_surrogate.py`
+  `k = 3.0` and the message naming `k` and its range in `tests/experiments/test_parametric_surrogate.py`
 - [ ] 4.4 Add the docstring with a short example, export the function, and add the gallery example of the diffusion
   sweep. Verify with the doctests and the gallery sample
 

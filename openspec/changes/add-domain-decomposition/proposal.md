@@ -42,9 +42,9 @@ None.
 
 ## Impact
 
-- Core: new private module `core/engine/runtime/_decomposition.py` with the slabs, the halo exchange, and the reductions
-  of observables. `System.simulate` in `core/systems/_base.py` and
-  `core/engine/runtime/_simulate.py` take `communicator`. The lattice compile pass takes the shape of a
+- Core: new private module `engine/runtime/_decomposition.py` with the slabs, the halo exchange, and the reductions
+  of observables. `System.simulate` in `systems/_base.py` and
+  `engine/runtime/_simulate.py` take `communicator`. The lattice compile pass takes the shape of a
   slab.
 - Dependencies: `mpi4py>=4.1.0` (4.1.2, 2026-05-16, BSD-3-Clause).
 - Tests: runs under `mpiexec -n 4` of the installed MPICH in a subprocess, marked slow.

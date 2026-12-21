@@ -9,11 +9,11 @@ of the distance, from which the engine derives the forces `RateLaw(x.diff(t, 2),
 `LennardJonesFluidSystem` is in `systems/physics/statistical_mechanics/_gases.py`. `SymplecticSolver` of order 2
 (velocity Verlet) and of order 4 (Yoshida) integrates positions with second derivatives symplectically, as `solver`
 settings of a system. At run time the Numba backend finds pairs with cell lists
-(`core/engine/backends/_numba_neighbours.py`), private to the compiled kernels. In the analysis layer `_read_snapshots`
-(`core/analysis/_base.py`) gives the positions, velocities, and box of a particle or agent group at every frame, and
-`neighbors` (`core/analysis/_neighbors.py`) searches pairs with a periodic `scipy.spatial.cKDTree`. `coarse_grain`
-(`core/analysis/_coarse_grain.py`) maps agents to grids or members to densities over a state. The identification
-experiment `identify` of `skcomplex.core.experiments`, with `method='sindy'` or `method='reservoir'`, returns a `system`
+(`engine/backends/_numba_neighbours.py`), private to the compiled kernels. In the analysis layer `_read_snapshots`
+(`analysis/_base.py`) gives the positions, velocities, and box of a particle or agent group at every frame, and
+`neighbors` (`analysis/_neighbors.py`) searches pairs with a periodic `scipy.spatial.cKDTree`. `coarse_grain`
+(`analysis/_coarse_grain.py`) maps agents to grids or members to densities over a state. The identification
+experiment `identify` of `skcomplex.experiments`, with `method='sindy'` or `method='reservoir'`, returns a `system`
 built from an `Element` and an interaction that states its laws, and its reservoir method runs a fitted Python map
 through `UpdateLaw` with a `Call`. jax and optax are runtime dependencies.
 
@@ -50,9 +50,9 @@ created.
   `validation` and `random_state` are the keywords of `identify`. Each returns the `IdentificationResult` of every
   method: `system`, `scores`, `training_error`, `validation_error`, and `fitted` with the values of the method. A
   separate analysis per learner, each with its own result, was rejected as a second way of making a system from data.
-- **Modules.** `core/experiments/_graph_network.py`, `_hamiltonian_network.py`, and `_force_matching.py`, called by
-  `_identify.py`, and `core/analysis/_distribution_distance.py` with its frozen result, exported from
-  `skcomplex.core.analysis` and declaring `AnalysisTags('agents')`, since a distance measures runs and makes no
+- **Modules.** `experiments/_graph_network.py`, `_hamiltonian_network.py`, and `_force_matching.py`, called by
+  `_identify.py`, and `analysis/_distribution_distance.py` with its frozen result, exported from
+  `skcomplex.analysis` and declaring `AnalysisTags('agents')`, since a distance measures runs and makes no
   system. A new package for learned surrogates was considered and rejected.
 - **Radius graphs.** The periodic `cKDTree` search of `_neighbors.py` is hoisted to a private helper
   `_radius_pairs(positions, radius, box)` in `_base.py`, which returns the pairs and their minimum-image displacements.
@@ -119,9 +119,9 @@ created.
   to the vertical second derivative of every fluid particle. Gravity and the kernel width are parameters of the
   interactions. The generalized wall conditions of Adami are replaced by fixed dummy particles, which the docstring
   states.
-- **Placement.** The three learners are methods of the experiment `identify`, step 2, in `skcomplex.core.experiments`,
+- **Placement.** The three learners are methods of the experiment `identify`, step 2, in `skcomplex.experiments`,
   and `distribution_distance` is an analysis that reads particle and agent trajectories by their tags, step 2, in
-  `skcomplex.core.analysis`. Domains: fluids and soft matter in physics, molecular simulation in chemistry, collective
+  `skcomplex.analysis`. Domains: fluids and soft matter in physics, molecular simulation in chemistry, collective
   behaviour in biology, crowds in social systems. `coarse_grain` gains its particle mapping in the core for the same
   domains. `SphDamBreakSystem` is step 3, one system, in `physics/fluids`.
 

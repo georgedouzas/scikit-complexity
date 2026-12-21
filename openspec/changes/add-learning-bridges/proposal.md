@@ -6,8 +6,8 @@ and hyperparameter searches. Gymnasium is the interface of single-agent reinforc
 stable-baselines3, skrl, and many papers read. PettingZoo is the same interface for many agents. The experiments of the
 library should select their settings with the tools of scikit-learn, and compare and validate fitted models as the
 literature of system identification does, by information criteria, predictive scores, and tests of the residuals
-(Schoukens and Ljung 1902.00683, Raman 6.4.1, Brunton and Kutz 4.6 and 4.7), a system of the library should be usable as a
-Gymnasium or PettingZoo environment, and an environment of those ecosystems should be usable as a system of the
+(Schoukens and Ljung 1902.00683, Raman 6.4.1, Brunton and Kutz 4.6 and 4.7), a system of the library should be usable as
+a Gymnasium or PettingZoo environment, and an environment of those ecosystems should be usable as a system of the
 library, so its policies train against it with `train_policy`.
 
 Systems are not scikit-learn estimators. A system is the model being simulated, prepared and simulated as an estimator
@@ -36,14 +36,14 @@ experiments, not around the systems.
   `sample` and `time`. New analysis
   `whiteness(source, *, inputs=None, lags=20)` tests that residuals are white by the Ljung-Box test and independent of
   the inputs by their cross-correlations, the validation of Schoukens and Ljung (1902.00683).
-- **Ensembles of fits.** `identify` gains `replicates`, for every method, the number of fits from different seeds, and its result holds
-  the fitted systems and the spread of their estimates, the deep ensembles that Cheng et al. (2303.10462, sect. IV)
-  review as the uncertainty of learned models.
-- New function `make_environment(system, ...)` in `skcomplex.core.systems`, which prepares the system and returns a
+- **Ensembles of fits.** `identify` gains `replicates`, for every method, the number of fits from different seeds, and
+  its result holds the fitted systems and the spread of their estimates, the deep ensembles that Cheng et al.
+  (2303.10462, sect. IV) review as the uncertainty of learned models.
+- New function `make_environment(system, ...)` in `skcomplex.systems`, which prepares the system and returns a
   Gymnasium environment that steps it through the keywords `observation`, `actions`, `reward`, `terminal`, and
   `interval` of its `PolicyInteraction`, the external agent taking the place of the policy, so external agents run
   against any system with a policy. No environment class is added. It
-  leaves `skcomplex.core.engine.runtime`, where the earlier draft put it, since the runtime may not import the systems
+  leaves `skcomplex.engine.runtime`, where the earlier draft put it, since the runtime may not import the systems
   of the core.
 - New function `make_parallel_environment(system, ...)` beside it, which returns a PettingZoo parallel environment
   with one agent per policy or per member of a group.
@@ -51,8 +51,8 @@ experiments, not around the systems.
   are parameters of its stepping interaction, whose observations are states, and whose `PolicyInteraction` holds the
   learned model the user passes, so `train_policy` trains it.
 - `SIRVaccinationSystem` gains the constructor parameter `policy`, the learned model of a `PolicyInteraction` that sets
-  its vaccination rate, `None` by default for its present behaviour. They are recipes of core parts in the new concept subpackage
-  `skcomplex.systems.general.environments`, approved on 2026-11-10.
+  its vaccination rate, `None` by default for its present behaviour. They are recipes of core parts in the new concept
+  subpackage `shared.general.environments`, approved on 2026-11-10.
 - Dependencies: Gymnasium 1.4.0, PettingZoo 1.27.0, ArviZ 1.3.0, and statsmodels 0.15.0 become runtime dependencies.
 
 ## Capabilities
@@ -68,14 +68,14 @@ experiments, not around the systems.
 - `trajectory-analysis`: the whiteness and independence tests of residuals.
 - `reinforcement-learning`: cross-validation over conditions, metrics of returns, and parameter grids in
   `train_policy`.
-- `model-library`: the cart-pole system agrees step by step with Gymnasium's `CartPole-v1`.
+- `model-gallery`: the cart-pole system agrees step by step with Gymnasium's `CartPole-v1`.
 
 ## Impact
 
-- Core: `core/experiments/_identify.py`, `_calibration.py`, and `_policy_training.py` gain the selection, with
-  a private module `core/experiments/_selection.py` that the three share, the two fits gain criteria, residuals, and
-  replicates, and new modules `core/analysis/_whiteness.py` and `core/systems/_environments.py`.
-- Systems: the new concept subpackage `skcomplex.systems.general.environments`, a test of
+- Core: `experiments/_identify.py`, `_calibration.py`, and `_policy_training.py` gain the selection, with
+  a private module `experiments/_selection.py` that the three share, the two fits gain criteria, residuals, and
+  replicates, and new modules `analysis/_whiteness.py` and `systems/_environments.py`.
+- Systems: the new concept subpackage `shared.general.environments`, a test of
   `engineering/control/_cart_pole.py`, and the policy of `SIRVaccinationSystem`.
 - Dependencies: `gymnasium>=1.4.0` (1.4.0, released 2026-10-05), `pettingzoo>=1.27.0` (1.27.0, released
   2026-08-13), `arviz>=1.3.0` (1.3.0, released 2026-08-11), and `statsmodels>=0.15.0` (0.15.0, released 2026-08-27).

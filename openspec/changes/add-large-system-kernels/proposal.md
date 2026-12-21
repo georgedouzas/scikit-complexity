@@ -58,10 +58,10 @@ and keeps observables on the device.
 
 ## Impact
 
-- Core: new private module `core/engine/backends/_jax_neighbours.py`, the JAX counterpart of `_numba_neighbours.py`.
-  `core/engine/backends/_jax.py` and `_jax_loops.py` gain the lowerings and the `lattice` loop. The private
-  `_Accelerated` in `core/engine/problems/_problem.py` gains `lattice`. `BaseSystem.simulate` in
-  `core/systems/_base.py`, `run_problem` in `core/engine/runtime/_utils.py`, and the recorder gain `record_states`.
+- Core: new private module `engine/backends/_jax_neighbours.py`, the JAX counterpart of `_numba_neighbours.py`.
+  `engine/backends/_jax.py` and `_jax_loops.py` gain the lowerings and the `lattice` loop. The private
+  `_Accelerated` in `engine/problems/_problem.py` gains `lattice`. `BaseSystem.simulate` in
+  `systems/_base.py`, `run_problem` in `engine/runtime/_utils.py`, and the recorder gain `record_states`.
   `LatticeSolver` and the `_MemberMetropolisSolver` of `MetropolisSolver` read the `lattice` loop when a backend fills
   it.
 - Dependencies: none. The cell list is written on `jax.numpy`, after the survey in the design.

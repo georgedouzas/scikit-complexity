@@ -3,7 +3,7 @@
 ### Requirement: Oracles are plain values the caller passes
 `System.simulate` SHALL take `oracles`, a dict from the name a rule uses to a pair `(respond, model)` of a function
 `respond(request, *, seed)` that returns a string or a JSON value and a string naming the model, or to a bare function,
-and SHALL check it. A ready-made system SHALL declare the names its rules query in the class variable `oracles`, and
+and SHALL check it. A system SHALL declare the names its rules query in the class variable `oracles`, and
 its run SHALL raise `ValidationError` before the first step naming every declared oracle the caller did not pass.
 
 #### Scenario: Missing oracle
@@ -40,7 +40,7 @@ return the stored answer when the cache holds one for the same model, request, a
 
 ### Requirement: Queries are recorded
 Every query SHALL be kept in the `queries` of the `TrajectoryResult` as a frozen `QueryResult` of
-`skcomplex.core.engine.runtime` with the oracle name, the model, the time, the agent, the request, the seed, the
+`skcomplex.engine.runtime` with the oracle name, the model, the time, the agent, the request, the seed, the
 answer, and whether the cache served it. `save_queries(trajectory, path)` and
 `load_queries(path)` SHALL write and read the records as JSON lines.
 

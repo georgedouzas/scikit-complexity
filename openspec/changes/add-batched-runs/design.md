@@ -1,6 +1,6 @@
 ## Context
 
-- `_run_experiment` in `core/experiments/_runs.py` builds one `_Task` per row, scenario, and replicate, spawns one
+- `_run_experiment` in `experiments/_runs.py` builds one `_Task` per row, scenario, and replicate, spawns one
   `SeedSequence` per row and replicate, prepares one system per structure (source and model parameters), and maps
   `_run_task` over the tasks on the executor. Each task calls `_simulate_task`, which simulates the prepared system
   and steps one state.
@@ -10,7 +10,7 @@
   `TrajectoryResult.get_member`. It rejects anything but plain single elements, and a replicated `ReactionInteraction`
   fails its role check.
 - After `add-device-execution`, the JAX backend fills `accelerated` of the private record `_LoweredFunctions` of
-  `core/engine/backends/_base.py`, the private record `_Accelerated` of `core/engine/problems/_problem.py`, with loops
+  `engine/backends/_base.py`, the private record `_Accelerated` of `engine/problems/_problem.py`, with loops
   on a device, and every loop takes
   `(t, x, p, until, ...)` and a key when it draws. The Numba loops take a NumPy generator when they draw.
 - `GradientDescentSolver` and calibration already use `jax.vmap` of an unrolled run over batches of parameters.
@@ -47,9 +47,9 @@
 
 | Component | Placement step | Where | Domains that use it |
 | --- | --- | --- | --- |
-| Batched run of one compiled problem | 2, a runtime procedure the engine runs on any problem | new private module `core/engine/runtime/_batches.py` | every field with ensembles or sweeps: epidemiology (outbreak ensembles), ecology (extinction risk), climate (initial condition ensembles), finance (Monte Carlo paths), dynamical systems (orbit diagrams, basins) |
-| Batched loops of the JAX and Numba backends | 2, backend lowerings that `_batches.py` reads | `core/engine/backends/_jax.py`, `core/engine/backends/_numba.py` | the same fields |
-| `vectorized` and `batch_size` of the experiments | 2, options of experiments over any system | `core/experiments/_runs.py` and the experiment modules | the same fields |
+| Batched run of one compiled problem | 2, a runtime procedure the engine runs on any problem | new private module `engine/runtime/_batches.py` | every field with ensembles or sweeps: epidemiology (outbreak ensembles), ecology (extinction risk), climate (initial condition ensembles), finance (Monte Carlo paths), dynamical systems (orbit diagrams, basins) |
+| Batched loops of the JAX and Numba backends | 2, backend lowerings that `_batches.py` reads | `engine/backends/_jax.py`, `engine/backends/_numba.py` | the same fields |
+| `vectorized` and `batch_size` of the experiments | 2, options of experiments over any system | `experiments/_runs.py` and the experiment modules | the same fields |
 
 No new package and no new concept. A batch is a set of runs, which experiments already are.
 
@@ -115,7 +115,7 @@ None. `jax.vmap` and `concurrent.futures.ThreadPoolExecutor` are already in use.
   on the host, as today.
 - `orbit_diagram` and `basin_stability` read their runs from the batched trajectories and no longer call
   `TrajectoryResult.get_member`.
-- `_replicate.py` and its tests are removed. `tests/core/engine/runtime/test_trajectories.py` imports the private
+- `_replicate.py` and its tests are removed. `tests/engine/runtime/test_trajectories.py` imports the private
   `_replicate_prepared`, which the constitution forbids, and its member test moves to a batched ensemble of the
   Lotka-Volterra system through the public experiments.
 

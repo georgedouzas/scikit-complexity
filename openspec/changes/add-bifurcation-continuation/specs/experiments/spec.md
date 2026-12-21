@@ -7,7 +7,7 @@ with `data`, leaves the system of the user unchanged, and returns a `Continuatio
 the string option `branch` with its settings in `branch_params`, and SHALL take no `horizon`, `executor`, or
 `random_state`, since it runs no simulation.
 
-#### Scenario: A branch of a ready-made system
+#### Scenario: A branch of a system
 - **WHEN** a user calls `continuation(SaddleNodeFormSystem(), 'saddle_node_form.mu', (-1.0, 1.0),
   start={'form.x': 1.0})`
 - **THEN** it returns a `ContinuationResult` whose labels are `['fold']`, and the system passed in is not prepared

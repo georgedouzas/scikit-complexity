@@ -60,7 +60,7 @@ rules and events, and a constant species SHALL be a parameter.
 - **THEN** the species keeps its value, and the kinetic law reads it
 
 ### Requirement: Reactions become general reactions
-Every reaction SHALL become a `ReactionInteraction` of `skcomplex.systems.general.reactions` whose reactants and
+Every reaction SHALL become a `ReactionInteraction` of `shared.general.reactions` whose reactants and
 products carry the stoichiometry of the file and whose propensity is the kinetic law. In the mode `'jump'` the
 reactions SHALL run as jumps of the kinetic law.
 

@@ -20,7 +20,7 @@ with the training and validation errors and the network in `fitted`.
 - **THEN** it raises `ValidationError` that names `method_params`, `kind`, and lists `'fno'`, `'tfno'`, and `'uno'`
 
 ### Requirement: Neural-operator surrogates are systems
-The `system` of `identify` with the method `'neural_operator'` SHALL be a ready-made system of one element on the
+The `system` of `identify` with the method `'neural_operator'` SHALL be a system of one element on the
 lattice of the data whose update law applies the learned map at every step. Its model parameter `shape` SHALL accept a
 grid of another size, so the learned map runs at a finer resolution than it was trained on.
 

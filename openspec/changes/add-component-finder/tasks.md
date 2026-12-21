@@ -3,7 +3,7 @@
 ## 1. The finder
 
 - [ ] 1.1 Add a private reader of component classes to `src/skcomplex/systems/_catalog.py`. It reads `__all__` of every
-  package `__init__` under `skcomplex/core` and `skcomplex/systems` statically, keeps names with the suffix
+  package `__init__` under `skcomplex` statically, keeps names with the suffix
   `Element`, `Interaction`, `Space`, or `Neighborhood`, and resolves each class to the public package nearest its
   defining module. Verify with tests in `tests/systems/test_catalog.py` for `MassPointElement` under
   `skcomplex.systems.physics.common.particles` and for the `GrowthInteraction` of `biology.common.populations` and of
@@ -18,11 +18,11 @@
 
 ## 2. Docstrings
 
-- [ ] 2.1 Add to the body of the docstring of `Element` in `src/skcomplex/core/components/elements/_element.py` one
+- [ ] 2.1 Add to the body of the docstring of `Element` in `src/skcomplex/components/elements/_element.py` one
   sentence that sends the user to `all_components` before writing a subclass, and name `all_components` in its See
   Also section. Verify with the docstring tests and the doctests of the module.
 - [ ] 2.2 Do the same in the docstring of `Interaction` in
-  `src/skcomplex/core/components/interactions/_interaction.py`. Verify with the docstring tests and the doctests of the
+  `src/skcomplex/components/interactions/_interaction.py`. Verify with the docstring tests and the doctests of the
   module.
 
 ## 3. Guide
@@ -37,5 +37,5 @@
 ## 4. Checks
 
 - [ ] 4.1 Run ruff, mypy, the convention check, and the tests of `tests/systems/test_catalog.py`,
-  `tests/core/components/elements`, and `tests/core/components/interactions`, plus the documents test group. Verify
+  `tests/components/elements`, and `tests/components/interactions`, plus the documents test group. Verify
   that all pass.

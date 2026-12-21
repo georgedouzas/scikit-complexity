@@ -5,7 +5,7 @@
 - The archived `simplify-user-specs` replaced the former analyses of sparse identification, mode decomposition, and
   reservoirs by one experiment, `identify(data, *, method='sindy', method_params=None, variables=None, scoring=None,
   validation=0.2, dt=1.0, label='surrogate', random_state=None, verbose=0)` in
-  `src/skcomplex/core/experiments/_identify.py`. The settings of every method are listed in `METHOD_PARAMS` and checked
+  `src/skcomplex/experiments/_identify.py`. The settings of every method are listed in `METHOD_PARAMS` and checked
   by `get_method_params`: `'sindy'` takes `degree`, `threshold`, and `alpha`, and `'dmd'` takes `rank`, `dictionary`,
   and `inputs`. `add-learning-foundation` makes it return a frozen `IdentificationResult` for every method, in place
   of the dict of today, with `system`, `labels`, `states`, `scores` on the samples held out at the end of every run,
@@ -24,16 +24,16 @@
   and modifies the requirement "Surrogates are systems". This change does not touch either.
 - `add-learning-foundation` is a prerequisite. Observed runs are the data of systems along `sample`, with irregular
   times, missing values, conditions bound with the role start, and inputs bound with the role drive. No class is added
-  for them. The package `skcomplex.core.data`, approved on 2026-11-10 and created by that change, holds `observe`,
+  for them. The package `skcomplex.data`, approved on 2026-11-10 and created by that change, holds `observe`,
   which reads trajectories, lists of trajectories, and the data of systems as observed runs, never the results of
   experiments, and `split_runs`. Its decision of 2026-12-07 merges every fit into one function, `identify(data, *,
   system=None, method='sindy', method_params=None, ...)`, with the methods `'gradient'` and `'derivatives'` beside
   `'sindy'`, `'dmd'`, and `'reservoir'`, and the frozen `IdentificationResult` for every method.
-- Particle trajectories are read by `_read_particle_snapshots` in `core/analysis/_base.py`. An `Interaction` with the
+- Particle trajectories are read by `_read_particle_snapshots` in `analysis/_base.py`. An `Interaction` with the
   binding `among=group, within=Neighborhood('radius', {'radius': r})` states laws for every pair within a cutoff, and
   the reduction `hyperedges(expression, size=k, neighborhood=Neighborhood('radius', {'radius': r}))` sums an expression
   over every set of `k - 1` current neighbours.
-- `embedding(source, *, kind='delay', kind_params=None, ...)` of `core/analysis/_embedding.py` has the kinds
+- `embedding(source, *, kind='delay', kind_params=None, ...)` of `analysis/_embedding.py` has the kinds
   `'delay'` and `'false-nearest-neighbors'`, with their settings in `KINDS`, and returns a frozen `EmbeddingResult`.
 
 ## Goals / Non-Goals
@@ -73,9 +73,9 @@
   `_get_sparse_laws` builds the same rate laws. The scores are computed in the strong form, on finite differences, so
   they compare across settings.
 - **Ensemble.** `ensemble=n` wraps `STLSQ` in `pysindy.EnsembleOptimizer` with `bagging=True`, or with
-  `library_ensemble=True` when `drop_terms` is set, seeded from the `random_state` of `identify`. The value `inclusion` of `fitted`
-  is the share of `coef_list` that is nonzero per term, NaN without an ensemble. The median coefficients are the ones
-  the laws use.
+  `library_ensemble=True` when `drop_terms` is set, seeded from the `random_state` of `identify`. The value `inclusion`
+  of `fitted` is the share of `coef_list` that is nonzero per term, NaN without an ensemble. The median coefficients are
+  the ones the laws use.
 - **Parametric library.** `parameters` names conditions of the observed runs, variables of the data that vary along
   `sample` and not along `time`, and turns into `pysindy.ParameterizedLibrary` with the polynomial library of the
   states and a polynomial library of the parameters of degree `parameter_degree`. PySINDy takes the condition values
@@ -83,12 +83,12 @@
   changes, so it is a parameter of the system, listed by `get_params` as `<label>__rho` and changed with `set_params`
   before `prepare`, and the laws read it as a symbol. Feature names become products such as `rho x`. The value
   `parameters` of `fitted` lists their names.
-- **Control inputs.** `inputs` names variables that are control inputs, as the setting of the same name of `'dmd'`
-  does, and the variables bound with the role drive in observed runs are inputs as they are. They are split off the
-  states and passed as `u` to `SINDy.fit`. The laws read the inputs as values of the surrogate element whose allowed
-  values are the bounds of the observed inputs, through the input declarations of `_identify_modes`, which become a
-  private helper shared by both methods in `_identify.py`, and drive data of `simulate` set them. The value `inputs` of `fitted`
-  lists their names.
+- **Control inputs.** `inputs` names variables that are control inputs, as the setting of the same name of `'dmd'` does,
+  and the variables bound with the role drive in observed runs are inputs as they are. They are split off the states and
+  passed as `u` to `SINDy.fit`. The laws read the inputs as values of the surrogate element whose allowed values are the
+  bounds of the observed inputs, through the input declarations of `_identify_modes`, which become a private helper
+  shared by both methods in `_identify.py`, and drive data of `simulate` set them. The value `inputs` of `fitted` lists
+  their names.
 - **Runs of many parameter values.** Decided by `add-learning-foundation` on 2026-12-07: `sweep` and `ensemble` return
   dicts of scores and keep no trajectory, so runs come from trajectories. The runs of many parameter values are the
   trajectories of prepared clones, `[clone(system).set_params(rho=r).prepare().simulate() for r in values]`, read by
@@ -97,19 +97,19 @@
 - **Breaking values.** `features` name the terms of the chosen library, which may not be monomials, such as `rho x` or
   the weak terms. `fitted` gains `inclusion`, `parameters`, and `inputs`. The fit errors stay `scores` on the samples
   held out by `validation`, with `training_error` and `validation_error`, so no separate error value is added.
-- **Learned terms as equations.** `identify(data, system=hybrid, method='sindy', method_params={'learned': None})`
-  reads a system whose laws call `learned_function`, such as the identified `UniversalLotkaVolterraSystem` of the
-  foundation. `learned` names the weight parameters of the models to recover, as `get_params` names them, or `None`
-  for all. The states of the data give the inputs at which every trained model is evaluated, on the inputs its law
-  passes, and the outputs are the targets of one sparse regression per output over the polynomial library of those
-  inputs, with the optimizer and settings above. The values `features` and `coefficients` of `fitted` are those of the recovered
-  terms. Laws are values that interactions state, so no law is changed in place: the result's `system` is a clone of
-  `system` in which every interaction whose laws call a recovered model is wrapped by a private interaction of
-  `_identify.py`. When it is prepared, the wrapper prepares the wrapped interaction and replaces every recovered call
-  of `learned_function` in its `laws_` by the found expression, so `prepare` and `simulate` run the symbolic model and
-  the user's system is unchanged. This is the second step of the universal differential equations of Rackauckas et
-  al. (2001.04385), who recover the interaction terms of Lotka-Volterra from a trained network with SINDy. A system
-  without learned functions raises `ValidationError` naming `learned_function`. If the foundation keeps `system` off
+- **Learned terms as equations.** `identify(data, system=hybrid, method='sindy', method_params={'learned': None})` reads
+  a system whose laws call `learned_function`, such as the identified `UniversalLotkaVolterraSystem` of the foundation.
+  `learned` names the weight parameters of the models to recover, as `get_params` names them, or `None` for all. The
+  states of the data give the inputs at which every trained model is evaluated, on the inputs its law passes, and the
+  outputs are the targets of one sparse regression per output over the polynomial library of those inputs, with the
+  optimizer and settings above. The values `features` and `coefficients` of `fitted` are those of the recovered terms.
+  Laws are values that interactions state, so no law is changed in place: the result's `system` is a clone of `system`
+  in which every interaction whose laws call a recovered model is wrapped by a private interaction of `_identify.py`.
+  When it is prepared, the wrapper prepares the wrapped interaction and replaces every recovered call of
+  `learned_function` in its `laws_` by the found expression, so `prepare` and `simulate` run the symbolic model and the
+  user's system is unchanged. This is the second step of the universal differential equations of Rackauckas et al.
+  (2001.04385), who recover the interaction terms of Lotka-Volterra from a trained network with SINDy. A system without
+  learned functions raises `ValidationError` naming `learned_function`. If the foundation keeps `system` off
   `identify(method='sindy')`, `system` becomes a setting of `method_params` instead, with the same checks.
 
 ### Slow coordinates
@@ -162,7 +162,7 @@
 - **Settings.** Keys of `method_params`, checked by `get_method_params`: `group` (required), `cutoff` (required),
   `order=3`, `degrees=None`, and `chiral=False`. `validation` and `random_state` are the keywords of `identify`.
   `degrees` is a dict from body order to total degree. A missing or wrong setting raises `ValidationError` that names
-  `method_params` and the key. The code lives in `core/experiments/_cluster_expansion.py`, called by `_identify.py`.
+  `method_params` and the key. The code lives in `experiments/_cluster_expansion.py`, called by `_identify.py`.
 - **Basis in 2D.** Positions and velocities are complex numbers. One-particle functions are `f_c(rho) P_n(y(rho))
   P_l(2|u|^2 - 1) rhat^m_r u^m_u` with the cutoff `f_c(rho) = (1 - rho^2 / R^2)^2`, the transformed distance `y` of the
   paper, and Legendre polynomials from `numpy.polynomial.legendre`. Centre functions are `P_p(2|v|^2 - 1) v^m`. A
@@ -195,7 +195,7 @@
 ### New system
 
 - `OnlineOfflineActivityNetworkSystem` lives in a new module `_online_offline.py` of `social/spreading`. It is one
-  ready-made `OnlineOfflineActivityNetworkSystem(BaseSystem)` with the model parameter `form`, `'stochastic'` or
+  `OnlineOfflineActivityNetworkSystem(BaseSystem)` with the model parameter `form`, `'stochastic'` or
   `'mean_field'`, whose `_prepare` sets `system_`. The stochastic form is one `Element` with one member per node of a
   `NetworkSpace`, whose value `status: Annotated[str, {'S1', ..., 'S5'}]` holds the five compartments, and one
   `Interaction` bound to the group that states `JumpLaw` channels per member from the counts of its neighbours, read by
@@ -209,7 +209,7 @@
 - [The weak library of PySINDy changes its arguments between releases] → The wrapper passes only `function_library`,
   `spatiotemporal_grid`, `K`, and `p`, which are stable since 1.7, and a test pins the Lorenz result.
 - [Symbolic laws of a 4-body expansion with many terms compile slowly] → Laws are polynomials of shared features, the
-  default degrees are moderate, and the inventory probe uses `order=3` for the free run.
+  default degrees are moderate, and the gallery script uses `order=3` for the free run.
 - [The cluster expansion is new code in the core] → It is checked against exact equivariance, permutation invariance,
   and pure body orders on random environments before any fit.
 - [Bird swarm has no cutoff] → The probe takes a cutoff larger than the swarm, so every pair is a neighbour.
@@ -220,10 +220,10 @@
 
 | Component | Placement step | Where | Domains that use it |
 | --- | --- | --- | --- |
-| New settings of `identify(method='sindy')` and `identify(method='dmd')` | 2, options of an experiment that reads series by their tags | `core/experiments/_identify.py` | physics, chemistry, ecology, epidemiology, social spreading, engineering |
-| `learned` of `identify(method='sindy')` | 2, an option of an experiment that reads series and systems by their tags | `core/experiments/_identify.py` | ecology and epidemiology (unknown rates of hybrid models), pharmacology (covariate maps), physics and chemistry (closures), engineering (grey box models) |
-| `'tica'` and `'vamp'` of `embedding` | 2, kinds of an analysis that reads series by their tags | `core/analysis/_embedding.py` | molecular dynamics, climate, neuroscience, fluids |
-| The method `'cluster_expansion'` of `identify` | 2, a method of the one experiment that makes a system from data, reading particle and agent trajectories | `core/experiments/_cluster_expansion.py`, called by `_identify.py` | collective behaviour in biology, active matter in physics, crowds in social systems, swarms of robots in engineering |
+| New settings of `identify(method='sindy')` and `identify(method='dmd')` | 2, options of an experiment that reads series by their tags | `experiments/_identify.py` | physics, chemistry, ecology, epidemiology, social spreading, engineering |
+| `learned` of `identify(method='sindy')` | 2, an option of an experiment that reads series and systems by their tags | `experiments/_identify.py` | ecology and epidemiology (unknown rates of hybrid models), pharmacology (covariate maps), physics and chemistry (closures), engineering (grey box models) |
+| `'tica'` and `'vamp'` of `embedding` | 2, kinds of an analysis that reads series by their tags | `analysis/_embedding.py` | molecular dynamics, climate, neuroscience, fluids |
+| The method `'cluster_expansion'` of `identify` | 2, a method of the one experiment that makes a system from data, reading particle and agent trajectories | `experiments/_cluster_expansion.py`, called by `_identify.py` | collective behaviour in biology, active matter in physics, crowds in social systems, swarms of robots in engineering |
 | `OnlineOfflineActivityNetworkSystem` | 3, one system | `social/spreading/_online_offline.py` | social |
 
 ## Open Questions
@@ -232,4 +232,4 @@
   interaction the right way to return the symbolic model, or should `learned_function` of `add-learning-foundation`
   take a replacement expression of its own? The answer depends on how that change places the learned model in a law.
 - Settled on 2026-12-07: `identify` takes `system` as a keyword, as `add-learning-foundation` decided, and
-  `_identify.py` and `_cluster_expansion.py` share their private helpers inside `core/experiments`.
+  `_identify.py` and `_cluster_expansion.py` share their private helpers inside `experiments`.

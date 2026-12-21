@@ -10,7 +10,7 @@ and `simulate`. Its design names the
 off-policy estimators as the work of this change. This change uses the names that `add-learning-foundation` settles on
 and adds no concept of its own.
 
-`PendulumSwingUpSystem` in `engineering/control/_control.py` is a ready-made `DynamicalSystem` whose rate law swings a
+`PendulumSwingUpSystem` in `engineering/control/_control.py` is a `DynamicalSystem` whose rate law swings a
 pendulum up with a bang-bang pivot acceleration of size `mu`, a value of its element. Every run in this change follows
 the API of `system-data-and-run-query`: `system.prepare(data)` compiles once and takes the history, and
 `system.simulate(horizon, data)` returns a `TrajectoryResult`.
@@ -32,8 +32,8 @@ the API of `system-data-and-run-query`: `system.prepare(data)` compiles once and
 
 | Component | Placement step | Where | Domains that use it |
 | --- | --- | --- | --- |
-| The methods `'dqn'`, `'sac'`, and `'fqi'` | 2, estimators of an experiment over any system | `core/experiments/_policy_training.py` | engineering (control), epidemiology and medicine (treatment logs), ecology (harvest logs), economics (logged decisions) |
-| The temporal-difference gradient | 2, an estimator of the shared loop | `core/engine/solvers/_gradient_descent.py` | as above |
+| The methods `'dqn'`, `'sac'`, and `'fqi'` | 2, estimators of an experiment over any system | `experiments/_policy_training.py` | engineering (control), epidemiology and medicine (treatment logs), ecology (harvest logs), economics (logged decisions) |
+| The temporal-difference gradient | 2, an estimator of the shared loop | `engine/solvers/_gradient_descent.py` | as above |
 | The policy of the pendulum | 3, one system | `engineering/control/_control.py` | engineering |
 
 ### Transitions
@@ -70,9 +70,10 @@ the API of `system-data-and-run-query`: `system.prepare(data)` compiles once and
 ### Pendulum policy
 
 - `PendulumSwingUpSystem` gains the constructor parameter `policy`, `None` by default for its present behaviour, or the
-  learned model of a `PolicyInteraction` whose keywords make the system an environment. The policy observes the cosine and sine of the angle and the angular velocity, acts
-  on the pivot acceleration within `(-mu, mu)`, rewards `-(theta - pi)^2 - 0.1 * theta'^2 - 0.001 * u^2` wrapped to the
-  nearest upright angle, and decides every 0.05. The energy-pumping controller of the system is the reference.
+  learned model of a `PolicyInteraction` whose keywords make the system an environment. The policy observes the cosine
+  and sine of the angle and the angular velocity, acts on the pivot acceleration within `(-mu, mu)`, rewards `-(theta -
+  pi)^2 - 0.1 * theta'^2 - 0.001 * u^2` wrapped to the nearest upright angle, and decides every 0.05. The energy-pumping
+  controller of the system is the reference.
 - The keywords are those `add-learning-foundation` gives every policy, with the pivot acceleration as the action and
   its bounds read from the allowed values of `mu`. With a policy, it sets the acceleration in place of the
   energy-pumping law, and without one the system runs as today. The reward is an observable of the system in both

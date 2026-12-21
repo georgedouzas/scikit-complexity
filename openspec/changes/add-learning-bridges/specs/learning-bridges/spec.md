@@ -8,7 +8,7 @@ library on external environments.
 ## ADDED Requirements
 
 ### Requirement: Systems are Gymnasium environments
-`make_environment(system)` of `skcomplex.core.systems` SHALL clone and prepare the system once and return a Gymnasium
+`make_environment(system)` of `skcomplex.systems` SHALL clone and prepare the system once and return a Gymnasium
 environment whose spaces follow the keywords of its `PolicyInteraction`, which the external agent replaces, whose
 `reset` starts a fresh run from a seed, and whose `step` sets the actions, advances one decision interval, and returns
 the observation, the reward, and the terminated and truncated flags.
@@ -31,7 +31,7 @@ the observation, the reward, and the terminated and truncated flags.
 - **THEN** the 50th step returns `truncated` true unless the episode terminated before
 
 ### Requirement: Systems are PettingZoo environments
-`make_parallel_environment(system)` of `skcomplex.core.systems` SHALL return a PettingZoo parallel environment with one
+`make_parallel_environment(system)` of `skcomplex.systems` SHALL return a PettingZoo parallel environment with one
 agent per `PolicyInteraction` of the system, or per member of a group bound to a policy, each with the spaces of the
 keywords of its policy and its own reward.
 
@@ -40,8 +40,8 @@ keywords of its policy and its own reward.
 - **THEN** it passes, and the environment has 4 agents
 
 ### Requirement: External environments are systems
-`GymnasiumSystem` and `PettingZooSystem` of `skcomplex.systems.general.environments` SHALL wrap an external environment
-as a ready-made system whose actions are parameters of its stepping interaction, whose observations, rewards, and
+`GymnasiumSystem` and `PettingZooSystem` of `shared.general.environments` SHALL wrap an external environment
+as a system whose actions are parameters of its stepping interaction, whose observations, rewards, and
 flags are states changed by an update law, and whose `PolicyInteraction` holds the learned model given as `model`, so
 `train_policy` trains it.
 

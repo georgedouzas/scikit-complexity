@@ -3,7 +3,7 @@
 ## 1. Prerequisite and dependencies
 
 - [ ] 1.1 Check that `system-data-and-run-query` and `add-learning-foundation` are applied, so the data of `prepare`,
-  observed runs along `sample`, the private check of `noise` and `noise_params` in `skcomplex.core.data`, and
+  observed runs along `sample`, the private check of `noise` and `noise_params` in `skcomplex.data`, and
   `forecast_skill` exist, and stop if they are not
 - [ ] 1.2 Add `filterpy>=2.0.0` and `scoringrules>=0.11.0` to the runtime dependencies in `pyproject.toml` and the
   Project Profile, with their release dates, and verify `pdm install` resolves and both import
@@ -14,15 +14,16 @@
 
 - [ ] 2.1 Add the model parameter `noise` to `PendulumSystem` and have `PendulumSwingInteraction` state a `NoiseLaw` on
   `bob.theta'` when it is positive, with the docstring citing Särkkä (Example 3.7), and verify the
-  variance-of-the-velocity and default-unchanged scenarios in `tests/systems/physics/mechanics/test_mechanics.py`
+  variance-of-the-velocity and default-unchanged scenarios in the Checks cell of
+  `docs/examples/physics/mechanics/plot_pendulum.py`
 
 ## 3. Assimilation
 
-- [ ] 3.1 Add `AssimilationResult` and `assimilate` in `src/skcomplex/core/experiments/_assimilation.py`, which clones
+- [ ] 3.1 Add `AssimilationResult` and `assimilate` in `src/skcomplex/experiments/_assimilation.py`, which clones
   the system and prepares the clone once with the start and drive data of the run, with the checks of `method`,
   `method_params`, `sample`, `noise`, and `noise_params` naming `assimilate` and the keyword, export them from
-  `skcomplex.core.experiments`, and verify the several-runs, counts-with-a-Gaussian-filter, unknown-noise, and
-  prepares-once scenarios in `tests/core/experiments/test_assimilation.py`
+  `skcomplex.experiments`, and verify the several-runs, counts-with-a-Gaussian-filter, unknown-noise, and
+  prepares-once scenarios in `tests/experiments/test_assimilation.py`
 - [ ] 3.2 Write the private process model that advances members from one observation time to the next with the solver
   of the prepared clone on its backend, inputs set, and the process noise from the noise laws or `process_noise`, and
   verify it against `simulate` of the prepared clone for one member
@@ -34,8 +35,8 @@
 - [ ] 3.5 Add `'ekf'` with `jax.jacfwd` of the traced step and its RTS smoother, and verify the EKF parts of the
   noisy-pendulum and smoothed-pendulum scenarios
 - [ ] 3.6 Add `'ukf'` with Merwe sigma points and its RTS smoother, and verify the UKF parts of both pendulum scenarios
-- [ ] 3.7 Add `'enkf'` with perturbed observations and the keys `ensemble` and `inflation` of `method_params`, refuse its smoother, and verify the
-  ensemble-filter-on-Lorenz-96 (marked slow), ensemble-smoother, and same-seed scenarios
+- [ ] 3.7 Add `'enkf'` with perturbed observations and the keys `ensemble` and `inflation` of `method_params`, refuse
+  its smoother, and verify the ensemble-filter-on-Lorenz-96 (marked slow), ensemble-smoother, and same-seed scenarios
 - [ ] 3.8 Add `'particle'` with every value of `noise` but `'none'`, the keys `particles` and `resampling` of
   `method_params`, the effective sizes, and the backward
   simulation smoother, and verify the particle parts of both pendulum scenarios, marked slow, and the same-seed
@@ -49,18 +50,18 @@
 
 ## 4. Particle marginal Metropolis-Hastings
 
-- [ ] 4.1 Add `PMMH = 'pmmh'` to `CalibrationMethodKind` in `src/skcomplex/core/enums.py` and `method='pmmh'` to
-  `calibrate`, with the keys `particles`, `noise`, and `noise_params` of `method_params` checked with an error that
-  names `calibrate`, with the particle likelihood of `_assimilation.py` over every run, one prepared clone per proposal, and
+- [ ] 4.1 Add `PMMH = 'pmmh'` to `CalibrationMethodKind` in `src/skcomplex/enums.py` and `method='pmmh'` to `calibrate`,
+  with the keys `particles`, `noise`, and `noise_params` of `method_params` checked with an error that names
+  `calibrate`, with the particle likelihood of `_assimilation.py` over every run, one prepared clone per proposal, and
   the adaptive random walk, and verify the noise-variance-of-the-pendulum and same-seed scenarios in
-  `tests/core/experiments/test_calibration.py`
+  `tests/experiments/test_calibration.py`
 - [ ] 4.2 Verify the outbreak-with-jump-laws scenario on a stochastic SIR system, marked slow
 
 ## 5. Probabilistic scores
 
 - [ ] 5.1 Accept ensemble forecasts in `forecast_skill` with `metric='crps'`, `coverage`, and `interval_scores` through
   scoringrules, and verify the Gaussian-ensemble, calibrated-coverage, and one-member scenarios in
-  `tests/core/analysis/test_forecast_skill.py`
+  `tests/analysis/test_forecast_skill.py`
 
 ## 6. Documentation
 
@@ -71,10 +72,8 @@
   noisy pendulum with every filter and smoother and tabulates their errors beside the values of the book, and
   `docs/examples/physics/climate/plot_lorenz96_assimilation.py`, which assimilates Lorenz-96 with the ensemble filter
   and scores its ensemble forecast by CRPS, and verify the gallery build runs both
-- [ ] 6.3 Add the inventory primitive `state-estimation` with `change = "add-state-estimation"`, mark `pendulum` with
-  it, and verify the inventory check passes
 
 ## 7. Checks
 
 - [ ] 7.1 Run `nox` (formatting, ruff, mypy, pydoclint, import contracts, tests of the touched modules with the thread
-  limits set to 1, doctests, the inventory check, and the strict docs build) and verify every session passes
+  limits set to 1, doctests, the gallery run, and the strict docs build) and verify every session passes

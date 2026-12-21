@@ -16,12 +16,12 @@
 - A group is one `Element` with `size=N`, whose per-member values are arrays with one entry per member. `get_params`
   lists every value of an element as `<element>__<name>`, so per-member covariates and effects are set and named like
   any parameter.
-- `DosingInteraction` (`systems/biology/common/pharmacokinetics/_dosing.py`) doses a state by infusions, a rate law
+- `DosingInteraction` (`shared/biology/pharmacokinetics.py`) doses a state by infusions, a rate law
   with `pulse_train`, so it already lowers to JAX. The NumPy path respects the breakpoints of pulses, but the Diffrax
   calls of the JAX path do not pass them to the step size controller, so a short infusion can be stepped over. A bolus
   that resets a state is an `EventLaw`, which has no JAX form.
 - Pharmacokinetics lives in `systems/biology/physiology` (`_pharmacokinetics.py`), with shared components in
-  `systems/biology/common/pharmacokinetics`. There is no `biology/pharmacology` subfield and none is created.
+  `shared/biology/pharmacokinetics`. There is no `biology/pharmacology` subfield and none is created.
 
 ## Goals / Non-Goals
 
@@ -46,8 +46,8 @@
 
 | Component | Placement step | Where | Domains that use it |
 | --- | --- | --- | --- |
-| Breakpoints of pulse inputs and drive data on JAX | 2, solver support | `core/engine/solvers/_gradient_descent.py` and the shared Diffrax constants | pharmacology (doses), ecology (stocking), engineering (pulsed inputs), epidemiology (vaccination campaigns) |
-| The key `individual` of `method='gradient'` and the field `effects` of `IdentificationResult` | 2, a setting of a method of an experiment over any system | `core/experiments/_identify.py` | pharmacology (patients), ecology (sites), epidemiology (regions), psychology and economics (subjects and firms) |
+| Breakpoints of pulse inputs and drive data on JAX | 2, solver support | `engine/solvers/_gradient_descent.py` and the shared Diffrax constants | pharmacology (doses), ecology (stocking), engineering (pulsed inputs), epidemiology (vaccination campaigns) |
+| The key `individual` of `method='gradient'` and the field `effects` of `IdentificationResult` | 2, a setting of a method of an experiment over any system | `experiments/_identify.py` | pharmacology (patients), ecology (sites), epidemiology (regions), psychology and economics (subjects and firms) |
 | `TacrolimusPopulationPKSystem` | 3, one system | `biology/physiology/_tacrolimus.py` | biology |
 | `OralIVPKHybridSystem` | 3, one system | `biology/physiology/_oral_iv_pharmacokinetics.py` | biology |
 | `GrowingNeuralCellularAutomatonSystem` | 3, one system | `computer_science/automata/_neural_cellular_automaton.py` | computer science |
@@ -60,8 +60,9 @@
   `EventLaw` stay on the NumPy path, since a reset has no JAX form and a short infusion approximates a bolus
   as closely as needed.
 - The breakpoints of `pulse` and `pulse_train` inputs, which the compiled problem already collects for the SciPy
-  integrators, and the times of drive data, are passed as `jump_ts` to `diffrax.PIDController` through the shared Diffrax constants, so
-  `GradientDescentSolver`, `identify`, and `calibrate` never step across the start or the end of an infusion.
+  integrators, and the times of drive data, are passed as `jump_ts` to `diffrax.PIDController` through the shared
+  Diffrax constants, so `GradientDescentSolver`, `identify`, and `calibrate` never step across the start or the end of
+  an infusion.
 
 ### Mixed effects in identify
 
@@ -91,8 +92,8 @@
 ### Systems
 
 - **Placement.** Both pharmacokinetic systems go in `systems/biology/physiology`, where pharmacokinetics lives, each in
-  its own module. Both dose through `DosingInteraction` of `biology/common/pharmacokinetics`. Components that both
-  share, such as a first-order transfer chain of compartments, go to `biology/common/pharmacokinetics` beside it, and
+  its own module. Both dose through `DosingInteraction` of `shared/biology/pharmacokinetics`. Components that both
+  share, such as a first-order transfer chain of compartments, go to `shared/biology/pharmacokinetics` beside it, and
   components that only one uses stay in its module.
 - **`tacrolimus_population_pk`.** One `BaseSystem` with `form='linear'`, `'saturable'`, or `'latent'`, `n_patients`,
   `hematocrit`, and `random_state`, whose `_prepare` sets `system_`. The element `patients`, of size `n_patients`, holds
@@ -104,29 +105,30 @@
   form holds a depot that receives the doses, latent states whose rate is a `learned_function` of the latent states,
   the depot, the covariates, and per-member effects, and a linear readout as `Cc`. Primitives: `rates`, `time-inputs`,
   `groups`, `draws`, `observables`, and `learned-functions` for the latent form.
-- **`oral_iv_pk_hybrid`.** One `BaseSystem` with `form='reference'` or `'learned'`, `n_compounds`, and
-  `random_state`. The element `compounds`, of size `n_compounds`, has per-member descriptors and two arms, intravenous (central and peripheral)
-  and oral (gut, liver, central, and peripheral). The absorption rate, the absorbed fraction, and the hepatic and renal
-  clearances follow from the descriptors through a fixed smooth map in the reference form and through one
-  `learned_function` in the learned form, whose weights are a parameter of the interaction that states the rates and
-  whose last layer at zero gives the typical rates. Areas under the curves are
-  states with the concentration as rate, and the observable `F` is their dose-scaled ratio. Primitives: `rates`,
-  `time-inputs`, `groups`, `observables`, and `learned-functions`.
-- **`growing_neural_cellular_automaton`.** Added from the survey of complex adaptive systems, since the neural
-  cellular automata that Hartl, Levin, and Pio-Lopez (2025, arXiv 2509.11131) review need exactly `learned_function`
-  on the sites of a lattice. One `BaseSystem` with `n_channels=16`, `hidden=128`, `size`, `fire_rate=0.5`, `target`, and
+- **`oral_iv_pk_hybrid`.** One `BaseSystem` with `form='reference'` or `'learned'`, `n_compounds`, and `random_state`.
+  The element `compounds`, of size `n_compounds`, has per-member descriptors and two arms, intravenous (central and
+  peripheral) and oral (gut, liver, central, and peripheral). The absorption rate, the absorbed fraction, and the
+  hepatic and renal clearances follow from the descriptors through a fixed smooth map in the reference form and through
+  one `learned_function` in the learned form, whose weights are a parameter of the interaction that states the rates and
+  whose last layer at zero gives the typical rates. Areas under the curves are states with the concentration as rate,
+  and the observable `F` is their dose-scaled ratio. Primitives: `rates`, `time-inputs`, `groups`, `observables`, and
+  `learned-functions`.
+- **`growing_neural_cellular_automaton`.** Added from the survey of complex adaptive systems, since the neural cellular
+  automata that Hartl, Levin, and Pio-Lopez (2025, arXiv 2509.11131) review need exactly `learned_function` on the sites
+  of a lattice. One `BaseSystem` with `n_channels=16`, `hidden=128`, `size`, `fire_rate=0.5`, `target`, and
   `random_state`. One element placed on a `LatticeSpace` with `space=`, one member per site, holds the channels, of
-  which the first four are colour and alpha. One interaction states an `UpdateLaw` that perceives every channel through `convolve` with the identity and the two Sobel kernels, feeds the
-  perception to one `learned_function` of two layers whose last layer starts at zero, multiplies the change by a
-  `bernoulli` draw of each cell with probability `fire_rate`, and keeps a cell alive when the largest alpha in its 3 by
-  3 neighbourhood, a `maximum` reduction, exceeds 0.1 before and after the step. Training is the growing experiment of
-  Mordvintsev et al.: from one seed cell, a fixed number of steps, and the squared error of the colour and alpha
-  channels against the target at the last step, by `identify(data, system=..., method='gradient',
-  method_params={'trained': ['update__weights'], ...})` on the unrolled run, whose data start the seed cell and compare
-  the colour and alpha channels with the target at the last step, one observed run. The sample-pool and damage experiments are left out. The default target
-  is a synthetic ring of colours drawn by the system and labelled as such. Primitives: `lattices`,
-  `nonlocal-operators`, `updates`, `draws`, `reductions`, `learning`, and `learned-functions`.
-- The inventory primitive is `learned-functions` of `add-learning-foundation`. This change adds no primitive.
+  which the first four are colour and alpha. One interaction states an `UpdateLaw` that perceives every channel through
+  `convolve` with the identity and the two Sobel kernels, feeds the perception to one `learned_function` of two layers
+  whose last layer starts at zero, multiplies the change by a `bernoulli` draw of each cell with probability
+  `fire_rate`, and keeps a cell alive when the largest alpha in its 3 by 3 neighbourhood, a `maximum` reduction, exceeds
+  0.1 before and after the step. Training is the growing experiment of Mordvintsev et al.: from one seed cell, a fixed
+  number of steps, and the squared error of the colour and alpha channels against the target at the last step, by
+  `identify(data, system=..., method='gradient', method_params={'trained': ['update__weights'], ...})` on the unrolled
+  run, whose data start the seed cell and compare the colour and alpha channels with the target at the last step, one
+  observed run. The sample-pool and damage experiments are left out. The default target is a synthetic ring of colours
+  drawn by the system and labelled as such. Primitives: `lattices`, `nonlocal-operators`, `updates`, `draws`,
+  `reductions`, `learning`, and `learned-functions`.
+- The learned functions are those of `add-learning-foundation`. This change adds none.
 
 ## Risks / Trade-offs
 
@@ -146,5 +148,5 @@
   `random_state`, which `'trained': ()` then refits. Whether the fit should start the new effects at zero instead is to
   be decided with task 3.3.
 
-- Should a general latent ODE element move to `systems/general` once a second field needs one? Today only the latent
+- Should a general latent ODE element move to `shared/general` once a second field needs one? Today only the latent
   form of tacrolimus uses it.

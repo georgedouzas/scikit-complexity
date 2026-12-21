@@ -2,7 +2,7 @@
 
 ## Why
 
-`identify(data, method='sindy')` and `identify(data, method='dmd')` of `skcomplex.core.experiments` learn a runnable
+`identify(data, method='sindy')` and `identify(data, method='dmd')` of `skcomplex.experiments` learn a runnable
 system from trajectories, but only in their plainest form. SINDy differentiates noisy series by finite differences and
 fits one library with one regression, so it fails on the noisy and stochastic data of 2607.15077 and 2605.30432. Mode
 decomposition gives modes and eigenvalues but no Koopman eigenfunctions, no check of which of them are real, and no
@@ -69,13 +69,13 @@ None.
   `identify(method='sindy')`, slow coordinates by TICA and VAMP, Koopman eigenfunctions, delays, and dictionary choice
   of `identify(method='dmd')`, and many-body interaction laws by the method `'cluster_expansion'`, all as added
   requirements.
-- `model-library`: the system `OnlineOfflineActivityNetworkSystem`.
+- `model-gallery`: the system `OnlineOfflineActivityNetworkSystem`.
 
 ## Impact
 
-- Code: `src/skcomplex/core/experiments/_identify.py` (`METHOD_PARAMS`, `_identify_sparse`, `_identify_modes`, and
-  the private helpers they share), `src/skcomplex/core/analysis/_embedding.py`, a new
-  `src/skcomplex/core/experiments/_cluster_expansion.py`, and a new module in `src/skcomplex/systems/social/spreading/`.
+- Code: `src/skcomplex/experiments/_identify.py` (`METHOD_PARAMS`, `_identify_sparse`, `_identify_modes`, and
+  the private helpers they share), `src/skcomplex/analysis/_embedding.py`, a new
+  `src/skcomplex/experiments/_cluster_expansion.py`, and a new gallery script in `docs/examples/social/spreading`.
 - Dependencies: `deeptime>=0.5.0` (0.5.0, released 2026-11-07, LGPL-3.0, wheels for Python 3.10 to 3.14) becomes a
   runtime dependency for TICA and VAMP. PySINDy, PyDMD, and scikit-learn are already runtime dependencies.
 - Lands after `system-data-and-run-query`, which makes `identify` read the data of systems with their `time`
@@ -91,4 +91,4 @@ None.
   above body order 2 states its k-body terms with the reduction
   `hyperedges(..., size=k, neighborhood=Neighborhood('radius', {'radius': r}))`, and its probes
   `ManyBodyAlignmentSwarmSystem` and `BirdSwarmSystem` exist in `biology/collective_behaviour`.
-- Docs: the Equations learned from data section of the user guide, gallery examples, and the inventory.
+- Docs: the Equations learned from data section of the user guide, and gallery examples.

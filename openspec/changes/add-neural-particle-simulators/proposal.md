@@ -23,7 +23,7 @@ or compare two particle sets as distributions, which is how the learned rollouts
     the beads with the fitted pair energy.
 - `coarse_grain` maps particle trajectories to bead trajectories with a mapping matrix or groups of particles, beside
   its grids and state densities.
-- New function `distribution_distance(source, reference, kind=...)` in `core/analysis`, the maximum mean discrepancy,
+- New function `distribution_distance(source, reference, kind=...)` in `analysis`, the maximum mean discrepancy,
   the Sinkhorn divergence, or the exact Wasserstein distance between two particle sets at every frame.
 - New system `SphDamBreakSystem` (`physics/fluids`), a weakly compressible smoothed-particle-hydrodynamics dam break
   with a free surface and wall particles, the benchmark of 2309.16342.
@@ -38,18 +38,18 @@ or compare two particle sets as distributions, which is how the learned rollouts
 ### Modified Capabilities
 
 - `agent-analysis`: particle trajectories coarse-grained to beads, and distribution distances between particle sets.
-- `model-library`: the SPH dam break, with its inventory entry and gallery example.
+- `model-gallery`: the SPH dam break, a gallery script.
 
 ## Impact
 
-- Core: three new modules of `skcomplex.core.experiments` called by `_identify.py`, one new module of
-  `skcomplex.core.analysis` for `distribution_distance`, an extension of `coarse_grain`, and a private radius-graph
-  helper in `core/analysis/_base.py`. No change to the engine.
-- Systems: `skcomplex.systems.physics.fluids`, with a new self-contained module.
+- Core: three new modules of `skcomplex.experiments` called by `_identify.py`, one new module of
+  `skcomplex.analysis` for `distribution_distance`, an extension of `coarse_grain`, and a private radius-graph
+  helper in `analysis/_base.py`. No change to the engine.
+- Systems: `docs/examples/physics/fluids`, with a new self-contained module.
 - Dependencies: none new. Equinox comes with `add-learning-foundation`, and jax and optax are already runtime
   dependencies. No torch.
 - Docs: the analysis guide for bead mappings and distances, the calibrate page of the user guide for the three
-  methods of `identify`, a gallery example, and the inventory with the primitive `particle-surrogates`.
+  methods of `identify`, and a gallery example.
 - Depends on `add-learning-foundation`: the networks train on its shared Optax loop with validation runs held out by
   `split_runs`, learned pair energies are `learned_function` calls in the `ObjectiveLaw` of an interaction bound with
   `within=`, whose weights are an array parameter of that interaction, and rollout errors are scored by

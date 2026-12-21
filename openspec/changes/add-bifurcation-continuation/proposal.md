@@ -11,7 +11,7 @@ neuroscience, and the hysteresis of switches, and the library has no way to do i
 
 ## What Changes
 
-- New experiment `continuation(system, parameter, bounds, ...)` in `skcomplex.core.experiments`. It clones and prepares
+- New experiment `continuation(system, parameter, bounds, ...)` in `skcomplex.experiments`. It clones and prepares
   the system once, reads the numeric drift or next value of the compiled problem, and follows a branch by
   pseudo-arclength continuation in one parameter, a dotted path such as `'hopf_form.mu'`, until the parameter leaves
   `bounds`, the branch closes, or `max_points` is reached.
@@ -42,11 +42,11 @@ neuroscience, and the hysteresis of switches, and the library has no way to do i
 
 ## Impact
 
-- Code: new modules `src/skcomplex/core/experiments/_continuation.py`, which holds `continuation`,
+- Code: new modules `src/skcomplex/experiments/_continuation.py`, which holds `continuation`,
   `ContinuationResult`, the predictor-corrector, and the test functions, and
-  `src/skcomplex/core/experiments/_collocation.py`, which holds the periodic boundary value problem of cycles and their
-  Floquet multipliers. `core/experiments/__init__.py` re-exports the two public names. `core/experiments/_utils.py`
-  gains the option name in `get_method_params`. `core/analysis/_stability.py` holds the numeric drift and Jacobian
+  `src/skcomplex/experiments/_collocation.py`, which holds the periodic boundary value problem of cycles and their
+  Floquet multipliers. `experiments/__init__.py` re-exports the two public names. `experiments/_utils.py`
+  gains the option name in `get_method_params`. `analysis/_stability.py` holds the numeric drift and Jacobian
   that the census also reads.
 - Optional link to `add-equilibrium-census`: the census adds the private helper that evaluates the numeric drift and
   its Jacobian. Whichever change is applied first adds it, and the other reuses it. The census points can start a

@@ -1,21 +1,21 @@
 ## Context
 
-- `JaxBackend` in `core/engine/backends/_jax.py` writes the drift of ODEs and the update of maps as pure JAX functions,
+- `JaxBackend` in `engine/backends/_jax.py` writes the drift of ODEs and the update of maps as pure JAX functions,
   with member reads and reductions, for systems without a space. `_get_forward` wraps each in `jax.jit` and converts
   between NumPy and JAX at every call, inside `jax.enable_x64(True)`. It fills no `accelerated` loops, so a solver calls
   the forward function once per internal step from Python.
 - `JaxBackend.unroll` already runs a whole map or ODE run as one `jax.lax.scan`, with JAX keys for the uniform and
   normal draws of maps. Calibration and the learning compiler use it. It is the seed of the loops of this change.
-- `NumbaBackend` fills `accelerated` of the private record `_LoweredFunctions` of `core/engine/backends/_base.py`,
-  which holds the private record `_Accelerated` of `core/engine/problems/_problem.py`, with the loops of
+- `NumbaBackend` fills `accelerated` of the private record `_LoweredFunctions` of `engine/backends/_base.py`,
+  which holds the private record `_Accelerated` of `engine/problems/_problem.py`, with the loops of
   `_numba_loops.py`, written as source text and compiled with `njit`. The solvers `RungeKuttaSolver('rk4')`,
   `SymplecticSolver` of order 2 (velocity Verlet) and of order 4 (Yoshida), `SDESolver('euler-maruyama')`,
   `GillespieSolver`, and `IterationSolver` call these loops once per frame.
-- Since `redesign-core-api`, the backend is a setting of `System` and of every ready-made system, such as
+- Since `redesign-core-api`, the backend is a setting of `System` and of every system, such as
   `KuramotoSystem(backend=JaxBackend(device='gpu'))`. `system.prepare()` prepares the backend with the problem it
   compiles, and `simulate(until, ...)` of the prepared system runs it, so the device and the precision are settings of
   the backend and never arguments of `simulate`.
-- The automatic backend choice in `core/engine/compile/_base.py` picks Numba for groups of 1000 members or more and
+- The automatic backend choice in `engine/compile/_base.py` picks Numba for groups of 1000 members or more and
   NumPy otherwise. The Numba loops run members in parallel with `prange` from that size on.
 - `GradientDescentSolver` has `precision='float64'` or `'float32'`, the naming this change reuses.
 - No backend has a device setting, no test runs on a GPU, and the `benchmark` marker exists for timing tests.
@@ -44,9 +44,9 @@
 
 | Component | Placement step | Where | Domains that use it |
 | --- | --- | --- | --- |
-| `device` and `precision` of `JaxBackend` | 2, settings of a backend the engine runs by type | `core/engine/backends/_jax.py` | every field with large runs: physics (oscillators, particles), epidemiology (stochastic outbreaks), neuroscience (spiking networks), ecology, finance (Monte Carlo paths) |
-| JAX loops `iterate`, `rk4`, `velocity_verlet`, `yoshida4`, `euler_maruyama`, `gillespie` | 2, backend lowerings that the solvers call through the private record `_Accelerated` | new private module `core/engine/backends/_jax_loops.py` | the same fields, through every solver that reads `accelerated` |
-| JAX lowering of noise and jump laws | 2, backend lowerings of law kinds | `core/engine/backends/_jax.py` | stochastic chemistry, epidemiology, finance, population genetics |
+| `device` and `precision` of `JaxBackend` | 2, settings of a backend the engine runs by type | `engine/backends/_jax.py` | every field with large runs: physics (oscillators, particles), epidemiology (stochastic outbreaks), neuroscience (spiking networks), ecology, finance (Monte Carlo paths) |
+| JAX loops `iterate`, `rk4`, `velocity_verlet`, `yoshida4`, `euler_maruyama`, `gillespie` | 2, backend lowerings that the solvers call through the private record `_Accelerated` | new private module `engine/backends/_jax_loops.py` | the same fields, through every solver that reads `accelerated` |
+| JAX lowering of noise and jump laws | 2, backend lowerings of law kinds | `engine/backends/_jax.py` | stochastic chemistry, epidemiology, finance, population genetics |
 | `gpu` marker, `gpu` session, and GPU workflow | not a part of the package | `tests/conftest.py`, `noxfile.py`, `.github/workflows/gpu.yml`, `.github/workflows/release.yml` | none |
 
 No new package and no new concept. A device is a setting of a backend, as `parallel` is a setting of the Numba

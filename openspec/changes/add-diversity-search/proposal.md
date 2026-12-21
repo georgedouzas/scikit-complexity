@@ -11,7 +11,7 @@ space of behaviours, and no measure of novelty or learnability of a run.
 ## What Changes
 
 - New experiment `diversity_search(system, parameters, *, descriptors, objective, method, method_params, ...)` in
-  `skcomplex.core.experiments`, a function that clones the system, sets the parameters of each row, prepares, and
+  `skcomplex.experiments`, a function that clones the system, sets the parameters of each row, prepares, and
   simulates with `simulate(horizon)`, as `sweep` does. It searches the bounds of the parameters for runs whose
   descriptors, scorers of a trajectory as in the `scoring` of `sweep`, each with its range, cover a space of
   behaviours. The methods are `'map-elites'`, `'cma-me'`, and `'novelty'` on pyribs, and
@@ -19,7 +19,7 @@ space of behaviours, and no measure of novelty or learnability of a run.
   each method, such as the cells of the grid or the novelty threshold, are in `method_params`. It returns a frozen
   `DiversitySearchResult` with the archive of parameters, descriptors, and objectives, the coverage, the
   quality-diversity score, the nearest-neighbour diversity of ASAL, and the history over iterations.
-- New analysis `open_endedness(source, *, kind, kind_params, embedding, ...)` in `skcomplex.core.analysis`, which
+- New analysis `open_endedness(source, *, kind, kind_params, embedding, ...)` in `skcomplex.analysis`, which
   returns a frozen `OpenEndednessResult`. The kind `'historical-novelty'` gives the novelty of every frame against its
   closest earlier frame in an embedding, and the score of 2412.17799. The kind `'observer'` fits an observer, the
   setting `observer` of `kind_params`, to the artefacts up to every time and gives the loss matrix `l(t, T)`, the
@@ -43,17 +43,17 @@ None.
 
 - `experiments`: a diversity search over the parameters of a system.
 - `complexity-measures`: the open-endedness of a run by historical novelty and by an observer.
-- `model-library`: the particle life system.
+- `model-gallery`: the particle life system.
 
 ## Impact
 
-- Core: a new module `core/experiments/_diversity_search.py` and a new module `core/analysis/_open_endedness.py`, with
+- Core: a new module `experiments/_diversity_search.py` and a new module `analysis/_open_endedness.py`, with
   their results, exported and tagged. No change to the engine.
-- Systems: a new module in `skcomplex.systems.computer_science.automata`.
+- Systems: a new module in `docs/examples/computer_science/automata`.
 - Dependencies: `ribs` 0.12.1, released 2026-11-07. scikit-learn, already a runtime dependency, gives the observers and
   the nearest neighbours.
-- Docs: the experiments and analysis guides, a gallery example of particle life searched by MAP-Elites, a gallery
-  example of goal exploration on Lenia, and the inventory with the primitive `diversity-search`.
+- Docs: the experiments and analysis guides, and a gallery example of particle life searched by MAP-Elites, a gallery
+  example of goal exploration on Lenia.
 - Lands after `system-data-and-run-query`, whose `horizon` the search passes to `simulate` in place of `until` and
   `dt`.
 - Depends on `add-learning-foundation` only for the search over learned weights. The search, the measures, and particle

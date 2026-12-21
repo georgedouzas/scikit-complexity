@@ -1,27 +1,27 @@
 ## Context
 
 `add-learning-foundation`, rebased on `system-data-and-run-query`, makes observed runs the data of systems, an
-`xarray.Dataset` or any type `as_dataset` reads, with one run per `sample`, and the noise they were seen with the
-string option `noise` with `noise_params` of its reader. It folds the fits of a given system into the existing
-`identify(data, *, system=None, method=..., method_params=None, variables=None, scoring=None, validation=0.2, ...)` as
-the methods `'gradient'` and `'derivatives'`, and every method returns the frozen `IdentificationResult`. `scoring` of
-`identify` and of `calibrate` is already a mapping from a name to a metric of the observed and the predicted values,
-and `validation` of `identify` already holds out the last share of the times of every run. The foundation adds
-`PolicyInteraction` in `skcomplex.core.components.interactions`, whose plain keywords `observation`, `actions`,
-`reward`, `terminal`, and `interval` make its system an environment, `train_policy`, and `split_runs` and
-`make_arrays` in `skcomplex.core.data`. No environment class exists. It records the decision that systems are not
-scikit-learn estimators. Every function that learns a system returns a result with the fields `system`,
-`training_error`, and `validation_error`. `BaseConfig` derives from `sklearn.base.BaseEstimator`, so `get_params` and `set_params` of
-systems already reach nested parameters with double underscores, such as `gravity__g`. A system is prepared once and
-simulated many times, and the private `Simulation` of `skcomplex.core.engine.runtime` runs a compiled problem frame by
-frame and goes on from its last frame with `extend`. `CartPoleSystem` uses the constants and Euler steps of
-Gymnasium's `CartPole-v1`. The runtime may not import `skcomplex.core.systems`, which sits above the engine.
+`xarray.Dataset` or any type `as_dataset` reads, with one run per `sample`, and the noise they were seen with the string
+option `noise` with `noise_params` of its reader. It folds the fits of a given system into the existing `identify(data,
+*, system=None, method=..., method_params=None, variables=None, scoring=None, validation=0.2, ...)` as the methods
+`'gradient'` and `'derivatives'`, and every method returns the frozen `IdentificationResult`. `scoring` of `identify`
+and of `calibrate` is already a mapping from a name to a metric of the observed and the predicted values, and
+`validation` of `identify` already holds out the last share of the times of every run. The foundation adds
+`PolicyInteraction` in `skcomplex.components.interactions`, whose plain keywords `observation`, `actions`, `reward`,
+`terminal`, and `interval` make its system an environment, `train_policy`, and `split_runs` and `make_arrays` in
+`skcomplex.data`. No environment class exists. It records the decision that systems are not scikit-learn estimators.
+Every function that learns a system returns a result with the fields `system`, `training_error`, and `validation_error`.
+`BaseConfig` derives from `sklearn.base.BaseEstimator`, so `get_params` and `set_params` of systems already reach nested
+parameters with double underscores, such as `gravity__g`. A system is prepared once and simulated many times, and the
+private `Simulation` of `skcomplex.engine.runtime` runs a compiled problem frame by frame and goes on from its last
+frame with `extend`. `CartPoleSystem` uses the constants and Euler steps of Gymnasium's `CartPole-v1`. The runtime may
+not import `skcomplex.systems`, which sits above the engine.
 
 ## Goals / Non-Goals
 
 **Goals:**
-- Model selection with scikit-learn splitters, the metrics of `scoring`, and parameter grids inside `identify`, `calibrate`, and
-  `train_policy`, with the scores of every fold and the selected settings in their frozen results.
+- Model selection with scikit-learn splitters, the metrics of `scoring`, and parameter grids inside `identify`,
+  `calibrate`, and `train_policy`, with the scores of every fold and the selected settings in their frozen results.
 - Any system with an environment as a Gymnasium or PettingZoo environment, and any such environment as a system.
 - Selection on one run by splits of its times, information criteria and predictive scores of fits, residual tests,
   and the spread of learned estimates over seeds.
@@ -45,8 +45,9 @@ library in three places, and every family keeps `prepare` and its own verb, `sim
 classes:
 
 - scikit-learn regressors and pipelines are learned terms of laws through `learned_function`, in the foundation.
-- `make_arrays` of `skcomplex.core.data` turns runs into `X`, `y`, and `groups` for any pipeline, in the foundation.
-- `identify`, `calibrate`, and `train_policy` accept splitters and parameter grids, and rank settings by their metrics, in this change.
+- `make_arrays` of `skcomplex.data` turns runs into `X`, `y`, and `groups` for any pipeline, in the foundation.
+- `identify`, `calibrate`, and `train_policy` accept splitters and parameter grids, and rank settings by their metrics,
+  in this change.
 
 Alternatives considered:
 
@@ -67,17 +68,17 @@ and `identify` works without it, so the foundation stays smaller.
 
 | Component | Placement step | Where | Domains that use it |
 | --- | --- | --- | --- |
-| `cv`, `groups`, `refit`, `param_grid`, `split`, and the selection fields of the results | 2, arguments of experiments over any system | `core/experiments/_identify.py`, `_calibration.py`, `_policy_training.py`, and the private `_selection.py` they share | every field with data or a policy |
-| `aic`, `bic`, `loo`, `waic`, `residuals`, `replicates` | 2, fields and options of the results of experiments over any system | `core/experiments/_identify.py`, `_calibration.py` | ecology and epidemiology (rival mechanistic and hybrid models), systems biology (model selection of Raman 6.4), engineering (validation of identified plants), climate and finance (forecast models) |
-| `whiteness`, `WhitenessResult` | 2, an analysis that reads series by their tags | `skcomplex.core.analysis` | engineering (residual analysis of identified plants), econometrics (residual autocorrelation), epidemiology and ecology (checks of fitted models), climate (forecast errors) |
-| `make_environment`, `make_parallel_environment` | 2, functions that prepare a system and step it through the keywords of its `PolicyInteraction` | `skcomplex.core.systems`, in a new module `_environments.py` above `_system` | engineering, epidemiology, ecology, economics, social systems, computer science |
-| `GymnasiumSystem`, `PettingZooSystem` | 3, recipes of an element and an interaction whose update law steps the external environment, used by several fields | `skcomplex.systems.general.environments`, approved on 2026-11-10 | as above |
+| `cv`, `groups`, `refit`, `param_grid`, `split`, and the selection fields of the results | 2, arguments of experiments over any system | `experiments/_identify.py`, `_calibration.py`, `_policy_training.py`, and the private `_selection.py` they share | every field with data or a policy |
+| `aic`, `bic`, `loo`, `waic`, `residuals`, `replicates` | 2, fields and options of the results of experiments over any system | `experiments/_identify.py`, `_calibration.py` | ecology and epidemiology (rival mechanistic and hybrid models), systems biology (model selection of Raman 6.4), engineering (validation of identified plants), climate and finance (forecast models) |
+| `whiteness`, `WhitenessResult` | 2, an analysis that reads series by their tags | `skcomplex.analysis` | engineering (residual analysis of identified plants), econometrics (residual autocorrelation), epidemiology and ecology (checks of fitted models), climate (forecast errors) |
+| `make_environment`, `make_parallel_environment` | 2, functions that prepare a system and step it through the keywords of its `PolicyInteraction` | `skcomplex.systems`, in a new module `_environments.py` above `_system` | engineering, epidemiology, ecology, economics, social systems, computer science |
+| `GymnasiumSystem`, `PettingZooSystem` | 3, recipes of an element and an interaction whose update law steps the external environment, used by several fields | `shared.general.environments`, approved on 2026-11-10 | as above |
 
 ### Dependencies
 
 Checked on PyPI on 2026-11-10. Gymnasium 1.4.0, released 2026-10-05, needs numpy, cloudpickle, typing-extensions, and
 farama-notifications. PettingZoo 1.27.0, released 2026-08-13, needs numpy, gymnasium, and typing-extensions, and
-supports Python up to 3.14. Both are runtime dependencies, since `skcomplex.core.systems` imports them.
+supports Python up to 3.14. Both are runtime dependencies, since `skcomplex.systems` imports them.
 
 ArviZ 1.3.0, released 2026-08-11 with its parts `arviz-base`, `arviz-stats`, and `arviz-plots` of the same day, needs
 numpy, scipy, xarray (a runtime dependency since the foundation), and lazy_loader, and requires Python 3.12, the lower
@@ -160,20 +161,22 @@ and gives the splitters, `ParameterGrid`, `ParameterSampler`, and the metrics.
 - Both results gain `residuals`, an `xarray.Dataset` along `sample` and `time`, the data of systems, of the observed
   minus the fitted values at the observation times, the one step prediction errors when the fit used the key
   `steps_ahead=1` of `method_params` and the output errors otherwise.
-- `whiteness(source, *, inputs=None, lags=20, level=0.05)` in `core/analysis/_whiteness.py` reads residuals as
-  observed runs, any type `as_dataset` reads, a `TrajectoryResult`, or an array. It returns a frozen `WhitenessResult` with the Ljung-Box statistic and
-  p-value of every path from `statsmodels.stats.diagnostic.acorr_ljungbox`, pooled over runs by summing the
-  statistics and their degrees of freedom, the cross-correlations of every residual with every input up to `lags` with
-  the bounds `1.96 / sqrt(n)`, and the flags `white` and `independent`. It declares `AnalysisTags(DataKind.SERIES)`.
-  Schoukens and Ljung (1902.00683) validate an identified model by exactly these two tests.
+- `whiteness(source, *, inputs=None, lags=20, level=0.05)` in `analysis/_whiteness.py` reads residuals as observed runs,
+  any type `as_dataset` reads, a `TrajectoryResult`, or an array. It returns a frozen `WhitenessResult` with the
+  Ljung-Box statistic and p-value of every path from `statsmodels.stats.diagnostic.acorr_ljungbox`, pooled over runs by
+  summing the statistics and their degrees of freedom, the cross-correlations of every residual with every input up to
+  `lags` with the bounds `1.96 / sqrt(n)`, and the flags `white` and `independent`. It declares
+  `AnalysisTags(DataKind.SERIES)`. Schoukens and Ljung (1902.00683) validate an identified model by exactly these two
+  tests.
 
 ### Ensembles of fits
 
-- `identify` gains `replicates=1`, for every method. With more, it fits that many times from seeds drawn from `random_state`, on the
-  executor of the experiment, and its result gains `replicate_systems`, the fitted systems, and `spread`, the standard
-  deviation of every estimate over them. `system` stays the fit of the first seed, so one call with `replicates=1`
-  returns what it did. A method that draws nothing, such as `'sindy'`, gives a spread of zero. The runs of the replicate systems form an ensemble forecast, scored by the probabilistic scores
-  of `forecast_skill` that `add-state-estimation` adds.
+- `identify` gains `replicates=1`, for every method. With more, it fits that many times from seeds drawn from
+  `random_state`, on the executor of the experiment, and its result gains `replicate_systems`, the fitted systems, and
+  `spread`, the standard deviation of every estimate over them. `system` stays the fit of the first seed, so one call
+  with `replicates=1` returns what it did. A method that draws nothing, such as `'sindy'`, gives a spread of zero. The
+  runs of the replicate systems form an ensemble forecast, scored by the probabilistic scores of `forecast_skill` that
+  `add-state-estimation` adds.
 
 ### Gymnasium
 
@@ -193,7 +196,7 @@ and gives the splitters, `ParameterGrid`, `ParameterSampler`, and the metrics.
   parameters as drive data set parameters, advances one interval with the private `Simulation` of the runtime and its
   `extend`, and returns the observation, the reward, `terminated` from the terminal observable, and `truncated` at
   `horizon`, the end time of an episode, `None` for the private `_horizon` of the system.
-- The function lives in `skcomplex.core.systems` because it reads the prepared system and its compiled problem, and
+- The function lives in `skcomplex.systems` because it reads the prepared system and its compiled problem, and
   the runtime may not import the systems of the core.
 - `SIRVaccinationSystem` gains the constructor parameter `policy`, `None` by default for its present behaviour, or the
   learned model of a `PolicyInteraction` whose keywords observe its compartments, act on the vaccination rate within
@@ -247,9 +250,9 @@ and gives the splitters, `ParameterGrid`, `ParameterSampler`, and the metrics.
 ## Open Questions
 
 - Settled on 2026-12-07: `make_environment` and `make_parallel_environment` live in the new module
-  `core/systems/_environments.py`, exported from `skcomplex.core.systems`, since they work on any system with a
+  `systems/_environments.py`, exported from `skcomplex.systems`, since they work on any system with a
   `PolicyInteraction`, the runtime may not import the systems, and the model library holds examples, not functions
   every field reads. Gymnasium and PettingZoo stay runtime dependencies, as the constitution requires for a library
-  the core uses. `GymnasiumSystem` and `PettingZooSystem` stay in `skcomplex.systems.general.environments`, since they
-  are recipes of an element and an interaction. Rejected: both bridges in `skcomplex.systems.general.environments`
+  the core uses. `GymnasiumSystem` and `PettingZooSystem` stay in `shared.general.environments`, since they
+  are recipes of an element and an interaction. Rejected: both bridges in `shared.general.environments`
   with the two libraries as an optional extra, which would put a function of every system in the model library.

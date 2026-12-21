@@ -22,7 +22,7 @@ serial executor.
 - **THEN** the result equals the result of `executor='serial'`
 
 ### Requirement: Experiments run on Ray
-`skcomplex.core.experiments` SHALL offer `RayExecutor(num_cpus=1, num_gpus=0, resources=None)`, a
+`skcomplex.experiments` SHALL offer `RayExecutor(num_cpus=1, num_gpus=0, resources=None)`, a
 `concurrent.futures.Executor` that runs every submitted function as a Ray task with those resources, and every
 experiment that takes `executor` SHALL accept it and return the result of the serial executor. Submitting before Ray is
 initialised SHALL raise `ExperimentError`, whose message names `ray.init`.

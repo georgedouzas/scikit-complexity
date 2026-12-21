@@ -1,15 +1,15 @@
 ## Context
 
-`SystemDynamicsTranslator` in `src/skcomplex/core/engine/translators/_system_dynamics.py` is a `BaseConfig[None, None]`.
+`SystemDynamicsTranslator` in `src/skcomplex/engine/translators/_system_dynamics.py` is a `BaseConfig[None, None]`.
 Its `_prepare` checks the suffix and the existence of `path` and that `name` is an identifier, then reads the abstract
 model of PySD into `system_`. Its `_apply` sorts the variables into the private record `_SystemVariables`, writes
 expressions with `_ExpressionWriter`, writes the module with `_ModuleWriter`, collects every construct without a
 counterpart into one list of problems, and raises one `ValidationError` that lists them. The written module imports
-`FlowInteraction` and `StockFlowSystem` of `skcomplex.systems.general.dynamics` by name in its source, so the core never
+`FlowInteraction` and `StockFlowSystem` of `shared.general.dynamics` by name in its source, so the core never
 imports the systems. `_ModuleWriter` holds helpers that read no PySD structure, `_write_return`, `_write_function`, and
 `_write_import`, and `_system_dynamics.py` holds `RESERVED_NAMES`.
 
-`ReactionInteraction` of `skcomplex.systems.general.reactions` takes a `target`, reactants, products, and modifiers by
+`ReactionInteraction` of `shared.general.reactions` takes a `target`, reactants, products, and modifiers by
 the state names of the target, a `propensity` function of the namespace, `params` read as `s.<name>` and listed as
 `<label>__<name>`, and the `mode` `'rate'`, `'jump'`, or `'langevin'`. `RateLaw`, `EventLaw` (a guard crossing zero in a
 direction, with a reset), and `ConstraintLaw` (an equation on a target, whose target becomes an algebraic state) are the
@@ -25,11 +25,11 @@ co-simulation, and observables and reductions read across partitions are held el
 every synchronisation point. `ExternalSolver` checks the form and every unsupported part of a problem in `_prepare` and
 calls `_build`.
 
-`load_extra` of `src/skcomplex/systems/biology/common/metabolism/_cobra_io.py` imports libSBML with `RTLD_DEEPBIND` on
-Linux, since libSBML loaded after GAP binds to a library of GAP and its parser crashes. It goes through `import_extra`
+`load_extra` of `docs/examples/shared/biology/metabolism.py` imports libSBML with `RTLD_DEEPBIND` on
+Linux, since libSBML loaded after GAP binds to a library of GAP and its parser crashes. It goes through `load_extra`
 of `skcomplex.systems`, which the core cannot import. `split-dependencies-into-extras`, on which this change depends,
-adds the root module `skcomplex.core.extras` with `load_extra(module, extra, owner)`, which every layer can import,
-keeps `skcomplex.systems.import_extra` as a wrapper of it, puts PySD in the extra `exchange`, and gives `Tags` the field
+adds the root module `skcomplex.extras` with `load_extra(module, extra, owner)`, which every layer can import,
+keeps `load_extra` of `skcomplex.extras` as the loader, puts PySD in the extra `exchange`, and gives `Tags` the field
 `extras`.
 
 ## Goals / Non-Goals
@@ -121,7 +121,7 @@ keeps `skcomplex.systems.import_extra` as a wrapper of it, puts PySD in the extr
   owner)` and libSBML with `import_libsbml`, and `SbmlTranslator`, `FmuElement`, `FmuCompiler`, and `FmuSolver` name
   `exchange` in their tags, so their tests and doctests run in the job of the extra.
 - **The workaround of libSBML is shared in the core.** `import_libsbml(owner, extra)` joins `load_extra` in
-  `skcomplex.core.extras`. It loads libSBML with `RTLD_DEEPBIND` on Linux through `load_extra`, so it raises the same
+  `skcomplex.extras`. It loads libSBML with `RTLD_DEEPBIND` on Linux through `load_extra`, so it raises the same
   `MissingExtraError`. `load_extra` of the metabolism family calls `import_libsbml(owner, 'metabolism')`, since cobra
   brings libSBML there, and the translator calls it with `'exchange'`. No public name moves, so nothing breaks.
 - **Libraries surveyed.** For SBML, libSBML reads, validates, and converts every level. `libroadrunner` 2.12.0, of

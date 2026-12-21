@@ -1,16 +1,16 @@
 ## Context
 
-`stability` in `src/skcomplex/core/analysis/_stability.py` finds fixed points at one set of parameter values. Its
+`stability` in `src/skcomplex/analysis/_stability.py` finds fixed points at one set of parameter values. Its
 private record `_Dynamics` checks the problem through the static method `_get_problem_of`, which accepts ODE systems
 and discrete maps without delays and raises `AnalysisError` otherwise, and `_classify` names the class of a point from
-its eigenvalues with the tolerance `ZERO`. `orbit_diagram` in `core/experiments/_orbit_diagram.py` and `sweep` in
+its eigenvalues with the tolerance `ZERO`. `orbit_diagram` in `experiments/_orbit_diagram.py` and `sweep` in
 `_sweep.py` run the system once per value of a parameter. A name without a dot is set with `set_params` on a clone
 that is prepared again, and a dotted path, such as `'logistic.r'`, is set on one prepared clone, so the problem is
 compiled once. The experiments build their clones with `build_system` and `prepare_system` of
-`core/experiments/_utils.py`, read problems with `get_problem`, and resolve dotted and indexed paths with
+`experiments/_utils.py`, read problems with `get_problem`, and resolve dotted and indexed paths with
 `_parse_index` and `_get_layout` of `_runs.py`.
 
-The compiled `Problem` of `skcomplex.core.engine.problems` holds the drift `drift(t, x, p)` of an ODE problem and the
+The compiled `Problem` of `skcomplex.engine.problems` holds the drift `drift(t, x, p)` of an ODE problem and the
 next value `update(t, x, p)` of a map, with the parameter vector `initial_parameters` laid out by `parameters`. Its
 field `jacobian` is a `JacobianKernel` for ODE problems, whose `prepare(problem)` compiles the exact partial
 derivatives and whose `apply(RunState(t, x, p)).values_` gives the sparse Jacobian `dF_i/dx_j`, as
@@ -43,7 +43,7 @@ of solutions as a parameter changes.
 
 - **An experiment, not a kind of `stability`.** Continuation studies a system over a range of a parameter, as
   `orbit_diagram` and `sweep` do, and takes a system or a factory, which it clones and prepares, as every experiment
-  does. `skcomplex.core.experiments` builds on `skcomplex.core.analysis`, so the experiment can reuse the problem check
+  does. `skcomplex.experiments` builds on `skcomplex.analysis`, so the experiment can reuse the problem check
   of `stability` and its classes of points, while an analysis could not reach the conventions of the experiments. The
   public name is the noun `continuation`, as the experiments are named `sweep`, `ensemble`, and `orbit_diagram`, and
   the result is the frozen dataclass `ContinuationResult`.
@@ -133,7 +133,7 @@ of solutions as a parameter changes.
   collocation, but it adapts its mesh inside every solve, so the unknowns change between steps and the tangent is lost,
   and it exposes no Jacobian for the multipliers. So continuation is native code on NumPy and SciPy.
 - **Placement.** Continuation is step 2 of the placement rule, numerics named by their mathematics that serve flows
-  and maps of every field, in `skcomplex.core.experiments`. Domains: tipping points of climate and ecology, the onset
+  and maps of every field, in `skcomplex.experiments`. Domains: tipping points of climate and ecology, the onset
   of oscillations in chemistry, neuroscience, and engineering, and the switches of systems biology.
 
 ## Risks / Trade-offs

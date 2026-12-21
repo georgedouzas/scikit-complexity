@@ -1,17 +1,17 @@
 ## Context
 
-`stability` in `src/skcomplex/core/analysis/_stability.py` has the kinds `'fixed-points'` and `'dispersion'`. The
+`stability` in `src/skcomplex/analysis/_stability.py` has the kinds `'fixed-points'` and `'dispersion'`. The
 first builds the private record `_Dynamics` through its class method `_get_dynamics_of`, which expands groups
 symbolically and raises above
 `MEMBER_LIMIT = 64` members or on callable laws. `_find_points` asks Sage `solve` for closed forms and falls back to
 `_numeric_points`, which runs `scipy.optimize.root` from 50 uniform starts in `[-10, 10]` and keeps the distinct
 successes. `_eigenvalues_at` substitutes a point into the Sage Jacobian, and `_classify` names the class.
 
-The analyses read the compiled problem through `get_general_problem` of `core/analysis/_utils.py`, as `stability` does,
-a `Problem` of `skcomplex.core.engine.problems`, and read it only through its fields. Its field `drift` is the numeric
+The analyses read the compiled problem through `get_general_problem` of `analysis/_utils.py`, as `stability` does,
+a `Problem` of `skcomplex.engine.problems`, and read it only through its fields. Its field `drift` is the numeric
 drift `drift(t, x, p)`, and its field `jacobian`, for symbolic laws, is a kernel whose `run` gives the exact Jacobian,
 which `ScipyODESolver._get_jacobian_options` uses. The census adds no public name for the problem, and users never build
-one. Disordered ready-made systems draw their quenched parameters in `_prepare` from the model parameter `random_state`,
+one. Disordered systems draw their quenched parameters in `_prepare` from the model parameter `random_state`,
 so a new realization is a clone of the system with another `random_state`.
 
 ## Goals / Non-Goals
@@ -72,7 +72,7 @@ so a new realization is a clone of the system with another `random_state`.
 
 - **Placement.** The kind `'census'` is step 2, a kind of a core analysis that reads the problems that `prepare`
   compiles, in
-  `core/analysis/_stability.py`. Domains: statistical physics of disordered systems, ecology of large communities,
+  `analysis/_stability.py`. Domains: statistical physics of disordered systems, ecology of large communities,
   neural networks, economics of many goods, and every system identified from data. `RandomForceFieldRelaxationSystem`
   is step 3, one system, in `physics/statistical_mechanics`.
 

@@ -2,8 +2,8 @@
 
 An agent's behaviour is an interaction on its group whose `_prepare` sets an `UpdateLaw` with a rule, `rule(agent,
 system)`, and a rule of the whole system is `UpdateLaw(s, rule)` with `rule(system)`. The agent solver runs these rules
-on Mesa with a system view (`SystemView` in `core/engine/solvers/_mesa.py`, typed by `SystemViewProtocol` in
-`core/components/types.py`). The view already offers `rng`, `get_agents`, and `draw(name, distribution, ...)`, and
+on Mesa with a system view (`SystemView` in `engine/solvers/_mesa.py`, typed by `SystemViewProtocol` in
+`components/types.py`). The view already offers `rng`, `get_agents`, and `draw(name, distribution, ...)`, and
 `system.simulate(record_draws=True)` keeps named draws in a private draw log of the trajectory that
 `system.simulate(replay=trajectory)` forces back. Values of agents hold strings and tuples, so a memory of past rounds
 or a prompt can live in a value of an agent. `NamingGameSystem` in `social/opinion_dynamics/_conventions.py` is the
@@ -13,7 +13,7 @@ A system is prepared once and simulated many times. After `system-data-and-run-q
 `BaseSystem.simulate(horizon=None, data=None, observers=(), clock=None, checked=False, record_draws=False, replay=None)`
 takes the query of one run, while
 the solver, the backend, and the random state are settings of the system and the history is the data of `prepare`.
-A run returns a frozen `TrajectoryResult` of `core/engine/runtime/_trajectories.py`.
+A run returns a frozen `TrajectoryResult` of `engine/runtime/_trajectories.py`.
 
 The constitution has no spec: a value a user passes is a plain keyword, tuple, or dict that its owner checks, and a
 value returned to users is a frozen dataclass named with the suffix `Result`.
@@ -46,9 +46,9 @@ adds that a library the core uses is a runtime dependency, so the core cannot im
 
 | Component | Placement step | Where | Domains that use it |
 | --- | --- | --- | --- |
-| `QueryResult`, `save_queries`, `load_queries` | 2, the runtime records and replays queries | `skcomplex.core.engine.runtime`, beside `TrajectoryResult` | social systems of language-model agents, human-in-the-loop experiments in economics and psychology, calls to a remote simulator in engineering co-simulation, pretrained policies in robotics and ecology of behaviour |
-| `query` of the system view, `oracles` and `query_cache` of `System.simulate`, the record, the cache, and the replay | 2, the engine handles them | `core/engine/solvers/_mesa.py`, `core/engine/runtime`, `core/systems/_base.py` | as above |
-| `chat_oracle`, `parse_options` | 3, a recipe used by several fields | `skcomplex.systems.general.language_models` | social (language, organizations), mathematics (networks) |
+| `QueryResult`, `save_queries`, `load_queries` | 2, the runtime records and replays queries | `skcomplex.engine.runtime`, beside `TrajectoryResult` | social systems of language-model agents, human-in-the-loop experiments in economics and psychology, calls to a remote simulator in engineering co-simulation, pretrained policies in robotics and ecology of behaviour |
+| `query` of the system view, `oracles` and `query_cache` of `System.simulate`, the record, the cache, and the replay | 2, the engine handles them | `engine/solvers/_mesa.py`, `engine/runtime`, `systems/_base.py` | as above |
+| `chat_oracle`, `parse_options` | 3, a recipe used by several fields | `shared.general.language_models` | social (language, organizations), mathematics (networks) |
 | `LlmNamingGameSystem` | 3, one system | `social/language/_llm_naming_game.py` | social |
 | The learned player of the naming game | 3, a `PolicyInteraction` of `add-learning-foundation` bound to the group of agents in one system | `social/language/_llm_naming_game.py` | social |
 | `LlmNetworkGrowthSystem` | 3, one system | `mathematics/networks/_llm_network_growth.py` | mathematics |
@@ -76,7 +76,7 @@ requirement asks.
   argument of the run, like `replay`, since the caller chooses the model and a prepared system runs with different
   oracles without compiling again. `query_cache` is the path of an SQLite file, or `None` for an in-memory cache that
   lives for one run. One cache serves every oracle of the run, since the model is part of the key.
-- A ready-made system names the oracles its rules use in the class variable `oracles: ClassVar[tuple[str, ...]]`, and
+- A system names the oracles its rules use in the class variable `oracles: ClassVar[tuple[str, ...]]`, and
   `simulate` raises `ValidationError` naming the missing ones before the first step. A plain `System` declares none, so
   a query of a name the run was not given raises `ValidationError` at that query, naming it and the names given.
 - `system.query(name, request)`. The view draws the call seed as an integer from the run's generator, so one
@@ -90,7 +90,7 @@ requirement asks.
   answers in order, checks that the oracle and the request match, and calls nothing. `replay` takes a
   `TrajectoryResult` or a tuple of `QueryResult`. A mismatch raises `ValidationError` naming the step, the agent, and
   the first differing character of the request.
-- `save_queries(trajectory, path)` and `load_queries(path)` in `core/engine/runtime/_queries.py` write and read JSON
+- `save_queries(trajectory, path)` and `load_queries(path)` in `engine/runtime/_queries.py` write and read JSON
   lines. They hold no credential, since the oracle never puts its key in a request.
 
 ### Oracles, rules, and policies
@@ -119,7 +119,7 @@ cache nor the model. The guide states that a fresh run against a hosted model ca
   `openai.OpenAI(base_url=..., api_key=os.environ[api_key_variable]).chat.completions.create(..., seed=seed)`. The key
   is read where it is used, as the constitution asks, and never stored in the pair or the record.
 - One client reaches OpenAI, the OpenAI-compatible endpoints of other hosted providers, and local servers such as
-  Ollama, vLLM, and llama.cpp. `import_extra('openai', 'chat_oracle', 'language-models')` of `skcomplex.systems`
+  Ollama, vLLM, and llama.cpp. `load_extra('openai', 'language-models', 'chat_oracle')` of `skcomplex.extras`
   raises the named `MissingExtraError` when the extra is not installed.
 - `parse_options(answer, options, count=1)` returns the first `count` options that appear in the answer as whole
   tokens, in order of appearance, or raises `ValidationError` quoting the answer. The probes use it for names, letters,
@@ -183,7 +183,7 @@ None. Existing runs do not query and keep their trajectories.
 - Should `oracles` be an argument of `simulate`, as designed, or a setting of the system beside `solver` and `backend`?
   The design keeps it an argument of the run, since the caller and not the system chooses the model.
 - Should a plain `System` declare the oracles its rules query, so that a missing one fails before the first step as it
-  does for ready-made systems? The system holds only its components and its settings today, so the design checks a
+  does for systems? The system holds only its components and its settings today, so the design checks a
   plain `System` only at the query.
 - Should `replay=` take recorded queries as data of `simulate` once data can hold recorded draws, the open question of
   `system-data-and-run-query`? The design keeps them in `replay` with the draws.

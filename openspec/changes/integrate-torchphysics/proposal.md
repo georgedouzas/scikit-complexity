@@ -21,7 +21,7 @@ allows numpy 2. Until then it stays a recorded plan.
   field on the points of the space.
 - **Parametric physics-informed surrogates.** New experiment `parametric_surrogate(system, params=...)` trains
   one physics-informed network over the field and the ranges of the parameters named as `get_params` names them, such
-  as `params={'k': (0.5, 2.0)}` for the diffusion coefficient of a ready-made heat system or
+  as `params={'k': (0.5, 2.0)}` for the diffusion coefficient of a heat system or
   `params={'diffusion__k': (0.5, 2.0)}` for a `System`. Its frozen `ParametricSurrogateResult` holds `system`,
   `training_error`, and `validation_error`, the fields that `IdentificationResult` gives every learned system. It is an
   experiment, not a method of `identify`, since it trains on the laws of a system rather than on data, and validates
@@ -46,10 +46,10 @@ None.
 
 ## Impact
 
-- Core: new `src/skcomplex/core/engine/solvers/_deep_ritz.py` and
-  `src/skcomplex/core/experiments/_parametric_surrogate.py`, with mirrored tests.
-- API: new public `DeepRitzSolver` in `skcomplex.core.engine.solvers`, and `parametric_surrogate` with its
-  `ParametricSurrogateResult` in `skcomplex.core.experiments`. Nothing existing changes.
+- Core: new `src/skcomplex/engine/solvers/_deep_ritz.py` and
+  `src/skcomplex/experiments/_parametric_surrogate.py`, with mirrored tests.
+- API: new public `DeepRitzSolver` in `skcomplex.engine.solvers`, and `parametric_surrogate` with its
+  `ParametricSurrogateResult` in `skcomplex.experiments`. Nothing existing changes.
 - Dependencies: `torchphysics` (1.1.2 or the first release that allows numpy 2) and its `pytorch-lightning`. The
   install grows by tens of megabytes over the torch stack of `add-torch-surrogates`.
 - Depends on `add-torch-surrogates` (torch, CPU wheels in CI, `PinnSolver` as the single solve path). It builds on

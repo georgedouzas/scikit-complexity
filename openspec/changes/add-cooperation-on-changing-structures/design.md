@@ -12,7 +12,7 @@ chain of a discrete value is an `UpdateLaw` with a `categorical` draw, or a `Jum
 interactions that only wrapped one law are gone.
 
 Every system follows the current API. An element holds its values, an interaction owns the parameters of the relation
-and sets its laws in `laws_` from `_prepare`, a ready-made system sets `system_` from `_prepare`, and a run is
+and sets its laws in `laws_` from `_prepare`, a system sets `system_` from `_prepare`, and a run is
 `system.prepare().simulate(horizon=...)` once `system-data-and-run-query` lands, which returns a `TrajectoryResult`.
 Every value a user passes is a plain keyword, list, tuple, or dict that its owner checks, as the constitution asks, and
 the change adds no value class.
@@ -41,7 +41,7 @@ the change adds no value class.
 | `GraphPunishmentGameSystem` | 3, one system | `social/cooperation/_graph_punishment_game.py` | `neighbour-hyperedges` on random regular graphs from `network-generators`, `reductions` over every group a node belongs to, three `discrete-states`, `draws` |
 
 A component that two of these modules share, such as the payoff of a donation round, stays in each module, as the rule
-for one system asks. A family `social/common/games` would be a new package, which needs the maintainer's approval
+for one system asks. A family `shared/social/games` would be a new package, which needs the maintainer's approval
 first.
 
 ### Dynamic network dilemma
@@ -88,7 +88,7 @@ first.
   seeds through `ensemble` with a parallel executor, and is marked slow.
 - [Pair approximation predictions are approximate on finite graphs] → The scenarios test the direction of change on
   either side of a threshold, away from it, rather than the value at it.
-- [A combination proves inexpressible] → The task records the system as blocked in the inventory and opens a separate
+- [A combination proves inexpressible] → The task leaves its script out and opens a separate
   change for the missing primitive.
 
 ## Migration Plan
@@ -97,5 +97,5 @@ None.
 
 ## Open Questions
 
-- Should `social/common/games` be created for the payoff helpers if two modules share them? That is a new package and
+- Should `shared/social/games` be created for the payoff helpers if two modules share them? That is a new package and
   needs the maintainer's approval.

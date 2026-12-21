@@ -1,7 +1,7 @@
 ## Context
 
 `sweep(system, parameters, *, design, n, replicates, scoring, ..., random_state, executor, verbose)` in
-`core/experiments/_sweep.py` runs a system over rows of parameters from bounds or a design, with replicates, scorers,
+`experiments/_sweep.py` runs a system over rows of parameters from bounds or a design, with replicates, scorers,
 and executors, and returns a dict of the scores of every run, as `cross_validate` returns. A scorer is the path of a
 state or an observable, or a function of a trajectory. After `system-data-and-run-query`, a run is `simulate(horizon)`
 and the experiments take `horizon` instead of `until` and `dt`. `calibrate` fits parameters to data with optuna, pyabc,
@@ -11,7 +11,7 @@ can reuse the same row handling.
 
 `LeniaSystem` in `computer_science/automata/_lenia.py` runs Lenia with ring kernels. Pair forces in the current core are
 an `Interaction` bound with `among=` and `within=Neighborhood('radius', {'radius': r})`, whose laws read the two members
-of a pair as `s.first` and `s.second`. The particle helpers of `physics/common/particles` belong to another field, so
+of a pair as `s.first` and `s.second`. The particle helpers of `shared/physics/particles` belong to another field, so
 particle life uses only core components.
 
 ## Goals / Non-Goals
@@ -37,8 +37,8 @@ particle life uses only core components.
 
 | Component | Placement step | Where | Domains that use it |
 | --- | --- | --- | --- |
-| `diversity_search`, `DiversitySearchResult` | 2, an experiment the layer runs over any system | `skcomplex.core.experiments` | artificial life, robot morphology and control in engineering, design of materials and molecules in chemistry, exploration of ecological and economic regimes, policy design in social systems |
-| `open_endedness`, `OpenEndednessResult` | 2, an analysis that reads trajectories by their tags | `skcomplex.core.analysis` | artificial life, the evolution of technologies and cultures, the training of learning systems, long runs of evolutionary models in biology |
+| `diversity_search`, `DiversitySearchResult` | 2, an experiment the layer runs over any system | `skcomplex.experiments` | artificial life, robot morphology and control in engineering, design of materials and molecules in chemistry, exploration of ecological and economic regimes, policy design in social systems |
+| `open_endedness`, `OpenEndednessResult` | 2, an analysis that reads trajectories by their tags | `skcomplex.analysis` | artificial life, the evolution of technologies and cultures, the training of learning systems, long runs of evolutionary models in biology |
 | `ParticleLifeSystem` | 3, one system | `computer_science/automata/_particle_life.py` | computer science |
 
 ### The search

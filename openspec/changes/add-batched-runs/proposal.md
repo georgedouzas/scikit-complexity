@@ -8,7 +8,7 @@ through the private `_replicate_prepared` and `_run_replicated`. That path has t
 
 - It rejects systems with nested systems or elements of many members, on a space, or on edges, so most large systems
   cannot use it.
-- A replicated `ReactionInteraction`, now in `skcomplex.systems.general.reactions`, failed its role check, as the
+- A replicated `ReactionInteraction`, now in `shared.general.reactions`, failed its role check, as the
   archived change `fix-error-reporting-defects` recorded.
 - Only two experiments offer it, and the result reads members of one trajectory rather than runs.
 
@@ -30,8 +30,8 @@ The snippet of the issue (scikit-complexity 0.9.0):
 
 ```python
 import networkx as nx
-from skcomplex.core.experiments import basin_stability
-from skcomplex.systems.physics.climate import TippingCascadeNetworkSystem
+from skcomplex.experiments import basin_stability
+from docs/examples/physics/climate import TippingCascadeNetworkSystem
 
 basin_stability(TippingCascadeNetworkSystem(nx.path_graph(2)), {"elements.x": (-2, 2)},
                 lambda trajectory: 0, n=4, until=1, vectorized=True)
@@ -113,15 +113,15 @@ wording:
 
 ## Impact
 
-- Core: a new private module `core/engine/runtime/_batches.py`. `core/engine/backends/_jax.py` and
-  `core/engine/backends/_numba.py` gain the batched loops. `core/experiments/_runs.py` groups tasks into batches.
-  `core/experiments/_replicate.py` and `tests/core/experiments/test_replicate.py` are removed.
+- Core: a new private module `engine/runtime/_batches.py`. `engine/backends/_jax.py` and
+  `engine/backends/_numba.py` gain the batched loops. `experiments/_runs.py` groups tasks into batches.
+  `experiments/_replicate.py` and `tests/experiments/test_replicate.py` are removed.
 - API: batches are options of the experiment functions, which clone the system, set parameters, prepare it once per
   structure, and simulate it, as every experiment does since `redesign-core-api`. No class and no verb is added, and
   `simulate` of a prepared system is unchanged.
 - Dependencies: none.
-- Basins of #135: `core/experiments/_basin_stability.py` reads the members of a batch through the indexed paths, with
-  its tests in `tests/core/experiments/test_basin_stability.py`. No new module.
+- Basins of #135: `experiments/_basin_stability.py` reads the members of a batch through the indexed paths, with
+  its tests in `tests/experiments/test_basin_stability.py`. No new module.
 - Docs: a batched runs section in the run experiments page of the user guide, the basins of a network in its basin
   stability section, the gallery example `docs/examples/physics/climate/plot_tipping_cascade_basins.py`, and the
   changelog entry of the new default.

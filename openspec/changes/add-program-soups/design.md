@@ -1,11 +1,11 @@
 ## Context
 
-`UpdateLaw(state, f, arrays=True)` in `core/components/laws/_update.py` hands the whole array of a state to a Python
+`UpdateLaw(state, f, arrays=True)` in `components/laws/_update.py` hands the whole array of a state to a Python
 function `f(values, **kwargs)` at every step of discrete time, with the fixed keywords of every rule, such as `time`,
 `space`, and `random` when the law is `stochastic=True`. The compiler lowers it onto the private record `ArrayUpdateLaw`
-in `core/engine/compile/_array_update_law.py`, whose requirement allows `LatticeSpace` and, for groups on edges and
-hyperedges, `NetworkSpace`. The sequence samplers of `biology/common/sequences` and the sandpile drive of
-`physics/common/avalanches` use it. `entropy` in `core/analysis/_entropy.py` has
+in `engine/compile/_array_update_law.py`, whose requirement allows `LatticeSpace` and, for groups on edges and
+hyperedges, `NetworkSpace`. The sequence samplers of `shared/biology/sequences` and the sandpile drive of
+`shared/physics/avalanches` use it. `entropy` in `analysis/_entropy.py` has
 the kinds `'shannon'`, `'block'`, `'lempel-ziv'` (through antropy), and others, with settings per kind.
 
 The BFF soup of 2406.19108 holds 2^17 tapes of 64 bytes. An epoch pairs them at random, runs every pair for up to 2^13
@@ -33,13 +33,13 @@ function over the whole soup, it takes milliseconds.
 
 | Component | Placement step | Where | Domains that use it |
 | --- | --- | --- | --- |
-| `UpdateLaw(..., arrays=True)` on groups without a space | 2, a law kind the engine handles | `core/engine/compile/_array_update_law.py`, NumPy and Numba backends | artificial chemistries and digital evolution in computer science, well-mixed populations of genomes in biology, bags of molecules in chemistry, urn models in mathematics |
-| `entropy(kind='high-order')` | 2, an analysis that reads series and groups by their tags | `core/analysis/_entropy.py` | origin of life and digital evolution, DNA and protein sequences in biology, configurations of cellular automata, texts and languages in social systems |
+| `UpdateLaw(..., arrays=True)` on groups without a space | 2, a law kind the engine handles | `engine/compile/_array_update_law.py`, NumPy and Numba backends | artificial chemistries and digital evolution in computer science, well-mixed populations of genomes in biology, bags of molecules in chemistry, urn models in mathematics |
+| `entropy(kind='high-order')` | 2, an analysis that reads series and groups by their tags | `analysis/_entropy.py` | origin of life and digital evolution, DNA and protein sequences in biology, configurations of cellular automata, texts and languages in social systems |
 | `BffSoupSystem` and its interpreter | 3, one system | `computer_science/evolutionary_computation/_bff_soup.py` | computer science |
 
 The interpreter is not a core primitive. It is a Numba function that the array update of one system calls, which the
 core already runs once the well-mixed case exists. The pattern of pairing, concatenating, running, and splitting stays
-in the module and moves to `computer_science/common/` when a second system of the field uses it.
+in the module and moves to `docs/examples/shared/computer_science` when a second system of the field uses it.
 
 ### Array updates of well-mixed groups
 

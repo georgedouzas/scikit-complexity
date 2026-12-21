@@ -10,7 +10,7 @@ scikit-learn estimator with `get_params`, and every run converts to an `xarray.D
 
 ## What Changes
 
-- New functions `save_system(system, path)` and `load_system(path)` in `skcomplex.core.systems`. A system is saved as a
+- New functions `save_system(system, path)` and `load_system(path)` in `skcomplex.systems`. A system is saved as a
   JSON description: the import path of its class and its parameters, read with `get_params(deep=False)`, with every
   nested estimator, such as a solver, an element, an interaction, a space, or a nested system, described the same way.
   The file records a format version and the version of the library. Loading imports the classes, checks every
@@ -21,14 +21,14 @@ scikit-learn estimator with `get_params`, and every run converts to an `xarray.D
   cannot hold, such as a lambda, a local function, a NumPy `Generator` as `random_state`, or a Sage expression, raises
   the new `SerializationError` at saving, which names the path of the parameter and tells the user what to pass
   instead.
-- New functions `save_data(data, path, system=None)` and `load_data(path)` in `skcomplex.core.systems`. `save_data`
+- New functions `save_data(data, path, system=None)` and `load_data(path)` in `skcomplex.systems`. `save_data`
   writes any data that `as_dataset` takes, a `TrajectoryResult` included, to a NetCDF 3 file, with the description of
   the system in its attributes. `load_data` returns the `xarray.Dataset`, which `prepare`, `simulate`, and the
   experiments take as data. `load_system` also reads the system of such a file, so a saved run can be rerun.
 - New functions `save_experiment(result, path, system=None)` and `load_experiment(path)` in
-  `skcomplex.core.experiments`, for the dict results of `sweep`, `ensemble`, and `compare_scenarios`, stored as a NetCDF
+  `skcomplex.experiments`, for the dict results of `sweep`, `ensemble`, and `compare_scenarios`, stored as a NetCDF
   file with one entry per run along the dimension `run`.
-- New error `SerializationError` in `skcomplex.core.errors`.
+- New error `SerializationError` in `skcomplex.errors`.
 
 ## Capabilities
 
@@ -43,8 +43,8 @@ None.
 
 ## Impact
 
-- Code: new modules `src/skcomplex/core/systems/_description.py` and `src/skcomplex/core/systems/_storage.py`, a new
-  module `src/skcomplex/core/experiments/_storage.py`, a new error in `src/skcomplex/core/errors.py`, and the
+- Code: new modules `src/skcomplex/systems/_description.py` and `src/skcomplex/systems/_storage.py`, a new
+  module `src/skcomplex/experiments/_storage.py`, a new error in `src/skcomplex/errors.py`, and the
   re-exports of both packages. The import contract of the system modules in `pyproject.toml` lists the new modules.
 - No new dependencies. The standard library writes JSON, and `xarray` writes NetCDF 3 through the `scipy` engine, both
   runtime dependencies already.
