@@ -68,7 +68,7 @@
   `docs/examples/shared` is imported by at least two gallery scripts, and verify `pdm checks conventions` passes and
   fails on a planted shared module that one script imports. Hold a core docstring example to ten lines without its
   imports, and trim the longer ones
-- [ ] 3.4 Remove the extras `physics-relativity`, `biology-metabolism`, `biology-structures`, `biology-rna`, and
+- [x] 3.4 Remove the extras `physics-relativity`, `biology-metabolism`, `biology-structures`, `biology-rna`, and
   `optimization` from `pyproject.toml` and `EXTRAS`, add their libraries to the `gallery` group, relock with
   `pdm lock -G :all --update-reuse`, move the `extra('biology-metabolism')` marks of
   `tests/core/engine/solvers/test_split.py` and `tests/core/engine/viz/test_linear_programs.py` to systems that need
@@ -96,7 +96,7 @@
 - [x] 4.3 Rename the four layering contracts of import-linter to the new package names, update the rules of
   `check_conventions.py` that name `core` (`LAYOUT_PACKAGES`, `COMPUTED_READ_FOLDERS`, the placement maps,
   `GENERATED_CLASSES_ALLOWED`), and verify `lint-imports` and `pdm checks conventions` pass
-- [ ] 4.4 Run `nox -s tests` and `nox -s gallery` once in full, and verify both pass
+- [x] 4.4 Run `nox -s tests` and `nox -s gallery` once in full, and verify both pass
 
 ## 5. Documentation and constitution
 
