@@ -9,44 +9,40 @@ work together before they simulate.
 
 ### Requirement: The documentation offers two paths
 
-The README and the user guide SHALL open by presenting two paths: select a ready-made system from the catalog, or build
-a custom system from the core.
+The README and the user guide SHALL open by presenting two paths: start from a ready-made system of a gallery script,
+or build a custom system from the core.
 
 #### Scenario: First screen of the README
 
 - **WHEN** a reader opens the usage section of the README
-- **THEN** it shows selecting and simulating a ready-made system by name, and building a custom system from the core,
-  each with code that runs
+- **THEN** it links the gallery script of a ready-made system, and shows building a custom system from the core with
+  code that runs
 
 ### Requirement: Custom systems are built from the core
 
-Examples in the README and the user guide SHALL build custom systems from `skcomplex.core`, and SHALL import ready-made
-systems as classes from their subfield package `skcomplex.systems.<field>.<subfield>`. They MAY import an analysis of
-one field and its result from the family package `skcomplex.systems.<field>.common.<family>` that holds it, and SHALL
-import nothing else from field packages.
+Examples in the README and the user guide SHALL build custom systems from `skcomplex`, and SHALL import nothing from
+`shared` or from a gallery script.
 
 #### Scenario: Import from a field module
 
-- **WHEN** a Python block of the README or the user guide imports anything but a system class from a package of
-  `skcomplex.systems.<field>`, or anything but an analysis or its result from a family package of a field
+- **WHEN** a Python block of the README or the user guide imports anything from `shared` or from a gallery script
 - **THEN** the documentation test fails and names the file and the line
 
 #### Scenario: A field analysis in a guide page
 
-- **WHEN** the guide page on quantum systems imports `operator_measures` from
-  `skcomplex.systems.physics.common.quantum` and names that package in its prose
-- **THEN** the documentation test passes
+- **WHEN** the guide page on quantum systems names `operator_measures`
+- **THEN** it links the source of `docs/examples/shared/physics/quantum.py` and imports nothing from it, and the
+  documentation test passes
 
 #### Scenario: A field module in the prose
 
-- **WHEN** the prose of the README or the user guide names a package of `skcomplex.systems.<field>` other than a
-  subfield package or a family package of the field
+- **WHEN** the prose of the README or the user guide names a package `skcomplex.systems.<field>`
 - **THEN** the documentation test fails and names the file and the line
 
 #### Scenario: A custom system from the core alone
 
 - **WHEN** a reader runs the first custom system of the README in a fresh interpreter
-- **THEN** it simulates, and no module of `skcomplex.systems.<field>` is loaded
+- **THEN** it simulates
 
 ### Requirement: A user can find compatible components
 
@@ -64,11 +60,11 @@ show how to read what an interaction needs and what an element carries, in code 
 - **THEN** the guide shows the report that names the role, the state, and the fix
 
 ### Requirement: The user guide is task-led
-The user guide SHALL be ordered by what a modeler does: select a ready-made system, change it, learn the core
-components, build a custom system, check it, simulate it, analyse it, evaluate it, calibrate it, run experiments,
-visualise it, and share it, followed by case studies and the glossary, decision guide, and troubleshooting pages. Every
-current topic SHALL keep a section. Each section SHALL open with what the reader achieves, then show short code, in the
-style of the README.
+The user guide SHALL be ordered by what a modeler does: select a ready-made system in the gallery, change it, learn
+the core components, build a custom system, check it, simulate it, analyse it, evaluate it, calibrate it, run
+experiments, visualise it, and share it, followed by case studies and the glossary, decision guide, and troubleshooting
+pages. Every current topic SHALL keep a section. Each section SHALL open with what the reader achieves, then show short
+code, in the style of the README.
 
 #### Scenario: Reading in order
 - **WHEN** a reader follows the sections of the guide from the top
@@ -92,7 +88,7 @@ below its block, with no `print` in the source. Strings SHALL show plain, and `N
 nothing. A block that raises SHALL stop the build and name the block.
 
 #### Scenario: Shown value
-- **WHEN** a guide block ends with the expression `SIRSystem().get_tags()`
+- **WHEN** a guide block ends with the expression `system.get_tags()` of a system that an earlier block builds
 - **THEN** the built page shows the tags below the block
 
 #### Scenario: Failing block
@@ -101,11 +97,11 @@ nothing. A block that raises SHALL stop the build and name the block.
 
 ### Requirement: The prose is plain and lasting
 The prose of the README, the guide, the docstrings, and the error messages SHALL use no semicolons and SHALL state no
-hard-coded count of the catalog's systems, which goes stale. It SHALL say "in any field of science".
+hard-coded count of the gallery's systems, which goes stale. It SHALL say "in any field of science".
 
 #### Scenario: Count in the prose
 - **WHEN** a reviewer reads the README and the guide
-- **THEN** no sentence states how many systems the catalog holds, except where generated from the catalog at build time
+- **THEN** no sentence states how many systems the gallery holds, except where generated from the gallery at build time
 
 ### Requirement: The documentation follows the scikit-learn split
 The README, the user guide, every docstring example, and every gallery example SHALL use `simulate`, the analysis
@@ -132,16 +128,20 @@ a compatible and an incompatible combination with the error it raises. The singl
   redirects
 
 ### Requirement: The documentation explains the system hierarchy
-The documentation SHALL hold a systems page that explains `BaseSystem`, the composite `System`, general systems of the
-core, and field realizations, with an executed example of a subclass that changes a ready-made system. The catalog
-pages SHALL show, for each system, its class, its import path, its model parameters, and its capability tags.
+The documentation SHALL hold a systems page that explains `BaseSystem`, the composite `System`, and field realizations
+in the gallery, with an executed example of a subclass that changes a system.
 
 #### Scenario: A catalog page
-- **WHEN** a reader opens the page of `SIRSystem`
-- **THEN** it shows `from skcomplex.systems.biology.epidemiology import SIRSystem`, the parameters, and the tags
+- **WHEN** a reader looks for the catalog page of `SIRSystem`
+- **THEN** no such page exists, and the gallery page of its example shows the script that defines it
+
+#### Scenario: The systems page
+- **WHEN** a reader opens the systems page
+- **THEN** it shows `from skcomplex.systems import BaseSystem, System`, and its example of a subclass runs in the
+  documentation build
 
 ### Requirement: A docstring summary names the kind of thing plainly
-The summary line of every docstring of `skcomplex.core` SHALL be one line of at most 80 characters. The summary of a
+The summary line of every docstring of `skcomplex` SHALL be one line of at most 80 characters. The summary of a
 public class SHALL start with "A" or "An" and name its kind, such as element, interaction, law, space, neighbourhood,
 system, solver, spec, result, or error. The summary of a function SHALL be imperative. No summary line SHALL hold a term
 of a scientific field from the list of the field-term test.
@@ -175,7 +175,7 @@ fields of science in one sentence.
 The user guide SHALL hold one hand-written reference page per family of the core: elements, interactions, laws,
 spaces with their neighbourhoods and times, and systems. Every public class SHALL have a section on what it models, how
 it combines, its limits and errors, and its field realizations, with runnable examples from two fields that use it
-unchanged and import nothing from `skcomplex.systems`.
+unchanged and import nothing from `shared`.
 
 #### Scenario: The elements page
 - **WHEN** a reader opens the elements page of the core components reference
@@ -192,19 +192,19 @@ unchanged and import nothing from `skcomplex.systems`.
 - **THEN** the test session fails and names the class and the page
 
 #### Scenario: A recipe on a core page
-- **WHEN** a code block of a family page of the core components imports a class from `skcomplex.systems`
+- **WHEN** a code block of a family page of the core components imports a class from `shared`
 - **THEN** the test session fails and names the page and the import
 
 ### Requirement: Each family has generated fact sheets and a comparison table
 The family page of each family SHALL be generated from the code. It SHALL hold a comparison table with one row per
 public class, giving what it adds, when to choose it, and its typical uses from its docstring, and a fact sheet per
 class with its states, roles, parameters, law kinds, the times, solvers, and backends that accept it from its tags,
-and links to its reference section, its API entry, and the catalog systems that use or subclass it.
+and links to its reference section, its API entry, and the gallery examples that use or subclass it.
 
 #### Scenario: The fact sheet of an element
 - **WHEN** a reader opens the family page of elements
 - **THEN** the fact sheet of `Element` lists the variables it takes with their specs, the solvers that accept
-  it, and links to catalog systems that use it or its field realizations, such as the metabolic networks of biology
+  it, and links to gallery examples that use it or its field realizations, such as the metabolic networks of biology
 
 #### Scenario: A new class
 - **WHEN** a contributor adds a public element class with the comparison and uses paragraphs
@@ -254,7 +254,7 @@ kinds of thing the package holds.
 - **THEN** its docstring is the single line "Define the element whose states and parameters its subclass declares."
 
 ### Requirement: Documents show every concept in runnable code
-The README, the user guide, the generated family and systems pages, and the gallery examples SHALL show every concept
+The README, the user guide, the generated family pages, and the gallery examples SHALL show every concept
 they introduce with a concrete code block that runs in the test session or the documentation build. The prose SHALL be
 short, precise, academic, and simple. It SHALL NOT be informal and SHALL NOT pile up terms that it does not define.
 
@@ -313,16 +313,16 @@ known result to compare against, and every block SHALL run in the test session.
 
 ### Requirement: Docstrings, guide, and catalog link to each other
 Every reference section and tutorial SHALL link each core class it names to its API entry, every fact sheet SHALL link
-the reference section and the catalog systems of its class, and every catalog system page SHALL link the core classes
+the reference section and the gallery examples of its class, and every gallery example page SHALL link the core classes
 it builds from. The documentation build SHALL fail on a broken link.
 
 #### Scenario: From the catalog to the core
-- **WHEN** a reader opens the catalog page of `SIRSystem`
-- **THEN** it links the core classes and the shared recipes of `skcomplex.systems.general` it builds from, each to its
-  fact sheet or its section
+- **WHEN** a reader opens the gallery page of the SIR example
+- **THEN** it links the core classes it builds from, each to its fact sheet or its section, and the source of each
+  module of `shared` it imports
 
 ### Requirement: The test session guards the mechanical rules of docstrings
-The test session SHALL check every module, public class, public function, and public method of `skcomplex.core` for a
+The test session SHALL check every module, public class, public function, and public method of `skcomplex` for a
 summary line longer than 80 characters, and for a semicolon, a dash used as punctuation, or a banned phrase in the prose
 of its docstring. Lines of doctest code and inline code SHALL be exempt.
 
@@ -358,33 +358,13 @@ the core components that fit it, and a troubleshooting page with one section per
 shows code raising it, its message, and the fix.
 
 #### Scenario: An error without a section
-- **WHEN** a public error class of `skcomplex.core.errors` has no section on the troubleshooting page
+- **WHEN** a public error class of `skcomplex.errors` has no section on the troubleshooting page
 - **THEN** the test session fails and names the class
 
 #### Scenario: Choosing a component
 - **WHEN** a reader starts the decision guide with a population that lives on a network and changes in discrete time
 - **THEN** the guide leads to an `Element` with `size` on a `NetworkSpace` with an `UpdateLaw`, which steps in
   discrete time, and links their reference sections
-
-### Requirement: The guide documents the shared recipes and where a new component goes
-The core components guide SHALL hold a page on `skcomplex.systems.general`, the cross-domain recipes and general
-systems that several fields share, with one section per public class of its concept subpackages in the template of
-the family pages. The section SHALL name the core components the recipe is written with. The page SHALL state the
-placement rule of `package-layout` word for word, with one worked example per step.
-
-#### Scenario: A recipe and its primitives
-- **WHEN** a reader opens the section of `ReactionInteraction` on the page of shared recipes
-- **THEN** it imports the class from `skcomplex.systems.general.reactions`, runs an epidemic and a chemical reaction
-  with it, and says that it is an `Interaction` whose `JumpLaw` changes are the stoichiometric vector
-
-#### Scenario: Placing a new component
-- **WHEN** a contributor reads the placement rule on the page of shared recipes
-- **THEN** each step has an example, and an agent rule that economics and social both use leads to a concept
-  subpackage of `skcomplex.systems.general`
-
-#### Scenario: A shared recipe without a section
-- **WHEN** a public class of a concept subpackage of `skcomplex.systems.general` has no section on the page
-- **THEN** the test session fails and names the class
 
 ### Requirement: Moved pages redirect
 A documentation page that moves SHALL keep its former URL as a redirect to its new URL that keeps the anchor, through
@@ -414,12 +394,16 @@ section, and an Examples section.
   fields, and its See Also names `ConstraintLaw`
 
 ### Requirement: Docstring examples are short and use real parts
-The Examples section of a docstring of the core SHALL hold three to six lines of code and SHALL define no class only to
-have something to work on.
+The Examples section of a docstring of the core SHALL hold at most ten lines, output included, and the lines that import
+names SHALL NOT count. It SHALL define no class only to have something to work on.
 
 #### Scenario: A missing example part
 - **WHEN** an example of a core docstring defines a class that is not the subject of the example
 - **THEN** the test session fails and names the docstring
+
+#### Scenario: An example that builds its system
+- **WHEN** an example of a core docstring has five import lines and ten other lines
+- **THEN** the test session accepts it, and an eleventh other line makes the session fail and name the docstring
 
 ### Requirement: Formatting keeps docstring summaries on one line
 The formatting of the repository SHALL never move part of a docstring summary onto a second line, so a formatted

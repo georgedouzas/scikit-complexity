@@ -7,10 +7,10 @@ satisfiability incrementally.
 ## Requirements
 
 ### Requirement: Constraints are declared on the members of a group
-`SatisfiabilityInteraction`, in `skcomplex.systems.computer_science.neural_networks`, SHALL bind a group whose state is
-Boolean and SHALL take `clauses`, tuples of literals, and `cardinalities`, tuples `(literals, bound, sense)`
-that at least or at most a bound of its literals hold, where a literal is a member index from 1, negative for its negation. Its role
-SHALL accept only the Boolean domain, so the role domain check of the composite system reports a state that is not
+`SatisfiabilityInteraction`, in the gallery script `plot_perceptron_satisfiability.py`, SHALL bind a group whose state
+is Boolean and SHALL take `clauses`, tuples of literals, and `cardinalities`, tuples `(literals, bound, sense)` that at
+least or at most a bound of its literals hold, where a literal is a member index from 1, negative for its negation. Its
+role SHALL accept only the Boolean domain, so the role domain check of the composite system reports a state that is not
 Boolean.
 
 #### Scenario: Perceptron pattern as a constraint

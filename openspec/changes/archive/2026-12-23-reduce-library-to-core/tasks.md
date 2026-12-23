@@ -115,12 +115,12 @@
 
 ## 6. Active changes
 
-- [ ] 6.1 Rewrite the 26 active changes that add or edit systems: a system becomes a gallery script with its checks,
+- [x] 6.1 Rewrite the 26 active changes that add or edit systems: a system becomes a gallery script with its checks,
   a `model-library` delta becomes a `model-gallery` delta, a module of `systems/general` or `<field>/common` becomes a
   module of `docs/examples/shared`, and verify `openspec validate --all --strict` passes
 - [x] 6.2 Rewrite `skcomplex.core.` to `skcomplex.` in every active change, and verify
   `grep -rn "skcomplex\.core" openspec/changes --exclude-dir=archive` finds nothing
-- [ ] 6.3 Post every edited change again to its issue with `openspec/scripts/change_issues.py post`, and verify each
+- [x] 6.3 Post every edited change again to its issue with `openspec/scripts/change_issues.py post`, and verify each
   issue body matches its change with `change_issues.py render`
 
 ## Workflow follow-up

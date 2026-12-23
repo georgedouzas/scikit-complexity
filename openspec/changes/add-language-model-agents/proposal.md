@@ -52,8 +52,8 @@ record replays. Without that, a run that costs money and time cannot be reproduc
 
 - `agent-based-modeling`: agent rules query oracles through the system view.
 - `simulation`: runs take oracles, record their queries, and replay them.
-- `general-realizations`: the subpackage `language_models` with the chat oracle and the parsing of options.
-- `model-gallery`: the language-model naming game, network growth, and group guessing game.
+- `model-gallery`: the gallery module `shared.general.language_models` with the chat oracle and the parsing of options,
+  and the language-model naming game, network growth, and group guessing game.
 
 ## Impact
 

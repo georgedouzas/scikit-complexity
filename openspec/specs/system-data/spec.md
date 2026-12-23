@@ -10,7 +10,7 @@ calibration and learning all enter a system the same way.
 
 ### Requirement: Data converts to one labelled structure
 The library SHALL turn a dict of `name: (times, values)`, a pandas DataFrame indexed by time, an `xarray.Dataset` and a
-`TrajectoryResult` into an `xarray.Dataset`, through the public function `as_dataset` of `skcomplex.core.systems`, which
+`TrajectoryResult` into an `xarray.Dataset`, through the public function `as_dataset` of `skcomplex.systems`, which
 `prepare`, `simulate` and the experiments call on the data they receive. Any other input SHALL raise a
 `ValidationError` that names the accepted types.
 
@@ -105,7 +105,8 @@ run SHALL start at the time of the start data, or at 0 when it has none. A named
 the whole state of a quantum system, SHALL be accepted as today.
 
 #### Scenario: Opinions of voters
-- **WHEN** a `VoterSystem` on `nx.star_graph(10)` is prepared with data `{'voters.opinion': x0}` and simulated
+- **WHEN** a voter system built from a group `voters` on `nx.star_graph(10)` and an update law is prepared with data
+  `{'voters.opinion': x0}` and simulated
 - **THEN** the opinions of the first frame equal `x0`
 
 #### Scenario: Ground state of a chain

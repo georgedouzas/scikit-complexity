@@ -59,9 +59,8 @@ Python function, but the engine would neither seed the call, nor keep its answer
 placement rule names a missing primitive. The provider adapter is a recipe because it is only a function that returns an
 oracle pair, and the core never imports it (step 5).
 
-The new concept subpackage `language_models` needs the approval of the maintainer before it is created, since every
-new package does. Its module has importers in two fields, social and mathematics, as the general-realizations
-requirement asks.
+The chat oracle and the parsing of options live in the gallery module `shared.general.language_models`, which the
+scripts of two fields, social and mathematics, import.
 
 ### The oracle
 

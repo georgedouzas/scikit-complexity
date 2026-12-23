@@ -13,7 +13,7 @@ named argument. No core class, argument, or variant SHALL name a quantity of a f
 velocity, a mass, a price, an infection, an energy, or a harvest.
 
 #### Scenario: Field terms are rejected
-- **WHEN** the field-term test checks the public names of `skcomplex.core.components`
+- **WHEN** the field-term test checks the public names of `skcomplex.components`
 - **THEN** none of them contains a field term
 
 #### Scenario: A force is a rate
@@ -21,23 +21,15 @@ velocity, a mass, a price, an infection, an energy, or a harvest.
 - **THEN** it uses an `Interaction` with `RateLaw(s.target.x.diff(s.t, 2), F / m)`, and the second derivative of `x`
   is `F / m`
 
-### Requirement: Field cases are subclasses
-A field case of a general class SHALL be a subclass of it, even a pure renaming, that lives with its one system, in the
-`common` package of its field when several of its packages use it, or in `skcomplex.systems.general` when several
-fields use it. No field SHALL define the same case twice.
-
-#### Scenario: Lennard-Jones from the core
-- **WHEN** a physics system uses Lennard-Jones particles
-- **THEN** `LennardJonesInteraction` of `physics/common/particles` is an `Interaction` bound `within` a
-  `Neighborhood('radius')` with its pair potential, and its minimum lies at `2 ** (1 / 6)` times its length
-
 ### Requirement: Divisors, Hurst indices, and summed Lagrangians
 A divisor SHALL be the name of a state or parameter of the moving member or an expression of them, and a gradient SHALL
-take one divisor per moving state. The Hurst index of a fractional noise SHALL be a number or a parameter. The equations of one coordinate from several `EulerLagrangeInteraction`s SHALL add,
-so that their Lagrangians sum.
+take one divisor per moving state. The Hurst index of a fractional noise SHALL be a number or a parameter. The equations
+of one coordinate from several `EulerLagrangeInteraction`s of `shared.general.mechanics` SHALL add, so that their
+Lagrangians sum.
 
 #### Scenario: Divisors per state
-- **WHEN** a `GradientInteraction` joins two coordinates of one element by a spring, each divided by its own mass
+- **WHEN** a `GradientInteraction` of `shared.general.gradients` joins two coordinates of one element by a spring, each
+  divided by its own mass
 - **THEN** the momentum of the two coordinates stays constant
 
 #### Scenario: Summed Lagrangians
@@ -76,8 +68,8 @@ interaction otherwise. Its agent form SHALL pair agents into disjoint pairs of n
 fallback group in a step in which no target member lives.
 
 #### Scenario: Named flows keep their reporters
-- **WHEN** the Bass diffusion system moves adopters by a labelled `RateLaw` flow within the market with
-  `label='adoption'`
+- **WHEN** a Bass diffusion system built from a market element moves adopters by a labelled `RateLaw` flow within the
+  market with `label='adoption'`
 - **THEN** the trajectory records the flow as `market.adoption`, as when the market declared the transfer itself
 
 #### Scenario: Disjoint neighbour pairs
@@ -110,8 +102,8 @@ core SHALL have no sign-step class.
 - **THEN** every employed worker loses its job at the probability, whichever firm employs it
 
 #### Scenario: Price search by trial and error
-- **WHEN** a shop's price steps by the economics `PriceAdjustmentInteraction(signal=direction, step=adjustment,
-  lower=unit_cost)`
+- **WHEN** a shop's price steps by an `UpdateLaw` whose value is `clip(x (1 + adjustment sign(direction)), unit_cost,
+  upper)`
 - **THEN** the price moves by the relative step in the direction, never below the unit cost
 
 ### Requirement: Agent and symbolic lowering
@@ -120,7 +112,7 @@ agent and the system view, and to symbolic laws in its symbolic form, chosen by 
 
 #### Scenario: Choice reading history
 - **WHEN** an agent system's logit choice reads the payoffs the system recorded in earlier rounds
-- **THEN** it uses `ChoiceInteraction` of `skcomplex.systems.general.agents` with a utility of the agent and the system
+- **THEN** it uses `ChoiceInteraction` of `shared.general.agents` with a utility of the agent and the system
   view, which lowers to a core `UpdateLaw` with a rule
 
 ### Requirement: Neighbour interactions carry member laws, degrees, delays, and cascades
@@ -226,8 +218,8 @@ A transfer between two partners SHALL be able to credit and debit both ends from
 - **THEN** the eater gains those calories and the provider's sales rise by one in the same step
 
 ### Requirement: Core names carry no field vocabulary
-Core classes, arguments, specs, and law utilities SHALL use the vocabulary of the operation, and a field's vocabulary SHALL
-appear only in thin subclasses in `skcomplex.systems`.
+Core classes, arguments, specs, and law utilities SHALL use the vocabulary of the operation, and a field's vocabulary
+SHALL appear only in thin subclasses in the gallery.
 
 #### Scenario: Sampling an objective
 - **WHEN** a user samples a function that is not an energy with an `ObjectiveLaw` run by `MetropolisSolver`
@@ -271,15 +263,17 @@ a law without a second density SHALL redistribute the first linearly.
 - **THEN** the first class decays as `exp(-t)` within 1e-6, and the total stays constant within 1e-12
 
 ### Requirement: Operator dynamics are named for their mathematics
-The core and the engine SHALL name linear operator dynamics on tensor products by the operation, with no quantum vocabulary
-in their class names, and physics SHALL keep its quantum vocabulary in `skcomplex.systems.physics.common.quantum`.
+The core and the engine SHALL name linear operator dynamics on tensor products by the operation, with no quantum
+vocabulary in their class names, and physics SHALL keep its quantum vocabulary in `shared.physics.quantum` of the
+gallery.
 
 #### Scenario: Quantum system
-- **WHEN** a user runs a catalog quantum system
+- **WHEN** a user runs a quantum system of the gallery
 - **THEN** it compiles with the operator compiler and gives the trajectory it gave before
 
 #### Scenario: Core names
-- **WHEN** the class names of `skcomplex.core.components`, `skcomplex.core.engine`, and `skcomplex.core.analysis` are searched for `Quantum`
+- **WHEN** the class names of `skcomplex.components`, `skcomplex.engine`, and `skcomplex.analysis` are searched for
+  `Quantum`
 - **THEN** none is found
 
 ### Requirement: The law namespace holds only what laws are written with
@@ -307,20 +301,20 @@ namespace alone, and the module that defines them SHALL be a module of that name
 Labelled `RateLaw` flows and `JumpLaw` change maps SHALL move amounts between members, cells, sources, and sinks.
 An `Interaction` with `along=RandomPartition(k)` SHALL draw groups every step. The core `pairs` SHALL pair the members
 of agent groups inside the rules of a step. An `UpdateLaw` of a network change SHALL add, remove, and rewire nodes
-and edges. Movement, birth and death, matching, and feedback SHALL be realizations in `skcomplex.systems`.
+and edges. Movement, birth and death, matching, and feedback SHALL be realizations in the gallery.
 
 #### Scenario: Growth from outside a network
 - **WHEN** an `UpdateLaw('add-node', p)` adds nodes without a target, with values drawn from the generator
 - **THEN** one node joins per step with its edges, as in Barabási-Albert growth, and every new node takes its own draw
 
 #### Scenario: Galam groups
-- **WHEN** the Galam discussion system draws groups of three every step
+- **WHEN** a Galam discussion system built from a group and an update law draws groups of three every step
 - **THEN** it uses an `Interaction` with `along=RandomPartition(3)`, and the majority of every group wins as before the
   change
 
 #### Scenario: Agent recipes leave the core
 - **WHEN** a user imports `MovementInteraction`, `BirthDeathInteraction`, or `MatchingInteraction` from
-  `skcomplex.core.components.interactions`
+  `skcomplex.components.interactions`
 - **THEN** the import fails with `ImportError`, since the project ships no alias for a moved class
 
 ### Requirement: Bilinear encounters, crossings, impulses, and sampling
@@ -355,21 +349,21 @@ moves accepted from the change of a symbolic objective. Objectives over blocks o
 ### Requirement: Structural elements
 The core SHALL provide the structural element `Element`, whose `size` makes a group, whose `space` makes a field, and
 whose `values` declare an element without a class, and no element that only fixes the values of `Element`. A
-compartment, a density, a species, or a population SHALL be `NonnegativeElement` of `skcomplex.systems.general.elements`
+compartment, a density, a species, or a population SHALL be `NonnegativeElement` of `shared.general.elements`
 or a field subclass that keeps the state `x`. The engine SHALL read the values of elements, never these classes.
 
 #### Scenario: Elements of one state leave the core
-- **WHEN** a user imports `NonnegativeElement` or `PointElement` from `skcomplex.core.components.elements`
-- **THEN** the import fails with `ImportError`, and both import from `skcomplex.systems.general.elements`
+- **WHEN** a user imports `NonnegativeElement` or `PointElement` from `skcomplex.components.elements`
+- **THEN** the import fails with `ImportError`, and both import from `shared.general.elements` of the gallery
 
 #### Scenario: Former elements are gone
-- **WHEN** a user imports an element of one compartment or one density from `skcomplex.core.components.elements`
+- **WHEN** a user imports an element of one compartment or one density from `skcomplex.components.elements`
 - **THEN** the import fails with `ImportError`, since the project ships no alias for a removed class
 
 ### Requirement: Jumps and transitions
-An `Interaction` with a `JumpLaw` SHALL change states by signed amounts at a rate, with a probability per step, or
-after drawn waiting times, and SHALL then reset scalar or vector states. A reaction SHALL be a jump whose changes are
-its stoichiometric vector, realized in `skcomplex.systems.general.reactions`. An `UpdateLaw` with a random draw SHALL
+An `Interaction` with a `JumpLaw` SHALL change states by signed amounts at a rate, with a probability per step, or after
+drawn waiting times, and SHALL then reset scalar or vector states. A reaction SHALL be a jump whose changes are its
+stoichiometric vector, realized in `shared.general.reactions` of the gallery. An `UpdateLaw` with a random draw SHALL
 move a discrete state by a rate, a probability, a condition, or a matrix, after an optional residence time.
 
 #### Scenario: Stoichiometric jumps
@@ -383,15 +377,15 @@ move a discrete state by a rate, a probability, a condition, or a matrix, after 
 
 ### Requirement: Rates, relaxation, and Lagrangians
 An `Interaction` with a `RateLaw` SHALL add a rate to the highest derivative of a state of any order, with an optional
-`NoiseLaw`, and a relaxation SHALL be one with the rate `(goal - x) / time`.
-`EulerLagrangeInteraction` SHALL give the equations of motion of a Lagrangian with dissipation and forcing.
+`NoiseLaw`, and a relaxation SHALL be one with the rate `(goal - x) / time`. `EulerLagrangeInteraction` of
+`shared.general.mechanics` SHALL give the equations of motion of a Lagrangian with dissipation and forcing.
 
 #### Scenario: Ornstein-Uhlenbeck variance
 - **WHEN** an `Interaction` with the `RateLaw` of rate `-theta x` and the `NoiseLaw` of `sigma` runs long
 - **THEN** the variance of its state is `sigma**2 / (2 theta)` within 5 percent
 
 #### Scenario: No relaxation class
-- **WHEN** a user lists `skcomplex.core.components.interactions`
+- **WHEN** a user lists `skcomplex.components.interactions`
 - **THEN** it holds no relaxation, diffusion, advection, impulse, sign-step, or reinforcement class
 
 ### Requirement: Maps and local rules
@@ -441,21 +435,13 @@ transfer, life cycle, transition, and map SHALL take the schedule `'member'` for
 - **THEN** a walker infected earlier in a step walks on and infects the cell it reaches in the same step, as one rule of
   the walker did
 
-### Requirement: Gradient interactions descend a potential
-`GradientInteraction` SHALL move states down the gradient of a potential, as a gradient flow on states of order 1, as
-Newtonian motion on states of order 2, and variationally and conserved on fields.
-
-#### Scenario: Gradient flow and Newtonian motion
-- **WHEN** one `GradientInteraction` with a harmonic potential acts on a state of order 1 and on a state of order 2
-- **THEN** the first decays exponentially and the second oscillates with the harmonic period
-
 ### Requirement: Relaxation runs cascades until the lattice is stable
 An `UpdateLaw` of the operator `relax` SHALL run its drive laws once per step, then its relaxing laws until the lattice
 is stable, recording every cascade as an event. Threshold toppling SHALL be a realization of its field.
 
 #### Scenario: Sandpile avalanches
-- **WHEN** grains drop on a 50 by 50 lattice with redistribution to four neighbours, through the physics
-  `TopplingInteraction` on `relax`
+- **WHEN** grains drop on a 50 by 50 lattice with redistribution to four neighbours, through the
+  `TopplingInteraction` of `shared.physics.avalanches` on `relax`
 - **THEN** the avalanche sizes follow a power law over two decades
 
 ### Requirement: Pair coupling within a cutoff

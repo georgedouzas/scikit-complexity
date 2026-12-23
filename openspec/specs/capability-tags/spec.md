@@ -31,14 +31,6 @@ tags, and SHALL reject a solver or a backend that does not support them, naming 
 - **WHEN** a Lyapunov analysis is given a trajectory of a system whose randomness is `stochastic`
 - **THEN** it raises an error that names the tag `randomness`
 
-### Requirement: Capability tags are separate from catalog topics
-Capability tags SHALL be general and SHALL live in the core. Topical tags of the catalog, such as `epidemic` or
-`chaos`, SHALL stay catalog metadata of `skcomplex.systems`, and the catalog SHALL show and filter by both.
-
-#### Scenario: Filtering the catalog by capability
-- **WHEN** a user filters the catalog for discrete-time stochastic systems on networks
-- **THEN** the listing holds every such system and no other, whatever its topical tags
-
 ### Requirement: Systems derive their tags from their components
 A `System` SHALL derive its tags from its components and SHALL NOT declare them: time and space SHALL agree
 across its components, law kinds and domains SHALL be the union of those of its components, and randomness SHALL be
@@ -83,8 +75,8 @@ every such extra that is not installed, whose fix gives the install command.
 - **THEN** its extras are `physics-particles`
 
 #### Scenario: System given a backend of an extra
-- **WHEN** a user reads the tags of `LorenzSystem(backend='jax')`
-- **THEN** its extras are `learning`, while the tags of `LorenzSystem()` hold none
+- **WHEN** a user reads the tags of a `System` given the backend `'jax'`
+- **THEN** its extras are `learning`, while the tags of the same system without that backend hold none
 
 #### Scenario: Missing extra in validation
 - **WHEN** a user prepares a system with the backend `'jax'` without the `learning` extra

@@ -147,21 +147,21 @@ never skip a space whose check fails.
   inside the compiler
 
 ### Requirement: Interactions declare what their roles need
-Every role of an interaction of the core SHALL declare the element kinds it accepts and the states it reads, and a state may
-be named by a constructor argument. Interactions SHALL expose this through `get_requirements()`, and elements SHALL expose the
-states they carry through `get_states()`.
+Every role of an interaction of the core SHALL declare the element kinds it accepts and the states it reads, and a state
+may be named by a constructor argument. Interactions SHALL expose this through `get_requirements()`, and elements SHALL
+expose the states they carry through `get_states()`.
 
 #### Scenario: Reading requirements
 - **WHEN** a user calls `get_requirements()` on an interaction that reads a state named by its `state` argument
 - **THEN** the result names the role, the accepted element kinds, and that state
 
 #### Scenario: Every core interaction declares
-- **WHEN** the test suite reads the interactions of `skcomplex.core.components.interactions`
+- **WHEN** the test suite reads the interactions of `skcomplex.components.interactions`
 - **THEN** every role of each declares its requirements
 
 ### Requirement: A role filled by an unsuitable element is reported
-Validation SHALL report a role whose element is of a kind the role does not accept, or lacks a state the role reads, as the
-issue `role-element`, with its path, the state or the kind, and a fix, among the other problems of the same report.
+Validation SHALL report a role whose element is of a kind the role does not accept, or lacks a state the role reads, as
+the issue `role-element`, with its path, the state or the kind, and a fix, among the other problems of the same report.
 
 #### Scenario: Missing state
 - **WHEN** a system binds an interaction whose laws read `s.target.n` to an element without `n`, declared or not
@@ -172,7 +172,7 @@ issue `role-element`, with its path, the state or the kind, and a fix, among the
 - **THEN** that error reaches the user unchanged
 
 #### Scenario: Prebuilt systems stay valid
-- **WHEN** every system of the catalog is validated
+- **WHEN** every system that the gallery scripts define is validated
 - **THEN** none reports `role-element`
 
 ### Requirement: A value outside its domain is reported as outside it

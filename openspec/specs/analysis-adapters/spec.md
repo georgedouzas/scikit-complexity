@@ -83,7 +83,7 @@ example can plot it without choosing an analysis.
 - **THEN** the analysis holds one signature per data kind, in the order agents, field, series
 
 #### Scenario: Gallery figure
-- **WHEN** a gallery example of the system library plots its analysis figure without naming an analysis
+- **WHEN** a gallery example plots its analysis figure without naming an analysis
 - **THEN** the figure shows the signature analysis of its own run, with the labelled axes and the title the signature
   carries
 

@@ -52,8 +52,8 @@ None.
 ### Modified Capabilities
 
 - `reinforcement-learning`: independent learners, centralised critics, self-play, and online policies.
-- `general-realizations`: temporal difference learners and epsilon-greedy choice.
-- `model-gallery`: the learning prisoner's dilemma, the multi-armed bandit, and the cliff walk.
+- `model-gallery`: the gallery module `shared.general.agents` with temporal difference learners and epsilon-greedy
+  choice, and the learning prisoner's dilemma, the multi-armed bandit, and the cliff walk.
 
 ## Impact
 

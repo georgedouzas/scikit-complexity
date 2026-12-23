@@ -97,8 +97,9 @@ dynamic FBA.
 - **THEN** they match the closed-form update of Raman's Eqs. 9.8 and 9.9 within 1e-8 relative error
 
 #### Scenario: Agreement with the direct approach
-- **WHEN** the E. coli core batch culture runs with the static optimisation approach and intervals 0.1, 0.05, and
-  0.025 h
+- **WHEN** the E. coli core batch culture of the gallery script
+  `docs/examples/biology/systems_biology/plot_dynamic_fba.py` runs with the static optimisation approach and intervals
+  0.1, 0.05, and 0.025 h
 - **THEN** the biomass at 6 h approaches that of the direct approach, with an error that falls at least linearly with
   the interval
 
@@ -135,18 +136,6 @@ and fix.
 - **WHEN** two laws over shared variables both hold objectives
 - **THEN** the report holds an issue with the code `linear-program-objectives` that names both paths
 
-### Requirement: The extra is optional and named
-The default install SHALL NOT install or import COBRApy, StrainDesign, or MICOM. Every class that needs them SHALL raise
-`MissingExtraError` naming the class, the extra `biology-metabolism`, and the install command.
-
-#### Scenario: Missing extra
-- **WHEN** a user without the extra calls `cobra_measures(system, kind='variability')`
-- **THEN** `MissingExtraError` says that it needs `pip install 'scikit-complexity[biology-metabolism]'`
-
-#### Scenario: Default install stays importable
-- **WHEN** the package and its system catalog are imported without the extra
-- **THEN** no module of the extra is imported, and every system that needs it is listed in the catalog
-
 ### Requirement: Elementary modes are enumerated
 `elementary_modes` SHALL enumerate exactly, for the kind `'modes'`, the steady-state vectors of a program with
 minimal support in which every irreversible variable runs in its declared direction. It SHALL take the directions from
@@ -175,7 +164,8 @@ the bounds at the initial values, and SHALL stop after a time limit with `Enumer
 - **THEN** a named error names the balance and says that modes are defined at steady state
 
 #### Scenario: Genome-scale network
-- **WHEN** the elementary modes of the E. coli core system are enumerated with a limit of 5 s
+- **WHEN** the elementary modes of the E. coli core system of the gallery script
+  `docs/examples/biology/systems_biology/plot_elementary_flux_modes.py` are enumerated with a limit of 5 s
 - **THEN** the analysis raises `EnumerationLimitError` within 6 s
 
 ### Requirement: Extreme pathways are the generators of the split cone
