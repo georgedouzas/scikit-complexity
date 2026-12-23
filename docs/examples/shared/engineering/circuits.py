@@ -14,7 +14,7 @@ from sage.sets.real_set import RealSet
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, ConstraintLaw
+from skcomplex.components.laws import BaseTerm, ConstraintLaw
 from skcomplex.types import Role
 
 
@@ -51,7 +51,7 @@ class KirchhoffVoltageInteraction(Interaction):
             The angular frequency of the source.
     """
 
-    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (ConstraintLaw,)
+    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (ConstraintLaw,)
 
     def __init__(
         self,
@@ -87,7 +87,7 @@ class KirchhoffVoltageInteraction(Interaction):
         law = ConstraintLaw(
             context.L * q.diff(t, 2) + context.R * q.diff(t) + q / context.C == context.V * cos(context.omega * t),
         )
-        self.laws_: list[BaseLaw] = [law]
+        self.laws_: list[BaseTerm] = [law]
 
 
 class ChuaCircuitElement(Element):

@@ -7,14 +7,14 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, UpdateLaw
 from skcomplex.components.laws.utils import where
 from skcomplex.engine.solvers import IterationSolver
 from skcomplex.systems import System
 from skcomplex.types import Step
 
 
-def _cobweb_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _cobweb_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the next price `(a - c - d * price) / b`, at which demand buys the supply of the last price."""
     return [UpdateLaw(s.target.price, (s.a - s.c - s.d * s.target.price) / s.b)]
 

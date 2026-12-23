@@ -21,7 +21,7 @@ from sage.all__sagemath_symbolics import RR
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, UpdateLaw
 from skcomplex.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -88,7 +88,7 @@ class QuadraticRuleInteraction(Interaction):
         """
         super()._prepare(context)
         value = context.target.value
-        self.laws_: list[BaseLaw] = [
+        self.laws_: list[BaseTerm] = [
             UpdateLaw(value, self._get_quadratic, neighborhood=FORWARD, label=self.label),
         ]
 

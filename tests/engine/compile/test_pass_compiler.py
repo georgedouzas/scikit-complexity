@@ -17,7 +17,7 @@ from skcomplex import LawTags, SolverTags, Tags
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import (
-    BaseLaw,
+    BaseTerm,
     JumpLaw,
     NoiseLaw,
     ObjectiveLaw,
@@ -145,7 +145,7 @@ def _logistic_growth(label: str, target: Role, r: float = 1.0, K: float = 100.0)
 def _predation(label: str, predator: Role, prey: Role, a: float = 0.1, b: float = 0.01) -> Interaction:
     """Return the loss of prey and the gain of predators from their encounters."""
 
-    def laws(s: SimpleNamespace) -> list[BaseLaw]:
+    def laws(s: SimpleNamespace) -> list[BaseTerm]:
         """Return the rates of the prey and the predators."""
         encounters = s.predator.x * s.prey.x
         return [RateLaw(s.prey.x, -s.a * encounters), RateLaw(s.predator.x, s.b * encounters)]
@@ -156,7 +156,7 @@ def _predation(label: str, predator: Role, prey: Role, a: float = 0.1, b: float 
 def _infection(label: str, susceptible: Role, infected: Role, beta: float = 0.0003) -> Interaction:
     """Return the infection `S + I -> 2 I` as a jump."""
 
-    def laws(s: SimpleNamespace) -> list[BaseLaw]:
+    def laws(s: SimpleNamespace) -> list[BaseTerm]:
         """Return the jump of the infection."""
         return [JumpLaw(SR(s.beta) * s.susceptible.x * s.infected.x, {s.susceptible.x: -1, s.infected.x: 1})]
 
@@ -171,7 +171,7 @@ def _infection(label: str, susceptible: Role, infected: Role, beta: float = 0.00
 def _recovery(label: str, infected: Role, recovered: Role, gamma: float = 0.1) -> Interaction:
     """Return the recovery `I -> R` as a jump."""
 
-    def laws(s: SimpleNamespace) -> list[BaseLaw]:
+    def laws(s: SimpleNamespace) -> list[BaseTerm]:
         """Return the jump of the recovery."""
         return [JumpLaw(SR(s.gamma) * s.infected.x, {s.infected.x: -1, s.recovered.x: 1})]
 
@@ -181,7 +181,7 @@ def _recovery(label: str, infected: Role, recovered: Role, gamma: float = 0.1) -
 def _geometric_brownian_motion(label: str, target: Role, mu: float = 0.05, sigma: float = 0.2) -> Interaction:
     """Return the drift and the noise of the price of an asset, both proportional to the price."""
 
-    def laws(s: SimpleNamespace) -> list[BaseLaw]:
+    def laws(s: SimpleNamespace) -> list[BaseTerm]:
         """Return the drift and the noise of the price."""
         price = s.target.price
         return [RateLaw(price, s.mu * price), NoiseLaw(price, s.sigma * price)]
@@ -207,7 +207,7 @@ def _inertia(label: str, target: Role, mass: float = 1.0) -> Interaction:
 def _constant_force(label: str, target: Role, F: float = 0.0) -> Interaction:
     """Return the constant force `F` on a body, divided by the mass of the interaction `inertia`."""
 
-    def laws(s: SimpleNamespace) -> list[BaseLaw]:
+    def laws(s: SimpleNamespace) -> list[BaseTerm]:
         """Return the acceleration of the body."""
         x = s.target.x
         return [RateLaw(x.diff(s.t, 2), vector(SR, [s.F] * len(x)) / s.inertia.mass)]
@@ -218,7 +218,7 @@ def _constant_force(label: str, target: Role, F: float = 0.0) -> Interaction:
 def _harmonic_potential(label: str, target: Role, k: float = 1.0, center: float = 0.0) -> Interaction:
     """Return the force `-k (x - center)` of a harmonic trap on a body, divided by the mass of `inertia`."""
 
-    def laws(s: SimpleNamespace) -> list[BaseLaw]:
+    def laws(s: SimpleNamespace) -> list[BaseTerm]:
         """Return the acceleration of the body."""
         x = s.target.x
         return [RateLaw(x.diff(s.t, 2), -s.k * (x - vector(SR, [s.center] * len(x))) / s.inertia.mass)]
@@ -460,7 +460,7 @@ def _codes(report):
 
 
 @dataclass(frozen=True)
-class DecayLaw(BaseLaw):
+class DecayLaw(BaseTerm):
     """A law of a class the engine has no form for, which is no rate law."""
 
     target: object

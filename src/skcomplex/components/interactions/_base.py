@@ -27,7 +27,7 @@ from ..._tags import Tags
 from ...errors import LabelError, ParameterShapeError, RoleError, SpaceError, ValidationError
 from ...types import Declaration
 from ..base import BaseComponent, _Parameter, _RoleBinding, _State
-from ..laws import BaseLaw, ObjectiveLaw, RateLaw, UpdateLaw
+from ..laws import BaseTerm, ObjectiveLaw, RateLaw, UpdateLaw
 from ..laws.utils import relax
 from ..laws.utils._history import _RealFunction, delayed, derivative, lag
 from ..laws.utils._relaxations import relaxation_of
@@ -71,8 +71,8 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         (True, 'growth')
     """
 
-    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = ()
-    laws_: Sequence[BaseLaw]
+    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = ()
+    laws_: Sequence[BaseTerm]
 
     _declared_from: tuple[list[object], Mapping[str, tuple[object, Declaration]]] | None = None
     """The attributes the variables declared from data were last read from and those variables, or `None` before the
@@ -96,7 +96,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
 
     def _get_variant_tags(
         self,
-        classes: Sequence[type[BaseLaw]],
+        classes: Sequence[type[BaseTerm]],
         *,
         stochastic: bool = False,
         structure: frozenset[str] = frozenset(),
@@ -120,9 +120,9 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
                 The tags of the chosen laws, or unknown law kinds when a subclass writes laws it does not list.
         """
         if self._get_declared_laws() is None:
-            held = replace(BaseLaw._get_tags_of_laws(None), structure=structure)
+            held = replace(BaseTerm._get_tags_of_laws(None), structure=structure)
         else:
-            held = BaseLaw._get_tags_of_laws(classes)
+            held = BaseTerm._get_tags_of_laws(classes)
             randomness = 'stochastic' if stochastic else held.randomness
             held = replace(held, randomness=randomness, structure=structure)
         return replace(super()._get_tags(), kind='interaction', system_tags=held)
@@ -132,7 +132,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
 
         The tags are unknown law kinds when the class writes laws it does not list.
         """
-        held = BaseLaw._get_tags_of_laws(self._get_declared_laws())
+        held = BaseTerm._get_tags_of_laws(self._get_declared_laws())
         return replace(super()._get_tags(), kind='interaction', system_tags=held)
 
     def _get_draws(self) -> bool:
@@ -416,7 +416,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         return replace(value, **changed) if changed else value
 
     @staticmethod
-    def _get_replaced(law: BaseLaw, **params: object) -> BaseLaw:
+    def _get_replaced(law: BaseTerm, **params: object) -> BaseTerm:
         """Return a copy of a law with some fields replaced and the others shared.
 
         A deep copy would rebuild every Sage expression from its pickle, which can change its numbers, such as `1.0 * x`
@@ -425,7 +425,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         return replace(law, **params)
 
     @staticmethod
-    def _get_law_in_states(law: BaseLaw, time: Expression, symbols: Mapping[str, Expression]) -> BaseLaw:
+    def _get_law_in_states(law: BaseTerm, time: Expression, symbols: Mapping[str, Expression]) -> BaseTerm:
         """Return a law written with functions of time as a law of the states.
 
         The rules and the drive of a relaxation, such as the toppling and the grain of a sandpile, become laws of the
@@ -448,10 +448,10 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         if relaxation is not None:
             translated['value'] = relax(
                 cast('Expression', translated['value']).operands()[0],
-                [cast(BaseLaw, BaseInteraction._get_law_in_states(rule, time, symbols)) for rule in relaxation.rules],
+                [cast(BaseTerm, BaseInteraction._get_law_in_states(rule, time, symbols)) for rule in relaxation.rules],
                 relaxation.stable,
                 drive=[
-                    cast(BaseLaw, BaseInteraction._get_law_in_states(item, time, symbols)) for item in relaxation.drive
+                    cast(BaseTerm, BaseInteraction._get_law_in_states(item, time, symbols)) for item in relaxation.drive
                 ],
                 activity=relaxation.activity,
                 max_iter=relaxation.max_iter,
@@ -459,7 +459,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         changed = {name: item for name, item in translated.items() if item is not params[name]}
         return BaseInteraction._get_replaced(law, **changed) if changed else law
 
-    def _get_laws_of(self, inputs: object) -> Sequence[BaseLaw]:
+    def _get_laws_of(self, inputs: object) -> Sequence[BaseTerm]:
         """Return the laws for a namespace, from a copy prepared on it."""
         if not isinstance(inputs, SimpleNamespace):
             error_msg = (
@@ -487,9 +487,9 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         stated = prepared.laws_
         if self._get_within() is not None:
             stated = [item for law in stated for item in self._get_energy_forces(law, functional, time)]
-        laws: list[BaseLaw] = []
+        laws: list[BaseTerm] = []
         for law in stated:
-            if not isinstance(law, BaseLaw):
+            if not isinstance(law, BaseTerm):
                 laws.append(law)
                 continue
             rule = self._get_rule(law, roles, functional, inputs)
@@ -498,10 +498,10 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
 
     def _get_energy_forces(
         self,
-        law: BaseLaw,
+        law: BaseTerm,
         namespace: SimpleNamespace,
         time: Expression,
-    ) -> list[BaseLaw]:
+    ) -> list[BaseTerm]:
         """Return the forces of a pair energy on both members, or the law itself.
 
         An `ObjectiveLaw(V)` of an interaction that runs for pairs is the energy of the pair, not an objective to
@@ -536,7 +536,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
             raise ValidationError(error_msg)
         energy = SR(law.value)
         position = str(self._get_argument('position') or 'x')
-        forces: list[BaseLaw] = []
+        forces: list[BaseTerm] = []
         for role in (self._get_role('first'), self._get_role('second')):
             member = getattr(namespace, role)
             x = getattr(member, position)
@@ -569,7 +569,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
 
     def _get_rule(
         self,
-        law: BaseLaw,
+        law: BaseTerm,
         roles: Mapping[str, object],
         system: SimpleNamespace,
         inputs: SimpleNamespace,
@@ -1087,14 +1087,14 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
             self._check_grid('candidates', candidates, space, 'a radius, `candidates=<radius>`')
 
     @classmethod
-    def _get_law_classes(cls) -> tuple[type[BaseLaw], ...]:
+    def _get_law_classes(cls) -> tuple[type[BaseTerm], ...]:
         """Return the law classes the class lists.
 
         There are none when no class lists them.
         """
         for klass in cls.__mro__:
             if '_law_classes' in vars(klass):
-                classes: tuple[type[BaseLaw], ...] = vars(klass)['_law_classes']
+                classes: tuple[type[BaseTerm], ...] = vars(klass)['_law_classes']
                 return classes
         return ()
 
@@ -1200,7 +1200,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: Sequence[BaseLaw] = []
+        self.laws_: Sequence[BaseTerm] = []
 
     def get_requirements(self) -> RequirementsResult:
         """Return what the interaction needs.

@@ -26,7 +26,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system, expect_error
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, UpdateLaw
 from skcomplex.components.laws.utils import both, draw, mod, neighbors, reduction, where
 from skcomplex.components.spaces import BaseSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
@@ -151,7 +151,7 @@ class AutocatalyticGrowthInteraction(Interaction):
         s = context.target
         grown = s.x + context.h * neighbors(s.other.x) + 1e-6
         if not self.updates:
-            self.laws_: list[BaseLaw] = [UpdateLaw(s.x, grown / reduction(grown))]
+            self.laws_: list[BaseTerm] = [UpdateLaw(s.x, grown / reduction(grown))]
             return
         key = s.x + 1e-9 * s.tie
         update = mod(context.t, context.period) > context.period - 3 / 2

@@ -5,7 +5,7 @@
 
 from collections.abc import Iterable
 
-from ...components.laws import BaseLaw
+from ...components.laws import BaseTerm
 from ...enums import FormKind
 from ...errors import IncompatibleLawsError
 from ._base import BasePass
@@ -54,7 +54,7 @@ class FormPass(BasePass):
         compilation.form = FormKind.STATIC if compilation.is_static() else self._infer_form(kinds)
 
     @staticmethod
-    def _infer_form(owners: Iterable[set[type[BaseLaw]]]) -> FormKind:
+    def _infer_form(owners: Iterable[set[type[BaseTerm]]]) -> FormKind:
         """Return the form that the law classes of the components of a system determine."""
         kinds = FormPass._get_form_kinds(owners)
         if kinds not in FORMS:
@@ -67,10 +67,10 @@ class FormPass(BasePass):
         return FORMS[kinds]
 
     @staticmethod
-    def _get_form_kinds(owners: Iterable[set[type[BaseLaw]]]) -> frozenset[type[BaseLaw]]:
+    def _get_form_kinds(owners: Iterable[set[type[BaseTerm]]]) -> frozenset[type[BaseTerm]]:
         """Return the law classes that decide the form of components."""
         owned = [{kind for kind in kinds if not issubclass(kind, FORMLESS_LAWS)} for kinds in owners]
-        kinds: set[type[BaseLaw]] = set().union(*owned)
+        kinds: set[type[BaseTerm]] = set().union(*owned)
         for kind, companions in COMBINED.items():
             rest = kinds - {kind}
             if kind not in kinds or not rest:

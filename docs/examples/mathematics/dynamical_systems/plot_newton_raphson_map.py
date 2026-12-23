@@ -25,7 +25,7 @@ from shared.checks import check_system
 from skcomplex.analysis import scaling
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, UpdateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -64,7 +64,7 @@ class NewtonRaphsonMapInteraction(Interaction):
         """
         super()._prepare(context)
         x, y = context.target.x, context.target.y
-        self.laws_: list[BaseLaw] = [
+        self.laws_: list[BaseTerm] = [
             UpdateLaw(x, 2 * x / 3 + (x**2 - y**2) / (3 * (x**2 + y**2) ** 2)),
             UpdateLaw(y, 2 * y / 3 - 2 * x * y / (3 * (x**2 + y**2) ** 2)),
         ]

@@ -24,7 +24,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, JumpLaw
+from skcomplex.components.laws import BaseTerm, JumpLaw
 from skcomplex.components.laws.utils import shift_member
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -197,7 +197,7 @@ class CellCycleInvasionInteraction(Interaction):
             for opened, offset in zip(opens, self.offsets, strict=True)
         ]
         blocked: Expression = np.prod([1 - item for item in free])
-        laws: list[BaseLaw] = [
+        laws: list[BaseTerm] = [
             JumpLaw(context.Rr * s.g1 * (1 - blocked), {s.g1: -1, s.es: 1}),
             JumpLaw(context.Ry * s.es, {s.es: -1, s.sg2m: 1}),
         ]
@@ -207,7 +207,7 @@ class CellCycleInvasionInteraction(Interaction):
             for cell, rate in zip(cells, (context.Mr, context.My, context.Mg), strict=True):
                 moved = shift_member(cell, offset, boundary='fixed')
                 laws.append(JumpLaw(rate / NEIGHBOURS * cell * vacant, {cell: -1, moved: 1}))
-        self.laws_: list[BaseLaw] = laws
+        self.laws_: list[BaseTerm] = laws
 
 
 class CellCycleInvasionSystem(BaseSystem):

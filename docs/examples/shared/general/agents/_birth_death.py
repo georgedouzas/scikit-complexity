@@ -9,7 +9,7 @@ from typing import ClassVar
 
 from skcomplex import Tags
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, UpdateLaw
 from skcomplex.components.spaces import BaseSpace
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.errors import ValidationError
@@ -139,7 +139,7 @@ class BirthDeathInteraction(Interaction):
 
     _reports: ClassVar[tuple[str, ...]] = ('births', 'deaths', 'arrivals')
 
-    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (UpdateLaw,)
+    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (UpdateLaw,)
 
     def _get_tags(self) -> Tags:
         """Return the tags of the rules of births and deaths.
@@ -272,7 +272,7 @@ class BirthDeathInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = self._get_birth_death_laws(context)
+        self.laws_: list[BaseTerm] = self._get_birth_death_laws(context)
 
     @staticmethod
     def _evaluate(value: Chance | Count, agent: AgentViewProtocol, system: SystemViewProtocol) -> float:
@@ -473,7 +473,7 @@ class BirthDeathInteraction(Interaction):
         system.report('deaths', deaths)
         system.report('arrivals', self._arrive(system))
 
-    def _get_birth_death_laws(self, namespace: SimpleNamespace) -> list[BaseLaw]:
+    def _get_birth_death_laws(self, namespace: SimpleNamespace) -> list[BaseTerm]:
         """Return the rule of the process.
 
         Args:

@@ -14,7 +14,7 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import Expression, I
 from sage.modules.free_module_element import FreeModuleElement
 
-from ...components.laws import BaseLaw
+from ...components.laws import BaseTerm
 from ...errors import ValidationError
 from ...types import Array, Indices, VectorFunction
 from ._activity_recorder import _ActivityRecorder
@@ -400,7 +400,7 @@ class Problem(BaseProblem):
     equation_symbols: Mapping[str, Expression]
     has_callables: bool
     has_group_sums: bool
-    system_rules: tuple[tuple[str, BaseLaw], ...] = ()
+    system_rules: tuple[tuple[str, BaseTerm], ...] = ()
     partitions: tuple[Partition, ...] = ()
     delays: tuple[_Delay, ...] = ()
     events: tuple[EventKernel, ...] = ()

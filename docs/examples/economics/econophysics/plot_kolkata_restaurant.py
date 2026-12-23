@@ -26,7 +26,7 @@ from shared.checks import check_system, expect_error
 from shared.general.agents import ChoiceInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, UpdateLaw
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -205,7 +205,7 @@ class RestaurantsInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [
+        self.laws_: list[BaseTerm] = [
             UpdateLaw(context, self._serve, phase=self.phase),
             UpdateLaw(context, self._report, phase=self.phase),
         ]

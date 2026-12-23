@@ -26,7 +26,7 @@ from scipy.ndimage import convolve
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, RateLaw
 from skcomplex.components.laws.utils import (
     laplacian,
     logistic,
@@ -264,7 +264,7 @@ class GlobalInhibitionInteraction(Interaction):
         super()._prepare(context)
         member, hub = context.oscillators, context.inhibitor
         inhibition = -context.W_z * logistic(hub.z - context.theta_z, 0, context.kappa)
-        self.laws_: list[BaseLaw] = [RateLaw(member.x, inhibition)]
+        self.laws_: list[BaseTerm] = [RateLaw(member.x, inhibition)]
 
 
 class InhibitorDriveInteraction(Interaction):
@@ -325,7 +325,7 @@ class InhibitorDriveInteraction(Interaction):
         super()._prepare(context)
         hub, other = context.inhibitor, context.oscillators
         drive = context.phi * other.m * logistic(other.x - context.theta_x, 0, context.kappa) * SR(1)
-        self.laws_: list[BaseLaw] = [RateLaw(hub.z, reduction(drive, kind='max', over=other))]
+        self.laws_: list[BaseTerm] = [RateLaw(hub.z, reduction(drive, kind='max', over=other))]
 
 
 class LegionSystem(BaseSystem):
@@ -458,7 +458,7 @@ class LegionSystem(BaseSystem):
         return excitation
 
     @staticmethod
-    def _get_exchange(s: SimpleNamespace) -> list[BaseLaw]:
+    def _get_exchange(s: SimpleNamespace) -> list[BaseTerm]:
         """Return the excitation of the two oscillators at the ends of a bond, each by the other."""
         get_excitation = LegionSystem._get_excitation
         settings = {'theta_x': s.theta_x, 'kappa': s.kappa, 'W': s.W}

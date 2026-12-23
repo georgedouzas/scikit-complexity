@@ -17,7 +17,7 @@ from sage.all__sagemath_symbolics import Expression
 from shared.biology.metabolism.types import Reaction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, ConstraintLaw, ObjectiveLaw
+from skcomplex.components.laws import BaseTerm, ConstraintLaw, ObjectiveLaw
 from skcomplex.components.laws.utils import both, either
 from skcomplex.errors import ValidationError
 from skcomplex.types import Role
@@ -270,5 +270,5 @@ class FluxBalanceInteraction(Interaction):
                 The namespace of the cell and the biomass.
         """
         super()._prepare(context)
-        laws: list[BaseLaw] = [*self._get_balances(context.cell), *self._get_bounds(context.cell)]
+        laws: list[BaseTerm] = [*self._get_balances(context.cell), *self._get_bounds(context.cell)]
         self.laws_ = [*laws, self._get_objective(context.cell, None if self.biomass is None else context.biomass)]

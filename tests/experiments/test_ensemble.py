@@ -10,7 +10,7 @@ from sage.sets.real_set import RealSet
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, JumpLaw, NoiseLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, JumpLaw, NoiseLaw, RateLaw
 from skcomplex.components.laws.utils import reduction, where
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.engine.solvers import KineticSolver, ScipyODESolver
@@ -52,7 +52,7 @@ class CurieWeissSystem(BaseSystem):
         return System(self.label, elements=[spins], interactions=[flips])
 
 
-def _glauber(s: SimpleNamespace) -> list[BaseLaw]:
+def _glauber(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the flips of up spins and of down spins at the Glauber rate in the mean field of the other spins."""
     spin = s.target.spin
     field = reduction(spin, kind='mean') - spin / reduction(1, kind='count')
@@ -60,7 +60,7 @@ def _glauber(s: SimpleNamespace) -> list[BaseLaw]:
     return [JumpLaw(where(spin > 0, rate, 0), {spin: -2}), JumpLaw(where(spin < 0, rate, 0), {spin: 2})]
 
 
-def _events(s: SimpleNamespace) -> list[BaseLaw]:
+def _events(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the events that raise every counter by one at the rate one."""
     return [JumpLaw(1.0, {s.target.count: 1})]
 

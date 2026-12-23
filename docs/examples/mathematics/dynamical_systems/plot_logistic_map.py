@@ -27,7 +27,7 @@ from shared.checks import check_system
 from skcomplex.analysis import lyapunov
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, UpdateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -75,7 +75,7 @@ class LogisticMapInteraction(Interaction):
         """
         super()._prepare(context)
         x, r = context.target.x, context.r
-        self.laws_: list[BaseLaw] = [UpdateLaw(x, r * x * (1 - x))]
+        self.laws_: list[BaseTerm] = [UpdateLaw(x, r * x * (1 - x))]
 
 
 class LogisticMapSystem(BaseSystem):

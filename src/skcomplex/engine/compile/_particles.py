@@ -6,7 +6,7 @@
 
 from sage.all__sagemath_symbolics import SR
 
-from ...components.laws import BaseLaw
+from ...components.laws import BaseTerm
 from ...components.laws.utils import either, mod, where
 from ...components.spaces import ContinuousSpace
 from ...enums import VariableKind
@@ -61,7 +61,7 @@ class BoundaryLawsPass(BasePass):
         ]
 
     @staticmethod
-    def _get_space_boundary_laws(block: _Block, scope: KernelScope) -> list[BaseLaw]:
+    def _get_space_boundary_laws(block: _Block, scope: KernelScope) -> list[BaseTerm]:
         """Return the laws by which a continuous space boundary acts on a component."""
         space = block.node.space
         if (
@@ -72,7 +72,7 @@ class BoundaryLawsPass(BasePass):
         ):
             return []
         declarations = declarations_of(block.node.component_type, VariableKind.STATE)
-        laws: list[BaseLaw] = []
+        laws: list[BaseTerm] = []
         for name, declaration in declarations.items():
             if declaration.is_place:
                 sides = space.extent_

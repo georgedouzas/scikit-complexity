@@ -27,7 +27,7 @@ from scipy.spatial.distance import pdist
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, UpdateLaw
 from skcomplex.components.spaces import BaseSpace, ContinuousSpace, Neighborhood
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.engine.backends import BaseBackend
@@ -186,7 +186,7 @@ class TumourGrowthInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context.target, self._act)]
+        self.laws_: list[BaseTerm] = [UpdateLaw(context.target, self._act)]
 
     def _act(self, agent: AgentViewProtocol, system: SystemViewProtocol) -> None:
         """Age a cell, divide and invade if it is a cancer cell, and move it by its springs."""

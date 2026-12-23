@@ -25,7 +25,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, UpdateLaw
 from skcomplex.components.laws.utils import where
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -98,7 +98,7 @@ class CombinationInteraction(Interaction):
         x, d, r = context.target.x, context.target.d, context.r
         current = x + d
         produced = r * (1 - current) * (current**2 - x**2)
-        self.laws_: list[BaseLaw] = [
+        self.laws_: list[BaseTerm] = [
             UpdateLaw(x, x + d, increment=True),
             UpdateLaw(d, where(produced < 1 - current, produced, 1 - current)),
         ]

@@ -21,7 +21,7 @@ from sage.all__sagemath_gap import SymmetricGroup
 from shared.checks import check_system
 from shared.computer_science.automata import CayleySpace, GroupCellElement, StateTranslationNeighborhood, free_group
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, UpdateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -64,7 +64,7 @@ class SelfIndexedShiftInteraction(Interaction):
         """
         super()._prepare(context)
         value = context.target.value
-        self.laws_: list[BaseLaw] = [
+        self.laws_: list[BaseTerm] = [
             UpdateLaw(value, self._translate, neighborhood=StateTranslationNeighborhood(), label=self.label),
         ]
 

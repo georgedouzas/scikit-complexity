@@ -14,7 +14,7 @@ import numpy as np
 
 from shared.general.matching.types import Match
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, UpdateLaw
 from skcomplex.components.laws.utils import pairs, transfer
 from skcomplex.components.spaces import BaseSpace
 from skcomplex.components.types import AgentViewProtocol, Feasibility, Pairing, SystemViewProtocol
@@ -150,7 +150,7 @@ class MatchingInteraction[SystemT: SystemViewProtocol](Interaction):
 
     _reports: ClassVar[tuple[str, ...]] = ('value', 'volume', 'unmatched')
 
-    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (UpdateLaw,)
+    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (UpdateLaw,)
 
     def _get_draws(self) -> bool:
         """Return whether the rule draws.
@@ -862,9 +862,9 @@ class MatchingInteraction[SystemT: SystemViewProtocol](Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: Sequence[BaseLaw] = self._get_matching_laws(context)
+        self.laws_: Sequence[BaseTerm] = self._get_matching_laws(context)
 
-    def _get_matching_laws(self, namespace: SimpleNamespace) -> Sequence[BaseLaw]:
+    def _get_matching_laws(self, namespace: SimpleNamespace) -> Sequence[BaseTerm]:
         """Return the rule that matches the members in the matching's phase.
 
         Args:

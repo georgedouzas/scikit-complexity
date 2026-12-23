@@ -8,7 +8,7 @@ from dataclasses import replace
 import numpy as np
 from sage.all__sagemath_symbolics import Expression
 
-from ...components.laws import BaseLaw, ConstraintLaw, EventLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
+from ...components.laws import BaseTerm, ConstraintLaw, EventLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
 from ...components.laws.utils._cells import cell_operations_in
 from ...components.laws.utils._phase import axis_reductions_in
 from ...components.spaces import PhaseSpace
@@ -87,7 +87,7 @@ class RowsPass(BasePass):
         compilation._replace_scopes(settled)
 
     @staticmethod
-    def _get_stepped_flows(compilation: Compilation, laws: list[list[BaseLaw]]) -> set[int]:
+    def _get_stepped_flows(compilation: Compilation, laws: list[list[BaseTerm]]) -> set[int]:
         """Return the identities of the rate laws of flows that move once per step."""
         born = compilation.transfer.born if compilation.transfer is not None else {}
         declared = compilation.system.time == 'discrete'
@@ -100,7 +100,7 @@ class RowsPass(BasePass):
         return {id(law) for items in laws for law in items if id(law) in born and isinstance(law, RateLaw)}
 
     @staticmethod
-    def _get_broadcast(scope: KernelScope, laws: list[BaseLaw], declarations: _Declarations) -> KernelScope:
+    def _get_broadcast(scope: KernelScope, laws: list[BaseTerm], declarations: _Declarations) -> KernelScope:
         """Return a scope that reads a field over position at every class of a phase space."""
         targets = {
             reference.entry.name.rpartition('.')[0]
@@ -166,7 +166,7 @@ class RowsPass(BasePass):
         return symbols
 
     @staticmethod
-    def _get_read_values(law: BaseLaw) -> list[object]:
+    def _get_read_values(law: BaseTerm) -> list[object]:
         """Return the values of a law whose symbols settle the rows of its scope."""
         if isinstance(law, JumpLaw):
             return [law.rate]
@@ -175,7 +175,7 @@ class RowsPass(BasePass):
         return [getattr(law, 'value', None)]
 
     @staticmethod
-    def _get_settled(scope: KernelScope, laws: list[BaseLaw]) -> KernelScope:
+    def _get_settled(scope: KernelScope, laws: list[BaseTerm]) -> KernelScope:
         """Return a scope with the groups it is evaluated over."""
         values = [value for law in laws for value in RowsPass._get_read_values(law)]
         if not scope.groups or (len(scope.groups) == 1 and not any(_Reduction._get_all_in(value) for value in values)):
@@ -197,7 +197,7 @@ class RowsPass(BasePass):
         return replace(scope, group=group, aligned=tuple(groups), rows=rows)
 
     @staticmethod
-    def _check_draw_placement(owner: str, laws: list[BaseLaw]) -> None:
+    def _check_draw_placement(owner: str, laws: list[BaseTerm]) -> None:
         """Raise an error for a misplaced or unknown random draw."""
         for law in laws:
             if not isinstance(

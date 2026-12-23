@@ -21,7 +21,7 @@ import numpy as np
 from shared.checks import check_system, expect_error
 from shared.computer_science.automata import BinaryCellElement, LifeRuleInteraction
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, UpdateLaw
 from skcomplex.components.laws.utils import both, either, neighbors, where
 from skcomplex.components.spaces import LatticeSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
@@ -64,7 +64,7 @@ class NetworkLifeInteraction(Interaction):
         alive = context.target.alive
         live = neighbors(context.target.other.alive)
         born_or_kept = either(live == BIRTH, both(alive == 1, live == SURVIVAL))
-        self.laws_: list[BaseLaw] = [UpdateLaw(alive, where(born_or_kept, 1, 0))]
+        self.laws_: list[BaseTerm] = [UpdateLaw(alive, where(born_or_kept, 1, 0))]
 
 
 def _get_alive_fraction(alive: AnyArray) -> float:

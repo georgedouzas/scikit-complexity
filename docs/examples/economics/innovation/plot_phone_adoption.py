@@ -28,7 +28,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, UpdateLaw
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.components.types import AgentViewProtocol
 from skcomplex.engine.backends import BaseBackend
@@ -147,7 +147,7 @@ class AdoptionInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context, self._grow), UpdateLaw(context, self._adopt)]
+        self.laws_: list[BaseTerm] = [UpdateLaw(context, self._grow), UpdateLaw(context, self._adopt)]
 
     def _grow(self, system: SystemView) -> None:
         """Grow the income of every household by a year."""

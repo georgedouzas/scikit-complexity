@@ -16,7 +16,7 @@ from sage.modules.free_module_element import FreeModuleElement
 from sage.rings.ring import Field
 
 from ..._tags import LawTags, Tags
-from ...components.laws import BaseLaw, EventLaw, NoiseLaw, ObjectiveLaw, RateLaw, UpdateLaw
+from ...components.laws import BaseTerm, EventLaw, NoiseLaw, ObjectiveLaw, RateLaw, UpdateLaw
 from ...components.laws._update import SCHEDULES
 from ...components.laws.utils._bilinear import bilinears_in, unpack_bilinear
 from ...components.laws.utils._fractional import fractional_of
@@ -119,13 +119,13 @@ class _OrderedRateLaw(RateLaw):
         return self.order
 
     @staticmethod
-    def _get_ordered(law: RateLaw | NoiseLaw, target: object, order: float | None) -> BaseLaw:
+    def _get_ordered(law: RateLaw | NoiseLaw, target: object, order: float | None) -> BaseTerm:
         """Return a rate or noise law on a state that keeps the order of its derivative."""
         ordered = _OrderedNoiseLaw if isinstance(law, NoiseLaw) else _OrderedRateLaw
         return ordered(**{**law._get_fields(), 'target': target, 'order': order})
 
     @staticmethod
-    def _get_normalized_complex(law: RateLaw | NoiseLaw) -> BaseLaw:
+    def _get_normalized_complex(law: RateLaw | NoiseLaw) -> BaseTerm:
         """Return a law on the derivative of a complex state as a law on the state."""
         target = cast('Expression', law.target)
         found = target.find(derivative(SR.wild(0), SR.wild(1)))
@@ -136,7 +136,7 @@ class _OrderedRateLaw(RateLaw):
         return _OrderedRateLaw._get_ordered(law, state, orders.pop() if orders else 1)
 
     @staticmethod
-    def _get_normalized_vector(law: RateLaw | NoiseLaw) -> BaseLaw:
+    def _get_normalized_vector(law: RateLaw | NoiseLaw) -> BaseTerm:
         """Return a law on the derivatives of a vector as a law on the vector."""
         found = [
             item.operands() if isinstance(item, Expression) and item.operator() is derivative else None
@@ -149,7 +149,7 @@ class _OrderedRateLaw(RateLaw):
         return _OrderedRateLaw._get_ordered(law, states, orders.pop())
 
     @staticmethod
-    def _get_normalized(law: BaseLaw) -> BaseLaw:
+    def _get_normalized(law: BaseTerm) -> BaseTerm:
         """Return a law on a derivative of order `k` as a law on the state of order `k`."""
         ordered = isinstance(law, _OrderedRateLaw | _OrderedNoiseLaw)
         if (
@@ -287,7 +287,7 @@ class _FlowTermLaw(_OrderedRateLaw):
 
 
 @dataclass(frozen=True)
-class _RuleLaw(BaseLaw):
+class _RuleLaw(BaseTerm):
     """A law of behaviour written as Python code and run once per step.
 
     A rule runs for every member of an agent group, or once for a system. A rule of an element receives the agent and
@@ -527,7 +527,7 @@ class LinearRule:
 
 
 @dataclass(frozen=True)
-class LocalRuleLaw(BaseLaw):
+class LocalRuleLaw(BaseTerm):
     """A local rule law, which sets the next value of cells from their neighbours.
 
     A function rule receives one array per neighbour of every read state, in neighbourhood order, with one value per
@@ -631,7 +631,7 @@ class LocalRuleLaw(BaseLaw):
         )
 
     @classmethod
-    def _get_lowered(cls, law: BaseLaw) -> BaseLaw:
+    def _get_lowered(cls, law: BaseTerm) -> BaseTerm:
         """Return the local rule of an update law with a neighbourhood, or the law itself."""
         if isinstance(law, UpdateLaw) and law.neighborhood is not None:
             law._check()
@@ -809,7 +809,7 @@ class _SiteObjective:
 
 
 @dataclass(frozen=True)
-class _SampleLaw(BaseLaw):
+class _SampleLaw(BaseTerm):
     """A law of a Monte Carlo sweep that samples states by proposed moves.
 
     In each unit of time the law makes one sweep. It proposes moves and accepts them by the change of `objective`, so
@@ -901,7 +901,7 @@ class _LinearObjective:
 
 
 @dataclass(frozen=True)
-class _LinearProgramLaw(BaseLaw):
+class _LinearProgramLaw(BaseTerm):
     """A law that sets algebraic states to the optimum of a linear program.
 
     A linear program maximizes or minimizes a linear objective under linear constraints. The law sets its variables,
@@ -1028,7 +1028,7 @@ class _AlgebraicLaw(_BoundaryLaw):
 
 
 @dataclass(frozen=True)
-class _RenewalLaw(BaseLaw):
+class _RenewalLaw(BaseTerm):
     """A law that renews states after waiting times drawn anew at every renewal.
 
     The compiler runs it for a jump that waits on a clock, such as a walker that rests for a random time and then jumps.
@@ -1077,7 +1077,7 @@ class _RenewalLaw(BaseLaw):
 
 
 @dataclass(frozen=True)
-class _BilinearLaw(BaseLaw):
+class _BilinearLaw(BaseTerm):
     """A law where members of two densities meet and change class.
 
     The engine turns a `RateLaw` whose whole rate is a `bilinear` form into this law, so encounters between two
@@ -1153,7 +1153,7 @@ class _BilinearLaw(BaseLaw):
         return self._evaluate((np.asarray(self.rate, dtype=object).tolist(), outcomes), inputs)
 
     @staticmethod
-    def _get_lowered(law: BaseLaw) -> BaseLaw:
+    def _get_lowered(law: BaseTerm) -> BaseTerm:
         """Return the bilinear law of a rate of a bilinear form, or the law itself."""
         if not isinstance(law, RateLaw):
             return law
@@ -1178,7 +1178,7 @@ class _BilinearLaw(BaseLaw):
 
 
 @dataclass(frozen=True)
-class _FluxLaw(BaseLaw):
+class _FluxLaw(BaseTerm):
     """A flux law the compiler reads from a conservation law of a field.
 
     A rate `-divergence(flux)` of a state of a finite-volume field becomes this law, which carries the flux of every
@@ -1244,7 +1244,7 @@ FORMLESS_LAWS = (_BoundaryLaw, EventLaw, _BilinearLaw, _FluxLaw, _LinearProgramL
 
 
 @dataclass(frozen=True)
-class _ArrayUpdateLaw(BaseLaw):
+class _ArrayUpdateLaw(BaseTerm):
     """A law that replaces a whole array state by the output of a function.
 
     The compiler runs it for an `UpdateLaw` with `arrays=True`, whose value is a NumPy function of the whole array,
@@ -1323,7 +1323,7 @@ class _ArrayUpdateLaw(BaseLaw):
 
 
 @dataclass(frozen=True)
-class _RelaxationLaw(BaseLaw):
+class _RelaxationLaw(BaseTerm):
     """A law that drives a lattice once per step and relaxes it until it is stable.
 
     The compiler runs it for an `UpdateLaw` whose value calls `relax`, such as a sandpile that gets one grain per step
@@ -1359,8 +1359,8 @@ class _RelaxationLaw(BaseLaw):
         CascadeKernel: Runs the cascades of a lattice.
     """
 
-    drive: Sequence[BaseLaw]
-    relax: Sequence[BaseLaw]
+    drive: Sequence[BaseTerm]
+    relax: Sequence[BaseTerm]
     stable: Callable[..., bool]
     max_iter: int = 100000
     activity: Callable[..., object] | None = None

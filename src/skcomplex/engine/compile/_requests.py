@@ -6,7 +6,7 @@
 from sage.all__sagemath_symbolics import SR, Expression
 from sage.modules.free_module_element import FreeModuleElement
 
-from ...components.laws import BaseLaw, JumpLaw, UpdateLaw
+from ...components.laws import BaseTerm, JumpLaw, UpdateLaw
 from .._enums import ReadKind
 from .._utils import vector
 from ..problems._kernel_scope import KernelScope
@@ -59,7 +59,7 @@ class SplitRequestsPass(BasePass):
         collected: BlockLaws = []
         apart = Compilation._get_required(compilation.apart, 'apart')
         for scope, laws, block in Compilation._get_required(compilation.collected, 'collected'):
-            updates: list[BaseLaw] = [
+            updates: list[BaseTerm] = [
                 law for law in laws if isinstance(law, UpdateLaw) and TopologyKernel._request_of(law) is not None
             ]
             kept = [law for law in laws if not any(law is item for item in updates)]
@@ -117,7 +117,7 @@ class MaskRequestsPass(BasePass):
         ]
 
     @staticmethod
-    def _get_masked_requests(scope: KernelScope, laws: list[BaseLaw], declarations: _Declarations) -> list[BaseLaw]:
+    def _get_masked_requests(scope: KernelScope, laws: list[BaseTerm], declarations: _Declarations) -> list[BaseTerm]:
         """Return update laws that request topology changes, masked on free rows."""
         mask = MaskRequestsPass._mask_of(scope, declarations)
         if mask is None:
@@ -222,7 +222,7 @@ class RequestJumpsPass(BasePass):
         requests: dict[int, tuple[KernelScope, _TopologyRequest]] = {}
         result: Laws = []
         for scope, laws in scopes:
-            kept: list[BaseLaw] = []
+            kept: list[BaseTerm] = []
             for law in laws:
                 request = TopologyKernel._request_of(law) if isinstance(law, JumpLaw) else None
                 if not isinstance(law, JumpLaw) or request is None:

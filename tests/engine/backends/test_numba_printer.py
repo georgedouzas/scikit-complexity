@@ -8,7 +8,7 @@ from sage.all__sagemath_symbolics import sqrt
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, RateLaw
 from skcomplex.components.laws.utils import laplacian, neighbors
 from skcomplex.components.spaces import ContinuousSpace, LatticeSpace, Neighborhood
 from skcomplex.engine.backends import BaseBackend, NumbaBackend, NumpyBackend
@@ -20,7 +20,7 @@ SOFTENING = 1e-12
 SMALL_CROWD = {'n_agents': 30}
 
 
-def _schnakenberg_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _schnakenberg_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the Schnakenberg reactions `u' = a - u + u^2 v`, `v' = b - u^2 v`, and the diffusions of both."""
     u, v = s.target.u, s.target.v
     autocatalysis = u**2 * v
@@ -55,7 +55,7 @@ def _schnakenberg(
     return System(elements=[cells], interactions=[reactions], solver=RungeKuttaSolver(dt=0.005), backend=backend)
 
 
-def _crowd_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _crowd_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the soft repulsion within `2 radius` and the flocking force of the velocities within `reach`."""
     x = s.target.x
     separation = x - s.target.other.x

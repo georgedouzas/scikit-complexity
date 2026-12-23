@@ -9,7 +9,7 @@ from collections import defaultdict
 from dataclasses import KW_ONLY, dataclass
 
 from ..._tags import LawTags, Tags
-from ...components.laws import BaseLaw
+from ...components.laws import BaseTerm
 from ...components.types import Target
 from ...enums import FormKind
 from ._draw_kernel import DrawKernel
@@ -21,7 +21,7 @@ from ._reference import Reference
 
 
 @dataclass(frozen=True)
-class _BoundaryLaw(BaseLaw):
+class _BoundaryLaw(BaseTerm):
     """A law that sets the value a state takes after every solver step.
 
     After each step of the solver the state takes `value`, an expression of the states, such as a reflection at a wall
@@ -123,7 +123,7 @@ class LoweredKernels:
 
     kernels: defaultdict[type, list[LawKernel]]
     jump_changes: dict[int, list[tuple[Reference, object]]]
-    laws: dict[int, tuple[KernelScope, BaseLaw]]
+    laws: dict[int, tuple[KernelScope, BaseTerm]]
     form: FormKind | None = None
     size: int = 0
     reductions: _ReductionSchedule | None = None

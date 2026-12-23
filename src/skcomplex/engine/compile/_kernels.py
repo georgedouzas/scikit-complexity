@@ -14,7 +14,7 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import SR, Expression
 from sage.modules.free_module_element import FreeModuleElement
 
-from ...components.laws import BaseLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
+from ...components.laws import BaseTerm, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
 from ...errors import PipelineError, ValidationError
 from ...types import Call, ProcessKey
 from .._enums import ReadKind
@@ -131,7 +131,7 @@ class KernelsPass(BasePass):
         return [_Output(target, expression) for target, expression in zip(targets, expressions, strict=True)]
 
     @staticmethod
-    def _combines(laws: Sequence[BaseLaw]) -> bool:
+    def _combines(laws: Sequence[BaseTerm]) -> bool:
         """Check whether update laws of one state combine."""
         if not all(isinstance(law, UpdateLaw) and law._get_sequence() is None for law in laws):
             return False
@@ -144,9 +144,9 @@ class KernelsPass(BasePass):
     @staticmethod
     def _check_assignments(
         scope: KernelScope,
-        law: BaseLaw,
+        law: BaseTerm,
         targets: list[Reference],
-        assigned: dict[tuple[object, ...], list[BaseLaw]],
+        assigned: dict[tuple[object, ...], list[BaseTerm]],
         *,
         once: bool,
     ) -> set[int]:
@@ -189,7 +189,7 @@ class KernelsPass(BasePass):
         return ((name, column), (name, column, member), (name, column, 'one'))
 
     @staticmethod
-    def _is_once(scope: KernelScope, law: BaseLaw) -> bool:
+    def _is_once(scope: KernelScope, law: BaseTerm) -> bool:
         """Check whether a group interaction law sets single elements once."""
         if (
             scope.rows <= 1
@@ -252,8 +252,8 @@ class KernelsPass(BasePass):
         jump_changes: dict[int, list[tuple[Reference, object]]] = {}
         stream = RandomStream()
         names = (*states.names, *parameters.names)
-        laws_of: dict[int, tuple[KernelScope, BaseLaw]] = {}
-        assigned: dict[tuple[type, str | None], defaultdict[tuple[object, ...], list[BaseLaw]]] = defaultdict(
+        laws_of: dict[int, tuple[KernelScope, BaseTerm]] = {}
+        assigned: dict[tuple[type, str | None], defaultdict[tuple[object, ...], list[BaseTerm]]] = defaultdict(
             lambda: defaultdict(list),
         )
         for scope, laws in scopes:
@@ -266,7 +266,7 @@ class KernelsPass(BasePass):
                     jump_changes[id(output)] = [
                         (
                             scope._get_target_references(target)[0],
-                            increment if BaseLaw._is_function(increment) else float(SR(increment)),
+                            increment if BaseTerm._is_function(increment) else float(SR(increment)),
                         )
                         for target, increment in law._get_changes().items()
                     ]
@@ -343,7 +343,7 @@ class KernelsPass(BasePass):
         return _NoiseProcess(owner, int(item), wiener.dimension, factor)
 
     @staticmethod
-    def _get_kind_of(law: BaseLaw) -> type[BaseLaw]:
+    def _get_kind_of(law: BaseTerm) -> type[BaseTerm]:
         """Return the class of a law that decides its form."""
         if isinstance(law, _FlowTermLaw):
             return UpdateLaw if law.increment else RateLaw

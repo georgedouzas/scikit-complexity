@@ -15,7 +15,7 @@ from sage.all__sagemath_symbolics import Expression
 from ..._tags import BackendTags, SolverTags
 from ...base import BaseConfig
 from ...components.interactions import BaseInteraction
-from ...components.laws import BaseLaw, RateLaw, UpdateLaw
+from ...components.laws import BaseTerm, RateLaw, UpdateLaw
 from ...enums import SeverityKind
 from ...errors import (
     LabelError,
@@ -312,7 +312,7 @@ class BaseCompiler(BaseConfig[CompositeSystem, Mapping[str, object]]):
         return tags.backend_tags
 
     @staticmethod
-    def _get_law_form(law: type[BaseLaw] | BaseLaw) -> str:
+    def _get_law_form(law: type[BaseTerm] | BaseTerm) -> str:
         """Return the form of a law or of a law class, such as `'map'`."""
         tags = law.get_tags().law_tags
         return '' if tags is None else tags.form
@@ -459,12 +459,12 @@ class BasePass(BaseConfig[Compilation, None]):
         raise NotImplementedError
 
     @staticmethod
-    def _get_replaced[L: BaseLaw](law: L, **changes: object) -> L:
+    def _get_replaced[L: BaseTerm](law: L, **changes: object) -> L:
         """Return a new law of the class of a law, with some of its arguments changed."""
         return dataclasses.replace(law, **changes)
 
     @staticmethod
-    def get_laws_of(interaction: BaseInteraction, inputs: SimpleNamespace) -> list[BaseLaw]:
+    def get_laws_of(interaction: BaseInteraction, inputs: SimpleNamespace) -> list[BaseTerm]:
         """Return the laws the engine runs for an interaction on a namespace.
 
         A rule on a namespace becomes the rule of the agents or of the system, a flow becomes one term per stock, a law
@@ -486,7 +486,7 @@ class BasePass(BaseConfig[Compilation, None]):
             ValidationError:
                 A flow or a law on a derivative is invalid, named in the message.
         """
-        laws: list[BaseLaw] = []
+        laws: list[BaseTerm] = []
         for law in interaction._get_laws_of(inputs):
             rule = _RuleLaw._get_rule_of(law, inputs)
             if rule is not None:
@@ -497,7 +497,7 @@ class BasePass(BaseConfig[Compilation, None]):
         return laws
 
     @staticmethod
-    def _get_checked_law[L: BaseLaw](law: L) -> L:
+    def _get_checked_law[L: BaseTerm](law: L) -> L:
         """Return a law once its fields are checked."""
         law._check()
         return law

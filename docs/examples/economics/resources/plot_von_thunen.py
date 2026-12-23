@@ -20,7 +20,7 @@ from sage.all__sagemath_symbolics import SR
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, ConstraintLaw
+from skcomplex.components.laws import BaseTerm, ConstraintLaw
 from skcomplex.components.laws.utils import where
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.engine.backends import BaseBackend
@@ -143,7 +143,7 @@ class BidRentInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [self._get_equation(context)]
+        self.laws_: list[BaseTerm] = [self._get_equation(context)]
 
     def _get_equation(self, s: SimpleNamespace) -> ConstraintLaw:
         """Return the equation of the crop of highest bid of a cell."""

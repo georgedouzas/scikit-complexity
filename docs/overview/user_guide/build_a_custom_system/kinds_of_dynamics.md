@@ -75,7 +75,7 @@ chooses it by itself. This is the one hook to the compiled form. The compiler ha
 ## Writing a law
 
 This section writes a law class of your own and shows why a system cannot run it without a compiler that knows it. A
-new law derives from [`BaseLaw`](../core_components/laws.md#baselaw). It is a frozen dataclass whose fields are its
+new law derives from [`BaseTerm`](../core_components/laws.md#baseterm). It is a frozen dataclass whose fields are its
 arguments, and it implements three methods.
 
 - `_get_targets` returns the states it changes.
@@ -93,13 +93,13 @@ from sage.all__sagemath_symbolics import var
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
 from skcomplex import LawTags, Tags
-from skcomplex.components.laws import BaseLaw
+from skcomplex.components.laws import BaseTerm
 from skcomplex.errors import UnregisteredLawError
 from skcomplex.systems import System
 
 
 @dataclass(frozen=True)
-class DecayLaw(BaseLaw):
+class DecayLaw(BaseTerm):
     target: object
     rate: object
     label: str = ''

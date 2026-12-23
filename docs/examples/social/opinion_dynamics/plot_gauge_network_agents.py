@@ -24,7 +24,7 @@ from shared.checks import check_system, expect_error
 from skcomplex.analysis import cell_complex
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, RateLaw
 from skcomplex.components.spaces import BaseSpace, CellComplexSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -91,7 +91,7 @@ class TransportedCouplingInteraction(Interaction):
         super()._prepare(context)
         source, target = context.source, context.target
         flow = context.K * sin(target.theta - source.theta - context.edge.A)
-        self.laws_: list[BaseLaw] = [RateLaw(source.theta, flow), RateLaw(target.theta, -flow)]
+        self.laws_: list[BaseTerm] = [RateLaw(source.theta, flow), RateLaw(target.theta, -flow)]
 
 
 class PhaseAgentElement(Element):

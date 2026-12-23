@@ -10,11 +10,11 @@ from sage.all__sagemath_symbolics import SR, Expression
 
 from ..._tags import LawTags, Tags
 from ...errors import ValidationError
-from ._base import BaseLaw
+from ._base import BaseTerm
 
 
 @dataclass(frozen=True)
-class ObjectiveLaw(BaseLaw):
+class ObjectiveLaw(BaseTerm):
     """A law that gives a cost of values, which the system makes least.
 
     It gives a cost that the system makes least, such as `ObjectiveLaw(s.k * s.spring.x**2 / 2 - s.f * s.spring.x,

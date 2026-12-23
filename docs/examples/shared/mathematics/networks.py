@@ -15,7 +15,7 @@ from sage.sets.real_set import RealSet
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, UpdateLaw
 from skcomplex.components.laws.utils import neighbors
 from skcomplex.components.spaces import BaseSpace
 from skcomplex.types import Role
@@ -135,7 +135,7 @@ class PagerankInteraction(Interaction):
         super()._prepare(context)
         page, other, damping = context.target, context.target.other, context.damping
         term = damping * other.rank / other.degree + (1 - damping) / (context.n_nodes * page.degree)
-        self.laws_: list[BaseLaw] = [UpdateLaw(page.rank, neighbors(term))]
+        self.laws_: list[BaseTerm] = [UpdateLaw(page.rank, neighbors(term))]
 
 
 ACTIVITY_VISUAL = ('sites', {'states': ['active'], 'low': 0.0, 'high': 1.0})

@@ -8,7 +8,7 @@ from sage.all__sagemath_symbolics import Expression, pi
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, RateLaw, UpdateLaw
 from skcomplex.components.laws.utils import pulse_train
 from skcomplex.engine.solvers import ScipyODESolver
 from skcomplex.systems import BaseSystem, System
@@ -34,7 +34,7 @@ QSP_RATES = {
 }
 
 
-def _henon_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _henon_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the Hénon map `x' = 1 - a x² + y`, `y' = b x`."""
     x, y = s.target.x, s.target.y
     return [UpdateLaw(x, 1 - s.a * x**2 + y), UpdateLaw(y, s.b * x)]
@@ -61,7 +61,7 @@ def _get_effector_treg_ratio(s: SimpleNamespace) -> Expression:
     return ratio
 
 
-def _qsp_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _qsp_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the rates of the cells of a tumour under anti-PD-1 and of the antibody in two compartments."""
     cancer, effector, treg = s.cancer.x, s.effector.x, s.treg.x
     central, peripheral = s.central.x, s.peripheral.x

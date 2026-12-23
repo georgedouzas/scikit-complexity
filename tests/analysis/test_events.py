@@ -8,7 +8,7 @@ import pytest
 from skcomplex.analysis import EventsResult, FitLawResult, distribution, events, fit_law, spectrum
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, UpdateLaw
 from skcomplex.components.laws.utils import relax, where
 from skcomplex.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.errors import AnalysisError
@@ -35,7 +35,7 @@ def _topple(value: Array, *around: Array, **kwargs: object) -> Array:
     return np.asarray(value - TOPPLING_THRESHOLD * (value >= TOPPLING_THRESHOLD) + gains, dtype=float)
 
 
-def _avalanche_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _avalanche_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the drop of a grain followed by the topplings of the pile until every site is below the threshold."""
     height = s.target.height
     relaxation = relax(

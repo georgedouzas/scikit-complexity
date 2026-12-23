@@ -11,7 +11,7 @@ import rerun.blueprint as rrb
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, UpdateLaw
 from skcomplex.components.spaces import BaseSpace
 from skcomplex.engine.problems import AgentSnapshotResult, BaseProblem, Frame, Problem
 from skcomplex.engine.runtime import BaseObserver, TrajectoryResult
@@ -43,7 +43,7 @@ def _stay(agent: SimpleNamespace, system: SimpleNamespace) -> None:
     """Leave an agent as it is."""
 
 
-def _stay_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _stay_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the rule that leaves every agent of the target as it is."""
     return [UpdateLaw(s.target, _stay)]
 

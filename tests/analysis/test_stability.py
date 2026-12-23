@@ -13,7 +13,7 @@ from skcomplex.analysis import stability
 from skcomplex.analysis._stability import _Dynamics, _read_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, RateLaw, UpdateLaw
 from skcomplex.components.laws.utils import divergence, laplacian, neighbors, reduction
 from skcomplex.components.spaces import LatticeSpace, NetworkSpace
 from skcomplex.errors import AnalysisError
@@ -58,7 +58,7 @@ def _cusp_form(beta1: float, beta2: float) -> System:
     return System(elements=[Element('form', values={'x': 0.5})], interactions=[cusp])
 
 
-def _cascade_push(s: SimpleNamespace) -> list[BaseLaw]:
+def _cascade_push(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the tipping of every element, pushed by its neighbours `d (x_j + 1)` and its control `c`."""
     x = s.target.x
     push = neighbors(s.d * (s.target.other.x + 1))
@@ -78,7 +78,7 @@ def _tipping_cascade(c: Sequence[float], d: float) -> System:
     return System(elements=[elements], interactions=[cascade])
 
 
-def _coupled_logistic_maps(s: SimpleNamespace) -> list[BaseLaw]:
+def _coupled_logistic_maps(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the logistic map of every node mixed with the mean map of its neighbours."""
     x, other = s.target.x, s.target.other.x
     mean = neighbors(s.r * other * (1 - other), kind='mean')
@@ -107,7 +107,7 @@ class _BrusselatorFieldElement(Element):
         self.Dv = Dv
 
 
-def _autocatalysis(s: SimpleNamespace) -> list[BaseLaw]:
+def _autocatalysis(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the cubic autocatalysis `v + 2 u -> 3 u` of the cells."""
     propensity = SR(s.k) * s.target.v * s.target.u**2
     return [RateLaw(s.target.v, -1 * propensity), RateLaw(s.target.u, 1 * propensity)]
@@ -482,7 +482,7 @@ def test_stability_writes_out_a_neighbour_mean():
     )
 
 
-def _maximum_push(s: SimpleNamespace) -> list[BaseLaw]:
+def _maximum_push(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the push of every element by the largest state of its neighbours."""
     x = s.target.x
     return [RateLaw(x.diff(s.t), -x + neighbors(s.target.other.x, kind='max'))]

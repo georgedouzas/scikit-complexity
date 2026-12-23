@@ -21,7 +21,7 @@ from shared.checks import check_system
 from skcomplex.analysis import displacement
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, UpdateLaw
 from skcomplex.components.spaces import BaseSpace, ContinuousSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -96,7 +96,7 @@ class CubicWalkInteraction(Interaction):
         """
         super()._prepare(context)
         u, x = context.target.u, context.target.x
-        self.laws_: list[BaseLaw] = [
+        self.laws_: list[BaseTerm] = [
             UpdateLaw(u, context.lam * u * (u - 1 / 2) * (u - 1) + u),
             UpdateLaw(x, x + 2 * u - 1),
         ]

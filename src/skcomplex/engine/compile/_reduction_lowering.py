@@ -16,7 +16,7 @@ from sage.all__sagemath_symbolics import RR, SR, Expression, I
 from sage.modules.free_module_element import FreeModuleElement
 from sage.symbolic.operators import add_vararg, mul_vararg
 
-from ...components.laws import BaseLaw, EventLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
+from ...components.laws import BaseTerm, EventLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
 from ...components.laws.utils import both, maximum
 from ...components.laws.utils._cells import cell_operations_in
 from ...components.laws.utils._contractions import contractions_in
@@ -55,7 +55,9 @@ from ._scopes import ScopesPass
 PAIRWISE_KINDS = ('sum', 'mean', 'count', 'max', 'min')
 
 
-class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], list[tuple[KernelScope, list[BaseLaw]]]]):
+class ReductionLowering(
+    BaseLowering[list[tuple[KernelScope, list[BaseTerm]]], list[tuple[KernelScope, list[BaseTerm]]]],
+):
     """A lowering that rewrites the reductions of laws as symbols computed once each.
 
     A law may read a sum or a mean over a group, such as the mean phase of the oscillators that pulls every oscillator,
@@ -137,7 +139,7 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
         self.neighbourhoods_, self.local_, self.sequence_ = {}, {}, []
         self.cells_ = {}
 
-    def _apply(self, inputs: list[tuple[KernelScope, list[BaseLaw]]] | None) -> None:
+    def _apply(self, inputs: list[tuple[KernelScope, list[BaseTerm]]] | None) -> None:
         """Set the laws of every kernel scope with reductions replaced by placeholders.
 
         Every reduction is replaced by its placeholder.
@@ -168,14 +170,14 @@ class ReductionLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], li
         """Size of the extended parameter vector."""
         return max((item.entry.start + item.entry.size for item in self.sequence_), default=self.parameters_)
 
-    def _lower_law(self, law: BaseLaw, scope: KernelScope) -> BaseLaw:
+    def _lower_law(self, law: BaseTerm, scope: KernelScope) -> BaseTerm:
         """Return a law with every reduction replaced by its placeholder."""
         if isinstance(law, EventLaw):
             reset = {
-                target: value if BaseLaw._is_function(value) else self._lower(SR(value), scope)
+                target: value if BaseTerm._is_function(value) else self._lower(SR(value), scope)
                 for target, value in (law.reset or {}).items()
             }
-            guard = law.guard if BaseLaw._is_function(law.guard) else self._lower(SR(law.guard), scope)
+            guard = law.guard if BaseTerm._is_function(law.guard) else self._lower(SR(law.guard), scope)
             return BasePass._get_replaced(law, guard=guard, reset=reset if law.reset is not None else None)
         if isinstance(law, JumpLaw):
             return JumpLaw(

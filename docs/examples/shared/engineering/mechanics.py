@@ -14,7 +14,7 @@ from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, RateLaw
 from skcomplex.errors import ValidationError
 from skcomplex.types import Role
 
@@ -65,7 +65,7 @@ class SpringDamperInteraction(Interaction):
             The states are not two names.
     """
 
-    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (RateLaw,)
+    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (RateLaw,)
 
     def __init__(
         self,
@@ -121,7 +121,7 @@ class SpringDamperInteraction(Interaction):
         first, second = (getattr(member, name) for name in self.states)
         spring = -context.k * (first - second)
         damper = -context.b * (first.diff(t) - second.diff(t))
-        laws: list[BaseLaw] = []
+        laws: list[BaseTerm] = []
         for state, mass, sign in ((first, context.m1, 1), (second, context.m2, -1)):
             laws += [
                 RateLaw(state.diff(t, 2), sign * spring / mass),

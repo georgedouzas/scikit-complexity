@@ -17,7 +17,7 @@ from sage.modules.free_module_element import FreeModuleElement
 from ..._tags import Tags
 from ...components.elements import Element
 from ...components.interactions import BaseInteraction
-from ...components.laws import BaseLaw
+from ...components.laws import BaseTerm
 from ...components.spaces import BaseSpace
 from ...enums import FormKind
 from ...types import Array, Observable, Visual
@@ -71,7 +71,7 @@ class _CompiledAgents:
     states: tuple[str, ...]
     values: Mapping[str, object]
     parameters: Mapping[str, str]
-    rules: tuple[BaseLaw, ...]
+    rules: tuple[BaseTerm, ...]
     visual: Visual
     objects: tuple[str, ...] = ()
     roles: Mapping[str, str] = field(default_factory=dict)

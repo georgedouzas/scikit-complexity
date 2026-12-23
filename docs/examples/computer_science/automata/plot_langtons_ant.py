@@ -23,7 +23,7 @@ from sage.all__sagemath_symbolics import ZZ
 from shared.checks import check_system, expect_error
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, UpdateLaw
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -146,7 +146,7 @@ class LangtonsAntInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context.target, self._move, label=self.label)]
+        self.laws_: list[BaseTerm] = [UpdateLaw(context.target, self._move, label=self.label)]
 
 
 class LangtonsAntSystem(BaseSystem):

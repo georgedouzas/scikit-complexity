@@ -28,7 +28,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, UpdateLaw
 from skcomplex.components.laws.utils import draw, reduction
 from skcomplex.engine.backends import BaseBackend, JaxBackend
 from skcomplex.engine.compile._pass_compiler import PassCompiler
@@ -205,7 +205,7 @@ class CovidTransmissionInteraction(Interaction):
             hard=self.hard,
         )
         recovered = draw('recover', 'bernoulli', p=namespace.gamma, temperature=self.temperature, hard=self.hard)
-        self.laws_: list[BaseLaw] = [
+        self.laws_: list[BaseTerm] = [
             UpdateLaw(s.s, s.s - s.s * infected),
             UpdateLaw(s.i, s.i + s.s * infected - s.i * recovered),
             UpdateLaw(s.r, s.r + s.i * recovered),
@@ -256,7 +256,7 @@ class CaseCountInteraction(Interaction):
         namespace = context
         cases, people = namespace.target, namespace.source
         children = np.asarray(self.children, dtype=float)
-        self.laws_: list[BaseLaw] = [
+        self.laws_: list[BaseTerm] = [
             UpdateLaw(cases.children, reduction(people.new, over=people, weights=children)),
             UpdateLaw(cases.adults, reduction(people.new, over=people, weights=1.0 - children)),
         ]

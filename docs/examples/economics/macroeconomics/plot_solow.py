@@ -24,7 +24,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, RateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -101,7 +101,7 @@ class SolowGrowthInteraction(Interaction):
         """
         super()._prepare(context)
         k = context.target.k
-        self.laws_: list[BaseLaw] = [RateLaw(k, context.s * k**context.alpha - context.delta * k)]
+        self.laws_: list[BaseTerm] = [RateLaw(k, context.s * k**context.alpha - context.delta * k)]
 
 
 class SolowSystem(BaseSystem):

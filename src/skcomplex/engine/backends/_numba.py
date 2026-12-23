@@ -17,7 +17,7 @@ import numpy as np
 from numba.core.dispatcher import Dispatcher
 
 from ..._tags import BackendTags, Tags
-from ...components.laws import BaseLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
+from ...components.laws import BaseTerm, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
 from ...enums import FormKind
 from ...errors import BackendWarning, ValidationError
 from ...types import Array, VectorFunction
@@ -165,7 +165,7 @@ class NumbaBackend(BaseBackend):
             error_msg = 'NumbaBackend runs on the kernels of a problem of one form. Pass a `LoweredKernels` to `apply`.'
             raise ValidationError(error_msg)
         form, size, kernels, draws = inputs.form, inputs.size, inputs.kernels, inputs.draws
-        used: dict[type[BaseLaw], list[LawKernel]] = {
+        used: dict[type[BaseTerm], list[LawKernel]] = {
             _BoundaryLaw: kernels.get(_BoundaryLaw, []),
             RateLaw: kernels.get(RateLaw, []) if form in RATE_FORMS else [],
             NoiseLaw: kernels.get(NoiseLaw, []) if form == FormKind.SDE else [],
@@ -175,7 +175,7 @@ class NumbaBackend(BaseBackend):
         reductions = inputs.reductions or _ReductionSchedule()
         reduced = bool(reductions.steps)
         fused = self._get_reductions_compile(reductions)
-        compiled: dict[type[BaseLaw], bool] = {
+        compiled: dict[type[BaseTerm], bool] = {
             kind: fused and all(self._is_compilable(kernel) for kernel in items) for kind, items in used.items()
         }
         if JumpLaw in compiled and any(
@@ -242,8 +242,8 @@ class NumbaBackend(BaseBackend):
         form: FormKind,
         needed: list[type],
         *,
-        used: Mapping[type[BaseLaw], list[LawKernel]],
-        compiled: Mapping[type[BaseLaw], bool],
+        used: Mapping[type[BaseTerm], list[LawKernel]],
+        compiled: Mapping[type[BaseTerm], bool],
         changes: Mapping[int, list[tuple[Reference, object]]],
         size: int,
         module: ModuleType,
@@ -384,7 +384,7 @@ class NumbaBackend(BaseBackend):
 
     @staticmethod
     def _get_layout_entries(
-        used: Mapping[type[BaseLaw], list[LawKernel]],
+        used: Mapping[type[BaseTerm], list[LawKernel]],
         reductions: _ReductionSchedule,
     ) -> dict[str, Entry]:
         """Return every entry the kernels and the reductions of a problem read, by name."""
@@ -515,8 +515,8 @@ class NumbaBackend(BaseBackend):
     @staticmethod
     def _report_fallbacks(
         name: str,
-        used: Mapping[type[BaseLaw], list[LawKernel]],
-        compiled: Mapping[type[BaseLaw], bool],
+        used: Mapping[type[BaseTerm], list[LawKernel]],
+        compiled: Mapping[type[BaseTerm], bool],
         reductions: _ReductionSchedule,
     ) -> dict[str, str]:
         """Warn once about the kinds run in Python, and return the runners."""

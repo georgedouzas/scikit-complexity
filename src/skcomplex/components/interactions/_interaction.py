@@ -15,7 +15,7 @@ import numpy as np
 from ...errors import ValidationError
 from ...types import Declaration
 from ..base import _RoleBinding
-from ..laws import BaseLaw
+from ..laws import BaseTerm
 from ..spaces import Neighborhood
 from ._base import BaseInteraction
 
@@ -109,7 +109,7 @@ class Interaction(BaseInteraction):
         label: str,
         *,
         roles: Mapping[str, object] | None = None,
-        laws: Callable[[SimpleNamespace], Sequence[BaseLaw]] | Sequence[BaseLaw] | None = None,
+        laws: Callable[[SimpleNamespace], Sequence[BaseTerm]] | Sequence[BaseTerm] | None = None,
         params: Mapping[str, object] | None = None,
         per_member: Mapping[str, str] | None = None,
         among: str | None = None,

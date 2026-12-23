@@ -8,7 +8,7 @@ from sage.all__sagemath_symbolics import SR, Expression, sqrt
 from skcomplex.analysis import invariants
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, ConstraintLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, ConstraintLaw, RateLaw
 from skcomplex.errors import AnalysisError
 from skcomplex.systems import System
 from skcomplex.types import Observable
@@ -31,7 +31,7 @@ def _pulls(x: Expression, y: Expression) -> tuple[Expression, Expression]:
     return pull_x, pull_y
 
 
-def _rotating_motion(s: SimpleNamespace) -> list[BaseLaw]:
+def _rotating_motion(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the Euler-Lagrange equations of the light body in the rotating frame, with their Coriolis terms."""
     x, y, t = s.target.x, s.target.y, s.t
     pull_x, pull_y = _pulls(x, y)
@@ -41,7 +41,7 @@ def _rotating_motion(s: SimpleNamespace) -> list[BaseLaw]:
     ]
 
 
-def _kepler_motion(s: SimpleNamespace) -> list[BaseLaw]:
+def _kepler_motion(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the Hamilton equations of a planet around a star at the origin."""
     planet = s.target
     pull = -s.G * s.mass / sqrt(planet.x**2 + planet.y**2) ** 3

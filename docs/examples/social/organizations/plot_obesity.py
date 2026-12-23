@@ -29,7 +29,7 @@ from shared.checks import check_system
 from shared.general.agents import MovementInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import BaseInteraction, Interaction
-from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, UpdateLaw
 from skcomplex.components.laws.utils import pairs
 from skcomplex.components.spaces import BaseSpace, ContinuousSpace
 from skcomplex.components.types import AgentViewProtocol
@@ -265,7 +265,7 @@ class DietInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [
+        self.laws_: list[BaseTerm] = [
             UpdateLaw(context.target, self._count_day, phase=self.day_phase),
             UpdateLaw(context.target, self._gain_weight, phase=self.week_phase),
         ]
@@ -358,7 +358,7 @@ class MealInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context, self._eat, phase=phase) for phase in MEALS]
+        self.laws_: list[BaseTerm] = [UpdateLaw(context, self._eat, phase=phase) for phase in MEALS]
 
     def _eat(self, system: SystemView) -> None:
         """Let every person eat a meal at a restaurant within reach, or the nearest one, in random order."""

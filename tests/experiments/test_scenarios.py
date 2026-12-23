@@ -7,7 +7,7 @@ import pytest
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, RateLaw
 from skcomplex.errors import ValidationError
 from skcomplex.experiments import compare_scenarios
 from skcomplex.systems import System
@@ -18,13 +18,13 @@ from .conftest import _henon
 N_FARMERS = 10
 
 
-def _stock_growth_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _stock_growth_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the logistic growth of the stock `n` towards its carrying capacity."""
     n = s.target.n
     return [RateLaw(n, s.r * n * (1 - n / s.K))]
 
 
-def _harvest_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _harvest_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the catch of the stock by every farmer at the rate `effort`."""
     return [RateLaw(s.target.n, -s.effort * N_FARMERS * s.target.n)]
 

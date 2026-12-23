@@ -20,7 +20,7 @@ from sklearn.metrics import mean_absolute_error, r2_score, root_mean_squared_err
 from .._tags import ExperimentTags, Tags, carry_tags, check_compatible
 from ..components.elements import Element
 from ..components.interactions import Interaction
-from ..components.laws import BaseLaw, RateLaw, UpdateLaw
+from ..components.laws import BaseTerm, RateLaw, UpdateLaw
 from ..engine._utils import vector
 from ..engine.runtime import TrajectoryResult
 from ..engine.runtime.types import Data
@@ -522,7 +522,7 @@ def _symbols_of(s: SimpleNamespace, names: Sequence[str]) -> list[Expression]:
 def _build_system(
     label: str,
     initial: Mapping[str, float],
-    laws: Callable[[SimpleNamespace], list[BaseLaw]],
+    laws: Callable[[SimpleNamespace], list[BaseTerm]],
     inputs: Mapping[str, tuple[float, tuple[float, float]]] | None = None,
 ) -> System:
     """Return the system of one element and the interaction of its laws.
@@ -599,13 +599,13 @@ def _get_sparse_laws(
     coefficients: Array,
     powers: npt.NDArray[np.int_],
     law_class: type[RateLaw] | type[UpdateLaw] = RateLaw,
-) -> Callable[[SimpleNamespace], list[BaseLaw]]:
+) -> Callable[[SimpleNamespace], list[BaseTerm]]:
     """Return the function that gives one rate law, or update law of a map, per state.
 
     Every law is the sum of the monomials of nonzero coefficients.
     """
 
-    def laws(s: SimpleNamespace) -> list[BaseLaw]:
+    def laws(s: SimpleNamespace) -> list[BaseTerm]:
         """Return the sparse laws."""
         symbols = _symbols_of(s.target, names)
         terms = [
@@ -771,10 +771,10 @@ def _get_linear_laws(
     names: Sequence[str],
     inputs: Sequence[str],
     matrix: Array,
-) -> Callable[[SimpleNamespace], list[BaseLaw]]:
+) -> Callable[[SimpleNamespace], list[BaseTerm]]:
     """Return the function that gives the rate law `dg/dt = L g + M u`."""
 
-    def laws(s: SimpleNamespace) -> list[BaseLaw]:
+    def laws(s: SimpleNamespace) -> list[BaseTerm]:
         """Return the matrix rate law."""
         symbols = _symbols_of(s.target, names)
         read = [*symbols, *_symbols_of(s.target, inputs)]
@@ -885,13 +885,13 @@ def _identify_reservoir(
     return result, observed, predicted
 
 
-def _get_reservoir_laws(names: Sequence[str], step: _ReservoirStep) -> Callable[[SimpleNamespace], list[BaseLaw]]:
+def _get_reservoir_laws(names: Sequence[str], step: _ReservoirStep) -> Callable[[SimpleNamespace], list[BaseTerm]]:
     """Return the function that gives the update law of every state.
 
     The law calls the reservoir map once.
     """
 
-    def laws(s: SimpleNamespace) -> list[BaseLaw]:
+    def laws(s: SimpleNamespace) -> list[BaseTerm]:
         """Return the update law."""
         symbols = _symbols_of(s.target, names)
         return [UpdateLaw(vector(symbols), Call(step.evaluate, tuple(symbols)))]

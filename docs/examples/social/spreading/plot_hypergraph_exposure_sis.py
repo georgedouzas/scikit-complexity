@@ -26,7 +26,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, UpdateLaw
 from skcomplex.components.laws.utils import draw, hyperedges, reduction, where
 from skcomplex.components.spaces import BaseSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend, NumbaBackend, NumpyBackend
@@ -124,7 +124,7 @@ class ExposureInteraction(Interaction):
         dose = hyperedges(context.rate * share**context.exponent)
         exposure = draw('exposure', 'uniform')
         infection = where(exposure < 1 - exp(-dose), 1, 0)
-        self.laws_: list[BaseLaw] = [
+        self.laws_: list[BaseTerm] = [
             UpdateLaw(
                 member.infected,
                 where(member.infected == 1, where(exposure < context.recovery, 0, 1), infection),

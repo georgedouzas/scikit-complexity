@@ -14,7 +14,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import SR, Expression
 from sage.modules.free_module_element import FreeModuleElement
 
-from ...components.laws import BaseLaw, NoiseLaw, RateLaw
+from ...components.laws import BaseTerm, NoiseLaw, RateLaw
 from ...components.laws._noise import NOISE_CONVENTIONS
 from ...errors import ValidationError
 from ...types import ProcessKey
@@ -93,7 +93,7 @@ class NoisePass(BasePass):
         term: _NoiseTerm,
         terms: list[_NoiseTerm],
         wieners: Mapping[str, _WienerProcess],
-    ) -> BaseLaw | None:
+    ) -> BaseTerm | None:
         """Return the drift correction `alpha sum C_jl G_kl dG_ij/dx_k` of a noise term."""
         alpha = NOISE_CONVENTIONS[term.law.convention]
         if not alpha:
@@ -139,9 +139,9 @@ class NoisePass(BasePass):
 
     @staticmethod
     def _copy_with_noise_corrections(
-        scopes: list[tuple[KernelScope, list[BaseLaw]]],
+        scopes: list[tuple[KernelScope, list[BaseTerm]]],
         declarations: _Declarations,
-    ) -> list[tuple[KernelScope, list[BaseLaw]]]:
+    ) -> list[tuple[KernelScope, list[BaseTerm]]]:
         """Return laws with the drift correction of every noise law of a convention."""
         terms = NoisePass._get_noise_terms(scopes, declarations)
         by_law: dict[int, list[_NoiseTerm]] = defaultdict(list)
@@ -149,7 +149,7 @@ class NoisePass(BasePass):
             by_law[id(term.law)].append(term)
         result = []
         for scope, laws in scopes:
-            corrected: list[BaseLaw] = []
+            corrected: list[BaseTerm] = []
             for law in laws:
                 corrected.append(law)
                 for term in by_law.get(id(law), []):
@@ -161,7 +161,7 @@ class NoisePass(BasePass):
 
     @staticmethod
     def _get_noise_terms(
-        scopes: list[tuple[KernelScope, list[BaseLaw]]],
+        scopes: list[tuple[KernelScope, list[BaseTerm]]],
         declarations: _Declarations,
     ) -> list[_NoiseTerm]:
         """Return every component of every noise law."""

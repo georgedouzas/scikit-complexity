@@ -14,7 +14,7 @@ from sage.sets.real_set import RealSet
 
 from skcomplex import Tags
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, JumpLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, JumpLaw, UpdateLaw
 from skcomplex.components.laws.utils import draw, neighbors, where
 from skcomplex.components.spaces import Neighborhood
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
@@ -115,7 +115,7 @@ class ImitationInteraction(Interaction):
             without a schedule, or the options are not distinct.
     """
 
-    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (JumpLaw, UpdateLaw)
+    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (JumpLaw, UpdateLaw)
 
     _draws = True
 
@@ -211,7 +211,7 @@ class ImitationInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = self._get_imitation_laws(context)
+        self.laws_: list[BaseTerm] = self._get_imitation_laws(context)
 
     def _get_neighborhood(self) -> Neighborhood | None:
         """Return the neighbourhood of the layer.
@@ -258,7 +258,7 @@ class ImitationInteraction(Interaction):
         largest = neighbors(payoff, kind='max', neighborhood=over)
         return best, where(largest > getattr(self._get_member(namespace, 'target'), self.payoff), 1, 0)
 
-    def _switches(self, value: Expression, rate: Expression, chosen: Expression) -> list[BaseLaw]:
+    def _switches(self, value: Expression, rate: Expression, chosen: Expression) -> list[BaseTerm]:
         """Return the jumps of a state from every option to the chosen option.
 
         A jump happens at a rate when the option is chosen.
@@ -268,7 +268,12 @@ class ImitationInteraction(Interaction):
             for first, second in itertools.permutations(self.options, 2)
         ]
 
-    def _get_copies(self, member: SimpleNamespace, other: SimpleNamespace, namespace: SimpleNamespace) -> list[BaseLaw]:
+    def _get_copies(
+        self,
+        member: SimpleNamespace,
+        other: SimpleNamespace,
+        namespace: SimpleNamespace,
+    ) -> list[BaseTerm]:
         """Return the copies by a member of the state of the other end of an edge.
 
         The other end is chosen among its neighbours.
@@ -278,7 +283,7 @@ class ImitationInteraction(Interaction):
             rate = rate * self._get_fermi(member, other, self._get_parameter_symbol('intensity', namespace))
         return self._switches(value, rate, getattr(other, self.state))
 
-    def _get_jumps(self, namespace: SimpleNamespace) -> list[BaseLaw]:
+    def _get_jumps(self, namespace: SimpleNamespace) -> list[BaseTerm]:
         """Return the jumps of the state at the rate of imitation, in continuous time."""
         value = getattr(self._get_member(namespace, 'target'), self.state)
         if self.rule == 'majority':
@@ -332,7 +337,7 @@ class ImitationInteraction(Interaction):
             SR(0),
         )
 
-    def _get_update(self, namespace: SimpleNamespace) -> list[BaseLaw]:
+    def _get_update(self, namespace: SimpleNamespace) -> list[BaseTerm]:
         """Return the update of the state of the target with the probability of imitation.
 
         It is for discrete time.
@@ -361,7 +366,7 @@ class ImitationInteraction(Interaction):
             ),
         ]
 
-    def _get_imitation_laws(self, namespace: SimpleNamespace) -> list[BaseLaw]:
+    def _get_imitation_laws(self, namespace: SimpleNamespace) -> list[BaseTerm]:
         """Return the jumps or the update of the state by the rule of the imitation.
 
         Args:

@@ -9,7 +9,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import RR, SR, Expression
 from sage.modules.free_module_element import FreeModuleElement
 
-from ...components.laws import BaseLaw, UpdateLaw
+from ...components.laws import BaseTerm, UpdateLaw
 from ...components.laws.utils import where
 from ...errors import ValidationError
 from .._enums import ReadKind
@@ -75,7 +75,7 @@ class ResidencesPass(BasePass):
         compilation._replace_scopes(replaced)
 
     @staticmethod
-    def _get_calls_in(law: BaseLaw) -> list[Expression]:
+    def _get_calls_in(law: BaseTerm) -> list[Expression]:
         """Return the residences that the values of a law read."""
         values = [item for item in law._get_values() if isinstance(item, Expression | FreeModuleElement)]
         return [
@@ -118,13 +118,13 @@ class ResidencesPass(BasePass):
     @staticmethod
     def _copy_with_residences(
         scope: KernelScope,
-        laws: list[BaseLaw],
+        laws: list[BaseTerm],
         compilation: Compilation,
         references: dict[Expression, Reference],
-    ) -> list[BaseLaw]:
+    ) -> list[BaseTerm]:
         """Return update laws with every residence replaced by its count."""
         counts: dict[Expression, Expression] = {}
-        added: list[BaseLaw] = []
+        added: list[BaseTerm] = []
         for law in laws:
             for call in ResidencesPass._get_calls_in(law):
                 if not isinstance(law, UpdateLaw):
@@ -156,7 +156,7 @@ class ResidencesPass(BasePass):
         return [*(ResidencesPass._get_substituted(law, counts) for law in laws), *added]
 
     @staticmethod
-    def _get_substituted(law: BaseLaw, counts: dict[Expression, Expression]) -> BaseLaw:
+    def _get_substituted(law: BaseTerm, counts: dict[Expression, Expression]) -> BaseTerm:
         """Return an update law with its residences replaced by their counts."""
         if not isinstance(law, UpdateLaw) or not counts:
             return law

@@ -28,7 +28,7 @@ from shared.general.rewriting import (
 )
 from shared.general.rewriting.types import Placement, Vertices
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw
+from skcomplex.components.laws import BaseTerm
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import (
     BaseSolver,
@@ -85,7 +85,7 @@ class SierpinskiInteraction(Interaction):
         """
         super()._prepare(context)
         prototile, _, pieces = self._get_sierpinski_tiles(self.shape)
-        self.laws_: list[BaseLaw] = [SubstitutionLaw(prototile, pieces)]
+        self.laws_: list[BaseTerm] = [SubstitutionLaw(prototile, pieces)]
 
     @staticmethod
     def _get_sierpinski_tiles(shape: str) -> tuple[str, Vertices, list[tuple[str, Placement]]]:

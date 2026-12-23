@@ -8,7 +8,7 @@ import pytest
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, UpdateLaw
 from skcomplex.components.laws.utils import transfer
 from skcomplex.engine.problems import AgentSnapshotResult
 from skcomplex.systems import System
@@ -23,7 +23,7 @@ def _give(system: SimpleNamespace) -> None:
             transfer(giver, receiver, 1.0, 'wealth')
 
 
-def _gift_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _gift_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the rule of the gifts between the traders."""
     return [UpdateLaw(s, _give)]
 

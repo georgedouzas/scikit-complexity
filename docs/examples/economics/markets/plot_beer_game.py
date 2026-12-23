@@ -26,7 +26,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, RateLaw
 from skcomplex.components.laws.utils import distributed_delay, maximum, minimum, step
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -127,7 +127,7 @@ class EchelonInteraction(Interaction):
         """
         super()._prepare(context)
         echelon, dispatch_time = context.target, self._read_parameter(context, self.dispatch_time)
-        self.laws_: list[BaseLaw] = [
+        self.laws_: list[BaseTerm] = [
             RateLaw(echelon.backlog, -EchelonInteraction._get_shipments(echelon, dispatch_time)),
             RateLaw(echelon.expected, -context.theta * echelon.expected),
         ]
@@ -192,7 +192,7 @@ class BreweryInteraction(Interaction):
         """
         super()._prepare(context)
         factory = context.factory
-        self.laws_: list[BaseLaw] = [
+        self.laws_: list[BaseTerm] = [
             RateLaw({factory.in_transit: +1}, BreweryInteraction._get_orders(factory, context), label='starts'),
             RateLaw(
                 {factory.in_transit: -1, factory.inventory: +1},
@@ -257,7 +257,7 @@ class RetailDemandInteraction(Interaction):
         """
         super()._prepare(context)
         retailer = context.retailer
-        self.laws_: list[BaseLaw] = [
+        self.laws_: list[BaseTerm] = [
             RateLaw(
                 {retailer.inventory: -1},
                 EchelonInteraction._get_shipments(retailer, self._read_parameter(context, self.dispatch_time)),
@@ -316,7 +316,7 @@ class SupplyLinkInteraction(Interaction):
         super()._prepare(context)
         upstream, downstream = context.upstream, context.downstream
         dispatch_time = self._read_parameter(context, self.dispatch_time)
-        self.laws_: list[BaseLaw] = [
+        self.laws_: list[BaseTerm] = [
             RateLaw(
                 {upstream.inventory: -1, downstream.in_transit: +1},
                 EchelonInteraction._get_shipments(upstream, dispatch_time),

@@ -30,7 +30,7 @@ from shared.general.agents import BirthDeathInteraction
 from shared.general.matching import MatchingInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, UpdateLaw
 from skcomplex.components.laws.utils import clip, sign
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
@@ -152,7 +152,7 @@ class PriceAdjustmentInteraction(Interaction):
         """
         super()._prepare(context)
         if self.schedule == 'member':
-            self.laws_: list[BaseLaw] = [UpdateLaw(context.target, self._step_member, phase=self.phase)]
+            self.laws_: list[BaseTerm] = [UpdateLaw(context.target, self._step_member, phase=self.phase)]
         elif self.schedule is not None:
             self.laws_ = [UpdateLaw(context, self._step_agents, phase=self.phase)]
         else:

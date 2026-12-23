@@ -23,7 +23,7 @@ import rerun.blueprint as rrb
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, RateLaw
 from skcomplex.components.laws.utils import fractional
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -80,7 +80,7 @@ class FractionalOscillatorInteraction(Interaction):
         """
         super()._prepare(context)
         x, v = context.target.x, context.target.v
-        self.laws_: list[BaseLaw] = [
+        self.laws_: list[BaseTerm] = [
             RateLaw(fractional(x, self.order), v),
             RateLaw(fractional(v, self.order), -(context.omega**2) * x - 2 * context.gamma * v),
         ]

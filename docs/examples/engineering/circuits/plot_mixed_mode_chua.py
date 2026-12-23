@@ -22,7 +22,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from shared.engineering.circuits import ChuaCircuitElement
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, RateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
@@ -66,7 +66,7 @@ class MixedModeChuaInteraction(Interaction):
             The offset of the controlled source.
     """
 
-    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (RateLaw,)
+    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (RateLaw,)
 
     def __init__(
         self,
@@ -100,7 +100,7 @@ class MixedModeChuaInteraction(Interaction):
         """
         super()._prepare(context)
         s, x, y, z = context, context.target.x, context.target.y, context.target.z
-        self.laws_: list[BaseLaw] = [
+        self.laws_: list[BaseTerm] = [
             RateLaw(x.diff(s.t), (-y + (s.a + s.b * x) * x**2) / s.epsilon),
             RateLaw(y.diff(s.t), s.alpha * (x - s.R * y - z)),
             RateLaw(z.diff(s.t), s.c - s.beta * y),

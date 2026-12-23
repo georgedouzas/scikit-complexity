@@ -27,7 +27,7 @@ from shared.economics.learning import PayoffLearningInteraction
 from shared.general.agents import ChoiceInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, ConstraintLaw
+from skcomplex.components.laws import BaseTerm, ConstraintLaw
 from skcomplex.components.types import AgentViewProtocol
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, MesaSolver, SystemView
@@ -124,7 +124,7 @@ class CournotBestResponseInteraction(Interaction):
         """
         super()._prepare(context)
         s, q_i, q_j = context, context.target.q_i, context.target.q_j
-        self.laws_: list[BaseLaw] = [
+        self.laws_: list[BaseTerm] = [
             ConstraintLaw(s.demand - 2 * q_i - q_j == s.c_i / (1 + s.lambda_i), target=q_i),
             ConstraintLaw(s.demand - 2 * q_j - q_i == s.c_j / (1 + s.lambda_j), target=q_j),
         ]
@@ -234,7 +234,7 @@ class IndifferenceInteraction(Interaction):
         super()._prepare(context)
         s, point = context, context.target
         distribution = 1 - (s.alpha * (1 - point.price) / (s.beta * point.price)) ** (1 / (s.n_firms - 1))
-        self.laws_: list[BaseLaw] = [ConstraintLaw(point.distribution == distribution, target=point.distribution)]
+        self.laws_: list[BaseTerm] = [ConstraintLaw(point.distribution == distribution, target=point.distribution)]
 
 
 class PricingFirmView(AgentViewProtocol, Protocol):

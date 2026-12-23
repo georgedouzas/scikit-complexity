@@ -21,7 +21,7 @@ from sage.sets.real_set import RealSet
 from shared.social.kinetics import ActivityDensityElement
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, RateLaw, UpdateLaw
 from skcomplex.components.laws.utils import coordinate, divergence, integral_transform, integration_variable
 from skcomplex.components.spaces import BaseSpace, LatticeSpace, Neighborhood, PhaseSpace
 from skcomplex.engine.backends import BaseBackend
@@ -526,7 +526,7 @@ class PrisonersDilemmaInteraction(Interaction):
         """
         super()._prepare(context)
         strategy = context.target.strategy
-        self.laws_: list[BaseLaw] = [
+        self.laws_: list[BaseTerm] = [
             UpdateLaw(strategy, self._play, neighborhood=SQUARE, label=self.label, stochastic=True),
         ]
 

@@ -23,7 +23,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, RateLaw
 from skcomplex.components.laws.utils import reduction
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -114,7 +114,7 @@ class LateralInhibitionInteraction(Interaction):
             self._get_sigmoid(cell.a - 1 / 2, context.width),
             weights=np.asarray(self.kernel, dtype=float),
         )
-        self.laws_: list[BaseLaw] = [RateLaw(cell.a, self._get_sigmoid(cell.a - inhibition, context.width) - cell.a)]
+        self.laws_: list[BaseTerm] = [RateLaw(cell.a, self._get_sigmoid(cell.a - inhibition, context.width) - cell.a)]
 
     def _get_sigmoid(self, u: Expression, width: Expression) -> Expression:
         """Return the logistic sigmoid `1 / (1 + exp(-u / width))`."""

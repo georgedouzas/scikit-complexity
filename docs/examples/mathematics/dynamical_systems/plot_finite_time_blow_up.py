@@ -19,7 +19,7 @@ import numpy as np
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, RateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -69,7 +69,7 @@ class FiniteTimeBlowUpInteraction(Interaction):
         super()._prepare(context)
         x = context.target.x
         a, p = context.a, context.p
-        self.laws_: list[BaseLaw] = [
+        self.laws_: list[BaseTerm] = [
             RateLaw(x, a * x**p),
         ]
 

@@ -27,7 +27,7 @@ from shared.mathematics.networks import NodeRankElement, PagerankInteraction
 from skcomplex.analysis import passage
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, JumpLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, JumpLaw, UpdateLaw
 from skcomplex.components.laws.utils import both, draw, where
 from skcomplex.components.spaces import BaseSpace, ContinuousSpace, NetworkSpace
 from skcomplex.components.types import AgentViewProtocol
@@ -109,7 +109,7 @@ class RandomStepInteraction(Interaction):
         """
         super()._prepare(context)
         x = context.target.x
-        self.laws_: list[BaseLaw] = [
+        self.laws_: list[BaseTerm] = [
             JumpLaw(context.rate * context.bias, {x: 1}),
             JumpLaw(context.rate * (1 - context.bias), {x: -1}),
         ]
@@ -172,7 +172,7 @@ class DiscreteStepInteraction(Interaction):
         if self.absorbing is not None:
             low, high = self.absorbing
             moved = where(both(x > low, x < high), moved, x)
-        self.laws_: list[BaseLaw] = [UpdateLaw(x, moved)]
+        self.laws_: list[BaseTerm] = [UpdateLaw(x, moved)]
 
 
 class NetworkWalkerView(AgentViewProtocol, Protocol):
@@ -245,7 +245,7 @@ class NetworkStepInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context.target, self._step)]
+        self.laws_: list[BaseTerm] = [UpdateLaw(context.target, self._step)]
 
     def _step(self, agent: NetworkWalkerView, system: SystemView) -> None:
         """Move a walker to a random neighbouring node and count the step."""

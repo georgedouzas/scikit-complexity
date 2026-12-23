@@ -27,7 +27,7 @@ from shared.biology.epidemiology_adaptive import ContactEdgeElement
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, UpdateLaw
 from skcomplex.components.laws.utils import draw, neighbors, where
 from skcomplex.components.spaces import BaseSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
@@ -237,12 +237,12 @@ class ActivityDrivenEpidemicsSystem(BaseSystem):
         self.infected = infected
 
     @staticmethod
-    def _get_expiry(s: SimpleNamespace) -> list[BaseLaw]:
+    def _get_expiry(s: SimpleNamespace) -> list[BaseTerm]:
         """Return the removal of every edge at the next step."""
         return [UpdateLaw(None, 1, request='remove-edge')]
 
     @staticmethod
-    def _get_infection(s: SimpleNamespace) -> list[BaseLaw]:
+    def _get_infection(s: SimpleNamespace) -> list[BaseTerm]:
         """Return the infection of a node by at least one infected neighbour along its edges."""
         i = s.target.i
         probability = 1 - (1 - s.lam) ** neighbors(s.target.other.i)
@@ -250,7 +250,7 @@ class ActivityDrivenEpidemicsSystem(BaseSystem):
         return [UpdateLaw(i, where(i == 0, where(moves, 1, 0), i), source=0)]
 
     @staticmethod
-    def _get_recovery(s: SimpleNamespace) -> list[BaseLaw]:
+    def _get_recovery(s: SimpleNamespace) -> list[BaseTerm]:
         """Return the recovery of an infected node with probability `mu` in a step."""
         i = s.target.i
         moves = draw('transition_recovery', 'uniform') < s.mu

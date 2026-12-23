@@ -11,13 +11,13 @@ from sage.modules.free_module_element import FreeModuleElement
 from ..._tags import LawTags, Tags
 from ...errors import ValidationError
 from ..types import Process, Target
-from ._base import BaseLaw
+from ._base import BaseTerm
 
 NOISE_CONVENTIONS = {'ito': 0.0, 'stratonovich': 0.5, 'anti-ito': 1.0}
 
 
 @dataclass(frozen=True)
-class NoiseLaw(BaseLaw):
+class NoiseLaw(BaseTerm):
     """A law that adds a random change to a time derivative of a value.
 
     It shakes a value at random in continuous time, adding `value dW` to the derivative it targets, where `dW` is the

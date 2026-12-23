@@ -15,7 +15,7 @@ from sage.sets.real_set import RealSet
 from skcomplex.analysis import loops
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, NoiseLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, NoiseLaw, RateLaw, UpdateLaw
 from skcomplex.components.laws.utils import draw, neighbors, where
 from skcomplex.components.spaces import ContinuousSpace, LatticeSpace, Neighborhood, NetworkSpace
 from skcomplex.engine.backends import NumbaBackend, NumpyBackend
@@ -112,17 +112,17 @@ class CellElement(Element):
         self.alive = alive
 
 
-def _get_growth_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _get_growth_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the exponential growth of the population of the target."""
     return [RateLaw(s.target.x, s.r * s.target.x)]
 
 
-def _get_logistic_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _get_logistic_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the logistic growth of the population of the target."""
     return [RateLaw(s.target.x, s.r * s.target.x * (1 - s.target.x / s.K))]
 
 
-def _get_brownian_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _get_brownian_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the drift `mu * price` and the noise `sigma * price` of the price of an asset."""
     price = s.target.price
     return [RateLaw(price, s.mu * price), NoiseLaw(price, s.sigma * price)]
@@ -133,7 +133,7 @@ def _get_consumption(s: SimpleNamespace) -> Expression:
     return s.alpha_income * s.wage_share * s.firms.sales + s.alpha_wealth * s.households.deposits
 
 
-def _get_circuit_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _get_circuit_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the labelled flows of money of a period between households, firms, and a bank."""
     households, firms, bank = s.households, s.firms, s.bank
     flows = [
@@ -148,7 +148,7 @@ def _get_circuit_laws(s: SimpleNamespace) -> list[BaseLaw]:
     return [RateLaw(target, amount, label=flow) for target, amount, flow in flows]
 
 
-def _get_ledger_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _get_ledger_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the loans of the firms after a period and their sales, the consumption of the period."""
     firms, circuit = s.firms, s.circuit
     loans = firms.loans + circuit.credit * firms.sales - circuit.repayment * firms.loans

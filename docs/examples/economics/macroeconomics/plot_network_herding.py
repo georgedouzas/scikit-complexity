@@ -24,7 +24,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, UpdateLaw
 from skcomplex.components.laws.utils import draw, reduction
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -119,7 +119,7 @@ class HerdingInteraction(Interaction):
         agent = context.target
         herding = reduction(agent.other.c, over=agent.other, weights=np.asarray(self.weights, dtype=float))
         choice = herding + context.gamma * (context.x + context.sigma * draw('shock', 'norm', loc=0, scale=1))
-        self.laws_: list[BaseLaw] = [UpdateLaw(agent.c, choice)]
+        self.laws_: list[BaseTerm] = [UpdateLaw(agent.c, choice)]
 
 
 class NetworkHerdingSystem(BaseSystem):

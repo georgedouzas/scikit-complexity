@@ -29,7 +29,7 @@ from sklearn.base import clone
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, RateLaw, UpdateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
@@ -287,7 +287,7 @@ class NextGenerationReservoirSystem(BaseSystem):
         *,
         name: str,
         increment: Callable[[SimpleNamespace], Expression],
-    ) -> list[BaseLaw]:
+    ) -> list[BaseTerm]:
         """Return the update that adds the increment of a variable to it."""
         value = getattr(s.target, name)
         return [UpdateLaw(value, value + increment(s), increment=True)]

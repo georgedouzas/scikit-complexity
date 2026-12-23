@@ -26,7 +26,7 @@ from shared.biology.networks import EdgeDrawInteraction, WeightedEdgeElement
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, UpdateLaw
 from skcomplex.components.laws.utils import neighbors, where
 from skcomplex.components.spaces import BaseSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
@@ -115,7 +115,7 @@ class DependencyFieldInteraction(Interaction):
                 The namespace with `context.species` and `context.couplings`.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context.species.h, neighbors(1, weights=context.couplings.w))]
+        self.laws_: list[BaseTerm] = [UpdateLaw(context.species.h, neighbors(1, weights=context.couplings.w))]
 
 
 class SoleManrubiaSystem(BaseSystem):
@@ -248,7 +248,7 @@ class SoleManrubiaSystem(BaseSystem):
             ],
         )
 
-    def _get_extinction(self, s: SimpleNamespace) -> list[BaseLaw]:
+    def _get_extinction(self, s: SimpleNamespace) -> list[BaseTerm]:
         """Return the replacement of a species whose field turns negative by a new species."""
         return [UpdateLaw(None, where(s.source.h < 0, 1, 0), request='replace-node', request_params={'edges': self.k})]
 

@@ -22,7 +22,7 @@ from shared.checks import check_system
 from skcomplex.analysis import scaling
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, UpdateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -72,7 +72,7 @@ class HenonMapInteraction(Interaction):
         super()._prepare(context)
         x, y = context.target.x, context.target.y
         a, b = context.a, context.b
-        self.laws_: list[BaseLaw] = [
+        self.laws_: list[BaseTerm] = [
             UpdateLaw(x, 1 - a * x**2 + y),
             UpdateLaw(y, b * x),
         ]

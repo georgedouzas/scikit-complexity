@@ -26,7 +26,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system, expect_error
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, UpdateLaw
 from skcomplex.components.laws.utils import components, shortest_paths, where
 from skcomplex.components.spaces import BaseSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
@@ -111,7 +111,7 @@ class OverloadInteraction(Interaction):
         """
         super()._prepare(context)
         node = context.target
-        self.laws_: list[BaseLaw] = [
+        self.laws_: list[BaseTerm] = [
             UpdateLaw(node.load, shortest_paths(1)),
             UpdateLaw(node.giant, components(1, kind='largest')),
             UpdateLaw(None, where(shortest_paths(1) > context.capacity, 1, 0), request='remove-node'),

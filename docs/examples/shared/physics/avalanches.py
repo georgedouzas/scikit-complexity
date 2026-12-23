@@ -14,7 +14,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import Expression
 
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, UpdateLaw
 from skcomplex.components.laws.utils import relax
 from skcomplex.components.spaces import BaseNeighborhood, Neighborhood
 from skcomplex.errors import ValidationError
@@ -83,7 +83,7 @@ class TopplingInteraction(Interaction):
             `'reset'`, or the conservation lies outside the unit interval.
     """
 
-    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (UpdateLaw,)
+    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (UpdateLaw,)
 
     def _get_draws(self) -> bool:
         """Return whether the cascade draws.
@@ -254,7 +254,7 @@ class TopplingInteraction(Interaction):
 
         return scatter
 
-    def _get_cascade(self, value: Expression) -> list[BaseLaw]:
+    def _get_cascade(self, value: Expression) -> list[BaseTerm]:
         """Return the update of the state of the target, driven and relaxed until stable."""
         threshold, share = self.threshold, self.share
         drive = [] if self.drive is None else [UpdateLaw(value, self.drive, arrays=True, stochastic=True)]
@@ -262,7 +262,7 @@ class TopplingInteraction(Interaction):
         if neighborhood is None:
             neighborhood = Neighborhood('radius', {'radius': 1, 'metric': 'manhattan', 'center': True})
         if self.neighbors == 'random':
-            rules: list[BaseLaw] = [
+            rules: list[BaseTerm] = [
                 UpdateLaw(value, self._scatter_anywhere(threshold, share), arrays=True, stochastic=True),
             ]
         elif self.relaxation == 'random':

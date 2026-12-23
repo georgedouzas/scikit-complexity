@@ -9,11 +9,11 @@ from sage.all__sagemath_symbolics import SR, Expression
 
 from ..._tags import LawTags, Tags
 from ...errors import ValidationError
-from ._base import BaseLaw
+from ._base import BaseTerm
 
 
 @dataclass(frozen=True)
-class ConstraintLaw(BaseLaw):
+class ConstraintLaw(BaseTerm):
     """A law that states an equation the compiler solves for derivatives of values.
 
     It gives an equation in place of a rate, such as `ConstraintLaw(s.l * s.theta.diff(s.t, 2), -s.g * sin(s.theta))`

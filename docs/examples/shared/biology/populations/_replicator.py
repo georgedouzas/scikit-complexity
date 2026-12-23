@@ -12,7 +12,7 @@ from types import SimpleNamespace
 from sage.all__sagemath_symbolics import Expression
 
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, RateLaw
 from skcomplex.components.laws.utils import reduction
 from skcomplex.errors import ValidationError
 from skcomplex.types import Role
@@ -87,7 +87,7 @@ class ReplicatorInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [RateLaw(getattr(context.target, self.state), self._get_rate(context))]
+        self.laws_: list[BaseTerm] = [RateLaw(getattr(context.target, self.state), self._get_rate(context))]
 
     def _get_fitness(self, namespace: SimpleNamespace) -> Expression:
         """Return the fitness of a member.

@@ -22,7 +22,7 @@ from sage.all__sagemath_symbolics import Expression
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, RateLaw
 from skcomplex.components.laws.utils import step
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -164,7 +164,7 @@ class PurchasingPowerInteraction(Interaction):
         s = SimpleNamespace(**{**vars(context), **vars(context.target)})
         A, B = np.asarray(self.A), np.asarray(self.B)
         z, u = [getattr(s, f'z{i}') for i in range(1, SECTORS + 1)], self._get_inputs(s)
-        laws: list[BaseLaw] = [
+        laws: list[BaseTerm] = [
             RateLaw(z[i], sum(A[i, k] * z[k] + B[i, k] * u[k] for k in range(SECTORS))) for i in range(SECTORS)
         ]
         if self.feedback:

@@ -24,7 +24,7 @@ from scipy.signal import find_peaks
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, RateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -79,7 +79,7 @@ class TakensBogdanovFormInteraction(Interaction):
         super()._prepare(context)
         x, y = context.target.x, context.target.y
         beta1, beta2, sign = context.beta1, context.beta2, context.sign
-        self.laws_: list[BaseLaw] = [
+        self.laws_: list[BaseTerm] = [
             RateLaw(x, y),
             RateLaw(y, beta1 + beta2 * x + x**2 + sign * x * y),
         ]

@@ -25,7 +25,7 @@ from shared.checks import check_system
 from shared.engineering.processes import observe
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, RateLaw
 from skcomplex.components.laws.utils import clip, distributed_delay, minimum, step
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.runtime import ConservationObserver
@@ -126,7 +126,7 @@ class ReliefPipelineInteraction(Interaction):
         """
         super()._prepare(context)
         s = SimpleNamespace(**vars(context), **vars(context.target))
-        self.laws_: list[BaseLaw] = ReliefPipelineInteraction._get_relief_laws(s)
+        self.laws_: list[BaseTerm] = ReliefPipelineInteraction._get_relief_laws(s)
 
     @staticmethod
     def _need(s: SimpleNamespace) -> Expression:
@@ -148,7 +148,7 @@ class ReliefPipelineInteraction(Interaction):
         return clip(need + stock_gap + pipeline_gap, 0)
 
     @staticmethod
-    def _get_relief_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    def _get_relief_laws(s: SimpleNamespace) -> list[BaseTerm]:
         """Return the shipments, arrivals, and distribution of relief food.
 
         They follow a disaster.

@@ -15,7 +15,7 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import SR, Expression, matrix, solve
 from sage.modules.free_module_element import FreeModuleElement
 
-from ...components.laws import BaseLaw, ConstraintLaw, EventLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
+from ...components.laws import BaseTerm, ConstraintLaw, EventLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
 from ...enums import VariableKind
 from ...errors import ValidationError
 from ...types import Array, Call
@@ -99,7 +99,7 @@ class OrdersPass(BasePass):
     def _get_scopes_of(
         compilation: Compilation,
         orders: _Orders,
-    ) -> list[tuple[KernelScope, list[BaseLaw | _Relation]]]:
+    ) -> list[tuple[KernelScope, list[BaseTerm | _Relation]]]:
         """Return the laws of every scope with orders and lags read."""
         return [
             (
@@ -138,7 +138,7 @@ class OrdersPass(BasePass):
 
     @staticmethod
     def _get_unknowns_of(
-        scopes: list[tuple[KernelScope, list[BaseLaw | _Relation]]],
+        scopes: list[tuple[KernelScope, list[BaseTerm | _Relation]]],
         blocks: list[_Block],
         orders: _Orders,
     ) -> tuple[list[_Relation], dict[Expression, Expression]]:
@@ -287,9 +287,9 @@ class OrdersPass(BasePass):
         return BasePass._get_replaced(law, target=target)
 
     @staticmethod
-    def _get_intrinsic_laws(scope: KernelScope, block: _Block, orders: _Orders) -> list[BaseLaw]:
+    def _get_intrinsic_laws(scope: KernelScope, block: _Block, orders: _Orders) -> list[BaseTerm]:
         """Return the chains of higher-order states and the shifts of lagged states."""
-        laws: list[BaseLaw] = []
+        laws: list[BaseTerm] = []
         for variable, entry in block.entries.items():
             names = [variable, *(f'{variable}_d{index}' for index in range(1, orders.orders.get(entry.name, 1)))]
             laws += [
@@ -352,7 +352,7 @@ class OrdersPass(BasePass):
         return summed
 
     @staticmethod
-    def _get_ordered_law(scope: KernelScope, law: BaseLaw, orders: _Orders) -> BaseLaw:
+    def _get_ordered_law(scope: KernelScope, law: BaseTerm, orders: _Orders) -> BaseTerm:
         """Return a jump, event, renewal, or assignment law with orders lowered."""
         owner = f'A {law._get_name()} of {scope.owner}'
         if isinstance(law, JumpLaw):
@@ -365,7 +365,7 @@ class OrdersPass(BasePass):
         if isinstance(law, EventLaw | _RenewalLaw):
             reset = {
                 OrdersPass._substitute(SR(target), scope, orders, owner): (
-                    value if BaseLaw._is_function(value) else OrdersPass._substitute(SR(value), scope, orders, owner)
+                    value if BaseTerm._is_function(value) else OrdersPass._substitute(SR(value), scope, orders, owner)
                 )
                 for target, value in (law.reset or {}).items()
             }
@@ -375,7 +375,7 @@ class OrdersPass(BasePass):
                     law,
                     waiting=(
                         law.waiting
-                        if BaseLaw._is_function(law.waiting)
+                        if BaseTerm._is_function(law.waiting)
                         else OrdersPass._substitute(SR(law.waiting), scope, orders, owner)
                     ),
                     reset=reset_value,
@@ -384,7 +384,7 @@ class OrdersPass(BasePass):
                 law,
                 guard=(
                     law.guard
-                    if BaseLaw._is_function(law.guard)
+                    if BaseTerm._is_function(law.guard)
                     else OrdersPass._substitute(SR(law.guard), scope, orders, owner)
                 ),
                 reset=reset_value,
@@ -397,7 +397,7 @@ class OrdersPass(BasePass):
         return BasePass._get_replaced(law, value=value)
 
     @staticmethod
-    def _reads_derivatives(law: BaseLaw) -> bool:
+    def _reads_derivatives(law: BaseTerm) -> bool:
         """Return whether a value of a law reads a derivative, such as `derivative(x, 1)`."""
         if isinstance(law, KERNEL_FREE_LAWS):
             return False
@@ -407,10 +407,10 @@ class OrdersPass(BasePass):
     @staticmethod
     def _copy_with_orders(
         scope: KernelScope,
-        laws: list[BaseLaw],
+        laws: list[BaseTerm],
         block: _Block,
         orders: _Orders,
-    ) -> list[BaseLaw | _Relation]:
+    ) -> list[BaseTerm | _Relation]:
         """Return laws with derivatives and lags replaced and rates retargeted."""
         for law in laws:
             if isinstance(law, RateLaw | NoiseLaw):
@@ -418,7 +418,7 @@ class OrdersPass(BasePass):
         lowered = any(isinstance(law, ConstraintLaw) or OrdersPass._reads_derivatives(law) for law in laws)
         if not orders.orders and not orders.lags and not lowered:
             return list(laws)
-        result: list[BaseLaw | _Relation] = []
+        result: list[BaseTerm | _Relation] = []
         for law in laws:
             if isinstance(law, KERNEL_FREE_LAWS):
                 result.append(law)
@@ -452,7 +452,7 @@ class OrdersPass(BasePass):
         return solve
 
     @staticmethod
-    def _get_checked_relations(scopes: list[tuple[KernelScope, list[BaseLaw | _Relation]]]) -> list[_Relation]:
+    def _get_checked_relations(scopes: list[tuple[KernelScope, list[BaseTerm | _Relation]]]) -> list[_Relation]:
         """Return the relations of scopes with those of one target added."""
         relations = OrdersPass._get_summed(
             [item for _, laws in scopes for item in laws if isinstance(item, _Relation)],
@@ -468,8 +468,8 @@ class OrdersPass(BasePass):
 
     @staticmethod
     def _solve_equations(
-        scopes: list[tuple[KernelScope, list[BaseLaw | _Relation]]],
-    ) -> list[tuple[KernelScope, list[BaseLaw]]]:
+        scopes: list[tuple[KernelScope, list[BaseTerm | _Relation]]],
+    ) -> list[tuple[KernelScope, list[BaseTerm]]]:
         """Return scopes whose equations are replaced by rate laws on highest derivatives."""
         relations = OrdersPass._get_checked_relations(scopes)
         kept = [(scope, [law for law in laws if not isinstance(law, _Relation)]) for scope, laws in scopes]
@@ -504,7 +504,7 @@ class OrdersPass(BasePass):
         rows = max(relation.scope.rows for relation in relations)
         owner = ', '.join(dict.fromkeys(relation.scope.owner for relation in relations))
         merged = KernelScope(owner, SimpleNamespace(), references, rows)
-        laws: list[BaseLaw]
+        laws: list[BaseTerm]
         if len(unknowns) <= EQUATION_UNKNOWNS:
             system = matrix(SR, coefficients)
             if system.det().simplify_full().is_trivial_zero():
@@ -548,8 +548,8 @@ class OrdersPass(BasePass):
 
     @staticmethod
     def _solve_static(
-        scopes: list[tuple[KernelScope, list[BaseLaw | _Relation]]],
-    ) -> list[tuple[KernelScope, list[BaseLaw]]]:
+        scopes: list[tuple[KernelScope, list[BaseTerm | _Relation]]],
+    ) -> list[tuple[KernelScope, list[BaseTerm]]]:
         """Return scopes whose equations are replaced by updates or residual rates."""
         declared = [item for _, laws in scopes for item in laws if isinstance(item, _Relation)]
         relations = OrdersPass._get_summed([item for item in declared if item.key is not None])
@@ -557,7 +557,7 @@ class OrdersPass(BasePass):
         if not relations:
             return kept
         values = OrdersPass._get_exact_solution(relations)
-        solved: list[tuple[KernelScope, list[BaseLaw]]]
+        solved: list[tuple[KernelScope, list[BaseTerm]]]
         if values is None:
             solved = [(item.scope, [RateLaw(item.target, item.expression)]) for item in relations]
         else:

@@ -14,7 +14,7 @@ from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, UpdateLaw
 from skcomplex.components.types import SystemViewProtocol
 from skcomplex.types import PerMember, Role
 
@@ -79,7 +79,7 @@ class RegrowthInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context, self._regrow, phase=self.phase)]
+        self.laws_: list[BaseTerm] = [UpdateLaw(context, self._regrow, phase=self.phase)]
 
     def _regrow(self, system: SystemViewProtocol) -> None:
         """Grow the resource of every agent back, at most to its capacity."""

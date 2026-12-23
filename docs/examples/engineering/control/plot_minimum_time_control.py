@@ -24,7 +24,7 @@ from shared.checks import check_system, expect_error
 from shared.engineering.signals import PulseInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, RateLaw
 from skcomplex.components.laws.utils import sign, where
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -115,7 +115,7 @@ class BangBangPlantInteraction(Interaction):
         """
         super()._prepare(context)
         plant, t = context.target, context.t
-        self.laws_: list[BaseLaw] = [RateLaw(plant.x.diff(t, 2), context.a * plant.x + plant.u)]
+        self.laws_: list[BaseTerm] = [RateLaw(plant.x.diff(t, 2), context.a * plant.x + plant.u)]
 
     @staticmethod
     def _get_switching_curve(plant: str, x: Expression) -> Expression:

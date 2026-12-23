@@ -18,7 +18,7 @@ from sage.symbolic.operators import FDerivativeOperator
 from ...components.base import BaseComponent
 from ...components.elements import Element
 from ...components.interactions import BaseInteraction
-from ...components.laws import BaseLaw, ConstraintLaw, EventLaw, ObjectiveLaw
+from ...components.laws import BaseTerm, ConstraintLaw, EventLaw, ObjectiveLaw
 from ...components.laws.utils._reductions import hyperedges_in, neighborhoods_in, reductions_in
 from ...components.spaces import BaseSpace
 from ...enums import ElementKind, FormKind, VariableKind
@@ -52,8 +52,8 @@ ACTIVE = '_active'
 ENDS = ('_source', '_target')
 MEMBERS = '_members'
 
-type Laws = list[tuple[KernelScope, list[BaseLaw]]]
-type BlockLaws = list[tuple[KernelScope, list[BaseLaw], _Block]]
+type Laws = list[tuple[KernelScope, list[BaseTerm]]]
+type BlockLaws = list[tuple[KernelScope, list[BaseTerm], _Block]]
 
 
 @dataclass(frozen=True)
@@ -668,7 +668,7 @@ class _CensusRecord:
 
     path: str
     owner: str
-    law: BaseLaw
+    law: BaseTerm
     targets: tuple[Entry, ...]
     vectors: frozenset[str]
     component: ElementKind
@@ -1064,7 +1064,7 @@ class Compilation:
     shifted: Laws | None = None
     drawn: Laws | None = None
     drawn_apart: Laws | None = None
-    kinds: dict[str, set[type[BaseLaw]]] | None = None
+    kinds: dict[str, set[type[BaseTerm]]] | None = None
     draws: DrawKernel | None = None
     form: FormKind | None = None
     reduced: Laws | None = None
@@ -1172,7 +1172,7 @@ class Compilation:
         )
 
     @staticmethod
-    def _is_balance(law: BaseLaw) -> bool:
+    def _is_balance(law: BaseTerm) -> bool:
         """Return whether a law is a constraint free of the time and of derivatives."""
         if not isinstance(law, ConstraintLaw):
             return False

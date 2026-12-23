@@ -31,7 +31,7 @@ from shared.general.matching import MatchingInteraction
 from shared.general.matching.types import Match
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, UpdateLaw
 from skcomplex.components.laws.utils import transfer
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.components.types import AgentViewProtocol, Pairing, SystemViewProtocol
@@ -257,7 +257,7 @@ class RegrassingInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context.target, self._grow, phase=self.phase)]
+        self.laws_: list[BaseTerm] = [UpdateLaw(context.target, self._grow, phase=self.phase)]
 
     def _grow(self, agent: PastureView, system: SystemView) -> None:
         """Grow the grass logistically up to the capacity.

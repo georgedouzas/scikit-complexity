@@ -20,7 +20,7 @@ import rerun.blueprint as rrb
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, UpdateLaw
 from skcomplex.components.laws.utils import draw
 from skcomplex.components.spaces import BaseSpace, ContinuousSpace
 from skcomplex.engine.backends import BaseBackend
@@ -101,7 +101,7 @@ class MemoryStepInteraction(Interaction):
         """
         super()._prepare(context)
         x, v = context.target.x, context.target.v
-        self.laws_: list[BaseLaw] = [
+        self.laws_: list[BaseTerm] = [
             UpdateLaw(x, x + v),
             UpdateLaw(v, context.alpha * v + draw('xi', 'norm', loc=0, scale=context.sigma)),
         ]

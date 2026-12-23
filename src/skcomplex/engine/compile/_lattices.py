@@ -15,7 +15,7 @@ from sage.ext.fast_callable import fast_callable
 from sage.modules.free_module_element import FreeModuleElement
 
 from ...components.laws import (
-    BaseLaw,
+    BaseTerm,
     UpdateLaw,
 )
 from ...components.spaces import (
@@ -223,7 +223,7 @@ class LatticeProblemPass(BasePass):
         return LatticeProblemPass._compile_monte_carlo(law.objective, law.move, sampler, context)
 
     @staticmethod
-    def _get_lattice_step(scope: KernelScope, law: BaseLaw, context: _LatticeContext) -> LatticeStep | None:
+    def _get_lattice_step(scope: KernelScope, law: BaseTerm, context: _LatticeContext) -> LatticeStep | None:
         """Return the step of a lattice law, or `None` for a law of another kind."""
         if isinstance(law, LocalRuleLaw):
             return LatticeProblemPass._compile_rule(law, context)
@@ -237,7 +237,7 @@ class LatticeProblemPass(BasePass):
 
     @staticmethod
     def _compile_lattice(
-        scopes: list[tuple[KernelScope, list[BaseLaw]]],
+        scopes: list[tuple[KernelScope, list[BaseTerm]]],
         declarations: _Declarations,
         fused: bool,
     ) -> tuple[LatticeStep, ...]:

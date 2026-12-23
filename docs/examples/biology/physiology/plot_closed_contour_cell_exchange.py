@@ -27,7 +27,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, UpdateLaw
 from skcomplex.components.laws.utils import shift_member
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -121,7 +121,7 @@ class ContourUptakeInteraction(Interaction):
         member = context.target
         uptake = shift_member(member.x, 1) ** context.p * SR(1)
         mixed = (1 - context.c) * context.r * member.x * (1 - member.x) + context.c * uptake
-        self.laws_: list[BaseLaw] = [UpdateLaw(member.x, mixed)]
+        self.laws_: list[BaseTerm] = [UpdateLaw(member.x, mixed)]
 
 
 class ClosedContourCellExchangeSystem(BaseSystem):

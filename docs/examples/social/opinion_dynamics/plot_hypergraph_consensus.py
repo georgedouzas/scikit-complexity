@@ -26,7 +26,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, RateLaw
 from skcomplex.components.laws.utils import where
 from skcomplex.components.spaces import BaseSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
@@ -131,7 +131,7 @@ class ThreeBodyConsensusInteraction(Interaction):
         first, second = (other.x for other in s.others)
         active = where(sin(2 * pi * s.t / s.period + s.hyperedge.phase) > 0, 1, 0)
         pull = exp(s.reinforcement * abs(first - second)) * (first + second - 2 * x)
-        self.laws_: list[BaseLaw] = [RateLaw(x, active * pull)]
+        self.laws_: list[BaseTerm] = [RateLaw(x, active * pull)]
 
 
 def _spread(s: SimpleNamespace) -> object:

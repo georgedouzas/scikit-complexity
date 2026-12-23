@@ -8,7 +8,7 @@ from sage.all__sagemath_symbolics import I
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, NoiseLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, NoiseLaw, RateLaw, UpdateLaw
 from skcomplex.components.spaces import BaseSpace
 from skcomplex.systems import System
 from skcomplex.types import Role
@@ -71,7 +71,7 @@ class PairNoiseInteraction(Interaction):
         super()._prepare(context)
         first, second = self.conventions
         pair = context.target
-        self.laws_: list[BaseLaw] = [
+        self.laws_: list[BaseTerm] = [
             NoiseLaw(pair.x, pair.sigma * pair.y, convention=first, process=self.process),
             NoiseLaw(pair.y, pair.sigma * pair.x, convention=second, process=self.process),
         ]

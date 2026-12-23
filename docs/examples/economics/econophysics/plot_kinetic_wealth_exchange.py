@@ -27,7 +27,7 @@ from scipy import stats
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, UpdateLaw
 from skcomplex.components.laws.utils import pairs, transfer
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.engine.backends import BaseBackend
@@ -123,7 +123,7 @@ class DebtExchangeInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context, self._trade, phase=self.phase)]
+        self.laws_: list[BaseTerm] = [UpdateLaw(context, self._trade, phase=self.phase)]
 
     def _trade(self, system: SystemViewProtocol) -> None:
         """Let every trader pay the amount to a random trader, in random order, while it stays above the limit.
@@ -187,7 +187,7 @@ class SavingExchangeInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context, self._trade, phase=self.phase)]
+        self.laws_: list[BaseTerm] = [UpdateLaw(context, self._trade, phase=self.phase)]
 
     def _trade(self, system: SystemViewProtocol) -> None:
         """Let every trader trade a random share of the pooled wealth with a random trader, in random order.

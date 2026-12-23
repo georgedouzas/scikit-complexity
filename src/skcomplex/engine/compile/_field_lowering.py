@@ -18,7 +18,7 @@ from scipy.signal import oaconvolve
 from scipy.sparse import csr_matrix, diags, identity
 from scipy.sparse.linalg import factorized
 
-from ...components.laws import BaseLaw, NoiseLaw, RateLaw, UpdateLaw
+from ...components.laws import BaseTerm, NoiseLaw, RateLaw, UpdateLaw
 from ...components.laws.utils import coordinate, displacement, integration_variable, where
 from ...components.laws.utils._operators import COLLISION_COSINE, COLLISION_SPEED, INVERSION_BOUNDARIES
 from ...components.laws.utils._phase import COORDINATE_PREFIX
@@ -68,7 +68,7 @@ SHIFTED_MODES = {'periodic': 'grid-wrap', 'zero-flux': 'reflect', 'fixed': 'grid
 FILTER_MODES = {'periodic': 'wrap', 'zero-flux': 'reflect', 'fixed': 'constant'}
 
 
-class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
+class FieldLowering(BaseLowering[list[BaseTerm], list[BaseTerm]]):
     """A lowering that rewrites field operators as sums over neighbouring sites.
 
     A law of a field may apply an operator such as `laplacian(u)`, the spread of heat at every site of a plate. This
@@ -165,7 +165,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         self.limits_, self.volume_limits_ = [], []
         self.written_ = defaultdict(list)
 
-    def _apply(self, inputs: list[BaseLaw] | None) -> None:
+    def _apply(self, inputs: list[BaseTerm] | None) -> None:
         """Set laws whose differential operators are lowered.
 
         The stable steps of rate laws are noted along the way.
@@ -174,7 +174,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
             inputs:
                 The laws of the component.
         """
-        result: list[BaseLaw] = []
+        result: list[BaseTerm] = []
         for law in inputs or []:
             if isinstance(law, _FluxLaw) and self._get_law_has_operators(law):
                 result.append(
@@ -1161,7 +1161,7 @@ class FieldLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         return list(law.flux) if isinstance(law.flux, FreeModuleElement | list | tuple) else [law.flux]
 
     @staticmethod
-    def _get_law_has_operators(law: BaseLaw) -> bool:
+    def _get_law_has_operators(law: BaseTerm) -> bool:
         """Check whether the value of a law applies a differential operator."""
         if isinstance(law, _FluxLaw):
             return any(FieldLowering._has_operators(SR(item)) for item in FieldLowering._get_components(law))

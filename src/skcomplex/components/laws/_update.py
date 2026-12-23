@@ -16,7 +16,7 @@ from ...errors import ValidationError
 from ...types import Call
 from ..spaces import BaseNeighborhood
 from ..types import Target
-from ._base import BaseLaw
+from ._base import BaseTerm
 
 RULES = ('table', 'totalistic', 'outer-totalistic', 'linear')
 RULE_PARAMS = {
@@ -36,7 +36,7 @@ SCHEDULES = (
 
 
 @dataclass(frozen=True)
-class UpdateLaw(BaseLaw):
+class UpdateLaw(BaseTerm):
     """A law that gives what a value becomes after one step of discrete time.
 
     It says what a value becomes at the next step, such as `UpdateLaw(s.insects.x, s.insects.r * s.insects.x * (1 -

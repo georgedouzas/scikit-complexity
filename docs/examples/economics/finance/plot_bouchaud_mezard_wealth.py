@@ -30,7 +30,7 @@ from shared.checks import check_system
 from skcomplex.analysis import distribution
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, NoiseLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, NoiseLaw, RateLaw
 from skcomplex.components.laws.utils import reduction
 from skcomplex.components.spaces import BaseSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
@@ -192,19 +192,19 @@ class BouchaudMezardWealthSystem(BaseSystem):
         return s.J / s.degree * (other.W - member.W)
 
     @staticmethod
-    def _get_returns(s: SimpleNamespace) -> list[BaseLaw]:
+    def _get_returns(s: SimpleNamespace) -> list[BaseTerm]:
         """Return the random returns `sigma W dB` of every saver, in the Stratonovich sense."""
         return [NoiseLaw(s.target.W, s.sigma * s.target.W, convention='stratonovich')]
 
     @staticmethod
-    def _get_exchange(s: SimpleNamespace) -> list[BaseLaw]:
+    def _get_exchange(s: SimpleNamespace) -> list[BaseTerm]:
         """Return the exchange of every saver with every other saver."""
         saver = s.target
         flow = BouchaudMezardWealthSystem._get_flow(s, saver, saver.other)
         return [RateLaw(saver.W, reduction(flow, over=saver.other))]
 
     @staticmethod
-    def _get_edge_exchange(s: SimpleNamespace) -> list[BaseLaw]:
+    def _get_edge_exchange(s: SimpleNamespace) -> list[BaseTerm]:
         """Return the exchange of both ends of a link."""
         flow = BouchaudMezardWealthSystem._get_flow
         return [RateLaw(s.target.W, flow(s, s.target, s.source)), RateLaw(s.source.W, flow(s, s.source, s.target))]

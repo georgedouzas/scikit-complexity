@@ -10,7 +10,7 @@ from sage.all__sagemath_symbolics import NN
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, JumpLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, JumpLaw, RateLaw
 from skcomplex.components.laws.utils import neighbors
 from skcomplex.components.spaces import NetworkSpace
 from skcomplex.errors import ExperimentError, ValidationError
@@ -31,7 +31,7 @@ class ArrivalsElement(Element):
         self.count = count
 
 
-def _double_well_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _double_well_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the damped double-well oscillator `x'' = -delta x' + x - x^3`."""
     x = s.target.x
     return [RateLaw(x.diff(s.t, 2), -s.delta * x.diff(s.t) + x - x**3)]
@@ -43,7 +43,7 @@ def _double_well() -> System:
     return System(elements=[Element('duffing', values={'x': 1.0, "x'": 0.0})], interactions=[well])
 
 
-def _tipping_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _tipping_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the fold of every tipping element, pushed by its tipped neighbours."""
     x = s.target.x
     return [RateLaw(x.diff(s.t), -(x**3) + x + neighbors(s.d * (s.target.other.x + 1)))]
@@ -56,7 +56,7 @@ def _tipping_network(graph: nx.Graph) -> System:
     return System(elements=[elements], interactions=[coupling])
 
 
-def _magnet_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _magnet_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the swing of the bob on its string, with friction, above three magnets on the unit circle."""
     x, y = s.target.x, s.target.y
     forces = [

@@ -16,7 +16,7 @@ from sage.all__sagemath_symbolics import CC
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, UpdateLaw
 from skcomplex.components.laws.utils import where
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.engine.backends import BaseBackend
@@ -108,7 +108,7 @@ class QuadraticMapInteraction(Interaction):
         super()._prepare(context)
         z, n, c = context.target.z, context.target.n, context.c
         inside = abs(z) <= context.radius
-        self.laws_: list[BaseLaw] = [
+        self.laws_: list[BaseTerm] = [
             UpdateLaw(z, where(inside, z**2 + c, z)),
             UpdateLaw(n, n + where(inside, 1, 0)),
         ]

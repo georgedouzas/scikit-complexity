@@ -13,7 +13,7 @@ from sage.sets.real_set import RealSet
 from skcomplex.components import interactions
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import BaseInteraction, Interaction
-from skcomplex.components.laws import BaseLaw, NoiseLaw, ObjectiveLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, NoiseLaw, ObjectiveLaw, RateLaw, UpdateLaw
 from skcomplex.components.laws.utils import clip
 from skcomplex.components.spaces import ContinuousSpace, LatticeSpace, Neighborhood
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
@@ -74,7 +74,7 @@ class GrowthInteraction(BaseInteraction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set no laws on a namespace."""
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = []
+        self.laws_: list[BaseTerm] = []
 
 
 def _get_fixed(interaction):

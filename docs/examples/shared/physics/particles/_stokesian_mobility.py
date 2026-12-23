@@ -19,7 +19,7 @@ from sage.sets.real_set import RealSet
 
 from skcomplex import Tags
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, RateLaw, UpdateLaw
 from skcomplex.components.types import NamespaceFunction, PairPotential, Target
 from skcomplex.errors import ValidationError
 from skcomplex.types import Array, Call, Role
@@ -290,7 +290,7 @@ class StokesianMobilityInteraction(Interaction):
             definite.
     """
 
-    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (RateLaw, UpdateLaw)
+    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (RateLaw, UpdateLaw)
 
     def _get_tags(self) -> Tags:
         """Return the tags of the rate-form rates or of the random updates of the map form."""
@@ -423,7 +423,7 @@ class StokesianMobilityInteraction(Interaction):
         symbols = [item for item in slope.variables() if not item.is_trivially_equal(distance)]
         return fast_callable(slope, vars=[distance, *symbols], domain=float), symbols
 
-    def _get_motion_laws(self, namespace: SimpleNamespace) -> list[BaseLaw]:
+    def _get_motion_laws(self, namespace: SimpleNamespace) -> list[BaseTerm]:
         """Return the rate or update laws of the positions and orientations of the members.
 
         Args:

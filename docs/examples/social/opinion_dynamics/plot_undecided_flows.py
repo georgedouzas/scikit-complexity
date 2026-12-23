@@ -23,7 +23,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, RateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -205,7 +205,7 @@ class UndecidedFlowsSystem(BaseSystem):
         return s.eta * s.target.support * s.target.undecided**s.drive
 
     @staticmethod
-    def _get_flows(s: SimpleNamespace) -> list[BaseLaw]:
+    def _get_flows(s: SimpleNamespace) -> list[BaseTerm]:
         """Return the flows of undecided agents to both sides and back."""
         undecided, against, support = s.target.undecided, s.target.against, s.target.support
         return [

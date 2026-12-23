@@ -24,7 +24,7 @@ import rerun.blueprint as rrb
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, RateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -74,7 +74,7 @@ class KoopmanSlowManifoldInteraction(Interaction):
         super()._prepare(context)
         x1, x2 = context.target.x1, context.target.x2
         mu, lam = context.mu, context.lam
-        self.laws_: list[BaseLaw] = [
+        self.laws_: list[BaseTerm] = [
             RateLaw(x1, mu * x1),
             RateLaw(x2, lam * (x2 - x1**2)),
         ]

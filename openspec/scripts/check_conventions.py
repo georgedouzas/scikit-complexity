@@ -154,7 +154,7 @@ COMPONENT_PACKAGES = (
 )
 SYSTEM_PACKAGES = ('skcomplex.systems',)
 CONCEPT_ROOTS = {
-    Path('components') / 'laws': ('BaseLaw',),
+    Path('components') / 'laws': ('BaseLaw', 'BaseTerm'),
     Path('components') / 'interactions': ('BaseInteraction',),
     Path('components') / 'elements': ('BaseElement',),
     Path('components') / 'spaces': ('BaseSpace', 'BaseNeighborhood'),
@@ -2080,10 +2080,10 @@ def check_enums_and_protocols_live_in_their_modules(root: Path) -> list[str]:
 def check_every_base_derives_from_the_root(root: Path) -> list[str]:
     """Return every class named `Base*` of the library that derives from neither root of the core.
 
-    The roots are `_BaseEstimator`, the root of `BaseConfig` and `BaseComponent`, and the frozen dataclasses, such as
-    `BaseLaw` and `BaseProblem`, which derive from no base.
+    The roots are `_BaseParameters`, the root of `BaseConfig`, `BaseComponent`, and `BaseLaw`, and the frozen
+    dataclasses, such as `BaseTerm` and `BaseProblem`, which derive from no base.
     """
-    estimator = importlib.import_module('skcomplex.base')._BaseEstimator
+    estimator = importlib.import_module('skcomplex.base')._BaseParameters
     return [
         f'{_locate(value, root)}: {module.__name__}.{name}'
         for module in _importable_modules(PACKAGE, lambda _: False)
@@ -2796,7 +2796,7 @@ def check_record_faults_are_named(folder: Path) -> list[str]:
         'records',
         """
         from dataclasses import dataclass
-        from skcomplex.components.laws import BaseLaw
+        from skcomplex.components.laws import BaseTerm
         @dataclass(frozen=True)
         class _Checked:
             size: int
@@ -2809,7 +2809,7 @@ def check_record_faults_are_named(folder: Path) -> list[str]:
         class _Plain:
             size: int
         @dataclass(frozen=True)
-        class _Implemented(BaseLaw):
+        class _Implemented(BaseTerm):
             def _check(self):
                 return self
         """,

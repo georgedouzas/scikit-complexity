@@ -12,7 +12,7 @@ from sage.sets.real_set import RealSet
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, UpdateLaw
 from skcomplex.components.types import AgentViewProtocol
 from skcomplex.engine.solvers import SystemView
 from skcomplex.errors import ValidationError
@@ -137,7 +137,7 @@ class GibratGrowthInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context, self._remember), UpdateLaw(context, self._grow)]
+        self.laws_: list[BaseTerm] = [UpdateLaw(context, self._remember), UpdateLaw(context, self._grow)]
 
     def _remember(self, system: SystemView) -> None:
         """Keep the size of every firm as its previous size."""

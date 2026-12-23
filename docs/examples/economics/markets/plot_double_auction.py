@@ -30,7 +30,7 @@ from shared.general.matching import MatchingInteraction
 from shared.general.matching.types import Match
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, UpdateLaw
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.components.types import AgentViewProtocol, Pairing, SystemViewProtocol
 from skcomplex.engine.backends import BaseBackend
@@ -230,7 +230,7 @@ class QuotingInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context, self._quote, phase=self.phase)]
+        self.laws_: list[BaseTerm] = [UpdateLaw(context, self._quote, phase=self.phase)]
 
     def _quote(self, system: SystemView) -> None:
         """Draw the bid of every buyer and then the ask of every seller.

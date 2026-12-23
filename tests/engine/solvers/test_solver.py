@@ -10,7 +10,7 @@ import rerun as rr
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, JumpLaw, NoiseLaw, ObjectiveLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, JumpLaw, NoiseLaw, ObjectiveLaw, RateLaw, UpdateLaw
 from skcomplex.components.laws.utils import draw, reduction
 from skcomplex.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.engine.problems._renewal_kernel import _RenewalRecord
@@ -38,7 +38,7 @@ from skcomplex.types import Role, Step
 from ...conftest import _exponential_growth_laws
 
 
-def _cobweb_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _cobweb_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the next price `(a - c - d * price) / b`, at which demand buys the supply of the last price."""
     return [UpdateLaw(s.target.price, (s.a - s.c - s.d * s.target.price) / s.b)]
 
@@ -135,7 +135,7 @@ class Well(Interaction):
         """Set the well as the objective."""
         super()._prepare(context)
         x = context.target.x
-        self.laws_: list[BaseLaw] = [ObjectiveLaw((x - context.centre) ** 2, x)]
+        self.laws_: list[BaseTerm] = [ObjectiveLaw((x - context.centre) ** 2, x)]
 
 
 @pytest.mark.parametrize('solver', [MinimizeSolver, GradientFlowSolver, MetropolisSolver])

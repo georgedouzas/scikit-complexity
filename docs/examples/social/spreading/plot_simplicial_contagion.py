@@ -29,7 +29,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, JumpLaw
+from skcomplex.components.laws import BaseTerm, JumpLaw
 from skcomplex.components.laws.utils import where
 from skcomplex.components.spaces import BaseSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
@@ -108,7 +108,7 @@ class RecoveryInteraction(Interaction):
         """
         super()._prepare(context)
         node = context.target
-        self.laws_: list[BaseLaw] = [
+        self.laws_: list[BaseTerm] = [
             JumpLaw(context.recovery * where(node.infected == 1, 1, 0), {node.infected: -1}),
         ]
 
@@ -167,7 +167,7 @@ class SimplicialInfectionInteraction(Interaction):
         infected = context.member.infected
         rate = context.beta if len(context.others) + 1 == PAIR else context.beta_triangle
         exposed = math.prod((other.infected for other in context.others), start=where(infected == 0, 1, 0))
-        self.laws_: list[BaseLaw] = [JumpLaw(rate * exposed, {infected: 1})]
+        self.laws_: list[BaseTerm] = [JumpLaw(rate * exposed, {infected: 1})]
 
 
 class SimplicialContagionSystem(BaseSystem):

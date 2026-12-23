@@ -10,11 +10,11 @@ from sage.all__sagemath_symbolics import Expression
 
 from ..._tags import LawTags, Tags
 from ...errors import ValidationError
-from ._base import BaseLaw
+from ._base import BaseTerm
 
 
 @dataclass(frozen=True)
-class EventLaw(BaseLaw):
+class EventLaw(BaseTerm):
     """A law that sets values or ends the run when an expression crosses zero.
 
     It watches an expression of the values and acts when it crosses zero, such as `EventLaw(s.ball.x, {s.ball.v: -0.8 *

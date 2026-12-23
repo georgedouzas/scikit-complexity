@@ -33,7 +33,7 @@ from shared.general.matching import MatchingInteraction
 from shared.general.matching.types import Match
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, UpdateLaw
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.components.types import AgentViewProtocol, Pairing
 from skcomplex.engine.backends import BaseBackend
@@ -213,7 +213,7 @@ class LimitOrderInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context.target, self._quote, phase=self.phase)]
+        self.laws_: list[BaseTerm] = [UpdateLaw(context.target, self._quote, phase=self.phase)]
 
     @staticmethod
     def _get_prices(system: SystemView, fundamental: float) -> tuple[float, float]:
@@ -303,7 +303,7 @@ class AccountingInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context, self._account, phase=self.phase)]
+        self.laws_: list[BaseTerm] = [UpdateLaw(context, self._account, phase=self.phase)]
 
     def _account(self, system: SystemView) -> None:
         """Set the gain of every trader, and then its wealth at the last price.

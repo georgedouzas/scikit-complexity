@@ -12,7 +12,7 @@ from sage.all__sagemath_symbolics import Expression, I, exp
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, RateLaw, UpdateLaw
 from skcomplex.components.laws.utils import distributed_delay, inverse_helmholtz, reduction, step
 from skcomplex.components.spaces import LatticeSpace, NetworkSpace
 from skcomplex.engine._utils import symbol
@@ -94,7 +94,7 @@ def _road_energy(s: SimpleNamespace) -> Expression:
     return s.tire.kt * (s.car.y - step(s.t, s.tire.at, s.tire.height)) ** 2 / 2
 
 
-def _road_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _road_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the rise of a car towards a road that steps up at a time."""
     return [RateLaw(s.target.y, s.kt * (step(s.t, s.at, s.height) - s.target.y))]
 
@@ -109,7 +109,7 @@ def _road_step() -> System:
     )
 
 
-def _harvest_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _harvest_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the harvest of the soil at a rate proportional to the number of farmers."""
     return [RateLaw(s.target.x, -0.1 * reduction(1, kind='count', over=s.harvesters) * s.target.x)]
 

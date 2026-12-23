@@ -12,7 +12,7 @@ from sklearn.base import clone
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import (
-    BaseLaw,
+    BaseTerm,
     ConstraintLaw,
     EventLaw,
     JumpLaw,
@@ -41,7 +41,7 @@ from skcomplex.types import Observable, Role
 from ..conftest import _horizon, _lotka_volterra
 
 
-def _langevin_birth_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _langevin_birth_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the birth of one unit of the stock at the rate `k`, as its mean rate and its Langevin noise."""
     n = s.target.n
     return [RateLaw(n, s.k), NoiseLaw(n, np.sqrt(s.k))]
@@ -50,7 +50,7 @@ def _langevin_birth_laws(s: SimpleNamespace) -> list[BaseLaw]:
 class LangevinInteraction(Interaction):
     """Interaction written without a class whose laws are rates and noises."""
 
-    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (RateLaw, NoiseLaw)
+    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (RateLaw, NoiseLaw)
 
 
 def meadow_system(solver: RungeKuttaSolver | str = 'auto') -> System:
@@ -230,7 +230,7 @@ class _Consensus(Interaction):
         super()._prepare(context)
         x = context.target.x
         pull = neighbors(context.target.other.x - x) if self.over == 'neighbours' else reduction(x, kind='mean') - x
-        self.laws_: list[BaseLaw] = [RateLaw(x.diff(context.t), pull)]
+        self.laws_: list[BaseTerm] = [RateLaw(x.diff(context.t), pull)]
 
 
 def test_prepare_writes_reductions_readably():
@@ -263,7 +263,7 @@ class _Rules(Interaction):
         super()._prepare(context)
         alive = context.target.alive
         around = Neighborhood('radius', {'radius': 1, 'center': True})
-        self.laws_: list[BaseLaw] = [
+        self.laws_: list[BaseTerm] = [
             UpdateLaw(alive, _keep, neighborhood=around),
             UpdateLaw(alive, {1: 1}, neighborhood=around, label='parity', rule='totalistic'),
         ]
@@ -291,9 +291,9 @@ class _Process(Interaction):
         x, t = context.target.x, context.t
         if self.kind == 'dae':
             y = context.target.y
-            self.laws_: list[BaseLaw] = [RateLaw(x.diff(t), -x + y), ConstraintLaw(y - 2 * x, 0, target=y)]
+            self.laws_: list[BaseTerm] = [RateLaw(x.diff(t), -x + y), ConstraintLaw(y - 2 * x, 0, target=y)]
             return
-        laws: dict[str, list[BaseLaw]] = {
+        laws: dict[str, list[BaseTerm]] = {
             'ode': [RateLaw(x.diff(t), -x)],
             'sde': [RateLaw(x.diff(t), -x), NoiseLaw(x, 0.1)],
             'jump': [JumpLaw(x, {x: -1})],
@@ -356,7 +356,7 @@ class _Conversion(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the transfer of one unit at the rate `k a`."""
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [JumpLaw(context.k * context.a.n, {context.a.n: -1, context.b.n: 1})]
+        self.laws_: list[BaseTerm] = [JumpLaw(context.k * context.a.n, {context.a.n: -1, context.b.n: 1})]
 
 
 def test_one_reaction_runs_as_jumps_or_as_its_mean_with_two_solvers():
@@ -380,7 +380,7 @@ class _Hold(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the next input."""
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context.control.u, -context.plant.x / 2)]
+        self.laws_: list[BaseTerm] = [UpdateLaw(context.control.u, -context.plant.x / 2)]
 
 
 class _Plant(Interaction):
@@ -395,7 +395,7 @@ class _Plant(Interaction):
         """Set the rate of the plant."""
         super()._prepare(context)
         x, t = context.plant.x, context.t
-        self.laws_: list[BaseLaw] = [RateLaw(x.diff(t), -x + context.control.u)]
+        self.laws_: list[BaseTerm] = [RateLaw(x.diff(t), -x + context.control.u)]
 
 
 def test_nested_systems_keep_the_time_their_laws_imply() -> None:
@@ -456,7 +456,7 @@ class _Attraction(Interaction):
         """Set the pull of every member towards the others."""
         super()._prepare(context)
         x = context.target.x
-        self.laws_: list[BaseLaw] = [
+        self.laws_: list[BaseTerm] = [
             RateLaw(x.diff(context.t), reduction(context.target.other.x - x) / reduction(1, kind='count')),
         ]
 

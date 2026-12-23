@@ -12,7 +12,7 @@ from sage.all__sagemath_symbolics import SR, Expression
 from sage.modules.free_module_element import FreeModuleElement
 
 from ...components.interactions import BaseInteraction
-from ...components.laws import BaseLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
+from ...components.laws import BaseTerm, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
 from ...components.laws.utils import maximum, minimum, where
 from ...components.spaces import NetworkSpace
 from ...errors import RoleError, ValidationError
@@ -226,7 +226,7 @@ class HyperedgeTables:
     @staticmethod
     def _get_scaled(
         scope: KernelScope,
-        law: BaseLaw,
+        law: BaseTerm,
         value: object,
         activity: Expression,
     ) -> Expression | FreeModuleElement:
@@ -243,7 +243,7 @@ class HyperedgeTables:
         return SR(value) * activity
 
     @staticmethod
-    def _get_masked(scope: KernelScope, law: BaseLaw) -> BaseLaw:
+    def _get_masked(scope: KernelScope, law: BaseTerm) -> BaseTerm:
         """Return a law of a scope on a growing hypergraph that vanishes on free rows."""
         activity = next(
             (

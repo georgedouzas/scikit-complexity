@@ -29,7 +29,7 @@ from shared.checks import check_system, expect_error
 from shared.mathematics.networks import DEGREE_VISUAL
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, UpdateLaw
 from skcomplex.components.laws.utils import neighbors, reduction, where
 from skcomplex.components.spaces import BaseSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
@@ -157,7 +157,7 @@ class AttackInteraction(Interaction):
             removal = where(degree - reduction(degree, kind='max') >= 0, 1, 0)
         else:
             removal = context.rate
-        self.laws_: list[BaseLaw] = [
+        self.laws_: list[BaseTerm] = [
             UpdateLaw(context.target.degree, degree),
             UpdateLaw(None, removal, request='remove-node'),
         ]

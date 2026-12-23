@@ -27,7 +27,7 @@ its main public methods that its peers do not take, and a variation between subc
   report's errors
 
 #### Scenario: A user kernel
-- **WHEN** a developer subclasses the kernel base for a new form of the parts of the two laws, with the pass that
+- **WHEN** a developer subclasses the kernel base for a new form of the terms of the two laws, with the pass that
   builds it and a solver that runs it
 - **THEN** the kernel is prepared on the problem and run on the state like every built-in kernel
 

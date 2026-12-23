@@ -9,7 +9,7 @@ from sage.all__sagemath_symbolics import pi, sin
 from skcomplex.analysis import RotationNumberResult, rotation_number
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, UpdateLaw
 from skcomplex.components.laws.utils import mod
 from skcomplex.engine.runtime import TrajectoryResult
 from skcomplex.errors import AnalysisError
@@ -19,7 +19,7 @@ from ..conftest import _logistic_growth
 from .conftest import _adler, _kuramoto, _van_der_pol
 
 
-def _circle_map_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _circle_map_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the sine circle map `theta' = theta + Omega - K / (2 pi) sin 2 pi theta (mod 1)`."""
     theta = s.target.theta
     return [UpdateLaw(theta, mod(theta + s.Omega - s.K / (2 * pi) * sin(2 * pi * theta), 1))]

@@ -6,7 +6,7 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, RateLaw, UpdateLaw
 from skcomplex.components.spaces import ContinuousSpace
 from skcomplex.engine.viz import ScalarsVisual
 from skcomplex.systems import System
@@ -22,12 +22,12 @@ def _series_color(archetype):
     return archetype.colors.as_arrow_array().to_pylist()[0]
 
 
-def _bloom_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _bloom_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the growth of white and black daisies at their own rates."""
     return [RateLaw(s.target.white, s.a * s.target.white), RateLaw(s.target.black, s.b * s.target.black)]
 
 
-def _spring_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _spring_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the swings of two pendulums whose bobs are joined by a spring of stiffness `k`."""
     first, second = s.first.theta, s.second.theta
     return [
@@ -36,14 +36,14 @@ def _spring_laws(s: SimpleNamespace) -> list[BaseLaw]:
     ]
 
 
-def _visit_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _visit_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the infected fraction of a city visited by the infected of another, immune for `MAX_LAG` steps."""
     home, away = s.target.x, s.other.x
     immune = home + sum(s.target.x(t=s.t - step) for step in range(1, MAX_LAG + 1))
     return [UpdateLaw(home, s.a * (home + s.e * away) * (1 - immune))]
 
 
-def _relaxation_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _relaxation_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the relaxation of every site of a ring at the rate `F`."""
     return [RateLaw(s.target.x, -s.F * s.target.x)]
 

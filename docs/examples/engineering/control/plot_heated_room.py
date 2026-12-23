@@ -24,7 +24,7 @@ from shared.checks import check_system
 from shared.engineering.electrical import BranchInteraction, GroundInteraction, VoltageSourceInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, ConstraintLaw, EventLaw
+from skcomplex.components.laws import BaseTerm, ConstraintLaw, EventLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -51,7 +51,7 @@ class HeatCapacityInteraction(Interaction):
             The heat capacity.
     """
 
-    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (ConstraintLaw,)
+    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (ConstraintLaw,)
 
     def __init__(self, label: str, *, node: Role, C: Annotated[float, POSITIVE] = 1.0) -> None:
         super().__init__(label)
@@ -67,7 +67,7 @@ class HeatCapacityInteraction(Interaction):
         """
         super()._prepare(context)
         T = context.node.T
-        self.laws_: list[BaseLaw] = [ConstraintLaw(-context.C * T.diff(context.t), 0, target=T)]
+        self.laws_: list[BaseTerm] = [ConstraintLaw(-context.C * T.diff(context.t), 0, target=T)]
 
 
 class ThermalConductorInteraction(Interaction):
@@ -87,7 +87,7 @@ class ThermalConductorInteraction(Interaction):
             The thermal conductance.
     """
 
-    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (ConstraintLaw,)
+    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (ConstraintLaw,)
 
     def __init__(self, label: str, *, a: Role, b: Role, G: Annotated[float, POSITIVE] = 1.0) -> None:
         super().__init__(label)
@@ -105,7 +105,7 @@ class ThermalConductorInteraction(Interaction):
         super()._prepare(context)
         a, b = context.a.T, context.b.T
         flow = context.G * (a - b)
-        self.laws_: list[BaseLaw] = [ConstraintLaw(-flow, 0, target=a), ConstraintLaw(flow, 0, target=b)]
+        self.laws_: list[BaseTerm] = [ConstraintLaw(-flow, 0, target=a), ConstraintLaw(flow, 0, target=b)]
 
 
 class ConvectionInteraction(Interaction):
@@ -125,7 +125,7 @@ class ConvectionInteraction(Interaction):
             The temperature of the fluid.
     """
 
-    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (ConstraintLaw,)
+    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (ConstraintLaw,)
 
     def __init__(
         self,
@@ -149,7 +149,7 @@ class ConvectionInteraction(Interaction):
         """
         super()._prepare(context)
         T = context.node.T
-        self.laws_: list[BaseLaw] = [ConstraintLaw(-context.h * (T - context.fluid), 0, target=T)]
+        self.laws_: list[BaseTerm] = [ConstraintLaw(-context.h * (T - context.fluid), 0, target=T)]
 
 
 class HeatingResistorInteraction(BranchInteraction):
@@ -193,7 +193,7 @@ class HeatingResistorInteraction(BranchInteraction):
         self.switch = switch
         self.R = R
 
-    def _get_branch_laws(self, s: SimpleNamespace) -> list[BaseLaw]:
+    def _get_branch_laws(self, s: SimpleNamespace) -> list[BaseTerm]:
         """Return the switched current into both electrical balances and the power into the thermal balance."""
         voltage = s.a.v - s.b.v
         current = s.switch.closed * voltage / s.R
@@ -230,7 +230,7 @@ class SwitchInteraction(Interaction):
             The direction of the crossing, 1 when the temperature rises and -1 when it falls.
     """
 
-    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (EventLaw,)
+    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (EventLaw,)
 
     def __init__(
         self,
@@ -258,7 +258,7 @@ class SwitchInteraction(Interaction):
         """
         super()._prepare(context)
         guard = context.sensor.T - context.threshold
-        self.laws_: list[BaseLaw] = [
+        self.laws_: list[BaseTerm] = [
             EventLaw(guard, {context.switch.closed: context.value}, direction=self.direction),
         ]
 

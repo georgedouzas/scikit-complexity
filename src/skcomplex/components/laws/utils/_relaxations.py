@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from sage.all__sagemath_symbolics import SR, Expression, var
 
 from ....errors import ValidationError
-from .._base import BaseLaw
+from .._base import BaseTerm
 from ._operators import _OperatorFunction
 
 RELAXATIONS: dict[str, _Relaxation] = {}
@@ -39,9 +39,9 @@ class _Relaxation:
             The largest number of iterations in one step.
     """
 
-    rules: tuple[BaseLaw, ...]
+    rules: tuple[BaseTerm, ...]
     stable: Callable[..., bool]
-    drive: tuple[BaseLaw, ...] = ()
+    drive: tuple[BaseTerm, ...] = ()
     activity: Callable[..., object] | None = None
     max_iter: int = 100_000
 
@@ -60,10 +60,10 @@ RELAX = _RelaxFunction('relax', nargs=2)
 
 def relax(
     state: object,
-    rules: BaseLaw | Sequence[BaseLaw],
+    rules: BaseTerm | Sequence[BaseTerm],
     stable: Callable[..., bool],
     *,
-    drive: BaseLaw | Sequence[BaseLaw] = (),
+    drive: BaseTerm | Sequence[BaseTerm] = (),
     activity: Callable[..., object] | None = None,
     max_iter: int = 100_000,
 ) -> Expression:
@@ -122,12 +122,12 @@ def relax(
         >>> relax(var('fire'), burn, lambda fire: True)
         relax(fire)
     """
-    rules = (rules,) if isinstance(rules, BaseLaw) else tuple(rules)
-    drive = (drive,) if isinstance(drive, BaseLaw) else tuple(drive)
+    rules = (rules,) if isinstance(rules, BaseTerm) else tuple(rules)
+    drive = (drive,) if isinstance(drive, BaseTerm) else tuple(drive)
     if not rules:
         error_msg = 'A relaxation has no rules to settle the state with. Give it an UpdateLaw.'
         raise ValidationError(error_msg)
-    if not all(isinstance(law, BaseLaw) for law in (*rules, *drive)):
+    if not all(isinstance(law, BaseTerm) for law in (*rules, *drive)):
         error_msg = 'The rules and the drive of a relaxation must be laws, such as an UpdateLaw.'
         raise ValidationError(error_msg)
     relaxation = _Relaxation(rules, stable, drive, activity, int(max_iter))

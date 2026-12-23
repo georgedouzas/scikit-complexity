@@ -10,7 +10,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import RR, SR, Expression
 from sage.modules.free_module_element import FreeModuleElement
 
-from ...components.laws import BaseLaw, EventLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
+from ...components.laws import BaseTerm, EventLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
 from ...errors import PipelineError, ValidationError
 from .._enums import ReadKind
 from .._utils import symbol, vector
@@ -179,27 +179,27 @@ class DelaysPass(BasePass):
     @staticmethod
     def _copy_with_delays(
         scope: KernelScope,
-        laws: list[BaseLaw],
+        laws: list[BaseTerm],
         compilation: Compilation,
         references: dict[Expression, Reference],
-    ) -> list[BaseLaw]:
+    ) -> list[BaseTerm]:
         """Return laws with delayed states read through hidden parameters."""
         events = compilation.events
         if events is None:
             error_msg = 'DelaysPass takes the events aside, which it has not started.'
             raise PipelineError(error_msg)
-        result: list[BaseLaw] = []
+        result: list[BaseTerm] = []
         for law in laws:
             if isinstance(law, EventLaw):
                 guard = (
                     law.guard
-                    if BaseLaw._is_function(law.guard)
+                    if BaseTerm._is_function(law.guard)
                     else DelaysPass._substitute_delays(SR(law.guard), scope, compilation, references)
                 )
                 reset = {
                     target: (
                         value
-                        if BaseLaw._is_function(value)
+                        if BaseTerm._is_function(value)
                         else DelaysPass._substitute_delays(SR(value), scope, compilation, references)
                     )
                     for target, value in (law.reset or {}).items()

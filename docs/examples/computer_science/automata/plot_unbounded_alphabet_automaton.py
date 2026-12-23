@@ -26,7 +26,7 @@ from scipy.special import comb
 from shared.checks import check_system
 from shared.computer_science.automata import PascalCellElement
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, UpdateLaw
 from skcomplex.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -68,7 +68,7 @@ class AdditiveRuleInteraction(Interaction):
         """
         super()._prepare(context)
         value = context.target.value
-        self.laws_: list[BaseLaw] = [UpdateLaw(value, self._add, neighborhood=PREDECESSORS, label=self.label)]
+        self.laws_: list[BaseTerm] = [UpdateLaw(value, self._add, neighborhood=PREDECESSORS, label=self.label)]
 
 
 class UnboundedAlphabetAutomatonSystem(BaseSystem):

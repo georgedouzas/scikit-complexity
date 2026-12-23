@@ -11,7 +11,7 @@ from dataclasses import replace
 import numpy as np
 from sage.all__sagemath_symbolics import RR, SR, Expression
 
-from ...components.laws import BaseLaw, EventLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
+from ...components.laws import BaseTerm, EventLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
 from ...components.laws.utils._delays import delay_parts
 from ...enums import VariableKind
 from ...errors import ConservationError, LabelError, ValidationError
@@ -33,7 +33,9 @@ ENVIRONMENT = 'environment'
 FLOW_TERMS = 2
 
 
-class TransferLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], list[tuple[KernelScope, list[BaseLaw]]]]):
+class TransferLowering(
+    BaseLowering[list[tuple[KernelScope, list[BaseTerm]]], list[tuple[KernelScope, list[BaseTerm]]]],
+):
     """A lowering that turns flows and delays into laws and checks what is conserved.
 
     A flow moves an amount from one stock to another, such as water from a faucet into a tub. This lowering turns every
@@ -105,7 +107,7 @@ class TransferLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], lis
         self.flows_, self.records_, self.delays_ = list(state.flows), list(state.records), list(state.delays)
         self.terms_ = list(state.terms)
 
-    def _apply(self, inputs: list[tuple[KernelScope, list[BaseLaw]]] | None) -> None:
+    def _apply(self, inputs: list[tuple[KernelScope, list[BaseTerm]]] | None) -> None:
         """Set the laws of every kernel scope with flows expanded into other laws.
 
         The flows are expanded into laws of the other kinds.
@@ -187,9 +189,9 @@ class TransferLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], lis
             found = _Draw._get_all_in(amount)
         return amount
 
-    def _expand(self, scope: KernelScope, laws: list[BaseLaw]) -> list[BaseLaw]:
+    def _expand(self, scope: KernelScope, laws: list[BaseTerm]) -> list[BaseTerm]:
         """Return the laws of a component with flows expanded into laws of the other kinds."""
-        expanded: list[BaseLaw] = []
+        expanded: list[BaseTerm] = []
         labelled: dict[str, list[_FlowTermLaw]] = defaultdict(list)
         for law in laws:
             if isinstance(law, _FlowTermLaw):
@@ -270,7 +272,7 @@ class TransferLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], lis
         self.records_.append(_Record(path, self._get_expected(amount), scope))
         self.terms_.append(_FlowTerm(scope, 'flow', path, amount, source, sink))
 
-    def _check_conserved(self, scope: KernelScope, law: BaseLaw) -> None:
+    def _check_conserved(self, scope: KernelScope, law: BaseTerm) -> None:
         """Raise an error for a law outside flows that changes a quantity-tagged state."""
         if id(law) in self.born_:
             return
@@ -294,7 +296,7 @@ class TransferLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], lis
                 )
                 raise ConservationError(error_msg)
 
-    def _rewrite_to_updates(self, scopes: list[tuple[KernelScope, list[BaseLaw]]]) -> None:
+    def _rewrite_to_updates(self, scopes: list[tuple[KernelScope, list[BaseTerm]]]) -> None:
         """Rewrite the rate laws of flows of a discrete system as update increments."""
         increments: dict[tuple[object, ...], list[tuple[KernelScope, Expression, Expression]]] = defaultdict(list)
         for scope, laws in scopes:
@@ -315,7 +317,7 @@ class TransferLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], lis
                 value: Expression = target
                 index = len(host)
                 host.append(UpdateLaw(target, target, increment=True))
-                found: BaseLaw = host[index]
+                found: BaseTerm = host[index]
             else:
                 host_scope = next(scope for scope, laws in scopes if laws is host)
                 found = host[index]
@@ -330,7 +332,7 @@ class TransferLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], lis
 
     def _accumulate(
         self,
-        scopes: list[tuple[KernelScope, list[BaseLaw]]],
+        scopes: list[tuple[KernelScope, list[BaseTerm]]],
         declarations: _Declarations,
         discrete: bool,
     ) -> tuple[_Declarations, dict[str, str]]:
@@ -363,7 +365,7 @@ class TransferLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], lis
     def _expand_delays(
         self,
         scope: KernelScope,
-        laws: list[BaseLaw],
+        laws: list[BaseTerm],
         declarations: _Declarations,
         discrete: bool,
     ) -> _Declarations:
@@ -410,7 +412,7 @@ class TransferLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], lis
             records = [record for record in self.records_ if record.scope is scope]
             counter += 1
 
-    def _lower_flows(self, scopes: list[tuple[KernelScope, list[BaseLaw]]]) -> TransferNetwork:
+    def _lower_flows(self, scopes: list[tuple[KernelScope, list[BaseTerm]]]) -> TransferNetwork:
         """Check the conserved quantities and lower flows and delays in place."""
         declarations = self._get_declarations()
         for scope, laws in scopes:
@@ -468,7 +470,7 @@ class TransferLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], lis
         return value.subs(mapping)
 
     @staticmethod
-    def _get_substituted_law(law: BaseLaw, mapping: Mapping[Expression, Expression]) -> BaseLaw:
+    def _get_substituted_law(law: BaseTerm, mapping: Mapping[Expression, Expression]) -> BaseTerm:
         """Return a law with symbols replaced by expressions."""
         if not mapping:
             return law
@@ -500,7 +502,7 @@ class TransferLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], lis
         return parts
 
     @staticmethod
-    def _get_delay_laws(kind: str, stages: list[Expression], value: Expression, time: Expression) -> list[BaseLaw]:
+    def _get_delay_laws(kind: str, stages: list[Expression], value: Expression, time: Expression) -> list[BaseTerm]:
         """Return the rate laws of the hidden states of a delay or a smoothing."""
         each = time / len(stages)
         if TransferLowering._get_delay_parts(kind)[0]:
@@ -512,8 +514,8 @@ class TransferLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], lis
     @staticmethod
     def _update_of(
         key: tuple[object, ...],
-        scopes: list[tuple[KernelScope, list[BaseLaw]]],
-    ) -> tuple[list[BaseLaw] | None, int]:
+        scopes: list[tuple[KernelScope, list[BaseTerm]]],
+    ) -> tuple[list[BaseTerm] | None, int]:
         """Return the laws holding the update law of a state component, and its index."""
         for scope, laws in scopes:
             for index, law in enumerate(laws):

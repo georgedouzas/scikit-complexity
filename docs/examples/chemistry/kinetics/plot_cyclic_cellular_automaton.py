@@ -21,7 +21,7 @@ from shared.checks import check_system, expect_error
 from skcomplex.analysis import correlation
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, UpdateLaw
 from skcomplex.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -141,7 +141,7 @@ class CyclicAdvanceInteraction(Interaction):
         """
         super()._prepare(context)
         level = context.target.level
-        self.laws_: list[BaseLaw] = [
+        self.laws_: list[BaseTerm] = [
             UpdateLaw(level, self._advance_cyclically, neighborhood=VON_NEUMANN, label=self.label),
         ]
 

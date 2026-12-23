@@ -10,7 +10,7 @@ from sage.all__sagemath_symbolics import cos
 from skcomplex.analysis import section
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, RateLaw
 from skcomplex.errors import AnalysisError, TagError
 from skcomplex.systems import System
 from skcomplex.types import Role
@@ -19,7 +19,7 @@ from ..conftest import _logistic_growth, _logistic_map
 from .conftest import _harmonic_oscillator
 
 
-def _duffing_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _duffing_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the forced Duffing equation `x'' = -delta x' - alpha x - beta x^3 + gamma cos(omega t)`."""
     x = s.target.x
     acceleration = -s.delta * x.diff(s.t) - s.alpha * x - s.beta * x**3 + s.gamma * cos(s.omega * s.t)

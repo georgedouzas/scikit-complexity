@@ -23,7 +23,7 @@ from sage.sets.real_set import RealSet
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, ObjectiveLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, ObjectiveLaw, RateLaw, UpdateLaw
 from skcomplex.components.laws.utils import divergence, exterior_derivative, laplacian, neighbors
 from skcomplex.components.spaces import BaseSpace, CellComplexSpace, Neighborhood
 from skcomplex.errors import ValidationError
@@ -345,7 +345,7 @@ class WilsonSamplingInteraction(Interaction):
         super()._prepare(context)
         links = getattr(self._get_member(context, 'target'), self.state)
         if self._get_score() is None:
-            self.laws_: list[BaseLaw] = [ObjectiveLaw(self._get_action(context), links)]
+            self.laws_: list[BaseTerm] = [ObjectiveLaw(self._get_action(context), links)]
         else:
             self.laws_ = [UpdateLaw(links, self._sample_holonomies, label=self.label, arrays=True, stochastic=True)]
 

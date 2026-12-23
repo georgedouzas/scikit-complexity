@@ -8,16 +8,17 @@
 
 ## 2. The two laws beside the seven
 
-- [ ] 2.1 Add `DynamicLaw` and `StaticLaw` to `components/laws` as scikit-learn estimators on a `BaseLaw` that derives
-  from `BaseEstimator`, each with an explicit keyword-only constructor that only stores its arguments, with docstrings
-  and runnable examples, and verify tests that a positional argument raises `TypeError`, and that `get_params`,
+- [x] 2.1 Rename the frozen base of the seven classes to `BaseTerm`, add `DynamicLaw` and `StaticLaw` to
+  `components/laws` as scikit-learn estimators on a `BaseLaw` that derives from `BaseEstimator`, each with an explicit
+  keyword-only constructor that only stores its arguments, with docstrings, runnable examples, and a section of the
+  guide page on laws, and verify tests that a positional argument raises `TypeError`, and that `get_params`,
   `set_params`, and `clone` work
 - [ ] 2.2 Add the checks of their fields to the interaction's `_check`, with an error that names the label, the field,
   and the fix, and verify a test per rule of the `law-kinds` spec: `update` with `rate`, `probability` in continuous
   time, `waiting` with `frequency`, `constraint` with `objective`, an unknown key of `noise_params` or `update_params`
-- [ ] 2.3 Rename the seven classes to the private parts `_RatePart`, `_NoisePart`, `_UpdatePart`, `_JumpPart`,
-  `_EventPart`, `_ConstraintPart`, and `_ObjectivePart`, keep public aliases for the duration of this change, add
-  `LawPartsPass` as the first pass of the compiler, which lowers each public law into one part per field it uses, and
+- [ ] 2.3 Rename the seven classes to the private terms `_RateTerm`, `_NoiseTerm`, `_UpdateTerm`, `_JumpTerm`,
+  `_EventTerm`, `_ConstraintTerm`, and `_ObjectiveTerm`, keep public aliases for the duration of this change, add
+  `LawTermsPass` as the first pass of the compiler, which lowers each public law into one term per field it uses, and
   verify `nox -s fast-3.14` passes with the seven classes and with the two laws
 - [ ] 2.4 Add a test that rewrites one system of each form of today with the two laws, ODE, SDE, jump, map, agent,
   lattice, Monte Carlo, renewal, fractional, DAE, linear program, and static, and verify each compiles to the same
@@ -30,7 +31,7 @@
   in the passes that read the law fields today (`_functions.py`, `_draw_lowering.py`, `_residences.py`,
   `_activities.py`, `_lattices.py`, `_linear_programs.py`), and verify the tests of those passes pass with the settings
   on the solver
-- [ ] 3.2 Remove `schedule`, `schedule_params`, `phase`, `activity`, `infeasible`, and `duals` from the parts, and
+- [ ] 3.2 Remove `schedule`, `schedule_params`, `phase`, `activity`, `infeasible`, and `duals` from the terms, and
   verify `nox -s fast-3.14` passes
 
 ## 4. Structure as state
@@ -65,9 +66,9 @@
 - [ ] 6.1 Write a script that rewrites the plain calls of the seven classes, with positional and keyword fields, to the
   two laws, run it on `src`, `tests`, `docs/overview`, `README.md`, and `docs/examples`, rewrite by hand the calls it
   skips, and verify `grep -rnE "\b(Rate|Noise|Jump|Update|Constraint|Event|Objective)Law\(" src tests docs README.md`
-  finds nothing outside the private parts
+  finds nothing outside the private terms
 - [ ] 6.2 Lower a `DynamicLaw` on a Hilbert-space target, its `rate` to the generator and its jumps to the
-  dissipators, make `GeneratorLaw` and `DissipatorLaw` private parts, add the issue `operator-part`, rewrite the
+  dissipators, make `GeneratorLaw` and `DissipatorLaw` private terms, add the issue `operator-term`, rewrite the
   gallery's `SubstitutionLaw` and `ProductionLaw` as `DynamicLaw`s with an `update`, and verify
   `pytest tests/engine/solvers/test_operator.py`, `nox -s "gallery-run(field='physics')"`, and the rewriting
   scripts pass

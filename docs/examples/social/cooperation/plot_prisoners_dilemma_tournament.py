@@ -26,7 +26,7 @@ from shared.checks import check_system
 from shared.general.agents import EvolutionInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, UpdateLaw
 from skcomplex.components.types import AgentViewProtocol
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SystemView
@@ -178,7 +178,7 @@ class TournamentInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context, self._play, phase=self.phase)]
+        self.laws_: list[BaseTerm] = [UpdateLaw(context, self._play, phase=self.phase)]
 
     def _play(self, system: SystemView) -> None:
         """Play the games of one step, the groups in random order."""

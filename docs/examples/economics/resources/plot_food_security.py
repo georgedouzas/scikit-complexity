@@ -27,7 +27,7 @@ from shared.checks import check_system, expect_error
 from shared.general.dynamics import RelaxationInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, RateLaw
 from skcomplex.components.laws.utils import series
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.runtime import ConservationObserver
@@ -337,7 +337,7 @@ class FoodSecuritySystem(BaseSystem):
         self.intensity_target = intensity_target
 
     @staticmethod
-    def _get_rice_laws(namespace: SimpleNamespace) -> list[BaseLaw]:
+    def _get_rice_laws(namespace: SimpleNamespace) -> list[BaseTerm]:
         """Return the yield potential, the soil, and the practice of the sector, with the parameters it holds."""
         s = SimpleNamespace(**{**vars(namespace), **vars(namespace.target)})
         chemical = 1 - s.bio_fraction

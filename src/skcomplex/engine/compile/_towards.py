@@ -7,7 +7,7 @@ from dataclasses import replace
 
 from sage.all__sagemath_symbolics import SR
 
-from ...components.laws import BaseLaw, UpdateLaw
+from ...components.laws import BaseTerm, UpdateLaw
 from ...errors import ValidationError
 from .._enums import ReadKind
 from ..problems._kernel_scope import KernelScope
@@ -77,11 +77,11 @@ class TowardsPass(BasePass):
 
     @staticmethod
     def _get_toward_scopes(
-        scopes: list[tuple[KernelScope, list[BaseLaw]]],
+        scopes: list[tuple[KernelScope, list[BaseTerm]]],
         declarations: _Declarations,
-    ) -> list[tuple[KernelScope, list[BaseLaw]]]:
+    ) -> list[tuple[KernelScope, list[BaseTerm]]]:
         """Return the scopes of the nodes of every request with a weight or a score."""
-        towards: list[tuple[KernelScope, list[BaseLaw]]] = []
+        towards: list[tuple[KernelScope, list[BaseTerm]]] = []
         for scope, laws in scopes:
             for law in laws:
                 request = TopologyKernel._request_of(law)
@@ -93,7 +93,7 @@ class TowardsPass(BasePass):
                 shared = {item: read for item, read in scope.references.items() if read.source is ReadKind.SINGLE}
                 references = {**shared, **node_scope.references}
                 namespace = ScopesPass._copy_with_source(nodes, node_scope.namespace, references)
-                weights: list[BaseLaw] = [
+                weights: list[BaseTerm] = [
                     UpdateLaw(_Weight(request, score=part == 'score', network=id(space)), SR(function(namespace)))
                     for part, function in (('toward', request.toward), ('score', request.score))
                     if function is not None

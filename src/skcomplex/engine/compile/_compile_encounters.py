@@ -9,7 +9,7 @@ import numpy as np
 import numpy.typing as npt
 from sage.all__sagemath_symbolics import SR, Expression
 
-from ...components.laws import BaseLaw
+from ...components.laws import BaseTerm
 from ...components.laws.utils import coordinate
 from ...components.laws.utils._phase import COORDINATE_PREFIX
 from ...components.spaces import PhaseSpace
@@ -246,7 +246,7 @@ class CompileEncountersPass(BasePass):
 
     @staticmethod
     def _compile_encounters(
-        components: Sequence[tuple[str, Mapping[Expression, Reference], Sequence[BaseLaw]]],
+        components: Sequence[tuple[str, Mapping[Expression, Reference], Sequence[BaseTerm]]],
         time: Expression,
         *,
         fused: bool = False,

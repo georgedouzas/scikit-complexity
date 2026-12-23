@@ -49,7 +49,7 @@ REQUEST_PARAMS: dict[str, object] = {
 
 
 @dataclass(frozen=True)
-class BaseLaw(ABC):
+class BaseTerm(ABC):
     """An abstract law, one equation or rule that changes the values of elements.
 
     A law says how a value changes, such as `RateLaw(s.ball.x.diff(s.t, 2), -s.g)` inside the interaction of a falling
@@ -69,9 +69,9 @@ class BaseLaw(ABC):
 
     Examples:
         >>> from sage.all__sagemath_symbolics import var
-        >>> from skcomplex.components.laws import BaseLaw, RateLaw
+        >>> from skcomplex.components.laws import BaseTerm, RateLaw
         >>> n, r = var('n r')
-        >>> isinstance(RateLaw(n, r * n), BaseLaw), RateLaw(n, r * n) == RateLaw(n, r * n)
+        >>> isinstance(RateLaw(n, r * n), BaseTerm), RateLaw(n, r * n) == RateLaw(n, r * n)
         (True, True)
     """
 
@@ -115,7 +115,7 @@ class BaseLaw(ABC):
         return tags
 
     @staticmethod
-    def _get_tags_of_laws(classes: Sequence[type[BaseLaw]] | None) -> SystemTags:
+    def _get_tags_of_laws(classes: Sequence[type[BaseTerm]] | None) -> SystemTags:
         """Return the system tags of laws of some classes.
 
         The tags are their kinds, their forms, the times they all run in, and their randomness. The laws are stochastic

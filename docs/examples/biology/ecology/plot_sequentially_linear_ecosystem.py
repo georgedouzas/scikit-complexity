@@ -25,7 +25,7 @@ from shared.biology.networks import EdgeDrawInteraction, WeightedEdgeElement
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, UpdateLaw
 from skcomplex.components.laws.utils import neighbors, reduction, where
 from skcomplex.components.spaces import BaseSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
@@ -123,7 +123,7 @@ class LinearGrowthInteraction(Interaction):
         species = context.species
         grown = species.x + context.rate * neighbors(species.other.x, weights=context.influences.w)
         kept = where(grown > 0, grown, 0)
-        self.laws_: list[BaseLaw] = [UpdateLaw(species.x, kept / reduction(kept))]
+        self.laws_: list[BaseTerm] = [UpdateLaw(species.x, kept / reduction(kept))]
 
 
 class SequentiallyLinearEcosystemSystem(BaseSystem):
@@ -273,7 +273,7 @@ class SequentiallyLinearEcosystemSystem(BaseSystem):
             ],
         )
 
-    def _get_extinction(self, s: SimpleNamespace) -> list[BaseLaw]:
+    def _get_extinction(self, s: SimpleNamespace) -> list[BaseTerm]:
         """Return the replacement of a species whose abundance falls below `threshold` by a new species."""
         extinct = where(s.source.x < s.threshold, 1, 0)
         return [UpdateLaw(None, extinct, request='replace-node', request_params={'edges': self.k})]

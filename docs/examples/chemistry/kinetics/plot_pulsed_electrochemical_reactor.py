@@ -23,7 +23,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, RateLaw
 from skcomplex.components.laws.utils import pulse_train
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -96,7 +96,7 @@ class ElectrodeKineticsInteraction(Interaction):
             The duration of a pulse.
     """
 
-    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (RateLaw,)
+    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (RateLaw,)
 
     def __init__(
         self,
@@ -132,7 +132,7 @@ class ElectrodeKineticsInteraction(Interaction):
         s, eta, c = context, context.target.eta, context.target.c
         faradaic = c * exp(s.alpha * eta) - exp(-(1 - s.alpha) * eta)
         applied = s.current * pulse_train(s.t, self.period, self.width)
-        self.laws_: list[BaseLaw] = [
+        self.laws_: list[BaseTerm] = [
             RateLaw(eta.diff(s.t), (applied - faradaic) / s.C),
             RateLaw(c.diff(s.t), (1 - c) / s.tau - s.kappa * faradaic),
         ]

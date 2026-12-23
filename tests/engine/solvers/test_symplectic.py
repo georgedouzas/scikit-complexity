@@ -14,7 +14,7 @@ from sage.sets.real_set import RealSet
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, RateLaw
 from skcomplex.components.laws.utils import neighbors
 from skcomplex.components.spaces import ContinuousSpace, Neighborhood
 from skcomplex.engine.backends import NumbaBackend, NumpyBackend
@@ -32,10 +32,10 @@ def _partial(hamiltonian: Expression, state: Expression) -> Expression:
     return hamiltonian.subs({state: symbol}).diff(symbol).subs({symbol: state})
 
 
-def _hamiltonian_laws(energy: Callable[[SimpleNamespace], Expression], s: SimpleNamespace) -> list[BaseLaw]:
+def _hamiltonian_laws(energy: Callable[[SimpleNamespace], Expression], s: SimpleNamespace) -> list[BaseTerm]:
     """Return the rates `dH/dp` of the coordinates `x` and `y` and `-dH/dq` of the momenta `px` and `py`."""
     hamiltonian = SR(energy(s))
-    laws: list[BaseLaw] = []
+    laws: list[BaseTerm] = []
     for q, p in ((s.target.x, s.target.px), (s.target.y, s.target.py)):
         laws += [RateLaw(q, _partial(hamiltonian, p)), RateLaw(p, -_partial(hamiltonian, q))]
     return laws

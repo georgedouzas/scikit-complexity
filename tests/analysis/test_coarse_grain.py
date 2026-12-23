@@ -13,7 +13,7 @@ from sage.sets.real_set import RealSet
 from skcomplex.analysis import coarse_grain, spectrum
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, RateLaw, UpdateLaw
 from skcomplex.components.laws.utils import moment
 from skcomplex.components.spaces import BaseSpace, ContinuousSpace, LatticeSpace
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
@@ -60,7 +60,7 @@ def _run_and_tumble_step(agent: AgentViewProtocol, system: SystemViewProtocol) -
         agent.set_value('theta', float(system.random_state.uniform(0.0, 2 * math.pi)))
 
 
-def _run_and_tumble_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _run_and_tumble_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the run and tumble of every agent."""
     return [UpdateLaw(s.target, _run_and_tumble_step)]
 

@@ -31,7 +31,7 @@ guide, 5 in the README, and 1323 in the systems, which `reduce-library-to-core` 
 
 **Goals:**
 
-- Two public laws whose fields name the parts of a model, a closed set that no system extends.
+- Two public laws whose fields name the terms of a model, a closed set that no system extends.
 - Every model of today expressible with them, including networks that change, optimal control, and games.
 - The engine's forms, solvers, and private laws unchanged where they already work.
 
@@ -50,14 +50,14 @@ Both laws are plain classes on the private `BaseLaw`, which derives from scikit-
 re-exported. Each has an explicit constructor `__init__(self, *, ...)` that only stores every argument unmodified
 under its own name, as the constructor of a scikit-learn estimator does, so `DynamicLaw(s.x, -s.g)` raises
 `TypeError`, and `get_params`, `set_params`, `clone`, and the scikit-learn representation work on a law. A law has
-no `prepare` and no `run`, and it is no component, so it holds no label of a component and no tags of its own. Its
+no `prepare` and no `run`, and it is no component, so it holds no label of a component. Its
 fields are checked in `_check` of the law, which the interaction that states the law calls when it is prepared, as
 scikit-learn checks parameters in `fit` and never in the constructor.
 
 Frozen dataclasses were rejected. Scikit-learn does not use them for what a user builds, and a user who tunes a model
 expects `set_params` and `clone` on every object they write. A law no longer compares equal by its fields. The engine
-keeps the value semantics it needs inside the compiler, where `LawPartsPass` lowers each law into frozen private
-parts.
+keeps the value semantics it needs inside the compiler, where `LawTermsPass` lowers each law into frozen private
+terms.
 
 ```python
 DynamicLaw(
@@ -92,15 +92,15 @@ other and exclude `rate` and `noise`, `probability` needs discrete time and `fre
 excludes `frequency`, `probability`, and `change`, a `StaticLaw` holds `constraint` or `objective` and not both, and
 `active` needs a linear objective. Each error names the law's label, the field, and the fix.
 
-### The seven classes become private parts
+### The seven classes become private terms
 
-A new first pass of the compiler, `LawPartsPass`, lowers each public law into one private part per field it uses:
-`_RatePart`, `_NoisePart`, `_UpdatePart`, `_JumpPart`, `_EventPart`, `_ConstraintPart`, and `_ObjectivePart`. These
-are today's seven classes, renamed private and stripped of the fields that left, and they stay frozen dataclasses,
-since only the library builds and reads them. Every later pass, the 14 private laws,
-the forms table, `_get_kind_of`, and the `law_forms` of the solvers read parts as they read classes today. A rewrite of
-the compiler around fields was rejected: the private laws and the forms already encode the mathematics, and only the
-public surface was wrong.
+A new first pass of the compiler, `LawTermsPass`, lowers each public law into one private term per field it uses:
+`_RateTerm`, `_NoiseTerm`, `_UpdateTerm`, `_JumpTerm`, `_EventTerm`, `_ConstraintTerm`, and `_ObjectiveTerm`, on the
+base `BaseTerm`. These are today's seven classes, renamed private and stripped of the fields that left, and they stay
+frozen dataclasses, since only the library builds and reads them. Every later pass, the 14 private laws, the forms
+table, `_get_kind_of`, and the `law_forms` of the solvers read terms as they read classes today. A rewrite of the
+compiler around fields was rejected: the private laws and the forms already encode the mathematics, and only the public
+surface was wrong.
 
 ### Settings of the run move to the solvers
 
@@ -165,12 +165,12 @@ with several objectives keep their meaning. Until the solvers of
 ### The operator laws and the gallery's own laws
 
 Change `reduce-library-to-core` keeps the operator form whole in the library, so the library holds two more law
-classes, `GeneratorLaw` and `DissipatorLaw`, which `OperatorCompiler` compiles. They become parts of `DynamicLaw` like
+classes, `GeneratorLaw` and `DissipatorLaw`, which `OperatorCompiler` compiles. They become terms of `DynamicLaw` like
 the seven, with no new keyword. On a target that lies in a Hilbert space, `rate` holds the Hermitian generator `H` of
 `dx/dt = -i H x`, and each Lindblad term is a jump: `jumps={'decay': {'frequency': gamma, 'change': L}}`, the collapse
-operator `L` at the rate `gamma`, which is how the quantum trajectory solver already draws it. `LawPartsPass` lowers
+operator `L` at the rate `gamma`, which is how the quantum trajectory solver already draws it. `LawTermsPass` lowers
 that `rate` to the generator and those jumps to the dissipators, and rejects `noise`, `update`, and `events` on an
-operator target with the issue `operator-part`.
+operator target with the issue `operator-term`.
 
 The shared gallery modules define two more laws on `BaseLaw` with their own compiler, `SubstitutionLaw` and
 `ProductionLaw` for rewriting. With `BaseLaw` private they are rewritten as a `DynamicLaw` whose `update` is the rewrite
@@ -179,7 +179,7 @@ function. Their gallery scripts keep their checks, so the rewrite shows no loss.
 ## Risks / Trade-offs
 
 - [Tests and code that compare laws by their fields] → A law compares by identity, as a scikit-learn estimator does.
-Tests compare `get_params()` of laws, and the compiler compares the frozen parts.
+Tests compare `get_params()` of laws, and the compiler compares the frozen terms.
 - [Every user model breaks] → The changelog and the user guide carry a table from each old field to its new place,
 and the error of a positional argument names the keyword.
 - [Pair frequencies outside the three forms are rejected] → The issue names the forms, and the request kinds of today
@@ -189,13 +189,13 @@ classified frequency, and preparation costs the same as the edge group of today.
 - [The rewrite of 2900 calls is large] → It is mechanical for five of the seven classes, and a script rewrites the
 plain cases. Only the network requests and the control objectives need a person.
 - [Lindblad and rewriting through `DynamicLaw` lose the special laws] → `OperatorCompiler` already compiles the
-generator and the dissipators, so only the parts that reach it change. Rewriting runs as an update with a function, which the agent and lattice paths already
+generator and the dissipators, so only the terms that reach it change. Rewriting runs as an update with a function, which the agent and lattice paths already
 run. The gallery checks of both show any loss.
 
 ## Migration Plan
 
 1. Rebase the spec deltas of this change on the main specs that `reduce-library-to-core` leaves.
-2. Add the two laws, `LawPartsPass`, and the parts, with the seven classes still public, so both run side by side.
+2. Add the two laws, `LawTermsPass`, and the terms, with the seven classes still public, so both run side by side.
 3. Move the run settings to the solvers, then structure as state and the run objectives.
 4. Rewrite the library, the tests, the guide, the gallery, and the active changes, then remove the seven classes from
 the surface.

@@ -25,7 +25,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system, expect_error
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, UpdateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -191,7 +191,7 @@ class HouseholdDemandInteraction(Interaction):
         price = s.price * (1 + context.change)
         demand = self._get_demand(context, price)
         rest = context.budget - price * demand
-        self.laws_: list[BaseLaw] = [
+        self.laws_: list[BaseTerm] = [
             UpdateLaw(s.price, price),
             UpdateLaw(s.demand, demand),
             UpdateLaw(s.expenditure, price * demand),

@@ -15,7 +15,7 @@ from sage.all__sagemath_symbolics import SR, Expression, matrix
 from sage.modules.free_module_element import FreeModuleElement
 from scipy.optimize import root
 
-from ...components.laws import BaseLaw, EventLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
+from ...components.laws import BaseTerm, EventLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
 from ...errors import SolverError, ValidationError
 from ...types import Array, Call
 from .._utils import symbols_of, vector
@@ -68,7 +68,7 @@ class _NumericBlock:
     linear: bool
 
 
-class EquationBlocksLowering(BaseLowering[Laws, Sequence[tuple[KernelScope, list[BaseLaw | _Relation]]]]):
+class EquationBlocksLowering(BaseLowering[Laws, Sequence[tuple[KernelScope, list[BaseTerm | _Relation]]]]):
     """A lowering that solves the equations of a system for its algebraic states.
 
     An algebraic state is fixed at every moment by equations, such as the currents of a circuit that Kirchhoff's laws
@@ -248,7 +248,7 @@ class EquationBlocksLowering(BaseLowering[Laws, Sequence[tuple[KernelScope, list
 
     def _get_guesses_of(
         self,
-        scopes: Sequence[tuple[KernelScope, list[BaseLaw | _Relation]]],
+        scopes: Sequence[tuple[KernelScope, list[BaseTerm | _Relation]]],
     ) -> dict[Expression, float]:
         """Return the initial value of every algebraic unknown."""
         layout = Compilation._get_required(self.compilation_.layout, 'layout')
@@ -421,7 +421,7 @@ class EquationBlocksLowering(BaseLowering[Laws, Sequence[tuple[KernelScope, list
             raise ValidationError(error_msg)
         return replaced
 
-    def _copy_with_solutions(self, law: BaseLaw, owner: str, time: Expression) -> BaseLaw:
+    def _copy_with_solutions(self, law: BaseTerm, owner: str, time: Expression) -> BaseTerm:
         """Return a law whose values read the solutions of the algebraic states."""
         if isinstance(law, KERNEL_FREE_LAWS):
             return law
@@ -435,7 +435,7 @@ class EquationBlocksLowering(BaseLowering[Laws, Sequence[tuple[KernelScope, list
             return law if value is law.value else BasePass._get_replaced(law, value=value)
         return law
 
-    def _copy_with_event_solutions(self, law: EventLaw | _RenewalLaw, owner: str) -> BaseLaw:
+    def _copy_with_event_solutions(self, law: EventLaw | _RenewalLaw, owner: str) -> BaseTerm:
         """Return an event or renewal that reads the symbolic solutions."""
         name = 'waiting' if isinstance(law, _RenewalLaw) else 'guard'
         value = getattr(law, name)
@@ -452,10 +452,10 @@ class EquationBlocksLowering(BaseLowering[Laws, Sequence[tuple[KernelScope, list
     def _get_kept_scope(
         self,
         scope: KernelScope,
-        laws: Sequence[BaseLaw],
+        laws: Sequence[BaseTerm],
         references: Mapping[Expression, Reference],
         time: Expression,
-    ) -> tuple[KernelScope, list[BaseLaw]]:
+    ) -> tuple[KernelScope, list[BaseTerm]]:
         """Return a scope and its laws read through the solutions."""
         kept = [self._copy_with_solutions(law, scope.owner, time) for law in laws]
         if all(new is old for new, old in zip(kept, laws, strict=True)):
@@ -494,7 +494,7 @@ class EquationBlocksLowering(BaseLowering[Laws, Sequence[tuple[KernelScope, list
             return None, ()
         return groups[0], tuple(dict.fromkeys([*groups[1:], *aligned]))
 
-    def _apply(self, inputs: Sequence[tuple[KernelScope, list[BaseLaw | _Relation]]] | None) -> None:
+    def _apply(self, inputs: Sequence[tuple[KernelScope, list[BaseTerm | _Relation]]] | None) -> None:
         """Set `lowered_`, the scopes without their relations and a scope of unknowns.
 
         The last scope holds the laws of the unknowns.
@@ -523,7 +523,7 @@ class EquationBlocksLowering(BaseLowering[Laws, Sequence[tuple[KernelScope, list
         rows = max((relation.scope.rows for relation in relations), default=1)
         group, aligned = self._get_member_groups(relations)
         merged = KernelScope(owner, SimpleNamespace(), references, rows, group=group, aligned=aligned)
-        laws: list[BaseLaw] = []
+        laws: list[BaseTerm] = []
         for item, state in self.unknowns.items():
             value = self._get_value_of(SR(solutions.get(item, item)), time)
             laws.append(_AlgebraicLaw(state, value) if item.is_trivially_equal(state) else RateLaw(state, value))

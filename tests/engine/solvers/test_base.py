@@ -16,7 +16,7 @@ from sklearn.base import clone
 from skcomplex import SolverTags, Tags
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, EventLaw, NoiseLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, EventLaw, NoiseLaw, RateLaw
 from skcomplex.components.laws.utils import pulse_train, series, sign, step, where
 from skcomplex.engine import solvers
 from skcomplex.engine._utils import symbol
@@ -63,7 +63,7 @@ class TubElement(Element):
         self.water = water
 
 
-def _mackey_glass_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _mackey_glass_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the delayed production and loss of blood cells, `x' = beta x_tau / (1 + x_tau^n) - gamma x`."""
     x = s.target.x
     history = x(t=s.t - s.tau)
@@ -81,7 +81,7 @@ def _mackey_glass(*, x: float = 0.5, tau: float = 17.0) -> System:
     return System(elements=[Element('cells', values={'x': x})], interactions=[production])
 
 
-def _delayed_logistic_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _delayed_logistic_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return Hutchinson's delayed logistic growth `x' = r x (1 - x(t - tau) / K)`."""
     x = s.target.x
     return [RateLaw(x, s.r * x * (1 - x(t=s.t - s.tau) / s.K))]
@@ -98,7 +98,7 @@ def _hutchinson(*, r: float = 1.0, tau: float = 2.0) -> System:
     return System(elements=[Element('population', values={'x': 50.0})], interactions=[growth])
 
 
-def _bouncing_ball_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _bouncing_ball_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the fall of the height `h` under gravity and the impact on the floor that scales its speed by `e`."""
     height = s.target.h
     velocity = height.diff(s.t)
@@ -115,7 +115,7 @@ def _bouncing_ball(solver: BaseSolver | str = 'auto') -> System:
     return System(elements=[ball], interactions=[motion], solver=solver)
 
 
-def _bathtub_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _bathtub_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the faucet that opens after five minutes and the drain that empties the tub while there is water."""
     water = s.target.water
     return [RateLaw(water, s.inflow * step(s.t, 5.0)), RateLaw(water, -where(water > 0, s.outflow, 0))]
@@ -127,7 +127,7 @@ def _bathtub(water: float) -> System:
     return System(elements=[TubElement('tub', water=water)], interactions=[flows])
 
 
-def _clock_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _clock_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return a pendulum clock whose escapement `2 lam sign(|theta| - theta_c)` damps or pumps its swing."""
     theta = s.target.theta
     escapement = 2 * s.lam * sign(abs(theta) - s.theta_c)

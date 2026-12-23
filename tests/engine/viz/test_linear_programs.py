@@ -9,7 +9,7 @@ import rerun as rr
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, ConstraintLaw, ObjectiveLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, ConstraintLaw, ObjectiveLaw, RateLaw
 from skcomplex.components.laws.utils import laplacian, where
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.engine.compile._pass_compiler import PassCompiler
@@ -73,11 +73,11 @@ class SubstrateElement(Element):
         self.c = c
 
 
-def _network_laws(s: SimpleNamespace, infeasible: str = 'raise', threshold: float | None = None) -> list[BaseLaw]:
+def _network_laws(s: SimpleNamespace, infeasible: str = 'raise', threshold: float | None = None) -> list[BaseTerm]:
     """Return the balances, the bounds, and the greatest growth of the toy network of Raman's Table 8.2."""
     cell = s.cell
     terms: dict[str, list[object]] = {}
-    laws: list[BaseLaw] = []
+    laws: list[BaseTerm] = []
     for name, (coefficients, *_) in TOY_REACTIONS.items():
         flux = getattr(cell, f'v_{name}')
         for metabolite, coefficient in coefficients.items():
@@ -86,13 +86,13 @@ def _network_laws(s: SimpleNamespace, infeasible: str = 'raise', threshold: floa
             ConstraintLaw(flux >= getattr(cell, f'lower_{name}')),
             ConstraintLaw(flux <= getattr(cell, f'upper_{name}')),
         ]
-    balances: list[BaseLaw] = [ConstraintLaw(sum(items[1:], items[0]) == 0) for items in terms.values()]
+    balances: list[BaseTerm] = [ConstraintLaw(sum(items[1:], items[0]) == 0) for items in terms.values()]
     fluxes = [getattr(cell, f'v_{name}') for name in TOY_REACTIONS]
     active = None if threshold is None else s.biomass.x > threshold
     return [*balances, *laws, ObjectiveLaw([-cell.v_vbio], fluxes, active=active, infeasible=infeasible)]
 
 
-def _culture_laws(s: SimpleNamespace, interval: float) -> list[BaseLaw]:
+def _culture_laws(s: SimpleNamespace, interval: float) -> list[BaseTerm]:
     """Return the uptake of `A`, bounded by Michaelis-Menten and by the medium, and the growth of the biomass."""
     uptake, growth, amount, biomass = s.cell.v_b1, s.cell.v_vbio, s.substrate.c, s.biomass.x
     held = where(amount > 0, amount, 0)

@@ -11,11 +11,11 @@ from sage.all__sagemath_symbolics import SR, Expression
 from ..._tags import LawTags, Tags
 from ...errors import ValidationError
 from ...types import Call
-from ._base import BaseLaw
+from ._base import BaseTerm
 
 
 @dataclass(frozen=True)
-class JumpLaw(BaseLaw):
+class JumpLaw(BaseTerm):
     """A law of a random event that changes values by whole amounts.
 
     It fires at random times and changes values at once, such as `JumpLaw(s.beta * s.S * s.I, {s.S: -1, s.I: +1})`

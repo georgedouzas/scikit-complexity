@@ -16,7 +16,7 @@ from scipy.integrate import solve_ivp
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, EventLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, EventLaw, RateLaw
 from skcomplex.components.laws.utils import laplacian, reduction, step, where
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.engine.backends import BaseBackend, NumpyBackend
@@ -43,7 +43,7 @@ class SpeciesElement(Element):
         self.x = x
 
 
-def _exponential_growth(s: SimpleNamespace) -> list[BaseLaw]:
+def _exponential_growth(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the growth of a population at the constant per-capita rate `r`."""
     return [RateLaw(s.target.x, s.r * s.target.x)]
 
@@ -54,7 +54,7 @@ def _population(r: float) -> System:
     return System(elements=[Element('a', values={'x': 1.0})], interactions=[growth])
 
 
-def _mass_action(s: SimpleNamespace) -> list[BaseLaw]:
+def _mass_action(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the binding of a protein to a nanoparticle at the rate `k` and its release at the rate `delta`."""
     net = s.k * s.nanoparticle.x * s.protein.x - s.delta * s.complex.x
     return [RateLaw(s.nanoparticle.x, -net), RateLaw(s.protein.x, -net), RateLaw(s.complex.x, net)]
@@ -74,18 +74,18 @@ def _corona(solver: BaseSolver | str = CORONA_SOLVER) -> System:
     return System(elements=elements, interactions=interactions, solver=solver)
 
 
-def _oscillator_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _oscillator_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the motion `x'' = -x` of a mass on a spring."""
     return [RateLaw(s.target.x.diff(s.t, 2), -s.target.x)]
 
 
-def _takens_bogdanov_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _takens_bogdanov_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the Takens-Bogdanov form `x' = y`, `y' = 0.1 - x + x^2 - x y`."""
     x, y = s.target.x, s.target.y
     return [RateLaw(x, y), RateLaw(y, 0.1 - x + x**2 - x * y)]
 
 
-def _fitzhugh_nagumo_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _fitzhugh_nagumo_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the FitzHugh-Nagumo kinetics at the current 0.5 and the diffusion of the potential `v`."""
     v, w = s.target.v, s.target.w
     return [
@@ -103,7 +103,7 @@ def _fitzhugh_nagumo(shape: tuple[int, int]) -> System:
     return _system('medium', _fitzhugh_nagumo_laws, space=LatticeSpace(shape, boundary='reflecting'), v=v, w=w)
 
 
-def _heat_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _heat_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the diffusion of the temperature `u` of a plate."""
     u = s.target.u
     return [RateLaw(u.diff(s.t), s.target.D * laplacian(u))]
@@ -184,7 +184,7 @@ class ExplosionInteraction(Interaction):
         """Set the rate `n**2`."""
         super()._prepare(context)
         x = context.target.x
-        self.laws_: list[BaseLaw] = [RateLaw(x.diff(context.t), x**2)]
+        self.laws_: list[BaseTerm] = [RateLaw(x.diff(context.t), x**2)]
 
 
 def test_scipy_ode_failure_raises_error():
@@ -451,7 +451,7 @@ class LevelInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the event that ends the run when the total of the line reaches the level."""
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [EventLaw(reduction(context.line.u) - context.level, terminal=True)]
+        self.laws_: list[BaseTerm] = [EventLaw(reduction(context.line.u) - context.level, terminal=True)]
 
 
 def _stiff_fisher(size=SIZE):

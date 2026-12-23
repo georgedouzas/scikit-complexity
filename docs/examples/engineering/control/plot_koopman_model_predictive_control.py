@@ -34,7 +34,7 @@ from sklearn.preprocessing import PolynomialFeatures
 from shared.checks import check_system, expect_error
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, RateLaw, UpdateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.compile._pass_compiler import PassCompiler
 from skcomplex.engine.runtime import TrajectoryResult
@@ -238,7 +238,7 @@ class PlantInteraction(Interaction):
         super()._prepare(context)
         case, plant, t = PLANTS[self.kind], context.plant, context.t
         rates = case.rates(plant, case.limit * context.control.u, t, case.step)
-        self.laws_: list[BaseLaw] = [RateLaw(plant.x.diff(t), rates[0]), RateLaw(plant.y.diff(t), rates[1])]
+        self.laws_: list[BaseTerm] = [RateLaw(plant.x.diff(t), rates[0]), RateLaw(plant.y.diff(t), rates[1])]
 
 
 class _PredictiveProblem:
@@ -359,7 +359,7 @@ class PredictiveControlInteraction(Interaction):
         super()._prepare(context)
         plant = context.plant
         value = 0.0 if self.policy is None else Call(self.policy, (plant.x, plant.y))
-        self.laws_: list[BaseLaw] = [UpdateLaw(context.control.u, value)]
+        self.laws_: list[BaseTerm] = [UpdateLaw(context.control.u, value)]
 
 
 class KoopmanModelPredictiveControlSystem(BaseSystem):

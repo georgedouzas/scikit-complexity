@@ -12,7 +12,7 @@ from sage.all__sagemath_symbolics import exp
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, UpdateLaw
 from skcomplex.components.laws.utils import reduction
 from skcomplex.engine.runtime import RecorderObserver
 from skcomplex.engine.solvers import GradientDescentSolver
@@ -27,19 +27,19 @@ WINDOW = 12
 WEIGHT_SCALE = 0.5
 
 
-def _input_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _input_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the drive of the hidden units, the inputs weighted by `D`, in the phase `drive`."""
     return [UpdateLaw(s.target.u, reduction(s.source.x, weights=s.D), phase='drive')]
 
 
-def _recurrence_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _recurrence_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the next activity of the hidden units, a sigmoid of their recurrent input, in the phase `hidden`."""
     hidden = s.target
     activity = 1 / (1 + exp(-(reduction(hidden.s, weights=s.A) + hidden.u + hidden.b)))
     return [UpdateLaw(hidden.s, activity, phase='hidden')]
 
 
-def _readout_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _readout_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the next prediction of the outputs, a sigmoid of the weighted activities, in the phase `readout`."""
     prediction = 1 / (1 + exp(-(reduction(s.source.s, weights=s.W) + s.target.c)))
     return [UpdateLaw(s.target.y, prediction, phase='readout')]

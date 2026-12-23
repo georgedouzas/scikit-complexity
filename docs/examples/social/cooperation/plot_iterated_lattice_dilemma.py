@@ -25,7 +25,7 @@ from shared.checks import check_system
 from shared.social.cooperation import ORIGIN
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, UpdateLaw
 from skcomplex.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -155,7 +155,7 @@ class IteratedDilemmaInteraction(Interaction):
         """
         super()._prepare(context)
         strategy = context.target.strategy
-        self.laws_: list[BaseLaw] = [
+        self.laws_: list[BaseTerm] = [
             UpdateLaw(strategy, self._play, neighborhood=DIAMOND, label=self.label, stochastic=True),
         ]
 

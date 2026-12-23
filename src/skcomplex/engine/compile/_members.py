@@ -8,7 +8,7 @@ from collections import defaultdict
 from sage.all__sagemath_symbolics import SR, Expression
 from sage.modules.free_module_element import FreeModuleElement
 
-from ...components.laws import BaseLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
+from ...components.laws import BaseTerm, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
 from ...components.laws.utils import shift_member
 from ...components.spaces import LatticeSpace, Neighborhood
 from ...components.spaces._lattice import BOUNDARIES
@@ -26,7 +26,7 @@ from ._compilation import Compilation
 SHIFT = 'shift_member'
 
 
-class MemberLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
+class MemberLowering(BaseLowering[list[BaseTerm], list[BaseTerm]]):
     """A lowering that rewrites reads of other members of a group by their offset.
 
     A law of a group may read the member next to the one it changes, such as the car ahead on a road or the next site of
@@ -83,7 +83,7 @@ class MemberLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
         self.shifted_ = {}
         self._reads: dict[tuple[Expression, int, str, float], Expression] = {}
 
-    def _apply(self, inputs: list[BaseLaw] | None) -> None:
+    def _apply(self, inputs: list[BaseTerm] | None) -> None:
         """Set laws whose member offset reads are lowered to neighbour reads.
 
         The reads are of the index table of the group. A jump keeps a change whose target is not a symbolic expression,
@@ -93,7 +93,7 @@ class MemberLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
             inputs:
                 The laws of the component.
         """
-        result: list[BaseLaw] = []
+        result: list[BaseTerm] = []
         for law in inputs or []:
             if isinstance(law, JumpLaw) and law.request is not None:
                 result.append(JumpLaw(self._lower(law.rate), request=law.request, request_params=law.request_params))
@@ -102,7 +102,7 @@ class MemberLowering(BaseLowering[list[BaseLaw], list[BaseLaw]]):
                 functions: dict[Expression, object] = {}
                 for target, increment in law._get_changes().items():
                     key = SR(self._lower(target)) if isinstance(target, Expression) else target
-                    if BaseLaw._is_function(increment):
+                    if BaseTerm._is_function(increment):
                         functions[key] = increment
                     else:
                         changes[key] += float(SR(increment))

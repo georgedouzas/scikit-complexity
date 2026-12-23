@@ -33,7 +33,7 @@ from skcomplex.analysis._base import (
 from skcomplex.analysis._discovery import ANALYSES
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, EventLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, EventLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
 from skcomplex.components.laws.utils import neighbors, reduction, where
 from skcomplex.components.spaces import BaseSpace, ContinuousSpace, LatticeSpace, Neighborhood, NetworkSpace
 from skcomplex.components.types import SystemViewProtocol
@@ -144,18 +144,18 @@ class ReactionSystem(BaseSystem):
         return System(self.label, elements=[cells], interactions=[autocatalysis])
 
 
-def _autocatalysis_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _autocatalysis_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the growth of the amount of every cell at the rate `k`."""
     return [RateLaw(s.target.u, s.k * s.target.u)]
 
 
-def _charging_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _charging_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the charging of every oscillator toward `S / gamma`."""
     x = s.target.x
     return [RateLaw(x.diff(s.t), s.S - s.gamma * x)]
 
 
-def _firing_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _firing_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the firing at the crossing of 1 by the largest charge, which resets it and kicks the others."""
     x = s.target.x
     reset = where(x >= reduction(x, kind='max'), 0, where(x + s.epsilon >= 1, 0, x + s.epsilon))
@@ -188,7 +188,7 @@ def _species_network(request: str) -> System:
     return System(elements=[species, links], interactions=[change])
 
 
-def _removal_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _removal_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the removal of every species with the probability 0.2 per step."""
     del s
     return [UpdateLaw(None, 0.2, request='remove-node')]
@@ -199,7 +199,7 @@ def _draw_abundance(rng: np.random.Generator) -> float:
     return float(rng.uniform(0.0, 1.0))
 
 
-def _drive_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _drive_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the motion of every robot along its heading and the turn of its heading."""
     robot = s.target
     return [
@@ -223,7 +223,7 @@ def _robots(*, n_robots: int = 6) -> System:
     return System(elements=[robots], interactions=[drive])
 
 
-def _following_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _following_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the acceleration of every car toward the speed `v0`."""
     x = s.target.x
     return [RateLaw(x.diff(s.t, 2), s.a * (s.v0 - x.diff(s.t)))]
@@ -241,7 +241,7 @@ def _cars(*, n_cars: int = 10, length: float = 50.0) -> System:
     return System(elements=[cars], interactions=[following])
 
 
-def _ring_coupling_laws(neighborhood: Neighborhood, s: SimpleNamespace) -> list[BaseLaw]:
+def _ring_coupling_laws(neighborhood: Neighborhood, s: SimpleNamespace) -> list[BaseTerm]:
     """Return the turn of every phase toward the phases of its neighbours on the ring."""
     theta = s.target.theta
     pull = neighbors(sin(s.target.other.theta - theta), neighborhood=neighborhood)
@@ -266,7 +266,7 @@ def _ring(*, n_oscillators: int = 20, R: int = 3, random_state: int | None = Non
     return System(elements=[ring], interactions=[coupling], random_state=random_state)
 
 
-def _rewiring_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _rewiring_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the rewiring of an edge whose two voters disagree."""
     return [UpdateLaw(None, (s.source.opinion - s.target.opinion) ** 2, request='rewire')]
 
@@ -286,7 +286,7 @@ def _write(system: SystemViewProtocol) -> None:
     system.create('target', count=1.0)
 
 
-def _writing_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _writing_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the writing of the words of one step."""
     return [UpdateLaw(s, _write)]
 
@@ -298,7 +298,7 @@ def _vocabulary(*, random_state: int | None = None) -> System:
     return System(elements=[words], interactions=[writing], random_state=random_state)
 
 
-def _noisy_drift_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _noisy_drift_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return a cubic drift and a multiplicative noise of the variables."""
     x = s.target.x
     return [RateLaw(x, 0.1 * x - x**3), NoiseLaw(x, x, convention='stratonovich')]

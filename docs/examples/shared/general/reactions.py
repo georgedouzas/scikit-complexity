@@ -19,7 +19,7 @@ from sage.sets.real_set import RealSet
 from shared.general.elements import NonnegativeElement
 from skcomplex import Tags
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
 from skcomplex.components.laws.utils import where
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.engine.backends import BaseBackend
@@ -131,7 +131,7 @@ class ReactionInteraction(Interaction):
             the mode `'langevin'`.
     """
 
-    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (RateLaw, NoiseLaw, JumpLaw, UpdateLaw)
+    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (RateLaw, NoiseLaw, JumpLaw, UpdateLaw)
 
     def _get_tags(self) -> Tags:
         """Return the tags of the rule of a schedule, or of the laws without one.
@@ -140,7 +140,7 @@ class ReactionInteraction(Interaction):
         """
         if self._get_argument('schedule') is not None:
             return self._get_variant_tags((UpdateLaw,), stochastic=self._get_mode() == 'jump')
-        modes: dict[object, tuple[type[BaseLaw], ...]] = {'jump': (JumpLaw,), 'langevin': (RateLaw, NoiseLaw)}
+        modes: dict[object, tuple[type[BaseTerm], ...]] = {'jump': (JumpLaw,), 'langevin': (RateLaw, NoiseLaw)}
         return self._get_variant_tags(modes.get(self._get_mode(), (RateLaw,)))
 
     def __init__(
@@ -281,14 +281,14 @@ class ReactionInteraction(Interaction):
             return SR(self.propensity(namespace))
         return self._get_product_propensity(namespace, self._get_parameter_symbol('k', namespace))
 
-    def _get_langevin_laws(self, propensity: Expression, changes: dict[Expression, float]) -> list[BaseLaw]:
+    def _get_langevin_laws(self, propensity: Expression, changes: dict[Expression, float]) -> list[BaseTerm]:
         """Return the drift of the reaction and the noise of its Wiener process.
 
         The noise of its one Wiener process acts on every state it changes.
         """
         amplitude = sqrt(where(propensity > 0, propensity, 0))
-        rates: list[BaseLaw] = [RateLaw(state, change * propensity) for state, change in changes.items()]
-        noises: list[BaseLaw] = [
+        rates: list[BaseTerm] = [RateLaw(state, change * propensity) for state, change in changes.items()]
+        noises: list[BaseTerm] = [
             NoiseLaw(state, change * amplitude, process=self.label) for state, change in changes.items()
         ]
         return rates + noises
@@ -474,9 +474,9 @@ class ReactionInteraction(Interaction):
                 The namespace of the target, the reactants, the products, and the modifiers.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = self._get_reaction_laws(context)
+        self.laws_: list[BaseTerm] = self._get_reaction_laws(context)
 
-    def _get_reaction_laws(self, namespace: SimpleNamespace) -> list[BaseLaw]:
+    def _get_reaction_laws(self, namespace: SimpleNamespace) -> list[BaseTerm]:
         """Return the laws of the reaction in its mode, or the rule of its schedule.
 
         The rule of a schedule changes one member, or every member of the target in the order of the schedule.

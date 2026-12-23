@@ -1,9 +1,9 @@
 ## Why
 
 A law is one of seven classes today, `RateLaw`, `NoiseLaw`, `JumpLaw`, `UpdateLaw`, `ConstraintLaw`, `EventLaw`, and
-`ObjectiveLaw`, and the set is partly redundant. Five of them are parts of one thing, how a state changes over time:
-a drift, a diffusion, jumps at random times, jumps forced at a boundary, and a step in discrete time. The other two are
-parts of another thing, which states are allowed or likely: a hard constraint and a soft objective. The classes also
+`ObjectiveLaw`, and the set is partly redundant. Five of them describe one thing, how a state changes over time:
+a drift, a diffusion, jumps at random times, jumps forced at a boundary, and a step in discrete time. The other two
+describe another thing, which states are allowed or likely: a hard constraint and a soft objective. The classes also
 carry about 45 fields, and most of them describe the engine rather than the model: `UpdateLaw` alone has 18, among
 them schedules, phases, activity, and 15 settings of network requests. Two kinds of model have no clean place at all:
 optimal control hides in `ObjectiveLaw(controls=..., terminal=...)`, and changes to a network's structure hide in the
@@ -32,8 +32,8 @@ optimal control hides in `ObjectiveLaw(controls=..., terminal=...)`, and changes
   `integral` and `final`, over values that no dynamic law changes. `controls` and `terminal` are removed.
 - Several `StaticLaw` objectives that each own different values in `over` form a game, whose solution is a Nash
   equilibrium. Change `add-control-and-equilibrium-solvers` adds the solvers.
-- The compiler lowers each public law into the parts it holds, and the forms, the solvers, and every private law of
-  today keep working on those parts.
+- The compiler lowers each public law into the terms it holds, and the forms, the solvers, and every private law of
+  today keep working on those terms.
 - Every docstring, test, user guide page, gallery script, and shared gallery module is rewritten with the two laws,
   including the rewriting laws of the gallery.
 - The active changes are rewritten with the two laws and posted again to their issues.
@@ -43,7 +43,7 @@ optimal control hides in `ObjectiveLaw(controls=..., terminal=...)`, and changes
 
 ### New Capabilities
 
-- `law-kinds`: the two laws, their fields and the checks of their fields, how a law's parts decide its form, and
+- `law-kinds`: the two laws, their fields and the checks of their fields, how a law's terms decide its form, and
   the run objectives and games they express.
 
 ### Modified Capabilities
@@ -60,9 +60,9 @@ optimal control hides in `ObjectiveLaw(controls=..., terminal=...)`, and changes
 ## Impact
 
 - `src/skcomplex/components/laws`: the two laws and the helpers `integral`, `final`, `move_links`, and `copy_links`.
-  The seven classes become private parts.
-- `src/skcomplex/engine/compile`: a pass that lowers the public laws into parts, the census, the request passes
-  replaced by structural jumps, and the forms table keyed on parts.
+  The seven classes become private terms.
+- `src/skcomplex/engine/compile`: a pass that lowers the public laws into terms, the census, the request passes
+  replaced by structural jumps, and the forms table keyed on terms.
 - `src/skcomplex/engine/problems/_topology_kernel.py` and the network spaces: edge counts as state, sampling over
   pairs.
 - `src/skcomplex/engine/solvers`: the schedule, phase, activity, infeasibility, and dual settings.

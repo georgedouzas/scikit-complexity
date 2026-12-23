@@ -27,7 +27,7 @@ from shared.checks import check_system
 from shared.engineering.traffic import CarElement, OptimalVelocityInteraction
 from shared.engineering.traffic_rings import get_ring_positions
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, RateLaw
 from skcomplex.components.laws.utils import shift_member
 from skcomplex.components.spaces import ContinuousSpace
 from skcomplex.engine.backends import BaseBackend
@@ -116,7 +116,7 @@ class IntelligentDriverInteraction(Interaction):
         v = x.diff(t)
         gap = s.s0 + v * s.T + v * (v - shift_member(v, 1)) / (2 * sqrt(s.a * s.b))
         headway = OptimalVelocityInteraction._get_headway(x, s.road_length)
-        self.laws_: list[BaseLaw] = [
+        self.laws_: list[BaseTerm] = [
             RateLaw(x.diff(t, 2), s.a * (1 - (v / s.v0) ** s.delta - (gap / (headway - s.length)) ** 2)),
         ]
 

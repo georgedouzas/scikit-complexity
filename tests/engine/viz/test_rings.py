@@ -9,7 +9,7 @@ from sage.all__sagemath_symbolics import SR, sin
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, RateLaw
 from skcomplex.components.laws.utils import neighbors
 from skcomplex.components.spaces import BaseSpace, ContinuousSpace, Neighborhood
 from skcomplex.engine.compile._pass_compiler import PassCompiler
@@ -40,7 +40,7 @@ class RingOscillatorElement(Element):
         self.x = x
 
 
-def _coupling_laws(neighborhood: Neighborhood, s: SimpleNamespace) -> list[BaseLaw]:
+def _coupling_laws(neighborhood: Neighborhood, s: SimpleNamespace) -> list[BaseTerm]:
     """Return the lagged coupling of every phase to the phases within its neighbourhood, itself included."""
     theta, other = s.target.theta, s.target.other.theta
     summed = neighbors(sin(other - theta - s.alpha), neighborhood=neighborhood) - sin(s.alpha)

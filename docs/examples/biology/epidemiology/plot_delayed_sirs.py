@@ -25,7 +25,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, UpdateLaw
 from skcomplex.components.laws.utils import where
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -183,7 +183,7 @@ class DelayedSIRSSystem(BaseSystem):
         past = sum(where(step <= s.recovery, center.x(t=s.t - step), 0) for step in range(1, MAX_RECOVERY + 1))
         return center.x + past
 
-    def _get_next_infected(self, s: SimpleNamespace) -> list[BaseLaw]:
+    def _get_next_infected(self, s: SimpleNamespace) -> list[BaseTerm]:
         """Return the update `a (x + e y) s` of the infected fraction of a center.
 
         The center is visited by the infected of another one.

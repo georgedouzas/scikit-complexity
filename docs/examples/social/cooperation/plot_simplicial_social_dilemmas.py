@@ -27,7 +27,7 @@ from shared.checks import check_system
 from shared.general.agents import ImitationInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, UpdateLaw
 from skcomplex.components.laws.utils import hyperedges, reduction, where
 from skcomplex.components.spaces import BaseSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend, NumbaBackend, NumpyBackend
@@ -157,7 +157,7 @@ class SimplicialDilemmaInteraction(Interaction):
         super()._prepare(context)
         member = context.target
         games = hyperedges(self._get_games(context, member))
-        self.laws_: list[BaseLaw] = [
+        self.laws_: list[BaseTerm] = [
             UpdateLaw(member.payoff, games / (PAIR * member.triangles), phase=self.phase),
         ]
 

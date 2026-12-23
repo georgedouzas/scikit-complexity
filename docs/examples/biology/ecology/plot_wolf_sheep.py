@@ -26,7 +26,7 @@ from shared.checks import check_system, expect_error
 from shared.general.agents import BirthDeathInteraction, MovementInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, UpdateLaw
 from skcomplex.components.spaces import BaseSpace, LatticeSpace, NetworkSpace
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.engine.backends import BaseBackend
@@ -129,7 +129,7 @@ class GrassRegrowthInteraction(Interaction):
                 The namespace of the patches.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context.target, self._regrow)]
+        self.laws_: list[BaseTerm] = [UpdateLaw(context.target, self._regrow)]
 
     def _regrow(self, agent: GrassView, system: SystemView) -> None:
         """Count down eaten grass and grow it back when the countdown ends.

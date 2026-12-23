@@ -10,7 +10,7 @@ from typing import ClassVar
 from shared.general.dynamics.types import Equations, Noises
 from skcomplex import Tags
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, NoiseLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, NoiseLaw, RateLaw, UpdateLaw
 from skcomplex.types import Role
 
 PRIME = "'"
@@ -64,7 +64,7 @@ class EquationInteraction(Interaction):
             `s.<name>`.
     """
 
-    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (RateLaw, NoiseLaw, UpdateLaw)
+    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (RateLaw, NoiseLaw, UpdateLaw)
 
     def __init__(
         self,
@@ -102,7 +102,7 @@ class EquationInteraction(Interaction):
         super()._prepare(context)
         equations = self.equations or {}
         noises = (self.noises or {}) if self.time != 'discrete' else {}
-        laws: list[BaseLaw] = []
+        laws: list[BaseTerm] = []
         for name in [*equations, *(name for name in noises if name not in equations)]:
             state = getattr(context.target, name.rstrip(PRIME))
             order = len(name) - len(name.rstrip(PRIME))
@@ -116,4 +116,4 @@ class EquationInteraction(Interaction):
             if noise is not None:
                 amplitude = noise(context) if callable(noise) else noise
                 laws.append(NoiseLaw(rate, amplitude, convention=self.convention))
-        self.laws_: list[BaseLaw] = laws
+        self.laws_: list[BaseTerm] = laws

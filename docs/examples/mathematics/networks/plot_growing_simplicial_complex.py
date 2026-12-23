@@ -28,7 +28,7 @@ from shared.mathematics.networks import VertexElement
 from skcomplex.analysis import distribution, fit_law
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, UpdateLaw
 from skcomplex.components.laws.utils import neighbors
 from skcomplex.components.spaces import BaseSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend, NumbaBackend, NumpyBackend
@@ -93,7 +93,7 @@ class SimplexAgeingInteraction(Interaction):
         """
         super()._prepare(context)
         triangles = context.target
-        self.laws_: list[BaseLaw] = [UpdateLaw(triangles.age, triangles.age + 1)]
+        self.laws_: list[BaseTerm] = [UpdateLaw(triangles.age, triangles.age + 1)]
 
 
 class GrowingSimplicialComplexSystem(BaseSystem):

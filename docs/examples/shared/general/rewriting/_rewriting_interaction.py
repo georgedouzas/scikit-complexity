@@ -11,7 +11,7 @@ from shared.general.rewriting._errors import RewritingError
 from shared.general.rewriting._production import ProductionLaw
 from shared.general.rewriting._substitution import SubstitutionLaw
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw
+from skcomplex.components.laws import BaseTerm
 from skcomplex.types import Role
 
 
@@ -43,7 +43,7 @@ class RewritingInteraction(Interaction):
             A law is neither a production nor a substitution.
     """
 
-    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (ProductionLaw, SubstitutionLaw)
+    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (ProductionLaw, SubstitutionLaw)
 
     def __init__(self, label: str, *, target: Role, laws: Sequence[ProductionLaw | SubstitutionLaw] = ()) -> None:
         super().__init__(label)
@@ -72,4 +72,4 @@ class RewritingInteraction(Interaction):
                 The namespace of the word or patch it binds.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = list(self.laws) if isinstance(self.laws, list | tuple) else []
+        self.laws_: list[BaseTerm] = list(self.laws) if isinstance(self.laws, list | tuple) else []

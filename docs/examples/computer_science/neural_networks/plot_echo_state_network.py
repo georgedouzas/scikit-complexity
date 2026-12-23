@@ -27,7 +27,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, UpdateLaw
 from skcomplex.components.laws.utils import reduction
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -129,7 +129,7 @@ class ReservoirInteraction(Interaction):
         unit, s = context.target, context
         recurrent = 0 if self.weights is None else reduction(unit.r, weights=self.weights)
         drive = recurrent + s.w_in * s.amplitude * sin(s.frequency * s.t)
-        self.laws_: list[BaseLaw] = [UpdateLaw(unit.r, (1 - s.leak) * unit.r + s.leak * tanh(drive))]
+        self.laws_: list[BaseTerm] = [UpdateLaw(unit.r, (1 - s.leak) * unit.r + s.leak * tanh(drive))]
 
 
 class EchoStateNetworkSystem(BaseSystem):

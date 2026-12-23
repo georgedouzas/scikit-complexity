@@ -25,7 +25,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, RateLaw
 from skcomplex.components.laws.utils import distributed_delay, maximum, minimum, step
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -261,7 +261,7 @@ class CarDealerSystem(BaseSystem):
                 raise ValidationError(error_msg)
 
     @staticmethod
-    def _get_flows(s: SimpleNamespace) -> list[BaseLaw]:
+    def _get_flows(s: SimpleNamespace) -> list[BaseTerm]:
         """Return the deliveries into the lot, the orders through a third-order delay, and the sales out of it."""
         dealer = CarDealerSystem._get_dealer(s)
         deliveries = distributed_delay(_get_orders(dealer), order=3, time=s.delivery_delay)

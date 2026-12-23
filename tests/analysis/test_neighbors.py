@@ -12,7 +12,7 @@ from sage.all__sagemath_symbolics import SR, sqrt
 from skcomplex.analysis import NeighborsResult, neighbors
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, RateLaw
 from skcomplex.components.laws.utils import neighbors as neighbor_sum
 from skcomplex.components.spaces import ContinuousSpace, Neighborhood
 from skcomplex.engine.solvers import SymplecticSolver
@@ -25,7 +25,7 @@ from ..conftest import _boids, _ising, _schelling, _vicsek
 EMPTY = -1.0
 
 
-def _lennard_jones_laws(cutoff: float, s: SimpleNamespace) -> list[BaseLaw]:
+def _lennard_jones_laws(cutoff: float, s: SimpleNamespace) -> list[BaseTerm]:
     """Return the Lennard-Jones force of the particles within the cutoff on every particle, over its mass."""
     x = s.target.x
     separation = x - s.target.other.x

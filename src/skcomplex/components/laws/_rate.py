@@ -11,11 +11,11 @@ from sage.structure.element import Matrix
 
 from ..._tags import LawTags, Tags
 from ..types import Target
-from ._base import BaseLaw
+from ._base import BaseTerm
 
 
 @dataclass(frozen=True)
-class RateLaw(BaseLaw):
+class RateLaw(BaseTerm):
     """A law that adds a rate to a time derivative of a value.
 
     It says how fast a value changes in continuous time, such as `RateLaw(s.ball.x.diff(s.t, 2), -s.g)` inside the

@@ -18,7 +18,7 @@ from sage.symbolic.expression import Expression
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, JumpLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, JumpLaw, RateLaw, UpdateLaw
 from skcomplex.components.laws.utils import draw, neighbors, reduction, where
 from skcomplex.components.spaces import BaseSpace, Neighborhood
 from skcomplex.errors import ValidationError
@@ -208,7 +208,7 @@ class EdgeDrawInteraction(Interaction):
         weight = getattr(edge, self.state)
         drawn = draw(self._get_name('draw'), 'uniform', loc=self.low, scale=self.high - self.low)
         kept = weight + context.noise * draw(self._get_name('drift'), 'norm') if self.noise else weight
-        self.laws_: list[BaseLaw] = [
+        self.laws_: list[BaseTerm] = [
             UpdateLaw(weight, where(edge.fresh > 1 / 2, drawn, kept)),
             UpdateLaw(edge.fresh, 0),
         ]
@@ -361,7 +361,7 @@ class SpreadingInteraction(Interaction):
         reduce = 'mean' if self.form == 'fraction' else 'sum'
         held = neighbors(where(getattr(member.other, self.state) == self.active, 1, 0), kind=reduce, neighborhood=over)
         recovered = self.inactive if self.removed is None else self.removed
-        laws: list[BaseLaw] = [
+        laws: list[BaseTerm] = [
             self._get_jump(value, self.inactive, self.active, context.beta * held),
             self._get_jump(value, self.active, recovered, context.gamma),
         ]

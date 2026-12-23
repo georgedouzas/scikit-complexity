@@ -8,7 +8,7 @@ import rerun as rr
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, RateLaw
 from skcomplex.components.spaces import ContinuousSpace
 from skcomplex.engine.problems import Frame
 from skcomplex.engine.viz import PointsVisual
@@ -32,7 +32,7 @@ def _bodies(label, size, n_dim, values=None):
     return System(elements=[element], interactions=[inertia], space=ContinuousSpace(n_dim=n_dim))
 
 
-def _spring_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _spring_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the pull of a spring of zero rest length and stiffness `k` on the masses `m` at its two ends."""
     stretch = s.second.x - s.first.x
     return [

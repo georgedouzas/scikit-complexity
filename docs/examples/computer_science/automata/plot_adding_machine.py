@@ -22,7 +22,7 @@ from sage.all__sagemath_symbolics import ZZ
 from shared.checks import check_system, expect_error
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, UpdateLaw
 from skcomplex.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -108,7 +108,7 @@ class CarryInteraction(Interaction):
         super()._prepare(context)
         lower = Neighborhood('lattice', {'offsets': tuple((offset,) for offset in range(1 - self.n_digits, 1))})
         digit = context.target.digit
-        self.laws_: list[BaseLaw] = [
+        self.laws_: list[BaseTerm] = [
             UpdateLaw(digit, self._get_function(), neighborhood=lower, label=self.label),
         ]
 

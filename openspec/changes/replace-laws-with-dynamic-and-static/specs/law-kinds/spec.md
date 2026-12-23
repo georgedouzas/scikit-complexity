@@ -1,7 +1,7 @@
 ## Purpose
 
 Defines the two laws in which every model states its rules: a dynamic law for how states change over time and a static
-law for which states are allowed or chosen, their keyword-only fields, the checks of those fields, and how the parts a
+law for which states are allowed or chosen, their keyword-only fields, the checks of those fields, and how the terms a
 law holds decide the problem a system is.
 
 ## ADDED Requirements
@@ -58,8 +58,8 @@ added to it at each step.
 ### Requirement: A dynamic law on a Hilbert space states an open quantum evolution
 A `DynamicLaw` whose target lies in a Hilbert space SHALL read its `rate` as the Hermitian generator `H` of
 `dx/dt = -i H x` and each of its `jumps` as one Lindblad term, the collapse operator `change` at the rate `frequency`,
-and `OperatorCompiler` SHALL compile them. Any other part on such a target SHALL raise the issue `operator-part`, which
-names the part and the law.
+and `OperatorCompiler` SHALL compile them. Any other term on such a target SHALL raise the issue `operator-term`, which
+names the term and the law.
 
 #### Scenario: Decay of a qubit
 - **WHEN** a qubit `q` has `DynamicLaw(target=q.psi, jumps={'decay': {'frequency': 0.5, 'change': q.minus}})`
@@ -68,7 +68,7 @@ names the part and the law.
 
 #### Scenario: Noise on an operator target
 - **WHEN** a law on a Hilbert-space target holds `noise`
-- **THEN** validation raises the issue `operator-part`, naming `noise` and the label of the law
+- **THEN** validation raises the issue `operator-term`, naming `noise` and the label of the law
 
 ### Requirement: Jumps and events are named groups of a dynamic law
 `jumps` SHALL be a dict from the name of each jump to a dict of `frequency`, `probability`, or `waiting`, with `change`
@@ -83,7 +83,7 @@ and `reset`. `events` SHALL be a dict from the name of each event to a dict of `
 - **WHEN** a law holds `events={'bounce': {'when': s.x, 'reset': {s.v: -0.9 * s.v}, 'direction': -1}}`
 - **THEN** the velocity changes sign at each crossing of zero and the trajectory records each `bounce`
 
-### Requirement: Settings of a part go in its params dict
+### Requirement: Settings of a term go in its params dict
 `noise_params` SHALL take `convention`, `process`, `conserved`, and `hurst`, and `update_params` SHALL take `source`,
 `neighborhood`, `reads`, `rule`, `rule_params`, `arrays`, `score`, and `stochastic`, each with the meaning of the
 field of the same name before this change. A key outside these SHALL be a validation issue that names the law.
@@ -123,8 +123,8 @@ the law, the field, and the fix. `update` and `increment` SHALL exclude each oth
 - **WHEN** a `StaticLaw` holds both `constraint` and `objective`
 - **THEN** preparing its interaction raises a validation error that names the law and both fields
 
-### Requirement: The parts of the laws decide the problem
-The compiler SHALL decide the form of a system from the parts its laws hold, not from their classes: rates alone an ODE,
+### Requirement: The terms of the laws decide the problem
+The compiler SHALL decide the form of a system from the terms its laws hold, not from their classes: rates alone an ODE,
 rates and noise an SDE, frequencies a jump process, updates a map, constraints with rates a differential-algebraic
 system, and objectives alone a static problem, as the seven classes decided before this change.
 

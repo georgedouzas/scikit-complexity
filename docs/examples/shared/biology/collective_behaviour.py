@@ -11,7 +11,7 @@ import numpy as np
 import numpy.typing as npt
 
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, UpdateLaw
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.errors import ValidationError
 from skcomplex.types import Array, Role
@@ -89,7 +89,7 @@ class ZoneCouplingInteraction(Interaction):
             `prepare`.
     """
 
-    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (UpdateLaw,)
+    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (UpdateLaw,)
 
     def __init__(
         self,

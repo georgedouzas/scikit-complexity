@@ -8,7 +8,7 @@ import pytest
 from sage.all__sagemath_symbolics import var, vector
 
 from skcomplex.components import laws
-from skcomplex.components.laws import BaseLaw, ConstraintLaw, EventLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, ConstraintLaw, EventLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
 from skcomplex.components.spaces import Neighborhood
 from skcomplex.enums import LawTag
 from skcomplex.errors import ValidationError
@@ -16,11 +16,12 @@ from skcomplex.types import Call
 
 
 def test_every_law_derives_from_the_law_base():
-    """Test that every law class of the package derives from the law base and implements its hooks."""
-    classes = [getattr(laws, name) for name in laws.__all__ if name.endswith('Law') and name != 'BaseLaw']
+    """Test that every law class of the package but the two laws derives from the term base and implements its hooks."""
+    names = set(laws.__all__) - {'BaseTerm', 'DynamicLaw', 'StaticLaw'}
+    classes = [getattr(laws, name) for name in sorted(names) if name.endswith('Law')]
     assert classes
     for law in classes:
-        assert issubclass(law, BaseLaw), law
+        assert issubclass(law, BaseTerm), law
         assert not inspect.isabstract(law), law
 
 
@@ -35,7 +36,7 @@ def _get_methods(klass):
 
 def test_law_base_lists_its_methods():
     """Test that the law base gives its targets, tags, reads, value, and name, and has no `prepare`."""
-    assert _get_methods(BaseLaw) == {
+    assert _get_methods(BaseTerm) == {
         '_check',
         '_get_targets',
         '_get_tags',
@@ -59,7 +60,7 @@ def test_law_base_lists_its_methods():
         '_check_request_further',
     }
     for name in ('prepare', 'get_params', 'set_params', 'label'):
-        assert not hasattr(BaseLaw, name), name
+        assert not hasattr(BaseTerm, name), name
 
 
 def test_law_is_a_frozen_value_equal_by_its_fields():
@@ -135,7 +136,7 @@ def test_get_tags_reads_every_law_class_without_an_instance():
     """Test that every public law class states its tags before any law of it exists."""
     classes = [getattr(laws, name) for name in laws.__all__]
     for law in [
-        item for item in classes if inspect.isclass(item) and issubclass(item, BaseLaw) and item is not BaseLaw
+        item for item in classes if inspect.isclass(item) and issubclass(item, BaseTerm) and item is not BaseTerm
     ]:
         assert law.get_tags().law_tags is not None, law.__name__
     assert JumpLaw.get_tags().law_tags.time == RateLaw.get_tags().law_tags.time
@@ -149,8 +150,8 @@ def test_laws_give_their_kind_and_times():
 
 def test_every_core_law_names_a_known_kind():
     """Test that every law of the core names one of the law kinds of the tags."""
-    for law in [item for item in vars(laws).values() if inspect.isclass(item) and issubclass(item, BaseLaw)]:
-        if law is not BaseLaw:
+    for law in [item for item in vars(laws).values() if inspect.isclass(item) and issubclass(item, BaseTerm)]:
+        if law is not BaseTerm:
             assert law.get_tags().law_tags.kind in set(LawTag), law.__name__
 
 

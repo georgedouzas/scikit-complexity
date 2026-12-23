@@ -21,7 +21,7 @@ from skcomplex.analysis import alignment, displacement
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import (
-    BaseLaw,
+    BaseTerm,
     ConstraintLaw,
     NoiseLaw,
     RateLaw,
@@ -162,7 +162,7 @@ class Gravity(Interaction):
         """Set the acceleration as the law."""
         super()._prepare(context)
         x, t = context.target.x, context.t
-        self.laws_: list[BaseLaw] = [RateLaw(x.diff(t, 2), -context.g)]
+        self.laws_: list[BaseTerm] = [RateLaw(x.diff(t, 2), -context.g)]
 
 
 class Jerk(Interaction):
@@ -465,7 +465,7 @@ class Diffusion(Interaction):
         """Set the heat equation as the law."""
         super()._prepare(context)
         u = context.target.u
-        self.laws_: list[BaseLaw] = [RateLaw(u.diff(context.t), context.D * laplacian(u))]
+        self.laws_: list[BaseTerm] = [RateLaw(u.diff(context.t), context.D * laplacian(u))]
 
 
 class Consensus(Interaction):
@@ -480,7 +480,7 @@ class Consensus(Interaction):
         """Set the sum of the differences to the neighbours as the law."""
         super()._prepare(context)
         x = context.target.x
-        self.laws_: list[BaseLaw] = [
+        self.laws_: list[BaseTerm] = [
             RateLaw(x.diff(context.t), context.k * neighbors(context.target.other.x - x)),
         ]
 
@@ -536,7 +536,7 @@ class Resistor(Interaction):
         """Set the current out of `a` and into `b` as terms of their balances."""
         super()._prepare(context)
         current = (context.a.v - context.b.v) / context.R
-        self.laws_: list[BaseLaw] = [
+        self.laws_: list[BaseTerm] = [
             ConstraintLaw(-current, 0, target=context.a.v),
             ConstraintLaw(current, 0, target=context.b.v),
         ]
@@ -567,7 +567,7 @@ class VoltageSource(Interaction):
         super()._prepare(context)
         current = context.branch.i
         voltage = context.E * (1 + context.w * sin(context.t))
-        self.laws_: list[BaseLaw] = [
+        self.laws_: list[BaseTerm] = [
             ConstraintLaw(context.plus.v - context.minus.v, voltage, target=current),
             ConstraintLaw(current, 0, target=context.plus.v),
             ConstraintLaw(-current, 0, target=context.minus.v),
@@ -585,7 +585,7 @@ class Ground(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set zero potential as the equation of the current, and the current as a term of the balance."""
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [
+        self.laws_: list[BaseTerm] = [
             ConstraintLaw(context.node.v, 0, target=context.branch.i),
             ConstraintLaw(context.branch.i, 0, target=context.node.v),
         ]
@@ -605,7 +605,7 @@ class Loop(Interaction):
         """Set the voltage law of the loop."""
         super()._prepare(context)
         q, t = context.target.q, context.t
-        self.laws_: list[BaseLaw] = [
+        self.laws_: list[BaseTerm] = [
             ConstraintLaw(context.L * q.diff(t, 2) + context.R * q.diff(t) + q / context.C == 0),
         ]
 
@@ -654,7 +654,7 @@ class Walk(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set a noise of variance `2 D` per unit time on `x`."""
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [NoiseLaw(context.target.x, sqrt(2 * context.D))]
+        self.laws_: list[BaseTerm] = [NoiseLaw(context.target.x, sqrt(2 * context.D))]
 
 
 @pytest.mark.slow
@@ -707,7 +707,9 @@ class Growth(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the request of one new node as the law."""
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(None, 1.0, request='add-node', request_params={'edges': 1, 'one': True})]
+        self.laws_: list[BaseTerm] = [
+            UpdateLaw(None, 1.0, request='add-node', request_params={'edges': 1, 'one': True}),
+        ]
 
 
 def test_get_declared_records_the_values_of_a_growing_network():
@@ -770,7 +772,7 @@ class Count(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the next count as the law."""
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context.target.n, context.target.n + 1)]
+        self.laws_: list[BaseTerm] = [UpdateLaw(context.target.n, context.target.n + 1)]
 
 
 def test_get_declared_reads_an_int_as_an_integer():
@@ -793,7 +795,7 @@ class Julia(Interaction):
         """Set the next point as the law."""
         super()._prepare(context)
         z = context.target.z
-        self.laws_: list[BaseLaw] = [UpdateLaw(z, z**2 + context.c)]
+        self.laws_: list[BaseTerm] = [UpdateLaw(z, z**2 + context.c)]
 
 
 def test_get_declared_maps_a_complex_value():
@@ -824,7 +826,7 @@ class Wander(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rule of the members as the law."""
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context.target, self.wander)]
+        self.laws_: list[BaseTerm] = [UpdateLaw(context.target, self.wander)]
 
     def wander(self, agent: WandererView, system: object) -> None:
         """Move an agent by its speed, or remove it once it passes ten."""
@@ -875,7 +877,7 @@ class Drift(Interaction):
         """Set the next position and the next velocity as the laws."""
         super()._prepare(context)
         x, v = context.target.x, context.target.v
-        self.laws_: list[BaseLaw] = [UpdateLaw(x, x + v), UpdateLaw(v, v / 2)]
+        self.laws_: list[BaseTerm] = [UpdateLaw(x, x + v), UpdateLaw(v, v / 2)]
 
 
 def test_get_declared_reads_the_step_of_a_position_as_its_velocity():
@@ -898,7 +900,7 @@ class Brake(Interaction):
         super()._prepare(context)
         cart, t = context.cart, context.t
         speed = cart.x.diff(t)
-        self.laws_: list[BaseLaw] = [RateLaw(speed.diff(t), cart.force), UpdateLaw(cart.force, -2 * speed)]
+        self.laws_: list[BaseTerm] = [RateLaw(speed.diff(t), cart.force), UpdateLaw(cart.force, -2 * speed)]
 
 
 @pytest.mark.slow
@@ -930,7 +932,7 @@ class WeightedExchange(Interaction):
         super()._prepare(context)
         s = context
         flow = s.edge.w * (s.source.x - s.target.x)
-        self.laws_: list[BaseLaw] = [
+        self.laws_: list[BaseTerm] = [
             RateLaw(s.target.x.diff(s.t), flow),
             RateLaw(s.source.x.diff(s.t), -flow),
         ]
@@ -972,7 +974,7 @@ class Regulation(Interaction):
         regulator = s.others[1].active
         allowed = where(s.edge.sign > 0, regulator, 1 - regulator)
         retained = draw('retained', 'bernoulli', p=s.p) * allowed
-        self.laws_: list[BaseLaw] = [UpdateLaw(s.edge.active, retained, phase='regulation')]
+        self.laws_: list[BaseTerm] = [UpdateLaw(s.edge.active, retained, phase='regulation')]
 
 
 class Percolation(Interaction):
@@ -987,7 +989,7 @@ class Percolation(Interaction):
         """Set the membership of the giant component."""
         super()._prepare(context)
         giant = components(context.links.active, kind='giant')
-        self.laws_: list[BaseLaw] = [UpdateLaw(context.nodes.active, giant, phase='percolation')]
+        self.laws_: list[BaseTerm] = [UpdateLaw(context.nodes.active, giant, phase='percolation')]
 
 
 @pytest.mark.slow
@@ -1030,7 +1032,7 @@ class Majority(Interaction):
         s = context
         center = (s.member.x + sum(other.x for other in s.others)) / (1 + len(s.others))
         pull = s.hyperedge.k * (center - s.member.x)
-        self.laws_: list[BaseLaw] = [RateLaw(s.member.x.diff(s.t), pull)]
+        self.laws_: list[BaseTerm] = [RateLaw(s.member.x.diff(s.t), pull)]
 
 
 def test_get_declared_puts_one_member_on_every_hyperedge():
@@ -1055,7 +1057,7 @@ class Transport(Interaction):
         """Set the rate of `u`."""
         super()._prepare(context)
         u = context.target.u
-        self.laws_: list[BaseLaw] = [
+        self.laws_: list[BaseTerm] = [
             RateLaw(u.diff(context.t), -divergence([u**2 / 2]) if self.flux else laplacian(u)),
         ]
 
@@ -1495,7 +1497,7 @@ class Combination(Interaction):
         """Set the request of one new node with a hyperedge of three members."""
         super()._prepare(context)
         request = {'hyperedge': 3, 'independent': True, 'one': True}
-        self.laws_: list[BaseLaw] = [UpdateLaw(None, 1.0, request='add-node', request_params=request)]
+        self.laws_: list[BaseTerm] = [UpdateLaw(None, 1.0, request='add-node', request_params=request)]
 
 
 def test_get_declared_grows_a_group_on_the_hyperedges_the_laws_add():

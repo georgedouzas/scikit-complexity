@@ -8,7 +8,7 @@ from dataclasses import replace
 
 from sage.all__sagemath_symbolics import SR
 
-from ...components.laws import BaseLaw, JumpLaw, UpdateLaw
+from ...components.laws import BaseTerm, JumpLaw, UpdateLaw
 from ...components.spaces import NetworkSpace
 from ...enums import VariableKind
 from ...errors import PipelineError, ValidationError
@@ -188,7 +188,7 @@ class TopologyFunctionsPass(BasePass):
         raise ValidationError(error_msg)
 
     @staticmethod
-    def _is_weight(law: BaseLaw) -> bool:
+    def _is_weight(law: BaseTerm) -> bool:
         """Check whether a law sets the weight of the candidate nodes of a request."""
         return isinstance(next(iter(law._get_targets()), None), _Weight)
 

@@ -30,7 +30,7 @@ from shared.general.dynamics.types import Equations
 from skcomplex.analysis import lyapunov
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, RateLaw
 from skcomplex.components.laws.utils import where
 from skcomplex.engine.backends import BaseBackend, NumbaBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -343,7 +343,7 @@ class LorenzInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         super()._prepare(context)
         s, t = context.target, context.t
-        self.laws_: list[BaseLaw] = [
+        self.laws_: list[BaseTerm] = [
             RateLaw(s.x.diff(t), s.sigma * (s.y - s.x)),
             RateLaw(s.y.diff(t), s.x * (s.rho - s.z) - s.y),
             RateLaw(s.z.diff(t), s.x * s.y - s.beta * s.z),

@@ -13,7 +13,7 @@ from sage.sets.real_set import RealSet
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, RateLaw
 from skcomplex.components.laws.utils import divergence, laplacian, sign, step
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.engine.compile._pass_compiler import PassCompiler
@@ -37,7 +37,7 @@ def _swing_up_control(s: SimpleNamespace) -> Expression:
     return -s.mu * sign(theta.diff(s.t) * cos(theta)) * sign(s.omega**2 - energy)
 
 
-def _swing_up_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _swing_up_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the pendulum `theta'' = -omega^2 sin theta - u cos theta` and its pivot `f'' = u` under the control."""
     theta, f, control = s.target.theta, s.target.f, _swing_up_control(s)
     return [

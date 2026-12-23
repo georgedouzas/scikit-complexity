@@ -9,7 +9,7 @@ from sage.all__sagemath_symbolics import Expression
 
 from skcomplex.analysis import EpsilonMachineResult, epsilon_machine
 from skcomplex.components.elements import Element
-from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, UpdateLaw
 from skcomplex.components.laws.utils import draw, where
 from skcomplex.errors import AnalysisError
 from skcomplex.systems import System
@@ -30,7 +30,7 @@ def _draw_row(name: str, matrix: tuple[tuple[float, ...], ...], value: Expressio
     return draw(name, 'categorical', weights=weights)
 
 
-def _even_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _even_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the next hidden state of the even process and the symbol it emits."""
     hidden = _draw_row('chain_hidden', EVEN_TRANSITION, s.target.hidden)
     return [

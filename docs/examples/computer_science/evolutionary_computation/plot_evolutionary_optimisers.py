@@ -28,7 +28,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system, expect_error
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, ObjectiveLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, ObjectiveLaw, UpdateLaw
 from skcomplex.components.laws.utils import where
 from skcomplex.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from skcomplex.components.types import SystemViewProtocol
@@ -100,7 +100,7 @@ class OptimizationInteraction(Interaction):
 
     _reports: ClassVar[tuple[str, ...]] = ('best', 'mean')
 
-    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (UpdateLaw,)
+    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (UpdateLaw,)
 
     _draws = True
 
@@ -162,7 +162,7 @@ class OptimizationInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context, self._advance, phase=self.phase)]
+        self.laws_: list[BaseTerm] = [UpdateLaw(context, self._advance, phase=self.phase)]
 
     def _get_differential_evolution(self, candidates: Array) -> object:
         """Return differential evolution from the candidates."""
@@ -339,7 +339,7 @@ class AnnealingInteraction(Interaction):
         super()._prepare(context)
         state = getattr(self._get_member(context, 'target'), self.state)
         cooled = SR(context.temperature) * COOLED ** (context.t / context.generations)
-        self.laws_: list[BaseLaw] = [ObjectiveLaw(SR(self.energy(context)) / cooled, state)]
+        self.laws_: list[BaseTerm] = [ObjectiveLaw(SR(self.energy(context)) / cooled, state)]
 
 
 class RunningBestElement(Element):

@@ -10,7 +10,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import SR, Expression, I, arctan2, sqrt
 from sage.modules.free_module_element import FreeModuleElement
 
-from ...components.laws import BaseLaw, ConstraintLaw, EventLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
+from ...components.laws import BaseTerm, ConstraintLaw, EventLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
 from ...errors import ValidationError
 from ...types import Call
 from .._utils import components_of
@@ -292,7 +292,7 @@ class LowerComplexPass(BasePass):
         law: RateLaw | NoiseLaw | UpdateLaw | _BoundaryLaw,
         owner: str,
         state_of: Callable[[Expression], str],
-    ) -> list[BaseLaw]:
+    ) -> list[BaseTerm]:
         """Return the laws of one real target component each that a law stands for."""
         description = f'{law._get_name()} of {owner}'
         targets = components_of(law._get_targets()[0])
@@ -314,7 +314,7 @@ class LowerComplexPass(BasePass):
         ]
 
     @staticmethod
-    def _split_equation(equation: ConstraintLaw, owner: str) -> list[BaseLaw]:
+    def _split_equation(equation: ConstraintLaw, owner: str) -> list[BaseTerm]:
         """Return the real equations of the real and imaginary parts of a complex equation."""
         description = f'Equation of {owner}'
         left, right = equation._get_sides()
@@ -322,7 +322,7 @@ class LowerComplexPass(BasePass):
         real_rhs, imaginary_rhs = LowerComplexPass._split_complex(right, description)
         real = LowerComplexPass._is_zero(imaginary_lhs) and LowerComplexPass._is_zero(imaginary_rhs)
         target = equation.target if real else None
-        equations: list[BaseLaw] = [ConstraintLaw(real_lhs, real_rhs, target=target)]
+        equations: list[BaseTerm] = [ConstraintLaw(real_lhs, real_rhs, target=target)]
         if not real:
             equations.append(ConstraintLaw(imaginary_lhs, imaginary_rhs))
         return equations
@@ -402,7 +402,7 @@ class LowerComplexPass(BasePass):
         return False
 
     @staticmethod
-    def _split_law(law: BaseLaw, owner: str, state_of: Callable[[Expression], str]) -> list[BaseLaw]:
+    def _split_law(law: BaseTerm, owner: str, state_of: Callable[[Expression], str]) -> list[BaseTerm]:
         """Return the laws of real states and values that a complex law stands for."""
         if isinstance(law, AGENT_LAWS) or not any(LowerComplexPass._has_complex(item) for item in law._get_values()):
             return [law]

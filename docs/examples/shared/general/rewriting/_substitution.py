@@ -12,14 +12,14 @@ from shared.general.rewriting._errors import RewritingError
 from shared.general.rewriting._patch_structure import PLACEMENT_DEFAULTS
 from shared.general.rewriting.types import Placement
 from skcomplex import LawTags, Tags
-from skcomplex.components.laws import BaseLaw
+from skcomplex.components.laws import BaseTerm
 
 PIECE_SIZE = 2
 PLANE_DIMENSION = 2
 
 
 @dataclass(frozen=True)
-class SubstitutionLaw(BaseLaw):
+class SubstitutionLaw(BaseTerm):
     """A law that replaces every tile of a prototile by smaller placed pieces.
 
     A prototile is a shape of tile. At every generation each tile of that shape is replaced by `pieces`, placed relative

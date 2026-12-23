@@ -23,7 +23,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, UpdateLaw
 from skcomplex.components.laws.utils import draw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -94,7 +94,7 @@ class RandomBranchMapInteraction(Interaction):
         super()._prepare(context)
         x = context.target.x
         first = draw('branch', 'bernoulli', p=context.p1)
-        self.laws_: list[BaseLaw] = [UpdateLaw(x, first * (1 + x) / 2 + (1 - first) * context.mu * x**2)]
+        self.laws_: list[BaseTerm] = [UpdateLaw(x, first * (1 + x) / 2 + (1 - first) * context.mu * x**2)]
 
 
 class RandomBranchMapSystem(BaseSystem):

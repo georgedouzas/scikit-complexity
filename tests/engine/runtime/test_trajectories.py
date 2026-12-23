@@ -7,7 +7,7 @@ import pytest
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, RateLaw, UpdateLaw
 from skcomplex.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.engine.runtime import TrajectoryResult
 from skcomplex.experiments._replicate import _replicate_prepared
@@ -20,7 +20,7 @@ MOORE = Neighborhood('radius', {'radius': 1, 'metric': 'chebyshev'})
 LIFE_RULE = {(0, 3): 1, (1, 2): 1, (1, 3): 1}
 
 
-def _life_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _life_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the outer-totalistic rule of Life over the Moore neighbours."""
     return [UpdateLaw(s.target.alive, LIFE_RULE, neighborhood=MOORE, rule='outer-totalistic', label='rule')]
 

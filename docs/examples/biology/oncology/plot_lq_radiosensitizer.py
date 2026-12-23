@@ -24,7 +24,7 @@ from shared.checks import check_system
 from shared.general.reactions import ReactionInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, EventLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, EventLaw, RateLaw
 from skcomplex.components.laws.utils import periodic_guard
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
@@ -198,7 +198,7 @@ class IrradiationInteraction(Interaction):
             s.target.A5: SR(s.target.A5 + (1 - exp(-self._get_damage(s))) * s.target.A1),
             s.target.u_tot: SR(s.target.u_tot + (1 + s.au * s.target.Us) * s.dose),
         }
-        self.laws_: list[BaseLaw] = [EventLaw(SR(self._get_guard(s)), reset, 0, False, label=self.label)]
+        self.laws_: list[BaseTerm] = [EventLaw(SR(self._get_guard(s)), reset, 0, False, label=self.label)]
 
 
 class LQRadiosensitizerSystem(BaseSystem):

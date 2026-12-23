@@ -23,7 +23,7 @@ from sage.all__sagemath_symbolics import exp
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, UpdateLaw
 from skcomplex.components.laws.utils import reduction
 from skcomplex.engine.backends import BaseBackend, NumpyBackend
 from skcomplex.engine.solvers import BaseSolver, GradientDescentSolver
@@ -169,7 +169,7 @@ class InputCouplingInteraction(Interaction):
         """
         super()._prepare(context)
         drive = reduction(context.source.x, weights=context.D)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context.target.u, drive, phase='drive')]
+        self.laws_: list[BaseTerm] = [UpdateLaw(context.target.u, drive, phase='drive')]
 
 
 class RecurrenceCouplingInteraction(Interaction):
@@ -208,7 +208,7 @@ class RecurrenceCouplingInteraction(Interaction):
         hidden = context.target
         recurrent = reduction(hidden.s, weights=context.A)
         activity = 1 / (1 + exp(-(recurrent + hidden.u + hidden.b)))
-        self.laws_: list[BaseLaw] = [UpdateLaw(hidden.s, activity, phase='hidden')]
+        self.laws_: list[BaseTerm] = [UpdateLaw(hidden.s, activity, phase='hidden')]
 
 
 class ReadoutCouplingInteraction(Interaction):
@@ -250,7 +250,7 @@ class ReadoutCouplingInteraction(Interaction):
         outputs = context.target
         readout = reduction(context.source.s, weights=context.W)
         prediction = 1 / (1 + exp(-(readout + outputs.c)))
-        self.laws_: list[BaseLaw] = [UpdateLaw(outputs.y, prediction, phase='readout')]
+        self.laws_: list[BaseTerm] = [UpdateLaw(outputs.y, prediction, phase='readout')]
 
 
 class ElmanNetworkSystem(BaseSystem):

@@ -12,7 +12,7 @@ import numpy.typing as npt
 from sage.sets.real_set import RealSet
 
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, UpdateLaw
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.errors import SimulationError, ValidationError
 from skcomplex.types import Array, Role
@@ -137,7 +137,7 @@ class EvolutionInteraction(Interaction):
             function, a count is invalid, or the evaluation is not callable.
     """
 
-    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (UpdateLaw,)
+    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (UpdateLaw,)
 
     _draws = True
 
@@ -257,7 +257,7 @@ class EvolutionInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = self._get_evolution_laws(context)
+        self.laws_: list[BaseTerm] = self._get_evolution_laws(context)
 
     def _get_value(self, name: str, system: SystemViewProtocol) -> float:
         """Return a probability.
@@ -587,7 +587,7 @@ class EvolutionInteraction(Interaction):
         strategies, fitness = self._read(agents, system)
         self._write(agents, *self._breed(strategies, fitness, system))
 
-    def _get_evolution_laws(self, namespace: SimpleNamespace) -> list[BaseLaw]:
+    def _get_evolution_laws(self, namespace: SimpleNamespace) -> list[BaseTerm]:
         """Return the rule of one generation.
 
         Args:

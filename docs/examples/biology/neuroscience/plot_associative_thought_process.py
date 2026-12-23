@@ -25,7 +25,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, RateLaw
 from skcomplex.components.laws.utils import (
     reduction,
     where,
@@ -210,7 +210,7 @@ class CliqueCompetitionInteraction(Interaction):
             weights=inhibitory,
         )
         r = excitation + inhibition
-        self.laws_: list[BaseLaw] = [RateLaw(site.x, where(r > 0, (1 - site.x) * r, site.x * r))]
+        self.laws_: list[BaseTerm] = [RateLaw(site.x, where(r > 0, (1 - site.x) * r, site.x * r))]
 
     def _get_reservoir(self, phi: Expression, center: Expression, floor: Expression, width: Expression) -> Expression:
         """Return the sigmoidal reservoir function of a reservoir level."""

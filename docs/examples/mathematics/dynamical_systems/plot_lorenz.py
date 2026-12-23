@@ -21,7 +21,7 @@ from scipy.signal import find_peaks
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, RateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -113,7 +113,7 @@ class LorenzInteraction(Interaction):
         """
         super()._prepare(context)
         s = context.target
-        self.laws_: list[BaseLaw] = [
+        self.laws_: list[BaseTerm] = [
             RateLaw(s.x, context.sigma * (s.y - s.x)),
             RateLaw(s.y, s.x * (context.rho - s.z) - s.y),
             RateLaw(s.z, s.x * s.y - context.beta * s.z),

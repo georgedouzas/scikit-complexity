@@ -22,7 +22,7 @@ from sage.all__sagemath_symbolics import ZZ
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, UpdateLaw
 from skcomplex.components.laws.utils import draw
 from skcomplex.components.spaces import BaseSpace, ContinuousSpace
 from skcomplex.engine.backends import BaseBackend
@@ -99,7 +99,7 @@ class PersistentStepInteraction(Interaction):
         """
         super()._prepare(context)
         d, x = context.target.d, context.target.x
-        self.laws_: list[BaseLaw] = [
+        self.laws_: list[BaseTerm] = [
             UpdateLaw(d, d * (1 - 2 * draw('turn', 'bernoulli', p=1 - context.persistence))),
             UpdateLaw(x, x + d),
         ]

@@ -9,14 +9,14 @@ from sage.all__sagemath_symbolics import sin
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, RateLaw
 from skcomplex.engine.runtime import BaseObserver
 from skcomplex.engine.viz import BodiesVisual, RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import System
 
 
-def _swing_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _swing_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the swings of two pendulums of lengths `l1` and `l2` under the gravity `g`."""
     theta1, theta2 = s.target.theta1, s.target.theta2
     return [
@@ -25,12 +25,12 @@ def _swing_laws(s: SimpleNamespace) -> list[BaseLaw]:
     ]
 
 
-def _drift_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _drift_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the motion of a particle in the plane at the constant velocity `(u, w)`."""
     return [RateLaw(s.target.x, s.u), RateLaw(s.target.y, s.w)]
 
 
-def _gyration_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _gyration_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the helix of a charge that turns about the vertical axis and rises at the speed `w`."""
     return [RateLaw(s.target.x, -s.target.y), RateLaw(s.target.y, s.target.x), RateLaw(s.target.z, s.w)]
 

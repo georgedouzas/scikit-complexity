@@ -26,7 +26,7 @@ from shared.biology.neuroscience import LeakyIntegrationInteraction
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, RateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -126,7 +126,7 @@ class DelayedSynapseInteraction(Interaction):
         """
         super()._prepare(context)
         delayed = context.source.s(t=context.t - context.D)
-        self.laws_: list[BaseLaw] = [RateLaw(context.target.v, context.J * delayed)]
+        self.laws_: list[BaseTerm] = [RateLaw(context.target.v, context.J * delayed)]
 
 
 class DelayedLIFNetworkSystem(BaseSystem):

@@ -34,7 +34,7 @@ from shared.general.agents import BirthDeathInteraction, MovementInteraction
 from skcomplex.analysis import distribution
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, UpdateLaw
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.engine.backends import BaseBackend
@@ -211,7 +211,7 @@ class ForagingInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [
+        self.laws_: list[BaseTerm] = [
             UpdateLaw(context.target, self._harvest, phase=self.phase),
             UpdateLaw(context.target, self._burn, phase=self.phase),
             UpdateLaw(context.target, self._grow_older, phase=self.phase),

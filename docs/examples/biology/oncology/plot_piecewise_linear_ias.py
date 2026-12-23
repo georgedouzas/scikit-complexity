@@ -24,7 +24,7 @@ from shared.biology.oncology_therapy import get_therapy_switches
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, RateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
@@ -178,7 +178,7 @@ class PiecewiseLinearAndrogenInteraction(Interaction):
         super()._prepare(context)
         s = context.target
         on, off = s.u, 1 - s.u
-        self.laws_: list[BaseLaw] = [
+        self.laws_: list[BaseTerm] = [
             RateLaw(s.AD, on * context.w11_on * s.AD + off * (context.w11_off * s.AD + context.w12_off * s.AIR)),
             RateLaw(s.AIR, on * (context.w21_on * s.AD + context.w22_on * s.AIR) + off * context.w22_off * s.AIR),
             RateLaw(

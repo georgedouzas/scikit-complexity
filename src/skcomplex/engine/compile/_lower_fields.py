@@ -8,7 +8,7 @@ from collections.abc import Mapping
 
 from sage.all__sagemath_symbolics import SR, Expression
 
-from ...components.laws import BaseLaw, RateLaw
+from ...components.laws import BaseTerm, RateLaw
 from ...components.laws.utils import laplacian
 from ...components.laws.utils._phase import COORDINATE_PREFIX
 from ...components.spaces import BaseNeighborhood, CellComplexSpace, LatticeSpace
@@ -91,7 +91,7 @@ class LowerFieldsPass(BasePass):
     @staticmethod
     def _get_linear_terms_of(
         scope: KernelScope,
-        laws: list[BaseLaw],
+        laws: list[BaseTerm],
         places: dict[str, FieldElement],
     ) -> list[LinearTerm]:
         """Return the linear terms with constant coefficients of the rates of field states."""
@@ -107,14 +107,14 @@ class LowerFieldsPass(BasePass):
     @staticmethod
     def _copy_with_fields(
         scope: KernelScope,
-        laws: list[BaseLaw],
+        laws: list[BaseTerm],
         compilation: Compilation,
         *,
         written: defaultdict[tuple[str, int], list[tuple[Expression, Expression]]],
         limits: list[float],
         volume_limits: list[DiffusiveLimit],
         linear: list[LinearTerm],
-    ) -> list[BaseLaw]:
+    ) -> list[BaseTerm]:
         """Return laws whose differential operators are lowered."""
         places = FieldLowering._get_field_entries(Compilation._get_required(compilation.layout, 'layout'))
         laws = [LowerFieldsPass._get_with_laplacians(scope, law, places) for law in laws]
@@ -131,7 +131,7 @@ class LowerFieldsPass(BasePass):
         return result
 
     @staticmethod
-    def _get_with_laplacians(scope: KernelScope, law: BaseLaw, places: Mapping[str, FieldElement]) -> BaseLaw:
+    def _get_with_laplacians(scope: KernelScope, law: BaseTerm, places: Mapping[str, FieldElement]) -> BaseTerm:
         """Return a rate whose diffusive neighbour sums are Laplacians."""
         if not isinstance(law, RateLaw) or not isinstance(law.value, Expression):
             return law

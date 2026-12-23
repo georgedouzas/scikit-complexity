@@ -11,7 +11,7 @@ from sage.all__sagemath_symbolics import SR
 
 from shared.general.dynamics.types import FlowTable
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, RateLaw
 from skcomplex.errors import ValidationError
 from skcomplex.types import Role
 
@@ -53,7 +53,7 @@ class FlowInteraction(Interaction):
             `s.<name>`.
     """
 
-    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (RateLaw,)
+    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (RateLaw,)
 
     def __init__(
         self,
@@ -89,7 +89,7 @@ class FlowInteraction(Interaction):
                 The namespace of the element.
         """
         super()._prepare(context)
-        laws: list[BaseLaw] = []
+        laws: list[BaseTerm] = []
         for name, (leaves, enters, amount) in (self.flows or {}).items():
             value = SR(amount(context) if callable(amount) else amount)
             signs = {leaves: -1, enters: 1}

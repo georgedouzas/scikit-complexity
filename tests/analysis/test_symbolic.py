@@ -11,7 +11,7 @@ from skcomplex.analysis import symbolic
 from skcomplex.analysis._symbolic import _MittagLefflerFunction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, GeneratorLaw, NoiseLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, GeneratorLaw, NoiseLaw, RateLaw, UpdateLaw
 from skcomplex.components.laws.utils import fractional, local_operator, neighbors
 from skcomplex.components.spaces import ContinuousSpace, LatticeSpace, Neighborhood
 from skcomplex.engine.compile import OperatorCompiler
@@ -75,19 +75,19 @@ def _inertia(target: str) -> Interaction:
     return Interaction('inertia', roles={'target': target}, params=masses, per_member={'mass': 'target'}, laws=[])
 
 
-def _constant_force_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _constant_force_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the acceleration of a body by the constant force `F` over its mass."""
     x = s.target.x
     return [RateLaw(x.diff(s.t, 2), vector(SR, [s.F] * len(x)) / s.inertia.mass)]
 
 
-def _trap_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _trap_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the acceleration of a body by the harmonic pull `-k (x - center)` over its mass."""
     x = s.target.x
     return [RateLaw(x.diff(s.t, 2), -s.k * (x - vector(SR, [s.center] * len(x))) / s.inertia.mass)]
 
 
-def _lennard_jones_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _lennard_jones_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the Lennard-Jones force of the neighbours within the cutoff on every particle."""
     x = s.target.x
     separation = x - s.target.other.x
@@ -118,13 +118,13 @@ def _lennard_jones_fluid() -> System:
     return System(elements=[fluid], interactions=[_inertia('fluid'), pairs], space=box)
 
 
-def _geometric_brownian_motion_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _geometric_brownian_motion_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the drift `mu S` and the noise `sigma S dW` of the price `S`."""
     price = s.target.price
     return [RateLaw(price, s.mu * price), NoiseLaw(price, s.sigma * price)]
 
 
-def _exchange_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _exchange_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the XXZ exchange of a pair of neighbouring spins."""
     first, second = s.source.psi, s.target.psi
     exchange = (
@@ -135,7 +135,7 @@ def _exchange_laws(s: SimpleNamespace) -> list[BaseLaw]:
     return [GeneratorLaw(s.J * exchange)]
 
 
-def _field_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _field_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the field `-h Σ S^z` on the spins of a chain."""
     return [GeneratorLaw(-s.h * sum(local_operator(member.psi, 'z') for member in s.target))]
 
@@ -155,7 +155,7 @@ def _heisenberg_chain() -> System:
     return System(elements=[chain], interactions=[exchange, field])
 
 
-def _readout_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _readout_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the output `y = w x` of a unit."""
     return [UpdateLaw(s.target.y, s.w * s.target.x)]
 

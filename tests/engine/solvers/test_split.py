@@ -10,7 +10,7 @@ import pytest
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, ConstraintLaw, ObjectiveLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, ConstraintLaw, ObjectiveLaw, RateLaw
 from skcomplex.components.laws.utils import divergence, gradient, inverse_helmholtz, laplacian
 from skcomplex.components.spaces import CellComplexSpace, LatticeSpace
 from skcomplex.engine.compile._pass_compiler import PassCompiler
@@ -42,7 +42,7 @@ def _advection(u: object, drift: tuple[object, object]) -> object:
     return -divergence([component * u for component in drift])
 
 
-def _turbulence_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _turbulence_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the advection of the vorticity by its own velocity and its viscosity `nu`."""
     omega = s.target.omega
     return [RateLaw(omega, _advection(omega, _velocity(omega))), RateLaw(omega, s.nu * laplacian(omega))]
@@ -69,7 +69,7 @@ def _decaying_turbulence(random_state: int, shape: tuple[int, int] = (64, 64), m
     )
 
 
-def _convection_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _convection_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return Boussinesq convection of the vorticity `omega` and the temperature departure `theta`."""
     omega, theta = s.target.omega, s.target.theta
     velocity = _velocity(omega)
@@ -105,7 +105,7 @@ def _rayleigh_benard(Ra: float, shape: tuple[int, int]) -> System:
     return System(elements=[flow], interactions=[convection], solver=SplitSolver(method='etdrk4', dt=0.005))
 
 
-def _kuramoto_sivashinsky_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _kuramoto_sivashinsky_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the transport of the flux `u^2 / 2` and the linear rate `-laplacian(u) - laplacian(laplacian(u))`."""
     u = s.target.u
     return [RateLaw(u, -divergence([u**2 / 2])), RateLaw(u.diff(s.t), -laplacian(u) - laplacian(laplacian(u)))]
@@ -138,7 +138,7 @@ def _burgers() -> System:
     return System(elements=[line], interactions=[transport], solver=FINITE_VOLUME_SOLVER)
 
 
-def _shallow_water_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _shallow_water_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the conservation of the depth `h` and of the discharge `q` of shallow water."""
     h, q = s.target.h, s.target.q
     return [RateLaw(h, -divergence([q])), RateLaw(q, -divergence([q**2 / h + s.g * h**2 / 2]))]
@@ -158,7 +158,7 @@ def _dam_break() -> System:
     return System(elements=[channel], interactions=[water], solver=FINITE_VOLUME_SOLVER)
 
 
-def _swift_hohenberg_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _swift_hohenberg_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the Swift-Hohenberg flow `u_t = r u - (1 + laplacian)^2 u - u^3`."""
     u = s.target.u
     return [RateLaw(u.diff(s.t), s.r * u - u - 2 * laplacian(u) - laplacian(laplacian(u)) - u**3)]
@@ -185,7 +185,7 @@ def _l_shaped_plate(refine: int) -> System:
     return System(elements=[plate], interactions=[conduction], solver=SplitSolver(dt=0.05))
 
 
-def _colony_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _colony_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the program of the uptake and growth of the cells, their Michaelis-Menten bound, and their rates."""
     cells, glucose = s.cells, s.medium.glucose
     return [

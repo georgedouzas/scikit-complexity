@@ -10,7 +10,7 @@ import pytest
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, NoiseLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, NoiseLaw, RateLaw
 from skcomplex.engine.backends import BaseBackend, NumbaBackend, NumpyBackend
 from skcomplex.engine.solvers import SDESolver
 from skcomplex.errors import ValidationError
@@ -20,7 +20,7 @@ from skcomplex.types import Role, Step, WienerProcess
 from ...conftest import _horizon
 
 
-def _gbm_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _gbm_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the drift `mu * S` and the noise `sigma * S dW` of the price."""
     price = s.target.price
     return [RateLaw(price, s.mu * price), NoiseLaw(price, s.sigma * price)]
@@ -45,7 +45,7 @@ class DriveInteraction(Interaction):
         """Set the noise of both elements."""
         super()._prepare(context)
         dw = context.noise.dW
-        self.laws_: list[BaseLaw] = [
+        self.laws_: list[BaseTerm] = [
             NoiseLaw(context.first.n, 1.0, process=dw[0]),
             NoiseLaw(context.second.n, 1.0, process=dw[1]),
         ]

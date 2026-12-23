@@ -17,7 +17,7 @@ from sage.all__sagemath_symbolics import RR, SR, ConditionSet, Expression
 
 from skcomplex import Tags
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, UpdateLaw
 from skcomplex.enums import MoveKind
 from skcomplex.errors import ValidationError
 from skcomplex.types import Array, Role
@@ -93,7 +93,7 @@ class SequenceSamplingInteraction(Interaction):
             positive, raised by `prepare`.
     """
 
-    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (UpdateLaw,)
+    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (UpdateLaw,)
 
     def __init__(
         self,

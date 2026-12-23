@@ -8,7 +8,7 @@ from collections import defaultdict
 from sage.all__sagemath_symbolics import SR, Expression
 from sage.modules.free_module_element import FreeModuleElement
 
-from ...components.laws import BaseLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
+from ...components.laws import BaseTerm, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
 from .._utils import vector
 from ..problems._kernel_scope import KernelScope
 from ._base import BasePass
@@ -88,12 +88,12 @@ class OwnersPass(BasePass):
         return BasePass._get_replaced(law, value=SR(value) + SR(kept))
 
     @staticmethod
-    def _get_masked(scope: KernelScope, laws: list[BaseLaw], declarations: _Declarations) -> list[BaseLaw]:
+    def _get_masked(scope: KernelScope, laws: list[BaseTerm], declarations: _Declarations) -> list[BaseTerm]:
         """Return laws that leave the free rows of a capacity layout unchanged."""
         mask = MaskRequestsPass._mask_of(scope, declarations)
         if mask is None:
             return laws
-        masked: list[BaseLaw] = []
+        masked: list[BaseTerm] = []
         for law in laws:
             if isinstance(law, RateLaw | NoiseLaw):
                 masked.append(BasePass._get_replaced(law, value=MaskRequestsPass._get_masked_value(law.value, mask)))
@@ -121,7 +121,7 @@ class OwnersPass(BasePass):
         ]
 
     @staticmethod
-    def _set_program_steps(kinds: dict[str, set[type[BaseLaw]]], times: dict[str, str | None]) -> None:
+    def _set_program_steps(kinds: dict[str, set[type[BaseTerm]]], times: dict[str, str | None]) -> None:
         """Count a linear program as an update where it is solved once per step."""
         systems = {owner.rpartition('/')[0] for owner in kinds}
         alone = {
@@ -141,11 +141,11 @@ class OwnersPass(BasePass):
 
     @staticmethod
     def _get_law_kinds(
-        scopes: list[tuple[KernelScope, list[BaseLaw]]],
+        scopes: list[tuple[KernelScope, list[BaseTerm]]],
         agents: set[str],
-    ) -> dict[str, set[type[BaseLaw]]]:
+    ) -> dict[str, set[type[BaseTerm]]]:
         """Return the kinds of the laws of every component."""
-        kinds: dict[str, set[type[BaseLaw]]] = defaultdict(set)
+        kinds: dict[str, set[type[BaseTerm]]] = defaultdict(set)
         for scope, laws in scopes:
             for law in laws:
                 kinds[CensusPass._get_law_owner(scope, law, agents)].add(KernelsPass._get_kind_of(law))

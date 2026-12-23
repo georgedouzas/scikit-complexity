@@ -22,7 +22,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, RateLaw
 from skcomplex.components.laws.utils import where
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -98,7 +98,7 @@ class ColpittsDynamicsInteraction(Interaction):
             The time scale of the third variable.
     """
 
-    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (RateLaw,)
+    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (RateLaw,)
 
     def __init__(
         self,
@@ -131,7 +131,7 @@ class ColpittsDynamicsInteraction(Interaction):
         super()._prepare(context)
         o, t = context.target, context.t
         conduction = where(o.z < -1, -1 - o.z, 0)
-        self.laws_: list[BaseLaw] = [
+        self.laws_: list[BaseTerm] = [
             RateLaw(o.x.diff(t), context.omega * o.y - context.a * conduction),
             RateLaw(o.y.diff(t), context.c - context.omega * o.x - o.z - context.b * o.y),
             RateLaw(o.z.diff(t), context.epsilon * (o.y - context.d)),
@@ -157,7 +157,7 @@ class ColpittsCouplingInteraction(Interaction):
             The coupling strength.
     """
 
-    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (RateLaw,)
+    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (RateLaw,)
 
     def __init__(
         self,
@@ -181,7 +181,7 @@ class ColpittsCouplingInteraction(Interaction):
         """
         super()._prepare(context)
         y = context.target.y
-        self.laws_: list[BaseLaw] = [RateLaw(y.diff(context.t), context.k * (context.source.y - y))]
+        self.laws_: list[BaseTerm] = [RateLaw(y.diff(context.t), context.k * (context.source.y - y))]
 
 
 class CoupledColpittsSystem(BaseSystem):

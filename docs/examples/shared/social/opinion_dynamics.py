@@ -16,7 +16,7 @@ from sage.sets.real_set import RealSet
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, UpdateLaw
 from skcomplex.components.laws.utils import neighbors
 from skcomplex.components.spaces import BaseSpace, NetworkSpace
 from skcomplex.components.types import AgentViewProtocol
@@ -61,7 +61,7 @@ class MeetingsInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context, self._run_meetings, phase=self.phase)]
+        self.laws_: list[BaseTerm] = [UpdateLaw(context, self._run_meetings, phase=self.phase)]
 
     def _run_meetings(self, system: SystemView) -> None:
         """Act on every group of one step in random order."""
@@ -298,7 +298,7 @@ class SeparationInteraction(Interaction):
         """
         super()._prepare(context)
         request = {'toward': self._get_weight, 'keep': self.keep}
-        self.laws_: list[BaseLaw] = [
+        self.laws_: list[BaseTerm] = [
             UpdateLaw(None, self._get_chance(context), request='rewire', request_params=request),
         ]
 

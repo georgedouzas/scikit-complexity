@@ -25,7 +25,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system, expect_error
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, UpdateLaw
 from skcomplex.components.laws.utils import both, clip, convolve, displacement, where
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.engine.backends import BaseBackend
@@ -170,7 +170,7 @@ class LeniaUpdateInteraction(Interaction):
             potential = convolve(getattr(context.target, source), kernel, math.ceil(radius))
             growth += weight / total * (2 * exp(-((potential - mu) ** 2) / (2 * sigma**2)) - 1)
         value = getattr(context.target, self.channel)
-        self.laws_: list[BaseLaw] = [UpdateLaw(value, clip(value + growth / self.T, 0, 1))]
+        self.laws_: list[BaseTerm] = [UpdateLaw(value, clip(value + growth / self.T, 0, 1))]
 
     @staticmethod
     def _get_shell(q: Expression, peaks: Sequence[float]) -> Expression:

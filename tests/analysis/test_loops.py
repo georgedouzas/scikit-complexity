@@ -9,7 +9,7 @@ import pytest
 from skcomplex.analysis import loops
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, RateLaw
 from skcomplex.components.laws.utils import hill
 from skcomplex.errors import AnalysisError
 from skcomplex.systems import System
@@ -20,7 +20,7 @@ from .conftest import _generalized_lotka_volterra, _harmonic_oscillator
 REPRESSIONS = ((2, 0), (0, 1), (1, 2))
 
 
-def _adoption_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _adoption_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the adoption flow `(p + q A / (P + A)) P` from potential adopters to adopters."""
     market = s.target
     rate = (s.p + s.q * market.A / (market.P + market.A)) * market.P
@@ -34,12 +34,12 @@ def _bass_diffusion(*, market: float = 1000.0, adopters: float = 0.0, p: float =
     return System('system', elements=[stocks], interactions=[flows])
 
 
-def _repression_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _repression_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the transcription `alpha0 + alpha (1 - hill(p, K, n))` of a gene repressed by the protein of another."""
     return [RateLaw(s.target.m, s.alpha0 + s.alpha * (1 - hill(s.repressor.p, s.K, s.n)))]
 
 
-def _expression_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _expression_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the decay of the mRNA, its translation into the protein, and the decay of the protein of a gene."""
     m, p = s.target.m, s.target.p
     return [RateLaw(m, -s.delta * m), RateLaw(p, s.b * m), RateLaw(p, -s.beta * p)]

@@ -22,7 +22,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, UpdateLaw
 from skcomplex.components.laws.utils import draw, where
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -79,7 +79,7 @@ class StrainDrawInteraction(Interaction):
                 The namespace of the pathogen.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context.target.eta, draw('eta', 'uniform'))]
+        self.laws_: list[BaseTerm] = [UpdateLaw(context.target.eta, draw('eta', 'uniform'))]
 
 
 class ResidentElement(Element):
@@ -155,7 +155,7 @@ class ResistanceInfectionInteraction(Interaction):
         super()._prepare(context)
         resident, strength = context.residents, context.pathogen.eta
         susceptible = strength > resident.R
-        self.laws_: list[BaseLaw] = [
+        self.laws_: list[BaseTerm] = [
             UpdateLaw(resident.R, where(susceptible, 1, resident.R)),
             UpdateLaw(resident.infected, where(susceptible, 1, 0)),
         ]

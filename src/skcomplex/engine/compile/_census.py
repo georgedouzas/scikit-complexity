@@ -17,7 +17,7 @@ from sage.symbolic.function import SymbolicFunction
 from ...base import BaseConfig
 from ...components.base import BaseComponent
 from ...components.interactions import BaseInteraction
-from ...components.laws import BaseLaw, ConstraintLaw, EventLaw, JumpLaw, NoiseLaw, ObjectiveLaw, RateLaw, UpdateLaw
+from ...components.laws import BaseTerm, ConstraintLaw, EventLaw, JumpLaw, NoiseLaw, ObjectiveLaw, RateLaw, UpdateLaw
 from ...components.laws.utils import laplacian, shifted
 from ...components.laws.utils._history import derivative
 from ...components.laws.utils._operators import is_library_operator
@@ -181,7 +181,7 @@ class CensusPass(BasePass):
         return declaration is not None and (declaration.vector or declaration.tensor is not None)
 
     @staticmethod
-    def _handle_uses(law: BaseLaw, handles: Mapping[Expression, tuple[str, int]]) -> tuple[str, ...]:
+    def _handle_uses(law: BaseTerm, handles: Mapping[Expression, tuple[str, int]]) -> tuple[str, ...]:
         """Return the Wiener handles that a law uses outside the process of a noise law."""
         if not handles:
             return ()
@@ -202,7 +202,7 @@ class CensusPass(BasePass):
         return ElementKind.ELEMENT
 
     @staticmethod
-    def _get_equation_targets(scope: KernelScope, law: BaseLaw) -> tuple[Entry, ...]:
+    def _get_equation_targets(scope: KernelScope, law: BaseTerm) -> tuple[Entry, ...]:
         """Return the entry of the state an equation names as its target."""
         target = law.target if isinstance(law, ConstraintLaw) else None
         reference = scope.references.get(target) if isinstance(target, Expression) else None
@@ -270,7 +270,7 @@ class CensusPass(BasePass):
         return records
 
     @staticmethod
-    def _get_differentiated(scope: KernelScope, law: BaseLaw) -> frozenset[str]:
+    def _get_differentiated(scope: KernelScope, law: BaseTerm) -> frozenset[str]:
         """Return the elements and groups whose states an equation differentiates."""
         if not isinstance(law, ConstraintLaw):
             return frozenset()
@@ -353,7 +353,7 @@ class CensusPass(BasePass):
         return frozenset(rates.union(*(record.differentiated for record in records)))
 
     @staticmethod
-    def _get_corrected(law: BaseLaw, owner: str, flowing: frozenset[str]) -> BaseLaw:
+    def _get_corrected(law: BaseTerm, owner: str, flowing: frozenset[str]) -> BaseTerm:
         """Return an update law of an element that flows as a correction after each step."""
         if not isinstance(law, UpdateLaw) or not isinstance(law.target, Expression | FreeModuleElement):
             return law
@@ -370,7 +370,7 @@ class CensusPass(BasePass):
         return scope.owner if reference is None else reference.entry.name.rpartition('.')[0]
 
     @staticmethod
-    def _get_special_owner(scope: KernelScope, law: BaseLaw, agents: set[str]) -> str | None:
+    def _get_special_owner(scope: KernelScope, law: BaseTerm, agents: set[str]) -> str | None:
         """Return the owner of a renewal, a rule, a matching, or a topology request."""
         if isinstance(law, JumpLaw) and law.waiting is not None:
             return CensusPass._get_renewal_group(scope, _RenewalLaw(law.waiting, law.reset))
@@ -390,7 +390,7 @@ class CensusPass(BasePass):
         return getattr(operator, 'name', lambda: '')() == SHIFT
 
     @staticmethod
-    def _get_changed_target(scope: KernelScope, law: BaseLaw) -> object:
+    def _get_changed_target(scope: KernelScope, law: BaseTerm) -> object:
         """Return the target of a law, or the first state a jump changes."""
         if isinstance(law, JumpLaw):
             changed = list(law._get_changes())
@@ -402,7 +402,7 @@ class CensusPass(BasePass):
         return law._get_targets()[0]
 
     @staticmethod
-    def _get_law_owner(scope: KernelScope, law: BaseLaw, agents: set[str]) -> str:
+    def _get_law_owner(scope: KernelScope, law: BaseTerm, agents: set[str]) -> str:
         """Return the path of the element or group a law belongs to."""
         owner = CensusPass._get_special_owner(scope, law, agents)
         if owner is not None:
@@ -414,11 +414,11 @@ class CensusPass(BasePass):
         return scope._get_target_references(target)[0].entry.name.rpartition('.')[0]
 
     @staticmethod
-    def _get_expressions_of(law: BaseLaw) -> list[Expression]:
+    def _get_expressions_of(law: BaseTerm) -> list[Expression]:
         """Return the symbolic components of the targets and values of a law."""
         found: list[Expression] = []
         for value in (*law._get_targets(), *law._get_values()):
-            if isinstance(value, BaseLaw):
+            if isinstance(value, BaseTerm):
                 found += CensusPass._get_expressions_of(value)
             elif isinstance(value, Expression | FreeModuleElement):
                 found += [SR(item) for item in components_of(value)]
@@ -437,7 +437,7 @@ class CensusPass(BasePass):
         return SR(expression).subs(dict.fromkeys(calls, placeholder))
 
     @staticmethod
-    def _get_end_of(edges: KernelScope, law: BaseLaw) -> str | None:
+    def _get_end_of(edges: KernelScope, law: BaseTerm) -> str | None:
         """Return the end of an edge whose member alone a law reads."""
         request = TopologyKernel._request_of(law)
         if request is not None and request.kind in EDGE_REQUESTS:
@@ -483,7 +483,7 @@ class CensusPass(BasePass):
     @staticmethod
     def _get_substituted(value: object, mapping: Mapping[Expression, Expression]) -> object:
         """Return a value of a law with symbols replaced."""
-        if isinstance(value, BaseLaw):
+        if isinstance(value, BaseTerm):
             parameters = value._get_fields()
             return BasePass._get_replaced(
                 value,
@@ -498,7 +498,7 @@ class CensusPass(BasePass):
         return value
 
     @staticmethod
-    def _get_end_law(edges: KernelScope, law: BaseLaw, end: str) -> BaseLaw:
+    def _get_end_law(edges: KernelScope, law: BaseTerm, end: str) -> BaseTerm:
         """Return a law of one end of an edge written for the member."""
         own = ReadKind.FIRST if end == 'source' else ReadKind.SECOND
         mapping = {}
@@ -507,13 +507,13 @@ class CensusPass(BasePass):
                 member, other = ScopesPass._get_end_symbols(item)
                 mapping[item] = member if reference.source is own else other
         substituted = CensusPass._get_substituted(law, mapping)
-        if not isinstance(substituted, BaseLaw):
+        if not isinstance(substituted, BaseTerm):
             error_msg = f'The law {law!r} of {edges.owner} is not a law once written for the member.'
             raise TypeError(error_msg)
         return BasePass._get_checked_law(substituted)
 
     @staticmethod
-    def _get_own_end(edges: KernelScope, law: BaseLaw) -> str | None:
+    def _get_own_end(edges: KernelScope, law: BaseTerm) -> str | None:
         """Return the end of an edge whose state a rate law per edge targets."""
         if not isinstance(law, RateLaw) or not isinstance(law.value, Expression):
             return None
@@ -574,7 +574,7 @@ class CensusPass(BasePass):
         return BasePass._get_checked_law(BasePass._get_replaced(law, value=total))
 
     @staticmethod
-    def _get_field_laws(edges: KernelScope, laws: list[BaseLaw]) -> tuple[list[BaseLaw], list[BaseLaw]]:
+    def _get_field_laws(edges: KernelScope, laws: list[BaseTerm]) -> tuple[list[BaseTerm], list[BaseTerm]]:
         """Return the rates per edge of a field lowered to member laws, and the rest."""
         place = edges.place
         if place is None:
@@ -586,7 +586,7 @@ class CensusPass(BasePass):
             if end is not None and isinstance(item, RateLaw):
                 written[index] = (end, item)
         scale = CensusPass._get_squared_spacing(place)
-        lowered: list[BaseLaw] = []
+        lowered: list[BaseTerm] = []
         taken: set[int] = set()
         for index, (end, law) in written.items():
             partner = next(
@@ -618,7 +618,7 @@ class CensusPass(BasePass):
         return lowered, [law for index, law in enumerate(laws) if index not in taken]
 
     @staticmethod
-    def _get_hyperedge_laws(scope: KernelScope, laws: list[BaseLaw]) -> list[BaseLaw]:
+    def _get_hyperedge_laws(scope: KernelScope, laws: list[BaseTerm]) -> list[BaseTerm]:
         """Return the laws of one kind of a hyperedge interaction."""
         path = scope.roles.get('hyperedge', scope.roles.get('edge'))
         kept = []
@@ -633,7 +633,7 @@ class CensusPass(BasePass):
                 continue
             expansions = HyperedgeTables._get_expansions(scope, CensusPass._get_expressions_of(law))
             expanded = CensusPass._get_substituted(law, expansions) if expansions else law
-            if not isinstance(expanded, BaseLaw):
+            if not isinstance(expanded, BaseTerm):
                 error_msg = f'The law {law!r} of {scope.owner} is not a law once its reductions are written out.'
                 raise TypeError(error_msg)
             kept.append(HyperedgeTables._get_masked(scope, BasePass._get_checked_law(expanded)))
@@ -684,7 +684,7 @@ class CensusPass(BasePass):
                 raise TensorSymmetryError(error_msg)
 
     @staticmethod
-    def _get_array_update(law: BaseLaw) -> BaseLaw:
+    def _get_array_update(law: BaseTerm) -> BaseTerm:
         """Return the array update of an update law of a whole array, or the law itself."""
         function = law.value if isinstance(law, UpdateLaw) else None
         if not isinstance(law, UpdateLaw) or not law.arrays or not callable(function):
@@ -692,7 +692,7 @@ class CensusPass(BasePass):
         return _ArrayUpdateLaw(law.target, function, label=law.label, score=law.score, stochastic=law.stochastic)
 
     @staticmethod
-    def _get_relaxation(law: BaseLaw) -> BaseLaw:
+    def _get_relaxation(law: BaseTerm) -> BaseTerm:
         """Return the relaxation law of an update law of a relaxation, or the law itself."""
         relaxation = relaxation_of(law.value) if isinstance(law, UpdateLaw) else None
         if relaxation is None or not isinstance(law, UpdateLaw):
@@ -715,7 +715,7 @@ class CensusPass(BasePass):
         )
 
     @staticmethod
-    def _get_component_rates(scope: KernelScope, law: BaseLaw) -> list[BaseLaw]:
+    def _get_component_rates(scope: KernelScope, law: BaseTerm) -> list[BaseTerm]:
         """Return a rate law on a tensor or vector state as one rate per component."""
         if not isinstance(law, RateLaw):
             return [law]
@@ -733,7 +733,7 @@ class CensusPass(BasePass):
             raise TensorShapeError(error_msg)
         tensor = entry.tensor
         targets = [law.target[row, column] for row, column in tensor.indices]
-        if BaseLaw._is_function(law.value):
+        if BaseTerm._is_function(law.value):
             return [_OrderedRateLaw(vector(targets), law.value, law._get_order(), label=law.label)]
         if not isinstance(law.value, Matrix) or law.value.dimensions() != law.target.dimensions():
             error_msg = (
@@ -760,7 +760,7 @@ class CensusPass(BasePass):
         return None
 
     @staticmethod
-    def _get_returned_laws(scope: KernelScope, component: BaseComponent) -> Sequence[BaseLaw]:
+    def _get_returned_laws(scope: KernelScope, component: BaseComponent) -> Sequence[BaseTerm]:
         """Return the laws a component returns."""
         try:
             return BasePass.get_laws_of(component, scope.namespace) if isinstance(component, BaseInteraction) else []
@@ -800,10 +800,10 @@ class CensusPass(BasePass):
         component: BaseComponent,
         solver: object = None,
         holder: str = '',
-    ) -> list[BaseLaw]:
+    ) -> list[BaseTerm]:
         """Return the laws a component returns for its namespace."""
         returned = CensusPass._get_returned_laws(scope, component)
-        laws = [law for law in returned if isinstance(law, BaseLaw)]
+        laws = [law for law in returned if isinstance(law, BaseTerm)]
         if not isinstance(returned, list | tuple) or len(laws) < len(returned):
             error_msg = f'The `laws_` of {scope.owner} must be a list of laws.'
             raise ValidationError(error_msg)
@@ -876,14 +876,14 @@ class CensusPass(BasePass):
         return [*rules, *checked]
 
     @staticmethod
-    def _get_checked_sides(law: BaseLaw) -> BaseLaw:
+    def _get_checked_sides(law: BaseTerm) -> BaseTerm:
         """Return a law, checking it first when it is an equation or an objective."""
         if isinstance(law, ConstraintLaw | ObjectiveLaw):
             law._check()
         return law
 
     @staticmethod
-    def _get_programs(laws: Sequence[BaseLaw], owner: str) -> list[BaseLaw]:
+    def _get_programs(laws: Sequence[BaseTerm], owner: str) -> list[BaseTerm]:
         """Return the laws of a component, its linear objectives as linear programs."""
         programs = {
             id(law): law
@@ -891,7 +891,7 @@ class CensusPass(BasePass):
             if isinstance(law, ObjectiveLaw) and law.controls is None and CensusPass._is_linear_objective(law)
         }
         targets = {str(item) for law in programs.values() for item in law._get_targets()}
-        kept: list[BaseLaw] = []
+        kept: list[BaseTerm] = []
         constraints: list[Expression] = []
         for law in laws:
             if id(law) in programs:
@@ -953,7 +953,7 @@ class CensusPass(BasePass):
         return True
 
     @staticmethod
-    def _get_sampled(scope: KernelScope, law: BaseLaw, solver: object, holder: str = '') -> BaseLaw:
+    def _get_sampled(scope: KernelScope, law: BaseTerm, solver: object, holder: str = '') -> BaseTerm:
         """Return the objective of members a Metropolis solver moves, as a sweep."""
         metropolis = getattr(solver, 'metropolis', solver)
         moves = getattr(metropolis, 'moves', None)
@@ -979,7 +979,7 @@ class CensusPass(BasePass):
         return _SampleLaw(_SiteObjective(law.value, over), move, sampler, label=label)
 
     @staticmethod
-    def _get_mean_jumps(law: BaseLaw, solver: object) -> list[BaseLaw]:
+    def _get_mean_jumps(law: BaseTerm, solver: object) -> list[BaseTerm]:
         """Return a jump as the rate laws of its mean under an ODE solver, else as it is."""
         held = solver.get_tags().solver_tags if isinstance(solver, BaseConfig) else None
         ode = held is not None and held.form == FormKind.ODE

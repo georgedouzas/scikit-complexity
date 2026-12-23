@@ -22,7 +22,7 @@ import rerun.blueprint as rrb
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, RateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -58,7 +58,7 @@ class MixedFlowInteraction(Interaction):
         """
         super()._prepare(context)
         x, y, z = context.target.x, context.target.y, context.target.z
-        self.laws_: list[BaseLaw] = [
+        self.laws_: list[BaseTerm] = [
             RateLaw(x, y + 2 * x * y + x * z),
             RateLaw(y, 1 - 2 * x**2 + y * z),
             RateLaw(z, x - x**2 - y**2),

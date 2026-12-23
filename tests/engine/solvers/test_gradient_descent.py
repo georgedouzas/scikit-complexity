@@ -12,7 +12,7 @@ from sklearn.base import clone
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, RateLaw, UpdateLaw
 from skcomplex.components.laws.utils import contraction, reduction
 from skcomplex.engine.backends import NumpyBackend
 from skcomplex.engine.solvers import GradientDescentSolver
@@ -33,19 +33,19 @@ WEIGHT_SCALE = 0.5
 pytestmark = pytest.mark.extra('learning')
 
 
-def _input_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _input_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the drive `u <- D x` of the hidden units in the phase `drive`."""
     return [UpdateLaw(s.target.u, reduction(s.source.x, weights=s.D), phase='drive')]
 
 
-def _recurrence_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _recurrence_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the next activity `s <- sigmoid(A s + u + b)` of the hidden units in the phase `hidden`."""
     hidden = s.target
     activity = 1 / (1 + exp(-(reduction(hidden.s, weights=s.A) + hidden.u + hidden.b)))
     return [UpdateLaw(hidden.s, activity, phase='hidden')]
 
 
-def _readout_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _readout_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the next prediction `y <- sigmoid(W s + c)` of the output units in the phase `readout`."""
     outputs = s.target
     prediction = 1 / (1 + exp(-(reduction(s.source.s, weights=s.W) + outputs.c)))
@@ -487,7 +487,7 @@ class CubicInteraction(Interaction):
         """Set the contraction of the tensor with the states."""
         super()._prepare(context)
         x = context.target.x
-        self.laws_: list[BaseLaw] = [RateLaw(x.diff(context.t), contraction(context.T, x, x))]
+        self.laws_: list[BaseTerm] = [RateLaw(x.diff(context.t), contraction(context.T, x, x))]
 
 
 def _node_error(member):

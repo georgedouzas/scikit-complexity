@@ -9,7 +9,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import SR, Expression
 from sage.modules.free_module_element import FreeModuleElement
 
-from ...components.laws import BaseLaw, NoiseLaw
+from ...components.laws import BaseTerm, NoiseLaw
 from ...errors import ValidationError
 from .._utils import components_of, symbols_of
 from ..problems._kernel_scope import KernelScope
@@ -91,9 +91,13 @@ class CheckFractionalNoisePass(BasePass):
             raise ValidationError(error_msg)
 
     @staticmethod
-    def _get_checked_fractional(scope: KernelScope, laws: list[BaseLaw], declarations: _Declarations) -> list[BaseLaw]:
+    def _get_checked_fractional(
+        scope: KernelScope,
+        laws: list[BaseTerm],
+        declarations: _Declarations,
+    ) -> list[BaseTerm]:
         """Return laws with every noise law of Hurst index 1/2 as a noise law without one."""
-        result: list[BaseLaw] = []
+        result: list[BaseTerm] = []
         for law in laws:
             if not isinstance(law, NoiseLaw) or law.hurst is None:
                 result.append(law)

@@ -15,7 +15,7 @@ from sage.modules.free_module_element import FreeModuleElement
 
 from skcomplex import Tags
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, NoiseLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, NoiseLaw, RateLaw
 from skcomplex.errors import ValidationError
 from skcomplex.types import Role
 
@@ -121,7 +121,7 @@ class RelaxationInteraction(Interaction):
         order = len(self.state) - len(self.state.rstrip("'"))
         value = position.diff(t, order) if order else position
         goal = self._broadcast(self._get_goal(s), value)
-        laws: list[BaseLaw] = [RateLaw(value.diff(t), (goal - value) / self._get_time(s))]
+        laws: list[BaseTerm] = [RateLaw(value.diff(t), (goal - value) / self._get_time(s))]
         noise = self._get_noise(s)
         if noise is not None:
             laws.append(NoiseLaw(position.diff(t, order + 1), noise))

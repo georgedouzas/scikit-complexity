@@ -31,7 +31,7 @@ the interaction, the role, the reference, and the group size.
 ### Requirement: Time is continuous, discrete with a schedule, or absent
 A system's time SHALL be continuous, discrete with a schedule, or absent. The schedules SHALL be synchronous, random
 sequential, or ordered phases, which the solver takes per law label. Without a declared time, it SHALL be inferred from
-the parts of the laws, and validation SHALL report an ambiguous inference. A system without time SHALL hold only static
+the terms of the laws, and validation SHALL report an ambiguous inference. A system without time SHALL hold only static
 laws, and solving it is specified by `add-static-models`.
 
 #### Scenario: Inferred continuous time
@@ -48,9 +48,9 @@ laws, and solving it is specified by `add-static-models`.
 - **THEN** validation reports the law, since a static system holds only static laws
 
 ### Requirement: Laws are classified by their time semantics
-Every law part SHALL derive from one law base and SHALL declare as class-level facts its kind, its class among
+Every law term SHALL derive from the term base `BaseTerm` and SHALL declare as class-level facts its kind, its class among
 continuous, event, discrete, and constraint, and the traits the compiler and validation read. The classes of a law's
-parts SHALL decide the time under which it is valid. A jump SHALL take an exponential clock, a `frequency` or a
+terms SHALL decide the time under which it is valid. A jump SHALL take an exponential clock, a `frequency` or a
 `probability`, or any waiting-time distribution through `waiting`, and preparing SHALL reject a key of a jump that does
 not belong to its clock.
 
@@ -63,8 +63,9 @@ not belong to its clock.
 - **THEN** the compiler adds the drift correction, as the former system argument did
 
 #### Scenario: Every law shares the base
-- **WHEN** the test suite lists the two public laws and every private law part
-- **THEN** each one derives from the law base, and each part declares a kind and a class
+- **WHEN** the test suite lists the two public laws and every private law term
+- **THEN** each public law derives from `BaseLaw`, and each term derives from `BaseTerm` and declares a kind and a
+  class
 
 #### Scenario: Option of the other clock
 - **WHEN** a user prepares a system whose jump has a `waiting` clock and a `change`
@@ -183,7 +184,7 @@ Laws SHALL be written as scikit-learn estimators with no `prepare`, and systems 
 ### Requirement: The core holds the building blocks of general systems
 Every component of the core SHALL be a building block that general systems of several fields are built from. A law that
 one field needs SHALL live in the gallery code of that field with the solver that lowers it, built on the public engine
-bases, and the engine core SHALL key only on the parts of the two laws.
+bases, and the engine core SHALL key only on the terms of the two laws.
 
 #### Scenario: A field law with its solver
 - **WHEN** the gallery script `docs/examples/physics/criticality/plot_sandpile.py` simulates a sandpile with its

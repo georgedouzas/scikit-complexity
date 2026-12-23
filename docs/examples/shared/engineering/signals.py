@@ -13,7 +13,7 @@ from typing import ClassVar
 from sage.all__sagemath_symbolics import SR
 
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, EventLaw
+from skcomplex.components.laws import BaseTerm, EventLaw
 from skcomplex.components.laws.utils import periodic_guard
 from skcomplex.errors import ValidationError
 from skcomplex.types import Role
@@ -63,7 +63,7 @@ class PulseInteraction(Interaction):
             positive, or the count is not a positive integer.
     """
 
-    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (EventLaw,)
+    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (EventLaw,)
 
     def __init__(
         self,
@@ -135,7 +135,7 @@ class PulseInteraction(Interaction):
         """
         super()._prepare(context)
         reset = {self._get_reset_state(context, name): SR(f(context)) for name, f in self.reset.items()}
-        laws: list[BaseLaw] = [EventLaw(context.t - time, reset, 1, label=self.label) for time in self.times]
+        laws: list[BaseTerm] = [EventLaw(context.t - time, reset, 1, label=self.label) for time in self.times]
         if self.period is not None:
             guard = periodic_guard(context.t, self.period, self.start, self.count)
             laws.append(EventLaw(guard, reset, 0, False, label=self.label))

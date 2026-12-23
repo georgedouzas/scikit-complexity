@@ -24,16 +24,13 @@ __all__: list[str] = [
 ]
 
 
-class _BaseEstimator[ContextT](BaseEstimator, ABC):
-    """An abstract estimator, the root of the engine classes and of the components.
+class _BaseParameters(BaseEstimator):
+    """An object whose parameters are the arguments of its constructor.
 
     The constructor stores every setting unchanged under its own name, as a scikit-learn estimator does, so
     `get_params`, `set_params`, and `clone` work on every class, and a clone shares the symbolic values of Sage. The
-    main public method `prepare(context)` first calls the hook `_check()`, which checks the settings alone, and then the
-    abstract hook `_prepare(context)`, which sets the attributes that end in `_`.
+    hook `_check()` checks the settings alone, and the owner of the object or its `prepare` calls it.
     """
-
-    _prepared: bool = False
 
     @classmethod
     def _get_param_names(cls) -> list[str]:
@@ -58,20 +55,6 @@ class _BaseEstimator[ContextT](BaseEstimator, ABC):
         then checks its own settings. By default, it checks nothing.
         """
 
-    @abstractmethod
-    def _prepare(self, context: ContextT) -> None:
-        """Prepare the object against what it serves.
-
-        `_check` has already checked the settings, so it raises an error only for a setting that does not fit the
-        context, such as a solver given a problem of a form it does not solve. A child chains with
-        `super()._prepare(context)` when its base prepares something. A child that `prepare` calls without a context
-        declares `None` among the types of `context`.
-
-        Args:
-            context:
-                What the object serves, such as the system of a compiler or the problem of a solver.
-        """
-
     def __sklearn_clone__(self) -> Self:
         """Return a new object of the same class with copies of the settings.
 
@@ -90,7 +73,7 @@ class _BaseEstimator[ContextT](BaseEstimator, ABC):
     def _get_cloned(value: object) -> object:
         """Return a copy of a setting that shares the values that never change.
 
-        They are the symbolic values of Sage and frozen dataclasses, such as laws and roles.
+        They are the symbolic values of Sage and frozen dataclasses, such as the terms of laws and roles.
         """
         if isinstance(value, Expression | Function | Parent):
             return value
@@ -100,10 +83,35 @@ class _BaseEstimator[ContextT](BaseEstimator, ABC):
         if isinstance(value, FreeModuleElement | Matrix):
             return value if value.is_immutable() else copy.copy(value)
         if type(value) is dict:
-            return {key: _BaseEstimator._get_cloned(item) for key, item in value.items()}
+            return {key: _BaseParameters._get_cloned(item) for key, item in value.items()}
         if isinstance(value, list | tuple | set | frozenset) and type(value) in {list, tuple, set, frozenset}:
-            return type(value)([_BaseEstimator._get_cloned(item) for item in value])
+            return type(value)([_BaseParameters._get_cloned(item) for item in value])
         return clone(value, safe=False)
+
+
+class _BaseEstimator[ContextT](_BaseParameters, ABC):
+    """An abstract estimator, the root of the engine classes and of the components.
+
+    It has the parameters of `_BaseParameters`, and its main public method `prepare(context)` first calls the hook
+    `_check()`, which checks the settings alone, and then the abstract hook `_prepare(context)`, which sets the
+    attributes that end in `_`.
+    """
+
+    _prepared: bool = False
+
+    @abstractmethod
+    def _prepare(self, context: ContextT) -> None:
+        """Prepare the object against what it serves.
+
+        `_check` has already checked the settings, so it raises an error only for a setting that does not fit the
+        context, such as a solver given a problem of a form it does not solve. A child chains with
+        `super()._prepare(context)` when its base prepares something. A child that `prepare` calls without a context
+        declares `None` among the types of `context`.
+
+        Args:
+            context:
+                What the object serves, such as the system of a compiler or the problem of a solver.
+        """
 
     def _get_tags(self) -> Tags:
         """Return the tags of the object, empty by default.

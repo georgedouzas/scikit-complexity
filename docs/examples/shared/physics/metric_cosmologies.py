@@ -16,7 +16,7 @@ from sklearn.base import clone
 
 from shared.physics.relativity import SpacetimeSpace
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, RateLaw
 from skcomplex.components.laws.utils import partial
 from skcomplex.engine.solvers import ScipyODESolver
 from skcomplex.errors import SpaceError, ValidationError
@@ -107,7 +107,7 @@ class EinsteinFieldEquationsInteraction(Interaction):
             The space is not a pseudo-Riemannian space with curvature, raised by `prepare`.
     """
 
-    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (RateLaw,)
+    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (RateLaw,)
 
     def __init__(
         self,
@@ -331,7 +331,7 @@ class EinsteinFieldEquationsInteraction(Interaction):
             return matrix(SR, n_dim, n_dim)
         return matrix(SR, self.source(context))
 
-    def _get_rate_laws(self, context: SimpleNamespace) -> list[BaseLaw]:
+    def _get_rate_laws(self, context: SimpleNamespace) -> list[BaseTerm]:
         """Return the rate law of the second derivative of every state.
 
         It is solved from the chosen equations.

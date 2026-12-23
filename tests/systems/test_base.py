@@ -10,7 +10,7 @@ from sklearn.base import clone
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, JumpLaw, ObjectiveLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, JumpLaw, ObjectiveLaw, RateLaw, UpdateLaw
 from skcomplex.engine.backends import BaseBackend, NumbaBackend, NumpyBackend
 from skcomplex.engine.runtime import TrajectoryResult
 from skcomplex.engine.solvers import BaseSolver, GradientDescentSolver, RungeKuttaSolver
@@ -21,7 +21,7 @@ from skcomplex.types import Observable, Role
 from ..conftest import QueueInteraction, _lorenz, _lotka_volterra
 
 
-def _decay_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _decay_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the decay of the unit at the rate `k`."""
     return [RateLaw(s.target.x, -s.k * s.target.x)]
 
@@ -281,7 +281,7 @@ class CountInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the next count as the law."""
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context.target.n, context.target.n + 1)]
+        self.laws_: list[BaseTerm] = [UpdateLaw(context.target.n, context.target.n + 1)]
 
 
 def test_get_tags_reads_the_domains_of_values_from_the_laws() -> None:

@@ -24,7 +24,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system, expect_error
 from shared.engineering.traffic import CarElement
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, RateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -83,7 +83,7 @@ class LeadCarInteraction(Interaction):
         """
         super()._prepare(context)
         s, t = context, context.t
-        self.laws_: list[BaseLaw] = [
+        self.laws_: list[BaseTerm] = [
             RateLaw(s.target.x.diff(t, 2), -s.u * s.amplitude * s.omega * cos(s.omega * t)),
         ]
 
@@ -147,7 +147,7 @@ class DelayedFollowingInteraction(Interaction):
         seen = t - s.T if self.T else t
         gap = (leader - follower)(t=seen)
         approach = (leader.diff(t) - follower.diff(t))(t=seen)
-        self.laws_: list[BaseLaw] = [RateLaw(follower.diff(t, 2), s.reaction * approach / gap**s.power)]
+        self.laws_: list[BaseTerm] = [RateLaw(follower.diff(t, 2), s.reaction * approach / gap**s.power)]
 
 
 class DelayedCarFollowingSystem(BaseSystem):

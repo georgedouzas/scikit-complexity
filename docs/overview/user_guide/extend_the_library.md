@@ -406,7 +406,7 @@ runs. They are listed in their import order, so a module imports only the module
 - `base`: `BaseComponent`, the base of every component of a system. It gives parameters, cloning, `get_tags`, the
   capability tags of a component, and `prepare`, and no `apply`.
 - `spaces`: the continuous, lattice, network, cell complex, and phase spaces, and their neighbourhoods.
-- `laws`: the `BaseLaw` base and the seven laws, nothing else. `laws.utils` holds what laws are written with
+- `laws`: the `BaseTerm` base and the seven laws, nothing else. `laws.utils` holds what laws are written with
   besides Sage, such as `where`, reductions, draws, delays, and calls. Its finders, such as `reductions_in`, return
   plain records, and the engine builds its own records from them.
 - The forms the engine runs a law as, such as the rule of agents, the local rule of a lattice, a term of a flow, or a

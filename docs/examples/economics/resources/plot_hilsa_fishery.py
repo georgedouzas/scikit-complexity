@@ -25,7 +25,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, RateLaw
 from skcomplex.components.laws.utils import minimum
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.runtime import ConservationObserver
@@ -234,10 +234,10 @@ class HilsaFisherySystem(BaseSystem):
         """
         shares = [share for share, _, _ in losses]
 
-        def drain(s: SimpleNamespace) -> list[BaseLaw]:
+        def drain(s: SimpleNamespace) -> list[BaseTerm]:
             """Return the flow into the next stage and the flow to every loss."""
             held = getattr(s.target, stock)
-            flows: list[BaseLaw] = [
+            flows: list[BaseTerm] = [
                 RateLaw(
                     {held: -1, getattr(s.target, following): +1},
                     HilsaFisherySystem._get_survival(s, stock, time, shares),

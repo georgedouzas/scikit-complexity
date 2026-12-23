@@ -12,7 +12,7 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import SR, Expression, I, matrix, solve
 from sage.modules.free_module_element import FreeModuleElement
 
-from ...components.laws import BaseLaw
+from ...components.laws import BaseTerm
 from ...components.laws.utils._phase import COORDINATE_PREFIX
 from ...components.spaces import CellComplexSpace, LatticeSpace, PhaseSpace
 from ...enums import VariableKind
@@ -109,7 +109,7 @@ class FieldFunctionsPass(BasePass):
 
     @staticmethod
     def _compile_fluxes(
-        scopes: list[tuple[KernelScope, list[BaseLaw]]],
+        scopes: list[tuple[KernelScope, list[BaseTerm]]],
         declarations: _Declarations,
     ) -> tuple[FiniteVolumeKernel, ...]:
         """Return the conservation laws of every finite-volume field."""
@@ -266,7 +266,7 @@ class FieldFunctionsPass(BasePass):
     @staticmethod
     def _copy_with_discretizations(
         functions: _ProblemFunctions,
-        scopes: list[tuple[KernelScope, list[BaseLaw]]],
+        scopes: list[tuple[KernelScope, list[BaseTerm]]],
         declarations: _Declarations,
         blocks: list[_Block],
     ) -> tuple[

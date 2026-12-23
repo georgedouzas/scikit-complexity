@@ -23,7 +23,7 @@ from sage.all__sagemath_symbolics import sqrt
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, UpdateLaw
 from skcomplex.components.laws.utils import draw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -99,7 +99,7 @@ class InverseJuliaInteraction(Interaction):
         super()._prepare(context)
         z = context.target.z
         root = sqrt(z - context.omega)
-        self.laws_: list[BaseLaw] = [UpdateLaw(z, (2 * draw('branch', 'bernoulli', p=context.p) - 1) * root)]
+        self.laws_: list[BaseTerm] = [UpdateLaw(z, (2 * draw('branch', 'bernoulli', p=context.p) - 1) * root)]
 
 
 class InverseJuliaSystem(BaseSystem):

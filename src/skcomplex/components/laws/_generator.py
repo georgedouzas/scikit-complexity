@@ -9,12 +9,12 @@ from sage.all__sagemath_symbolics import Expression
 
 from ..._tags import LawTags, Tags
 from ...errors import ValidationError
-from ._base import BaseLaw
+from ._base import BaseTerm
 from .utils import has_operator
 
 
 @dataclass(frozen=True)
-class GeneratorLaw(BaseLaw):
+class GeneratorLaw(BaseTerm):
     """A law that adds a Hermitian operator to the generator of a linear evolution.
 
     The evolution is `dx/dt = -i H x`, where `H` is a Hermitian matrix on a tensor product of subsystems, such as the

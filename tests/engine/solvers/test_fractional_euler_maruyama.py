@@ -8,7 +8,7 @@ import pytest
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, NoiseLaw
+from skcomplex.components.laws import BaseTerm, NoiseLaw
 from skcomplex.engine.solvers import FractionalEulerMaruyamaSolver, SDESolver
 from skcomplex.errors import SolverError, TagError
 from skcomplex.systems import System
@@ -28,7 +28,7 @@ class NoiseInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the noise of the walkers."""
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [NoiseLaw(context.target.x, 1, hurst=self.hurst)]
+        self.laws_: list[BaseTerm] = [NoiseLaw(context.target.x, 1, hurst=self.hurst)]
 
 
 class TaggedNoiseInteraction(NoiseInteraction):

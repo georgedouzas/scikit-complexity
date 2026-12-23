@@ -27,7 +27,7 @@ from shared.checks import check_system, expect_error
 from shared.mathematics.networks import DEGREE_VISUAL
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, UpdateLaw
 from skcomplex.components.laws.utils import neighbors, where
 from skcomplex.components.spaces import BaseSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
@@ -325,7 +325,7 @@ class RandomGraphEnsemblesSystem(BaseSystem):
         )
 
     @staticmethod
-    def _get_rewiring(edge: SimpleNamespace, rate: float, reach: int) -> list[BaseLaw]:
+    def _get_rewiring(edge: SimpleNamespace, rate: float, reach: int) -> list[BaseTerm]:
         """Return the rewiring of a link of the ring that has not been rewired yet.
 
         The link keeps its lattice end and moves the other one, as `nx.watts_strogatz_graph` does. The lattice end of
@@ -341,7 +341,7 @@ class RandomGraphEnsemblesSystem(BaseSystem):
         ]
 
     @staticmethod
-    def _get_shortcuts(edge: SimpleNamespace, rate: float, reach: int) -> list[BaseLaw]:
+    def _get_shortcuts(edge: SimpleNamespace, rate: float, reach: int) -> list[BaseTerm]:
         """Return the shortcut of a link of the ring that has not added one yet.
 
         The shortcut leaves the lattice end of the link for a random node, as `nx.newman_watts_strogatz_graph` does, and

@@ -24,7 +24,7 @@ from shared.biology.networks import EdgeDrawInteraction, HostElement, SpreadingI
 from shared.checks import check_system, expect_error
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, JumpLaw
+from skcomplex.components.laws import BaseTerm, JumpLaw
 from skcomplex.components.spaces import LatticeSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -166,7 +166,7 @@ class AdaptiveSISSystem(BaseSystem):
         """Return the rewiring of edges from a susceptible end `keep` to an infected end."""
         other = 'target' if keep == 'source' else 'source'
 
-        def rewire(edge: SimpleNamespace) -> list[BaseLaw]:
+        def rewire(edge: SimpleNamespace) -> list[BaseTerm]:
             """Return the rewiring of the edge at the rate of its susceptible end.
 
             The susceptible end rewires the edge away from the infected end.

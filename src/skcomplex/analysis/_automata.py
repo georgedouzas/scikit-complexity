@@ -20,7 +20,7 @@ from sklearn.base import clone
 
 from .._tags import AnalysisTags, Tags, carry_tags
 from ..components.interactions import BaseInteraction, Interaction
-from ..components.laws import BaseLaw, UpdateLaw
+from ..components.laws import BaseTerm, UpdateLaw
 from ..components.spaces import BaseNeighborhood, BaseSpace, LatticeSpace, Neighborhood
 from ..engine.compile import LinearRule, LocalRuleLaw, OuterTotalisticRule, TableRule, TotalisticRule
 from ..engine.compile._pass_compiler import PassCompiler
@@ -1043,7 +1043,7 @@ def _get_local_rule_laws(
     rule: object,
     neighborhood: BaseNeighborhood,
     states: int | None,
-) -> list[BaseLaw]:
+) -> list[BaseTerm]:
     """Return the update law of a state of the target by a rule of its neighbourhood.
 
     A rule with a number of states is a table of that many values.
@@ -1356,7 +1356,7 @@ def _get_namespace(interaction: BaseInteraction, namespaces: dict[str, SimpleNam
     return SimpleNamespace(**parameters, **bound, t=SR.var('t'))
 
 
-def _read_network_law(label: str, law: BaseLaw, columns: dict[str, IntArray], states: int) -> _NetworkLaw:
+def _read_network_law(label: str, law: BaseTerm, columns: dict[str, IntArray], states: int) -> _NetworkLaw:
     """Return the values an update law of a finite network sets and reads.
 
     It comes with the function from the values it reads to those it sets.

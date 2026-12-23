@@ -9,12 +9,12 @@ from sage.all__sagemath_symbolics import SR, Expression
 
 from ..._tags import LawTags, Tags
 from ...errors import ValidationError
-from ._base import BaseLaw
+from ._base import BaseTerm
 from .utils import has_operator
 
 
 @dataclass(frozen=True)
-class DissipatorLaw(BaseLaw):
+class DissipatorLaw(BaseTerm):
     """A law that adds one Lindblad term, a collapse operator and its rate.
 
     An open system loses coherence to its surroundings, and the Lindblad master equation writes that loss as a sum of

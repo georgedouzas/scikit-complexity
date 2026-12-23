@@ -11,7 +11,7 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import SR, Expression
 from sage.modules.free_module_element import FreeModuleElement
 
-from ...components.laws import BaseLaw, EventLaw, JumpLaw, ObjectiveLaw, RateLaw
+from ...components.laws import BaseTerm, EventLaw, JumpLaw, ObjectiveLaw, RateLaw
 from ...components.spaces import LatticeSpace
 from ...enums import FormKind, VariableKind
 from ...errors import PipelineError, ValidationError
@@ -548,7 +548,7 @@ class ProblemPass(BasePass):
 
     @staticmethod
     def _get_breakpoints_in(
-        scopes: list[tuple[KernelScope, list[BaseLaw]]],
+        scopes: list[tuple[KernelScope, list[BaseTerm]]],
         events: list[tuple[KernelScope, EventLaw]],
         time: Expression,
     ) -> _Breakpoints:
@@ -560,7 +560,7 @@ class ProblemPass(BasePass):
                 expressions += (
                     [item for item in components_of(value) if isinstance(item, Expression)] if value is not None else []
                 )
-        expressions += [event.guard for _, event in events if not BaseLaw._is_function(event.guard)]
+        expressions += [event.guard for _, event in events if not BaseTerm._is_function(event.guard)]
         return ProblemPass._get_breakpoints_of(expressions, time)
 
     @staticmethod
@@ -624,7 +624,7 @@ class ProblemPass(BasePass):
         declarations: _Declarations,
     ) -> Callable[[float, Array, Array], object]:
         """Return the function of time and both vectors of one guard or reset value."""
-        if not BaseLaw._is_function(value):
+        if not BaseTerm._is_function(value):
             return ProblemPass._get_symbolic_value(scope, value, reductions, declarations.time)
         if isinstance(value, Call) and (value.arguments or value.random or value.vectorized):
             error_msg = (
@@ -700,7 +700,7 @@ class ProblemPass(BasePass):
             position = positions[scope.owner]
             positions[scope.owner] += 1
             label = event.label or (scope.owner if counts[scope.owner] == 1 else f'{scope.owner}:{position}')
-            if BaseLaw._is_function(event.guard) or any(map(BaseLaw._is_function, (event.reset or {}).values())):
+            if BaseTerm._is_function(event.guard) or any(map(BaseTerm._is_function, (event.reset or {}).values())):
                 compiled.append(ProblemPass._get_function_event(scope, event, label, reductions, declarations))
                 continue
             if ProblemPass._reads_members(scope, SR(event.guard)):
@@ -730,7 +730,7 @@ class ProblemPass(BasePass):
 
     @staticmethod
     def _get_hidden_events(
-        scopes: list[tuple[KernelScope, list[BaseLaw]]],
+        scopes: list[tuple[KernelScope, list[BaseTerm]]],
         time: Expression,
         reductions: _ReductionSchedule,
     ) -> tuple[EventKernel, ...]:
@@ -741,7 +741,7 @@ class ProblemPass(BasePass):
             values = [
                 value
                 for law in laws
-                if isinstance(law, BaseLaw) and not isinstance(law, JumpLaw)
+                if isinstance(law, BaseTerm) and not isinstance(law, JumpLaw)
                 for value in law._get_values(include=('value', 'lhs', 'rhs'))
                 if isinstance(value, Expression)
             ]

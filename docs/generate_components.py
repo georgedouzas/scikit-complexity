@@ -27,7 +27,7 @@ from skcomplex.components import elements, interactions, laws, spaces
 from skcomplex.components.base import BaseComponent
 from skcomplex.components.elements import BaseElement
 from skcomplex.components.interactions import BaseInteraction
-from skcomplex.components.laws import BaseLaw
+from skcomplex.components.laws import BaseTerm
 from skcomplex.components.spaces import BaseNeighborhood, BaseSpace
 from skcomplex.engine import backends, solvers
 from skcomplex.engine.backends import BaseBackend
@@ -197,21 +197,21 @@ def _sections(item: type) -> dict[str, list[tuple[str, str]]]:
     return found
 
 
-def _fact_sheet(item: type[BaseComponent | BaseLaw], family: str) -> list[str]:
+def _fact_sheet(item: type[BaseComponent | BaseTerm], family: str) -> list[str]:
     """Return the fact sheet of a class of the core: its variables, tags, solvers, errors, and links.
 
     Elements and interactions list their values and law kinds, laws their kind, and spaces their tag.
     """
     if family in {'elements', 'interactions'}:
-        laws = BaseLaw._get_tags_of_laws(item._get_declared_laws()).laws
-        held = BaseLaw._get_tags_of_laws(item._get_declared_laws())
+        laws = BaseTerm._get_tags_of_laws(item._get_declared_laws()).laws
+        held = BaseTerm._get_tags_of_laws(item._get_declared_laws())
         values = _value_names(item)
         facts = [
             f'- Values: {", ".join(f"`{name}`" for name in values) or "given as data or by a subclass"}',
             f'- Law kinds: {_values(laws, empty="none of its own")}',
         ]
-    elif issubclass(item, BaseLaw):
-        held = BaseLaw._get_tags_of_laws([item]) if not inspect.isabstract(item) else SystemTags()
+    elif issubclass(item, BaseTerm):
+        held = BaseTerm._get_tags_of_laws([item]) if not inspect.isabstract(item) else SystemTags()
         form = item.get_tags().law_tags.form if not inspect.isabstract(item) else 'from a subclass'
         facts = [
             f'- Law kind: {_values(held.laws, empty="from a subclass")}',
@@ -254,14 +254,14 @@ def _fact_sheet(item: type[BaseComponent | BaseLaw], family: str) -> list[str]:
     return lines
 
 
-def _family_classes(package: ModuleType) -> list[type[BaseComponent | BaseLaw]]:
+def _family_classes(package: ModuleType) -> list[type[BaseComponent | BaseTerm]]:
     """Return the public component and law classes of a family package, sorted by name."""
     every = (getattr(package, name) for name in package.__all__)
-    found = (item for item in every if isinstance(item, type) and issubclass(item, BaseComponent | BaseLaw))
+    found = (item for item in every if isinstance(item, type) and issubclass(item, BaseComponent | BaseTerm))
     return sorted(found, key=lambda item: item.__name__)
 
 
-def _facts(items: list[type[BaseComponent | BaseLaw]], family: str) -> str:
+def _facts(items: list[type[BaseComponent | BaseTerm]], family: str) -> str:
     """Return the comparison table and the fact sheets of the classes of a family."""
     rows = [[f'[`{item.__name__}`](#{item.__name__.lower()})', *_comparison(item)] for item in items]
     lines = ['## Comparison', '', *_table(['Class', 'Summary', 'Uses', 'See also'], rows), '']
@@ -284,7 +284,7 @@ def _elements_page() -> str:
     """
     rows = []
     for element in _public_classes(elements, BaseElement):
-        tags = BaseLaw._get_tags_of_laws(element._get_declared_laws())
+        tags = BaseTerm._get_tags_of_laws(element._get_declared_laws())
         names = ', '.join(f'`{name}`' for name in _value_names(element)) or 'given as data or by a subclass'
         rows.append([f'`{element.__name__}`', names, 'from its values', _values(tags.laws, empty='none')])
     intro = """
@@ -372,7 +372,7 @@ def _interactions_page() -> str:
         declarations = interaction._get_class_declarations()
         roles = [(name, fields) for name, fields in declarations.items() if fields['kind'] == 'role']
         cells = '<br>'.join(_role_cell(name, role) for name, role in roles) or 'from a subclass'
-        tags = BaseLaw._get_tags_of_laws(interaction._get_declared_laws())
+        tags = BaseTerm._get_tags_of_laws(interaction._get_declared_laws())
         rows.append([f'`{interaction.__name__}`', cells, _values(tags.laws, empty='from a subclass')])
     intro = """
 An interaction changes the states of the elements bound to its roles. A role is a named slot, such as `target`, and it
@@ -440,8 +440,8 @@ def _laws_page() -> str:
     It shows the kind, time, space, and randomness every law class declares.
     """
     rows = []
-    for law in _public_classes(laws, BaseLaw):
-        tags = BaseLaw._get_tags_of_laws([law])
+    for law in _public_classes(laws, BaseTerm):
+        tags = BaseTerm._get_tags_of_laws([law])
         spaces = law.get_tags().law_tags.space
         cells = [_values(tags.laws), _values(tags.time, TimeTag), _values(spaces, SpaceTag), f'`{tags.randomness}`']
         rows.append([f'`{law.__name__}`', *cells])

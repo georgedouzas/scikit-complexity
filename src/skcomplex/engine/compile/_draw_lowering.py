@@ -14,7 +14,7 @@ from sage.all__sagemath_symbolics import RR, SR, Expression, log
 from sage.modules.free_module_element import FreeModuleElement
 from scipy import stats
 
-from ...components.laws import BaseLaw, UpdateLaw
+from ...components.laws import BaseTerm, UpdateLaw
 from ...components.laws.utils import clip, logistic, stop_gradient, where
 from ...enums import DrawKind
 from ...errors import ValidationError
@@ -57,7 +57,7 @@ class _Request:
     declared: _Draw | None = None
 
 
-class DrawLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], list[tuple[KernelScope, list[BaseLaw]]]]):
+class DrawLowering(BaseLowering[list[tuple[KernelScope, list[BaseTerm]]], list[tuple[KernelScope, list[BaseTerm]]]]):
     """A lowering that rewrites the random draws of laws as numbers drawn each step.
 
     An update law may draw a random number, such as a random turn for every bird of a flock. Before every step the run
@@ -129,7 +129,7 @@ class DrawLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], list[tu
         held = backend.get_tags().backend_tags if backend is not None else None
         self.relaxes_ = held is not None and held.differentiable
 
-    def _apply(self, inputs: list[tuple[KernelScope, list[BaseLaw]]] | None) -> None:
+    def _apply(self, inputs: list[tuple[KernelScope, list[BaseTerm]]] | None) -> None:
         """Set the laws of every kernel scope with the draws of their updates replaced.
 
         Every draw of their update laws is replaced by its drawn value.
@@ -145,7 +145,7 @@ class DrawLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], list[tu
         self.lowered_ = [(scope, self._lower(scope, laws)) for scope, laws in inputs or []]
         self._allocate(DrawLowering._get_orders_of([scope for scope, _ in self.lowered_]))
 
-    def _get_slots(self, scope: KernelScope, laws: list[BaseLaw]) -> dict[str, Expression]:
+    def _get_slots(self, scope: KernelScope, laws: list[BaseTerm]) -> dict[str, Expression]:
         """Return the value symbol of every draw of a component."""
         owner = scope.owner
         declared: dict[str, _Draw] = {}
@@ -191,12 +191,12 @@ class DrawLowering(BaseLowering[list[tuple[KernelScope, list[BaseLaw]]], list[tu
             self.requests_.append(request)
         return slots
 
-    def _lower(self, scope: KernelScope, laws: list[BaseLaw]) -> list[BaseLaw]:
+    def _lower(self, scope: KernelScope, laws: list[BaseTerm]) -> list[BaseTerm]:
         """Return the laws of a component with its draws replaced by drawn values."""
         slots = self._get_slots(scope, laws)
         if not slots:
             return laws
-        lowered: list[BaseLaw] = []
+        lowered: list[BaseTerm] = []
         for law in laws:
             if not isinstance(law, UpdateLaw) or not self._is_symbolic(law.value):
                 lowered.append(law)

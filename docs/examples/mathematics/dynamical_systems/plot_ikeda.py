@@ -21,7 +21,7 @@ from sage.all__sagemath_symbolics import sin
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, RateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -70,7 +70,7 @@ class IkedaInteraction(Interaction):
         """
         super()._prepare(context)
         x, t = context.target.x, context.t
-        self.laws_: list[BaseLaw] = [RateLaw(x, context.a * sin(x(t=t - context.tau)))]
+        self.laws_: list[BaseTerm] = [RateLaw(x, context.a * sin(x(t=t - context.tau)))]
 
 
 class IkedaSystem(BaseSystem):

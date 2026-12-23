@@ -28,7 +28,7 @@ from shared.checks import check_system
 from shared.economics.policy import PolicyRuleInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, UpdateLaw
 from skcomplex.components.laws.utils import pairs
 from skcomplex.components.types import AgentViewProtocol
 from skcomplex.engine.backends import BaseBackend
@@ -204,7 +204,7 @@ class PaymentsInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [
+        self.laws_: list[BaseTerm] = [
             UpdateLaw(context, self._pay, phase=self.phase),
             UpdateLaw(context, self._repay, phase=self.phase),
         ]
@@ -306,7 +306,7 @@ class LendingInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context.target, self._lend, phase=self.phase)]
+        self.laws_: list[BaseTerm] = [UpdateLaw(context.target, self._lend, phase=self.phase)]
 
     def _lend(self, agent: ReserveBankView, system: SystemView) -> None:
         """Lend the excess reserves to a random customer.

@@ -22,7 +22,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, RateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -96,7 +96,7 @@ class SaturatingGrowthInteraction(Interaction):
         """
         super()._prepare(context)
         x = context.target.x
-        self.laws_: list[BaseLaw] = [RateLaw(x, x * (context.I - x) / context.tau)]
+        self.laws_: list[BaseTerm] = [RateLaw(x, x * (context.I - x) / context.tau)]
 
 
 class MutualInhibitionInteraction(Interaction):
@@ -143,7 +143,7 @@ class MutualInhibitionInteraction(Interaction):
                 The namespace of the units.
         """
         super()._prepare(context)
-        laws: list[BaseLaw] = []
+        laws: list[BaseTerm] = []
         for unit in context.units:
             parts = [
                 SR(1) * (-context.beta * unit.x * other.x / context.tau) for other in context.units if other is not unit

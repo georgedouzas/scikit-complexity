@@ -6,7 +6,7 @@
 from sage.all__sagemath_symbolics import SR, Expression
 from sage.symbolic.operators import add_vararg, mul_vararg
 
-from ...components.laws import BaseLaw, RateLaw
+from ...components.laws import BaseTerm, RateLaw
 from ...errors import ValidationError
 from ..problems._field_element import FieldElement
 from ..problems._kernel_scope import KernelScope
@@ -96,7 +96,7 @@ class ConservationLawsPass(BasePass):
         return coefficient, operand, int(axis)
 
     @staticmethod
-    def _split(scope: KernelScope, law: BaseLaw, declarations: _Declarations) -> list[BaseLaw]:
+    def _split(scope: KernelScope, law: BaseTerm, declarations: _Declarations) -> list[BaseTerm]:
         """Return a rate law as a flux law and a rate law of its sources."""
         if not isinstance(law, RateLaw):
             return [law]
@@ -122,7 +122,7 @@ class ConservationLawsPass(BasePass):
             coefficient, operand, axis = found
             flux[axis] -= coefficient * operand
         scheme = place._get_scheme()
-        laws: list[BaseLaw] = [
+        laws: list[BaseTerm] = [
             _FluxLaw(
                 law.target,
                 flux,

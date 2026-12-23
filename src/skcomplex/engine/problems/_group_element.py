@@ -11,7 +11,7 @@ from sage.all__sagemath_symbolics import ZZ
 
 from ..._tags import Tags
 from ...components.elements import BaseElement
-from ...components.laws import BaseLaw
+from ...components.laws import BaseTerm
 from ...components.spaces import BaseSpace, NetworkSpace
 from ...errors import SpaceError, ValidationError
 from ...types import Declaration
@@ -186,7 +186,7 @@ class GroupElement(BaseElement):
 
         They are those of its members, on its own space, with a variable membership or not.
         """
-        held = replace(BaseLaw._get_tags_of_laws(self.element._get_declared_laws()), domains=self._get_domain_tags())
+        held = replace(BaseTerm._get_tags_of_laws(self.element._get_declared_laws()), domains=self._get_domain_tags())
         space = None if self.space is None else self.space.get_tags().system_tags
         structure = frozenset({'variable membership'}) if self.variable else frozenset()
         held = replace(held, space=frozenset() if space is None else space.space, structure=structure)

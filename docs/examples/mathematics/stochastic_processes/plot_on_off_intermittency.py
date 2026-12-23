@@ -24,7 +24,7 @@ from shared.checks import check_system
 from skcomplex.analysis import distribution, events
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, NoiseLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, NoiseLaw, RateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SDESolver
 from skcomplex.engine.viz import RerunObserver
@@ -95,7 +95,7 @@ class IntermittencyInteraction(Interaction):
         """
         super()._prepare(context)
         x = context.target.x
-        self.laws_: list[BaseLaw] = [
+        self.laws_: list[BaseTerm] = [
             RateLaw(x, context.epsilon * x - x**3),
             NoiseLaw(x, sqrt(2 * context.D) * x, convention='stratonovich'),
         ]

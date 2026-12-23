@@ -12,7 +12,7 @@ from scipy.special import logsumexp
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, ConstraintLaw
+from skcomplex.components.laws import BaseTerm, ConstraintLaw
 from skcomplex.components.laws.utils import reduction
 from skcomplex.engine.compile import Issue
 from skcomplex.engine.compile._pass_compiler import PassCompiler
@@ -117,7 +117,7 @@ class TermInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the term of the equation."""
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [ConstraintLaw(0, context.gain, target=context.target.x)]
+        self.laws_: list[BaseTerm] = [ConstraintLaw(0, context.gain, target=context.target.x)]
 
 
 def _simulated(system: System) -> TrajectoryResult:

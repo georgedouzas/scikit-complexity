@@ -25,7 +25,7 @@ from shared.general.mechanics import EulerLagrangeInteraction
 from skcomplex.analysis import InvariantsResult, express, invariants
 from skcomplex.analysis.types import DataSource
 from skcomplex.components.interactions import BaseInteraction, Interaction
-from skcomplex.components.laws import BaseLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, RateLaw
 from skcomplex.components.types import Target
 from skcomplex.errors import AnalysisError, ValidationError
 from skcomplex.systems import BaseSystem, System
@@ -77,7 +77,7 @@ class HamiltonianInteraction(Interaction):
             a coordinate a rate of a higher derivative.
     """
 
-    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (RateLaw,)
+    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (RateLaw,)
 
     def __init__(
         self,
@@ -195,7 +195,7 @@ class HamiltonianInteraction(Interaction):
         symbol = SR.symbol()
         return hamiltonian.subs({state: symbol}).diff(symbol).subs({symbol: state})
 
-    def _get_canonical_laws(self, namespace: SimpleNamespace) -> list[BaseLaw]:
+    def _get_canonical_laws(self, namespace: SimpleNamespace) -> list[BaseTerm]:
         """Return the rate of every coordinate, `dH/dp`, and of every momentum, `-dH/dq`.
 
         Args:
@@ -208,7 +208,7 @@ class HamiltonianInteraction(Interaction):
         """
         pairs = self._get_pairs(namespace)
         hamiltonian = SR(self._get_hamiltonian(namespace))
-        laws: list[BaseLaw] = []
+        laws: list[BaseTerm] = []
         for q, p in pairs:
             laws.append(RateLaw(q, self._get_derivative(hamiltonian, p)))
             laws.append(RateLaw(p, -self._get_derivative(hamiltonian, q)))

@@ -23,7 +23,7 @@ from scipy.optimize import brentq
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, JumpLaw
+from skcomplex.components.laws import BaseTerm, JumpLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -107,7 +107,7 @@ class RumourContactsInteraction(Interaction):
         super()._prepare(context)
         ignorants, spreaders, stiflers = context.ignorants.n, context.spreaders.n, context.stiflers.n
         total = ignorants + spreaders + stiflers
-        self.laws_: list[BaseLaw] = [
+        self.laws_: list[BaseTerm] = [
             JumpLaw(context.spread * ignorants * spreaders / total, {ignorants: -1, spreaders: 1}),
             JumpLaw(
                 context.stifle * spreaders * (spreaders - 1 + stiflers) / total,

@@ -631,8 +631,8 @@ here a lattice of ten by ten with 6400 sites, or a higher `limit` when the memor
 ## UnregisteredLawError
 
 Each kind of law compiles to a mathematical form, such as an ordinary differential equation for `RateLaw`. A law of a
-new class that derives from `BaseLaw` has no form the engine knows, so it raises this error. A subclass of a core law,
-such as of `RateLaw`, compiles as that law. Here a growth law derives from `BaseLaw` and gives only its target.
+new class that derives from `BaseTerm` has no form the engine knows, so it raises this error. A subclass of a core law,
+such as of `RateLaw`, compiles as that law. Here a growth law derives from `BaseTerm` and gives only its target.
 
 ```python
 from dataclasses import dataclass
@@ -640,13 +640,13 @@ from dataclasses import dataclass
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
 from skcomplex import LawTags, Tags
-from skcomplex.components.laws import BaseLaw
+from skcomplex.components.laws import BaseTerm
 from skcomplex.errors import UnregisteredLawError
 from skcomplex.systems import System
 
 
 @dataclass(frozen=True)
-class GrowthLaw(BaseLaw):
+class GrowthLaw(BaseTerm):
     target: object
     value: object
 

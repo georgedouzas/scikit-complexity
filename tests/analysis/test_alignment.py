@@ -16,7 +16,7 @@ from scipy.spatial import cKDTree
 from skcomplex.analysis import AlignmentResult, alignment
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, ObjectiveLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, ObjectiveLaw, RateLaw, UpdateLaw
 from skcomplex.components.laws.utils import draw, mod, neighbors, shift_member
 from skcomplex.components.spaces import ContinuousSpace, LatticeSpace
 from skcomplex.engine.solvers import MetropolisSolver
@@ -35,7 +35,7 @@ from ..conftest import (
 from .conftest import PhaseElement, _kuramoto, _swarmalators
 
 
-def _xy_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _xy_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the energy `-J sum cos(theta_i - theta_j)` of every spin over the temperature."""
     angle = s.target.theta
     energy = -s.J * neighbors(cos(angle - s.target.other.theta))
@@ -76,7 +76,7 @@ def _xy(
     )
 
 
-def _memory_step_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _memory_step_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the step `x' = x + v` of every walker and its velocity `v' = alpha v + xi`, with a normal kick."""
     x, v = s.target.x, s.target.v
     return [UpdateLaw(x, x + v), UpdateLaw(v, s.alpha * v + draw('xi', 'norm', loc=0, scale=s.sigma))]
@@ -100,7 +100,7 @@ def _random_walk_with_memory(
     return System('system', elements=[walkers], interactions=[step], **system_params)
 
 
-def _optimal_velocity_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _optimal_velocity_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the relaxation of every speed to the optimal speed `V0 (tanh(h - hc) + tanh(hc))` of its headway `h`."""
     x, t = s.target.x, s.t
     headway = mod(shift_member(x, 1) - x, s.road_length)

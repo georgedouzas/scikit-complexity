@@ -14,7 +14,7 @@ from sage.sets.real_set import RealSet
 from scipy.special import expit, softmax
 
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, UpdateLaw
 from skcomplex.components.laws.utils import draw, where
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.enums import ScheduleKind
@@ -113,7 +113,7 @@ class ChoiceInteraction(Interaction):
             utility is not callable.
     """
 
-    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (UpdateLaw,)
+    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (UpdateLaw,)
 
     def _get_draws(self) -> bool:
         """Return whether the choice draws.
@@ -191,7 +191,7 @@ class ChoiceInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = self._get_choice_laws(context)
+        self.laws_: list[BaseTerm] = self._get_choice_laws(context)
 
     @staticmethod
     def _get_draw_name(state: Expression, kind: str) -> str:
@@ -328,7 +328,7 @@ class ChoiceInteraction(Interaction):
         """
         self._update_agents(system, self.schedule or 'synchronous', self._get_choice, self._set_choice)
 
-    def _get_choice_laws(self, namespace: SimpleNamespace) -> list[BaseLaw]:
+    def _get_choice_laws(self, namespace: SimpleNamespace) -> list[BaseTerm]:
         """Return the update of the state of every revising member.
 
         With a schedule it returns the rule that walks the agents instead.

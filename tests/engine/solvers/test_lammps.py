@@ -15,7 +15,7 @@ from sage.sets.real_set import RealSet
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, NoiseLaw, ObjectiveLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, NoiseLaw, ObjectiveLaw, RateLaw
 from skcomplex.components.laws.utils import where
 from skcomplex.components.spaces import ContinuousSpace, Neighborhood
 from skcomplex.engine._utils import symbol
@@ -43,13 +43,13 @@ def _inertia(mass: float | list[float] = 1.0) -> Interaction:
     )
 
 
-def _trap_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _trap_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the pull `-k (x - center)` of a harmonic trap centred at `(6, 6)` on the gas."""
     x = s.target.x
     return [RateLaw(x.diff(s.t, 2), -s.k * (x - vector(SR, [6.0, 6.0])) / s.inertia.mass)]
 
 
-def _push_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _push_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the constant force `(0.5, -0.2)` on the gas."""
     return [RateLaw(s.target.x.diff(s.t, 2), vector(SR, [0.5, -0.2]) / s.inertia.mass)]
 

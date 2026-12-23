@@ -16,7 +16,7 @@ from sage.all__sagemath_symbolics import Expression, oo, sin
 from sage.sets.real_set import RealSet
 
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, RateLaw
 from skcomplex.components.laws.utils import distributed_delay, minimum
 from skcomplex.types import Role
 
@@ -113,7 +113,7 @@ class RiceMillInteraction(Interaction):
         """
         super()._prepare(context)
         s = SimpleNamespace(**vars(context), **vars(context.target))
-        self.laws_: list[BaseLaw] = RiceMillInteraction._get_rice_mill_laws(s)
+        self.laws_: list[BaseTerm] = RiceMillInteraction._get_rice_mill_laws(s)
 
     @staticmethod
     def _get_season(mean: Expression, amplitude: Expression, t: Expression, period: float) -> Expression:
@@ -143,7 +143,7 @@ class RiceMillInteraction(Interaction):
         return minimum(RiceMillInteraction._get_indicated_milling(s), s.capacity)
 
     @staticmethod
-    def _get_rice_mill_laws(s: SimpleNamespace) -> list[BaseLaw]:
+    def _get_rice_mill_laws(s: SimpleNamespace) -> list[BaseTerm]:
         """Return the procurement, milling, and sales of a rice mill.
 
         It also returns the adjustment of its milling capacity.

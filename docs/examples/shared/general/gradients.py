@@ -18,7 +18,7 @@ from sage.structure.element import Matrix
 from sage.symbolic.operators import add_vararg, mul_vararg
 
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, RateLaw
 from skcomplex.components.laws.utils import distribute_operators, laplacian, partial
 from skcomplex.components.types import Target
 from skcomplex.errors import ValidationError
@@ -87,7 +87,7 @@ class GradientInteraction(Interaction):
             A state is not a name, or the potential is not callable.
     """
 
-    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (RateLaw,)
+    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (RateLaw,)
 
     def __init__(
         self,
@@ -142,7 +142,7 @@ class GradientInteraction(Interaction):
         super()._prepare(context)
         time = getattr(context, 't', SR.var('t'))
         namespace = self._get_symbolic(context, time)
-        self.laws_: list[BaseLaw] = self._get_gradient_laws(namespace, context, time)
+        self.laws_: list[BaseTerm] = self._get_gradient_laws(namespace, context, time)
 
     def _get_potential(self, namespace: SimpleNamespace) -> object:
         """Return the potential.
@@ -276,14 +276,14 @@ class GradientInteraction(Interaction):
         namespace: SimpleNamespace,
         context: SimpleNamespace,
         time: Expression,
-    ) -> list[BaseLaw]:
+    ) -> list[BaseTerm]:
         """Return the rate of every moving state, down the potential.
 
         The potential is differentiated in the symbols of `namespace`, and the laws target the states of `context`, the
         same states as functions of the time.
         """
         potential = SR(self._get_potential(namespace))
-        laws: list[BaseLaw] = []
+        laws: list[BaseTerm] = []
         roles = self._get_roles(single=True)
         members = zip(roles, self._get_members(namespace), self._get_members(context), strict=True)
         for role, member, functional in members:

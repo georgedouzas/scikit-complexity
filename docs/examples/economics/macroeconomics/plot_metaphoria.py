@@ -32,7 +32,7 @@ from shared.general.matching.types import Match
 from skcomplex.analysis import distribution
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import BaseInteraction, Interaction
-from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, UpdateLaw
 from skcomplex.components.laws.utils import pairs, transfer
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.components.types import AgentViewProtocol, Pairing
@@ -405,7 +405,7 @@ class LivingInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context.target, self._live, phase=self.phase)]
+        self.laws_: list[BaseTerm] = [UpdateLaw(context.target, self._live, phase=self.phase)]
 
     def _feed_child(self, agent: SettlerView, system: SystemView) -> None:
         """Take food from the living parent and follow it."""
@@ -664,7 +664,7 @@ class ProductionInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context.target, self._produce, phase=self.phase)]
+        self.laws_: list[BaseTerm] = [UpdateLaw(context.target, self._produce, phase=self.phase)]
 
     def _borrow(self, agent: BusinessView, bank: CentralBankView, amount: float) -> None:
         """Borrow an amount the bank creates as money and records as a loan."""
@@ -805,7 +805,7 @@ class CommonsInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context, self._harvest, phase='work')]
+        self.laws_: list[BaseTerm] = [UpdateLaw(context, self._harvest, phase='work')]
 
     def _harvest(self, system: SystemView) -> None:
         """Harvest every occupied patch and share the food among the people on it.
@@ -895,7 +895,7 @@ class EstateInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context, self._count, phase='census')]
+        self.laws_: list[BaseTerm] = [UpdateLaw(context, self._count, phase='census')]
 
 
 class FoodMarketInteraction(MatchingInteraction[SystemView]):

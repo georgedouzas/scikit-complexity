@@ -12,7 +12,7 @@ from sage.all__sagemath_symbolics import I
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, RateLaw, UpdateLaw
 from skcomplex.components.laws.utils import contraction
 from skcomplex.components.spaces import ContinuousSpace, LatticeSpace, NetworkSpace
 from skcomplex.engine.problems import Frame
@@ -94,7 +94,7 @@ def _growing() -> System:
     return System(elements=[PopulationElement('a')], interactions=[_growth()])
 
 
-def _triplet_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _triplet_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the growth of every species from the pairs of other species, read through a tensor of order 3."""
     x = s.target.x
     return [RateLaw(x, x * contraction(s.a, x, x) / 2)]
@@ -138,12 +138,12 @@ def _voters(graph: nx.Graph) -> System:
     return System(elements=[voters], interactions=[_staying('voters')], space=NetworkSpace(graph))
 
 
-def _flip_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _flip_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the update that flips every cell."""
     return [UpdateLaw(s.target.alive, 1 - s.target.alive)]
 
 
-def _push_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _push_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the acceleration of a body by the constant force `F`."""
     return [RateLaw(s.target.x.diff(s.t, 2), s.F)]
 

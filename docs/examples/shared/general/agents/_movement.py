@@ -12,7 +12,7 @@ from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, UpdateLaw
 from skcomplex.components.spaces import BaseSpace
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.errors import ValidationError
@@ -122,7 +122,7 @@ class MovementInteraction(Interaction):
             the step `'best'` has no score, raised by `prepare`.
     """
 
-    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (UpdateLaw,)
+    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (UpdateLaw,)
 
     def _get_draws(self) -> bool:
         """Return whether the movement draws.
@@ -225,7 +225,7 @@ class MovementInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = self._get_movement_laws(context)
+        self.laws_: list[BaseTerm] = self._get_movement_laws(context)
 
     def _count_attempts(self, system: SystemViewProtocol) -> int:
         """Return the number of steps an agent attempts in one step of time."""
@@ -394,7 +394,7 @@ class MovementInteraction(Interaction):
             if agent.alive and (self.condition is None or self.condition(agent, system)):
                 self._move(agent, system, probability, occupied)
 
-    def _get_movement_laws(self, namespace: SimpleNamespace) -> list[BaseLaw]:
+    def _get_movement_laws(self, namespace: SimpleNamespace) -> list[BaseTerm]:
         """Return the rule of the movement.
 
         Args:

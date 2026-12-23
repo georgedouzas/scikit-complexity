@@ -23,7 +23,7 @@ from sage.sets.real_set import RealSet
 from shared.biology.populations import PopulationElement
 from shared.checks import check_system
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, JumpLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, JumpLaw, RateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -100,7 +100,7 @@ class PredatorPreyEventsInteraction(Interaction):
         self.m = m
         self.mode = mode
 
-    def _get_change(self, member: SimpleNamespace, step: int, propensity: Expression) -> BaseLaw:
+    def _get_change(self, member: SimpleNamespace, step: int, propensity: Expression) -> BaseTerm:
         """Return the law that changes the population of a member by a step at a propensity.
 
         In stochastic mode the change is a jump of one individual, and otherwise a rate of the step times the

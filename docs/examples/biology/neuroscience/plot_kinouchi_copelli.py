@@ -27,7 +27,7 @@ from sage.all__sagemath_symbolics import NN, SR, exp
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, UpdateLaw
 from skcomplex.components.laws.utils import (
     draw,
     neighbors,
@@ -201,7 +201,7 @@ class KinouchiCopelliSystem(BaseSystem):
         self.excited = excited
 
     @staticmethod
-    def _get_excitation(s: SimpleNamespace) -> list[BaseLaw]:
+    def _get_excitation(s: SimpleNamespace) -> list[BaseTerm]:
         """Return the excitation of a quiescent element in a step.
 
         The stimulus or an excited neighbour excites it.
@@ -228,7 +228,7 @@ class KinouchiCopelliSystem(BaseSystem):
         ]
 
     @staticmethod
-    def _get_move(s: SimpleNamespace, *, source: int, destination: int) -> list[BaseLaw]:
+    def _get_move(s: SimpleNamespace, *, source: int, destination: int) -> list[BaseTerm]:
         """Return the move of an element from one state of its cycle to the next."""
         phase = s.target.phase
         return [UpdateLaw(phase, where(phase == source, where(SR(1), destination, source), phase), source=source)]

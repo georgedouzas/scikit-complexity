@@ -9,7 +9,7 @@ from sage.all__sagemath_symbolics import Expression, exp
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, UpdateLaw
 from skcomplex.components.laws.utils import reduction
 from skcomplex.engine.backends import JaxBackend
 from skcomplex.engine.compile._pass_compiler import PassCompiler
@@ -26,19 +26,19 @@ N_HIDDEN = 4
 pytestmark = pytest.mark.extra('learning')
 
 
-def _drive_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _drive_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the drive `u = D x` of the hidden units, in the phase `drive`."""
     return [UpdateLaw(s.target.u, reduction(s.source.x, weights=s.D), phase='drive')]
 
 
-def _recurrence_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _recurrence_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the activity `s <- sigmoid(A s + u + b)` of the hidden units, in the phase `hidden`."""
     hidden = s.target
     activity = 1 / (1 + exp(-(reduction(hidden.s, weights=s.A) + hidden.u + hidden.b)))
     return [UpdateLaw(hidden.s, activity, phase='hidden')]
 
 
-def _readout_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _readout_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the prediction `y <- sigmoid(W s + c)` of the output units, in the phase `readout`."""
     outputs = s.target
     return [UpdateLaw(outputs.y, 1 / (1 + exp(-(reduction(s.source.s, weights=s.W) + outputs.c))), phase='readout')]

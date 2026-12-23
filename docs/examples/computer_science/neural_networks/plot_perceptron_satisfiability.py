@@ -21,7 +21,7 @@ from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from shared.checks import check_system, expect_error
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, UpdateLaw
 from skcomplex.components.types import SystemViewProtocol
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -84,7 +84,7 @@ class SatisfiabilityInteraction(Interaction):
 
     _reports: ClassVar[tuple[str, ...]] = ('satisfiable', 'revealed')
 
-    _law_classes: ClassVar[tuple[type[BaseLaw], ...]] = (UpdateLaw,)
+    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (UpdateLaw,)
 
     def __init__(
         self,
@@ -176,7 +176,7 @@ class SatisfiabilityInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseLaw] = [UpdateLaw(context, self._decide, phase=self.phase)]
+        self.laws_: list[BaseTerm] = [UpdateLaw(context, self._decide, phase=self.phase)]
 
     def _get_clauses(self, index: int, pool: object) -> list[list[int]]:
         """Return the clauses of the constraint of an index, a clause before the cardinality constraints.

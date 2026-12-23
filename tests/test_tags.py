@@ -23,7 +23,7 @@ from skcomplex import (
 from skcomplex.analysis._discovery import ANALYSES
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, UpdateLaw
 from skcomplex.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.runtime._simulations import Simulation
@@ -228,7 +228,7 @@ def _concrete(root):
     return sorted(found, key=lambda klass: klass.__qualname__)
 
 
-LAWS = [klass for klass in _concrete(BaseLaw) if klass is not BaseLaw]
+LAWS = [klass for klass in _concrete(BaseTerm) if klass is not BaseTerm]
 
 
 def _builds(klass):

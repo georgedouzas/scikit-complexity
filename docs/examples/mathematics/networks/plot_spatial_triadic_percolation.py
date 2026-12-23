@@ -26,7 +26,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, UpdateLaw
 from skcomplex.components.laws.utils import components, draw, where
 from skcomplex.components.spaces import BaseSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend, NumbaBackend, NumpyBackend
@@ -175,7 +175,7 @@ class SignedRegulationInteraction(Interaction):
             positive = where(negatives > position, 0, where(negatives + positives > position, 1, 0))
             silent *= 1 - positive * regulator.active
         allowed = blocked * where(positives > 0, 1 - silent, 1)
-        self.laws_: list[BaseLaw] = [
+        self.laws_: list[BaseTerm] = [
             UpdateLaw(s.edge.active, draw('retained', 'bernoulli', p=s.p) * allowed, phase=self.phase),
         ]
 
@@ -223,7 +223,7 @@ class PercolationInteraction(Interaction):
         """
         super()._prepare(context)
         giant = components(context.links.active, kind='giant')
-        self.laws_: list[BaseLaw] = [UpdateLaw(context.nodes.active, giant, phase=self.phase)]
+        self.laws_: list[BaseTerm] = [UpdateLaw(context.nodes.active, giant, phase=self.phase)]
 
 
 class SpatialTriadicPercolationSystem(BaseSystem):

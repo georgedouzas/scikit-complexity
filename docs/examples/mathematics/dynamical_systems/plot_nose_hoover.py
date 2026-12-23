@@ -23,7 +23,7 @@ import rerun.blueprint as rrb
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, RateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -59,7 +59,7 @@ class NoseHooverInteraction(Interaction):
         """
         super()._prepare(context)
         x, y, z = context.target.x, context.target.y, context.target.z
-        self.laws_: list[BaseLaw] = [RateLaw(x, y), RateLaw(y, y * z - x), RateLaw(z, 1 - y**2)]
+        self.laws_: list[BaseTerm] = [RateLaw(x, y), RateLaw(y, y * z - x), RateLaw(z, 1 - y**2)]
 
 
 class NoseHooverSystem(BaseSystem):

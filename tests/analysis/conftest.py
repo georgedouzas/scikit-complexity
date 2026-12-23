@@ -15,7 +15,7 @@ from scipy.sparse import csgraph
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, NoiseLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, NoiseLaw, RateLaw, UpdateLaw
 from skcomplex.components.laws.utils import divergence, laplacian, neighbors, reduction
 from skcomplex.components.spaces import BaseSpace, ContinuousSpace, LatticeSpace, Neighborhood, NetworkSpace
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
@@ -100,7 +100,7 @@ def _magnetizations(side: int, temperature: float, rng: np.random.Generator) -> 
     return np.asarray(samples)
 
 
-def _kuramoto_laws(kind: str, s: SimpleNamespace) -> list[BaseLaw]:
+def _kuramoto_laws(kind: str, s: SimpleNamespace) -> list[BaseTerm]:
     """Return the rotation of every phase or its coupling `K mean_j sin(theta_j - theta_i)` to the group."""
     theta = s.target.theta
     if kind == 'rotation':
@@ -159,7 +159,7 @@ def _kuramoto(
     )
 
 
-def _adler_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _adler_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the Adler equation `phi' = detuning + epsilon sin(phi)` of a phase difference."""
     phi = s.target.phi
     return [RateLaw(phi.diff(s.t), s.detuning + s.epsilon * sin(phi))]
@@ -176,7 +176,7 @@ def _adler(*, detuning: float, epsilon: float = 1.0) -> System:
     return System('system', elements=[Element('difference', values={'phi': 0.0})], interactions=[locking])
 
 
-def _van_der_pol_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _van_der_pol_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the forced Van der Pol oscillator `x'' = mu (1 - x^2) x' - x + A cos(omega t)`."""
     x, t = s.target.x, s.t
     return [RateLaw(x.diff(t, 2), s.mu * (1 - x**2) * x.diff(t) - x + s.A * cos(s.omega * t))]
@@ -193,7 +193,7 @@ def _van_der_pol(*, mu: float = 1.0, A: float = 0.0, omega: float = 1.0) -> Syst
     return System('system', elements=[Element('oscillator', values={'x': 2.0, "x'": 0.0})], interactions=[drive])
 
 
-def _spring_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _spring_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the restoring force `x'' = -k (x - center) / m` of a spring on a mass."""
     x = s.target.x
     return [RateLaw(x.diff(s.t, 2), -s.k * (x - s.center) / s.inertia.mass)]
@@ -212,7 +212,7 @@ def _harmonic_oscillator(*, x: float = 1.0, v: float = 0.0, k: float = 1.0, mass
     return System('system', elements=[Element('mass', values={'x': x, "x'": v})], interactions=[inertia, spring])
 
 
-def _glv_laws(kind: str, s: SimpleNamespace) -> list[BaseLaw]:
+def _glv_laws(kind: str, s: SimpleNamespace) -> list[BaseTerm]:
     """Return the growth `b_i x_i` or the coupling `x_i sum_j a_ij x_j` of the species of a community."""
     x = s.target.x
     if kind == 'growth':
@@ -240,7 +240,7 @@ def _generalized_lotka_volterra(*, x: npt.ArrayLike, b: npt.ArrayLike, a: npt.Ar
     return System('system', elements=[species], interactions=[growth, coupling])
 
 
-def _kuramoto_sivashinsky_laws(kind: str, s: SimpleNamespace) -> list[BaseLaw]:
+def _kuramoto_sivashinsky_laws(kind: str, s: SimpleNamespace) -> list[BaseTerm]:
     """Return the transport `-(u^2 / 2)_x` or the linear part `-u_xx - u_xxxx` of the Kuramoto Sivashinsky field."""
     u = s.target.u
     if kind == 'transport':
@@ -260,7 +260,7 @@ def _kuramoto_sivashinsky(n_modes: int = 128, length: float = 32 * math.pi) -> S
     return System(elements=[line], interactions=[transport, linear], solver=KURAMOTO_SIVASHINSKY_SOLVER)
 
 
-def _replicator_laws(weights: npt.NDArray[np.float64], s: SimpleNamespace) -> list[BaseLaw]:
+def _replicator_laws(weights: npt.NDArray[np.float64], s: SimpleNamespace) -> list[BaseTerm]:
     """Return the growth of every strategy with its payoff above the mean payoff."""
     x = s.target.x
     fitness = reduction(x, weights=weights)
@@ -274,7 +274,7 @@ def _replicator(*, V: float = 2.0, C: float = 3.0) -> System:
     return System(elements=[Element('population', values={'x': [0.5, 0.5]}, n_members=2)], interactions=[replication])
 
 
-def _exchange_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _exchange_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the exchange along an edge, which moves the values of its two ends toward each other."""
     return [RateLaw(s.target.x, s.source.x - s.target.x), RateLaw(s.source.x, s.target.x - s.source.x)]
 
@@ -287,7 +287,7 @@ def _network_diffusion() -> System:
     return System(elements=[nodes], interactions=[exchange])
 
 
-def _swarmalator_laws(n_units: int, s: SimpleNamespace) -> list[BaseLaw]:
+def _swarmalator_laws(n_units: int, s: SimpleNamespace) -> list[BaseTerm]:
     """Return the attraction and repulsion of every unit by the others, weighted by their phases, and its turning."""
     unit, other = s.target, s.target.other
     separation = other.x - unit.x
@@ -340,12 +340,12 @@ def _wander(ant: AgentViewProtocol, system: SystemViewProtocol) -> None:
     ant.move_to(cells[int(system.random_state.integers(len(cells)))])
 
 
-def _wandering_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _wandering_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the random step of every ant."""
     return [UpdateLaw(s.target, _wander)]
 
 
-def _pheromone_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _pheromone_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the diffusion of the pheromone at the rate `D`."""
     return [RateLaw(s.target.level, s.D * laplacian(s.target.level))]
 

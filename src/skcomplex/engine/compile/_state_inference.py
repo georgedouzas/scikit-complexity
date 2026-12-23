@@ -20,7 +20,7 @@ from sklearn.base import clone
 from ...components.base import BaseComponent
 from ...components.elements import BaseElement, Element
 from ...components.laws import (
-    BaseLaw,
+    BaseTerm,
     ConstraintLaw,
     NoiseLaw,
     ObjectiveLaw,
@@ -457,10 +457,10 @@ class _StateInference:
         return any(isinstance(nested, CompositeSystem) and cls._has_plain(nested, space) for nested in system.systems)
 
     @staticmethod
-    def _get_lags(law: BaseLaw, named: Mapping[str, str]) -> dict[str, int]:
+    def _get_lags(law: BaseTerm, named: Mapping[str, str]) -> dict[str, int]:
         """Return the number of past values a law reads of every value, by its dotted name."""
         lags: dict[str, int] = {}
-        values = law._get_values() if isinstance(law, BaseLaw) else []
+        values = law._get_values() if isinstance(law, BaseTerm) else []
         for value in values:
             if not isinstance(value, Expression):
                 continue
@@ -496,7 +496,7 @@ class _StateInference:
         patterns = (delayed(SR.wild(0), SR.wild(1)), delayed(SR.wild(0), SR.wild(1), SR.wild(2)))
         delays = set()
         for record in census.records:
-            values = record.law._get_values() if isinstance(record.law, BaseLaw) else []
+            values = record.law._get_values() if isinstance(record.law, BaseTerm) else []
             for value in values:
                 if not isinstance(value, Expression):
                     continue
@@ -505,7 +505,7 @@ class _StateInference:
         return delays
 
     @staticmethod
-    def _get_derivative_orders(law: BaseLaw, named: Mapping[str, str]) -> dict[str, int]:
+    def _get_derivative_orders(law: BaseTerm, named: Mapping[str, str]) -> dict[str, int]:
         """Return the highest derivative a law reads of every value, by its dotted name."""
         orders: dict[str, int] = {}
         for value in law._get_values():
@@ -546,7 +546,7 @@ class _StateInference:
         raise ValidationError(error_msg)
 
     @staticmethod
-    def _get_densities(law: BaseLaw, named: Mapping[str, str]) -> list[str]:
+    def _get_densities(law: BaseTerm, named: Mapping[str, str]) -> list[str]:
         """Return the names of the densities a bilinear form reads."""
         if not isinstance(law, _BilinearLaw):
             return []

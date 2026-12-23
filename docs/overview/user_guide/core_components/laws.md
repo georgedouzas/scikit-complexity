@@ -361,6 +361,50 @@ message
 The message reads "The order of a fractional derivative is a number in (0, 1], but got 1.5. Give an order such as
 `fractional(x, 0.5)`."
 
+## DynamicLaw
+
+A `DynamicLaw` states how a value changes over time. Its fields name the terms of the change: a `rate` in continuous
+time, a `noise` added to it, an `update` or an `increment` at each step of discrete time, `jumps` at random times, and
+`events` that reset values when a condition crosses zero. It is written as a scikit-learn estimator, so every field is
+given by keyword and `get_params`, `set_params`, and `clone` work on it.
+
+```python
+from sage.all__sagemath_symbolics import var
+from sklearn.base import clone
+
+from skcomplex.components.laws import DynamicLaw
+
+n, r = var('n r')
+law = DynamicLaw(target=n, rate=r * n, label='growth')
+copy = clone(law).set_params(rate=-r * n)
+law.rate, copy.rate, copy.get_params()['label']
+```
+
+The clone holds its own rate, `-n*r`, and the first law keeps `n*r`. A positional argument such as
+`DynamicLaw(n, r * n)` raises `TypeError`, and the fields are checked when the interaction that states the law is
+prepared.
+
+See its [API entry][skcomplex.components.laws.DynamicLaw].
+
+## StaticLaw
+
+A `StaticLaw` states which values are allowed or chosen. It holds a `constraint`, an equation or an inequality that
+must hold, or an `objective` that the values in `over` minimise or are sampled by, never both.
+
+```python
+from sage.all__sagemath_symbolics import var
+
+from skcomplex.components.laws import StaticLaw
+
+x, y = var('x y')
+law = StaticLaw(constraint=x + y == 1, over=[y])
+law.get_params()
+```
+
+Its parameters are its five fields, and the ones it was not given are `None`, or the empty string for the label.
+
+See its [API entry][skcomplex.components.laws.StaticLaw].
+
 ## EventLaw
 
 A `EventLaw` resets states, or ends the run, when an expression of the states, its guard, crosses zero. A ball
@@ -1111,26 +1155,26 @@ The message says that the dissipator of `gain` has the rate -1, which is not a n
 See its [fact sheet](../../../components/laws.md#dissipatorlaw)
 and its [API entry][skcomplex.components.laws.DissipatorLaw].
 
-## BaseLaw
+## BaseTerm
 
-`BaseLaw` is the abstract base of every law. A new kind of dynamics that needs a lowering of its own derives from it,
+`BaseTerm` is the abstract base of every law. A new kind of dynamics that needs a lowering of its own derives from it,
 and every other model chooses an existing law, such as `RateLaw` or `UpdateLaw`. A law is a frozen value equal to any
 law of its class with the same fields, and its private methods give the states it changes and the symbols it reads.
 
 ```python
 from sage.all__sagemath_symbolics import var
 
-from skcomplex.components.laws import BaseLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, RateLaw, UpdateLaw
 
 x, k = var('x k')
 law = RateLaw(x, -k * x)
-issubclass(UpdateLaw, BaseLaw), law.target, law == RateLaw(x, -k * x)
+issubclass(UpdateLaw, BaseTerm), law.target, law == RateLaw(x, -k * x)
 ```
 
-Every law derives from `BaseLaw`. The rate law above changes `x` and equals a law with the same fields.
+Every law derives from `BaseTerm`. The rate law above changes `x` and equals a law with the same fields.
 
-See its [fact sheet](../../../components/laws.md#baselaw)
-and its [API entry][skcomplex.components.laws.BaseLaw].
+See its [fact sheet](../../../components/laws.md#baseterm)
+and its [API entry][skcomplex.components.laws.BaseTerm].
 
 ## RequirementsResult
 

@@ -11,13 +11,13 @@ from typing import cast
 from shared.general.rewriting._errors import RewritingError
 from shared.general.rewriting.types import Letters, Module
 from skcomplex import LawTags, Tags
-from skcomplex.components.laws import BaseLaw
+from skcomplex.components.laws import BaseTerm
 
 MODULE_SIZE = 2
 
 
 @dataclass(frozen=True)
-class ProductionLaw(BaseLaw):
+class ProductionLaw(BaseTerm):
     """A law that rewrites every matching symbol of a word by a successor.
 
     A string rewriting system, or L-system, grows a word by replacing each symbol by a string at every generation. A

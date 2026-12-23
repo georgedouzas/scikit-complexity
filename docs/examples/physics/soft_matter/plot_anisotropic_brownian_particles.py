@@ -21,7 +21,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system, expect_error
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, NoiseLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, NoiseLaw, RateLaw, UpdateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SDESolver
 from skcomplex.engine.viz import RerunObserver
@@ -156,7 +156,7 @@ class AnisotropicDiffusionInteraction(Interaction):
         axis = [getattr(s.target, name) for name in DIRECTIONS]
         position = [getattr(s.target, name) for name in AXES]
         length = sqrt(sum(component**2 for component in axis))
-        laws: list[BaseLaw] = []
+        laws: list[BaseTerm] = []
         for i, (coordinate, component) in enumerate(zip(position, axis, strict=True)):
             laws.append(RateLaw(component.diff(t), -2 * s.D_r * component))
             for j, other in enumerate(axis):

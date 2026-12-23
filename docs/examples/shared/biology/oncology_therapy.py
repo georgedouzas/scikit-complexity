@@ -16,7 +16,7 @@ from sage.sets.real_set import RealSet
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import BaseInteraction, Interaction
-from skcomplex.components.laws import BaseLaw, EventLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, EventLaw, RateLaw
 from skcomplex.errors import ValidationError
 from skcomplex.types import Role
 
@@ -184,7 +184,7 @@ class TumourImmuneChemotherapyInteraction(Interaction):
         s = context.target
         E, A, N, U = s.E, s.A, s.N, s.U
         kill = 1 - exp(-U)
-        self.laws_: list[BaseLaw] = [
+        self.laws_: list[BaseTerm] = [
             RateLaw(
                 E,
                 context.s
@@ -288,7 +288,7 @@ class TherapySwitchInteraction(Interaction):
         super()._prepare(context)
         guard = SR(self.signal(context) - context.threshold)
         reset = {getattr(context.target, self.state): SR(self.value)}
-        self.laws_: list[BaseLaw] = [EventLaw(guard, reset, self.direction, False, label=self.label)]
+        self.laws_: list[BaseTerm] = [EventLaw(guard, reset, self.direction, False, label=self.label)]
 
 
 def get_therapy_switches(

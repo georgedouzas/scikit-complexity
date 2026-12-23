@@ -20,7 +20,7 @@ from sage.all__sagemath_symbolics import exp
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, ConstraintLaw
+from skcomplex.components.laws import BaseTerm, ConstraintLaw
 from skcomplex.components.laws.utils import reduction
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -120,7 +120,7 @@ class LeastEffortInteraction(Interaction):
         super()._prepare(s)
         weight = -s.target.exponent * s.words.cost
         log_partition = reduction(weight, kind='logsumexp', over=s.words)
-        self.laws_: list[BaseLaw] = [
+        self.laws_: list[BaseTerm] = [
             ConstraintLaw(log_partition == 0, target=s.target.exponent),
             ConstraintLaw(s.words.probability == exp(weight - log_partition), target=s.words.probability),
         ]

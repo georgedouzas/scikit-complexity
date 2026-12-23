@@ -7,7 +7,7 @@ import pytest
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseLaw, ObjectiveLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, ObjectiveLaw, RateLaw, UpdateLaw
 from skcomplex.components.laws.utils import neighbors, reduction
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.components.types import AgentViewProtocol
@@ -65,7 +65,7 @@ def _growth(target: str, r: float = 1.0) -> Interaction:
     return Interaction('growth', roles={'target': target}, params={'r': r}, laws=_exponential_growth_laws)
 
 
-def _cobweb_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _cobweb_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the next price `(a - c - d * price) / b`, at which demand buys the supply of the last price."""
     return [UpdateLaw(s.target.price, (s.a - s.c - s.d * s.target.price) / s.b)]
 
@@ -76,13 +76,13 @@ def _cobweb(target: str) -> Interaction:
     return Interaction('cobweb', roles={'target': target}, params=params, laws=_cobweb_laws)
 
 
-def _stock_growth_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _stock_growth_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the logistic growth `n' = r n (1 - n / K)` of a stock."""
     stock = s.target.n
     return [RateLaw(stock, s.r * stock * (1 - stock / s.K))]
 
 
-def _harvest_laws(s: SimpleNamespace) -> list[BaseLaw]:
+def _harvest_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the harvest `-effort * N * n` of a stock by the `N` members of the harvesters."""
     stock = s.target.n
     return [RateLaw(stock, -s.effort * reduction(1, kind='count', over=s.harvesters) * stock)]

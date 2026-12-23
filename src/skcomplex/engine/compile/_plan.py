@@ -6,7 +6,7 @@
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 
-from ...components.laws import BaseLaw
+from ...components.laws import BaseTerm
 from ...enums import FormKind
 from ...errors import IncompatibleLawsError, UnregisteredLawError
 from ..problems._composite_system import CompositeSystem
@@ -26,8 +26,8 @@ class _Owners:
     The kinds are as declared and the classes as lowered.
     """
 
-    declared: dict[str, set[type[BaseLaw]]]
-    lowered: dict[str, set[type[BaseLaw]]]
+    declared: dict[str, set[type[BaseTerm]]]
+    lowered: dict[str, set[type[BaseTerm]]]
     solvers: list[object]
 
     def get_under(
@@ -35,7 +35,7 @@ class _Owners:
         scope: str,
         *,
         nested: bool,
-    ) -> tuple[dict[str, set[type[BaseLaw]]], dict[str, set[type[BaseLaw]]]]:
+    ) -> tuple[dict[str, set[type[BaseTerm]]], dict[str, set[type[BaseTerm]]]]:
         """Return the declared kinds and lowered classes of the owners of a scope.
 
         With its own components alone, it returns those of the scope's own components.
@@ -109,7 +109,7 @@ class PlanPass(BasePass):
         )
 
     @staticmethod
-    def _get_listed(owners: Mapping[str, Iterable[type[BaseLaw]]]) -> str:
+    def _get_listed(owners: Mapping[str, Iterable[type[BaseTerm]]]) -> str:
         """Return the components of every law kind or class as one list."""
         classes: dict[str, list[str]] = {}
         for owner, kinds in owners.items():
@@ -120,8 +120,8 @@ class PlanPass(BasePass):
     @staticmethod
     def _get_mixed_issue(
         path: str,
-        declared: Mapping[str, set[type[BaseLaw]]],
-        lowered: Mapping[str, set[type[BaseLaw]]],
+        declared: Mapping[str, set[type[BaseTerm]]],
+        lowered: Mapping[str, set[type[BaseTerm]]],
         solvers: list[object],
     ) -> Issue:
         """Return the issue of a system whose own laws fit no solver or form."""
@@ -133,7 +133,7 @@ class PlanPass(BasePass):
         return Issue('laws-mixed', path, message, fix, error=IncompatibleLawsError)
 
     @staticmethod
-    def _get_unregistered_issues(kinds: Mapping[str, set[type[BaseLaw]]]) -> list[Issue]:
+    def _get_unregistered_issues(kinds: Mapping[str, set[type[BaseTerm]]]) -> list[Issue]:
         """Return the issues of the law classes that no form takes and that need one."""
         registered = set().union(*FORMS)
         fix = 'Write the law with a class the core provides, such as `RateLaw` or `UpdateLaw`.'
@@ -153,15 +153,15 @@ class PlanPass(BasePass):
     @staticmethod
     def _fits(
         owners: _Owners,
-        declared: dict[str, set[type[BaseLaw]]],
-        lowered: dict[str, set[type[BaseLaw]]],
+        declared: dict[str, set[type[BaseTerm]]],
+        lowered: dict[str, set[type[BaseTerm]]],
     ) -> bool:
         """Check whether laws compile to one form and one solver of the owners runs them."""
         kinds = set().union(*declared.values())
         return FormPass._get_form_kinds(lowered.values()) in FORMS and PlanPass._get_solved(kinds, owners.solvers)
 
     @staticmethod
-    def _get_solved(kinds: set[type[BaseLaw]], solvers: list[object]) -> bool:
+    def _get_solved(kinds: set[type[BaseTerm]], solvers: list[object]) -> bool:
         """Check whether the solver of a single form passed runs every law kind of a set."""
         forms = {BaseCompiler._get_law_form(kind) for kind in kinds}
         tags = [BaseCompiler._get_solver_tags(solver) for solver in solvers]
@@ -194,11 +194,11 @@ class PlanPass(BasePass):
     @staticmethod
     def _plan_partitions(
         census: _Census,
-        kinds: Mapping[str, set[type[BaseLaw]]],
+        kinds: Mapping[str, set[type[BaseTerm]]],
         solvers: Iterable[object] | None = None,
     ) -> tuple[tuple[_PlannedPartition, ...], tuple[Issue, ...]]:
         """Return the partitions of a system."""
-        declared: dict[str, set[type[BaseLaw]]] = {}
+        declared: dict[str, set[type[BaseTerm]]] = {}
         for record in census.records:
             declared.setdefault(record.owner, set()).add(KernelsPass._get_kind_of(record.law))
         unregistered = PlanPass._get_unregistered_issues(kinds)
