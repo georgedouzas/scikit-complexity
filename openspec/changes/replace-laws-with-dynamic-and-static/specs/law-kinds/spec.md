@@ -18,17 +18,28 @@ other public law class. An interaction SHALL return its rules as instances of th
 - **WHEN** a user imports `RateLaw` from `skcomplex.components.laws`
 - **THEN** the import fails with `ImportError`
 
-### Requirement: Laws take keyword arguments only
-Both laws SHALL be frozen values that take every field by keyword and compare equal when their fields are equal. A
-positional argument SHALL raise `TypeError`.
+### Requirement: Laws are written as scikit-learn estimators
+Both laws SHALL derive from scikit-learn's `BaseEstimator` through the private `BaseLaw`. Their constructor SHALL take
+every field by keyword and only store each argument unmodified under its own name, and `get_params`, `set_params`, and
+`clone` SHALL work on them. A positional argument SHALL raise `TypeError`. A law SHALL check its fields in `_check`,
+never in its constructor.
 
 #### Scenario: Positional arguments
 - **WHEN** a user writes `DynamicLaw(s.x, -s.g)`
 - **THEN** a `TypeError` is raised
 
-#### Scenario: Equal laws
-- **WHEN** two `DynamicLaw`s are built with the same `target` and `rate`
-- **THEN** they compare equal
+#### Scenario: Parameters of a law
+- **WHEN** a user builds `DynamicLaw(target=s.x, rate=-s.k * s.x)` and calls `get_params()`
+- **THEN** the result maps `target` to `s.x` and `rate` to `-s.k * s.x`, and every other field to `None` or `''`
+
+#### Scenario: A cloned law
+- **WHEN** a user clones that law and calls `set_params(rate=-s.x)` on the clone
+- **THEN** the clone holds the new rate, and the first law keeps `-s.k * s.x`
+
+#### Scenario: Checks wait for the owner
+- **WHEN** a user builds `DynamicLaw(target=s.x, rate=-s.x, update=0)`
+- **THEN** the law is created without error, and preparing the interaction that states it raises the error that
+  `update` excludes `rate`
 
 ### Requirement: A dynamic law states how its target changes
 `DynamicLaw` SHALL take `target`, `rate`, `noise`, `noise_params`, `update`, `increment`, `update_params`, `jumps`,

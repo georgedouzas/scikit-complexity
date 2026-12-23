@@ -12,8 +12,9 @@ optimal control hides in `ObjectiveLaw(controls=..., terminal=...)`, and changes
 ## What Changes
 
 - **BREAKING** The seven law classes, and the operator laws `GeneratorLaw` and `DissipatorLaw` that
-  `reduce-library-to-core` keeps in the library, leave the public surface. Two laws take their place, both frozen values with
-  keyword-only fields in the way of scikit-learn:
+  `reduce-library-to-core` keeps in the library, leave the public surface. Two laws take their place, both written
+  the way of scikit-learn estimators, with a keyword-only constructor that only stores its arguments, `get_params`,
+  `set_params`, and `clone`, and checks that run when the owner is prepared:
   - `DynamicLaw(*, target, rate, noise, noise_params, update, increment, update_params, jumps, events, label)` says
     how states change: a rate of change in continuous time, a random kick added to it, the next value or the change
     of a step in discrete time, jumps at random times or with a waiting time, and events that reset states when a
@@ -53,8 +54,8 @@ optimal control hides in `ObjectiveLaw(controls=..., terminal=...)`, and changes
 - `system-modeling`, `general-mechanisms`, `base-interfaces`, `system-validation`, `group-cellular-automata`,
   `constraint-based-models`, `system-dynamics-import`, `complex-states`, `acausal-components`, `algebraic-models`,
   `higher-order-interactions`, `molecular-structures`, `fractional-dynamics`, `link-fields`, `lattice-dynamics`,
-  `phase-space-fields`, `search-processes`, `spatial-fields`, `package-layout`, `user-documentation`: the laws in
-  their requirements and scenarios.
+  `phase-space-fields`, `search-processes`, `spatial-fields`, `package-layout`, `simulation`, `user-documentation`: the
+  laws in their requirements and scenarios.
 
 ## Impact
 

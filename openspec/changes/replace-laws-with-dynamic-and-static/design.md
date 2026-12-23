@@ -44,12 +44,20 @@ objectives in discrete time and under noise.
 
 ## Decisions
 
-### Two laws, keyword-only frozen values
+### Two laws, written as scikit-learn estimators
 
-Both laws are `@dataclass(frozen=True, kw_only=True)` on the private `BaseLaw`, which stops being re-exported. That
-keeps the Project Profile's rule that a law is a frozen value compared by its fields, and gives the named arguments of
-scikit-learn: `DynamicLaw(s.x, -s.g)` raises `TypeError`. The owner checks a law in `_check`, never in its constructor.
-`get_params` was rejected because a law is a value, not a component.
+Both laws are plain classes on the private `BaseLaw`, which derives from scikit-learn's `BaseEstimator` and stops being
+re-exported. Each has an explicit constructor `__init__(self, *, ...)` that only stores every argument unmodified
+under its own name, as the constructor of a scikit-learn estimator does, so `DynamicLaw(s.x, -s.g)` raises
+`TypeError`, and `get_params`, `set_params`, `clone`, and the scikit-learn representation work on a law. A law has
+no `prepare` and no `run`, and it is no component, so it holds no label of a component and no tags of its own. Its
+fields are checked in `_check` of the law, which the interaction that states the law calls when it is prepared, as
+scikit-learn checks parameters in `fit` and never in the constructor.
+
+Frozen dataclasses were rejected. Scikit-learn does not use them for what a user builds, and a user who tunes a model
+expects `set_params` and `clone` on every object they write. A law no longer compares equal by its fields. The engine
+keeps the value semantics it needs inside the compiler, where `LawPartsPass` lowers each law into frozen private
+parts.
 
 ```python
 DynamicLaw(
@@ -88,7 +96,8 @@ excludes `frequency`, `probability`, and `change`, a `StaticLaw` holds `constrai
 
 A new first pass of the compiler, `LawPartsPass`, lowers each public law into one private part per field it uses:
 `_RatePart`, `_NoisePart`, `_UpdatePart`, `_JumpPart`, `_EventPart`, `_ConstraintPart`, and `_ObjectivePart`. These
-are today's seven classes, renamed private and stripped of the fields that left. Every later pass, the 14 private laws,
+are today's seven classes, renamed private and stripped of the fields that left, and they stay frozen dataclasses,
+since only the library builds and reads them. Every later pass, the 14 private laws,
 the forms table, `_get_kind_of`, and the `law_forms` of the solvers read parts as they read classes today. A rewrite of
 the compiler around fields was rejected: the private laws and the forms already encode the mathematics, and only the
 public surface was wrong.
@@ -169,6 +178,8 @@ function. Their gallery scripts keep their checks, so the rewrite shows no loss.
 
 ## Risks / Trade-offs
 
+- [Tests and code that compare laws by their fields] → A law compares by identity, as a scikit-learn estimator does.
+Tests compare `get_params()` of laws, and the compiler compares the frozen parts.
 - [Every user model breaks] → The changelog and the user guide carry a table from each old field to its new place,
 and the error of a positional argument names the keyword.
 - [Pair frequencies outside the three forms are rejected] → The issue names the forms, and the request kinds of today

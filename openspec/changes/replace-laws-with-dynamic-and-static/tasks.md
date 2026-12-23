@@ -2,15 +2,16 @@
 
 ## 1. Rebase
 
-- [ ] 1.1 Once `reduce-library-to-core` is archived, rebase every spec delta of this change on the main specs it left,
+- [x] 1.1 Once `reduce-library-to-core` is archived, rebase every spec delta of this change on the main specs it left,
   drop the deltas of retired specs, write the paths without `core`, and verify
   `openspec validate replace-laws-with-dynamic-and-static --strict` passes
 
 ## 2. The two laws beside the seven
 
-- [ ] 2.1 Add `DynamicLaw` and `StaticLaw` to `components/laws` as keyword-only frozen dataclasses on `BaseLaw`, with
-  docstrings and runnable examples, and verify tests that a positional argument raises `TypeError` and equal fields
-  compare equal
+- [ ] 2.1 Add `DynamicLaw` and `StaticLaw` to `components/laws` as scikit-learn estimators on a `BaseLaw` that derives
+  from `BaseEstimator`, each with an explicit keyword-only constructor that only stores its arguments, with docstrings
+  and runnable examples, and verify tests that a positional argument raises `TypeError`, and that `get_params`,
+  `set_params`, and `clone` work
 - [ ] 2.2 Add the checks of their fields to the interaction's `_check`, with an error that names the label, the field,
   and the fix, and verify a test per rule of the `law-kinds` spec: `update` with `rate`, `probability` in continuous
   time, `waiting` with `frequency`, `constraint` with `objective`, an unknown key of `noise_params` or `update_params`
@@ -77,7 +78,8 @@
 
 ## 7. Constitution and active changes
 
-- [ ] 7.1 Amend `openspec/constitution.md`: the two laws in the Project Profile, `BaseLaw` private, the law fields and
+- [ ] 7.1 Amend `openspec/constitution.md`: the two laws in the Project Profile, written as scikit-learn estimators and
+  no longer frozen values, `BaseLaw` private, the law fields and
   their params dicts, the placement rule's law kinds, version 3.0.0, and verify
   `grep -nE "seven|RateLaw|ObjectiveLaw" openspec/constitution.md` finds nothing
 - [ ] 7.2 Rewrite the laws of every active change with the two laws, and verify `openspec validate --all --strict`

@@ -146,8 +146,8 @@ of a state SHALL be the highest derivative or lag its laws use.
 
 ### Requirement: Interactions return laws of seven kinds
 Interactions SHALL describe every change of state and every relation among states as a list of two laws,
-`DynamicLaw` and `StaticLaw`, each a frozen value with keyword-only fields that names the states it changes or
-decides. Every field SHALL accept a symbolic expression or a Python callable for the values the engine evaluates
+`DynamicLaw` and `StaticLaw`, each written as a scikit-learn estimator with keyword-only fields that names the
+states it changes or decides. Every field SHALL accept a symbolic expression or a Python callable for the values the engine evaluates
 numerically. Elements SHALL return no laws.
 
 #### Scenario: Symbolic rate law
@@ -166,7 +166,7 @@ numerically. Elements SHALL return no laws.
 Elements, interactions, spaces, neighbourhoods, and systems SHALL derive from `BaseComponent`, which gives `label`,
 parameters, cloning, tags, and `prepare(context)`, and no `run`. An interaction SHALL implement `_prepare` against the
 namespace of the elements its roles bind and set `laws_`, and the engine SHALL prepare a clone of it for every binding.
-Laws SHALL be frozen values, and systems SHALL also have `simulate`.
+Laws SHALL be written as scikit-learn estimators with no `prepare`, and systems SHALL also have `simulate`.
 
 #### Scenario: An interaction learns its laws
 - **WHEN** a user prepares a gravity interaction against a namespace with the symbol `x` of its target
@@ -191,9 +191,9 @@ bases, and the engine core SHALL key only on the parts of the two laws.
 - **THEN** the law and its solver live in the gallery, and no module of the core names them
 
 ### Requirement: Laws are values that interactions state
-A law SHALL be a frozen value with keyword-only fields and a label that solvers and trajectories name it by, with no
-parameters of its own and no `prepare` or `run`, and the components SHALL be elements, interactions, spaces, and
-systems.
+A law SHALL be written as a scikit-learn estimator whose parameters are its keyword-only fields, among them a label
+that solvers and trajectories name it by, with no `prepare` or `run`, and the components SHALL be elements,
+interactions, spaces, and systems.
 
 #### Scenario: A law is no component
 - **WHEN** a test lists the public classes of `skcomplex.components` that derive from `BaseComponent`
