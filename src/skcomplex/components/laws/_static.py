@@ -59,3 +59,22 @@ class StaticLaw(BaseLaw):
         self.over = over
         self.active = active
         self.label = label
+
+    def _check(self) -> None:
+        """Raise an error for a field the law cannot take.
+
+        The law holds a constraint or an objective, not both and not neither, and a condition `active` needs an
+        objective.
+
+        Raises:
+            ValidationError:
+                A field is invalid, named in the message.
+        """
+        super()._check()
+        self._check_exclusive('constraint', 'objective', 'State the constraint and the objective in two laws.')
+        if self.constraint is None and self.objective is None:
+            error_msg = 'A static law needs a `constraint` or an `objective`.'
+            raise self._get_error(error_msg)
+        if self.active is not None and self.objective is None:
+            error_msg = '`active` needs an `objective`, the linear objective it switches on.'
+            raise self._get_error(error_msg)

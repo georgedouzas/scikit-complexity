@@ -3,8 +3,20 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Collection, Mapping
+
 from ...base import _BaseParameters
+from ...errors import ValidationError
 from ...types import Call
+
+SOLVER_SETTINGS = {
+    'schedule': 'schedules',
+    'schedule_params': 'schedules',
+    'phase': 'phases',
+    'activity': 'activities',
+    'infeasible': 'infeasible',
+    'duals': 'duals',
+}
 
 
 class BaseLaw(_BaseParameters):
@@ -32,16 +44,59 @@ class BaseLaw(_BaseParameters):
         -n*r
     """
 
+    def _get_name(self) -> str:
+        """Return the name of the law in messages, its class and its label."""
+        label = self.get_params(deep=False)['label']
+        return f'{type(self).__name__} {label!r}' if label else type(self).__name__
+
+    def _get_error(self, message: str) -> ValidationError:
+        """Return the error of a field of the law, with the name of the law first."""
+        return ValidationError(f'{self._get_name()}: {message}')
+
+    def _check_exclusive(self, first: str, second: str, fix: str) -> None:
+        """Raise an error when the law holds two fields that exclude each other."""
+        params = self.get_params(deep=False)
+        if params[first] is not None and params[second] is not None:
+            error_msg = f'`{first}` and `{second}` exclude each other. {fix}'
+            raise self._get_error(error_msg)
+
+    def _check_keys(self, name: str, value: object, known: Collection[str], required: Collection[str] = ()) -> None:
+        """Raise an error for a settings dict of the law that is no dict, has an unknown key, or misses a key."""
+        if value is None:
+            return
+        if not isinstance(value, Mapping) or not all(isinstance(key, str) for key in value):
+            error_msg = f'`{name}` must be a dict keyed by name, not {value!r}.'
+            raise self._get_error(error_msg)
+        for key in value:
+            if key in SOLVER_SETTINGS and key not in known:
+                error_msg = (
+                    f'`{name}` takes no key {key!r}, which is a setting of the run. Give it to the solver as '
+                    f'`{SOLVER_SETTINGS[key]}`, keyed by the label of the law.'
+                )
+                raise self._get_error(error_msg)
+            if key not in known:
+                error_msg = f'`{name}` takes no key {key!r}. Use one of {sorted(known)}.'
+                raise self._get_error(error_msg)
+        missing = [key for key in required if key not in value]
+        if missing:
+            error_msg = f'`{name}` needs the key {missing[0]!r}.'
+            raise self._get_error(error_msg)
+
     def _check(self) -> None:
         """Raise an error for a field the law cannot take.
 
-        The interaction that states the law calls it when it is prepared. The law checks every `Call` it holds as a
-        field, and a child chains with `super()._check()` and then checks its own fields.
+        The interaction that states the law calls it when it is prepared. The law checks its label and every `Call` it
+        holds as a field, and a child chains with `super()._check()` and then checks its own fields. Each error names
+        the law, the field, and the fix.
 
         Raises:
             ValidationError:
-                A call of the law is relative and has arguments too.
+                A field is invalid, named in the message.
         """
-        for value in self.get_params(deep=False).values():
+        params = self.get_params(deep=False)
+        if not isinstance(params['label'], str):
+            error_msg = f'`label` must be a string, not {params["label"]!r}.'
+            raise self._get_error(error_msg)
+        for value in params.values():
             if isinstance(value, Call):
                 value._check()

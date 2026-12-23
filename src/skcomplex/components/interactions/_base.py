@@ -28,6 +28,7 @@ from ...errors import LabelError, ParameterShapeError, RoleError, SpaceError, Va
 from ...types import Declaration
 from ..base import BaseComponent, _Parameter, _RoleBinding, _State
 from ..laws import BaseTerm, ObjectiveLaw, RateLaw, UpdateLaw
+from ..laws._law import BaseLaw
 from ..laws.utils import relax
 from ..laws.utils._history import _RealFunction, delayed, derivative, lag
 from ..laws.utils._relaxations import relaxation_of
@@ -72,7 +73,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
     """
 
     _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = ()
-    laws_: Sequence[BaseTerm]
+    laws_: Sequence[BaseTerm | BaseLaw]
 
     _declared_from: tuple[list[object], Mapping[str, tuple[object, Declaration]]] | None = None
     """The attributes the variables declared from data were last read from and those variables, or `None` before the
@@ -655,9 +656,22 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
                 An argument is invalid, named in the message.
         """
         if isinstance(context, SimpleNamespace):
-            return super().prepare(context)
+            super().prepare(context)
+            self._check_laws()
+            return self
         self._prepare_on(context)
         return self
+
+    def _check_laws(self) -> None:
+        """Check the fields of every law the interaction states, naming the interaction in an error."""
+        for law in self.laws_:
+            if not isinstance(law, BaseLaw):
+                continue
+            try:
+                law._check()
+            except ValidationError as error:
+                error_msg = f'{error} It is a law of the interaction {self.label!r}.'
+                raise ValidationError(error_msg) from error
 
     def _prepare_on(self, space: BaseSpace | SimpleNamespace | None) -> None:
         """Check the interaction on the space of its system.

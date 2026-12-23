@@ -7,6 +7,14 @@ from collections.abc import Mapping
 
 from ._law import BaseLaw
 
+NOISE_KEYS = frozenset({'convention', 'process', 'conserved', 'hurst'})
+UPDATE_KEYS = frozenset({'source', 'neighborhood', 'reads', 'rule', 'rule_params', 'arrays', 'score', 'stochastic'})
+JUMP_KEYS = frozenset({'frequency', 'probability', 'waiting', 'change', 'reset'})
+CLOCKS = ('frequency', 'probability', 'waiting')
+EVENT_KEYS = frozenset({'when', 'reset', 'direction', 'stop'})
+CONTINUOUS = ('rate', 'noise')
+DISCRETE = ('update', 'increment')
+
 
 class DynamicLaw(BaseLaw):
     """A law that states how values change over time.
@@ -93,3 +101,65 @@ class DynamicLaw(BaseLaw):
         self.jumps = jumps
         self.events = events
         self.label = label
+
+    def _check_jump(self, name: str, jump: Mapping[str, object]) -> None:
+        """Raise an error for a jump whose clock is missing, doubled, or of the other time than the law."""
+        self._check_keys(f'jumps[{name!r}]', jump, JUMP_KEYS)
+        clocks = [key for key in CLOCKS if jump.get(key) is not None]
+        if len(clocks) != 1:
+            error_msg = (
+                f'The jump {name!r} needs one clock, `frequency` in continuous time, `probability` in discrete time, '
+                f'or `waiting`, not {clocks or "none"}.'
+            )
+            raise self._get_error(error_msg)
+        params = self.get_params(deep=False)
+        continuous = [key for key in CONTINUOUS if params[key] is not None]
+        discrete = [key for key in DISCRETE if params[key] is not None]
+        if clocks[0] == 'probability' and continuous:
+            error_msg = (
+                f'The jump {name!r} has a `probability`, which needs discrete time, but the law has `{continuous[0]}` '
+                'of continuous time. Give the jump a `frequency`.'
+            )
+            raise self._get_error(error_msg)
+        if clocks[0] == 'frequency' and discrete:
+            error_msg = (
+                f'The jump {name!r} has a `frequency`, which needs continuous time, but the law has `{discrete[0]}` '
+                'of discrete time. Give the jump a `probability`.'
+            )
+            raise self._get_error(error_msg)
+        if clocks[0] == 'waiting' and jump.get('change') is not None:
+            error_msg = f'The jump {name!r} has a `waiting` time, which excludes `change`. Set its values in `reset`.'
+            raise self._get_error(error_msg)
+
+    def _check(self) -> None:
+        """Raise an error for a field the law cannot take.
+
+        A step of discrete time excludes a rate or a noise of continuous time, each jump has one clock that fits the
+        time of the law, and the settings dicts take only their own keys.
+
+        Raises:
+            ValidationError:
+                A field is invalid, named in the message.
+        """
+        super()._check()
+        self._check_exclusive('update', 'increment', 'Give the next value in `update` or the change in `increment`.')
+        for step in DISCRETE:
+            for change in CONTINUOUS:
+                self._check_exclusive(step, change, f'State the step and the `{change}` in two laws.')
+        for name in (*CONTINUOUS, *DISCRETE):
+            if getattr(self, name) is not None and self.target is None:
+                error_msg = f'`{name}` needs a `target`, the value it changes.'
+                raise self._get_error(error_msg)
+        self._check_keys('noise_params', self.noise_params, NOISE_KEYS)
+        self._check_keys('update_params', self.update_params, UPDATE_KEYS)
+        for name, group in (('jumps', self.jumps), ('events', self.events)):
+            if group is not None and (not isinstance(group, Mapping) or not all(isinstance(key, str) for key in group)):
+                error_msg = f'`{name}` must be a dict keyed by the name of each of its {name}, not {group!r}.'
+                raise self._get_error(error_msg)
+        for name, jump in (self.jumps or {}).items():
+            if not isinstance(jump, Mapping):
+                error_msg = f'The jump {name!r} must be a dict of its clock, `change`, and `reset`, not {jump!r}.'
+                raise self._get_error(error_msg)
+            self._check_jump(name, jump)
+        for name, event in (self.events or {}).items():
+            self._check_keys(f'events[{name!r}]', event, EVENT_KEYS, required=('when',))

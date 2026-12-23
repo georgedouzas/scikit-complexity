@@ -13,7 +13,7 @@
   keyword-only constructor that only stores its arguments, with docstrings, runnable examples, and a section of the
   guide page on laws, and verify tests that a positional argument raises `TypeError`, and that `get_params`,
   `set_params`, and `clone` work
-- [ ] 2.2 Add the checks of their fields to the interaction's `_check`, with an error that names the label, the field,
+- [x] 2.2 Add the checks of their fields to the interaction's `_check`, with an error that names the label, the field,
   and the fix, and verify a test per rule of the `law-kinds` spec: `update` with `rate`, `probability` in continuous
   time, `waiting` with `frequency`, `constraint` with `objective`, an unknown key of `noise_params` or `update_params`
 - [ ] 2.3 Rename the seven classes to the private terms `_RateTerm`, `_NoiseTerm`, `_UpdateTerm`, `_JumpTerm`,
