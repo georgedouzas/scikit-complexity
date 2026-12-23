@@ -19,7 +19,7 @@
 - [x] 2.3 Add the hook `_get_terms` to both laws, which lowers a law into one of the seven classes per field it uses,
   call it in the interaction's `_get_stated_terms` and in every reader of `laws_`, and verify `nox -s fast-3.14` passes
   with the seven classes and with the two laws
-- [ ] 2.4 Add a test that rewrites one system of each form of today with the two laws, ODE, SDE, jump, map, agent,
+- [x] 2.4 Add a test that rewrites one system of each form of today with the two laws, ODE, SDE, jump, map, agent,
   lattice, Monte Carlo, renewal, fractional, DAE, linear program, and static, and verify each compiles to the same
   form, picks the same solver, and gives the same trajectory with the same seed
 

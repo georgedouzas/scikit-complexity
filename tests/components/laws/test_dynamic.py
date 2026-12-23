@@ -1,0 +1,114 @@
+"""Test the `_dynamic` module of `skcomplex.components.laws`."""
+
+from types import SimpleNamespace
+
+import numpy as np
+import pytest
+
+from skcomplex.components.elements import Element
+from skcomplex.components.laws import DynamicLaw, EventLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws.utils import draw, fractional
+from skcomplex.components.spaces import LatticeSpace, Neighborhood
+
+from .conftest import Laws, check_same_run
+
+AROUND = Neighborhood('radius', {'radius': 1, 'center': True})
+
+
+def _get_ball(s: SimpleNamespace) -> list[object]:
+    """Return the laws of a ball that falls and bounces, with the seven classes."""
+    h = s.target.h
+    speed = h.diff(s.t)
+    return [RateLaw(h.diff(s.t, 2), -9.81), EventLaw(h, {speed: -0.8 * speed}, direction=-1)]
+
+
+def _get_ball_law(s: SimpleNamespace) -> list[object]:
+    """Return the law of a ball that falls and bounces, with a dynamic law."""
+    h = s.target.h
+    speed = h.diff(s.t)
+    bounce = {'when': h, 'reset': {speed: -0.8 * speed}, 'direction': -1}
+    return [DynamicLaw(target=h.diff(s.t, 2), rate=-9.81, events={'bounce': bounce})]
+
+
+def _get_infection(s: SimpleNamespace) -> list[object]:
+    """Return the jump of an infection, with the seven classes."""
+    return [JumpLaw(0.001 * s.target.S * s.target.I, {s.target.S: -1, s.target.I: 1}, label='infection')]
+
+
+def _get_infection_law(s: SimpleNamespace) -> list[object]:
+    """Return the jump of an infection, with a dynamic law."""
+    infection = {'frequency': 0.001 * s.target.S * s.target.I, 'change': {s.target.S: -1, s.target.I: 1}}
+    return [DynamicLaw(jumps={'infection': infection})]
+
+
+def _save(agent: SimpleNamespace, system: object) -> None:
+    """Add the rate of an agent to its savings."""
+    del system
+    agent.savings += agent.rate
+
+
+def _get_left(x: float, left: float, right: float, **kwargs: object) -> float:
+    """Return the value of the left neighbour of a cell."""
+    del x, right, kwargs
+    return left
+
+
+FORMS: dict[str, tuple[Element, Laws, Laws, object]] = {
+    'ordinary differential equations': (
+        Element('e', values={'h': 1.0}),
+        _get_ball,
+        _get_ball_law,
+        np.linspace(0, 2, 21),
+    ),
+    'stochastic differential equations': (
+        Element('e', values={'x': 1.0}),
+        lambda s: [RateLaw(s.target.x, -s.target.x), NoiseLaw(s.target.x, 0.3)],
+        lambda s: [DynamicLaw(target=s.target.x, rate=-s.target.x, noise=0.3)],
+        np.linspace(0, 1, 11),
+    ),
+    'jumps': (Element('e', values={'S': 990.0, 'I': 10.0}), _get_infection, _get_infection_law, np.arange(6.0)),
+    'jumps per step': (
+        Element('e', values={'n': 0.0}),
+        lambda s: [UpdateLaw(s.target.n, 2 * draw('jump_birth', 'bernoulli', p=0.3), increment=True, label='birth')],
+        lambda s: [DynamicLaw(jumps={'birth': {'probability': 0.3, 'change': {s.target.n: 2}}})],
+        np.arange(31.0),
+    ),
+    'map': (
+        Element('e', values={'x': 0.2}),
+        lambda s: [UpdateLaw(s.target.x, 3.2 * s.target.x * (1 - s.target.x))],
+        lambda s: [DynamicLaw(target=s.target.x, update=3.2 * s.target.x * (1 - s.target.x))],
+        np.arange(21.0),
+    ),
+    'agents': (
+        Element('e', values={'savings': 0.0, 'rate': 1.0}, n_members=3),
+        lambda s: [UpdateLaw(s.target, _save)],
+        lambda s: [DynamicLaw(target=s.target, update=_save)],
+        2,
+    ),
+    'lattice': (
+        Element('e', values={'x': [0.0, 1.0, 2.0, 3.0, 4.0]}, space=LatticeSpace(5)),
+        lambda s: [UpdateLaw(s.target.x, _get_left, neighborhood=AROUND)],
+        lambda s: [DynamicLaw(target=s.target.x, update=_get_left, update_params={'neighborhood': AROUND})],
+        3,
+    ),
+    'renewal': (
+        Element('e', values={'n': 0.0}, n_members=None),
+        lambda s: [JumpLaw(waiting=draw('wait', 'expon'), reset={s.target.n: s.target.n + 1}, label='ticks')],
+        lambda s: [
+            DynamicLaw(jumps={'ticks': {'waiting': draw('wait', 'expon'), 'reset': {s.target.n: s.target.n + 1}}}),
+        ],
+        np.arange(0.0, 10.25, 0.25),
+    ),
+    'fractional differential equations': (
+        Element('e', values={'x': 1.0}),
+        lambda s: [RateLaw(fractional(s.target.x, 0.6), -s.target.x)],
+        lambda s: [DynamicLaw(target=fractional(s.target.x, 0.6), rate=-s.target.x)],
+        np.arange(0, 5.5, 0.5),
+    ),
+}
+
+
+@pytest.mark.parametrize('form', sorted(FORMS))
+def test_same_system_with_dynamic_laws(form: str) -> None:
+    """Test that a system written with dynamic laws has the form, solver, and run of the seven classes."""
+    check_same_run(*FORMS[form])
