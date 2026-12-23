@@ -3,11 +3,13 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from abc import ABC, abstractmethod
 from collections.abc import Collection, Mapping
 
 from ...base import _BaseParameters
 from ...errors import ValidationError
 from ...types import Call
+from ._base import BaseTerm
 
 SOLVER_SETTINGS = {
     'schedule': 'schedules',
@@ -19,7 +21,7 @@ SOLVER_SETTINGS = {
 }
 
 
-class BaseLaw(_BaseParameters):
+class BaseLaw(_BaseParameters, ABC):
     """An abstract law, a statement of how values change or which values hold.
 
     A law is written as a scikit-learn estimator. Its constructor takes every field by keyword and only stores it, so
@@ -61,7 +63,7 @@ class BaseLaw(_BaseParameters):
             raise self._get_error(error_msg)
 
     def _check_keys(self, name: str, value: object, known: Collection[str], required: Collection[str] = ()) -> None:
-        """Raise an error for a settings dict of the law that is no dict, has an unknown key, or misses a key."""
+        """Raise an error for a settings dict with an unknown or a missing key."""
         if value is None:
             return
         if not isinstance(value, Mapping) or not all(isinstance(key, str) for key in value):
@@ -81,6 +83,10 @@ class BaseLaw(_BaseParameters):
         if missing:
             error_msg = f'`{name}` needs the key {missing[0]!r}.'
             raise self._get_error(error_msg)
+
+    @abstractmethod
+    def _get_terms(self) -> list[BaseTerm]:
+        """Return the terms the law holds, which the compiler reads in its place."""
 
     def _check(self) -> None:
         """Raise an error for a field the law cannot take.

@@ -27,8 +27,7 @@ from ..._tags import Tags
 from ...errors import LabelError, ParameterShapeError, RoleError, SpaceError, ValidationError
 from ...types import Declaration
 from ..base import BaseComponent, _Parameter, _RoleBinding, _State
-from ..laws import BaseTerm, ObjectiveLaw, RateLaw, UpdateLaw
-from ..laws._law import BaseLaw
+from ..laws import BaseTerm, DynamicLaw, ObjectiveLaw, RateLaw, StaticLaw, UpdateLaw
 from ..laws.utils import relax
 from ..laws.utils._history import _RealFunction, delayed, derivative, lag
 from ..laws.utils._relaxations import relaxation_of
@@ -73,7 +72,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
     """
 
     _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = ()
-    laws_: Sequence[BaseTerm | BaseLaw]
+    laws_: Sequence[BaseTerm | DynamicLaw | StaticLaw]
 
     _declared_from: tuple[list[object], Mapping[str, tuple[object, Declaration]]] | None = None
     """The attributes the variables declared from data were last read from and those variables, or `None` before the
@@ -485,7 +484,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
             if not isinstance(self._get_law_params().get(name), list | np.ndarray):
                 raise
             raise self._get_unshaped_error(name) from error
-        stated = prepared.laws_
+        stated = prepared._get_stated_terms()
         if self._get_within() is not None:
             stated = [item for law in stated for item in self._get_energy_forces(law, functional, time)]
         laws: list[BaseTerm] = []
@@ -662,10 +661,18 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         self._prepare_on(context)
         return self
 
+    def _get_stated_terms(self) -> list[BaseTerm]:
+        """Return the laws of a prepared interaction, each lowered into its terms."""
+        return [
+            term
+            for law in self.laws_
+            for term in (law._get_terms() if isinstance(law, DynamicLaw | StaticLaw) else [law])
+        ]
+
     def _check_laws(self) -> None:
-        """Check the fields of every law the interaction states, naming the interaction in an error."""
+        """Check the fields of every law the interaction states."""
         for law in self.laws_:
-            if not isinstance(law, BaseLaw):
+            if not isinstance(law, DynamicLaw | StaticLaw):
                 continue
             try:
                 law._check()

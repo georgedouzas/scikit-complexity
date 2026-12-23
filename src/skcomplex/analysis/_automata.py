@@ -641,7 +641,7 @@ def _get_local_rule(interaction: BaseInteraction, system: CompositeSystem) -> _L
             if isinstance(item, UpdateLaw) and item.neighborhood is not None
             else item
         )
-        for item in clone(interaction).prepare(namespace).laws_
+        for item in clone(interaction).prepare(namespace)._get_stated_terms()
     ]
     law = next((item for item in laws if isinstance(item, LocalRuleLaw)), None)
     if law is None:
@@ -1309,7 +1309,7 @@ def _read_network(system: CompositeSystem) -> _Network:
     laws = [
         _read_network_law(interaction.label, law, columns, states)
         for interaction in system.interactions
-        for law in clone(interaction).prepare(_get_namespace(interaction, namespaces)).laws_
+        for law in clone(interaction).prepare(_get_namespace(interaction, namespaces))._get_stated_terms()
     ]
     return _Network(system, states, sum(item.size for item in columns.values()), tuple(laws))
 

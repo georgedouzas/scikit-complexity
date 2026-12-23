@@ -3,9 +3,18 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+import re
 from collections.abc import Mapping
+from typing import Any
 
+from ._base import BaseTerm
+from ._event import EventLaw
+from ._jump import JumpLaw
 from ._law import BaseLaw
+from ._noise import NoiseLaw
+from ._rate import RateLaw
+from ._update import UpdateLaw
+from .utils import draw
 
 NOISE_KEYS = frozenset({'convention', 'process', 'conserved', 'hurst'})
 UPDATE_KEYS = frozenset({'source', 'neighborhood', 'reads', 'rule', 'rule_params', 'arrays', 'score', 'stochastic'})
@@ -83,12 +92,12 @@ class DynamicLaw(BaseLaw):
         target: object = None,
         rate: object = None,
         noise: object = None,
-        noise_params: Mapping[str, object] | None = None,
+        noise_params: Mapping[str, Any] | None = None,
         update: object = None,
         increment: object = None,
-        update_params: Mapping[str, object] | None = None,
-        jumps: Mapping[str, Mapping[str, object]] | None = None,
-        events: Mapping[str, Mapping[str, object]] | None = None,
+        update_params: Mapping[str, Any] | None = None,
+        jumps: Mapping[str, Mapping[str, Any]] | None = None,
+        events: Mapping[str, Mapping[str, Any]] | None = None,
         label: str = '',
     ) -> None:
         self.target = target
@@ -102,8 +111,8 @@ class DynamicLaw(BaseLaw):
         self.events = events
         self.label = label
 
-    def _check_jump(self, name: str, jump: Mapping[str, object]) -> None:
-        """Raise an error for a jump whose clock is missing, doubled, or of the other time than the law."""
+    def _check_jump(self, name: str, jump: Mapping[str, Any]) -> None:
+        """Raise an error for a jump without one clock that fits the time of the law."""
         self._check_keys(f'jumps[{name!r}]', jump, JUMP_KEYS)
         clocks = [key for key in CLOCKS if jump.get(key) is not None]
         if len(clocks) != 1:
@@ -131,27 +140,58 @@ class DynamicLaw(BaseLaw):
             error_msg = f'The jump {name!r} has a `waiting` time, which excludes `change`. Set its values in `reset`.'
             raise self._get_error(error_msg)
 
-    def _check(self) -> None:
-        """Raise an error for a field the law cannot take.
+    def _get_draw_name(self, jump: str) -> str:
+        """Return the name of the draw that fires a jump of discrete time."""
+        return re.sub(r'\W', '_', f'jump_{self.label}_{jump}' if self.label else f'jump_{jump}')
 
-        A step of discrete time excludes a rate or a noise of continuous time, each jump has one clock that fits the
-        time of the law, and the settings dicts take only their own keys.
-
-        Raises:
-            ValidationError:
-                A field is invalid, named in the message.
-        """
-        super()._check()
-        self._check_exclusive('update', 'increment', 'Give the next value in `update` or the change in `increment`.')
-        for step in DISCRETE:
-            for change in CONTINUOUS:
-                self._check_exclusive(step, change, f'State the step and the `{change}` in two laws.')
-        for name in (*CONTINUOUS, *DISCRETE):
-            if getattr(self, name) is not None and self.target is None:
-                error_msg = f'`{name}` needs a `target`, the value it changes.'
+    def _get_jump_terms(self, name: str, jump: Mapping[str, Any]) -> list[BaseTerm]:
+        """Return the terms of one jump, a jump law or increments drawn each step."""
+        change = jump.get('change')
+        reset = jump.get('reset')
+        if jump.get('waiting') is not None:
+            return [JumpLaw(waiting=jump['waiting'], reset=reset, label=name)]
+        if jump.get('frequency') is not None:
+            if reset is not None:
+                error_msg = f'The jump {name!r} has a `frequency` and a `reset`. Give its changes in `change`.'
                 raise self._get_error(error_msg)
-        self._check_keys('noise_params', self.noise_params, NOISE_KEYS)
-        self._check_keys('update_params', self.update_params, UPDATE_KEYS)
+            return [JumpLaw(jump['frequency'], change, label=name)]
+        fires = draw(self._get_draw_name(name), 'bernoulli', p=jump['probability'])
+        terms: list[BaseTerm] = [
+            UpdateLaw(value, amount * fires, increment=True, label=name) for value, amount in dict(change or {}).items()
+        ]
+        terms += [
+            UpdateLaw(value, fires * new + (1 - fires) * value, label=name) for value, new in dict(reset or {}).items()
+        ]
+        return terms
+
+    def _get_terms(self) -> list[BaseTerm]:
+        """Return the terms the law holds, one or more per field it uses."""
+        terms: list[BaseTerm] = []
+        if self.rate is not None:
+            terms.append(RateLaw(self.target, self.rate, label=self.label))
+        if self.noise is not None:
+            terms.append(NoiseLaw(self.target, self.noise, label=self.label, **dict(self.noise_params or {})))
+        settings = dict(self.update_params or {})
+        if self.update is not None:
+            terms.append(UpdateLaw(self.target, self.update, label=self.label, **settings))
+        if self.increment is not None:
+            terms.append(UpdateLaw(self.target, self.increment, increment=True, label=self.label, **settings))
+        for name, jump in (self.jumps or {}).items():
+            terms += self._get_jump_terms(name, jump)
+        for name, event in (self.events or {}).items():
+            terms.append(
+                EventLaw(
+                    event['when'],
+                    event.get('reset'),
+                    direction=event.get('direction', 0),
+                    terminal=event.get('stop', False),
+                    label=name,
+                ),
+            )
+        return terms
+
+    def _check_groups(self) -> None:
+        """Raise an error for invalid jumps or events."""
         for name, group in (('jumps', self.jumps), ('events', self.events)):
             if group is not None and (not isinstance(group, Mapping) or not all(isinstance(key, str) for key in group)):
                 error_msg = f'`{name}` must be a dict keyed by the name of each of its {name}, not {group!r}.'
@@ -163,3 +203,32 @@ class DynamicLaw(BaseLaw):
             self._check_jump(name, jump)
         for name, event in (self.events or {}).items():
             self._check_keys(f'events[{name!r}]', event, EVENT_KEYS, required=('when',))
+
+    def _check(self) -> None:
+        """Raise an error for a field the law cannot take.
+
+        A step of discrete time excludes a rate or a noise of continuous time, each jump has one clock that fits the
+        time of the law, and the settings dicts take only their own keys.
+
+        Raises:
+            ValidationError:
+                A field is invalid, named in the message.
+        """
+        super()._check()
+        params = self.get_params(deep=False)
+        if all(params[name] is None for name in (*CONTINUOUS, *DISCRETE, 'jumps', 'events')):
+            error_msg = (
+                'The law states no change. Give it a `rate`, `noise`, `update`, `increment`, `jumps`, or `events`.'
+            )
+            raise self._get_error(error_msg)
+        self._check_exclusive('update', 'increment', 'Give the next value in `update` or the change in `increment`.')
+        for step in DISCRETE:
+            for change in CONTINUOUS:
+                self._check_exclusive(step, change, f'State the step and the `{change}` in two laws.')
+        for name in (*CONTINUOUS, *DISCRETE):
+            if params[name] is not None and self.target is None:
+                error_msg = f'`{name}` needs a `target`, the value it changes.'
+                raise self._get_error(error_msg)
+        self._check_keys('noise_params', self.noise_params, NOISE_KEYS)
+        self._check_keys('update_params', self.update_params, UPDATE_KEYS)
+        self._check_groups()

@@ -3,7 +3,7 @@
 ### Requirement: The library holds the laws of the operator form
 A `DynamicLaw` whose `target` lies in a Hilbert space SHALL state the operator form. Its `rate` SHALL add a Hermitian
 operator to the generator, and each of its `jumps` SHALL add the collapse operator of its `change` at the non-negative
-`frequency` of the jump. `LawTermsPass` SHALL lower them into the private terms of the generator and of the
+`frequency` of the jump. The law SHALL lower them into the private terms of the generator and of the
 dissipators, and `OperatorCompiler` SHALL compile them, checking at compile time that the generator is Hermitian.
 
 #### Scenario: Interaction over a lattice

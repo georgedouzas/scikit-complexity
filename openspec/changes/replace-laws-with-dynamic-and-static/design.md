@@ -56,7 +56,7 @@ scikit-learn checks parameters in `fit` and never in the constructor.
 
 Frozen dataclasses were rejected. Scikit-learn does not use them for what a user builds, and a user who tunes a model
 expects `set_params` and `clone` on every object they write. A law no longer compares equal by its fields. The engine
-keeps the value semantics it needs inside the compiler, where `LawTermsPass` lowers each law into frozen private
+keeps the value semantics it needs inside the compiler, where each law is lowered into frozen private
 terms.
 
 ```python
@@ -94,10 +94,15 @@ excludes `frequency`, `probability`, and `change`, a `StaticLaw` holds `constrai
 
 ### The seven classes become private terms
 
-A new first pass of the compiler, `LawTermsPass`, lowers each public law into one private term per field it uses:
-`_RateTerm`, `_NoiseTerm`, `_UpdateTerm`, `_JumpTerm`, `_EventTerm`, `_ConstraintTerm`, and `_ObjectiveTerm`, on the
-base `BaseTerm`. These are today's seven classes, renamed private and stripped of the fields that left, and they stay
-frozen dataclasses, since only the library builds and reads them. Every later pass, the 14 private laws, the forms
+Each law lowers itself into one private term per field it uses through its hook `_get_terms`: `_RateTerm`,
+`_NoiseTerm`, `_UpdateTerm`, `_JumpTerm`, `_EventTerm`, `_ConstraintTerm`, and `_ObjectiveTerm`, on the base
+`BaseTerm`. A jump with a `frequency` or a `waiting` time becomes a jump term, and a jump with a `probability` becomes
+increments of its `change` times one Bernoulli draw named after the jump, as a random update runs today. These are
+today's seven classes, renamed private and stripped of the fields that left, and they stay frozen dataclasses, since
+only the library builds and reads them. The interaction lowers the laws it states before it hands them to the census,
+in `_get_stated_terms`, so every reader of `laws_` sees terms. A first pass of the compiler was rejected: the
+components never import the engine, and the census already rewrites the laws of an interaction into its states while
+it reads them, so a pass would come too late. Every later pass, the 14 private laws, the forms
 table, `_get_kind_of`, and the `law_forms` of the solvers read terms as they read classes today. A rewrite of the
 compiler around fields was rejected: the private laws and the forms already encode the mathematics, and only the public
 surface was wrong.
@@ -168,7 +173,7 @@ Change `reduce-library-to-core` keeps the operator form whole in the library, so
 classes, `GeneratorLaw` and `DissipatorLaw`, which `OperatorCompiler` compiles. They become terms of `DynamicLaw` like
 the seven, with no new keyword. On a target that lies in a Hilbert space, `rate` holds the Hermitian generator `H` of
 `dx/dt = -i H x`, and each Lindblad term is a jump: `jumps={'decay': {'frequency': gamma, 'change': L}}`, the collapse
-operator `L` at the rate `gamma`, which is how the quantum trajectory solver already draws it. `LawTermsPass` lowers
+operator `L` at the rate `gamma`, which is how the quantum trajectory solver already draws it. `_get_terms` lowers
 that `rate` to the generator and those jumps to the dissipators, and rejects `noise`, `update`, and `events` on an
 operator target with the issue `operator-term`.
 
@@ -195,9 +200,9 @@ run. The gallery checks of both show any loss.
 ## Migration Plan
 
 1. Rebase the spec deltas of this change on the main specs that `reduce-library-to-core` leaves.
-2. Add the two laws, `LawTermsPass`, and the terms, with the seven classes still public, so both run side by side.
+2. Add the two laws and their lowering into terms, with the seven classes still public, so both run side by side.
 3. Move the run settings to the solvers, then structure as state and the run objectives.
-4. Rewrite the library, the tests, the guide, the gallery, and the active changes, then remove the seven classes from
-the surface.
+4. Rewrite the library, the tests, the guide, the gallery, and the active changes, then rename the seven classes to the
+private terms, which removes them from the surface.
 
 Rollback is a revert of the merge.

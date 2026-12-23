@@ -16,10 +16,9 @@
 - [x] 2.2 Add the checks of their fields to the interaction's `_check`, with an error that names the label, the field,
   and the fix, and verify a test per rule of the `law-kinds` spec: `update` with `rate`, `probability` in continuous
   time, `waiting` with `frequency`, `constraint` with `objective`, an unknown key of `noise_params` or `update_params`
-- [ ] 2.3 Rename the seven classes to the private terms `_RateTerm`, `_NoiseTerm`, `_UpdateTerm`, `_JumpTerm`,
-  `_EventTerm`, `_ConstraintTerm`, and `_ObjectiveTerm`, keep public aliases for the duration of this change, add
-  `LawTermsPass` as the first pass of the compiler, which lowers each public law into one term per field it uses, and
-  verify `nox -s fast-3.14` passes with the seven classes and with the two laws
+- [x] 2.3 Add the hook `_get_terms` to both laws, which lowers a law into one of the seven classes per field it uses,
+  call it in the interaction's `_get_stated_terms` and in every reader of `laws_`, and verify `nox -s fast-3.14` passes
+  with the seven classes and with the two laws
 - [ ] 2.4 Add a test that rewrites one system of each form of today with the two laws, ODE, SDE, jump, map, agent,
   lattice, Monte Carlo, renewal, fractional, DAE, linear program, and static, and verify each compiles to the same
   form, picks the same solver, and gives the same trajectory with the same seed
@@ -72,8 +71,9 @@
   gallery's `SubstitutionLaw` and `ProductionLaw` as `DynamicLaw`s with an `update`, and verify
   `pytest tests/engine/solvers/test_operator.py`, `nox -s "gallery-run(field='physics')"`, and the rewriting
   scripts pass
-- [ ] 6.3 Remove the public aliases of the seven classes and the re-export of `BaseLaw`, and verify `nox -s tests` and
-  `nox -s gallery` pass
+- [ ] 6.3 Rename the seven classes to the private terms `_RateTerm`, `_NoiseTerm`, `_UpdateTerm`, `_JumpTerm`,
+  `_EventTerm`, `_ConstraintTerm`, and `_ObjectiveTerm`, remove them and `BaseTerm` from the surface, and verify
+  `nox -s tests` and `nox -s gallery` pass
 - [ ] 6.4 Rewrite the user guide's page on laws around the two laws, with a table from each old field to its new
   place, add a changelog entry with the same table, and verify `nox -s docs` passes
 

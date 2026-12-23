@@ -3,7 +3,10 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from ._base import BaseTerm
+from ._constraint import ConstraintLaw
 from ._law import BaseLaw
+from ._objective import ObjectiveLaw
 
 
 class StaticLaw(BaseLaw):
@@ -59,6 +62,12 @@ class StaticLaw(BaseLaw):
         self.over = over
         self.active = active
         self.label = label
+
+    def _get_terms(self) -> list[BaseTerm]:
+        """Return the term the law holds, a constraint or an objective."""
+        if self.constraint is not None:
+            return [ConstraintLaw(self.constraint, target=self.over, label=self.label)]
+        return [ObjectiveLaw(self.objective, self.over, active=self.active, label=self.label)]
 
     def _check(self) -> None:
         """Raise an error for a field the law cannot take.
