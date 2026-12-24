@@ -4,12 +4,17 @@ from types import SimpleNamespace
 
 import numpy as np
 import pytest
+from sage.all__sagemath_symbolics import var
 
 from skcomplex.components.elements import Element
 from skcomplex.components.laws import ConstraintLaw, DynamicLaw, ObjectiveLaw, RateLaw, StaticLaw
+from skcomplex.components.laws.utils import final, integral
 from skcomplex.engine.solvers import MetropolisSolver
+from skcomplex.errors import ValidationError
 
 from .conftest import Laws, check_same_run, get_run
+
+X, U = var('x u')
 
 
 def _get_dae(s: SimpleNamespace) -> list[object]:
@@ -108,3 +113,30 @@ def test_objective_params_record_the_duals() -> None:
     new = get_run(Element('e', values={'direct': 0.0, 'detour': 0.0}), _get_duals(StaticLaw), 1.0)[0]
     duals = [system.simulate(horizon=1.0).get_values('e.dual_0').tolist() for system in (old, new)]
     assert duals[0] == duals[1]
+
+
+def test_run_objective_lowers_to_controls_and_a_terminal_cost() -> None:
+    """Test that an objective of `integral` and `final` steers the values in `over` with both costs."""
+    (term,) = StaticLaw(objective=integral(X**2 + U**2) + final(2 * X**2), over=[U], label='cost')._get_terms()
+    assert isinstance(term, ObjectiveLaw)
+    assert term.controls == [U]
+    assert bool(term.value == X**2 + U**2)
+    assert bool(term.terminal == 2 * X**2)
+    assert term.label == 'cost'
+
+
+@pytest.mark.parametrize(
+    ('params', 'message'),
+    [
+        ({'objective': integral(X**2 + U**2)}, 'needs `over`, the controls'),
+        (
+            {'objective': integral(X**2 + U**2), 'over': [U], 'objective_params': {'duals': True}},
+            'takes no `objective_params`',
+        ),
+        ({'constraint': integral(X) - 1}, '`constraint` holds `integral` or `final`'),
+    ],
+)
+def test_run_objectives_are_checked(params: dict, message: str) -> None:
+    """Test that a run objective has controls and no settings of a linear objective, and a constraint no helper."""
+    with pytest.raises(ValidationError, match=message):
+        StaticLaw(**params)._check()

@@ -50,8 +50,8 @@ time, rates, run objectives, and boundary laws, and validation SHALL report a sy
 
 #### Scenario: Control changed by a law
 - **WHEN** the `over` of a run objective names a value that a `DynamicLaw` changes
-- **THEN** validation reports an error whose path is the value and whose fix removes it from `over` or from the target
-  of the dynamic law
+- **THEN** validation reports an error with the code `run-control-changed` whose path is the value and whose fix
+  removes it from `over` or from the target of the dynamic law
 
 ### Requirement: Optimal control solvers take their objective
 `PontryaginSolver` and `CollocationSolver` SHALL take the run objective of the system's `StaticLaw`, whose `integral`
@@ -59,9 +59,10 @@ holds the running cost and whose `final` holds the terminal cost, in place of th
 objective law. They SHALL raise a named error for a system without a run objective or a system under discrete time.
 
 #### Scenario: Objective under discrete time
-- **WHEN** a collocation solver is run on a system with a run objective declared with discrete time
-- **THEN** the run raises a named error that says run objectives need continuous time
+- **WHEN** a system with a run objective steps in discrete time through a `DynamicLaw` with an `update`
+- **THEN** validation reports an issue with the code `run-objective-time` that says run objectives need continuous
+  time
 
 #### Scenario: Missing run objective
-- **WHEN** a collocation solver is run on a system whose `StaticLaw` objectives hold no `integral` and no `final`
-- **THEN** the run raises a named error that says the solver needs a run objective
+- **WHEN** a collocation solver prepares the compiled problem of a system whose laws hold no run objective
+- **THEN** it raises a `SolverError` that says the solver needs a run objective

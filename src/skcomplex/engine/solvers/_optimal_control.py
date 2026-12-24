@@ -488,8 +488,9 @@ class OptimalControlSolver(Solver):
         else:
             if self.objective is None:
                 error_msg = (
-                    f'{type(self).__name__} has no objective. State the cost with an objective law that names its '
-                    'controls, such as `ObjectiveLaw(s.plant.x**2 + s.plant.u**2, controls=[s.plant.u])`.'
+                    f'{type(self).__name__} needs a run objective. State the cost with a `StaticLaw` whose objective '
+                    'holds `integral` or `final`, such as `StaticLaw(objective=integral(s.plant.x**2 + s.plant.u**2), '
+                    'over=[s.plant.u])`.'
                 )
                 raise SolverError(error_msg)
             controls = self._controls(problem, symbols)

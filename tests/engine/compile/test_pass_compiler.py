@@ -18,10 +18,12 @@ from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import (
     BaseTerm,
+    DynamicLaw,
     JumpLaw,
     NoiseLaw,
     ObjectiveLaw,
     RateLaw,
+    StaticLaw,
     UpdateLaw,
 )
 from skcomplex.components.laws.utils import (
@@ -32,6 +34,7 @@ from skcomplex.components.laws.utils import (
     displacement,
     exterior_derivative,
     hodge_star,
+    integral,
     integral_transform,
     integration_variable,
     inverse_helmholtz,
@@ -2225,3 +2228,33 @@ def test_pass_compiler_compiles_a_system_of_words_by_the_compiler_its_words_name
     assert problem.form == FormKind.COUPLED
     assert [partition.name for partition in problem.partitions] == ['system', 'pond']
     assert problem.states.names == ['probe.y', 'pond/algae.A', 'pond/algae.B', 'pond/algae.size']
+
+
+@pytest.mark.parametrize(
+    ('laws', 'code', 'path'),
+    [
+        (
+            lambda s: [
+                DynamicLaw(target=s.target.x, update=s.target.x + s.target.u),
+                StaticLaw(objective=integral(s.target.x**2 + s.target.u**2), over=[s.target.u]),
+            ],
+            'run-objective-time',
+            'system',
+        ),
+        (
+            lambda s: [
+                DynamicLaw(target=s.target.x, rate=s.target.u),
+                DynamicLaw(target=s.target.u, rate=-s.target.u),
+                StaticLaw(objective=integral(s.target.x**2 + s.target.u**2), over=[s.target.u]),
+            ],
+            'run-control-changed',
+            'plant.u',
+        ),
+    ],
+)
+def test_validation_reports_a_run_objective_in_discrete_time_or_over_a_changed_value(laws, code, path):
+    """Test that a run objective needs continuous time and controls that no dynamic law changes."""
+    control = Interaction('control', roles={'target': 'plant'}, laws=laws)
+    system = System(elements=[Element('plant', values={'x': 1.0, 'u': 0.0})], interactions=[control])
+    (issue,) = PassCompiler().prepare(system).report_.errors
+    assert (issue.code, issue.path) == (code, path)

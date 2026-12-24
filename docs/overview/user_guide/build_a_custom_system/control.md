@@ -60,8 +60,10 @@ value. Without one it keeps its initial value.
 
 ## Objectives and optimal control
 
-This section finds the control that minimises a cost over a run. The cost is an objective law that names the values it
-steers, `ObjectiveLaw(cost, controls=[s.plant.u])`, and the bounds of a control are the allowed values of its element.
+This section finds the control that minimises a cost over a run. The cost is a run objective, a `StaticLaw` whose
+objective adds up `integral` and `final` terms and whose `over` names the controls it steers,
+`StaticLaw(objective=integral(cost), over=[s.plant.u])`, and the bounds of a control are the allowed values of its
+element. A control is a value that no dynamic law changes.
 The plant `x' = u` starts at `x = 1`, and the cost integrates `(x^2 + u^2) / 2` over one time unit, so the control
 must pull the state to zero without spending too much effort. `OptimalControlSolver(method='pontryagin')` solves the
 problem by the maximum principle of Pontryagin.
@@ -75,7 +77,8 @@ from sage.all__sagemath_symbolics import RealSet
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import ObjectiveLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw, StaticLaw
+from skcomplex.components.laws.utils import integral
 from skcomplex.engine.solvers import OptimalControlSolver
 from skcomplex.systems import System
 
@@ -89,7 +92,8 @@ class PlantElement(Element):
 
 def regulate(s):
     plant = s.target
-    return [RateLaw(plant.x.diff(s.t), plant.u), ObjectiveLaw((plant.x**2 + plant.u**2) / 2, controls=[plant.u])]
+    cost = StaticLaw(objective=integral((plant.x**2 + plant.u**2) / 2), over=[plant.u])
+    return [DynamicLaw(target=plant.x, rate=plant.u), cost]
 
 
 regulator = Interaction('regulator', roles={'target': 'plant'}, laws=regulate)
@@ -114,11 +118,13 @@ transcribed = (
 round(float(transcribed.get_values('plant.u')[0]), 3)
 ```
 
-Collocation on 21 nodes gives the initial control -0.761, within 0.001 of the sweep. The objective law has two parts.
+Collocation on 21 nodes gives the initial control -0.761, within 0.001 of the sweep. A run objective has two parts.
 
-- Its value is the running cost, integrated over the run.
-- `terminal` is the terminal cost at the end time of the run, such as the value of the capital an
-  economy leaves, `ObjectiveLaw(-utility, controls=[s.target.c], terminal=-value)`.
+- `integral(L)` holds the running cost `L`, integrated over the run.
+- `final(Phi)` holds the terminal cost at the end time of the run, such as the value of the capital an economy leaves,
+  `StaticLaw(objective=integral(-utility) + final(-value), over=[s.target.c])`.
+
+`integral` and `final` belong to the objective of a `StaticLaw` alone, and a run objective needs continuous time.
 
 The run minimises the integral of the running cost plus the terminal cost. A cost to maximise, such as a profit, is
 minimised with its sign changed.
@@ -151,13 +157,13 @@ domains nonnegative instead.
 `simulate` raises a `SolverError` for each of these cases.
 
 - A system with noise, jumps, or updates runs with an optimal control solver.
-- A system has no objective law with controls.
+- A system has no run objective.
 - A system runs under discrete time, since an objective needs static or continuous time.
 
 ```python continuation
 from skcomplex.errors import SolverError
 
-drift = Interaction('drift', roles={'target': 'plant'}, laws=lambda s: [RateLaw(s.target.x.diff(s.t), s.target.u)])
+drift = Interaction('drift', roles={'target': 'plant'}, laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.target.u)])
 try:
     System(
         elements=[PlantElement('plant')],
@@ -169,8 +175,9 @@ except SolverError as error:
 message
 ```
 
-The message reads "OptimalControlSolver has no objective", and the fix is to state the cost with an objective law that
-names its controls, such as `ObjectiveLaw(s.plant.x**2 + s.plant.u**2, controls=[s.plant.u])`.
+The message reads "OptimalControlSolver needs a run objective", and the fix is to state the cost with a `StaticLaw`
+whose objective holds `integral` or `final`, such as `StaticLaw(objective=integral(s.plant.x**2 + s.plant.u**2),
+over=[s.plant.u])`.
 
 ## Feedback controllers
 

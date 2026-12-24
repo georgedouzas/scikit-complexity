@@ -4,15 +4,18 @@ from types import SimpleNamespace
 
 import numpy as np
 import pytest
+from sage.all__sagemath_symbolics import var
 
 from skcomplex.components.elements import Element
 from skcomplex.components.laws import DynamicLaw, EventLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
-from skcomplex.components.laws.utils import draw, fractional, where
+from skcomplex.components.laws.utils import draw, final, fractional, integral, where
 from skcomplex.components.spaces import LatticeSpace, Neighborhood
+from skcomplex.errors import ValidationError
 
 from .conftest import Laws, check_same_run
 
 AROUND = Neighborhood('radius', {'radius': 1, 'center': True})
+X = var('x')
 
 
 def _get_ball(s: SimpleNamespace) -> list[object]:
@@ -130,3 +133,11 @@ FORMS: dict[str, tuple[Element, Laws, Laws, object]] = {
 def test_same_system_with_dynamic_laws(form: str) -> None:
     """Test that a system written with dynamic laws has the form, solver, and run of the seven classes."""
     check_same_run(*FORMS[form])
+
+
+@pytest.mark.parametrize('field', ['rate', 'update'])
+def test_run_helpers_belong_to_objectives(field: str) -> None:
+    """Test that a dynamic law that holds `integral` or `final` names the field and the objective of a static law."""
+    law = DynamicLaw(target=X, **{field: integral(X**2) + final(X)})
+    with pytest.raises(ValidationError, match=f'`{field}` holds `integral` or `final`.*objective of a `StaticLaw`'):
+        law._check()

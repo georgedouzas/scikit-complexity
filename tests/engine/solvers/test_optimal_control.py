@@ -11,7 +11,8 @@ from scipy.optimize import brentq
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import ObjectiveLaw, RateLaw
+from skcomplex.components.laws import RateLaw, StaticLaw
+from skcomplex.components.laws.utils import integral
 from skcomplex.engine.solvers import OptimalControlSolver
 from skcomplex.errors import SolverError, ValidationError
 from skcomplex.systems import System
@@ -25,7 +26,7 @@ HORIZON = 1.0
 @pytest.mark.parametrize('method', ['pontryagin', 'collocation'])
 def test_optimal_control_needs_an_objective(linear_quadratic, method):
     """Test that an optimal control solver of a system without an objective law raises a named error."""
-    with pytest.raises(SolverError, match='has no objective'):
+    with pytest.raises(SolverError, match='needs a run objective'):
         linear_quadratic(OptimalControlSolver(method), cost=False).simulate(horizon=1.0)
 
 
@@ -68,7 +69,7 @@ def _regulated_plant(solver='auto'):
         roles={'target': 'plant'},
         laws=lambda s: [
             RateLaw(s.target.x.diff(s.t), s.target.u),
-            ObjectiveLaw((s.target.x**2 + s.target.u**2) / 2, controls=[s.target.u]),
+            StaticLaw(objective=integral((s.target.x**2 + s.target.u**2) / 2), over=[s.target.u]),
         ],
     )
     return System(elements=[plant], interactions=[regulator], solver=solver).prepare()
@@ -96,7 +97,7 @@ def test_optimal_control_bounds_a_control_by_its_allowed_values():
         roles={'target': 'plant'},
         laws=lambda s: [
             RateLaw(s.target.x.diff(s.t), s.target.u),
-            ObjectiveLaw((s.target.x**2 + s.target.u**2) / 2, controls=[s.target.u]),
+            StaticLaw(objective=integral((s.target.x**2 + s.target.u**2) / 2), over=[s.target.u]),
         ],
     )
     system = System(
@@ -147,7 +148,10 @@ class FisheryElement(Element):
 def _regulate(s):
     """Return the rate `x' = u` of the plant and its quadratic running cost `(x^2 + u^2) / 2`."""
     plant = s.target
-    return [RateLaw(plant.x.diff(s.t), plant.u), ObjectiveLaw((plant.x**2 + plant.u**2) / 2, controls=[plant.u])]
+    return [
+        RateLaw(plant.x.diff(s.t), plant.u),
+        StaticLaw(objective=integral((plant.x**2 + plant.u**2) / 2), over=[plant.u]),
+    ]
 
 
 def _harvest(s):
@@ -156,7 +160,7 @@ def _harvest(s):
     profit = exp(-fishery.discount * s.t) * (fishery.x - fishery.cost) * fishery.effort
     return [
         RateLaw(fishery.x.diff(s.t), fishery.x * (1 - fishery.x) - fishery.effort * fishery.x),
-        ObjectiveLaw(-profit, controls=[fishery.effort]),
+        StaticLaw(objective=integral(-profit), over=[fishery.effort]),
     ]
 
 
@@ -251,7 +255,7 @@ def _quartic(s):
     """Return the rate of the plant and its quartic cost, whose stationarity condition has three roots."""
     plant = s.target
     cost = plant.x**2 + plant.u**4 - plant.u**2
-    return [RateLaw(plant.x.diff(s.t), plant.u), ObjectiveLaw(cost, controls=[plant.u])]
+    return [RateLaw(plant.x.diff(s.t), plant.u), StaticLaw(objective=integral(cost), over=[plant.u])]
 
 
 @pytest.mark.slow

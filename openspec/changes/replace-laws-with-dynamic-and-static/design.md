@@ -177,11 +177,13 @@ of `objective_params` of a `StaticLaw`, the params dict of its objective.
 
 ### Run objectives and games
 
-- **Optimal control.** A `StaticLaw` whose objective holds `integral(L)` or `final(Phi)` is a run objective. Its `over`
-  names controls, values of elements that no dynamic law changes, whose bounds come from their domains as today. The
-  compiler marks the problem `run-objective`, and `OptimalControlSolver` takes it in place of `controls` and `terminal`.
-  `integral` and `final` are helpers of `components/laws/utils`, the time analogues of `laplacian`, and an `integral`
-  outside an objective is a validation issue.
+- **Optimal control.** A `StaticLaw` whose objective adds up multiples of `integral(L)` and `final(Phi)` is a run
+  objective. Its `over` names controls, values of elements that no dynamic law changes, whose bounds come from their
+  domains as today. It lowers onto the objective term with `controls` and `terminal`, the running cost collecting the
+  `integral` terms and the terminal cost the `final` terms, so the optimal control solvers run it unchanged. `integral`
+  and `final` are helpers of `components/laws/utils`, the time analogues of `laplacian`. Either helper in any other
+  field of a law is a validation error, a run objective under discrete time is the issue `run-objective-time`, and a
+  control a dynamic law changes is the issue `run-control-changed`.
 - **Games.** Two or more `StaticLaw` objectives whose `over` sets are disjoint and whose objectives read each other's
   values form a game. The compiler marks the problem `game` and lists the players by label. Objectives that do not read
   each other's values stay separate minimisations, which is the equilibrium of a game without coupling, so today's

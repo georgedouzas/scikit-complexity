@@ -17,6 +17,7 @@ from ._rate import RateLaw
 from ._update import UpdateLaw
 from .utils import draw
 from .utils._network import _NetworkJump
+from .utils._objectives import _RunObjective
 
 NOISE_KEYS = frozenset({'convention', 'process', 'conserved', 'hurst'})
 UPDATE_KEYS = frozenset(
@@ -279,6 +280,10 @@ class DynamicLaw(BaseLaw):
         for name in (*CONTINUOUS, *DISCRETE):
             if params[name] is not None and self.target is None:
                 error_msg = f'`{name}` needs a `target`, the value it changes.'
+                raise self._get_error(error_msg)
+        for name, value in params.items():
+            if _RunObjective._holds_helpers(value):
+                error_msg = f'`{name}` holds `integral` or `final`, which belong to the objective of a `StaticLaw`.'
                 raise self._get_error(error_msg)
         self._check_keys('noise_params', self.noise_params, NOISE_KEYS)
         self._check_keys('update_params', self.update_params, UPDATE_KEYS)

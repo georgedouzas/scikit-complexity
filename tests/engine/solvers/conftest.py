@@ -11,7 +11,8 @@ from sage.sets.real_set import RealSet
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, ObjectiveLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw, StaticLaw
+from skcomplex.components.laws.utils import final, integral
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.systems import System
 
@@ -38,13 +39,13 @@ def _riccati_control(times: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
 def _linear_quadratic(solver: BaseSolver | str = 'auto', *, terminal: float = 0.0, cost: bool = True) -> System:
     """Return the prepared problem `x' = u`, `x(0) = 1`, with the cost `∫ (x^2 + u^2) / 2 dt + terminal x(T)^2`."""
 
-    def regulate(s: SimpleNamespace) -> list[BaseTerm]:
+    def regulate(s: SimpleNamespace) -> list[DynamicLaw | StaticLaw]:
         """Return the rate of the plant and, with a cost, its objective."""
         plant = s.target
-        laws: list[BaseTerm] = [RateLaw(plant.x.diff(s.t), plant.u)]
+        laws: list[DynamicLaw | StaticLaw] = [DynamicLaw(target=plant.x, rate=plant.u)]
         if cost:
-            running = (plant.x**2 + plant.u**2) / 2
-            laws.append(ObjectiveLaw(running, controls=[plant.u], terminal=terminal * plant.x**2))
+            objective = integral((plant.x**2 + plant.u**2) / 2) + final(terminal * plant.x**2)
+            laws.append(StaticLaw(objective=objective, over=[plant.u]))
         return laws
 
     regulator = Interaction('regulator', roles={'target': 'plant'}, laws=regulate)

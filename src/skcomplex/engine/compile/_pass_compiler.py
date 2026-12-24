@@ -785,6 +785,7 @@ class PassCompiler(BaseCompiler):
         issues += PassCompiler._get_fixed_group_issues(records, nodes)
         issues += PassCompiler._get_noise_issues(compilation, records)
         issues += PassCompiler._get_label_issues(compilation, records)
+        issues += PassCompiler._get_run_issues(compilation, records)
         if any(issue.severity == SeverityKind.ERROR for issue in issues):
             return issues
         if solver is not None:
@@ -1940,6 +1941,41 @@ class PassCompiler(BaseCompiler):
             )
             for name in sorted(set(settings) - labels)
         ]
+
+    @staticmethod
+    def _get_run_issues(compilation: Compilation, records: list[_CensusRecord]) -> list[Issue]:
+        """Return the problems of the run objectives of a system."""
+        runs = [record for record in records if isinstance(record.law, ObjectiveLaw) and record.law.controls]
+        if not runs:
+            return []
+        issues: list[Issue] = []
+        if any(isinstance(record.law, UpdateLaw) and record.law.target is not None for record in records):
+            issues.append(
+                Issue(
+                    'run-objective-time',
+                    compilation.system.label,
+                    'Run objectives need continuous time, since `integral` adds up a cost over the run, but the system '
+                    'steps in discrete time.',
+                    'State the dynamic laws of the system with a `rate`, or drop the `integral` and `final` of the '
+                    'objective.',
+                ),
+            )
+        changing = (RateLaw, UpdateLaw, JumpLaw)
+        changed = {entry.name for record in records if isinstance(record.law, changing) for entry in record.targets}
+        for record in runs:
+            for entry in record.targets:
+                if entry.name in changed:
+                    issues.append(
+                        Issue(
+                            'run-control-changed',
+                            entry.name,
+                            f'The run objective of {record.path} steers {entry.name} as a control, but a dynamic law '
+                            'changes it.',
+                            f'Remove {entry.name} from the `over` of the run objective, or from the target of the '
+                            'dynamic law.',
+                        ),
+                    )
+        return issues
 
     @staticmethod
     def _get_noise_issues(compilation: Compilation, records: list[_CensusRecord]) -> list[Issue]:

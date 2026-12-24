@@ -6,10 +6,12 @@
 from collections.abc import Mapping
 from typing import Any
 
+from ...errors import ValidationError
 from ._base import BaseTerm
 from ._constraint import ConstraintLaw
 from ._law import BaseLaw
 from ._objective import ObjectiveLaw
+from .utils._objectives import _RunObjective
 
 OBJECTIVE_KEYS = frozenset({'infeasible', 'duals'})
 
@@ -20,7 +22,9 @@ class StaticLaw(BaseLaw):
     It holds a constraint, an equation or an inequality that must hold, or an objective, which the values in `over`
     minimise or are sampled by. The currents of a circuit obey `StaticLaw(constraint=s.i1 + s.i2 - s.i3)`, a diet
     minimises its cost by `StaticLaw(objective=s.cost, over=[s.bread, s.milk])`, and a spin lattice is sampled by its
-    energy. A law holds a constraint or an objective, never both.
+    energy. An objective written with `integral` and `final` is a run objective, whose `over` names the controls an
+    optimal control solver steers over the whole run, such as `StaticLaw(objective=integral(s.x ** 2 + s.u ** 2),
+    over=[s.u])`. A law holds a constraint or an objective, never both.
 
     Read more in the user guide, under Laws.
 
@@ -79,6 +83,11 @@ class StaticLaw(BaseLaw):
         """Return the term the law holds, a constraint or an objective."""
         if self.constraint is not None:
             return [ConstraintLaw(self.constraint, target=self.over, label=self.label)]
+        parts = _RunObjective._get_costs(self.objective)
+        if parts is not None:
+            running, terminal = parts
+            controls = list(self.over) if isinstance(self.over, list | tuple) else [self.over]
+            return [ObjectiveLaw(running, controls=controls, terminal=terminal, label=self.label)]
         settings = dict(self.objective_params or {})
         return [ObjectiveLaw(self.objective, self.over, active=self.active, label=self.label, **settings)]
 
@@ -103,4 +112,24 @@ class StaticLaw(BaseLaw):
             raise self._get_error(error_msg)
         if self.active is not None and self.objective is None:
             error_msg = '`active` needs an `objective`, the linear objective it switches on.'
+            raise self._get_error(error_msg)
+        self._check_run()
+
+    def _check_run(self) -> None:
+        """Raise an error for a run objective without controls or with settings."""
+        for name in ('constraint', 'active'):
+            if _RunObjective._holds_helpers(self.get_params(deep=False)[name]):
+                error_msg = f'`{name}` holds `integral` or `final`, which belong to the objective of a `StaticLaw`.'
+                raise self._get_error(error_msg)
+        try:
+            parts = _RunObjective._get_costs(self.objective)
+        except ValidationError as error:
+            raise self._get_error(str(error)) from error
+        if parts is None:
+            return
+        if not self.over:
+            error_msg = 'A run objective needs `over`, the controls it is minimised over, such as `over=[s.u]`.'
+            raise self._get_error(error_msg)
+        if self.objective_params is not None or self.active is not None:
+            error_msg = 'A run objective takes no `objective_params` and no `active`, which set a linear objective.'
             raise self._get_error(error_msg)

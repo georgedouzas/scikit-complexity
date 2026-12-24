@@ -21,6 +21,7 @@ from ._history import residence
 from ._integrals import cumulative_integral, integral_transform, integration_variable
 from ._local_operators import dagger, has_operator, local_operator, operator_product
 from ._moments import moment
+from ._objectives import final, integral
 from ._operators import (
     advection,
     collision_integral,
@@ -73,6 +74,7 @@ __all__: list[str] = [
     'edge',
     'either',
     'exterior_derivative',
+    'final',
     'fractional',
     'gradient',
     'has_operator',
@@ -80,6 +82,7 @@ __all__: list[str] = [
     'hodge_star',
     'hyperedge',
     'hyperedges',
+    'integral',
     'integral_transform',
     'integration_variable',
     'inverse_helmholtz',
