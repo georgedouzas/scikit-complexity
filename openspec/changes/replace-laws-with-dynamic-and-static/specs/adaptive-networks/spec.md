@@ -20,9 +20,15 @@ it.
 - **THEN** the count stays 1 and the network keeps one edge between the pair
 
 ### Requirement: Laws read counts through helpers
-`edge` and `hyperedge` SHALL be helpers of `components/laws/utils`, so the values `s.edge` and `s.hyperedge` of an
-interaction along edges keep their meaning. A member of a changing network SHALL read `degree` as the number of its
+`node`, `edge`, and `hyperedge` SHALL be helpers of `components/laws/utils` that read the count of a node `node(a)`,
+of an edge `edge(a, b)`, and of a hyperedge `hyperedge(a, b, c)`, so the values `s.edge` and `s.hyperedge` of an
+interaction along edges keep their meaning. A jump SHALL change a count by naming the helper in its `change`, such as
+`{node(s.target): -1}`. A member of a changing network SHALL read `degree` as the number of its
 edges at that step.
+
+#### Scenario: A node dies
+- **WHEN** a law holds `jumps={'die': {'frequency': mu, 'change': {node(s.target): -1}}}` on a group of nodes
+- **THEN** each node is removed with its edges at its first firing
 
 #### Scenario: Live degree
 - **WHEN** a jump adds an edge to a node of degree 2 of a changing network

@@ -3,29 +3,29 @@
 See proposal.md for the motivation. Paths below are those after `reduce-library-to-core`, which removes
 the level `core` from every import path. Counts were taken on 2026-12-20.
 
-- The seven public laws are frozen dataclasses on `BaseLaw` in `components/laws`, each with positional fields and
-tags `(kind, form, time)`. `UpdateLaw` has 18 fields, `ObjectiveLaw` 8, `NoiseLaw` 7, `JumpLaw` 7, `EventLaw` 5,
+- The seven public laws are frozen dataclasses on `BaseLaw` in `components/laws`, each with positional fields and tags
+  `(kind, form, time)`. `UpdateLaw` has 18 fields, `ObjectiveLaw` 8, `NoiseLaw` 7, `JumpLaw` 7, `EventLaw` 5,
   `ConstraintLaw` 4, and `RateLaw` 3.
 - The compiler already rewrites public laws into 14 private ones before it picks a form, all in
   `engine/compile/_laws.py` unless noted: `_OrderedRateLaw`, `_OrderedNoiseLaw`, `_FlowTermLaw`, `_RuleLaw` (agent
-rules), `LocalRuleLaw` (cellular automata), `_SampleLaw` (Metropolis sweeps), `_LinearProgramLaw`, `_BoundaryLaw`,
+  rules), `LocalRuleLaw` (cellular automata), `_SampleLaw` (Metropolis sweeps), `_LinearProgramLaw`, `_BoundaryLaw`,
   `_AlgebraicLaw`, `_RenewalLaw`, `_BilinearLaw`, `_FluxLaw`, `_ArrayUpdateLaw`, and `_RelaxationLaw`.
 - `engine/compile/_forms.py` maps sets of law classes to a `FormKind`, and `KernelsPass._get_kind_of` collapses a
-private class to the public class that decides the form. `PlanPass` rejects a class it does not know with
+  private class to the public class that decides the form. `PlanPass` rejects a class it does not know with
   `UnregisteredLawError`. Solvers declare the law forms they run in their `SolverTags`.
-- Networks: a `NetworkSpace` holds nodes and edges as members of variable groups with an active mask and a capacity.
-An interaction with `along='edges'` already runs its laws once per edge and reads and changes the states of
-the edge. A full group raises `CapacityError`, and the run rolls back, recompiles with the capacity doubled, and
-continues (`engine/runtime/_simulations.py:385-445`). Topology changes come from `request` on an update or a jump, 11
-`TopologyKind`s, applied by `TopologyKernel` between steps, with 15 `request_params`.
+- Networks: a `NetworkSpace` holds nodes and edges as members of variable groups with an active mask and a capacity. An
+  interaction with `along='edges'` already runs its laws once per edge and reads and changes the states of the edge. A
+  full group raises `CapacityError`, and the run rolls back, recompiles with the capacity doubled, and continues
+  (`engine/runtime/_simulations.py:385-445`). Topology changes come from `request` on an update or a jump, 11
+  `TopologyKind`s, applied by `TopologyKernel` between steps, with 15 `request_params`.
 - Optimal control: `OptimalControlSolver` (`engine/solvers/_optimal_control.py`) runs `ObjectiveLaw(value,
-controls=[...], terminal=...)` by collocation or by Pontryagin's principle, in continuous time.
+  controls=[...], terminal=...)` by collocation or by Pontryagin's principle, in continuous time.
 - The noise settings are read by `NoisePass` (`convention`, `process`), `ConservedNoisePass` (`conserved`), and the
-fractional noise check (`hurst`). Shared Wiener processes are roles of an interaction typed `WienerProcess`, which laws
-read as `s.process.dW[k]`.
+  fractional noise check (`hurst`). Shared Wiener processes are roles of an interaction typed `WienerProcess`, which
+  laws read as `s.process.dW[k]`.
 - The helper `step` of `components/laws/utils` is a signal, so a law field named `step` would clash with it.
-- The calls of the seven classes: 36 in library code, 52 in library docstrings, 1069 in `tests`, 366 in the user
-guide, 5 in the README, and 1323 in the systems, which `reduce-library-to-core` moves into the gallery.
+- The calls of the seven classes: 36 in library code, 52 in library docstrings, 1069 in `tests`, 366 in the user guide,
+  5 in the README, and 1323 in the systems, which `reduce-library-to-core` moves into the gallery.
 
 ## Goals / Non-Goals
 
@@ -37,8 +37,8 @@ guide, 5 in the README, and 1323 in the systems, which `reduce-library-to-core` 
 
 **Non-Goals:**
 
-- New solvers. `add-control-and-equilibrium-solvers` adds the game solvers and moves optimal control onto run
-objectives in discrete time and under noise.
+- New solvers. `add-control-and-equilibrium-solvers` adds the game solvers and moves optimal control onto run objectives
+  in discrete time and under noise.
 - Compatibility aliases for the seven classes.
 - A public way for users to add law kinds. New mathematics enters as helpers in law expressions and as solvers.
 
@@ -128,57 +128,57 @@ of `objective_params` of a `StaticLaw`, the params dict of its objective.
 ### Structure as state
 
 - **Counts.** Every member of a variable group, a node or an edge, holds a count, 1 while it exists. A law reads the
-count of an edge as `edge(a, b)`, which is 0 for a pair with no edge and the multiplicity in a multigraph, and of a
-hyperedge as `hyperedge(a, b, c)`. A jump or an update that brings a count to 0 removes the member and the edges that
-end on it. `edge` and `hyperedge` are helpers of `components/laws/utils`, beside `neighbors`, `where`, and `draw`, and
-not methods of the namespace, since an interaction along edges already reads the values of its edge as `s.edge` and
-`s.hyperedge`, and a method would have to survive every copy of the namespace. The ends of a pair read `degree` on a
-changing network as on a static one, the live count of their edges, and a total is the reduction
-`reduction(s.j.degree)`, so no name such as `total_degree` is added.
+  count of an edge as `edge(a, b)`, which is 0 for a pair with no edge and the multiplicity in a multigraph, and of a
+  hyperedge as `hyperedge(a, b, c)`. A jump or an update that brings a count to 0 removes the member and the edges that
+  end on it. A law names the count of a node as `node(a)`, and changes a count by naming it in a `change`, such as
+  `{node(s.target): -1}`. `node`, `edge`, and `hyperedge` are helpers of `components/laws/utils`, beside `neighbors`,
+  `where`, and `draw`, and not methods of the namespace, since an interaction along edges already reads the values of
+  its edge as `s.edge` and `s.hyperedge`, and a method would have to survive every copy of the namespace. The ends of a
+  pair read `degree` on a changing network as on a static one, the live count of their edges, and a total is the
+  reduction `reduction(s.j.degree)`, so no name such as `total_degree` is added.
 - **Pairs.** An interaction with `along='pairs'`, a new kind of `along`, binds two roles to the members of one group and
-  runs its
-laws once per ordered pair, as `along='edges'` runs them once per edge. Its jumps change the count of `edge(i, j)`. An
-adaptive epidemic writes rewiring as one jump that subtracts 1 from `edge(s.i, s.j)` and adds 1 to
+  runs its laws once per ordered pair, as `along='edges'` runs them once per edge. Its jumps change the count of
+  `edge(i, j)`. An adaptive epidemic writes rewiring as one jump that subtracts 1 from `edge(s.i, s.j)` and adds 1 to
   `edge(s.i, s.k)`.
-- **Creation.** A jump that names the role `created` creates one member of the group the role binds at each firing.
-Its `reset` sets the start values of the new member from the values of the bound members and from draws, so
-  `inherit`, `parent`, `values`, and `mark` become expressions. Its `change` may add edges from the new member, so
-preferential attachment is one jump: a node arrives at rate `lam` and links to `j` with frequency
-  `lam * s.j.degree / reduction(s.j.degree)`. The new member exists from the firing on and joins the next draw.
+- **Creation.** A jump that names the role `created` creates one member of the group the role binds at each firing. Its
+  `reset` sets the start values of the new member from the values of the bound members and from draws, so `inherit`,
+  `parent`, `values`, and `mark` become expressions. Its `change` may add edges from the new member, so preferential
+  attachment is one jump: a node arrives at rate `lam` and links to `j` with frequency `lam * s.j.degree /
+  reduction(s.j.degree)`. The new member exists from the firing on and joins the next draw.
 - **Bulk links.** Contraction and duplication move or copy every link of a node. Two helpers write that as a change:
   `move_links(source, to)` and `copy_links(source, to, keep)`, the second with a probability of keeping each link.
-- **Efficient draws over pairs.** A frequency over `n` members has `n²` pairs, so the compiler classifies it and
-rejects what it cannot draw efficiently:
+- **Efficient draws over pairs.** A frequency over `n` members has `n²` pairs, so the compiler classifies it and rejects
+  what it cannot draw efficiently:
   - a factor `edge(i, j)` limits the pairs to existing edges, drawn over the edge list, `O(E)`;
-  - a product `f(i) * g(j)`, such as a degree over a total degree, draws each end from a sum tree of its weights,
-    `O(log n)` a draw, which also gives preferential attachment;
-  - a sum over `k` of `edge(i, k) * edge(k, j)`, the shared neighbours that close triangles, draws over the paths
-    of length two;
+  - a product `f(i) * g(j)`, such as a degree over a total degree, draws each end from a sum tree of its weights, `O(log
+    n)` a draw, which also gives preferential attachment;
+  - a sum over `k` of `edge(i, k) * edge(k, j)`, the shared neighbours that close triangles, draws over the paths of
+    length two;
   - any other frequency over pairs is a validation issue `pairs-dense`, whose fix names the three forms.
 - **Growth without bound.** The variable groups keep their capacity and active mask, and a full group keeps the
-rollback, recompile, and doubling of today, so growth costs amortised constant time per member. Edges are kept as an
-edge list, never as a dense matrix. A backend that cannot change sizes, such as JAX, rejects a law that changes a count
-with the issue `group-variable`.
+  rollback, recompile, and doubling of today, so growth costs amortised constant time per member. Edges are kept as an
+  edge list, never as a dense matrix. A backend that cannot change sizes, such as JAX, rejects a law that changes a
+  count with the issue `group-variable`.
 - **The request kinds map onto jumps.** add-edge, remove-edge, rewire, close-triangle, add-hyperedge, and
-remove-hyperedge change counts of pairs or tuples. add-node, remove-node, and replace-node create through `created` or
-remove through a count. contract-edge and duplicate-node use `move_links` and `copy_links`. `toward`,
-  `independent`, `closing`, and `further` become frequencies, `candidates` and `score` become the jump keys
-  `candidates` and `score`, which draw that many pairs by the jump's frequency and change the one with the smallest
-score, `one` becomes a jump of one drawn member a step through the key `draw: 'one'`, and `direction` and `layer` are
-what the pair interaction names.
+  remove-hyperedge change counts of pairs or tuples. add-node, remove-node, and replace-node create through `created` or
+  remove through a count. contract-edge and duplicate-node use `move_links` and `copy_links`. `toward`, `independent`,
+  `closing`, and `further` become frequencies, `candidates` and `score` become the jump keys `candidates` and `score`,
+  which draw that many pairs by the jump's frequency and change the one with the smallest score, `one` becomes a jump of
+  one drawn member a step through the key `draw: 'one'`, and `direction` and `layer` are what the pair interaction
+  names.
 
 ### Run objectives and games
 
-- **Optimal control.** A `StaticLaw` whose objective holds `integral(L)` or `final(Phi)` is a run objective. Its
-  `over` names controls, values of elements that no dynamic law changes, whose bounds come from their domains as
-today. The compiler marks the problem `run-objective`, and `OptimalControlSolver` takes it in place of
-  `controls` and `terminal`. `integral` and `final` are helpers of `components/laws/utils`, the time analogues of
-  `laplacian`, and an `integral` outside an objective is a validation issue.
+- **Optimal control.** A `StaticLaw` whose objective holds `integral(L)` or `final(Phi)` is a run objective. Its `over`
+  names controls, values of elements that no dynamic law changes, whose bounds come from their domains as today. The
+  compiler marks the problem `run-objective`, and `OptimalControlSolver` takes it in place of `controls` and `terminal`.
+  `integral` and `final` are helpers of `components/laws/utils`, the time analogues of `laplacian`, and an `integral`
+  outside an objective is a validation issue.
 - **Games.** Two or more `StaticLaw` objectives whose `over` sets are disjoint and whose objectives read each other's
-values form a game. The compiler marks the problem `game` and lists the players by label. Objectives that do not read
-each other's values stay separate minimisations, which is the equilibrium of a game without coupling, so today's systems
-with several objectives keep their meaning. Until the solvers of
-  `add-control-and-equilibrium-solvers` exist, a game is a validation issue `game-unsolved`.
+  values form a game. The compiler marks the problem `game` and lists the players by label. Objectives that do not read
+  each other's values stay separate minimisations, which is the equilibrium of a game without coupling, so today's
+  systems with several objectives keep their meaning. Until the solvers of `add-control-and-equilibrium-solvers` exist,
+  a game is a validation issue `game-unsolved`.
 
 ### The operator laws and the gallery's own laws
 
@@ -197,18 +197,18 @@ function. Their gallery scripts keep their checks, so the rewrite shows no loss.
 ## Risks / Trade-offs
 
 - [Tests and code that compare laws by their fields] → A law compares by identity, as a scikit-learn estimator does.
-Tests compare `get_params()` of laws, and the compiler compares the frozen terms.
-- [Every user model breaks] → The changelog and the user guide carry a table from each old field to its new place,
-and the error of a positional argument names the keyword.
+  Tests compare `get_params()` of laws, and the compiler compares the frozen terms.
+- [Every user model breaks] → The changelog and the user guide carry a table from each old field to its new place, and
+  the error of a positional argument names the keyword.
 - [Pair frequencies outside the three forms are rejected] → The issue names the forms, and the request kinds of today
-all fall in them. A model that needs another form is recorded as blocked by a change, as the Project Profile asks.
+  all fall in them. A model that needs another form is recorded as blocked by a change, as the Project Profile asks.
 - [A pair interaction over many members is slow to prepare] → The pairs are never listed. The compiler draws from the
-classified frequency, and preparation costs the same as the edge group of today.
-- [The rewrite of 2900 calls is large] → It is mechanical for five of the seven classes, and a script rewrites the
-plain cases. Only the network requests and the control objectives need a person.
+  classified frequency, and preparation costs the same as the edge group of today.
+- [The rewrite of 2900 calls is large] → It is mechanical for five of the seven classes, and a script rewrites the plain
+  cases. Only the network requests and the control objectives need a person.
 - [Lindblad and rewriting through `DynamicLaw` lose the special laws] → `OperatorCompiler` already compiles the
-generator and the dissipators, so only the terms that reach it change. Rewriting runs as an update with a function,
-which the agent and lattice paths already run. The gallery checks of both show any loss.
+  generator and the dissipators, so only the terms that reach it change. Rewriting runs as an update with a function,
+  which the agent and lattice paths already run. The gallery checks of both show any loss.
 
 ## Migration Plan
 
