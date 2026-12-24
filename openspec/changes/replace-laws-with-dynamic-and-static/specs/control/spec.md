@@ -12,9 +12,9 @@ objective of a `StaticLaw`.
 
 ### Requirement: Coupled objectives form a game
 Two or more `StaticLaw` objectives whose `over` sets are disjoint SHALL form a game when one of them reads the values
-another is minimised over, and the compiler SHALL list the players by label. Objectives that do not read each other's values SHALL stay
-separate minimisations. Until a solver of games exists, validation SHALL report a game as an issue with the code
-`game-unsolved`.
+another is minimised over, and the compiler SHALL list the players by label. Objectives that do not read each other's
+values SHALL stay separate minimisations. Until a solver of games exists, validation SHALL report a game as an issue
+with the code `game-unsolved`.
 
 #### Scenario: Two firms
 - **WHEN** two `StaticLaw` objectives labelled `firm_a` and `firm_b` each minimise a cost over their own output, and
