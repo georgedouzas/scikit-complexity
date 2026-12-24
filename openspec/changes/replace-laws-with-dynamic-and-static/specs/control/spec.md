@@ -11,8 +11,8 @@ objective of a `StaticLaw`.
   `StaticLaw`
 
 ### Requirement: Coupled objectives form a game
-Two or more `StaticLaw` objectives whose `over` sets are disjoint and whose objectives read each other's values SHALL
-form a game, whose players the compiler lists by label. Objectives that do not read each other's values SHALL stay
+Two or more `StaticLaw` objectives whose `over` sets are disjoint SHALL form a game when one of them reads the values
+another is minimised over, and the compiler SHALL list the players by label. Objectives that do not read each other's values SHALL stay
 separate minimisations. Until a solver of games exists, validation SHALL report a game as an issue with the code
 `game-unsolved`.
 

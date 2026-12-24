@@ -786,6 +786,7 @@ class PassCompiler(BaseCompiler):
         issues += PassCompiler._get_noise_issues(compilation, records)
         issues += PassCompiler._get_label_issues(compilation, records)
         issues += PassCompiler._get_run_issues(compilation, records)
+        issues += PassCompiler._get_game_issues(compilation, records)
         if any(issue.severity == SeverityKind.ERROR for issue in issues):
             return issues
         if solver is not None:
@@ -1976,6 +1977,49 @@ class PassCompiler(BaseCompiler):
                         ),
                     )
         return issues
+
+    @staticmethod
+    def _get_players(records: list[_CensusRecord]) -> list[tuple[str, list[Expression], list[object]]]:
+        """Return the objectives of a system as players, with their values and `over`."""
+        players: list[tuple[str, list[Expression], list[object]]] = []
+        for record in records:
+            law = record.law
+            label = law._get_fields().get('label')
+            name = label if isinstance(label, str) and label else record.path
+            if isinstance(law, ObjectiveLaw) and law.controls is None:
+                values = [SR(value) for value in law._get_values_in_order()]
+                players.append((name, values, list(law._get_targets())))
+            elif isinstance(law, _LinearProgramLaw) and law.objectives:
+                values = [SR(objective.expression) for objective in law.objectives]
+                players.append((name, values, list(law.variables)))
+        return players
+
+    @staticmethod
+    def _get_game_issues(compilation: Compilation, records: list[_CensusRecord]) -> list[Issue]:
+        """Return an issue for every set of objectives that form a game."""
+        players = PassCompiler._get_players(records)
+        links = {index: {index} for index in range(len(players))}
+        for first, (_, values, _) in enumerate(players):
+            for second, (_, _, over) in enumerate(players):
+                own = {str(item) for item in players[first][2]}
+                if first == second or own & {str(item) for item in over}:
+                    continue
+                if any(SR(value).has(SR(item)) for value in values for item in over):
+                    joined = links[first] | links[second]
+                    for index in joined:
+                        links[index] = joined
+        games = {tuple(sorted(group)) for group in links.values() if len(group) > 1}
+        return [
+            Issue(
+                'game-unsolved',
+                compilation.system.label,
+                f'The objectives {", ".join(sorted(players[index][0] for index in game))} each read the values the '
+                'others are minimised over, so they form a game, which no solver of the library solves yet.',
+                'Minimise one objective over all the values, or let each objective read only the values of its own '
+                '`over`.',
+            )
+            for game in sorted(games)
+        ]
 
     @staticmethod
     def _get_noise_issues(compilation: Compilation, records: list[_CensusRecord]) -> list[Issue]:

@@ -2258,3 +2258,46 @@ def test_validation_reports_a_run_objective_in_discrete_time_or_over_a_changed_v
     system = System(elements=[Element('plant', values={'x': 1.0, 'u': 0.0})], interactions=[control])
     (issue,) = PassCompiler().prepare(system).report_.errors
     assert (issue.code, issue.path) == (code, path)
+
+
+def test_validation_reports_coupled_objectives_as_a_game():
+    """Test that two firms each minimising a cost over their own output that reads the other output form a game."""
+
+    def market(s):
+        price = 10 - s.a.q - s.b.q
+        return [
+            StaticLaw(objective=-(price - 1) * s.a.q, over=[s.a.q], label='firm_a'),
+            StaticLaw(objective=-(price - 1) * s.b.q, over=[s.b.q], label='firm_b'),
+        ]
+
+    firms = [Element('one', values={'q': 1.0}), Element('two', values={'q': 1.0})]
+    system = System(elements=firms, interactions=[Interaction('market', roles={'a': 'one', 'b': 'two'}, laws=market)])
+    (issue,) = PassCompiler().prepare(system).report_.errors
+    assert issue.code == 'game-unsolved'
+    assert 'firm_a, firm_b' in issue.message
+
+
+def test_uncoupled_objectives_stay_separate_linear_programs():
+    """Test that two cells each maximising their own value under their own bound run as two linear programs."""
+
+    def cell(bound):
+        def laws(s):
+            x = s.target.x
+            return [
+                StaticLaw(objective=-x, over=[x]),
+                StaticLaw(constraint=x <= bound, over=[x]),
+                StaticLaw(constraint=x >= 0, over=[x]),
+            ]
+
+        return laws
+
+    cells = [
+        Interaction('first', roles={'target': 'one'}, laws=cell(2)),
+        Interaction('second', roles={'target': 'two'}, laws=cell(3)),
+    ]
+    elements = [Element('one', values={'x': 0.0}), Element('two', values={'x': 0.0})]
+    system = System(elements=elements, interactions=cells)
+    assert not PassCompiler().prepare(system).report_.issues
+    trajectory = system.prepare().simulate(horizon=1.0)
+    assert len(trajectory.problem.programs) == 2
+    assert (trajectory.get_values('one.x')[-1], trajectory.get_values('two.x')[-1]) == (2.0, 3.0)

@@ -63,7 +63,7 @@
 - [x] 5.1 Add the helpers `integral` and `final`, mark a `StaticLaw` that holds them as a run objective, and pass it
   to `OptimalControlSolver` in place of `controls` and `terminal`, and verify the tests of the `control` spec,
   including the agreement with a Riccati solution, pass with run objectives
-- [ ] 5.2 Mark a set of coupled objectives with disjoint `over` as a game with its players, keep uncoupled objectives
+- [x] 5.2 Mark a set of coupled objectives with disjoint `over` as a game with its players, keep uncoupled objectives
   as separate problems, add the issue `game-unsolved`, and verify tests of a duopoly marked as a game and two cells kept
   as two linear programs
 
