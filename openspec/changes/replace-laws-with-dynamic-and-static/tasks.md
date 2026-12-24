@@ -51,9 +51,10 @@
   ends, candidates, one drawn member, replacement) in terms of `weight` and `draw`, and rewrite its scenarios as tests
   with structural jumps, preferential attachment with a tail exponent within 0.3 of 3, the adaptive epidemic threshold,
   triangles, contraction, duplication, replacement, and one drawn member, and verify they pass
-- [ ] 4.5 Remove `request`, `request_params`, `REQUEST_PARAMS`, `TopologyKind` and its passes `SplitRequestsPass`,
-  `MaskRequestsPass`, `RequestJumpsPass`, and `TowardsPass`, keep the kernel that applies count changes, and verify
-  `nox -s fast-3.14` passes
+- [x] 4.5 Add the jump forms of the request settings that have none, joining two neighbours of `s.i` with `{edge(s.j,
+  s.k): 1}` and the key `otherwise`, hyperedges with `hyperedge(s.i, s.j, size=k)`, marks and the values of new edges
+  through `reset`, `parent` of `copy_links`, and edges from an edge, keep the request passes and the kernel that run the
+  requests the jumps lower onto, and verify each form runs as its request on NumPy and Numba
 - [ ] 4.6 Let the `reset` of a created member read the values of the bound members, such as a trait plus a draw, which
   the kernel of today does not take, and verify the scenario Values from a parent
 
@@ -78,8 +79,9 @@
   `pytest tests/engine/solvers/test_operator.py`, `nox -s "gallery-run(field='physics')"`, and the rewriting
   scripts pass
 - [ ] 6.3 Rename the seven classes to the private terms `_RateTerm`, `_NoiseTerm`, `_UpdateTerm`, `_JumpTerm`,
-  `_EventTerm`, `_ConstraintTerm`, and `_ObjectiveTerm`, remove them and `BaseTerm` from the surface, and verify
-  `nox -s tests` and `nox -s gallery` pass
+  `_EventTerm`, `_ConstraintTerm`, and `_ObjectiveTerm`, remove them and `BaseTerm` from the surface, move
+  `TopologyKind` and `REQUEST_PARAMS` into the engine, so `request` and `request_params` live only on the private terms
+  the jumps lower onto, and verify `nox -s tests` and `nox -s gallery` pass
 - [ ] 6.4 Rewrite the user guide's page on laws around the two laws, with a table from each old field to its new
   place, add a changelog entry with the same table, and verify `nox -s docs` passes
 

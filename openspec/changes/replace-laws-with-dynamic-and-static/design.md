@@ -164,14 +164,16 @@ of `objective_params` of a `StaticLaw`, the params dict of its objective.
   edge list, never as a dense matrix. A backend that cannot change sizes, such as JAX, rejects a law that changes a
   count with `backend-unsupported`, since it runs no network at all, so no issue of its own is needed.
 - **The request kinds map onto jumps.** add-edge, remove-edge, rewire, close-triangle, add-hyperedge, and
-  remove-hyperedge change counts of pairs or tuples. add-node, remove-node, and replace-node create through `created` or
-  remove through a count, and `{node(s.i): -1, edge(s.created, s.j): m}` replaces `s.i`. contract-edge and
-  duplicate-node use `move_links` and `copy_links`, and a bare `copy_links` gives an exact copy with no further edge.
-  `toward` becomes `weight`, `closing` and `further` a second jump with the weight `paths`, `independent` the key `draw:
-  'each'`, which joins each candidate with the probability of its weight, and `one` the key `draw: 'one'`, one drawn
-  member a step. `candidates` and `score` become jump keys of the same name, which draw that many ends by the weight and
-  join the one of the smallest score. `direction` is the order of the members of `edge`, `edge(s.j, s.i)` for an edge
-  into `s.i` and both for one each way, and `layer` is what the pair interaction names.
+  remove-hyperedge change counts of pairs or tuples, and close-triangle joins two drawn neighbours `{edge(s.j, s.k): 1}`
+  with the key `otherwise` for a node without an open pair. add-node, remove-node, and replace-node create through
+  `created` or remove through a count, and `{node(s.i): -1, edge(s.created, s.j): m}` replaces `s.i`. contract-edge and
+  duplicate-node use `move_links` and `copy_links`, whose `parent` joins the copy to the node, and a bare `copy_links`
+  gives an exact copy with no further edge. `hyperedge(s.i, s.j, size=k)` forms a hyperedge with drawn nodes. `toward`
+  becomes `weight`, `closing` and `further` a second jump with the weight `paths`, `independent` the key `draw: 'each'`,
+  and `one` the key `draw: 'one'`. `candidates` and `score` become jump keys of the same name. `values` and `mark`
+  become the `reset` of the created member and of a bound member set to 1. `direction` is the order of the members of
+  `edge`, and `layer` is what the pair interaction names. The jumps lower onto the requests, so the request passes and
+  the kernel stay, and `request` and `request_params` leave the public surface with the seven classes.
 
 ### Run objectives and games
 

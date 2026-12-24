@@ -15,13 +15,14 @@ from ._reductions import neighbors
 
 REWIRE_COUNTS = 2
 DRAWS = (None, 'each', 'one')
-EDGE_KINDS = frozenset({'add-edge', 'add-node', 'replace-node'})
+EDGE_KINDS = frozenset({'add-edge', 'add-node', 'replace-node', 'add-hyperedge', 'duplicate-node'})
 FORMS = (
     'A jump removes a node with `{node(s.target): -1}` and an edge with `{edge(s.source, s.target): -1}`, adds m edges '
     'from `s.i` along pairs with `{edge(s.i, s.j): m}`, rewires an edge along edges with '
     '`{edge(s.source, s.target): -1, edge(s.source, s.j): 1}`, adds a node with `{edge(s.created, s.j): m}` or '
     '`{node(s.created): 1}`, contracts `s.j` into `s.i` with `{**move_links(s.j, s.i), node(s.j): -1}`, and duplicates '
-    '`s.i` with `copy_links(s.i, s.created)`'
+    '`s.i` with `copy_links(s.i, s.created)`, joins two neighbours of `s.i` with `{edge(s.j, s.k): 1}`, and forms a '
+    'hyperedge with `{hyperedge(s.i, s.j, size=3): 1}`'
 )
 
 
@@ -29,25 +30,53 @@ class _NetworkJump:
     """The request of the engine that a jump changing a network fires."""
 
     @staticmethod
-    def _get_values(created: _Created, reset: object) -> dict[str, object]:
-        """Return the start values of a created member from the `reset` of its jump."""
+    def _get_bound(roles: SimpleNamespace | None) -> list[SimpleNamespace]:
+        """Return the namespaces of the roles of an interaction that bind present members."""
+        values = vars(roles).values() if roles is not None else ()
+        return [value for value in values if isinstance(value, SimpleNamespace) and not isinstance(value, _Placeholder)]
+
+    @staticmethod
+    def _get_start(name: str, key: object, value: object) -> object:
+        """Return the start value of a created member, a number or a function."""
+        start = float(value) if isinstance(value, Expression) and value.is_numeric() else value
+        if isinstance(start, Expression) or (not isinstance(start, int | float) and not callable(start)):
+            error_msg = (
+                f'The start value of {key} of the jump {name!r} is {start}. Give a number, or a function of the random '
+                'generator that draws it.'
+            )
+            raise ValidationError(error_msg)
+        return start
+
+    @staticmethod
+    def _get_reset_params(
+        name: str,
+        reset: object,
+        created: _Created | None,
+        roles: SimpleNamespace | None,
+    ) -> dict[str, object]:
+        """Return the start values of a created member and a mark, from a `reset`."""
         values: list[tuple[str, object]] = []
+        marks: list[str] = []
         for key, value in (reset.items() if isinstance(reset, Mapping) else ()):
-            name = created._get_value_name(key)
-            if name is None:
+            found = created._get_value_name(key) if created is not None else None
+            if found is not None:
+                values.append((found, _NetworkJump._get_start(name, key, value)))
+                continue
+            marked = [
+                name for role in _NetworkJump._get_bound(roles) for name, item in vars(role).items() if item is key
+            ]
+            mark = next(iter(marked), None)
+            if mark is None or not bool(SR(value) == 1):
                 error_msg = (
-                    f'The `reset` of a jump that creates a member sets its values, such as `s.created.x`, not {key}.'
+                    f'The `reset` of the jump {name!r} sets the values of the member it creates, such as '
+                    f'`s.created.x`, or marks a bound member with 1, such as `{{s.edge.added: 1}}`, not {key}: {value}.'
                 )
                 raise ValidationError(error_msg)
-            start = float(value) if isinstance(value, Expression) and value.is_numeric() else value
-            if isinstance(start, Expression) or (not isinstance(start, int | float) and not callable(start)):
-                error_msg = (
-                    f'The start value of {name!r} of a created member is {start}. Give a number, or a function of the '
-                    'random generator that draws it.'
-                )
-                raise ValidationError(error_msg)
-            values.append((name, start))
-        return {'values': tuple(values)} if values else {}
+            marks.append(mark)
+        if len(marks) > 1:
+            error_msg = f'The jump {name!r} marks {marks}, but a jump marks one value. Keep one of them.'
+            raise ValidationError(error_msg)
+        return {**({'values': tuple(values)} if values else {}), **({'mark': marks[0]} if marks else {})}
 
     @staticmethod
     def _get_candidate_value(candidate: SimpleNamespace, name: str) -> object:
@@ -140,6 +169,8 @@ class _NetworkJump:
         count: _Count,
         amount: object,
         jump: Mapping[str, Any],
+        *,
+        roles: SimpleNamespace | None,
         direction: str = 'out',
     ) -> tuple[str, dict]:
         """Return the request of a jump that adds edges, from a node or a created node."""
@@ -160,10 +191,10 @@ class _NetworkJump:
         if isinstance(start, _Created) and params.pop('paths', False):
             return 'further', {'further': amount}
         if isinstance(start, _Created):
-            return 'add-node', {**params, **_NetworkJump._get_values(start, jump.get('reset'))}
-        if jump.get('reset') is not None:
-            error_msg = f'The jump {name!r} adds edges and has a `reset`, which sets the values of a created member.'
-            raise ValidationError(error_msg)
+            return 'add-node', params
+        ends = vars(roles) if roles is not None else {}
+        if 'source' in ends and start is ends.get('target'):
+            params['keep'] = 'target'
         return 'add-edge', params
 
     @staticmethod
@@ -173,6 +204,8 @@ class _NetworkJump:
         counts: list[_Count],
         change: Mapping[object, object],
         jump: Mapping[str, Any],
+        *,
+        roles: SimpleNamespace | None,
     ) -> tuple[str, dict]:
         """Return the request of a jump that moves or copies the links of a node."""
         removed = [count for count in counts if count.kind == 'node' and count.members[0] is links.source]
@@ -185,8 +218,8 @@ class _NetworkJump:
         if links.kind == 'copy' and len(joined) == len(counts) <= 1 and isinstance(links.to, _Created):
             params: dict[str, object] = {'edges': 0}
             if joined:
-                _, params = _NetworkJump._get_edges_request(name, joined[0], change[joined[0]], jump)
-            return 'duplicate-node', {**params, 'inherit': float(str(links.keep))}
+                _, params = _NetworkJump._get_edges_request(name, joined[0], change[joined[0]], jump, roles=roles)
+            return 'duplicate-node', {**params, 'inherit': float(str(links.keep)), 'parent': float(str(links.parent))}
         error_msg = f'The jump {name!r} changes links in a way the engine cannot run. {FORMS}.'
         raise ValidationError(error_msg)
 
@@ -196,6 +229,8 @@ class _NetworkJump:
         counts: list[_Count],
         change: Mapping[object, object],
         jump: Mapping[str, Any],
+        *,
+        roles: SimpleNamespace | None,
     ) -> tuple[str, dict]:
         """Return the request of a jump that changes two counts, such as a replacement."""
         first, second = sorted(counts, key=lambda count: count.kind != 'node')
@@ -207,14 +242,14 @@ class _NetworkJump:
                     'joins the created node to m nodes with `edge(s.created, s.j): m`.'
                 )
                 raise ValidationError(error_msg)
-            _, params = _NetworkJump._get_edges_request(name, second, amount, jump)
+            _, params = _NetworkJump._get_edges_request(name, second, amount, jump, roles=roles)
             return 'replace-node', params
         ends = [count.members for count in counts if count.kind == 'edge']
         reverse = len(ends) == REWIRE_COUNTS and ends[0][0] is ends[1][1] and ends[0][1] is ends[1][0]
         if reverse and change[counts[0]] == change[counts[1]] and isinstance(amount, int) and amount > 0:
             if not isinstance(counts[0].members[1], _Drawn):
                 counts = counts[::-1]
-            return _NetworkJump._get_edges_request(name, counts[0], amount, jump, 'both')
+            return _NetworkJump._get_edges_request(name, counts[0], amount, jump, roles=roles, direction='both')
         return _NetworkJump._get_rewire_request(name, counts, change, jump)
 
     @staticmethod
@@ -251,20 +286,110 @@ class _NetworkJump:
         return params
 
     @staticmethod
-    def _get_request(name: str, jump: Mapping[str, Any]) -> tuple[str, dict] | None:
+    def _get_created(change: Mapping[object, object], roles: SimpleNamespace | None) -> _Created | None:
+        """Return the namespace of the member a jump creates, or `None`."""
+        for key in change:
+            members = key.members if isinstance(key, _Count) else (key.to,) if isinstance(key, _Links) else ()
+            found = next((member for member in members if isinstance(member, _Created)), None)
+            if found is not None:
+                return found
+        created = vars(roles).get('created') if roles is not None else None
+        return created if isinstance(created, _Created) else None
+
+    @staticmethod
+    def _get_request(
+        name: str,
+        jump: Mapping[str, Any],
+        roles: SimpleNamespace | None = None,
+    ) -> tuple[str, dict] | None:
         """Return the kind and settings of the request a jump fires, or `None` for values."""
-        request = _NetworkJump._get_count_request(name, jump)
+        request = _NetworkJump._get_count_request(name, jump, roles)
         if request is None:
-            drawn = [key for key in ('draw', 'candidates', 'score') if jump.get(key) is not None]
+            drawn = [key for key in ('draw', 'candidates', 'score', 'otherwise') if jump.get(key) is not None]
             if drawn:
                 error_msg = f'The jump {name!r} has `{drawn[0]}`, which draws members of a network, but changes none.'
                 raise ValidationError(error_msg)
             return None
         kind, params = request
-        return kind, {**params, **_NetworkJump._get_drawn_params(name, kind, jump)}
+        created = _NetworkJump._get_created(dict(jump.get('change') or {}), roles)
+        reset = _NetworkJump._get_reset_params(name, jump.get('reset'), created, roles)
+        return kind, {**params, **reset, **_NetworkJump._get_drawn_params(name, kind, jump)}
 
     @staticmethod
-    def _get_count_request(name: str, jump: Mapping[str, Any]) -> tuple[str, dict] | None:
+    def _get_hyperedge_request(
+        name: str,
+        count: _Count,
+        jump: Mapping[str, Any],
+    ) -> tuple[str, dict]:
+        """Return the request of a jump that forms a hyperedge of a node and drawn nodes."""
+        *bound, end = count.members
+        if not isinstance(end, _Drawn) or any(isinstance(member, _Drawn) for member in bound) or len(bound) != 1:
+            error_msg = (
+                f'The jump {name!r} forms a hyperedge of one node and drawn nodes, '
+                '`{hyperedge(s.i, s.j, size=3): 1}`, with `s.j` last for the drawn nodes.'
+            )
+            raise ValidationError(error_msg)
+        size = count.size if count.size is not None else len(count.members)
+        params = {'hyperedge': size, **_NetworkJump._get_weight_params(name, bound[0], end, jump)}
+        if params.pop('paths', False):
+            error_msg = f'The jump {name!r} forms a hyperedge, whose nodes `paths` does not weigh.'
+            raise ValidationError(error_msg)
+        return ('add-node' if isinstance(bound[0], _Created) else 'add-hyperedge'), params
+
+    @staticmethod
+    def _get_closing_request(
+        name: str,
+        jump: Mapping[str, Any],
+        roles: SimpleNamespace | None,
+    ) -> tuple[str, dict]:
+        """Return the request of a jump that joins two neighbours of a node."""
+        otherwise = jump.get('otherwise')
+        if otherwise is None:
+            return 'close-triangle', {'edges': 0}
+        counts = list(otherwise) if isinstance(otherwise, Mapping) else []
+        if len(counts) != 1 or not isinstance(counts[0], _Count) or counts[0].kind != 'edge':
+            error_msg = (
+                f'The `otherwise` of the jump {name!r} is the change that joins a node without two free neighbours, '
+                '`{edge(s.i, s.j): m}`, not {otherwise!r}.'
+            )
+            raise ValidationError(error_msg)
+        amount = otherwise[counts[0]]
+        if not isinstance(amount, int) or isinstance(amount, bool) or amount < 1:
+            error_msg = f'The `otherwise` of the jump {name!r} adds a whole number of edges, not {amount!r}.'
+            raise ValidationError(error_msg)
+        _, params = _NetworkJump._get_edges_request(name, counts[0], amount, jump, roles=roles)
+        return 'close-triangle', params
+
+    @staticmethod
+    def _get_single_request(
+        name: str,
+        count: _Count,
+        amount: object,
+        jump: Mapping[str, Any],
+        *,
+        roles: SimpleNamespace | None,
+    ) -> tuple[str, dict] | None:
+        """Return the request of a jump that changes one count, or `None`."""
+        first = count.members[0]
+        whole = isinstance(amount, int) and not isinstance(amount, bool)
+        if amount == -1 and not isinstance(first, _Placeholder) and jump.get('weight') is None:
+            return COUNT_REQUESTS[count.kind], {}
+        if count.kind == 'node' and isinstance(first, _Created) and amount == 1 and jump.get('weight') is None:
+            return 'add-node', {'edges': 0}
+        if count.kind == 'hyperedge' and amount == 1:
+            return _NetworkJump._get_hyperedge_request(name, count, jump)
+        if count.kind == 'edge' and all(isinstance(member, _Drawn) for member in count.members) and amount == 1:
+            return _NetworkJump._get_closing_request(name, jump, roles)
+        if count.kind == 'edge' and whole and isinstance(amount, int) and amount > 0:
+            return _NetworkJump._get_edges_request(name, count, amount, jump, roles=roles)
+        return None
+
+    @staticmethod
+    def _get_count_request(
+        name: str,
+        jump: Mapping[str, Any],
+        roles: SimpleNamespace | None,
+    ) -> tuple[str, dict] | None:
         """Return the request of the counts a jump changes, or `None` for values."""
         change = dict(jump.get('change') or {})
         keys = [key for key in change if isinstance(key, _Count | _Links)]
@@ -279,18 +404,12 @@ class _NetworkJump:
         links = [key for key in keys if isinstance(key, _Links)]
         counts = [key for key in keys if isinstance(key, _Count)]
         if len(links) == 1:
-            return _NetworkJump._get_links_request(name, links[0], counts, change, jump)
+            return _NetworkJump._get_links_request(name, links[0], counts, change, jump, roles=roles)
         if len(counts) == REWIRE_COUNTS and not links:
-            return _NetworkJump._get_pair_request(name, counts, change, jump)
+            return _NetworkJump._get_pair_request(name, counts, change, jump, roles=roles)
         if len(counts) == 1 and not links:
-            count, amount = counts[0], change[counts[0]]
-            first = count.members[0]
-            created = isinstance(first, _Created)
-            if amount == -1 and not created and jump.get('weight') is None and jump.get('reset') is None:
-                return COUNT_REQUESTS[count.kind], {}
-            if count.kind == 'node' and isinstance(first, _Created) and amount == 1 and jump.get('weight') is None:
-                return 'add-node', {'edges': 0, **_NetworkJump._get_values(first, jump.get('reset'))}
-            if count.kind == 'edge' and isinstance(amount, int) and not isinstance(amount, bool) and amount > 0:
-                return _NetworkJump._get_edges_request(name, count, amount, jump)
+            request = _NetworkJump._get_single_request(name, counts[0], change[counts[0]], jump, roles=roles)
+            if request is not None:
+                return request
         error_msg = f'The jump {name!r} changes a network in a way the engine cannot run. {FORMS}.'
         raise ValidationError(error_msg)

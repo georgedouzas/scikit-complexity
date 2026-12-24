@@ -123,13 +123,25 @@ A jump that creates a member SHALL join it to `m` nodes for the change `{edge(s.
 - **THEN** the new node holds the age 3 and no edge
 
 ### Requirement: Edges rewire along edges
-A jump of an interaction along edges with the change `{edge(s.source, s.target): -1, edge(s.source, s.j): 1}` SHALL
-move the target end of its edge to a node `s.j` drawn by its `weight`, and `edge(s.target, s.j)` SHALL keep the
-target end in place of the source.
+A jump of an interaction along edges with the change `{edge(s.source, s.target): -1, edge(s.source, s.j): 1}` SHALL move
+the target end of its edge to a node `s.j` drawn by its `weight`, and `edge(s.target, s.j)` SHALL keep the target end in
+place of the source. The change `{edge(s.source, s.j): m}` alone SHALL add `m` edges from the source end, and
+`edge(s.target, s.j)` from the target end.
 
 #### Scenario: Adaptive rewiring
 - **WHEN** every edge of a network rewires with probability 0.2 a step to a node drawn by degree
 - **THEN** the network keeps its nodes and its number of edges, and its edges change
+
+### Requirement: Jumps mark the members they fire for
+A jump that changes a network SHALL set to 1 each value of a bound member that its `reset` sets to 1, such as
+`{s.edge.added: 1}`, when it fires, so a law that reads the mark fires once, and SHALL set the start values of a new
+edge through the role `created` bound to the edge group. A `reset` that sets another value of a bound member, or marks
+two values, SHALL be a validation error.
+
+#### Scenario: A shortcut per link
+- **WHEN** every link of a ring adds a shortcut with the probability `0.3 * (1 - s.edge.added)` and the reset
+  `{s.created.added: 1, s.edge.added: 1}`
+- **THEN** every link adds at most one shortcut, and every shortcut starts marked
 
 ## MODIFIED Requirements
 
@@ -172,14 +184,15 @@ values that the jump's `reset` sets as `s.created`, beside the symbols of the ot
 - **THEN** every edge of a new node joins nodes whose angles differ by at most 0.1
 
 ### Requirement: Laws add and remove hyperedges
-Jumps and updates SHALL add a hyperedge by adding 1 to `hyperedge(a, b, c)` of the members it joins, and remove it by
-bringing its count to 0. A variable group on hyperedges SHALL take a `rank` and hold hyperedges of every size up to it,
-padded with -1, and laws per hyperedge on a ranked group SHALL raise `RoleError`.
+Jumps SHALL remove a hyperedge by bringing its count to 0 and form one by adding 1 to `hyperedge(s.i, s.j, size=k)`,
+which joins `s.i` to `k - 1` nodes drawn by the `weight`, or `hyperedge(s.created, s.j, size=k)` for a new node. A
+variable group on hyperedges SHALL take a `rank` and hold hyperedges of every size up to it, padded with -1, and laws
+per hyperedge on a ranked group SHALL raise `RoleError`.
 
 #### Scenario: Hyperedges of several sizes
-- **WHEN** a jump creates a node at every step for 10 steps and adds hyperedges of two, three, and four members, each
-  with the new node as its last member, in a group of rank 4
-- **THEN** the group holds 10 hyperedges of each size, each with the new node as its last member
+- **WHEN** a jump creates a node at every step for 10 steps and adds hyperedges of two, three, and four members through
+  `hyperedge(s.created, s.j, size=k)` in a group of rank 4
+- **THEN** the group holds 10 hyperedges of each size, each with the new node as a member
 
 #### Scenario: Forming and dissolving hyperedges
 - **WHEN** three nodes form a triangle hyperedge with probability 0.2 per step and the count of every triangle falls to
@@ -219,8 +232,9 @@ yet joined, drawn uniformly.
 
 ### Requirement: Triangles close around a node
 A jump along pairs that adds 1 to `edge(s.i, s.j)` with the weight `paths(s.i, s.j)` SHALL join `s.i` to a neighbour of
-one of its neighbours, closing a triangle, and the middle node SHALL keep its edges. A node without such a node SHALL
-join other nodes through a second jump whose weight is nonzero for the nodes it may join.
+one of its neighbours, and one that adds 1 to `edge(s.j, s.k)` SHALL join two unjoined neighbours `s.j` and `s.k` of
+`s.i`, drawn uniformly. Either closes a triangle, and the middle node SHALL keep its edges. A node without an open pair
+SHALL apply the change in the jump key `otherwise`, such as `{edge(s.i, s.j): 1}`.
 
 #### Scenario: Closure keeps the neighbours
 - **WHEN** a leaf of a star of five leaves runs the triangle jump once
@@ -241,9 +255,10 @@ links on every layer without self-loops or repeated links, and `s.j` SHALL leave
 - **THEN** node 1 leaves and node 0 joins nodes 2 and 3
 
 ### Requirement: Nodes duplicate
-A jump that creates a member SHALL duplicate a node when its `reset` copies the values of the node and its change holds
-`copy_links(s.i, s.created, keep)`, which gives the copy each link of the node with probability `keep`. The same change
-MAY join the copy to the node and to further nodes, as any created member joins them.
+A jump that creates a member SHALL duplicate a node when its change holds `copy_links(s.i, s.created, keep, parent)`,
+which gives the copy the values of the node, each of its links with probability `keep`, and an edge to the node with
+probability `parent`. The same change MAY add `edge(s.created, s.j): m` to join the copy to further nodes drawn by the
+`weight`.
 
 #### Scenario: Exact copy
 - **WHEN** a node of a cycle duplicates with `copy_links(s.i, s.created, keep=1)` and no other edge

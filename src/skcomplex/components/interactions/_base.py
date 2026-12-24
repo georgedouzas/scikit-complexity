@@ -738,6 +738,8 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
             if not isinstance(law, DynamicLaw | StaticLaw):
                 continue
             try:
+                if isinstance(law, DynamicLaw):
+                    law.roles_ = context
                 law._check()
                 if isinstance(law, DynamicLaw):
                     self._check_counts(law, context)

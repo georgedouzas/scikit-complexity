@@ -1,5 +1,7 @@
 """Test the `_network` module of `skcomplex.components.laws.utils`."""
 
+from types import SimpleNamespace
+
 import networkx as nx
 import numpy as np
 import pytest
@@ -8,7 +10,7 @@ from skcomplex.analysis import fit_law
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw, UpdateLaw
-from skcomplex.components.laws.utils import copy_links, edge, move_links, neighbors, node, paths
+from skcomplex.components.laws.utils import copy_links, edge, hyperedge, move_links, neighbors, node, paths
 from skcomplex.components.spaces import NetworkSpace
 from skcomplex.errors import ValidationError
 from skcomplex.systems import System
@@ -16,6 +18,203 @@ from skcomplex.systems import System
 BACKENDS = pytest.mark.parametrize('backend', ['numpy', 'numba'])
 HORIZON = np.arange(6.0) * 5
 SPARSE = nx.barabasi_albert_graph(30, 2, seed=1)
+RANDOM = nx.gnm_random_graph(15, 15, seed=2)
+MORE_FORMS = {
+    'closure': (
+        Interaction(
+            'a',
+            among='nodes',
+            along='pairs',
+            laws=lambda s: [
+                DynamicLaw(
+                    jumps={
+                        'j': {
+                            'probability': 1,
+                            'change': {edge(s.j, s.k): 1},
+                            'otherwise': {edge(s.i, s.j): 1},
+                            'draw': 'one',
+                        },
+                    },
+                ),
+            ],
+        ),
+        Interaction(
+            'a',
+            roles={'target': 'nodes'},
+            laws=[UpdateLaw(None, 1, request='close-triangle', request_params={'one': True})],
+        ),
+        RANDOM,
+    ),
+    'closure alone': (
+        Interaction(
+            'a',
+            among='nodes',
+            along='pairs',
+            laws=lambda s: [DynamicLaw(jumps={'j': {'probability': 0.2, 'change': {edge(s.j, s.k): 1}}})],
+        ),
+        Interaction(
+            'a',
+            roles={'target': 'nodes'},
+            laws=[UpdateLaw(None, 0.2, request='close-triangle', request_params={'edges': 0})],
+        ),
+        RANDOM,
+    ),
+    'hyperedge': (
+        Interaction(
+            'a',
+            among='nodes',
+            along='pairs',
+            laws=lambda s: [
+                DynamicLaw(
+                    jumps={
+                        'j': {
+                            'probability': 0.1,
+                            'change': {hyperedge(s.i, s.j, size=3): 1},
+                            'weight': s.j.degree,
+                        },
+                    },
+                ),
+            ],
+        ),
+        Interaction(
+            'a',
+            roles={'target': 'nodes'},
+            laws=[
+                UpdateLaw(
+                    None,
+                    0.1,
+                    request='add-hyperedge',
+                    request_params={'hyperedge': 3, 'toward': lambda n: neighbors(1)},
+                ),
+            ],
+        ),
+        nx.cycle_graph(10),
+    ),
+    'node in a hyperedge': (
+        Interaction(
+            'a',
+            roles={'created': 'nodes'},
+            along='pairs',
+            laws=lambda s: [
+                DynamicLaw(
+                    jumps={
+                        'j': {
+                            'probability': 1,
+                            'change': {hyperedge(s.created, s.j, size=3): 1},
+                            'reset': {s.created.age: 2},
+                        },
+                    },
+                ),
+            ],
+        ),
+        Interaction(
+            'a',
+            laws=[UpdateLaw(None, 1, request='add-node', request_params={'hyperedge': 3, 'values': (('age', 2.0),)})],
+        ),
+        nx.cycle_graph(10),
+    ),
+    'parent': (
+        Interaction(
+            'a',
+            among='nodes',
+            roles={'created': 'nodes'},
+            along='pairs',
+            laws=lambda s: [
+                DynamicLaw(
+                    jumps={'j': {'probability': 0.1, 'change': copy_links(s.i, s.created, keep=0.5, parent=0.4)}},
+                ),
+            ],
+        ),
+        Interaction(
+            'a',
+            roles={'target': 'nodes'},
+            laws=[
+                UpdateLaw(
+                    None,
+                    0.1,
+                    request='duplicate-node',
+                    request_params={'inherit': 0.5, 'parent': 0.4, 'edges': 0},
+                ),
+            ],
+        ),
+        nx.cycle_graph(10),
+    ),
+    'mark': (
+        Interaction(
+            'a',
+            among='nodes',
+            roles={'created': 'links'},
+            along='edges',
+            laws=lambda s: [
+                DynamicLaw(
+                    jumps={
+                        'j': {
+                            'probability': 0.3 * (1 - s.edge.added),
+                            'change': {edge(s.target, s.j): 1},
+                            'reset': {s.created.added: 1, s.edge.added: 1},
+                        },
+                    },
+                ),
+            ],
+        ),
+        Interaction(
+            'a',
+            among='nodes',
+            along='edges',
+            laws=lambda s: [
+                UpdateLaw(
+                    None,
+                    0.3 * (1 - s.edge.added),
+                    request='add-edge',
+                    request_params={'keep': 'target', 'values': (('added', 1.0),), 'mark': 'added'},
+                ),
+            ],
+        ),
+        nx.cycle_graph(10),
+    ),
+}
+FORMS = {
+    'closure': (
+        lambda s: {'probability': 1, 'change': {edge(s.j, s.k): 1}, 'otherwise': {edge(s.i, s.j): 1}, 'draw': 'one'},
+        ('close-triangle', {'one': True}),
+        {'among': 'nodes', 'along': 'pairs'},
+        RANDOM,
+    ),
+    'closure alone': (
+        lambda s: {'probability': 0.2, 'change': {edge(s.j, s.k): 1}},
+        ('close-triangle', {'edges': 0}),
+        {'among': 'nodes', 'along': 'pairs'},
+        RANDOM,
+    ),
+    'hyperedge': (
+        lambda s: {'probability': 0.1, 'change': {hyperedge(s.i, s.j, size=3): 1}, 'weight': s.j.degree},
+        ('add-hyperedge', {'hyperedge': 3, 'toward': lambda n: neighbors(1)}),
+        {'among': 'nodes', 'along': 'pairs'},
+        nx.cycle_graph(10),
+    ),
+    'node in a hyperedge': (
+        lambda s: {'probability': 1, 'change': {hyperedge(s.created, s.j, size=3): 1}, 'reset': {s.created.age: 2}},
+        ('add-node', {'hyperedge': 3, 'values': (('age', 2.0),)}),
+        {'roles': {'created': 'nodes'}, 'along': 'pairs'},
+        nx.cycle_graph(10),
+    ),
+    'parent': (
+        lambda s: {'probability': 0.1, 'change': copy_links(s.i, s.created, keep=0.5, parent=0.4)},
+        ('duplicate-node', {'inherit': 0.5, 'parent': 0.4, 'edges': 0}),
+        {'among': 'nodes', 'roles': {'created': 'nodes'}, 'along': 'pairs'},
+        nx.cycle_graph(10),
+    ),
+    'mark': (
+        lambda s: {
+            'probability': 0.3 * (1 - s.edge.added),
+            'change': {edge(s.target, s.j): 1},
+            'reset': {s.created.added: 1, s.edge.added: 1},
+        },
+        ('add-edge', {'keep': 'target', 'values': (('added', 1.0),), 'mark': 'added'}),
+        {'among': 'nodes', 'roles': {'created': 'links'}, 'along': 'edges'},
+        nx.cycle_graph(10),
+    ),
+}
 FORMS = {
     'growth': (
         Interaction(
@@ -326,6 +525,25 @@ def _get_edges(interaction: Interaction, backend: str, graph: nx.Graph, horizon:
     return [sorted(zip(network.sources.tolist(), network.targets.tolist(), strict=True)) for network in networks]
 
 
+def _get_frames(interaction: Interaction, backend: str, graph: nx.Graph) -> list[object]:
+    """Return the nodes, edges, hyperedges, and marks of every frame of a run of a network with hyperedges."""
+    space = NetworkSpace(graph, hyperedges=[(0, 1, 2)])
+    elements = [
+        Element('nodes', values={'age': 0.0}, space=space),
+        Element('links', values={'added': 0.0}, space=space, on='edges'),
+        Element('groups', space=space, on='hyperedges'),
+    ]
+    system = System(elements=elements, interactions=[interaction], space=space, random_state=1, backend=backend)
+    trajectory = system.prepare().simulate(horizon=np.arange(4.0) * 3)
+    frames: list[object] = []
+    for frame in range(4):
+        network = trajectory.get_network(frame)
+        hyperedges = None if network.hyperedges is None else np.asarray(network.hyperedges).tolist()
+        frames.append((network.nodes.tolist(), network.sources.tolist(), network.targets.tolist(), hyperedges))
+    frames.append(np.nan_to_num(trajectory.get_values('links.added')[-1]).tolist())
+    return frames
+
+
 def _get_trajectory(
     interactions: list[Interaction],
     graph: nx.Graph,
@@ -437,7 +655,10 @@ def test_weight_reads_the_start_of_the_edge():
     [
         (lambda s: {'probability': 1, 'change': {edge(s.i, s.i): 1}}, 'the other end of a new edge is drawn'),
         (lambda s: {'probability': 1, 'change': {edge(s.i, s.j): 1, s.i.age: 1}}, 'changes a network and other'),
-        (lambda s: {'probability': 1, 'change': {edge(s.i, s.j): 1}, 'reset': {s.i.age: 0}}, 'has a `reset`'),
+        (
+            lambda s: {'probability': 1, 'change': {edge(s.i, s.j): 1}, 'reset': {s.i.age: 0}},
+            'marks a bound member with 1',
+        ),
         (lambda s: {'probability': 1, 'change': move_links(s.j, s.i)}, 'changes links in a way'),
         (lambda s: {'probability': 1, 'change': {edge(s.i, s.j): 0.5}}, 'changes a network in a way'),
     ],
@@ -470,7 +691,7 @@ def test_weight_needs_a_new_edge():
 @pytest.mark.parametrize(
     ('reset', 'message'),
     [
-        ({'age': 0}, 'sets its values, such as `s.created.x`'),
+        ({'age': 0}, 'sets the values of the member it creates, such as `s.created.x`'),
         ('expression', 'Give a number, or a function of the random generator'),
     ],
 )
@@ -817,3 +1038,57 @@ def test_replacement_is_checked():
     )
     with pytest.raises(ValidationError, match='replaces a node'):
         system.prepare()
+
+
+@BACKENDS
+@pytest.mark.parametrize('form', sorted(MORE_FORMS))
+def test_more_network_jumps_run_as_their_requests(backend, form):
+    """Test that closures, hyperedges, parents, and marks run as the requests they stand for."""
+    new, old, graph = MORE_FORMS[form]
+    frames = _get_frames(new, backend, graph)
+    assert frames == _get_frames(old, backend, graph)
+    assert frames[-2] != frames[0]
+
+
+@pytest.mark.parametrize(
+    ('jump', 'message'),
+    [
+        (
+            lambda s: {'probability': 1, 'change': {edge(s.j, s.k): 1}, 'otherwise': {s.i.age: 1}},
+            'is the change that joins a node without two free neighbours',
+        ),
+        (
+            lambda s: {'probability': 1, 'change': {edge(s.j, s.k): 1}, 'otherwise': {edge(s.i, s.j): 0}},
+            'adds a whole number of edges',
+        ),
+        (lambda s: {'probability': 1, 'change': {hyperedge(s.i, s.j, s.k): 1}}, 'forms a hyperedge of one node'),
+        (
+            lambda s: {'probability': 1, 'change': {hyperedge(s.i, s.j): 1}, 'weight': paths(s.i, s.j)},
+            'whose nodes `paths` does not weigh',
+        ),
+        (lambda s: {'probability': 1, 'change': {edge(s.i, s.j): 1}, 'reset': {s.i.age: 2}}, 'marks a bound member'),
+        (
+            lambda s: {'probability': 1, 'change': {edge(s.i, s.j): 1}, 'reset': {s.i.age: 1, s.i.x: 1}},
+            'a jump marks one value',
+        ),
+    ],
+)
+def test_closures_hyperedges_and_marks_are_checked(jump, message):
+    """Test that a closure joins otherwise by edges, a hyperedge draws its last members, and a mark is 1."""
+    pairing = Interaction('pairing', among='nodes', along='pairs', laws=_get_pair_laws(lambda s: {'bad': jump(s)}))
+    element = Element('nodes', values={'age': 0.0, 'x': 0.0}, space=NetworkSpace(SPARSE))
+    with pytest.raises(ValidationError, match=message):
+        System(elements=[element], interactions=[pairing]).prepare()
+
+
+@pytest.mark.parametrize(
+    ('call', 'message'),
+    [
+        (lambda a, b: hyperedge(a, b, size=1), 'whole number of at least its 2 members'),
+        (lambda a, b: copy_links(a, b, parent=2), '`parent` of `copy_links` is a probability'),
+    ],
+)
+def test_sizes_and_parents_are_checked(call, message):
+    """Test that a hyperedge has at least its members and a parent is a probability."""
+    with pytest.raises(ValidationError, match=message):
+        call(SimpleNamespace(), SimpleNamespace())

@@ -25,6 +25,7 @@ class _Count:
 
     kind: str
     members: tuple[SimpleNamespace, ...]
+    size: int | None = None
 
     @staticmethod
     def _get_members(kind: str, members: tuple[object, ...]) -> tuple[SimpleNamespace, ...]:
@@ -47,6 +48,7 @@ class _Links:
     source: SimpleNamespace
     to: SimpleNamespace
     keep: object = 1.0
+    parent: object = 0.0
 
 
 class _Placeholder(SimpleNamespace):
@@ -140,17 +142,22 @@ def edge(source: object, target: object) -> _Count:
     return _Count('edge', _Count._get_members('edge', (source, target)))
 
 
-def hyperedge(*members: object) -> _Count:
+def hyperedge(*members: object, size: int | None = None) -> _Count:
     """Return the count of the hyperedge that joins some nodes, for a jump to change.
 
     A jump whose `change` brings the count to 0 removes the hyperedge, such as a group conversation that ends. The nodes
-    are the members of the hyperedge the interaction runs on.
+    are the members of the hyperedge the interaction runs on. A jump that adds 1 to `hyperedge(s.i, s.j, size=3)` forms
+    a hyperedge of `s.i` and two nodes drawn by its `weight`, and `hyperedge(s.created, s.j, size=3)` one of a new node.
 
     Read more in the user guide, under Networks.
 
     Args:
         *members:
-            The nodes the hyperedge joins, each the namespace of a role.
+            The nodes the hyperedge joins, each the namespace of a role, or the drawn end `s.j` last.
+
+        size:
+            The number of nodes of a new hyperedge, when its last member `s.j` stands for the drawn nodes, or `None`
+            for the number of members.
 
     Returns:
         count:
@@ -158,7 +165,7 @@ def hyperedge(*members: object) -> _Count:
 
     Raises:
         ValidationError:
-            A node is not the namespace of a role, or fewer than two are given.
+            A node is not the namespace of a role, fewer than two are given, or `size` is less than their number.
 
     See Also:
         node: Returns the count of a node.
@@ -173,7 +180,10 @@ def hyperedge(*members: object) -> _Count:
     if len(members) < MIN_HYPEREDGE:
         error_msg = f'`hyperedge` joins two or more nodes, not {len(members)}. Pass the nodes it joins.'
         raise ValidationError(error_msg)
-    return _Count('hyperedge', _Count._get_members('hyperedge', members))
+    if size is not None and (not isinstance(size, int) or isinstance(size, bool) or size < len(members)):
+        error_msg = f'The `size` of a hyperedge is a whole number of at least its {len(members)} members, not {size!r}.'
+        raise ValidationError(error_msg)
+    return _Count('hyperedge', _Count._get_members('hyperedge', members), size)
 
 
 def move_links(source: object, to: object) -> dict[_Links, int]:
@@ -214,7 +224,7 @@ def move_links(source: object, to: object) -> dict[_Links, int]:
     return {_Links('move', first, second): 1}
 
 
-def copy_links(source: object, to: object, keep: object = 1.0) -> dict[_Links, int]:
+def copy_links(source: object, to: object, keep: object = 1.0, parent: object = 0.0) -> dict[_Links, int]:
     """Return the change that copies the links of a node to a new node.
 
     A jump that creates a member and adds the change duplicates a node, such as `copy_links(s.i, s.created, keep=0.6)`,
@@ -233,13 +243,16 @@ def copy_links(source: object, to: object, keep: object = 1.0) -> dict[_Links, i
         keep:
             The probability that the copy keeps each link, between 0 and 1.
 
+        parent:
+            The probability that the copy joins the node it copies, between 0 and 1.
+
     Returns:
         change:
             The change a jump fires.
 
     Raises:
         ValidationError:
-            A node is not the namespace of a role, or `keep` lies outside `[0, 1]`.
+            A node is not the namespace of a role, or `keep` or `parent` lies outside `[0, 1]`.
 
     See Also:
         move_links: Returns the change that moves every link of a node.
@@ -251,10 +264,11 @@ def copy_links(source: object, to: object, keep: object = 1.0) -> dict[_Links, i
         [0.6]
     """
     first, second = _Count._get_members('copy_links', (source, to))
-    if not isinstance(keep, int | float) or not 0.0 <= keep <= 1.0:
-        error_msg = f'`copy_links` keeps each link with a probability between 0 and 1, not {keep!r}.'
-        raise ValidationError(error_msg)
-    return {_Links('copy', first, second, keep): 1}
+    for name, value in (('keep', keep), ('parent', parent)):
+        if not isinstance(value, int | float) or isinstance(value, bool) or not 0.0 <= value <= 1.0:
+            error_msg = f'`{name}` of `copy_links` is a probability between 0 and 1, not {value!r}.'
+            raise ValidationError(error_msg)
+    return {_Links('copy', first, second, keep, parent): 1}
 
 
 def paths(start: object, end: object) -> Expression:

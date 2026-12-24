@@ -674,6 +674,13 @@ layer `edge(s.j, s.i)` adds an edge into `s.i`, and both orders in one change ad
 `{node(s.i): -1, edge(s.created, s.j): 2}` replaces `s.i` by a new node that joins two nodes, so the network keeps its
 size.
 
+`{edge(s.j, s.k): 1}` joins two unjoined neighbours `s.j` and `s.k` of `s.i`, as a node introduces two of its friends,
+and its key `otherwise`, such as `{edge(s.i, s.j): 1}`, joins a node without such a pair to another node.
+`{hyperedge(s.i, s.j, size=3): 1}` forms a hyperedge of `s.i` and two nodes drawn by the weight, and
+`copy_links(s.i, s.created, keep=0.5, parent=0.2)` joins the copy to its original with the probability 0.2. A `reset`
+that sets a value of a bound member to 1, such as `{s.edge.added: 1}`, marks the member when the jump fires, so a law
+that reads the mark fires once, and the role `created` bound to the edges sets the start values of a new edge.
+
 ## Topology requests
 
 This section grows, shrinks, and rewires a network while it runs. A change of structure is a kind of request, such as

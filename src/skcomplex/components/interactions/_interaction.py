@@ -414,6 +414,8 @@ class Interaction(BaseInteraction):
         placeholders = {CREATED: CREATED} if created else {}
         if self.along == 'pairs':
             placeholders['j'] = PAIR_START if self.among is not None else CREATED
+        if self.along == 'pairs' and self.among is not None:
+            placeholders['k'] = PAIR_START
         if self.along == 'edges' and self.among is not None:
             placeholders['j'] = 'among'
         return placeholders

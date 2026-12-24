@@ -23,7 +23,7 @@ UPDATE_KEYS = frozenset(
     {'source', 'neighborhood', 'reads', 'rule', 'rule_params', 'arrays', 'score', 'stochastic', 'activity', 'order'},
 )
 JUMP_KEYS = frozenset(
-    {'frequency', 'probability', 'waiting', 'change', 'reset', 'weight', 'draw', 'candidates', 'score'},
+    {'frequency', 'probability', 'waiting', 'change', 'reset', 'weight', 'draw', 'candidates', 'score', 'otherwise'},
 )
 CLOCKS = ('frequency', 'probability', 'waiting')
 EVENT_KEYS = frozenset({'when', 'reset', 'direction', 'stop'})
@@ -151,7 +151,7 @@ class DynamicLaw(BaseLaw):
     def _get_network_request(self, name: str, jump: Mapping[str, Any]) -> tuple[str, dict] | None:
         """Return the request of a jump that changes a network, or `None`."""
         try:
-            return _NetworkJump._get_request(name, jump)
+            return _NetworkJump._get_request(name, jump, getattr(self, 'roles_', None))
         except ValidationError as error:
             raise self._get_error(str(error)) from error
 
