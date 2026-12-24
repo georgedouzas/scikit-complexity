@@ -7,7 +7,7 @@ import pytest
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw, UpdateLaw
-from skcomplex.components.laws.utils import copy_links, edge, move_links, neighbors, node
+from skcomplex.components.laws.utils import copy_links, edge, move_links, neighbors, node, paths
 from skcomplex.components.spaces import NetworkSpace
 from skcomplex.errors import ValidationError
 from skcomplex.systems import System
@@ -97,6 +97,37 @@ FORMS = {
             laws=lambda s: [UpdateLaw(None, 0.1, request='duplicate-node', request_params={'inherit': 0.5})],
         ),
         SPARSE,
+    ),
+    'holme-kim': (
+        Interaction(
+            'g',
+            roles={'created': 'nodes'},
+            along='pairs',
+            laws=lambda s: [
+                DynamicLaw(
+                    jumps={
+                        'arrive': {'probability': 1, 'change': {edge(s.created, s.j): 1}, 'weight': s.j.degree},
+                        'close': {
+                            'probability': 0.7,
+                            'change': {edge(s.created, s.j): 2},
+                            'weight': paths(s.created, s.j),
+                        },
+                    },
+                ),
+            ],
+        ),
+        Interaction(
+            'g',
+            laws=[
+                UpdateLaw(
+                    None,
+                    1,
+                    request='add-node',
+                    request_params={'edges': 1, 'further': 2, 'closing': 0.7, 'toward': lambda node: neighbors(1)},
+                ),
+            ],
+        ),
+        None,
     ),
     'contraction': (
         Interaction(
@@ -270,3 +301,112 @@ def test_weight_reads_the_start_values_of_a_created_node(backend):
     system = System(elements=[nodes, links], interactions=[arrival], space=space, random_state=0, backend=backend)
     network = system.prepare().simulate(horizon=1).get_network(-1)
     assert list(zip(network.sources.tolist(), network.targets.tolist(), strict=True)) == [(3, 4)]
+
+
+def _get_edges(interaction: Interaction, backend: str, graph: nx.Graph, horizon: object) -> list[list[tuple[int, int]]]:
+    """Return the edges of a network at every frame of a run."""
+    space = NetworkSpace(graph)
+    nodes = Element('nodes', values={'age': 0.0}, space=space)
+    links = Element('links', space=space, on='edges')
+    system = System(elements=[nodes, links], interactions=[interaction], space=space, random_state=1, backend=backend)
+    trajectory = system.prepare().simulate(horizon=horizon)
+    networks = [trajectory.get_network(frame) for frame in range(len(trajectory.times))]
+    return [sorted(zip(network.sources.tolist(), network.targets.tolist(), strict=True)) for network in networks]
+
+
+@BACKENDS
+def test_rewiring_along_edges_runs_as_a_rewiring(backend):
+    """Test that a jump that removes its edge and adds one from its source to `s.j` rewires as the request does."""
+
+    def laws(s):
+        change = {edge(s.source, s.target): -1, edge(s.source, s.j): 1}
+        return [DynamicLaw(jumps={'rewire': {'probability': 0.2, 'change': change, 'weight': s.j.degree}})]
+
+    old = Interaction(
+        'r',
+        among='nodes',
+        along='edges',
+        laws=lambda s: [UpdateLaw(None, 0.2, request='rewire', request_params={'toward': lambda node: neighbors(1)})],
+    )
+    new = Interaction('r', among='nodes', along='edges', laws=laws)
+    edges = _get_edges(new, backend, SPARSE, HORIZON)
+    assert edges == _get_edges(old, backend, SPARSE, HORIZON)
+    assert edges[-1] != edges[0]
+
+
+@BACKENDS
+def test_paths_close_triangles(backend):
+    """Test that a weight of `paths(s.i, s.j)` joins nodes two steps apart on a path, closing triangles."""
+
+    def laws(s):
+        jump = {'probability': 0.3, 'change': {edge(s.i, s.j): 1}, 'weight': paths(s.i, s.j)}
+        return [DynamicLaw(jumps={'close': jump})]
+
+    closing = Interaction('close', among='nodes', along='pairs', laws=laws)
+    before, after = _get_edges(closing, backend, nx.path_graph(8), 1)
+    added = set(after) - set(before)
+    assert added
+    assert all(abs(first - second) == 2 for first, second in added)
+
+
+@pytest.mark.parametrize(
+    ('jumps', 'message'),
+    [
+        (
+            lambda s: {'close': {'probability': 1, 'change': {edge(s.i, s.j): 1}, 'weight': edge(s.i, s.j)}},
+            'weighs its ends by a count of an edge, which draws over all pairs',
+        ),
+        (
+            lambda s: {'close': {'probability': 1, 'change': {edge(s.i, s.j): 1}, 'weight': paths(s.i, s.j) + 1}},
+            'reads `paths` in its weight other than as a factor',
+        ),
+        (
+            lambda s: {'close': {'probability': 1, 'change': {edge(s.i, s.j): -1, edge(s.i, s.i): 1}}},
+            'rewires an edge, so it removes the edge',
+        ),
+    ],
+)
+def test_weights_and_rewirings_are_checked(jumps, message):
+    """Test that a weight reads no count of an edge, holds `paths` as a factor, and a rewiring keeps an end."""
+
+    def laws(s):
+        return [DynamicLaw(jumps=jumps(s))]
+
+    system = System(
+        elements=[Element('nodes', values={'age': 0.0}, space=NetworkSpace(SPARSE))],
+        interactions=[Interaction('pairing', among='nodes', along='pairs', laws=laws)],
+    )
+    with pytest.raises(ValidationError, match=message):
+        system.prepare()
+
+
+@pytest.mark.parametrize(
+    ('jumps', 'message'),
+    [
+        (
+            lambda s: {
+                'close': {'probability': 0.5, 'change': {edge(s.created, s.j): 2}, 'weight': paths(s.created, s.j)},
+            },
+            'needs one more jump that creates the node',
+        ),
+        (
+            lambda s: {
+                'arrive': {'probability': 1, 'change': {edge(s.created, s.j): 1}},
+                'close': {'probability': 2, 'change': {edge(s.created, s.j): 2}, 'weight': paths(s.created, s.j)},
+            },
+            'a number between 0 and 1, not 2',
+        ),
+    ],
+)
+def test_further_edges_are_checked(jumps, message):
+    """Test that a jump closing triangles of a created node has a jump that creates it and a probability."""
+
+    def laws(s):
+        return [DynamicLaw(jumps=jumps(s))]
+
+    system = System(
+        elements=[Element('nodes', values={'age': 0.0}, space=NetworkSpace(SPARSE))],
+        interactions=[Interaction('growth', roles={'created': 'nodes'}, along='pairs', laws=laws)],
+    )
+    with pytest.raises(ValidationError, match=message):
+        system.prepare()

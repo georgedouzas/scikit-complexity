@@ -152,18 +152,17 @@ of `objective_params` of a `StaticLaw`, the params dict of its objective.
   duplicate-node, so the kernel that applies them stays.
 - **Bulk links.** Contraction and duplication move or copy every link of a node. Two helpers write that as a change:
   `move_links(source, to)` and `copy_links(source, to, keep)`, the second with a probability of keeping each link.
-- **Efficient draws over pairs.** A frequency over `n` members has `n²` pairs, so the compiler classifies it and rejects
-  what it cannot draw efficiently:
-  - a factor `edge(i, j)` limits the pairs to existing edges, drawn over the edge list, `O(E)`;
-  - a product `f(i) * g(j)`, such as a degree over a total degree, draws each end from a sum tree of its weights, `O(log
-    n)` a draw, which also gives preferential attachment;
-  - a sum over `k` of `edge(i, k) * edge(k, j)`, the shared neighbours that close triangles, draws over the paths of
-    length two;
-  - any other frequency over pairs is a validation issue `pairs-dense`, whose fix names the three forms.
+- **Draws over pairs.** No pair is ever listed. A weight is evaluated for every candidate end, as the `toward` of today,
+  and `paths(s.i, s.j)` as a factor weighs each candidate by its paths of length two from `s.i`, which closes triangles.
+  A jump that removes its edge along edges and adds one from an end to `s.j` rewires it. A law that creates a node by a
+  weight and holds a second jump adding edges from `s.created` with the weight `paths(s.created, s.j)` adds further
+  edges that close triangles with the probability of the second jump, the growth of Holme and Kim. A weight that reads
+  the count of an edge would draw over all pairs and is an error. The sum trees and the sorting of a frequency per pair
+  that this change first planned are not needed, since the weight says where an edge goes.
 - **Growth without bound.** The variable groups keep their capacity and active mask, and a full group keeps the
   rollback, recompile, and doubling of today, so growth costs amortised constant time per member. Edges are kept as an
   edge list, never as a dense matrix. A backend that cannot change sizes, such as JAX, rejects a law that changes a
-  count with the issue `group-variable`.
+  count with `backend-unsupported`, since it runs no network at all, so no issue of its own is needed.
 - **The request kinds map onto jumps.** add-edge, remove-edge, rewire, close-triangle, add-hyperedge, and
   remove-hyperedge change counts of pairs or tuples. add-node, remove-node, and replace-node create through `created` or
   remove through a count. contract-edge and duplicate-node use `move_links` and `copy_links`. `toward`, `independent`,

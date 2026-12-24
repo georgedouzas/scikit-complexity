@@ -67,6 +67,7 @@ class _TopologyRequest:
     further: int
     closing: float
     mark: str | None
+    paths: bool
 
     @classmethod
     def _get_request_of(cls, law: object) -> Self | None:
@@ -570,12 +571,22 @@ class TopologyKernel(BaseKernel):
         """Return the weight of every node row as a new end of a request."""
         nodes = item.network.nodes[0]
         size = nodes.active.rows
+        paths = self._get_paths(item, end, p, size) if item.request.paths else np.ones(size)
         if item.toward is None:
-            return np.ones(size)
+            return paths
         source = self._get_row_values(nodes, end, x, p)
         _, _, values = item.toward.apply(RunState(t, x, self.reductions.extend(t, x, p), source=source)).values_
-        weights = np.broadcast_to(np.asarray(values[0], dtype=float), (size,))
+        weights = np.broadcast_to(np.asarray(values[0], dtype=float), (size,)) * paths
         return np.where(np.isfinite(weights) & (weights > 0), weights, 0.0)
+
+    def _get_paths(self, item: _CompiledRequest, end: int, p: Array, size: int) -> Array:
+        """Return the number of paths of length two from a node to every node row."""
+        network, layer = item.network, item.request.layer
+        paths = np.zeros(size)
+        for contact in self._get_adjacent(network, layer, end, p):
+            np.add.at(paths, self._get_adjacent(network, layer, int(contact), p), 1.0)
+        paths[end] = 0.0
+        return paths
 
     def _get_scores(self, item: _CompiledRequest, end: int, t: float, x: Array, p: Array) -> Array:
         """Return the score of every node row as the other end of a candidate edge."""

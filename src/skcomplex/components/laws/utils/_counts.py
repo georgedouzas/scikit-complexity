@@ -6,9 +6,12 @@
 from dataclasses import dataclass
 from types import SimpleNamespace
 
+from sage.all__sagemath_symbolics import SR, Expression
+
 from ....errors import ValidationError
 
 MIN_HYPEREDGE = 2
+PATHS = SR.var('paths__i_j')
 COUNT_REQUESTS = {'node': 'remove-node', 'edge': 'remove-edge', 'hyperedge': 'remove-hyperedge'}
 
 
@@ -252,3 +255,41 @@ def copy_links(source: object, to: object, keep: object = 1.0) -> dict[_Links, i
         error_msg = f'`copy_links` keeps each link with a probability between 0 and 1, not {keep!r}.'
         raise ValidationError(error_msg)
     return {_Links('copy', first, second, keep): 1}
+
+
+def paths(start: object, end: object) -> Expression:
+    """Return the number of paths of length two between a node and a drawn end.
+
+    A jump that adds an edge with the weight `paths(s.i, s.j)` joins `s.i` to a neighbour of one of its neighbours,
+    which closes a triangle, as friends of friends become friends. The weight may hold other factors of `s.j`, such as
+    `paths(s.i, s.j) * s.j.degree`. A jump that creates a node and holds it beside a jump that joins the new node by
+    degree adds further edges that close triangles with its first contacts, the growth of Holme and Kim.
+
+    Read more in the user guide, under Networks.
+
+    Args:
+        start:
+            The node the edge leaves, such as `s.i` or `s.created`.
+
+        end:
+            The drawn end, `s.j`.
+
+    Returns:
+        weight:
+            The number of paths of length two, a factor of the weight of a jump.
+
+    Raises:
+        ValidationError:
+            A node is not the namespace of a role.
+
+    See Also:
+        edge: Returns the count of an edge.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> from skcomplex.components.laws.utils import paths
+        >>> paths(SimpleNamespace(), SimpleNamespace())
+        paths__i_j
+    """
+    _Count._get_members('paths', (start, end))
+    return PATHS

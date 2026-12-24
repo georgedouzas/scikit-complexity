@@ -157,13 +157,41 @@ class DynamicLaw(BaseLaw):
         """Return the name of the draw that fires a jump of discrete time."""
         return re.sub(r'\W', '_', f'jump_{self.label}_{jump}' if self.label else f'jump_{jump}')
 
+    def _get_further(self) -> dict[str, object]:
+        """Return the further edges that close triangles of a created node, from a jump."""
+        requests = {name: self._get_network_request(name, jump) for name, jump in (self.jumps or {}).items()}
+        further = [name for name, request in requests.items() if request is not None and request[0] == 'further']
+        if not further:
+            return {}
+        name, jump = further[0], dict(self.jumps or {})[further[0]]
+        created = [found for found in requests.values() if found is not None and found[0] == 'add-node']
+        closing = jump.get('probability')
+        if len(further) > 1 or len(created) != 1 or not dict(created[0][1]).get('edges'):
+            error_msg = (
+                f'The jump {name!r} closes triangles with the first contacts of a created node, so its law needs one '
+                'more jump that creates the node and joins it to its first contacts by `weight`.'
+            )
+            raise self._get_error(error_msg)
+        if not isinstance(closing, int | float) or not 0.0 <= closing <= 1.0:
+            error_msg = (
+                f'The jump {name!r} closes a triangle with each further edge with its `probability`, a number between '
+                f'0 and 1, not {closing!r}.'
+            )
+            raise self._get_error(error_msg)
+        found = requests[name]
+        return {**(found[1] if found is not None else {}), 'closing': float(closing)}
+
     def _get_jump_terms(self, name: str, jump: Mapping[str, Any]) -> list[BaseTerm]:
         """Return the terms of one jump, a jump law or increments drawn each step."""
         change = jump.get('change')
         reset = jump.get('reset')
         request = self._get_network_request(name, jump)
+        if request is not None and request[0] == 'further':
+            return []
         if request is not None:
             kind, params = request
+            if kind == 'add-node':
+                params = {**params, **self._get_further()}
             if jump.get('frequency') is not None:
                 return [JumpLaw(jump['frequency'], request=kind, request_params=params or None, label=name)]
             return [UpdateLaw(None, jump['probability'], request=kind, request_params=params or None, label=name)]
@@ -253,3 +281,4 @@ class DynamicLaw(BaseLaw):
         self._check_keys('noise_params', self.noise_params, NOISE_KEYS)
         self._check_keys('update_params', self.update_params, UPDATE_KEYS)
         self._check_groups()
+        self._get_further()

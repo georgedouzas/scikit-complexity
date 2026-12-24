@@ -43,11 +43,13 @@
 - [x] 4.2 Add `along='pairs'` with the jump key `weight`, the role `created` with `reset` for start values from numbers
   and draws, and the helpers `move_links` and `copy_links`, lower each onto its request, and verify a test per helper, a
   test on a growing network on the NumPy and Numba backends, and a test that a created member joins the next draw
-- [ ] 4.3 Classify pair frequencies in the compiler, edge factor over the edge list, product of member weights by sum
-  trees, shared neighbours by paths of length two, add the issue `pairs-dense` for the rest and `group-variable` for a
-  backend that cannot change sizes, and verify a test per class and per issue, and that preparing a pair interaction
-  over 100,000 members takes no longer than the edge group of today
-- [ ] 4.4 Rewrite the scenarios of the `adaptive-networks` spec as tests with structural jumps, preferential
+- [x] 4.3 Add the helper `paths(s.i, s.j)` as a factor of a weight drawn over the paths of length two, rewiring along
+  edges, and the further edges of a created node that close triangles, lower each onto its request, reject a weight that
+  reads a count of an edge, and verify a test per form and per error, and that preparing an interaction along pairs over
+  100,000 members takes no longer than one along edges
+- [ ] 4.4 Rewrite the requirements of the `adaptive-networks` spec that still state a frequency per pair (independent
+  ends, candidates, one drawn member, replacement) in terms of `weight`, and rewrite its scenarios as tests with
+  structural jumps, preferential
   attachment with a tail exponent within 0.3 of 3, the adaptive epidemic threshold, triangles, contraction,
   duplication, replacement, and one drawn member, and verify they pass
 - [ ] 4.5 Remove `request`, `request_params`, `REQUEST_PARAMS`, `TopologyKind` and its passes `SplitRequestsPass`,

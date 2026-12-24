@@ -49,39 +49,51 @@ validation error.
 - **WHEN** an interaction along pairs holds a `DynamicLaw` with a `rate`
 - **THEN** validation reports that an interaction along pairs holds jumps that change the network
 
-### Requirement: Frequencies over pairs are drawn efficiently
-The compiler SHALL classify the frequency of a jump over pairs. A factor `edge(i, j)` SHALL draw over the edge list in
-`O(E)`. A product `f(i) * g(j)` SHALL draw each end from a sum tree of its weights in `O(log n)` a draw. A sum over `k`
-of `edge(i, k) * edge(k, j)` SHALL draw over the paths of length two. Any other frequency over pairs SHALL be a
-validation issue with the code `pairs-dense`, whose fix names the three forms.
+### Requirement: Weights draw the ends of new edges
+The `weight` of a jump that adds an edge SHALL be evaluated for every candidate end, an expression of the values and the
+degree of `s.j` and of the values of the node the edge leaves, and the end SHALL be drawn among the nodes not yet joined
+to that node with the probability of its weight, so no pair is ever listed. The helper `paths(s.i, s.j)` SHALL be a
+factor of a weight that weighs each candidate by the number of paths of length two from `s.i`.
 
-#### Scenario: Edge factor
-- **WHEN** a jump over the pairs of 100,000 nodes has the frequency `beta * edge(s.i, s.j)`
-- **THEN** the run draws over the edge list and its memory grows with the edges, not with the pairs
+#### Scenario: Preparing many nodes
+- **WHEN** an interaction along pairs over 100,000 nodes is prepared
+- **THEN** preparing takes no longer than preparing an interaction along the edges of the same network
 
-#### Scenario: Product of weights
-- **WHEN** a jump joins pairs with the frequency `s.i.degree * s.j.degree / reduction(s.i.degree) ** 2`
-- **THEN** each end is drawn from a sum tree of degrees, and the share of draws of a node matches its degree share
-  within 0.02 over 10,000 draws
+#### Scenario: Paths close triangles
+- **WHEN** every node of a path of eight nodes joins one node with probability 0.3 and the weight `paths(s.i, s.j)`
+- **THEN** every new edge joins two nodes two steps apart on the path
 
-#### Scenario: Dense frequency
-- **WHEN** a jump over pairs has the frequency `exp(-abs(s.i.x - s.j.x))`
-- **THEN** validation reports an issue with the code `pairs-dense` whose fix names the edge factor, the product, and the
-  shared neighbours
+### Requirement: A weight reads no count of an edge
+A weight that reads the count of an edge SHALL be a validation error whose fix names the values of `s.j`, `paths`, and
+interactions along edges, since it would draw over all pairs.
+
+#### Scenario: A weight that reads a count
+- **WHEN** a jump along pairs has the weight `edge(s.i, s.j)`
+- **THEN** validation reports that the weight draws over all pairs and names the forms to use
+
+### Requirement: Created nodes close triangles with further edges
+A law that holds a jump creating a node by a weight and a second jump that adds `m` edges from `s.created` with the
+weight `paths(s.created, s.j)` SHALL add `m` further edges, each closing a triangle with a first contact with the
+probability of the second jump and otherwise drawn by the first weight, the growth of Holme and Kim.
+
+#### Scenario: Growth of Holme and Kim
+- **WHEN** a triangle grows by a node a step that joins one node by degree and two further nodes, each closing a
+  triangle with probability 0.7
+- **THEN** it runs as the growth of today with one first edge, two further edges, and the closing probability 0.7
 
 ### Requirement: Networks grow without bound
 A variable group SHALL keep its capacity and its active mask, and a full group SHALL roll the run back, recompile with
 the capacity doubled, and continue, so growth costs amortised constant time per member. Edges SHALL be kept as an edge
-list and never as a dense matrix. A backend that cannot change sizes, such as JAX, SHALL reject a law that changes a
-count with the issue `group-variable`.
+list and never as a dense matrix. A backend that runs no network, such as JAX, SHALL reject a law that changes a count
+with the issue `backend-unsupported`.
 
 #### Scenario: Growth past the capacity
 - **WHEN** a network with a capacity of 16 nodes grows by a jump that creates nodes to 1,000 nodes
 - **THEN** the run completes and agrees with a run that starts with a capacity of 1,024 nodes under the same seed
 
 #### Scenario: Fixed sizes
-- **WHEN** a law that changes `edge(s.i, s.j)` is validated on the JAX backend
-- **THEN** validation reports an issue with the code `group-variable`
+- **WHEN** a law that changes `node(s.target)` is validated on the JAX backend
+- **THEN** validation reports an issue with the code `backend-unsupported`
 
 ### Requirement: Jumps create members through the role created
 A role named `created` SHALL make the jumps of an interaction create one member of the group it names at each firing,
@@ -110,6 +122,15 @@ A jump that creates a member SHALL join it to `m` nodes for the change `{edge(s.
 - **WHEN** a jump creates a node through `{node(s.created): 1}` with `reset={s.created.age: 3}`
 - **THEN** the new node holds the age 3 and no edge
 
+### Requirement: Edges rewire along edges
+A jump of an interaction along edges with the change `{edge(s.source, s.target): -1, edge(s.source, s.j): 1}` SHALL
+move the target end of its edge to a node `s.j` drawn by its `weight`, and `edge(s.target, s.j)` SHALL keep the
+target end in place of the source.
+
+#### Scenario: Adaptive rewiring
+- **WHEN** every edge of a network rewires with probability 0.2 a step to a node drawn by degree
+- **THEN** the network keeps its nodes and its number of edges, and its edges change
+
 ## MODIFIED Requirements
 
 ### Requirement: Laws change the topology
@@ -119,8 +140,8 @@ their counts to 0. These changes add and remove members of the variable groups o
 so groups on network nodes resize with the nodes.
 
 #### Scenario: Preferential attachment
-- **WHEN** a Barabási-Albert growth system adds 10,000 nodes through one jump that creates a node at rate `lam` and
-  joins it to two nodes `j` with frequency `lam * s.j.degree / reduction(s.j.degree)`
+- **WHEN** a Barabási-Albert growth system adds 10,000 nodes through one jump that creates a node at every step and
+  joins it to two nodes `s.j` with the weight `s.j.degree`
 - **THEN** the degree distribution's tail exponent lies within 0.3 of 3
 
 #### Scenario: Adaptive epidemic
@@ -196,24 +217,23 @@ once per step, and every candidate SHALL join two distinct nodes not yet joined,
 - **THEN** the largest component after 0.8 edges per node is within 0.06 of the Erdős-Rényi value `S = 1 - exp(-1.6 S)`
 
 ### Requirement: Triangles close around a node
-A jump over pairs with the frequency `sum(edge(s.i, k) * edge(k, s.j))` over `k` SHALL draw the two ends of a
-path of length two, and its change of `edge(s.i, s.j)` SHALL close the triangle, and the middle node keeps its edges.
-A node without an open pair SHALL join other nodes through a second jump whose frequency is a weight of the node,
-nonzero when it has no open pair, times a weight of the other end.
+A jump along pairs that adds 1 to `edge(s.i, s.j)` with the weight `paths(s.i, s.j)` SHALL join `s.i` to a neighbour of
+one of its neighbours, closing a triangle, and the middle node SHALL keep its edges. A node without such a node SHALL
+join other nodes through a second jump whose weight is nonzero for the nodes it may join.
 
 #### Scenario: Closure keeps the neighbours
-- **WHEN** the triangle jump fires once on a star of five leaves
+- **WHEN** a leaf of a star of five leaves runs the triangle jump once
 - **THEN** the network gains one edge between two leaves and the centre keeps its edges
 
 #### Scenario: Closed neighbourhood
 - **WHEN** a node of a complete graph on four nodes with one more isolated node runs the triangle jump and a second jump
-  whose weight of the other end is 1 for nodes without edges and 0 for all others
+  whose weight is 1 for nodes without edges and 0 for all others
 - **THEN** it joins the isolated node
 
 ### Requirement: Edges contract
-A jump over pairs with the factor `edge(s.i, s.j)` in its frequency SHALL contract the edge when its change holds
-`move_links(s.j, s.i)` and brings the count of `s.j` to 0. The node `s.i` SHALL keep the union of their links on every
-layer without self-loops or repeated links, and `s.j` SHALL leave the network.
+A jump along pairs SHALL contract an edge of `s.i` when its change holds `move_links(s.j, s.i)` and brings the count of
+`s.j` to 0, with `s.j` drawn among the neighbours of `s.i` by its `weight`. The node `s.i` SHALL keep the union of their
+links on every layer without self-loops or repeated links, and `s.j` SHALL leave the network.
 
 #### Scenario: Union of links
 - **WHEN** node 0 of the path 3-0-1-2 contracts its edge with node 1 through `move_links`

@@ -848,6 +848,7 @@ class ScopesPass(BasePass):
             activity = symbol(f'active_{re.sub(r"[^0-9A-Za-z]", "_", node.path)}_edges', RR)
             references[activity] = Reference(changing.entries[ACTIVE], False, 0, ReadKind.MEMBER)
             paths[names[2]] = changing.node.path
+        namespaces.update(ScopesPass._get_placeholders(node, elements))
         namespace = SimpleNamespace(t=declarations.time, **vars(parameters), **namespaces)
         group = edges.node.path if edges is not None else None
         scope = KernelScope(

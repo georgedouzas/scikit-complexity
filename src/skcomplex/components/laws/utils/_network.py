@@ -10,12 +10,14 @@ from typing import Any
 from sage.all__sagemath_symbolics import SR, Expression
 
 from ....errors import ValidationError
-from ._counts import COUNT_REQUESTS, _Count, _Created, _Drawn, _Links
+from ._counts import COUNT_REQUESTS, PATHS, _Count, _Created, _Drawn, _Links
 from ._reductions import neighbors
 
+REWIRE_COUNTS = 2
 FORMS = (
     'A jump removes a node with `{node(s.target): -1}` and an edge with `{edge(s.source, s.target): -1}`, adds m edges '
-    'from `s.i` along pairs with `{edge(s.i, s.j): m}`, adds a node with `{edge(s.created, s.j): m}` or '
+    'from `s.i` along pairs with `{edge(s.i, s.j): m}`, rewires an edge along edges with '
+    '`{edge(s.source, s.target): -1, edge(s.source, s.j): 1}`, adds a node with `{edge(s.created, s.j): m}` or '
     '`{node(s.created): 1}`, contracts `s.j` into `s.i` with `{**move_links(s.j, s.i), node(s.j): -1}`, and duplicates '
     '`s.i` with `copy_links(s.i, s.created)`'
 )
@@ -78,6 +80,59 @@ class _NetworkJump:
         return toward
 
     @staticmethod
+    def _get_weight_params(
+        name: str,
+        start: SimpleNamespace,
+        end: _Drawn,
+        jump: Mapping[str, Any],
+    ) -> dict[str, object]:
+        """Return the settings that draw the end of a new edge, its weight and paths."""
+        weight = jump.get('weight')
+        if weight is None:
+            return {}
+        if isinstance(weight, _Count | _Links):
+            error_msg = (
+                f'The jump {name!r} weighs its ends by a count of an edge, which draws over all pairs. Weigh them by '
+                "values of `s.j`, by `paths(s.i, s.j)`, or remove edges along edges with `along='edges'`."
+            )
+            raise ValidationError(error_msg)
+        expression = SR(weight)
+        if not expression.has(PATHS):
+            return {'toward': _NetworkJump._get_toward(start, end, weight)}
+        rest = (expression / PATHS).simplify_full()
+        if rest.has(PATHS):
+            error_msg = (
+                f'The jump {name!r} reads `paths` in its weight other than as a factor. Multiply the weight by it.'
+            )
+            raise ValidationError(error_msg)
+        toward = {} if bool(rest == 1) else {'toward': _NetworkJump._get_toward(start, end, rest)}
+        return {'paths': True, **toward}
+
+    @staticmethod
+    def _get_rewire_request(
+        name: str,
+        counts: list[_Count],
+        change: Mapping[object, object],
+        jump: Mapping[str, Any],
+    ) -> tuple[str, dict]:
+        """Return the request of a jump that moves one end of an edge to a drawn node."""
+        removed = [count for count in counts if change[count] == -1]
+        added = [count for count in counts if change[count] == 1]
+        if len(removed) != 1 or len(added) != 1 or removed[0].kind != 'edge' or added[0].kind != 'edge':
+            error_msg = f'The jump {name!r} changes a network in a way the engine cannot run. {FORMS}.'
+            raise ValidationError(error_msg)
+        kept, end = added[0].members
+        ends = removed[0].members
+        if not isinstance(end, _Drawn) or not any(kept is item for item in ends):
+            error_msg = (
+                f'The jump {name!r} rewires an edge, so it removes the edge and adds one from an end it keeps to the '
+                'drawn node, `{edge(s.source, s.target): -1, edge(s.source, s.j): 1}`.'
+            )
+            raise ValidationError(error_msg)
+        keep = 'source' if kept is ends[0] else 'target'
+        return 'rewire', {'keep': keep, **_NetworkJump._get_weight_params(name, kept, end, jump)}
+
+    @staticmethod
     def _get_edges_request(name: str, count: _Count, amount: object, jump: Mapping[str, Any]) -> tuple[str, dict]:
         """Return the request of a jump that adds edges, from a node or a created node."""
         start, end = count.members
@@ -87,10 +142,9 @@ class _NetworkJump:
                 "interaction along pairs, and draw it with `weight`."
             )
             raise ValidationError(error_msg)
-        weight = jump.get('weight')
-        params: dict[str, object] = {'edges': amount}
-        if weight is not None:
-            params['toward'] = _NetworkJump._get_toward(start, end, weight)
+        params: dict[str, object] = {'edges': amount, **_NetworkJump._get_weight_params(name, start, end, jump)}
+        if isinstance(start, _Created) and params.pop('paths', False):
+            return 'further', {'further': amount}
         if isinstance(start, _Created):
             return 'add-node', {**params, **_NetworkJump._get_values(start, jump.get('reset'))}
         if jump.get('reset') is not None:
@@ -113,8 +167,7 @@ class _NetworkJump:
             if not isinstance(links.source, _Drawn):
                 error_msg = f'The jump {name!r} contracts a node it does not draw. Move the links of `s.j`.'
                 raise ValidationError(error_msg)
-            toward = {} if weight is None else {'toward': _NetworkJump._get_toward(links.to, links.source, weight)}
-            return 'contract-edge', toward
+            return 'contract-edge', _NetworkJump._get_weight_params(name, links.to, links.source, jump)
         if links.kind == 'copy' and not counts and isinstance(links.to, _Created) and weight is None:
             return 'duplicate-node', {'inherit': float(str(links.keep))}
         error_msg = f'The jump {name!r} changes links in a way the engine cannot run. {FORMS}.'
@@ -137,6 +190,8 @@ class _NetworkJump:
         counts = [key for key in keys if isinstance(key, _Count)]
         if len(links) == 1:
             return _NetworkJump._get_links_request(name, links[0], counts, change, jump)
+        if len(counts) == REWIRE_COUNTS and not links:
+            return _NetworkJump._get_rewire_request(name, counts, change, jump)
         if len(counts) == 1 and not links:
             count, amount = counts[0], change[counts[0]]
             first = count.members[0]

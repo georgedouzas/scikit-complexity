@@ -660,6 +660,13 @@ so a node created at one step is drawn by the next. Two helpers change every lin
 `copy_links(s.i, s.created, keep=0.5)` duplicates `s.i` into a new node that keeps each of its links with the
 probability 0.5.
 
+An interaction along edges rewires them. Its jump `{edge(s.source, s.target): -1, edge(s.source, s.j): 1}` moves the
+target end of an edge to a node `s.j` drawn by its `weight`. `paths(s.i, s.j)` counts the paths of length two from
+`s.i` to `s.j`, so the weight `paths(s.i, s.j)` along pairs joins friends of friends and closes triangles. A second
+jump of a law that creates nodes, `{edge(s.created, s.j): 2}` with the weight `paths(s.created, s.j)` and the
+probability 0.7, adds two further edges that close triangles with the first contacts with probability 0.7, the
+growth of Holme and Kim.
+
 ## Topology requests
 
 This section grows, shrinks, and rewires a network while it runs. A change of structure is a kind of request, such as

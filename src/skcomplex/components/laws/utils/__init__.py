@@ -13,7 +13,7 @@ from ._cells import codifferential, exterior_derivative, hodge_star
 from ._components import components
 from ._conditions import both, either, mod, where
 from ._contractions import contraction
-from ._counts import copy_links, edge, hyperedge, move_links, node
+from ._counts import copy_links, edge, hyperedge, move_links, node, paths
 from ._delays import distributed_delay
 from ._draws import draw
 from ._fractional import fractional
@@ -98,6 +98,7 @@ __all__: list[str] = [
     'operator_product',
     'pairs',
     'partial',
+    'paths',
     'periodic_guard',
     'pulse',
     'pulse_train',

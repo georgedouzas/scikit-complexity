@@ -45,6 +45,7 @@ REQUEST_PARAMS: dict[str, object] = {
     'further': 0,
     'closing': 1.0,
     'mark': None,
+    'paths': False,
 }
 
 
