@@ -22,7 +22,9 @@ NOISE_KEYS = frozenset({'convention', 'process', 'conserved', 'hurst'})
 UPDATE_KEYS = frozenset(
     {'source', 'neighborhood', 'reads', 'rule', 'rule_params', 'arrays', 'score', 'stochastic', 'activity', 'order'},
 )
-JUMP_KEYS = frozenset({'frequency', 'probability', 'waiting', 'change', 'reset', 'weight'})
+JUMP_KEYS = frozenset(
+    {'frequency', 'probability', 'waiting', 'change', 'reset', 'weight', 'draw', 'candidates', 'score'},
+)
 CLOCKS = ('frequency', 'probability', 'waiting')
 EVENT_KEYS = frozenset({'when', 'reset', 'direction', 'stop'})
 CONTINUOUS = ('rate', 'noise')

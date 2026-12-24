@@ -165,11 +165,13 @@ of `objective_params` of a `StaticLaw`, the params dict of its objective.
   count with `backend-unsupported`, since it runs no network at all, so no issue of its own is needed.
 - **The request kinds map onto jumps.** add-edge, remove-edge, rewire, close-triangle, add-hyperedge, and
   remove-hyperedge change counts of pairs or tuples. add-node, remove-node, and replace-node create through `created` or
-  remove through a count. contract-edge and duplicate-node use `move_links` and `copy_links`. `toward`, `independent`,
-  `closing`, and `further` become frequencies, `candidates` and `score` become the jump keys `candidates` and `score`,
-  which draw that many pairs by the jump's frequency and change the one with the smallest score, `one` becomes a jump of
-  one drawn member a step through the key `draw: 'one'`, and `direction` and `layer` are what the pair interaction
-  names.
+  remove through a count, and `{node(s.i): -1, edge(s.created, s.j): m}` replaces `s.i`. contract-edge and
+  duplicate-node use `move_links` and `copy_links`, and a bare `copy_links` gives an exact copy with no further edge.
+  `toward` becomes `weight`, `closing` and `further` a second jump with the weight `paths`, `independent` the key `draw:
+  'each'`, which joins each candidate with the probability of its weight, and `one` the key `draw: 'one'`, one drawn
+  member a step. `candidates` and `score` become jump keys of the same name, which draw that many ends by the weight and
+  join the one of the smallest score. `direction` is the order of the members of `edge`, `edge(s.j, s.i)` for an edge
+  into `s.i` and both for one each way, and `layer` is what the pair interaction names.
 
 ### Run objectives and games
 

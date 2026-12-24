@@ -667,6 +667,13 @@ jump of a law that creates nodes, `{edge(s.created, s.j): 2}` with the weight `p
 probability 0.7, adds two further edges that close triangles with the first contacts with probability 0.7, the
 growth of Holme and Kim.
 
+Three jump keys change how the ends are drawn. `draw: 'each'` joins every candidate on its own with the probability of
+the `weight`, as in a random graph, and `draw: 'one'` fires the jump for one member drawn uniformly at every step.
+`candidates: k` with a `score` draws `k` ends by the weight and joins the one of the smallest score. On a directed
+layer `edge(s.j, s.i)` adds an edge into `s.i`, and both orders in one change add one each way. The change
+`{node(s.i): -1, edge(s.created, s.j): 2}` replaces `s.i` by a new node that joins two nodes, so the network keeps its
+size.
+
 ## Topology requests
 
 This section grows, shrinks, and rewires a network while it runs. A change of structure is a kind of request, such as

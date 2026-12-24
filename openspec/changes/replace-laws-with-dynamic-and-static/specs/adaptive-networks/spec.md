@@ -145,8 +145,8 @@ so groups on network nodes resize with the nodes.
 - **THEN** the degree distribution's tail exponent lies within 0.3 of 3
 
 #### Scenario: Adaptive epidemic
-- **WHEN** susceptible nodes rewire away from infected neighbours at a high rate through one jump that subtracts 1 from
-  `edge(s.i, s.j)` and adds 1 to `edge(s.i, s.k)`
+- **WHEN** susceptible ends of edges to infected nodes rewire at a high rate along edges through a jump that subtracts 1
+  from `edge(s.source, s.target)` and adds 1 to `edge(s.source, s.j)` with the weight `1 - s.j.i`
 - **THEN** the epidemic threshold rises above its value without rewiring
 
 #### Scenario: Request on a fixed group
@@ -191,20 +191,21 @@ padded with -1, and laws per hyperedge on a ranked group SHALL raise `RoleError`
 - **THEN** preparing the simulation raises `ValidationError`
 
 ### Requirement: New ends join independently and in a direction
-A jump over pairs with a `probability` SHALL fire for every ordered pair on its own, so each pair becomes an edge with
-its probability, independently of the other pairs. On a directed layer `edge(i, j)` SHALL be the edge from `i` to
-`j`, so a change of `edge(s.i, s.j)` sends an edge out of `i` and a change of `edge(s.j, s.i)` sends one into it.
+A jump that adds edges with `draw: 'each'` SHALL join every candidate `s.j` on its own with the probability of its
+`weight`, clipped to [0, 1], in place of a number of ends drawn by weight. On a directed layer `edge(a, b)` SHALL be the
+edge from `a` to `b`, so `edge(s.i, s.j)` sends an edge out of `s.i`, `edge(s.j, s.i)` sends one into it, and both in
+one change send one each way.
 
 #### Scenario: Independent ends both ways
-- **WHEN** a jump creates a node at every step for 60 steps and joins it to every earlier node with probability 0.5 in
-  each direction of a directed layer
+- **WHEN** a jump creates a node at every step for 60 steps and joins it to every earlier node with `draw: 'each'` and
+  the weight 0.5 in each direction of a directed layer
 - **THEN** the edges join a share of the ordered pairs within 0.05 of 0.5
 
 ### Requirement: New edges are chosen among candidates
-A jump SHALL take the keys `candidates`, a number `k` of candidate pairs, and `score`, an expression over the
-candidate pair that reads both of its ends. The jump SHALL draw `k` candidate pairs by its frequency form and apply its
-change to the candidate of the smallest score. A jump over pairs with `draw: 'one'` and a uniform frequency SHALL run
-once per step, and every candidate SHALL join two distinct nodes not yet joined, drawn uniformly.
+A jump that adds edges from `s.i` SHALL take the keys `candidates`, a number `k` of candidate ends, and `score`, an
+expression of `s.j` and `s.i`. The jump SHALL draw `k` candidate ends by its weight and join the candidate of the
+smallest score. A jump with `draw: 'one'` SHALL run once per step, and every candidate SHALL join two distinct nodes not
+yet joined, drawn uniformly.
 
 #### Scenario: Product rule
 - **WHEN** edges are added one per step to 2000 isolated nodes by a jump with `candidates: 2` and a `score` that is the
@@ -249,8 +250,9 @@ MAY join the copy to the node and to further nodes, as any created member joins 
 - **THEN** the copy has the neighbours of the node
 
 ### Requirement: Replacements remove and add together
-One jump SHALL remove the node it binds, by bringing its count to 0, and create a new node through `created` that joins
-new ends, so a replacement fired with a probability removes and adds together.
+A jump along pairs with the change `{node(s.i): -1, edge(s.created, s.j): m}` SHALL remove the node `s.i` and create a
+new node that joins `m` nodes drawn by its `weight`, so a replacement fired with a probability removes and adds
+together.
 
 #### Scenario: Turnover keeps the size
 - **WHEN** every node of a network of 50 nodes is replaced with probability 0.3 per step for 20 steps
@@ -259,7 +261,8 @@ new ends, so a replacement fired with a probability removes and adds together.
 ### Requirement: Requests act on one drawn member
 A jump with the key `draw: 'one'` SHALL fire at every step for one member drawn uniformly among the members present,
 node, edge, or hyperedge, with the `probability` of the jump for that member. The key SHALL need discrete time, so a
-jump with `draw: 'one'` and a `frequency` is an error.
+jump with `draw: 'one'` and a `frequency` is an error, as are a `draw` other than `'each'` or `'one'` and a `draw` on a
+jump that changes no network.
 
 #### Scenario: One removal per step
 - **WHEN** a network of 30 nodes runs a jump with `draw: 'one'` that brings the count of the drawn node to 0 with

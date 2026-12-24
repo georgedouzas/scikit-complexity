@@ -47,11 +47,10 @@
   edges, and the further edges of a created node that close triangles, lower each onto its request, reject a weight that
   reads a count of an edge, and verify a test per form and per error, and that preparing an interaction along pairs over
   100,000 members takes no longer than one along edges
-- [ ] 4.4 Rewrite the requirements of the `adaptive-networks` spec that still state a frequency per pair (independent
-  ends, candidates, one drawn member, replacement) in terms of `weight`, and rewrite its scenarios as tests with
-  structural jumps, preferential
-  attachment with a tail exponent within 0.3 of 3, the adaptive epidemic threshold, triangles, contraction,
-  duplication, replacement, and one drawn member, and verify they pass
+- [x] 4.4 Rewrite the requirements of the `adaptive-networks` spec that still state a frequency per pair (independent
+  ends, candidates, one drawn member, replacement) in terms of `weight` and `draw`, and rewrite its scenarios as tests
+  with structural jumps, preferential attachment with a tail exponent within 0.3 of 3, the adaptive epidemic threshold,
+  triangles, contraction, duplication, replacement, and one drawn member, and verify they pass
 - [ ] 4.5 Remove `request`, `request_params`, `REQUEST_PARAMS`, `TopologyKind` and its passes `SplitRequestsPass`,
   `MaskRequestsPass`, `RequestJumpsPass`, and `TowardsPass`, keep the kernel that applies count changes, and verify
   `nox -s fast-3.14` passes
