@@ -211,9 +211,9 @@ SHALL be public functions that laws call on states, and SHALL NOT be interaction
 
 ### Requirement: The network changes by updates on its edges
 A change of the structure of a network space SHALL be written as jumps or updates of `DynamicLaw`s on the counts of its
-edges, read as `s.edge(a, b)`, returned by an ordinary interaction.
+edges, read as `edge(a, b)`, returned by an ordinary interaction.
 
 #### Scenario: Rewiring
-- **WHEN** an interaction with the binding `'pairs'` returns a jump that subtracts 1 from `s.edge(s.i, s.j)` between
-  disagreeing nodes and adds 1 to `s.edge(s.i, s.k)` for a random node `k`
+- **WHEN** an interaction with `along='pairs'` returns a jump that subtracts 1 from `edge(s.i, s.j)` between
+  disagreeing nodes and adds 1 to `edge(s.i, s.k)` for a random node `k`
 - **THEN** the network of the trajectory changes during the run, and no dedicated topology class is used

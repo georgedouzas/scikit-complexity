@@ -106,7 +106,8 @@ gallery.
 
 #### Scenario: Growth from outside a network
 - **WHEN** a jump that names the role `created` fires with the `probability` `p` per step, sets the values of the new
-  node from draws in its `reset`, and adds edges from the new node to `j` with a weight of `s.j.degree / s.total_degree`
+  node from draws in its `reset`, and adds edges from the new node to `j` with a weight of `s.j.degree /
+  reduction(s.j.degree)`
 - **THEN** one node joins per step with its edges, as in Barabási-Albert growth, and every new node takes its own draw
 
 #### Scenario: Galam groups

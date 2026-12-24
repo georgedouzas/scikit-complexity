@@ -25,7 +25,7 @@ chosen: an equation or
 - **BREAKING** Settings that describe in which order laws run, `schedule` and `phase`, move to the solvers, keyed
   by the label of the law. `activity` and the `order` of a schedule become keys of `update_params`, and `infeasible`
   and `duals` keys of the `objective_params` of a `StaticLaw`, since they are expressions or choices of the model.
-- **BREAKING** A network's structure becomes state. An edge has a count that laws read as `s.edge(a, b)` and change by
+- **BREAKING** A network's structure becomes state. An edge has a count that laws read as `edge(a, b)` and change by
   jumps or updates, and a jump creates a member through the role `created` and removes one by changing its count. The
   11 request kinds and their 15 settings are removed. Where a change happens is the frequency of a jump over the pairs
   of members it binds, so attachment by degree and closing of triangles are expressions.

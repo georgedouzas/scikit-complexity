@@ -2,8 +2,8 @@
 
 ### Requirement: Members hold counts
 Every member of a variable group on a network, a node, an edge, or a hyperedge, SHALL hold a count, 1 while it exists.
-Laws SHALL read the count of an edge as `s.edge(a, b)`, which is 0 for a pair with no edge and the multiplicity on a
-multigraph layer, and the count of a hyperedge as `s.hyperedge(a, b, c)`. On a layer that is not a multigraph a count
+Laws SHALL read the count of an edge as `edge(a, b)`, which is 0 for a pair with no edge and the multiplicity on a
+multigraph layer, and the count of a hyperedge as `hyperedge(a, b, c)`. On a layer that is not a multigraph a count
 SHALL stay at most 1. A jump or an update that brings a count to 0 SHALL remove the member and every edge that ends on
 it.
 
@@ -12,34 +12,43 @@ it.
 - **THEN** the network holds the five leaves and no edge
 
 #### Scenario: Reading an edge
-- **WHEN** a law reads `s.edge(s.i, s.j)` for a joined pair and for a pair with no edge
+- **WHEN** a law reads `edge(s.i, s.j)` for a joined pair and for a pair with no edge
 - **THEN** it reads 1 and 0
 
 #### Scenario: Simple layer
 - **WHEN** a jump adds 1 to the count of an edge that exists on a layer that is not a multigraph
 - **THEN** the count stays 1 and the network keeps one edge between the pair
 
-### Requirement: The pairs binding runs laws per ordered pair
-An interaction with the binding `'pairs'` SHALL bind two roles to the members of one group on a layer and run its laws
-once per ordered pair of distinct members, as `'neighbours'` runs them once per edge. Its jumps SHALL change the counts
-`s.edge(i, j)` of the layer, and the compiler SHALL draw from the frequency of a jump without listing the pairs.
+### Requirement: Laws read counts through helpers
+`edge` and `hyperedge` SHALL be helpers of `components/laws/utils`, so the values `s.edge` and `s.hyperedge` of an
+interaction along edges keep their meaning. A member of a changing network SHALL read `degree` as the number of its
+edges at that step.
+
+#### Scenario: Live degree
+- **WHEN** a jump adds an edge to a node of degree 2 of a changing network
+- **THEN** a law of that node reads `degree` 3 at the next step
+
+### Requirement: Pair interactions run laws per ordered pair
+An interaction with `along='pairs'` SHALL bind two roles to the members of one group on a layer and run its laws
+once per ordered pair of distinct members, as `along='edges'` runs them once per edge. Its jumps SHALL change the counts
+`edge(i, j)` of the layer, and the compiler SHALL draw from the frequency of a jump without listing the pairs.
 
 #### Scenario: Ordered pairs
-- **WHEN** an interaction with the binding `'pairs'` on a group of three nodes runs a law that counts its runs
+- **WHEN** an interaction with `along='pairs'` on a group of three nodes runs a law that counts its runs
 - **THEN** the law runs six times a step, once for each ordered pair of distinct nodes
 
 ### Requirement: Frequencies over pairs are drawn efficiently
-The compiler SHALL classify the frequency of a jump over pairs. A factor `s.edge(i, j)` SHALL draw over the edge list in
+The compiler SHALL classify the frequency of a jump over pairs. A factor `edge(i, j)` SHALL draw over the edge list in
 `O(E)`. A product `f(i) * g(j)` SHALL draw each end from a sum tree of its weights in `O(log n)` a draw. A sum over `k`
-of `s.edge(i, k) * s.edge(k, j)` SHALL draw over the paths of length two. Any other frequency over pairs SHALL be a
+of `edge(i, k) * edge(k, j)` SHALL draw over the paths of length two. Any other frequency over pairs SHALL be a
 validation issue with the code `pairs-dense`, whose fix names the three forms.
 
 #### Scenario: Edge factor
-- **WHEN** a jump over the pairs of 100,000 nodes has the frequency `beta * s.edge(s.i, s.j)`
+- **WHEN** a jump over the pairs of 100,000 nodes has the frequency `beta * edge(s.i, s.j)`
 - **THEN** the run draws over the edge list and its memory grows with the edges, not with the pairs
 
 #### Scenario: Product of weights
-- **WHEN** a jump joins pairs with the frequency `s.i.degree * s.j.degree / s.total_degree ** 2`
+- **WHEN** a jump joins pairs with the frequency `s.i.degree * s.j.degree / reduction(s.i.degree) ** 2`
 - **THEN** each end is drawn from a sum tree of degrees, and the share of draws of a node matches its degree share
   within 0.02 over 10,000 draws
 
@@ -59,7 +68,7 @@ count with the issue `group-variable`.
 - **THEN** the run completes and agrees with a run that starts with a capacity of 1,024 nodes under the same seed
 
 #### Scenario: Fixed sizes
-- **WHEN** a law that changes `s.edge(s.i, s.j)` is validated on the JAX backend
+- **WHEN** a law that changes `edge(s.i, s.j)` is validated on the JAX backend
 - **THEN** validation reports an issue with the code `group-variable`
 
 ### Requirement: Jumps create members through the role created
@@ -79,22 +88,22 @@ add edges from the new member. The new member SHALL exist from the firing on and
 
 ### Requirement: Laws change the topology
 Dynamic laws SHALL change the topology by changing counts: their jumps and updates add to and subtract from
-`s.edge(a, b)` and `s.hyperedge(a, b, c)`, create members through the role `created`, and remove members by bringing
+`edge(a, b)` and `hyperedge(a, b, c)`, create members through the role `created`, and remove members by bringing
 their counts to 0. These changes add and remove members of the variable groups on the edges and sites of the network,
 so groups on network nodes resize with the nodes.
 
 #### Scenario: Preferential attachment
 - **WHEN** a Barabási-Albert growth system adds 10,000 nodes through one jump that creates a node at rate `lam` and
-  joins it to two nodes `j` with frequency `lam * s.j.degree / s.total_degree`
+  joins it to two nodes `j` with frequency `lam * s.j.degree / reduction(s.j.degree)`
 - **THEN** the degree distribution's tail exponent lies within 0.3 of 3
 
 #### Scenario: Adaptive epidemic
 - **WHEN** susceptible nodes rewire away from infected neighbours at a high rate through one jump that subtracts 1 from
-  `s.edge(s.i, s.j)` and adds 1 to `s.edge(s.i, s.k)`
+  `edge(s.i, s.j)` and adds 1 to `edge(s.i, s.k)`
 - **THEN** the epidemic threshold rises above its value without rewiring
 
 #### Scenario: Request on a fixed group
-- **WHEN** a jump changes `s.edge(s.i, s.j)` on a network whose edge group is not variable
+- **WHEN** a jump changes `edge(s.i, s.j)` on a network whose edge group is not variable
 - **THEN** validation reports an issue with the code `group-fixed` whose fix is `variable=True`
 
 ### Requirement: Variable groups run on compiled backends
@@ -116,7 +125,7 @@ values that the jump's `reset` sets as `s.created`, beside the symbols of the ot
 - **THEN** every edge of a new node joins nodes whose angles differ by at most 0.1
 
 ### Requirement: Laws add and remove hyperedges
-Jumps and updates SHALL add a hyperedge by adding 1 to `s.hyperedge(a, b, c)` of the members it joins, and remove it by
+Jumps and updates SHALL add a hyperedge by adding 1 to `hyperedge(a, b, c)` of the members it joins, and remove it by
 bringing its count to 0. A variable group on hyperedges SHALL take a `rank` and hold hyperedges of every size up to it,
 padded with -1, and laws per hyperedge on a ranked group SHALL raise `RoleError`.
 
@@ -136,8 +145,8 @@ padded with -1, and laws per hyperedge on a ranked group SHALL raise `RoleError`
 
 ### Requirement: New ends join independently and in a direction
 A jump over pairs with a `probability` SHALL fire for every ordered pair on its own, so each pair becomes an edge with
-its probability, independently of the other pairs. On a directed layer `s.edge(i, j)` SHALL be the edge from `i` to
-`j`, so a change of `s.edge(s.i, s.j)` sends an edge out of `i` and a change of `s.edge(s.j, s.i)` sends one into it.
+its probability, independently of the other pairs. On a directed layer `edge(i, j)` SHALL be the edge from `i` to
+`j`, so a change of `edge(s.i, s.j)` sends an edge out of `i` and a change of `edge(s.j, s.i)` sends one into it.
 
 #### Scenario: Independent ends both ways
 - **WHEN** a jump creates a node at every step for 60 steps and joins it to every earlier node with probability 0.5 in
@@ -161,8 +170,8 @@ once per step, and every candidate SHALL join two distinct nodes not yet joined,
 - **THEN** the largest component after 0.8 edges per node is within 0.06 of the Erdős-Rényi value `S = 1 - exp(-1.6 S)`
 
 ### Requirement: Triangles close around a node
-A jump over pairs with the frequency `sum(s.edge(s.i, k) * s.edge(k, s.j))` over `k` SHALL draw the two ends of a
-path of length two, and its change of `s.edge(s.i, s.j)` SHALL close the triangle, and the middle node keeps its edges.
+A jump over pairs with the frequency `sum(edge(s.i, k) * edge(k, s.j))` over `k` SHALL draw the two ends of a
+path of length two, and its change of `edge(s.i, s.j)` SHALL close the triangle, and the middle node keeps its edges.
 A node without an open pair SHALL join other nodes through a second jump whose frequency is a weight of the node,
 nonzero when it has no open pair, times a weight of the other end.
 
@@ -176,7 +185,7 @@ nonzero when it has no open pair, times a weight of the other end.
 - **THEN** it joins the isolated node
 
 ### Requirement: Edges contract
-A jump over pairs with the factor `s.edge(s.i, s.j)` in its frequency SHALL contract the edge when its change holds
+A jump over pairs with the factor `edge(s.i, s.j)` in its frequency SHALL contract the edge when its change holds
 `move_links(s.j, s.i)` and brings the count of `s.j` to 0. The node `s.i` SHALL keep the union of their links on every
 layer without self-loops or repeated links, and `s.j` SHALL leave the network.
 

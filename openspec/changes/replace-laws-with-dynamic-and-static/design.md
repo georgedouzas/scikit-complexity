@@ -14,7 +14,7 @@ rules), `LocalRuleLaw` (cellular automata), `_SampleLaw` (Metropolis sweeps), `_
 private class to the public class that decides the form. `PlanPass` rejects a class it does not know with
   `UnregisteredLawError`. Solvers declare the law forms they run in their `SolverTags`.
 - Networks: a `NetworkSpace` holds nodes and edges as members of variable groups with an active mask and a capacity.
-An interaction with the binding `'neighbours'` already runs its laws once per edge and reads and changes the states of
+An interaction with `along='edges'` already runs its laws once per edge and reads and changes the states of
 the edge. A full group raises `CapacityError`, and the run rolls back, recompiles with the capacity doubled, and
 continues (`engine/runtime/_simulations.py:385-445`). Topology changes come from `request` on an update or a jump, 11
 `TopologyKind`s, applied by `TopologyKernel` between steps, with 15 `request_params`.
@@ -128,26 +128,31 @@ of `objective_params` of a `StaticLaw`, the params dict of its objective.
 ### Structure as state
 
 - **Counts.** Every member of a variable group, a node or an edge, holds a count, 1 while it exists. A law reads the
-count of an edge as `s.edge(a, b)`, which is 0 for a pair with no edge and the multiplicity in a multigraph, and of a
-hyperedge as `s.hyperedge(a, b, c)`. A jump or an update that brings a count to 0 removes the member and the edges that
-end on it.
-- **Pairs.** An interaction with the new binding `'pairs'` binds two roles to the members of one group and runs its
-laws once per ordered pair, as `'neighbours'` runs them once per edge. Its jumps change the count of `s.edge(i, j)`. An
-adaptive epidemic writes rewiring as one jump that subtracts 1 from `s.edge(s.i, s.j)` and adds 1 to
-  `s.edge(s.i, s.k)`.
+count of an edge as `edge(a, b)`, which is 0 for a pair with no edge and the multiplicity in a multigraph, and of a
+hyperedge as `hyperedge(a, b, c)`. A jump or an update that brings a count to 0 removes the member and the edges that
+end on it. `edge` and `hyperedge` are helpers of `components/laws/utils`, beside `neighbors`, `where`, and `draw`, and
+not methods of the namespace, since an interaction along edges already reads the values of its edge as `s.edge` and
+`s.hyperedge`, and a method would have to survive every copy of the namespace. The ends of a pair read `degree` on a
+changing network as on a static one, the live count of their edges, and a total is the reduction
+`reduction(s.j.degree)`, so no name such as `total_degree` is added.
+- **Pairs.** An interaction with `along='pairs'`, a new kind of `along`, binds two roles to the members of one group and
+  runs its
+laws once per ordered pair, as `along='edges'` runs them once per edge. Its jumps change the count of `edge(i, j)`. An
+adaptive epidemic writes rewiring as one jump that subtracts 1 from `edge(s.i, s.j)` and adds 1 to
+  `edge(s.i, s.k)`.
 - **Creation.** A jump that names the role `created` creates one member of the group the role binds at each firing.
 Its `reset` sets the start values of the new member from the values of the bound members and from draws, so
   `inherit`, `parent`, `values`, and `mark` become expressions. Its `change` may add edges from the new member, so
 preferential attachment is one jump: a node arrives at rate `lam` and links to `j` with frequency
-  `lam * s.j.degree / s.total_degree`. The new member exists from the firing on and joins the next draw.
+  `lam * s.j.degree / reduction(s.j.degree)`. The new member exists from the firing on and joins the next draw.
 - **Bulk links.** Contraction and duplication move or copy every link of a node. Two helpers write that as a change:
   `move_links(source, to)` and `copy_links(source, to, keep)`, the second with a probability of keeping each link.
 - **Efficient draws over pairs.** A frequency over `n` members has `n²` pairs, so the compiler classifies it and
 rejects what it cannot draw efficiently:
-  - a factor `s.edge(i, j)` limits the pairs to existing edges, drawn over the edge list, `O(E)`;
+  - a factor `edge(i, j)` limits the pairs to existing edges, drawn over the edge list, `O(E)`;
   - a product `f(i) * g(j)`, such as a degree over a total degree, draws each end from a sum tree of its weights,
     `O(log n)` a draw, which also gives preferential attachment;
-  - a sum over `k` of `s.edge(i, k) * s.edge(k, j)`, the shared neighbours that close triangles, draws over the paths
+  - a sum over `k` of `edge(i, k) * edge(k, j)`, the shared neighbours that close triangles, draws over the paths
     of length two;
   - any other frequency over pairs is a validation issue `pairs-dense`, whose fix names the three forms.
 - **Growth without bound.** The variable groups keep their capacity and active mask, and a full group keeps the
@@ -160,7 +165,7 @@ remove through a count. contract-edge and duplicate-node use `move_links` and `c
   `independent`, `closing`, and `further` become frequencies, `candidates` and `score` become the jump keys
   `candidates` and `score`, which draw that many pairs by the jump's frequency and change the one with the smallest
 score, `one` becomes a jump of one drawn member a step through the key `draw: 'one'`, and `direction` and `layer` are
-what the pair binding names.
+what the pair interaction names.
 
 ### Run objectives and games
 
@@ -197,13 +202,13 @@ Tests compare `get_params()` of laws, and the compiler compares the frozen terms
 and the error of a positional argument names the keyword.
 - [Pair frequencies outside the three forms are rejected] → The issue names the forms, and the request kinds of today
 all fall in them. A model that needs another form is recorded as blocked by a change, as the Project Profile asks.
-- [A per-pair binding over many members is slow to prepare] → The pairs are never listed. The compiler draws from the
+- [A pair interaction over many members is slow to prepare] → The pairs are never listed. The compiler draws from the
 classified frequency, and preparation costs the same as the edge group of today.
 - [The rewrite of 2900 calls is large] → It is mechanical for five of the seven classes, and a script rewrites the
 plain cases. Only the network requests and the control objectives need a person.
 - [Lindblad and rewriting through `DynamicLaw` lose the special laws] → `OperatorCompiler` already compiles the
-generator and the dissipators, so only the terms that reach it change. Rewriting runs as an update with a function, which the agent and lattice paths already
-run. The gallery checks of both show any loss.
+generator and the dissipators, so only the terms that reach it change. Rewriting runs as an update with a function,
+which the agent and lattice paths already run. The gallery checks of both show any loss.
 
 ## Migration Plan
 
