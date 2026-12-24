@@ -7,10 +7,13 @@ from collections.abc import Callable, Mapping
 from types import SimpleNamespace
 from typing import Any
 
+import numpy as np
 from sage.all__sagemath_symbolics import SR, Expression
+from scipy import stats
 
 from ....errors import ValidationError
 from ._counts import COUNT_REQUESTS, PATHS, _Count, _Created, _Drawn, _Links, _Placeholder
+from ._draws import draws_in
 from ._reductions import neighbors
 
 REWIRE_COUNTS = 2
@@ -36,10 +39,63 @@ class _NetworkJump:
         return [value for value in values if isinstance(value, SimpleNamespace) and not isinstance(value, _Placeholder)]
 
     @staticmethod
-    def _get_start(name: str, key: object, value: object) -> object:
+    def _get_sample(found: SimpleNamespace, evaluated: list[float], rng: np.random.Generator) -> float:
+        """Return one value of a draw of a start value from its distribution."""
+        if found.distribution == 'categorical':
+            weights = np.asarray(evaluated, dtype=float)
+            return float(rng.choice(weights.size, p=weights / weights.sum()))
+        arguments = dict(zip(found.keywords, evaluated, strict=True))
+        if found.distribution == 'bernoulli':
+            return float(rng.random() < arguments['p'])
+        return float(getattr(stats, found.distribution).rvs(**arguments, random_state=rng))
+
+    @staticmethod
+    def _get_reading_start(
+        name: str,
+        key: object,
+        value: Expression,
+        roles: SimpleNamespace | None,
+    ) -> Callable[..., float]:
+        """Return the start value of a created member as a function of a bound member."""
+        reads = {
+            item: entry
+            for role in _NetworkJump._get_bound(roles)
+            for entry, item in vars(role).items()
+            if isinstance(item, Expression) and value.has(item)
+        }
+        draws = draws_in(value)
+        zero = value.subs({**dict.fromkeys(reads, 0), **{found.call: 0 for found in draws}})
+        if not zero.is_numeric():
+            error_msg = (
+                f'The start value of {key} of the jump {name!r} is {value}, which reads values the jump does not bind. '
+                'Give a number, a function of the random generator, or an expression of `draw` and the values of the '
+                'bound members.'
+            )
+            raise ValidationError(error_msg)
+
+        def start(rng: np.random.Generator, source: Mapping[str, object] | None = None) -> float:
+            if reads and source is None:
+                error_msg = f'The start value of {key} reads the member the jump fires for, but it fires for none.'
+                raise ValidationError(error_msg)
+            given = dict(source or {})
+            mapping: dict[Expression, object] = {}
+            for item, entry in reads.items():
+                found = next(found for path, found in given.items() if path.split('.')[-1] == entry)
+                mapping[item] = float(np.ravel(np.asarray(found, dtype=float))[0])
+            for drawn in reversed(draws):
+                evaluated = [float(SR(argument).subs(mapping)) for argument in drawn.arguments]
+                mapping[drawn.call] = _NetworkJump._get_sample(drawn, evaluated, rng)
+            return float(value.subs(mapping))
+
+        return start
+
+    @staticmethod
+    def _get_start(name: str, key: object, value: object, roles: SimpleNamespace | None) -> object:
         """Return the start value of a created member, a number or a function."""
         start = float(value) if isinstance(value, Expression) and value.is_numeric() else value
-        if isinstance(start, Expression) or (not isinstance(start, int | float) and not callable(start)):
+        if isinstance(start, Expression):
+            return _NetworkJump._get_reading_start(name, key, start, roles)
+        if not isinstance(start, int | float) and not callable(start):
             error_msg = (
                 f'The start value of {key} of the jump {name!r} is {start}. Give a number, or a function of the random '
                 'generator that draws it.'
@@ -60,7 +116,7 @@ class _NetworkJump:
         for key, value in (reset.items() if isinstance(reset, Mapping) else ()):
             found = created._get_value_name(key) if created is not None else None
             if found is not None:
-                values.append((found, _NetworkJump._get_start(name, key, value)))
+                values.append((found, _NetworkJump._get_start(name, key, value, roles)))
                 continue
             marked = [
                 name for role in _NetworkJump._get_bound(roles) for name, item in vars(role).items() if item is key

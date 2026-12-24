@@ -679,7 +679,9 @@ and its key `otherwise`, such as `{edge(s.i, s.j): 1}`, joins a node without suc
 `{hyperedge(s.i, s.j, size=3): 1}` forms a hyperedge of `s.i` and two nodes drawn by the weight, and
 `copy_links(s.i, s.created, keep=0.5, parent=0.2)` joins the copy to its original with the probability 0.2. A `reset`
 that sets a value of a bound member to 1, such as `{s.edge.added: 1}`, marks the member when the jump fires, so a law
-that reads the mark fires once, and the role `created` bound to the edges sets the start values of a new edge.
+that reads the mark fires once, and the role `created` bound to the edges sets the start values of a new edge. The
+start values of a created node may read the node the jump fires for and draws, such as
+`{s.created.trait: s.i.trait + draw('mutation', 'norm', scale=0.1)}` for a child that inherits a mutated trait.
 
 ## Topology requests
 

@@ -10,7 +10,7 @@ from skcomplex.analysis import fit_law
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw, UpdateLaw
-from skcomplex.components.laws.utils import copy_links, edge, hyperedge, move_links, neighbors, node, paths
+from skcomplex.components.laws.utils import copy_links, draw, edge, hyperedge, move_links, neighbors, node, paths
 from skcomplex.components.spaces import NetworkSpace
 from skcomplex.errors import ValidationError
 from skcomplex.systems import System
@@ -603,6 +603,23 @@ def _get_pair_laws(jumps):
     return lambda s: [DynamicLaw(jumps=jumps(s))]
 
 
+def _get_traits(backend: str, scale: float, reset: object = None) -> list[float]:
+    """Return the traits after one step of nodes that bear a child with the trait of its parent plus a draw."""
+
+    def jumps(s):
+        start = s.i.trait + draw('mutation', 'norm', loc=0, scale=scale) if reset is None else reset(s)
+        change = {edge(s.created, s.j): 1}
+        return {'birth': {'probability': s.i.trait / 9, 'change': change, 'reset': {s.created.trait: start}}}
+
+    space = NetworkSpace(nx.empty_graph(3))
+    nodes = Element('nodes', values={'trait': [1.0, 5.0, 9.0]}, space=space)
+    links = Element('links', space=space, on='edges')
+    birth = Interaction('birth', among='nodes', roles={'created': 'nodes'}, along='pairs', laws=_get_pair_laws(jumps))
+    system = System(elements=[nodes, links], interactions=[birth], space=space, random_state=1, backend=backend)
+    traits = system.prepare().simulate(horizon=1).get_values('nodes.trait')[-1]
+    return traits[~np.isnan(traits)].tolist()
+
+
 @BACKENDS
 @pytest.mark.parametrize('form', sorted(FORMS))
 def test_network_jump_runs_as_its_request(backend, form):
@@ -692,7 +709,7 @@ def test_weight_needs_a_new_edge():
     ('reset', 'message'),
     [
         ({'age': 0}, 'sets the values of the member it creates, such as `s.created.x`'),
-        ('expression', 'Give a number, or a function of the random generator'),
+        ('expression', 'reads values the jump does not bind'),
     ],
 )
 def test_start_values_are_checked(reset, message):
@@ -1092,3 +1109,21 @@ def test_sizes_and_parents_are_checked(call, message):
     """Test that a hyperedge has at least its members and a parent is a probability."""
     with pytest.raises(ValidationError, match=message):
         call(SimpleNamespace(), SimpleNamespace())
+
+
+@BACKENDS
+def test_created_values_read_the_parent(backend):
+    """Test that a child takes the trait of its parent plus a draw, the trait itself with a draw of zero spread."""
+    traits = _get_traits(backend, 0.0)
+    assert traits[:3] == [1.0, 5.0, 9.0]
+    assert sorted(traits[3:]) == [5.0, 9.0]
+    mutated = _get_traits(backend, 1.0)
+    assert len(mutated) == len(traits)
+    assert all(child not in {5.0, 9.0} for child in mutated[3:])
+    assert mutated == _get_traits('numpy', 1.0)
+
+
+def test_created_values_read_only_bound_members():
+    """Test that a start value reads the members a jump binds and draws, not a drawn end."""
+    with pytest.raises(ValidationError, match='reads values the jump does not bind'):
+        _get_traits('numpy', 0.0, lambda s: s.j.trait + 1)

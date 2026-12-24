@@ -3,6 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+import inspect
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from types import SimpleNamespace
@@ -967,9 +968,10 @@ class TopologyKernel(BaseKernel):
             return
         kind = request.kind
         if kind in {'add-node', 'replace-node'}:
+            source = self._get_row_values(network.nodes[0], row, x, p) if item.rows == 'node' and row >= 0 else None
             if kind == 'replace-node':
                 self._remove_node(network, row, p)
-            values = self._get_initial_values(request, rng) if drawn is None else drawn
+            values = self._get_initial_values(request, rng, source) if drawn is None else drawn
             node = self._add_node(network, x, p, values)
             change = self._join if request.hyperedge is None else self._attach
             change(item, node, t, x, p, rng=rng)
@@ -1041,9 +1043,19 @@ class TopologyKernel(BaseKernel):
         return True
 
     @staticmethod
-    def _get_initial_values(request: _TopologyRequest, rng: np.random.Generator) -> dict[str, object]:
+    def _get_initial_values(
+        request: _TopologyRequest,
+        rng: np.random.Generator,
+        source: Mapping[str, Array] | None = None,
+    ) -> dict[str, object]:
         """Return the values of a new node or edge of a request."""
-        return {name: value(rng) if callable(value) else value for name, value in request.values}
+        values: dict[str, object] = {}
+        for name, value in request.values:
+            if callable(value) and 'source' in inspect.signature(value).parameters:
+                values[name] = value(rng, source=source)
+            else:
+                values[name] = value(rng) if callable(value) else value
+        return values
 
     @staticmethod
     def _get_row_values(group: _CapacityRows, row: int, x: Array, p: Array) -> dict[str, Array]:

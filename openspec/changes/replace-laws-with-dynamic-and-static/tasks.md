@@ -55,7 +55,7 @@
   s.k): 1}` and the key `otherwise`, hyperedges with `hyperedge(s.i, s.j, size=k)`, marks and the values of new edges
   through `reset`, `parent` of `copy_links`, and edges from an edge, keep the request passes and the kernel that run the
   requests the jumps lower onto, and verify each form runs as its request on NumPy and Numba
-- [ ] 4.6 Let the `reset` of a created member read the values of the bound members, such as a trait plus a draw, which
+- [x] 4.6 Let the `reset` of a created member read the values of the bound members, such as a trait plus a draw, which
   the kernel of today does not take, and verify the scenario Values from a parent
 
 ## 5. Run objectives and games
