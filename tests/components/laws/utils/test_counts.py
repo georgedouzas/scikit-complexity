@@ -1,0 +1,135 @@
+"""Test the `_counts` module of `skcomplex.components.laws.utils`."""
+
+from collections.abc import Callable
+from types import SimpleNamespace
+
+import networkx as nx
+import numpy as np
+import pytest
+
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import DynamicLaw, JumpLaw, UpdateLaw
+from skcomplex.components.laws.utils import edge, hyperedge, node
+from skcomplex.components.spaces import NetworkSpace
+from skcomplex.errors import ValidationError
+from skcomplex.systems import System
+
+BACKENDS = pytest.mark.parametrize('backend', ['numpy', 'numba'])
+HORIZON = np.arange(5.0)
+
+
+def _get_star(laws: Callable[[SimpleNamespace], list[object]], backend: str, along: bool = False) -> System:
+    """Return a star of six leaves whose centre alone has `a` 1, under one interaction of its nodes or edges."""
+    values = {'a': [1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]}
+    nodes = Element('nodes', values=values, space=NetworkSpace(nx.star_graph(6)))
+    binding = {'among': 'nodes', 'along': 'edges'} if along else {'roles': {'target': 'nodes'}}
+    return System(elements=[nodes], interactions=[Interaction('change', laws=laws, **binding)], backend=backend)
+
+
+def _get_sizes(system: System) -> list[tuple[int, int]]:
+    """Return the number of nodes and of edges of a network at every frame of a run."""
+    trajectory = system.set_params(random_state=0).prepare().simulate(horizon=HORIZON)
+    networks = [trajectory.get_network(frame) for frame in range(HORIZON.size)]
+    return [(int(network.nodes.size), len(network.sources)) for network in networks]
+
+
+def test_helpers_hold_the_kind_and_the_members():
+    """Test that the helpers hold the kind of a count and the namespaces of its members."""
+    first, second, third = SimpleNamespace(), SimpleNamespace(), SimpleNamespace()
+    assert node(first).members[0] is first
+    assert edge(first, second).kind == 'edge'
+    assert hyperedge(first, second, third).members == (first, second, third)
+
+
+@pytest.mark.parametrize(
+    ('count', 'message'),
+    [
+        (lambda: node(1.0), 'takes the members a role binds'),
+        (lambda: edge(SimpleNamespace(), 'b'), 'takes the members a role binds'),
+        (lambda: hyperedge(SimpleNamespace()), 'joins two or more nodes, not 1'),
+    ],
+)
+def test_helpers_reject_what_is_not_a_member(count, message):
+    """Test that the helpers reject a value that is not the namespace of a role, and a hyperedge of one node."""
+    with pytest.raises(ValidationError, match=message):
+        count()
+
+
+@BACKENDS
+def test_removing_the_centre_removes_its_edges(backend):
+    """Test that a jump that brings the count of the centre of a star to 0 leaves the six leaves and no edge."""
+
+    def laws(s):
+        return [DynamicLaw(jumps={'die': {'probability': s.target.a, 'change': {node(s.target): -1}}})]
+
+    assert _get_sizes(_get_star(laws, backend))[1] == (6, 0)
+
+
+@BACKENDS
+@pytest.mark.parametrize(
+    ('clock', 'request_term'),
+    [
+        ('probability', lambda: UpdateLaw(None, 0.3, request='remove-node')),
+        ('frequency', lambda: JumpLaw(0.3, request='remove-node')),
+    ],
+)
+def test_node_count_shrinks_a_network_as_a_removal(backend, clock, request_term):
+    """Test that a node count brought to 0 at a clock removes the nodes as the removal of a node does."""
+
+    def laws(s):
+        return [DynamicLaw(jumps={'die': {clock: 0.3, 'change': {node(s.target): -1}}})]
+
+    sizes = _get_sizes(_get_star(laws, backend))
+    assert sizes == _get_sizes(_get_star(lambda s: [request_term()], backend))
+    assert sizes[-1][0] < sizes[0][0]
+
+
+@BACKENDS
+def test_edge_count_removes_edges_as_a_removal(backend):
+    """Test that an edge count brought to 0 along edges removes the edges as the removal of an edge does."""
+
+    def laws(s):
+        return [DynamicLaw(jumps={'cut': {'probability': 0.3, 'change': {edge(s.source, s.target): -1}}})]
+
+    sizes = _get_sizes(_get_star(laws, backend, along=True))
+    assert sizes == _get_sizes(_get_star(lambda s: [UpdateLaw(None, 0.3, request='remove-edge')], backend, along=True))
+    assert sizes[-1] == (7, sizes[-1][1])
+    assert sizes[-1][1] < 6
+
+
+@pytest.mark.parametrize(
+    ('jump', 'message'),
+    [
+        (lambda s: {'probability': 0.1, 'change': {node(s.target): 1}}, 'by 1. A change of -1 removes the node'),
+        (lambda s: {'probability': 0.1, 'change': {node(s.target): -1, s.target.a: 1}}, 'a jump of its own'),
+        (lambda s: {'probability': 0.1, 'change': {node(s.target.other): -1}}, 'no role of the interaction'),
+    ],
+)
+def test_count_jumps_are_checked(jump, message):
+    """Test that a count changes by -1 alone, in a jump of its own, for the member of a role."""
+    system = _get_star(lambda s: [DynamicLaw(jumps={'die': jump(s)})], 'numpy')
+    with pytest.raises(ValidationError, match=message):
+        system.prepare()
+
+
+@BACKENDS
+def test_degree_counts_the_edges_left_at_every_step(backend):
+    """Test that the degree of a node of a changing network counts the edges it still has at every step."""
+    nodes = Element('nodes', values={'d': 0.0}, space=NetworkSpace(nx.star_graph(4)))
+    degree = Interaction(
+        'degree',
+        roles={'target': 'nodes'},
+        laws=lambda s: [DynamicLaw(target=s.target.d, update=s.target.degree)],
+    )
+    cut = Interaction(
+        'cut',
+        among='nodes',
+        along='edges',
+        laws=lambda s: [DynamicLaw(jumps={'cut': {'probability': 0.5, 'change': {edge(s.source, s.target): -1}}})],
+    )
+    system = System(elements=[nodes], interactions=[degree, cut], backend=backend, random_state=0)
+    trajectory = system.prepare().simulate(horizon=HORIZON)
+    networks = [trajectory.get_network(frame) for frame in range(HORIZON.size - 1)]
+    counts = [np.bincount(np.concatenate([n.sources, n.targets]).astype(int), minlength=5) for n in networks]
+    assert trajectory.get_values('nodes.d')[1:].tolist() == [count.astype(float).tolist() for count in counts]

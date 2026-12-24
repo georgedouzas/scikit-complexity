@@ -590,6 +590,36 @@ network whose topology changes during a run. The Numba backend runs the laws tha
 `BackendWarning`. The gallery script of the [overload cascade of Motter and Lai][motter-lai] removes the node of the
 largest load, of the largest degree, or a random node, and lets the cascade run.
 
+## Counts of nodes and edges
+
+Every node and edge of a network that changes has a count, 1 while it exists. A jump of a
+[`DynamicLaw`](../core_components/laws.md#dynamiclaw) changes a count by naming it in its `change` through the helpers
+`node`, `edge`, and `hyperedge`, and a count brought to 0 removes the member and every edge that ends on it. Here the
+centre of a star of six leaves dies at the first step, and its six edges go with it.
+
+```python
+import networkx as nx
+
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.components.laws.utils import node
+from skcomplex.components.spaces import NetworkSpace
+from skcomplex.systems import System
+
+nodes = Element('nodes', values={'a': [1.0, 0, 0, 0, 0, 0, 0]}, space=NetworkSpace(nx.star_graph(6)))
+death = Interaction(
+    'death',
+    roles={'target': 'nodes'},
+    laws=lambda s: [DynamicLaw(jumps={'die': {'probability': s.target.a, 'change': {node(s.target): -1}}})],
+)
+network = System(elements=[nodes], interactions=[death]).prepare().simulate(horizon=1).get_network(-1)
+network.nodes.size, network.sources.size
+```
+
+The network keeps the six leaves and no edge. In an interaction along edges, `{edge(s.source, s.target): -1}` removes
+the edge the law runs on, and `frequency` in place of `probability` fires the jump at a rate in continuous time.
+
 ## Topology requests
 
 This section grows, shrinks, and rewires a network while it runs. A change of structure is a kind of request, such as

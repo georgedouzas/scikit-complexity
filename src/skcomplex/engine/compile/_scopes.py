@@ -13,6 +13,7 @@ from sage.all__sagemath_symbolics import RR, SR, Expression
 from sage.modules.free_module_element import FreeModuleElement
 
 from ...components.interactions import BaseInteraction
+from ...components.laws.utils import neighbors
 from ...components.laws.utils._reductions import MAX_NEIGHBOR_HYPEREDGE_SIZE
 from ...components.spaces import (
     BaseSpace,
@@ -453,6 +454,13 @@ class ScopesPass(BasePass):
         other, other_references = ScopesPass._get_namespace(block, ReadKind.OTHER, alias='__other')
         references.update(other_references)
         return ScopesPass._copy_with_hyperedges(block, SimpleNamespace(**vars(namespace), other=other), references)
+
+    @staticmethod
+    def _copy_with_live_degree(block: _Block, namespace: SimpleNamespace) -> SimpleNamespace:
+        """Return the namespace of a member of a network with its live `degree`."""
+        if not isinstance(block.node.space, NetworkSpace) or 'degree' in vars(namespace):
+            return namespace
+        return SimpleNamespace(**vars(namespace), degree=neighbors(SR(1)))
 
     @staticmethod
     def _copy_with_source(
@@ -1131,7 +1139,10 @@ class ScopesPass(BasePass):
                     item,
                     ReadKind.MEMBER if item.node.members is not None else ReadKind.SINGLE,
                 )
-                namespaces[role] = ScopesPass._copy_with_other(item, role_namespace, role_references)
+                role_namespace = ScopesPass._copy_with_other(item, role_namespace, role_references)
+                if item.node.path == group:
+                    role_namespace = ScopesPass._copy_with_live_degree(item, role_namespace)
+                namespaces[role] = role_namespace
                 references.update(role_references)
             scopes.append(
                 KernelScope(

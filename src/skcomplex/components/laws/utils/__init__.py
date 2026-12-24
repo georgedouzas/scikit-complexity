@@ -13,6 +13,7 @@ from ._cells import codifferential, exterior_derivative, hodge_star
 from ._components import components
 from ._conditions import both, either, mod, where
 from ._contractions import contraction
+from ._counts import edge, hyperedge, node
 from ._delays import distributed_delay
 from ._draws import draw
 from ._fractional import fractional
@@ -68,6 +69,7 @@ __all__: list[str] = [
     'distributed_delay',
     'divergence',
     'draw',
+    'edge',
     'either',
     'exterior_derivative',
     'fractional',
@@ -75,6 +77,7 @@ __all__: list[str] = [
     'has_operator',
     'hill',
     'hodge_star',
+    'hyperedge',
     'hyperedges',
     'integral_transform',
     'integration_variable',
@@ -89,6 +92,7 @@ __all__: list[str] = [
     'mod',
     'moment',
     'neighbors',
+    'node',
     'operator_product',
     'pairs',
     'partial',

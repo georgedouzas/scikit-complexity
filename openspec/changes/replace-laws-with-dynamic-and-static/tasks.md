@@ -36,11 +36,13 @@
 
 ## 4. Structure as state
 
-- [ ] 4.1 Give every member of a variable group a count, add the helpers `node(a)`, `edge(a, b)`, and `hyperedge(...)`
-  to `components/laws/utils` and a live `degree` on changing networks, remove a member whose count reaches 0 with the
-  edges that end on it, and verify tests on a growing and a shrinking network on the NumPy and Numba backends
-- [ ] 4.2 Add `along='pairs'`, the role `created` with `reset` for start values, and the helpers `move_links`
-  and `copy_links`, and verify a test per helper and a test that a created member joins the next draw
+- [x] 4.1 Give every member of a variable group a count, add the helpers `node(a)`, `edge(a, b)`, and `hyperedge(...)`
+  to `components/laws/utils` and a live `degree` on networks, lower a jump that brings a count to 0 onto the removal of
+  the member with the edges that end on it, and verify tests on a shrinking network on the NumPy and Numba backends that
+  give the runs of the removal requests
+- [ ] 4.2 Add `along='pairs'`, the role `created` with `reset` for start values, and the helpers `move_links` and
+  `copy_links`, and verify a test per helper, a test on a growing network on the NumPy and Numba backends, and a test
+  that a created member joins the next draw
 - [ ] 4.3 Classify pair frequencies in the compiler, edge factor over the edge list, product of member weights by sum
   trees, shared neighbours by paths of length two, add the issue `pairs-dense` for the rest and `group-variable` for a
   backend that cannot change sizes, and verify a test per class and per issue, and that preparing a pair interaction

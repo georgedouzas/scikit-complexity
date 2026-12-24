@@ -15,6 +15,7 @@ from ._noise import NoiseLaw
 from ._rate import RateLaw
 from ._update import UpdateLaw
 from .utils import draw
+from .utils._counts import COUNT_REQUESTS, _Count
 
 NOISE_KEYS = frozenset({'convention', 'process', 'conserved', 'hurst'})
 UPDATE_KEYS = frozenset(
@@ -142,6 +143,27 @@ class DynamicLaw(BaseLaw):
         if clocks[0] == 'waiting' and jump.get('change') is not None:
             error_msg = f'The jump {name!r} has a `waiting` time, which excludes `change`. Set its values in `reset`.'
             raise self._get_error(error_msg)
+        self._check_count_jump(name, jump)
+
+    def _check_count_jump(self, name: str, jump: Mapping[str, Any]) -> None:
+        """Raise an error for a jump that changes a count with other values, or not by -1."""
+        change = dict(jump.get('change') or {})
+        counts = [key for key in change if isinstance(key, _Count)]
+        if not counts:
+            return
+        if len(change) > 1 or jump.get('reset') is not None:
+            error_msg = (
+                f'The jump {name!r} changes the count of a {counts[0].kind} and other values. Give the change of a '
+                'count a jump of its own.'
+            )
+            raise self._get_error(error_msg)
+        if change[counts[0]] != -1:
+            error_msg = (
+                f'The jump {name!r} changes the count of a {counts[0].kind} by {change[counts[0]]!r}. A change of -1 '
+                f'removes the {counts[0].kind}, and a jump adds members through the role `created` or edges through '
+                "`along='pairs'`."
+            )
+            raise self._get_error(error_msg)
 
     def _get_draw_name(self, jump: str) -> str:
         """Return the name of the draw that fires a jump of discrete time."""
@@ -151,6 +173,12 @@ class DynamicLaw(BaseLaw):
         """Return the terms of one jump, a jump law or increments drawn each step."""
         change = jump.get('change')
         reset = jump.get('reset')
+        counts = [key for key in dict(change or {}) if isinstance(key, _Count)]
+        if counts:
+            request = COUNT_REQUESTS[counts[0].kind]
+            if jump.get('frequency') is not None:
+                return [JumpLaw(jump['frequency'], request=request, label=name)]
+            return [UpdateLaw(None, jump['probability'], request=request, label=name)]
         if jump.get('waiting') is not None:
             return [JumpLaw(waiting=jump['waiting'], reset=reset, label=name)]
         if jump.get('frequency') is not None:

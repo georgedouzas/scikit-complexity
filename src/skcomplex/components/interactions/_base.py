@@ -29,6 +29,7 @@ from ...types import Declaration
 from ..base import BaseComponent, _Parameter, _RoleBinding, _State
 from ..laws import BaseTerm, DynamicLaw, ObjectiveLaw, RateLaw, StaticLaw, UpdateLaw
 from ..laws.utils import relax
+from ..laws.utils._counts import _Count
 from ..laws.utils._history import _RealFunction, delayed, derivative, lag
 from ..laws.utils._relaxations import relaxation_of
 from ..spaces import BaseNeighborhood, BaseSpace, ContinuousSpace
@@ -660,7 +661,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         """
         if isinstance(context, SimpleNamespace):
             super().prepare(context)
-            self._check_laws()
+            self._check_laws(context)
             return self
         self._prepare_on(context)
         return self
@@ -687,13 +688,29 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         changed = {name: value for name, value in given.items() if name in names}
         return replace(term, **changed) if changed else term
 
-    def _check_laws(self) -> None:
+    def _check_counts(self, law: DynamicLaw, context: SimpleNamespace) -> None:
+        """Raise an error for a count whose member no role of the interaction binds."""
+        roles = [value for value in vars(context).values() if isinstance(value, SimpleNamespace)]
+        jumps = dict(law.get_params(deep=False)['jumps'] or {})
+        for name, jump in jumps.items():
+            for key in dict(jump.get('change') or {}):
+                if isinstance(key, _Count) and not all(any(member is role for role in roles) for member in key.members):
+                    error_msg = (
+                        f'The jump {name!r} changes the count of a {key.kind} whose member no role of the interaction '
+                        f'{self.label!r} binds. Name the member of a role, such as `s.target`, not one of its '
+                        'neighbours.'
+                    )
+                    raise ValidationError(error_msg)
+
+    def _check_laws(self, context: SimpleNamespace) -> None:
         """Check the fields of every law the interaction states."""
         for law in self.laws_:
             if not isinstance(law, DynamicLaw | StaticLaw):
                 continue
             try:
                 law._check()
+                if isinstance(law, DynamicLaw):
+                    self._check_counts(law, context)
             except ValidationError as error:
                 error_msg = f'{error} It is a law of the interaction {self.label!r}.'
                 raise ValidationError(error_msg) from error
