@@ -11,6 +11,7 @@ from sage.all__sagemath_symbolics import cos, var
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import (
+    DynamicLaw,
     ObjectiveLaw,
     UpdateLaw,
 )
@@ -18,7 +19,7 @@ from skcomplex.components.laws.utils import neighbors, relax, where
 from skcomplex.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from skcomplex.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.engine.problems._monte_carlo_kernel import _Sampler
-from skcomplex.engine.solvers import MetropolisSolver
+from skcomplex.engine.solvers import LatticeSolver, MetropolisSolver
 from skcomplex.errors import SolverError, ValidationError
 from skcomplex.systems import System
 from skcomplex.types import Period, check_random_state
@@ -270,6 +271,23 @@ def test_asynchronous_schedules_are_reproducible(schedule):
     assert first.tolist() == second.tolist()
     assert set(first) <= {1, 2, 3, 4, 5, 6}
     assert first.tolist() != [5, 6, 1, 2, 3, 4]
+
+
+@pytest.mark.parametrize('schedule', ['random-sequential', 'checkerboard'])
+def test_schedules_by_label_run_as_the_schedule_of_the_law(schedule):
+    """Test that a schedule the solver gives the label of a dynamic law runs as the same schedule on the law."""
+
+    def copy(s):
+        offsets = Neighborhood('lattice', {'offsets': ((-1,),)})
+        update = {'neighborhood': offsets}
+        return [
+            DynamicLaw(target=s.target.value, update=lambda left, **kwargs: left, update_params=update, label='copy'),
+        ]
+
+    ring = _cells(LatticeSpace(6), copy, label='ring', value=[1, 2, 3, 4, 5, 6])
+    ring.set_params(solver=LatticeSolver(schedules={'copy': schedule}), random_state=3)
+    expected = _shift(schedule).set_params(random_state=3).prepare().simulate(horizon=np.arange(3.0)).states[-1]
+    assert ring.prepare().simulate(horizon=np.arange(3.0)).states[-1].tolist() == expected.tolist()
 
 
 def test_checkerboard_schedule_updates_sublattices_in_turn():

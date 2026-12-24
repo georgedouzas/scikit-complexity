@@ -1377,7 +1377,8 @@ class MesaSolver(ExternalSolver):
             `{'quote': {}, 'settle': {'repeat': 3}}`. A phase takes `activation`, `'random-sequential'` by default,
             `repeat`, the rounds per step, `groups`, the agent groups of `'by-type'` or `'visits'`, `visits`, the visits
             per agent of `'visits'`, and `period` and `offset`, so that it runs in the steps `k` for which `k - offset`
-            is a multiple of `period`. Rules join a phase with `UpdateLaw(s.target, quote, phase='quote')`.
+            is a multiple of `period`. Rules join a phase by the label of their law in its key `laws`, such as
+            `{'quote': {'laws': ['quote']}}`, or with `UpdateLaw(s.target, quote, phase='quote')`.
 
     Attributes:
         system_:

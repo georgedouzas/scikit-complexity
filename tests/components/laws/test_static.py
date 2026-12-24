@@ -9,7 +9,7 @@ from skcomplex.components.elements import Element
 from skcomplex.components.laws import ConstraintLaw, DynamicLaw, ObjectiveLaw, RateLaw, StaticLaw
 from skcomplex.engine.solvers import MetropolisSolver
 
-from .conftest import Laws, check_same_run
+from .conftest import Laws, check_same_run, get_run
 
 
 def _get_dae(s: SimpleNamespace) -> list[object]:
@@ -80,8 +80,31 @@ FORMS: dict[str, tuple[Element, Laws, Laws, object, object]] = {
 }
 
 
+def _get_duals(kind: type) -> Laws:
+    """Return the routes as a linear program that records its duals, with an objective law or a static law."""
+
+    def get_laws(s: SimpleNamespace) -> list[object]:
+        laws = _get_routes_laws(s) if kind is StaticLaw else _get_routes(s)
+        objective = laws[0]
+        if kind is StaticLaw:
+            laws[0] = StaticLaw(objective=objective.objective, over=objective.over, objective_params={'duals': True})
+        else:
+            laws[0] = ObjectiveLaw(objective.value, objective.targets, duals=True)
+        return laws
+
+    return get_laws
+
+
 @pytest.mark.parametrize('form', sorted(FORMS))
 def test_same_system_with_static_laws(form: str) -> None:
     """Test that a system written with static laws has the form, solver, and run of the seven classes."""
     element, old, new, horizon, solver = FORMS[form]
     check_same_run(element, old, new, horizon, solver)
+
+
+def test_objective_params_record_the_duals() -> None:
+    """Test that `objective_params` with `duals` records the dual values of the constraints as `duals=True` did."""
+    old = get_run(Element('e', values={'direct': 0.0, 'detour': 0.0}), _get_duals(ObjectiveLaw), 1.0)[0]
+    new = get_run(Element('e', values={'direct': 0.0, 'detour': 0.0}), _get_duals(StaticLaw), 1.0)[0]
+    duals = [system.simulate(horizon=1.0).get_values('e.dual_0').tolist() for system in (old, new)]
+    assert duals[0] == duals[1]

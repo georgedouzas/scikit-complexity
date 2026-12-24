@@ -22,7 +22,7 @@ INVALID = [
     ({'jumps': {'birth': {'frequency': 0.1, 'size': 1}}}, "takes no key 'size'"),
     ({'events': {'floor': {'reset': 0}}}, "needs the key 'when'"),
     ({'rate': 'minus', 'noise_params': {'colour': 'pink'}}, "`noise_params` takes no key 'colour'"),
-    ({'update': 0, 'update_params': {'schedule': 'random'}}, 'Give it to the solver as `schedules`'),
+    ({'update': 0, 'update_params': {'schedule': 'random'}}, 'the solver parameter `schedules`'),
 ]
 
 
@@ -68,7 +68,14 @@ def test_params_of_dynamic_law() -> None:
 def test_params_of_static_law() -> None:
     """Test that a static law lists its fields as its parameters."""
     params = StaticLaw(objective=X**2, over=[X], label='cost').get_params()
-    assert params == {'constraint': None, 'objective': X**2, 'over': [X], 'active': None, 'label': 'cost'}
+    assert params == {
+        'constraint': None,
+        'objective': X**2,
+        'over': [X],
+        'active': None,
+        'objective_params': None,
+        'label': 'cost',
+    }
 
 
 def test_set_params() -> None:
@@ -112,13 +119,17 @@ def test_dynamic_law_checks(fields: dict[str, object], message: str) -> None:
         ({'constraint': 'zero', 'objective': 'square'}, '`constraint` and `objective` exclude each other'),
         ({}, 'needs a `constraint` or an `objective`'),
         ({'constraint': 'zero', 'active': 'zero'}, '`active` needs an `objective`'),
+        ({'objective': 'square', 'objective_params': {'colour': 1}}, "`objective_params` takes no key 'colour'"),
+        ({'constraint': 'zero', 'objective_params': {'duals': True}}, '`objective_params` needs an `objective`'),
     ],
 )
 def test_static_law_checks(fields: dict[str, object], message: str) -> None:
     """Test that preparing a system raises an error naming the static law and its fields."""
 
     def get_law(x: object) -> StaticLaw:
-        values = {name: x - 1 if value == 'zero' else x**2 for name, value in fields.items()}
+        values = {
+            name: x - 1 if value == 'zero' else x**2 if value == 'square' else value for name, value in fields.items()
+        }
         return StaticLaw(label='bad', **values)
 
     with pytest.raises(ValidationError, match=message) as info:

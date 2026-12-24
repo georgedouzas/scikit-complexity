@@ -7,7 +7,7 @@ import pytest
 
 from skcomplex.components.elements import Element
 from skcomplex.components.laws import DynamicLaw, EventLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
-from skcomplex.components.laws.utils import draw, fractional
+from skcomplex.components.laws.utils import draw, fractional, where
 from skcomplex.components.spaces import LatticeSpace, Neighborhood
 
 from .conftest import Laws, check_same_run
@@ -53,6 +53,11 @@ def _get_left(x: float, left: float, right: float, **kwargs: object) -> float:
     return left
 
 
+def _get_level(n: object) -> object:
+    """Return the activity `0, 1, 2, 0, 3, 0` of a counter at its counts."""
+    return sum(where(n == step, value, 0) for step, value in enumerate([0, 1, 2, 0, 3, 0]))
+
+
 FORMS: dict[str, tuple[Element, Laws, Laws, object]] = {
     'ordinary differential equations': (
         Element('e', values={'h': 1.0}),
@@ -72,6 +77,19 @@ FORMS: dict[str, tuple[Element, Laws, Laws, object]] = {
         lambda s: [UpdateLaw(s.target.n, 2 * draw('jump_birth', 'bernoulli', p=0.3), increment=True, label='birth')],
         lambda s: [DynamicLaw(jumps={'birth': {'probability': 0.3, 'change': {s.target.n: 2}}})],
         np.arange(31.0),
+    ),
+    'map with activity': (
+        Element('e', values={'n': 0.0}),
+        lambda s: [UpdateLaw(s.target.n, s.target.n + 1, activity=_get_level(s.target.n), label='avalanche')],
+        lambda s: [
+            DynamicLaw(
+                target=s.target.n,
+                update=s.target.n + 1,
+                update_params={'activity': _get_level(s.target.n)},
+                label='avalanche',
+            ),
+        ],
+        np.arange(6.0),
     ),
     'map': (
         Element('e', values={'x': 0.2}),

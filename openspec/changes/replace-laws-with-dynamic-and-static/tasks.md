@@ -25,13 +25,14 @@
 
 ## 3. Run settings in the solvers
 
-- [ ] 3.1 Add `schedules`, `phases`, and `activities` keyed by law label to `IterationSolver`, `LatticeSolver`, and
-  `MesaSolver`, and `infeasible` and `duals` to the solvers of linear programs, add the issue `law-unknown`, read them
-  in the passes that read the law fields today (`_functions.py`, `_draw_lowering.py`, `_residences.py`,
-  `_activities.py`, `_lattices.py`, `_linear_programs.py`), and verify the tests of those passes pass with the settings
-  on the solver
-- [ ] 3.2 Remove `schedule`, `schedule_params`, `phase`, `activity`, `infeasible`, and `duals` from the terms, and
-  verify `nox -s fast-3.14` passes
+- [x] 3.1 Add `schedules` keyed by law label to `IterationSolver` and `LatticeSolver` and the key `laws` to the
+  `phases` of `IterationSolver` and `MesaSolver`, add `activity` and `order` to `update_params` and `objective_params`
+  with `infeasible` and `duals` to `StaticLaw`, pass the settings by label from the census to the interaction, which
+  sets them on the terms it lowers, add the issue `law-unknown`, and verify tests of a schedule and a phase by label, an
+  activity, the duals, and an unknown label
+- [x] 3.2 Verify that each setting gives the same run on the solver or in the params dicts as on the seven classes,
+  that the error of a run setting in a params dict names its new place, and that `nox -s fast-3.14` passes. The fields
+  stay on the terms, which leave the surface in 6.3
 
 ## 4. Structure as state
 

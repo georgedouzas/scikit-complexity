@@ -19,11 +19,12 @@ optimal control hides in `ObjectiveLaw(controls=..., terminal=...)`, and changes
     how states change: a rate of change in continuous time, a random kick added to it, the next value or the change
     of a step in discrete time, jumps at random times or with a waiting time, and events that reset states when a
     condition crosses zero.
-  - `StaticLaw(*, constraint, objective, over, active, label)` says which states are allowed or chosen: an equation or
+  - `StaticLaw(*, constraint, objective, over, active, objective_params, label)` says which states are allowed or
+chosen: an equation or
     an inequality that must hold, and an objective that the states in `over` minimise or are sampled by.
-- **BREAKING** Settings that describe when or in which order laws run, `schedule`, `schedule_params`, `phase`, and
-  `activity`, move to the solvers, keyed by the label of the law. `infeasible` and `duals` move to the solvers of
-  linear programs.
+- **BREAKING** Settings that describe in which order laws run, `schedule` and `phase`, move to the solvers, keyed
+  by the label of the law. `activity` and the `order` of a schedule become keys of `update_params`, and `infeasible`
+  and `duals` keys of the `objective_params` of a `StaticLaw`, since they are expressions or choices of the model.
 - **BREAKING** A network's structure becomes state. An edge has a count that laws read as `s.edge(a, b)` and change by
   jumps or updates, and a jump creates a member through the role `created` and removes one by changing its count. The
   11 request kinds and their 15 settings are removed. Where a change happens is the frequency of a jump over the pairs
@@ -65,7 +66,7 @@ optimal control hides in `ObjectiveLaw(controls=..., terminal=...)`, and changes
   replaced by structural jumps, and the forms table keyed on terms.
 - `src/skcomplex/engine/problems/_topology_kernel.py` and the network spaces: edge counts as state, sampling over
   pairs.
-- `src/skcomplex/engine/solvers`: the schedule, phase, activity, infeasibility, and dual settings.
+- `src/skcomplex/engine/solvers`: the schedules and phases of laws by label.
 - 125 calls of the seven classes in the library, about 1100 in the tests, 366 in the user guide, 10 in the README and
   gallery pages, and about 1340 in the gallery scripts and shared modules that change `reduce-library-to-core`
   produces.

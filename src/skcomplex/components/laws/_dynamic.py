@@ -17,7 +17,9 @@ from ._update import UpdateLaw
 from .utils import draw
 
 NOISE_KEYS = frozenset({'convention', 'process', 'conserved', 'hurst'})
-UPDATE_KEYS = frozenset({'source', 'neighborhood', 'reads', 'rule', 'rule_params', 'arrays', 'score', 'stochastic'})
+UPDATE_KEYS = frozenset(
+    {'source', 'neighborhood', 'reads', 'rule', 'rule_params', 'arrays', 'score', 'stochastic', 'activity', 'order'},
+)
 JUMP_KEYS = frozenset({'frequency', 'probability', 'waiting', 'change', 'reset'})
 CLOCKS = ('frequency', 'probability', 'waiting')
 EVENT_KEYS = frozenset({'when', 'reset', 'direction', 'stop'})
@@ -61,7 +63,8 @@ class DynamicLaw(BaseLaw):
 
         update_params:
             The settings of the update, `source`, `neighborhood`, `reads`, `rule`, `rule_params`, `arrays`, `score`,
-            and `stochastic`, or `None` for their defaults.
+            `stochastic`, `activity`, an expression whose positive values mark a member as active, and `order`, an
+            expression whose values order the members of a `'sequential'` schedule, or `None` for their defaults.
 
         jumps:
             The jumps of the law keyed by name. Each is a dict of `frequency` in continuous time, `probability` in
@@ -172,6 +175,8 @@ class DynamicLaw(BaseLaw):
         if self.noise is not None:
             terms.append(NoiseLaw(self.target, self.noise, label=self.label, **dict(self.noise_params or {})))
         settings = dict(self.update_params or {})
+        if 'order' in settings:
+            settings['schedule_params'] = {'order': settings.pop('order')}
         if self.update is not None:
             terms.append(UpdateLaw(self.target, self.update, label=self.label, **settings))
         if self.increment is not None:

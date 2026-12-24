@@ -459,8 +459,12 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         changed = {name: item for name, item in translated.items() if item is not params[name]}
         return BaseInteraction._get_replaced(law, **changed) if changed else law
 
-    def _get_laws_of(self, inputs: object) -> Sequence[BaseTerm]:
-        """Return the laws for a namespace, from a copy prepared on it."""
+    def _get_laws_of(
+        self,
+        inputs: object,
+        settings: Mapping[str, Mapping[str, object]] | None = None,
+    ) -> Sequence[BaseTerm]:
+        """Return the laws for a namespace, from a copy prepared on it, with run settings."""
         if not isinstance(inputs, SimpleNamespace):
             error_msg = (
                 f'{type(self).__name__} states its laws for the elements its roles bind, which its system gives it '
@@ -484,7 +488,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
             if not isinstance(self._get_law_params().get(name), list | np.ndarray):
                 raise
             raise self._get_unshaped_error(name) from error
-        stated = prepared._get_stated_terms()
+        stated = prepared._get_stated_terms(settings)
         if self._get_within() is not None:
             stated = [item for law in stated for item in self._get_energy_forces(law, functional, time)]
         laws: list[BaseTerm] = []
@@ -661,13 +665,27 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         self._prepare_on(context)
         return self
 
-    def _get_stated_terms(self) -> list[BaseTerm]:
+    def _get_stated_terms(self, settings: Mapping[str, Mapping[str, object]] | None = None) -> list[BaseTerm]:
         """Return the laws of a prepared interaction, each lowered into its terms."""
-        return [
+        terms = [
             term
             for law in self.laws_
             for term in (law._get_terms() if isinstance(law, DynamicLaw | StaticLaw) else [law])
         ]
+        if not settings:
+            return terms
+        return [self._get_set_term(term, settings) if isinstance(term, BaseTerm) else term for term in terms]
+
+    @staticmethod
+    def _get_set_term(term: BaseTerm, settings: Mapping[str, Mapping[str, object]]) -> BaseTerm:
+        """Return a term with the run settings its solver gives its label."""
+        label = term._get_fields().get('label')
+        given = settings.get(label) if isinstance(label, str) else None
+        if not given:
+            return term
+        names = {item.name for item in dataclass_fields(term)}
+        changed = {name: value for name, value in given.items() if name in names}
+        return replace(term, **changed) if changed else term
 
     def _check_laws(self) -> None:
         """Check the fields of every law the interaction states."""

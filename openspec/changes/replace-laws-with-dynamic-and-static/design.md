@@ -63,7 +63,7 @@ terms.
 DynamicLaw(
     *, target=None, rate=None, noise=None, noise_params=None, update=None, increment=None, update_params=None,
     jumps=None, events=None, label='',
-) StaticLaw(*, constraint=None, objective=None, over=None, active=None, label='')
+) StaticLaw(*, constraint=None, objective=None, over=None, active=None, objective_params=None, label='')
 ```
 
 | Field | Holds | Replaces |
@@ -74,13 +74,14 @@ DynamicLaw(
 | `noise_params` | `convention`, `process`, `conserved`, `hurst` | the same fields of `NoiseLaw` |
 | `update` | the next value of `target` after one step of discrete time | `UpdateLaw.value` |
 | `increment` | the change added to `target` at each step, which adds to the changes of other laws | `UpdateLaw(increment=True)` |
-| `update_params` | `source`, `neighborhood`, `reads`, `rule`, `rule_params`, `arrays`, `score`, `stochastic` | the same fields of `UpdateLaw` |
+| `update_params` | `source`, `neighborhood`, `reads`, `rule`, `rule_params`, `arrays`, `score`, `stochastic`, `activity`, `order` | the same fields of `UpdateLaw`, and `order` of its `schedule_params` |
 | `jumps` | a dict keyed by the name of each jump, each a dict of `frequency` (continuous time), `probability` (discrete time), or `waiting`, with `change` and `reset` | `JumpLaw` |
 | `events` | a dict keyed by the name of each event, each a dict of `when`, `reset`, `direction`, `stop` | `EventLaw` |
 | `constraint` | an expression equal to zero, or a Sage relation `lhs == rhs`, `lhs <= rhs`, `lhs >= rhs` | `ConstraintLaw` |
 | `objective` | a scalar expression, or a sequence minimised in order, possibly with `integral` and `final` | `ObjectiveLaw.value`, `terminal` |
 | `over` | the values a constraint decides or an objective is minimised or sampled over | `ConstraintLaw.target`, `ObjectiveLaw.targets`, `controls` |
 | `active` | a condition under which a linear objective holds | `ObjectiveLaw.active` |
+| `objective_params` | `infeasible`, `duals` | the same fields of `ObjectiveLaw` |
 
 `noise_params` and `update_params` follow the Project Profile's rule that the settings of a variant go in a dict
 named after it, as scikit-learn pairs `metric` with `metric_params`. `jumps` and `events` follow its rule that a group
@@ -109,13 +110,20 @@ surface was wrong.
 
 ### Settings of the run move to the solvers
 
-`schedule`, `schedule_params`, `phase`, and `activity` say when and in which order members update. They become the
-solver parameters `schedules` and `activities` of `IterationSolver`, `LatticeSolver`, and `MesaSolver`, each a dict
-keyed by the law's label, and the `phases` that `IterationSolver` already takes, a dict keyed by phase name, gains the
-key `laws` in the settings of each phase, the labels of the laws that run in it, such as
-`phases={'count': {'laws': ['payoff']}}`. `infeasible` and `duals` become parameters of the solvers that run linear
-programs, keyed by the law's label. A law without a label takes the defaults, and a label a solver names but no law
-has is a validation issue `law-unknown`.
+`schedule` and `phase` say in which order members and laws update. They become the solver parameter `schedules` of
+`IterationSolver` and `LatticeSolver`, a dict keyed by the law's label, such as `schedules={'move': 'sequential'}`,
+and the key `laws` of each phase in the `phases` that `IterationSolver` and `MesaSolver` already take, the labels of
+the laws that run in it, such as `phases={'count': {'laws': ['payoff']}}`. `MesaSolver` orders its agents by its own
+`activation`, so it takes no `schedules`. A law without a label takes the defaults, and a label a solver names but no
+law has is a validation issue `law-unknown`. The compiler passes the settings by label to the interaction, which sets
+them on the terms of its laws when it lowers them, so the passes read them where they read them today.
+
+Three settings are expressions or choices of the model, not of the run, and stay on the law. `activity`, which marks
+the active members of an update, and `order`, whose values order the members of a `'sequential'` schedule, are
+expressions of the law's own values, which a solver built before the system cannot write. They become keys of
+`update_params`. `infeasible`, what a run does when the constraints of a linear program cannot all hold, and `duals`,
+whether it records their dual values, describe the program, and six solvers run linear programs. They become the keys
+of `objective_params` of a `StaticLaw`, the params dict of its objective.
 
 ### Structure as state
 

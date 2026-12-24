@@ -3,10 +3,15 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+from collections.abc import Mapping
+from typing import Any
+
 from ._base import BaseTerm
 from ._constraint import ConstraintLaw
 from ._law import BaseLaw
 from ._objective import ObjectiveLaw
+
+OBJECTIVE_KEYS = frozenset({'infeasible', 'duals'})
 
 
 class StaticLaw(BaseLaw):
@@ -33,6 +38,11 @@ class StaticLaw(BaseLaw):
         active:
             A condition under which a linear objective holds, or `None` for always.
 
+        objective_params:
+            The settings of a linear objective, `infeasible`, what a run does when its constraints cannot all hold,
+            `'raise'`, `'zero'`, or `'hold'`, and `duals`, whether the run records the dual value of each constraint,
+            or `None` for their defaults.
+
         label:
             The name that solvers and trajectories give the law, or the empty string for none.
 
@@ -55,19 +65,22 @@ class StaticLaw(BaseLaw):
         objective: object = None,
         over: object = None,
         active: object = None,
+        objective_params: Mapping[str, Any] | None = None,
         label: str = '',
     ) -> None:
         self.constraint = constraint
         self.objective = objective
         self.over = over
         self.active = active
+        self.objective_params = objective_params
         self.label = label
 
     def _get_terms(self) -> list[BaseTerm]:
         """Return the term the law holds, a constraint or an objective."""
         if self.constraint is not None:
             return [ConstraintLaw(self.constraint, target=self.over, label=self.label)]
-        return [ObjectiveLaw(self.objective, self.over, active=self.active, label=self.label)]
+        settings = dict(self.objective_params or {})
+        return [ObjectiveLaw(self.objective, self.over, active=self.active, label=self.label, **settings)]
 
     def _check(self) -> None:
         """Raise an error for a field the law cannot take.
@@ -83,6 +96,10 @@ class StaticLaw(BaseLaw):
         self._check_exclusive('constraint', 'objective', 'State the constraint and the objective in two laws.')
         if self.constraint is None and self.objective is None:
             error_msg = 'A static law needs a `constraint` or an `objective`.'
+            raise self._get_error(error_msg)
+        self._check_keys('objective_params', self.objective_params, OBJECTIVE_KEYS)
+        if self.objective_params is not None and self.objective is None:
+            error_msg = '`objective_params` needs an `objective`, the linear objective they set.'
             raise self._get_error(error_msg)
         if self.active is not None and self.objective is None:
             error_msg = '`active` needs an `objective`, the linear objective it switches on.'

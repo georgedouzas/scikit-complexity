@@ -30,8 +30,14 @@ class IterationSolver(Solver):
         phases:
             The named phases of a step after the default one, a dict of the settings of every phase by name, such
             as `{'count': {}, 'copy': {'period': 2}}`, in the order they run, which the `phase` of every update law
-            names. A phase of period `k` runs every `k` steps. Without phases, the phases of the update laws run in
+            names. A phase of period `k` runs every `k` steps, and its key `laws` lists the labels of the laws that
+            run in it, such as `{'count': {'laws': ['payoff']}}`. Without phases, the phases of the update laws run in
             the order of their laws.
+
+        schedules:
+            The schedule of the laws by label, such as `{'move': 'random'}`, the order in which the members of a law
+            update at each step, or `None` for the schedule of each law. A label without a schedule updates its members
+            synchronously.
 
     See Also:
         LatticeSolver: Applies the laws of a lattice once per step.
@@ -55,9 +61,11 @@ class IterationSolver(Solver):
         self,
         *,
         phases: Mapping[str, Mapping[str, object]] | None = None,
+        schedules: Mapping[str, str] | None = None,
     ) -> None:
         super().__init__()
         self.phases = phases
+        self.schedules = schedules
 
     def _get_tags(self) -> Tags:
         """Return the tags of what the solver runs and how it steps."""

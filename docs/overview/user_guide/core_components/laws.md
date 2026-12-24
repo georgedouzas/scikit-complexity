@@ -384,6 +384,12 @@ The clone holds its own rate, `-n*r`, and the first law keeps `n*r`. A positiona
 `DynamicLaw(n, r * n)` raises `TypeError`, and the fields are checked when the interaction that states the law is
 prepared.
 
+The settings of the run name a law by its label. The solver takes the order in which the members of a law update, as
+in `IterationSolver(schedules={'growth': 'sequential'})`, and the phase a law runs in, as in
+`IterationSolver(phases={'count': {'laws': ['growth']}})`. What belongs to the model stays on the law:
+`update_params={'activity': ...}` marks the active members of an update, and `update_params={'order': ...}` orders the
+members of a sequential schedule. A label the solver names that no law has is reported when the system is prepared.
+
 See its [API entry][skcomplex.components.laws.DynamicLaw].
 
 ## StaticLaw
@@ -401,7 +407,9 @@ law = StaticLaw(constraint=x + y == 1, over=[y])
 law.get_params()
 ```
 
-Its parameters are its five fields, and the ones it was not given are `None`, or the empty string for the label.
+Its parameters are its six fields, and the ones it was not given are `None`, or the empty string for the label. A
+linear objective takes `objective_params`, with `infeasible`, what the run does when its constraints cannot all hold,
+and `duals`, whether it records the dual value of each constraint.
 
 See its [API entry][skcomplex.components.laws.StaticLaw].
 

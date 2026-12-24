@@ -86,6 +86,7 @@ EDGE_REQUESTS = ('remove-edge', 'rewire')
 SHIFT = 'shift_member'
 SYMMETRY_TOLERANCE = 1e-9
 SYMMETRY_TRIALS = 3
+LAW_SETTINGS = {'schedules': 'schedule'}
 
 
 class CensusPass(BasePass):
@@ -760,10 +761,16 @@ class CensusPass(BasePass):
         return None
 
     @staticmethod
-    def _get_returned_laws(scope: KernelScope, component: BaseComponent) -> Sequence[BaseTerm]:
-        """Return the laws a component returns."""
+    def _get_returned_laws(
+        scope: KernelScope,
+        component: BaseComponent,
+        settings: Mapping[str, Mapping[str, object]] | None = None,
+    ) -> Sequence[BaseTerm]:
+        """Return the laws a component returns, with the settings of the run by label."""
         try:
-            return BasePass.get_laws_of(component, scope.namespace) if isinstance(component, BaseInteraction) else []
+            if not isinstance(component, BaseInteraction):
+                return []
+            return BasePass.get_laws_of(component, scope.namespace, settings)
         except AttributeError as error:
             holder = error.obj
             if not isinstance(component, BaseInteraction) or not isinstance(holder, SimpleNamespace):
@@ -795,6 +802,21 @@ class CensusPass(BasePass):
             raise RoleElementError(error_msg) from error
 
     @staticmethod
+    def _get_law_settings(solver: object) -> dict[str, dict[str, object]]:
+        """Return the settings of the run a solver gives each law, by label."""
+        if not isinstance(solver, BaseConfig):
+            return {}
+        params = solver.get_params(deep=False)
+        settings: dict[str, dict[str, object]] = {}
+        for name, field in LAW_SETTINGS.items():
+            for label, value in (params.get(name) or {}).items():
+                settings.setdefault(label, {})[field] = value
+        for phase, given in (params.get('phases') or {}).items():
+            for label in given.get('laws', ()):
+                settings.setdefault(label, {})['phase'] = phase
+        return settings
+
+    @staticmethod
     def _get_declared_laws(
         scope: KernelScope,
         component: BaseComponent,
@@ -802,7 +824,8 @@ class CensusPass(BasePass):
         holder: str = '',
     ) -> list[BaseTerm]:
         """Return the laws a component returns for its namespace."""
-        returned = CensusPass._get_returned_laws(scope, component)
+        settings = CensusPass._get_law_settings(solver)
+        returned = CensusPass._get_returned_laws(scope, component, settings)
         laws = [law for law in returned if isinstance(law, BaseTerm)]
         if not isinstance(returned, list | tuple) or len(laws) < len(returned):
             error_msg = f'The `laws_` of {scope.owner} must be a list of laws.'

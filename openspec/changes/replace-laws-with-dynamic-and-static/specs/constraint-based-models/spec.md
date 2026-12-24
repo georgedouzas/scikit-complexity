@@ -43,24 +43,24 @@ component.
 - **THEN** the next solve has that reaction at zero, and after the node turns off the reaction may carry flux
 
 ### Requirement: Infeasible solves follow a declared policy
-The solver that runs a linear program SHALL take as its parameter `infeasible` whether an infeasible solve of the
-program raises `InfeasibleError`, sets the variables and objectives to zero, or keeps the last values. The error SHALL
-name the path, the time, the member if any, and the constraints and variables of an irreducible infeasible subset.
+The key `infeasible` of the `objective_params` of a linear `StaticLaw` objective SHALL say whether an infeasible solve
+of the program raises `InfeasibleError`, sets the variables and objectives to zero, or keeps the last values. The error
+SHALL name the path, the time, the member if any, and the constraints and variables of an irreducible infeasible subset.
 
 #### Scenario: Raised infeasibility
-- **WHEN** a program whose solver takes the policy `'raise'` requires a maintenance flux of 8 while its substrate
+- **WHEN** a program whose objective takes the policy `'raise'` requires a maintenance flux of 8 while its substrate
   uptake is bounded by 0
 - **THEN** solving raises `InfeasibleError` that names the program, the time, the maintenance variable, and the uptake
   variable
 
 #### Scenario: Zero policy
-- **WHEN** the solver of the same program takes the policy `'zero'`
+- **WHEN** the objective of the same program takes the policy `'zero'`
 - **THEN** the solve returns zero variables and a zero objective, and the run continues
 
 ### Requirement: Program values are recorded
 A run SHALL record the variables of every program, its objective values under `<path>.objective_<k>`, and, when the
-solver that runs it takes `duals`, the duals of its constraints under `<path>.dual_<k>`, with one value per member for
-groups.
+`objective_params` of its objective hold `duals`, the duals of its constraints under `<path>.dual_<k>`, with one value
+per member for groups.
 
 #### Scenario: Recorded values
 - **WHEN** a user asks a dynamic FBA trajectory for the glucose exchange variable of the cell

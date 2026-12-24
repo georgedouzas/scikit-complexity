@@ -11,13 +11,12 @@ from ...errors import ValidationError
 from ...types import Call
 from ._base import BaseTerm
 
-SOLVER_SETTINGS = {
-    'schedule': 'schedules',
-    'schedule_params': 'schedules',
-    'phase': 'phases',
-    'activity': 'activities',
-    'infeasible': 'infeasible',
-    'duals': 'duals',
+MOVED_SETTINGS = {
+    'schedule': 'the solver parameter `schedules`, keyed by the label of the law',
+    'schedule_params': 'the key `order` of `update_params`',
+    'phase': 'the key `laws` of a phase of the solver parameter `phases`',
+    'infeasible': '`objective_params` of a `StaticLaw`',
+    'duals': '`objective_params` of a `StaticLaw`',
 }
 
 
@@ -70,11 +69,8 @@ class BaseLaw(_BaseParameters, ABC):
             error_msg = f'`{name}` must be a dict keyed by name, not {value!r}.'
             raise self._get_error(error_msg)
         for key in value:
-            if key in SOLVER_SETTINGS and key not in known:
-                error_msg = (
-                    f'`{name}` takes no key {key!r}, which is a setting of the run. Give it to the solver as '
-                    f'`{SOLVER_SETTINGS[key]}`, keyed by the label of the law.'
-                )
+            if key in MOVED_SETTINGS and key not in known:
+                error_msg = f'`{name}` takes no key {key!r}. Give it as {MOVED_SETTINGS[key]}.'
                 raise self._get_error(error_msg)
             if key not in known:
                 error_msg = f'`{name}` takes no key {key!r}. Use one of {sorted(known)}.'

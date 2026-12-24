@@ -84,9 +84,11 @@ and `reset`. `events` SHALL be a dict from the name of each event to a dict of `
 - **THEN** the velocity changes sign at each crossing of zero and the trajectory records each `bounce`
 
 ### Requirement: Settings of a term go in its params dict
-`noise_params` SHALL take `convention`, `process`, `conserved`, and `hurst`, and `update_params` SHALL take `source`,
-`neighborhood`, `reads`, `rule`, `rule_params`, `arrays`, `score`, and `stochastic`, each with the meaning of the
-field of the same name before this change. A key outside these SHALL be a validation issue that names the law.
+`noise_params` SHALL take `convention`, `process`, `conserved`, and `hurst`, `update_params` SHALL take `source`,
+`neighborhood`, `reads`, `rule`, `rule_params`, `arrays`, `score`, `stochastic`, `activity`, and `order`, and the
+`objective_params` of a `StaticLaw` SHALL take `infeasible` and `duals`, each with the meaning of the field of the same
+name before this change, and `order` that of the key of `schedule_params`. A key outside these SHALL be a validation
+issue that names the law.
 
 #### Scenario: Fractional noise
 - **WHEN** a law holds `noise=s.sigma` and `noise_params={'hurst': 0.7}`
@@ -97,9 +99,9 @@ field of the same name before this change. A key outside these SHALL be a valida
 - **THEN** validation reports an issue that names the law, the key `schedule`, and the solver parameter `schedules`
 
 ### Requirement: A static law states what holds or is chosen
-`StaticLaw` SHALL take `constraint`, `objective`, `over`, `active`, and `label`. `constraint` SHALL be an expression
-equal to zero or a relation `==`, `<=`, or `>=`, and `objective` an expression, or a sequence of them minimised in
-order, that the values in `over` minimise or are sampled by.
+`StaticLaw` SHALL take `constraint`, `objective`, `over`, `active`, `objective_params`, and `label`. `constraint` SHALL
+be an expression equal to zero or a relation `==`, `<=`, or `>=`, and `objective` an expression, or a sequence of them
+minimised in order, that the values in `over` minimise or are sampled by.
 
 #### Scenario: A circuit node
 - **WHEN** a system holds `StaticLaw(constraint=s.i1 + s.i2 - s.i3)` with rate laws for two of the currents
@@ -134,17 +136,21 @@ system, and objectives alone a static problem, as the seven classes decided befo
 seed
 
 ### Requirement: Run settings belong to the solver
-The order and timing of updates SHALL be solver parameters that name laws by label: `schedules` and `activities` keyed
-by label and the `laws` of each phase in `phases` for the solvers of discrete time, and `infeasible` and `duals` keyed
-by label for the solvers of linear programs. A label that a solver names and no law has SHALL be a validation issue
-`law-unknown`.
+The order of updates SHALL be solver parameters that name laws by label: `schedules` keyed by label for
+`IterationSolver` and `LatticeSolver`, and the `laws` of each phase in the `phases` of `IterationSolver` and
+`MesaSolver`. A label that a solver names and no law has SHALL be a validation issue `law-unknown`.
 
 #### Scenario: A random schedule
-- **WHEN** a system with a law labelled `move` runs under `IterationSolver(schedules={'move': 'random'})`
-- **THEN** the members of `move` update in a random order at each step
+- **WHEN** a lattice rule labelled `copy` runs under `LatticeSolver(schedules={'copy': 'random-sequential'})`
+- **THEN** its cells update one at a time in a random order at each step, as the schedule on the law did
+
+#### Scenario: A phase by label
+- **WHEN** a count labelled `count` and its copy labelled `copy` run under
+  `IterationSolver(phases={'count': {'laws': ['count']}, 'copy': {'laws': ['copy']}})`
+- **THEN** the copy reads the count of the same step
 
 #### Scenario: An unknown label
-- **WHEN** a solver names `schedules={'walk': 'random'}` and no law is labelled `walk`
+- **WHEN** a solver names `schedules={'walk': 'sequential'}` and no law is labelled `walk`
 - **THEN** validation reports an issue with the code `law-unknown` that lists the labels of the laws
 
 ### Requirement: An objective over the run states optimal control

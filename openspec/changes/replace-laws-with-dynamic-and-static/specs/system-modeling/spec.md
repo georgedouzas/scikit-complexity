@@ -48,9 +48,9 @@ laws, and solving it is specified by `add-static-models`.
 - **THEN** validation reports the law, since a static system holds only static laws
 
 ### Requirement: Laws are classified by their time semantics
-Every law term SHALL derive from the term base `BaseTerm` and SHALL declare as class-level facts its kind, its class among
-continuous, event, discrete, and constraint, and the traits the compiler and validation read. The classes of a law's
-terms SHALL decide the time under which it is valid. A jump SHALL take an exponential clock, a `frequency` or a
+Every law term SHALL derive from the term base `BaseTerm` and SHALL declare as class-level facts its kind, its class
+among continuous, event, discrete, and constraint, and the traits the compiler and validation read. The classes of a
+law's terms SHALL decide the time under which it is valid. A jump SHALL take an exponential clock, a `frequency` or a
 `probability`, or any waiting-time distribution through `waiting`, and preparing SHALL reject a key of a jump that does
 not belong to its clock.
 
@@ -146,9 +146,9 @@ of a state SHALL be the highest derivative or lag its laws use.
   `economy.y[-2]`
 
 ### Requirement: Interactions return laws of seven kinds
-Interactions SHALL describe every change of state and every relation among states as a list of two laws,
-`DynamicLaw` and `StaticLaw`, each written as a scikit-learn estimator with keyword-only fields that names the
-states it changes or decides. Every field SHALL accept a symbolic expression or a Python callable for the values the engine evaluates
+Interactions SHALL describe every change of state and every relation among states as a list of two laws, `DynamicLaw`
+and `StaticLaw`, each written as a scikit-learn estimator with keyword-only fields that names the states it changes or
+decides. Every field SHALL accept a symbolic expression or a Python callable for the values the engine evaluates
 numerically. Elements SHALL return no laws.
 
 #### Scenario: Symbolic rate law

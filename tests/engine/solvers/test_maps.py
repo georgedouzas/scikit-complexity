@@ -4,14 +4,46 @@ import dataclasses
 from types import SimpleNamespace
 
 import numpy as np
+import pytest
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
-from skcomplex.components.laws.utils import where
+from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws.utils import reduction, where
 from skcomplex.engine.solvers import IterationSolver
+from skcomplex.errors import ValidationError
 from skcomplex.systems import System
 from skcomplex.types import Step
+
+
+def _get_total(s: SimpleNamespace) -> list[object]:
+    """Return the update of every counter to the total of the group, labelled `total`."""
+    return [DynamicLaw(target=s.target.x, update=reduction(s.target.x), label='total')]
+
+
+def _get_ordered_total(s: SimpleNamespace) -> list[object]:
+    """Return the update to the total of the group, labelled `total`, with the members in the order of their index."""
+    return [DynamicLaw(target=s.target.x, update=reduction(s.target.x), update_params={'order': 0}, label='total')]
+
+
+def _get_count_and_copy(s: SimpleNamespace) -> list[object]:
+    """Return a count and its copy, labelled `count` and `copy`."""
+    count, copy = s.target.count, s.target.copy
+    return [
+        DynamicLaw(target=count, update=count + 1, label='count'),
+        DynamicLaw(target=copy, update=count, label='copy'),
+    ]
+
+
+def _get_settings_system(
+    laws: object,
+    values: dict[str, object],
+    solver: IterationSolver,
+    size: int | None = None,
+) -> System:
+    """Return a system of one element or group and one interaction, run by a solver."""
+    element = Element('c', values=values, n_members=size)
+    return System(elements=[element], interactions=[Interaction('i', roles={'target': 'c'}, laws=laws)], solver=solver)
 
 
 def _cobweb_laws(s: SimpleNamespace) -> list[BaseTerm]:
@@ -59,3 +91,37 @@ def test_iteration_records_the_runs_of_activity_of_one_member():
 def test_iteration_leaves_out_an_unfinished_event():
     """Test that an event still active at the end of a run is not recorded."""
     assert not _runs([0, 2, 3, 0, 1, 0]).prepare().simulate(horizon=np.arange(3.0)).events
+
+
+@pytest.mark.parametrize(
+    ('laws', 'settings', 'expected'),
+    [
+        (_get_total, {}, [3.0, 3.0, 3.0]),
+        (_get_ordered_total, {'schedules': {'total': 'sequential'}}, [3.0, 5.0, 9.0]),
+    ],
+)
+def test_iteration_schedules_laws_by_label(laws: object, settings: dict[str, object], expected: list[float]) -> None:
+    """Test that a schedule the solver gives the label of a law orders its members."""
+    system = _get_settings_system(laws, {'x': [1.0, 1.0, 1.0]}, IterationSolver(**settings), size=3)
+    assert system.prepare().simulate(horizon=1).get_values('c.x')[-1].tolist() == expected
+
+
+def test_iteration_runs_laws_in_the_phases_that_name_them() -> None:
+    """Test that a phase that names the labels of laws runs them after the phases before it."""
+    solver = IterationSolver(phases={'count': {'laws': ['count']}, 'copy': {'laws': ['copy']}})
+    trajectory = _get_settings_system(_get_count_and_copy, {'count': 0.0, 'copy': 0.0}, solver).prepare().simulate(2)
+    assert trajectory.get_values('c.copy').tolist() == [0.0, 1.0, 2.0]
+
+
+def test_iteration_settings_of_an_unknown_label_are_an_issue() -> None:
+    """Test that settings of a label no law has are the issue `law-unknown`, which lists the labels."""
+    solver = IterationSolver(schedules={'walk': 'sequential'})
+    system = _get_settings_system(_get_total, {'x': [1.0, 2.0]}, solver, size=2)
+    with pytest.raises(ValidationError, match=r"law 'walk'.*\['total'\].*\[law-unknown\]"):
+        system.prepare()
+
+
+def test_iteration_settings_must_be_keyed_by_label() -> None:
+    """Test that settings that are no dict keyed by label raise an error naming the parameter."""
+    with pytest.raises(ValidationError, match='schedules of IterationSolver'):
+        _get_settings_system(_get_total, {'x': [1.0]}, IterationSolver(schedules=['total']), size=1).prepare()

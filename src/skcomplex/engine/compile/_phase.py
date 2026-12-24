@@ -11,7 +11,7 @@ from ...enums import ScheduleKind
 from ...errors import ValidationError
 
 DEFAULT_PHASE = 'default'
-PHASE_SETTINGS = ('activation', 'repeat', 'groups', 'visits', 'period', 'offset')
+PHASE_SETTINGS = ('activation', 'repeat', 'groups', 'visits', 'period', 'offset', 'laws')
 ACTIVATIONS = (
     ScheduleKind.RANDOM_SEQUENTIAL,
     ScheduleKind.SEQUENTIAL,
@@ -28,7 +28,7 @@ class _Phase:
     The agents run their rules in the order of `activation`, one of `ACTIVATIONS`. The phase repeats `repeat` times per
     step and runs in the steps `k` for which `k - offset` is a multiple of `period`. `groups` are the paths of the agent
     groups of `'by-type'` or `'visits'`, or `None` for every group, and `visits` is the number of visits of `'visits'`
-    per agent.
+    per agent. `laws` are the labels of the laws that run in the phase.
     """
 
     name: str
@@ -38,6 +38,7 @@ class _Phase:
     visits: float = 1.0
     period: int = 1
     offset: int = 0
+    laws: Sequence[str] = ()
 
     @staticmethod
     def _get_phases_of(owner: str, phases: Mapping[str, Mapping[str, object]] | None) -> list['_Phase']:

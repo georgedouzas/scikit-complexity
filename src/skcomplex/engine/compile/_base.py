@@ -464,7 +464,11 @@ class BasePass(BaseConfig[Compilation, None]):
         return dataclasses.replace(law, **changes)
 
     @staticmethod
-    def get_laws_of(interaction: BaseInteraction, inputs: SimpleNamespace) -> list[BaseTerm]:
+    def get_laws_of(
+        interaction: BaseInteraction,
+        inputs: SimpleNamespace,
+        settings: Mapping[str, Mapping[str, object]] | None = None,
+    ) -> list[BaseTerm]:
         """Return the laws the engine runs for an interaction on a namespace.
 
         A rule on a namespace becomes the rule of the agents or of the system, a flow becomes one term per stock, a law
@@ -478,6 +482,9 @@ class BasePass(BaseConfig[Compilation, None]):
             inputs:
                 The namespace of the elements a binding of its roles names.
 
+            settings:
+                The settings of the run that the solver gives each law by label, such as its schedule, or `None`.
+
         Returns:
             laws:
                 The laws in the forms the engine runs.
@@ -487,7 +494,7 @@ class BasePass(BaseConfig[Compilation, None]):
                 A flow or a law on a derivative is invalid, named in the message.
         """
         laws: list[BaseTerm] = []
-        for law in interaction._get_laws_of(inputs):
+        for law in interaction._get_laws_of(inputs, settings):
             rule = _RuleLaw._get_rule_of(law, inputs)
             if rule is not None:
                 laws.append(rule)

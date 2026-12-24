@@ -4,6 +4,7 @@
 # License: MIT
 
 import math
+from collections.abc import Mapping
 
 from ..._tags import SolverTags, Tags
 from ...types import Array
@@ -23,6 +24,13 @@ class LatticeSolver(Solver):
     sandpiles, forest fires, magnets, and the opinions of voters on a grid.
 
     Read more in the user guide, under Solvers.
+
+    Args:
+        schedules:
+            The schedule of the laws by label, such as `{'move': 'random'}`, the order in which the members of a law
+            update at each step, or `None` for the schedule of each law. A label without a schedule updates its members
+            synchronously, and a local rule also takes `'random-sequential'`, `'random-site'`,
+            `'checkerboard'`, and `'colored'`.
 
     See Also:
         MetropolisSolver: Samples states by the Boltzmann weight of an objective.
@@ -45,6 +53,14 @@ class LatticeSolver(Solver):
         >>> system.simulate(horizon=1).get_values('cells.alive')[-1].astype(int).tolist()
         [0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0]
     """
+
+    def __init__(
+        self,
+        *,
+        schedules: Mapping[str, str] | None = None,
+    ) -> None:
+        super().__init__()
+        self.schedules = schedules
 
     def _get_tags(self) -> Tags:
         """Return the tags of what the solver runs and how it steps."""

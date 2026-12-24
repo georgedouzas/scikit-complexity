@@ -14,10 +14,10 @@ from the simulation's random stream.
 - **THEN** both runs give identical lattices at every step
 
 ### Requirement: Update laws record events of activity
-The `activities` of the solver, a dict keyed by the label of a `DynamicLaw` with an `update`, SHALL give the activity
-of the law, an expression of the values of its member read at the end of every step and at the start of the run. The
-run SHALL record every connected set of active member steps as one event under the label of the law, with its start
-time, size, duration, area and profile, once no member of it is active.
+The key `activity` of the `update_params` of a `DynamicLaw` with an `update` SHALL give the activity of the law, an
+expression of the values of its member read at the end of every step and at the start of the run. The run SHALL record
+every connected set of active member steps as one event under the label of the law, with its start time, size, duration,
+area and profile, once no member of it is active.
 
 #### Scenario: One fire through a full forest
 - **WHEN** a `ForestFireSystem((10, 10), boundary='fixed', growth=0.0, lightning=0.0)` starts from trees on every site

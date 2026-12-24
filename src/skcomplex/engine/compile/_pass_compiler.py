@@ -784,6 +784,7 @@ class PassCompiler(BaseCompiler):
         issues += PassCompiler._get_probability_issues(compilation)
         issues += PassCompiler._get_fixed_group_issues(records, nodes)
         issues += PassCompiler._get_noise_issues(compilation, records)
+        issues += PassCompiler._get_label_issues(compilation, records)
         if any(issue.severity == SeverityKind.ERROR for issue in issues):
             return issues
         if solver is not None:
@@ -1922,6 +1923,23 @@ class PassCompiler(BaseCompiler):
             shared = len(driven) > 1 or process in spread
             needs.setdefault(NoiseKind.SHARED if shared else NoiseKind.DIAGONAL, first[process])
         return needs
+
+    @staticmethod
+    def _get_label_issues(compilation: Compilation, records: list[_CensusRecord]) -> list[Issue]:
+        """Return an issue for every label a solver sets that no law has."""
+        settings = CensusPass._get_law_settings(compilation.solver)
+        labels = {label for record in records if isinstance(label := record.law._get_fields().get('label'), str)}
+        labels.discard('')
+        return [
+            Issue(
+                'law-unknown',
+                compilation.system.label,
+                f'The solver gives settings of the run to the law {name!r}, but no law has that label. The labels of '
+                f'the laws are {sorted(labels) or "none"}.',
+                'Name a law by its label in the settings of the solver, or give the law that label.',
+            )
+            for name in sorted(set(settings) - labels)
+        ]
 
     @staticmethod
     def _get_noise_issues(compilation: Compilation, records: list[_CensusRecord]) -> list[Issue]:

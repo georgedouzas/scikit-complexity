@@ -15,6 +15,7 @@ from ..._tags import SystemTags, Tags, check_compatible
 from ...base import BaseConfig
 from ...errors import ContextError, SolverError, ValidationError
 from ...types import Array, Indices, Step, check_random_state
+from ..compile._census import LAW_SETTINGS
 from ..problems import BaseProblem, BaseRecord, Problem, RunState
 from ..problems._draw_recorder import DrawRecorder
 from ..problems._event_kernel import EventKernel, EventRecord
@@ -417,9 +418,22 @@ class BaseSolver[P: BaseProblem](BaseConfig[P, Step]):
         params = self.get_params(deep=False)
         return {**self._methods.get(str(params.get('method', '')), {}), **(params.get('method_params') or {})}
 
+    def _check_law_settings(self) -> None:
+        """Raise an error for settings by label that are no dict keyed by label."""
+        params = self.get_params(deep=False)
+        for name in LAW_SETTINGS:
+            value = params.get(name)
+            if value is not None and (not isinstance(value, Mapping) or not all(isinstance(key, str) for key in value)):
+                error_msg = (
+                    f'The {name} of {type(self).__name__} are {value!r}. Give a dict keyed by the labels of laws, '
+                    "such as {'move': ...}."
+                )
+                raise ValidationError(error_msg)
+
     def _check(self) -> None:
-        """Raise an error for an unknown method or an unknown setting of the method."""
+        """Raise an error for an unknown method, method setting, or setting by label."""
         super()._check()
+        self._check_law_settings()
         if not self._methods:
             return
         name, method = type(self).__name__, self.get_params(deep=False).get('method')
