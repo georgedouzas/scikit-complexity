@@ -456,6 +456,19 @@ class ScopesPass(BasePass):
         return ScopesPass._copy_with_hyperedges(block, SimpleNamespace(**vars(namespace), other=other), references)
 
     @staticmethod
+    def _get_placeholders(node: _Node, elements: dict[str, _Block]) -> dict[str, SimpleNamespace]:
+        """Return the namespaces `s.j` and `s.created` of the members jumps draw or create."""
+        component = node.component
+        if not isinstance(component, BaseInteraction):
+            return {}
+        placeholders: dict[str, SimpleNamespace] = {}
+        for name, role in component._get_placeholder_roles().items():
+            block = ScopesPass._resolve_role(node, role, elements)
+            namespace, _ = ScopesPass._get_namespace(block, ReadKind.OTHER, alias=f'__{name}')
+            placeholders[name] = component._get_placeholder(name, namespace, symbol(f'degree__{name}', RR))
+        return placeholders
+
+    @staticmethod
     def _copy_with_live_degree(block: _Block, namespace: SimpleNamespace) -> SimpleNamespace:
         """Return the namespace of a member of a network with its live `degree`."""
         if not isinstance(block.node.space, NetworkSpace) or 'degree' in vars(namespace):
@@ -1144,6 +1157,7 @@ class ScopesPass(BasePass):
                     role_namespace = ScopesPass._copy_with_live_degree(item, role_namespace)
                 namespaces[role] = role_namespace
                 references.update(role_references)
+            namespaces.update(ScopesPass._get_placeholders(node, elements))
             scopes.append(
                 KernelScope(
                     node.path,

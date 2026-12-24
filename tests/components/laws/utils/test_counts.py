@@ -101,7 +101,10 @@ def test_edge_count_removes_edges_as_a_removal(backend):
 @pytest.mark.parametrize(
     ('jump', 'message'),
     [
-        (lambda s: {'probability': 0.1, 'change': {node(s.target): 1}}, 'by 1. A change of -1 removes the node'),
+        (
+            lambda s: {'probability': 0.1, 'change': {node(s.target): 1}},
+            'changes a network in a way the engine cannot run',
+        ),
         (lambda s: {'probability': 0.1, 'change': {node(s.target): -1, s.target.a: 1}}, 'a jump of its own'),
         (lambda s: {'probability': 0.1, 'change': {node(s.target.other): -1}}, 'no role of the interaction'),
     ],

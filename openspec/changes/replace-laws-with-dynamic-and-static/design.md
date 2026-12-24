@@ -136,15 +136,20 @@ of `objective_params` of a `StaticLaw`, the params dict of its objective.
   its edge as `s.edge` and `s.hyperedge`, and a method would have to survive every copy of the namespace. The ends of a
   pair read `degree` on a changing network as on a static one, the live count of their edges, and a total is the
   reduction `reduction(s.j.degree)`, so no name such as `total_degree` is added.
-- **Pairs.** An interaction with `along='pairs'`, a new kind of `along`, binds two roles to the members of one group and
-  runs its laws once per ordered pair, as `along='edges'` runs them once per edge. Its jumps change the count of
-  `edge(i, j)`. An adaptive epidemic writes rewiring as one jump that subtracts 1 from `edge(s.i, s.j)` and adds 1 to
-  `edge(s.i, s.k)`.
-- **Creation.** A jump that names the role `created` creates one member of the group the role binds at each firing. Its
-  `reset` sets the start values of the new member from the values of the bound members and from draws, so `inherit`,
-  `parent`, `values`, and `mark` become expressions. Its `change` may add edges from the new member, so preferential
-  attachment is one jump: a node arrives at rate `lam` and links to `j` with frequency `lam * s.j.degree /
-  reduction(s.j.degree)`. The new member exists from the firing on and joins the next draw.
+- **Pairs.** An interaction with `along='pairs'`, a new kind of `along`, runs its jumps once for every node `s.i` of the
+  group `among` names. A jump that adds `m` to `edge(s.i, s.j)` joins `s.i` to `m` nodes `s.j`, drawn among the nodes
+  not yet joined to it by the jump's key `weight`, an expression of `s.j` and `s.i`, so the frequency is the rate at
+  which `s.i` adds edges and the weight says where they go. `s.j` holds a symbol for every value of the group and
+  `s.j.degree`, which the engine evaluates for every candidate. An interaction along pairs holds only jumps that change
+  the network: a law that changes values over all pairs is a `reduction`, and one over the edges runs `along='edges'`,
+  so no scope of `n²` pairs is ever built.
+- **Creation.** A role named `created` binds no member, so an interaction whose only role it is runs once a step, and
+  its jumps create one member of the group it names at each firing. `reset` sets the start values of `s.created`,
+  `{edge(s.created, s.j): m}` joins it to `m` nodes drawn by `weight`, which may read `s.created`, and
+  `{node(s.created): 1}` creates it without edges. Preferential attachment is one jump: `{'probability': 1, 'change':
+  {edge(s.created, s.j): 2}, 'weight': s.j.degree}`. The new member exists from the firing on and joins the next draw.
+  Each of these jumps lowers onto the request of today that does the same, add-edge, add-node, contract-edge, or
+  duplicate-node, so the kernel that applies them stays.
 - **Bulk links.** Contraction and duplication move or copy every link of a node. Two helpers write that as a change:
   `move_links(source, to)` and `copy_links(source, to, keep)`, the second with a probability of keeping each link.
 - **Efficient draws over pairs.** A frequency over `n` members has `n²` pairs, so the compiler classifies it and rejects

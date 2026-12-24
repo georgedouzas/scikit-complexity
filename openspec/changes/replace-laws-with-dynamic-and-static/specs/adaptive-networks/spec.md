@@ -34,14 +34,20 @@ edges at that step.
 - **WHEN** a jump adds an edge to a node of degree 2 of a changing network
 - **THEN** a law of that node reads `degree` 3 at the next step
 
-### Requirement: Pair interactions run laws per ordered pair
-An interaction with `along='pairs'` SHALL bind two roles to the members of one group on a layer and run its laws
-once per ordered pair of distinct members, as `along='edges'` runs them once per edge. Its jumps SHALL change the counts
-`edge(i, j)` of the layer, and the compiler SHALL draw from the frequency of a jump without listing the pairs.
+### Requirement: Pair interactions add edges from every node
+An interaction with `along='pairs'` SHALL run its jumps once for every node `s.i` of the group it names with `among`. A
+jump that adds `m` to `edge(s.i, s.j)` SHALL join `s.i` to `m` nodes `s.j`, drawn among the nodes not yet joined to it
+with the probability of the jump's `weight`, an expression of `s.j` and `s.i` that reads the degree of a candidate as
+`s.j.degree`. An interaction along pairs SHALL hold only jumps that change the network, and any other law SHALL be a
+validation error.
 
-#### Scenario: Ordered pairs
-- **WHEN** an interaction with `along='pairs'` on a group of three nodes runs a law that counts its runs
-- **THEN** the law runs six times a step, once for each ordered pair of distinct nodes
+#### Scenario: Edges drawn by weight
+- **WHEN** four nodes aged 0, 1, 2, and 3 without edges each join one node with the weight `(s.j.age - s.i.age) ** 2`
+- **THEN** the nodes aged 0 and 3 are joined
+
+#### Scenario: A value law along pairs
+- **WHEN** an interaction along pairs holds a `DynamicLaw` with a `rate`
+- **THEN** validation reports that an interaction along pairs holds jumps that change the network
 
 ### Requirement: Frequencies over pairs are drawn efficiently
 The compiler SHALL classify the frequency of a jump over pairs. A factor `edge(i, j)` SHALL draw over the edge list in
@@ -78,9 +84,10 @@ count with the issue `group-variable`.
 - **THEN** validation reports an issue with the code `group-variable`
 
 ### Requirement: Jumps create members through the role created
-A jump that names the role `created` SHALL create one member of the group the role binds at each firing. Its `reset`
-SHALL set the start values of the new member from the values of the bound members and from draws, and its `change` MAY
-add edges from the new member. The new member SHALL exist from the firing on and join the next draw.
+A role named `created` SHALL make the jumps of an interaction create one member of the group it names at each firing,
+and the role SHALL bind no member, so an interaction whose only role is `created` runs once a step. The jump's `reset`
+SHALL set the start values of the new member, read as `s.created`, from numbers, draws, and the values of the bound
+members. The new member SHALL exist from the firing on and join the next draw.
 
 #### Scenario: Values from a parent
 - **WHEN** a jump creates a node whose `reset` sets its trait to the trait of the bound node plus a draw of zero spread
@@ -89,6 +96,19 @@ add edges from the new member. The new member SHALL exist from the firing on and
 #### Scenario: New member in the next draw
 - **WHEN** a network of one node grows by a jump that creates a node and joins it to a node drawn by degree
 - **THEN** the third node can join the second, and every node joins a node that existed before it
+
+### Requirement: Created members join nodes drawn by weight
+A jump that creates a member SHALL join it to `m` nodes for the change `{edge(s.created, s.j): m}`, drawn by the jump's
+`weight`, and SHALL create it without edges for the change `{node(s.created): 1}`.
+
+#### Scenario: Growth by degree
+- **WHEN** a triangle grows for 200 steps by a jump with
+  `{'probability': 1, 'change': {edge(s.created, s.j): 2}, 'weight': s.j.degree}`
+- **THEN** the network holds 203 nodes and 403 edges
+
+#### Scenario: A node without edges
+- **WHEN** a jump creates a node through `{node(s.created): 1}` with `reset={s.created.age: 3}`
+- **THEN** the new node holds the age 3 and no edge
 
 ## MODIFIED Requirements
 

@@ -13,7 +13,7 @@ from ._cells import codifferential, exterior_derivative, hodge_star
 from ._components import components
 from ._conditions import both, either, mod, where
 from ._contractions import contraction
-from ._counts import edge, hyperedge, node
+from ._counts import copy_links, edge, hyperedge, move_links, node
 from ._delays import distributed_delay
 from ._draws import draw
 from ._fractional import fractional
@@ -62,6 +62,7 @@ __all__: list[str] = [
     'contraction',
     'convolve',
     'coordinate',
+    'copy_links',
     'cumulative_integral',
     'dagger',
     'displacement',
@@ -91,6 +92,7 @@ __all__: list[str] = [
     'minimum',
     'mod',
     'moment',
+    'move_links',
     'neighbors',
     'node',
     'operator_product',

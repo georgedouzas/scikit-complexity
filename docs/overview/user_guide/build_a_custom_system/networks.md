@@ -620,6 +620,46 @@ network.nodes.size, network.sources.size
 The network keeps the six leaves and no edge. In an interaction along edges, `{edge(s.source, s.target): -1}` removes
 the edge the law runs on, and `frequency` in place of `probability` fires the jump at a rate in continuous time.
 
+### New nodes and edges
+
+An interaction along pairs, `along='pairs'`, runs its jumps once for every node `s.i` of the group it names with
+`among`, and each jump that adds 1 or more to `edge(s.i, s.j)` joins `s.i` to that many nodes `s.j`. The engine draws
+each `s.j` among the nodes not yet joined to `s.i`, with the probability of its `weight`. A role named `created` makes
+the jump create a node of the group it names, whose `reset` sets its start values, and `edge(s.created, s.j)` joins
+the new node. Here a node arrives at every step and joins two nodes drawn by their degree, the growth of Barabási and
+Albert.
+
+```python
+import networkx as nx
+import numpy as np
+
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.components.laws.utils import edge
+from skcomplex.components.spaces import NetworkSpace
+from skcomplex.systems import System
+
+
+def arrive(s):
+    jump = {'probability': 1, 'change': {edge(s.created, s.j): 2}, 'weight': s.j.degree, 'reset': {s.created.age: 0}}
+    return [DynamicLaw(jumps={'arrive': jump})]
+
+
+space = NetworkSpace(nx.complete_graph(3))
+nodes, links = Element('nodes', values={'age': 0.0}, space=space), Element('links', space=space, on='edges')
+growth = Interaction('growth', roles={'created': 'nodes'}, along='pairs', laws=arrive)
+system = System(elements=[nodes, links], interactions=[growth], space=space, random_state=1)
+network = system.prepare().simulate(horizon=np.arange(5) * 50.0).get_network(-1)
+network.nodes.size, network.sources.size
+```
+
+The network ends with 203 nodes and 403 edges. `s.j.degree` reads the degree of a candidate at the step it is drawn,
+so a node created at one step is drawn by the next. Two helpers change every link of a node at once.
+`{**move_links(s.j, s.i), node(s.j): -1}` contracts a neighbour `s.j` into `s.i`, which keeps the links of both, and
+`copy_links(s.i, s.created, keep=0.5)` duplicates `s.i` into a new node that keeps each of its links with the
+probability 0.5.
+
 ## Topology requests
 
 This section grows, shrinks, and rewires a network while it runs. A change of structure is a kind of request, such as

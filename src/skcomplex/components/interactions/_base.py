@@ -27,9 +27,9 @@ from ..._tags import Tags
 from ...errors import LabelError, ParameterShapeError, RoleError, SpaceError, ValidationError
 from ...types import Declaration
 from ..base import BaseComponent, _Parameter, _RoleBinding, _State
-from ..laws import BaseTerm, DynamicLaw, ObjectiveLaw, RateLaw, StaticLaw, UpdateLaw
+from ..laws import BaseTerm, DynamicLaw, JumpLaw, ObjectiveLaw, RateLaw, StaticLaw, UpdateLaw
 from ..laws.utils import relax
-from ..laws.utils._counts import _Count
+from ..laws.utils._counts import _Count, _Created, _Drawn, _Links, _Placeholder
 from ..laws.utils._history import _RealFunction, delayed, derivative, lag
 from ..laws.utils._relaxations import relaxation_of
 from ..spaces import BaseNeighborhood, BaseSpace, ContinuousSpace
@@ -278,7 +278,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         time, so `z.diff(t)` is its derivative. A function of a real symbol is real, so its conjugate is itself.
         """
         if isinstance(value, SimpleNamespace):
-            return SimpleNamespace(
+            return type(value)(
                 **{name: BaseInteraction._get_functional(item, time, functions) for name, item in vars(value).items()},
             )
         if isinstance(value, tuple):
@@ -673,9 +673,34 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
             for law in self.laws_
             for term in (law._get_terms() if isinstance(law, DynamicLaw | StaticLaw) else [law])
         ]
+        if request := self._get_request_settings():
+            terms = [self._get_requested_term(term, request) if isinstance(term, BaseTerm) else term for term in terms]
         if not settings:
             return terms
         return [self._get_set_term(term, settings) if isinstance(term, BaseTerm) else term for term in terms]
+
+    def _get_placeholder_roles(self) -> dict[str, str]:
+        """Return the roles of the groups of the members jumps draw or create, by name."""
+        return {}
+
+    @staticmethod
+    def _get_placeholder(name: str, namespace: SimpleNamespace, degree: Expression) -> SimpleNamespace:
+        """Return the namespace of a member a jump creates, or of an end it draws."""
+        if name == 'created':
+            return _Created(**vars(namespace))
+        values = vars(namespace)
+        return _Drawn(**values, **({} if 'degree' in values else {'degree': degree}))
+
+    def _get_request_settings(self) -> dict[str, object]:
+        """Return the settings of the network changes every law of the interaction fires."""
+        return {}
+
+    @staticmethod
+    def _get_requested_term(term: BaseTerm, request: Mapping[str, object]) -> BaseTerm:
+        """Return a term that changes a network, with the settings of its interaction."""
+        if not isinstance(term, JumpLaw | UpdateLaw) or term.request is None:
+            return term
+        return replace(term, request_params={**request, **dict(term.request_params or {})})
 
     @staticmethod
     def _get_set_term(term: BaseTerm, settings: Mapping[str, Mapping[str, object]]) -> BaseTerm:
@@ -694,7 +719,12 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         jumps = dict(law.get_params(deep=False)['jumps'] or {})
         for name, jump in jumps.items():
             for key in dict(jump.get('change') or {}):
-                if isinstance(key, _Count) and not all(any(member is role for role in roles) for member in key.members):
+                members = (
+                    key.members if isinstance(key, _Count) else (key.source, key.to) if isinstance(key, _Links) else ()
+                )
+                if not all(
+                    isinstance(member, _Placeholder) or any(member is role for role in roles) for member in members
+                ):
                     error_msg = (
                         f'The jump {name!r} changes the count of a {key.kind} whose member no role of the interaction '
                         f'{self.label!r} binds. Name the member of a role, such as `s.target`, not one of its '

@@ -40,9 +40,9 @@
   to `components/laws/utils` and a live `degree` on networks, lower a jump that brings a count to 0 onto the removal of
   the member with the edges that end on it, and verify tests on a shrinking network on the NumPy and Numba backends that
   give the runs of the removal requests
-- [ ] 4.2 Add `along='pairs'`, the role `created` with `reset` for start values, and the helpers `move_links` and
-  `copy_links`, and verify a test per helper, a test on a growing network on the NumPy and Numba backends, and a test
-  that a created member joins the next draw
+- [x] 4.2 Add `along='pairs'` with the jump key `weight`, the role `created` with `reset` for start values from numbers
+  and draws, and the helpers `move_links` and `copy_links`, lower each onto its request, and verify a test per helper, a
+  test on a growing network on the NumPy and Numba backends, and a test that a created member joins the next draw
 - [ ] 4.3 Classify pair frequencies in the compiler, edge factor over the edge list, product of member weights by sum
   trees, shared neighbours by paths of length two, add the issue `pairs-dense` for the rest and `group-variable` for a
   backend that cannot change sizes, and verify a test per class and per issue, and that preparing a pair interaction
@@ -53,6 +53,8 @@
 - [ ] 4.5 Remove `request`, `request_params`, `REQUEST_PARAMS`, `TopologyKind` and its passes `SplitRequestsPass`,
   `MaskRequestsPass`, `RequestJumpsPass`, and `TowardsPass`, keep the kernel that applies count changes, and verify
   `nox -s fast-3.14` passes
+- [ ] 4.6 Let the `reset` of a created member read the values of the bound members, such as a trait plus a draw, which
+  the kernel of today does not take, and verify the scenario Values from a parent
 
 ## 5. Run objectives and games
 

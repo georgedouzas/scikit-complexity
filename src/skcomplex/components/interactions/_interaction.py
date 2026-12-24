@@ -15,11 +15,20 @@ import numpy as np
 from ...errors import ValidationError
 from ...types import Declaration
 from ..base import _RoleBinding
-from ..laws import BaseTerm
+from ..laws import BaseTerm, DynamicLaw
+from ..laws.utils._counts import _Count, _Links
 from ..spaces import Neighborhood
 from ._base import BaseInteraction
 
-ALONG_PARAMS = {'edges': ('layer',), 'hyperedges': ('size',), 'partition': ('size',), 'neighborhoods': ()}
+ALONG_PARAMS = {
+    'edges': ('layer',),
+    'hyperedges': ('size',),
+    'partition': ('size',),
+    'neighborhoods': (),
+    'pairs': ('layer',),
+}
+CREATED = 'created'
+PAIR_START = 'i'
 MATRIX_AXES = 2
 MIN_SIZE = 2
 PAIR_ROLES = ('first', 'second')
@@ -209,8 +218,11 @@ class Interaction(BaseInteraction):
             if name in entries:
                 declared[name] = (entries[name], self._get_per_member_fields(entries[name], role))
         for name, binding in (self.roles or {}).items():
-            declared[name] = (binding, {'kind': 'role'})
-        if self.among is not None and self.within is not None:
+            if name != CREATED:
+                declared[name] = (binding, {'kind': 'role'})
+        if self.along == 'pairs' and self.among is not None:
+            declared[PAIR_START] = (self.among, {'kind': 'role'})
+        elif self.among is not None and self.within is not None:
             for name in PAIR_ROLES:
                 declared.setdefault(name, (self.among, {'kind': 'role'}))
         elif self.among is not None and 'among' not in declared and 'among' not in self._get_annotated_declarations():
@@ -246,6 +258,8 @@ class Interaction(BaseInteraction):
         """
         if self.roles is not None and role in self.roles:
             return self.roles[role]
+        if self.along == 'pairs' and role == PAIR_START:
+            return self.among
         if self.among is not None and self.within is not None and role in PAIR_ROLES:
             return self.among
         return super()._get_binding(role)
@@ -375,6 +389,12 @@ class Interaction(BaseInteraction):
         if self.along in {'partition', 'neighborhoods'} and self.among is None:
             error_msg = f'{self.label!r} runs along groups of members. Name their group with `among`.'
             raise ValidationError(error_msg)
+        if self.along == 'pairs' and self.among is None and CREATED not in (self.roles or {}):
+            error_msg = (
+                f'{self.label!r} runs along pairs of nodes. Name their group with `among`, or the group of a created '
+                "node with `roles={'created': ...}`."
+            )
+            raise ValidationError(error_msg)
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the laws of `laws` for a binding.
@@ -386,6 +406,39 @@ class Interaction(BaseInteraction):
         super()._prepare(context)
         if self.laws is not None:
             self.laws_ = list(self.laws(context) if callable(self.laws) else self.laws)
+            self._check_pair_laws()
+
+    def _get_placeholder_roles(self) -> dict[str, str]:
+        """Return the roles whose groups `s.j` and `s.created` hold members of."""
+        created = CREATED in (self.roles or {})
+        placeholders = {CREATED: CREATED} if created else {}
+        if self.along == 'pairs':
+            placeholders['j'] = PAIR_START if self.among is not None else CREATED
+        return placeholders
+
+    def _check_pair_laws(self) -> None:
+        """Raise an error for a law along pairs that changes values, not the network."""
+        if self.along != 'pairs':
+            return
+        for law in self.laws_:
+            jumps = dict(law.get_params(deep=False)['jumps'] or {}) if isinstance(law, DynamicLaw) else {}
+            params = law.get_params(deep=False) if isinstance(law, DynamicLaw) else {}
+            others = [key for key in ('rate', 'noise', 'update', 'increment', 'events') if params.get(key) is not None]
+            structural = all(
+                any(isinstance(key, _Count | _Links) for key in dict(jump.get('change') or {}))
+                for jump in jumps.values()
+            )
+            if not isinstance(law, DynamicLaw) or others or not jumps or not structural:
+                error_msg = (
+                    f'{self.label!r} runs along pairs, whose laws are jumps of a `DynamicLaw` that add edges or change '
+                    'the network. Write a law that changes values in an interaction of the roles it changes.'
+                )
+                raise ValidationError(error_msg)
+
+    def _get_request_settings(self) -> dict[str, object]:
+        """Return the settings of the network changes the laws fire, the layer of pairs."""
+        layer = self._get_along_setting('layer')
+        return {'layer': layer} if self.along == 'pairs' and layer is not None else {}
 
     def _get_along_setting(self, name: str) -> object:
         """Return a setting of `along_params`, or `None` when it is not given."""

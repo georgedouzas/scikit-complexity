@@ -36,6 +36,36 @@ class _Count:
         return tuple(member for member in members if isinstance(member, SimpleNamespace))
 
 
+@dataclass(frozen=True, eq=False)
+class _Links:
+    """The move or the copy of every link of a node to another node."""
+
+    kind: str
+    source: SimpleNamespace
+    to: SimpleNamespace
+    keep: object = 1.0
+
+
+class _Placeholder(SimpleNamespace):
+    """The namespace of a member that a jump draws or creates, with a symbol per value.
+
+    It stands for the member a jump creates, `s.created`, whose `reset` sets its start values, and for the end of an
+    edge a jump of an interaction along pairs draws, `s.j`, whose `weight` the engine evaluates for every candidate.
+    """
+
+    def _get_value_name(self, item: object) -> str | None:
+        """Return the name of the value a symbol of the member stands for, or `None`."""
+        return next((name for name, value in vars(self).items() if value is item or str(value) == str(item)), None)
+
+
+class _Created(_Placeholder):
+    """The namespace of the member a jump creates."""
+
+
+class _Drawn(_Placeholder):
+    """The namespace of the end of an edge a jump of an interaction along pairs draws."""
+
+
 def node(member: object) -> _Count:
     """Return the count of a node, 1 while it exists, for a jump to change.
 
@@ -141,3 +171,84 @@ def hyperedge(*members: object) -> _Count:
         error_msg = f'`hyperedge` joins two or more nodes, not {len(members)}. Pass the nodes it joins.'
         raise ValidationError(error_msg)
     return _Count('hyperedge', _Count._get_members('hyperedge', members))
+
+
+def move_links(source: object, to: object) -> dict[_Links, int]:
+    """Return the change that moves every link of a node to another node.
+
+    A jump of an interaction along pairs that adds the change and removes the source contracts the source into `to`,
+    such as `{**move_links(s.j, s.i), node(s.j): -1}` with a `weight` of `edge(s.i, s.j)`, which merges a neighbour of
+    every node into it, so `to` keeps the links of both. It models firms that merge and cities that fuse.
+
+    Read more in the user guide, under Networks.
+
+    Args:
+        source:
+            The node whose links move, the namespace of a role such as `s.j`.
+
+        to:
+            The node that receives them, such as `s.i`.
+
+    Returns:
+        change:
+            The change a jump fires, to merge into its other changes.
+
+    Raises:
+        ValidationError:
+            A node is not the namespace of a role.
+
+    See Also:
+        copy_links: Returns the change that copies every link of a node.
+        node: Returns the count of a node.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> from skcomplex.components.laws.utils import move_links
+        >>> [links.kind for links in move_links(SimpleNamespace(), SimpleNamespace())]
+        ['move']
+    """
+    first, second = _Count._get_members('move_links', (source, to))
+    return {_Links('move', first, second): 1}
+
+
+def copy_links(source: object, to: object, keep: object = 1.0) -> dict[_Links, int]:
+    """Return the change that copies the links of a node to a new node.
+
+    A jump that creates a member and adds the change duplicates a node, such as `copy_links(s.i, s.created, keep=0.6)`,
+    the duplication of a gene whose copy keeps each interaction of the original with the probability 0.6. The new node
+    starts with the values of the source.
+
+    Read more in the user guide, under Networks.
+
+    Args:
+        source:
+            The node whose links are copied, the namespace of a role such as `s.i`.
+
+        to:
+            The new node, `s.created`.
+
+        keep:
+            The probability that the copy keeps each link, between 0 and 1.
+
+    Returns:
+        change:
+            The change a jump fires.
+
+    Raises:
+        ValidationError:
+            A node is not the namespace of a role, or `keep` lies outside `[0, 1]`.
+
+    See Also:
+        move_links: Returns the change that moves every link of a node.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> from skcomplex.components.laws.utils import copy_links
+        >>> [links.keep for links in copy_links(SimpleNamespace(), SimpleNamespace(), keep=0.6)]
+        [0.6]
+    """
+    first, second = _Count._get_members('copy_links', (source, to))
+    if not isinstance(keep, int | float) or not 0.0 <= keep <= 1.0:
+        error_msg = f'`copy_links` keeps each link with a probability between 0 and 1, not {keep!r}.'
+        raise ValidationError(error_msg)
+    return {_Links('copy', first, second, keep): 1}
