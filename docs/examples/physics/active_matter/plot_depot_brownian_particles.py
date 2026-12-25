@@ -28,7 +28,7 @@ from shared.physics.particles import (
 )
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import NoiseLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw, NoiseLaw, RateLaw
 from skcomplex.components.spaces import BaseSpace, ContinuousSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SDESolver
@@ -145,10 +145,10 @@ class DepotPumpingInteraction(Interaction):
         s = context
         x, v, e = s.target.x, s.target.v, s.target.e
         self.laws_ = [
-            RateLaw(x, v),
-            RateLaw(v, (-s.gamma + s.d * e) * v),
-            NoiseLaw(v, sqrt(2 * s.D)),
-            RateLaw(e.diff(s.t), s.q - s.c * e - s.d * e * v.dot_product(v)),
+            DynamicLaw(target=x, rate=v),
+            DynamicLaw(target=v, rate=(-s.gamma + s.d * e) * v),
+            DynamicLaw(target=v, noise=sqrt(2 * s.D)),
+            DynamicLaw(target=e.diff(s.t), rate=s.q - s.c * e - s.d * e * v.dot_product(v)),
         ]
 
 

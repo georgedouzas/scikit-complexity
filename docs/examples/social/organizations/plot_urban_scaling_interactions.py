@@ -25,8 +25,8 @@ from shared.checks import check_system, expect_error
 from skcomplex.analysis import scaling
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
-from skcomplex.components.laws.utils import draw, logistic, neighbors, where
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.components.laws.utils import draw, edge, logistic, neighbors, where
 from skcomplex.components.spaces import BaseSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -256,60 +256,63 @@ class UrbanScalingInteractionsSystem(BaseSystem):
         fading = 1 / (self.exponent - 1)
         arrivals = seed_nodes + 1
 
-        def closeness(node: SimpleNamespace) -> object:
-            return self._get_closeness(node, arrivals, self.edges, fading, self.temperature)
+        def closeness(s: SimpleNamespace, start: SimpleNamespace) -> object:
+            source = SimpleNamespace(age=start.age, angle=start.angle)
+            candidate = SimpleNamespace(t=s.t, age=s.j.age, angle=s.j.angle, source=source)
+            return self._get_closeness(candidate, arrivals, self.edges, fading, self.temperature)
 
         angles = check_random_state(self.random_state).uniform(0.0, 2 * np.pi, seed_nodes)
         ages = np.arange(seed_nodes - 1, -1, -1, dtype=float)
         space = NetworkSpace(nx.complete_graph(seed_nodes))
         residents = CityDwellerElement('residents', age=ages.tolist(), angle=angles.tolist(), space=space)
         links = Element('links', space=space, on='edges')
-        arrival = {
-            'edges': self.edges,
-            'toward': closeness,
-            'values': (('angle', lambda rng: rng.uniform(0.0, 2 * np.pi)),),
-        }
+
+        def arrive(s: SimpleNamespace) -> dict:
+            return {
+                'probability': where(s.t < s.population - seed_nodes, 1, 0),
+                'change': {edge(s.created, s.j): self.edges},
+                'weight': closeness(s, s.created),
+                'reset': {s.created.angle: draw('angle', 'uniform', loc=0.0, scale=2 * np.pi)},
+            }
+
+        def bridge(s: SimpleNamespace) -> dict:
+            return {
+                'probability': where(s.t < s.growth.population - seed_nodes, s.internal, 0),
+                'change': {edge(s.i, s.j): 1},
+                'weight': closeness(s, s.i),
+            }
+
         growth = Interaction(
             'growth',
+            roles={'created': 'residents'},
+            along='pairs',
             params={'population': self.population},
-            laws=lambda s: [
-                UpdateLaw(
-                    None,
-                    where(s.t < s.population - seed_nodes, 1, 0),
-                    request='add-node',
-                    request_params=arrival,
-                ),
-            ],
+            laws=lambda s: [DynamicLaw(jumps={'arrive': arrive(s)})],
         )
-        bridge = {'toward': closeness}
         bridging = Interaction(
             'bridging',
-            roles={'target': 'residents'},
+            among='residents',
+            along='pairs',
             params={'internal': self.internal},
-            laws=lambda s: [
-                UpdateLaw(
-                    None,
-                    where(s.t < s.growth.population - seed_nodes, s.internal, 0),
-                    request='add-edge',
-                    request_params=bridge,
-                ),
-            ],
+            laws=lambda s: [DynamicLaw(jumps={'bridge': bridge(s)})],
         )
         ageing = Interaction(
             'ageing',
             roles={'target': 'residents'},
-            laws=lambda s: [UpdateLaw(s.target.age, s.target.age + 1)],
+            laws=lambda s: [DynamicLaw(target=s.target.age, update=s.target.age + 1)],
         )
         degree = Interaction(
             'degree',
             roles={'target': 'residents'},
-            laws=lambda s: [UpdateLaw(s.target.degree, neighbors(1))],
+            laws=lambda s: [DynamicLaw(target=s.target.degree, update=neighbors(1))],
         )
         meetings = Interaction(
             'meetings',
             roles={'target': 'residents'},
             params={'meeting': self.meeting},
-            laws=lambda s: [UpdateLaw(s.target.meetings, draw('meet', 'binom', n=s.target.degree, p=s.meeting))],
+            laws=lambda s: [
+                DynamicLaw(target=s.target.meetings, update=draw('meet', 'binom', n=s.target.degree, p=s.meeting)),
+            ],
         )
         return System(
             self.label,

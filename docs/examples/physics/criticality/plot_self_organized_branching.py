@@ -22,7 +22,7 @@ from shared.checks import check_system
 from skcomplex.analysis import distribution
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw, UpdateLaw
 from skcomplex.components.laws.utils import draw, either, where
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -79,15 +79,15 @@ class BranchingInteraction(Interaction):
         sites = 2 ** (self.generations + 1) - 1
         dissipated = where(tree.g >= self.generations, tree.z, 0)
         self.laws_ = [
-            UpdateLaw(
-                tree.z,
-                where(ends, 1, 2 * draw('children', 'binom', n=tree.z, p=tree.p)),
-                activity=where(tree.g < self.generations, tree.z, 0),
+            DynamicLaw(
+                target=tree.z,
+                update=where(ends, 1, 2 * draw('children', 'binom', n=tree.z, p=tree.p)),
+                update_params={'activity': where(tree.g < self.generations, tree.z, 0)},
                 label='avalanche',
             ),
-            UpdateLaw(tree.g, where(ends, 0, tree.g + 1)),
-            UpdateLaw(tree.p, where(ends, tree.p + (1 - dissipated) / sites, tree.p)),
-            UpdateLaw(tree.sigma, where(ends, dissipated, tree.sigma)),
+            DynamicLaw(target=tree.g, update=where(ends, 0, tree.g + 1)),
+            DynamicLaw(target=tree.p, update=where(ends, tree.p + (1 - dissipated) / sites, tree.p)),
+            DynamicLaw(target=tree.sigma, update=where(ends, dissipated, tree.sigma)),
         ]
 
 

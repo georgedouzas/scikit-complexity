@@ -25,7 +25,7 @@ from shared.physics.particles import InertiaInteraction, LinearDragInteraction, 
 from skcomplex import systems
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
@@ -94,7 +94,10 @@ class MagnetInteraction(Interaction):
         t, bob = context.t, context.target
         dx, dy = bob.x - context.x0, bob.y - context.y0
         pull = -context.gamma / (dx**2 + dy**2 + context.d**2) ** (3 / 2) / getattr(context, self.inertia).mass
-        self.laws_ = [RateLaw(bob.x.diff(t, 2), pull * dx), RateLaw(bob.y.diff(t, 2), pull * dy)]
+        self.laws_ = [
+            DynamicLaw(target=bob.x.diff(t, 2), rate=pull * dx),
+            DynamicLaw(target=bob.y.diff(t, 2), rate=pull * dy),
+        ]
 
 
 class MagneticPendulumSystem(systems.BaseSystem):

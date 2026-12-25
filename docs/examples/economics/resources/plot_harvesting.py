@@ -24,7 +24,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, RateLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw, UpdateLaw
 from skcomplex.components.laws.utils import reduction
 from skcomplex.components.spaces import BaseSpace
 from skcomplex.components.types import AgentViewProtocol
@@ -95,7 +95,7 @@ class StockGrowthInteraction(Interaction):
         """
         super()._prepare(context)
         stock = context.target
-        self.laws_: list[BaseTerm] = [RateLaw(stock.n, context.r * stock.n * (1 - stock.n / context.K))]
+        self.laws_: list[BaseTerm] = [DynamicLaw(target=stock.n, rate=context.r * stock.n * (1 - stock.n / context.K))]
 
 
 class FarmerView(AgentViewProtocol, Protocol):
@@ -179,7 +179,7 @@ class CatchInteraction(Interaction):
                 The namespace of the farmers.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [UpdateLaw(context.target, self._catch)]
+        self.laws_: list[BaseTerm] = [DynamicLaw(target=context.target, update=self._catch)]
 
     def _catch(self, agent: FarmerView, system: SystemView) -> None:
         """Add the effort times the resource stock to the wealth.
@@ -250,7 +250,10 @@ class HarvestInteraction(Interaction):
         super()._prepare(context)
         stock = getattr(context.target, self.state)
         self.laws_: list[BaseTerm] = [
-            RateLaw(stock, -context.effort * reduction(1, kind='count', over=context.harvesters) * stock),
+            DynamicLaw(
+                target=stock,
+                rate=-context.effort * reduction(1, kind='count', over=context.harvesters) * stock,
+            ),
         ]
 
 

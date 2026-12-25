@@ -28,7 +28,7 @@ from shared.general.elements import PointElement
 from shared.physics.particles import POINTS, InertiaInteraction, LangevinThermostatInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import NoiseLaw
+from skcomplex.components.laws import DynamicLaw, NoiseLaw
 from skcomplex.components.spaces import BaseSpace, ContinuousSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SDESolver
@@ -129,7 +129,7 @@ class ThermalNoiseInteraction(Interaction):
         """
         super()._prepare(context)
         amplitude = sqrt(2 * context.gamma * context.temperature) / context.gamma
-        self.laws_ = [NoiseLaw(getattr(context.target, self.state), amplitude)]
+        self.laws_ = [DynamicLaw(target=getattr(context.target, self.state), noise=amplitude)]
 
 
 class BrownianMotionSystem(BaseSystem):

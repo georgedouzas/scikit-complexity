@@ -20,7 +20,7 @@ from sage.all__sagemath_symbolics import Expression
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw, UpdateLaw
 from skcomplex.components.laws.utils import where
 from skcomplex.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from skcomplex.engine.backends import BaseBackend
@@ -95,7 +95,12 @@ class ToppleInteraction(Interaction):
         super()._prepare(context)
         neighborhood = Neighborhood('radius', {'radius': 1, 'metric': 'manhattan', 'center': True})
         self.laws_ = [
-            UpdateLaw(context.target.height, self._get_topple, neighborhood=neighborhood, label=self.label),
+            DynamicLaw(
+                target=context.target.height,
+                update=self._get_topple,
+                update_params={'neighborhood': neighborhood},
+                label=self.label,
+            ),
         ]
 
 

@@ -24,7 +24,7 @@ from shared.physics.ordering import PhaseFieldElement
 from skcomplex.analysis import domains, spectrum
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import gradient, laplacian
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.engine.backends import BaseBackend
@@ -298,7 +298,7 @@ class OrderRateInteraction(Interaction):
         """Set the rate of the order parameter."""
         super()._prepare(context)
         phi = context.target.phi
-        self.laws_ = [RateLaw(phi.diff(context.t), self.rate(phi))]
+        self.laws_ = [DynamicLaw(target=phi.diff(context.t), rate=self.rate(phi))]
 
 
 def _allen_cahn(phi):

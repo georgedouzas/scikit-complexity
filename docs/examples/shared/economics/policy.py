@@ -11,7 +11,7 @@ from types import SimpleNamespace
 from typing import ClassVar
 
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
 from skcomplex.components.types import SystemViewProtocol
 from skcomplex.errors import ValidationError
 
@@ -34,7 +34,7 @@ class PolicyRuleInteraction[SystemT: SystemViewProtocol](Interaction):
             The function of the system view that acts, used when a subclass does not override `_act`.
 
         phase:
-            The phase the feedback acts in, or `None` for the default phase.
+            The phase the feedback acts in, or `''` for the default phase.
     """
 
     _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (UpdateLaw,)
@@ -44,7 +44,7 @@ class PolicyRuleInteraction[SystemT: SystemViewProtocol](Interaction):
         label: str,
         *,
         rule: Callable[[SystemT], None] | None = None,
-        phase: str | None = None,
+        phase: str = '',
     ) -> None:
         super().__init__(label)
         self.rule = rule
@@ -58,7 +58,7 @@ class PolicyRuleInteraction[SystemT: SystemViewProtocol](Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [UpdateLaw(context, self._act, phase=self.phase)]
+        self.laws_: list[BaseTerm] = [DynamicLaw(target=context, update=self._act, label=self.phase)]
 
     def _act(self, system: SystemT) -> None:
         """Read the system and set parameters.

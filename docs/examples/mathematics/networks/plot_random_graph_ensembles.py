@@ -27,8 +27,8 @@ from shared.checks import check_system, expect_error
 from shared.mathematics.networks import DEGREE_VISUAL
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
-from skcomplex.components.laws.utils import neighbors, where
+from skcomplex.components.laws import BaseTerm, DynamicLaw
+from skcomplex.components.laws.utils import edge, neighbors, where
 from skcomplex.components.spaces import BaseSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -252,7 +252,7 @@ class RandomGraphEnsemblesSystem(BaseSystem):
         return Interaction(
             'degree',
             roles={'target': 'nodes'},
-            laws=lambda s: [UpdateLaw(s.target.degree, neighbors(1))],
+            laws=lambda s: [DynamicLaw(target=s.target.degree, update=neighbors(1))],
         )
 
     @staticmethod
@@ -296,9 +296,10 @@ class RandomGraphEnsemblesSystem(BaseSystem):
             groups = RandomGraphEnsemblesSystem._get_variable_network(space)
             linking = Interaction(
                 'linking',
-                roles={'target': 'nodes'},
+                among='nodes',
+                along='pairs',
                 params={'rate': rate},
-                laws=lambda s: [UpdateLaw(None, s.rate, request='add-edge', request_params={'direction': 'out'})],
+                laws=lambda s: [DynamicLaw(jumps={'link': {'probability': s.rate, 'change': {edge(s.i, s.j): 1}}})],
             )
             return System(
                 self.label,
@@ -313,10 +314,10 @@ class RandomGraphEnsemblesSystem(BaseSystem):
         links = LatticeLinkElement('links', first=ends[:, 0], second=ends[:, 1], space=space)
         rate = 1 - (1 - self.rewiring) ** (1 / self.steps)
         reach = int(self.mean_degree) // 2
-        name, get_laws = ('rewiring', self._get_rewiring)
+        name, get_laws, roles = ('rewiring', self._get_rewiring, None)
         if self.ensemble == 'newman_watts':
-            name, get_laws = ('shortcuts', self._get_shortcuts)
-        change = Interaction(name, among='nodes', along='edges', laws=lambda s: get_laws(s, rate, reach))
+            name, get_laws, roles = ('shortcuts', self._get_shortcuts, {'created': 'links'})
+        change = Interaction(name, among='nodes', roles=roles, along='edges', laws=lambda s: get_laws(s, rate, reach))
         return System(
             self.label,
             elements=[nodes, links],
@@ -325,47 +326,40 @@ class RandomGraphEnsemblesSystem(BaseSystem):
         )
 
     @staticmethod
-    def _get_rewiring(edge: SimpleNamespace, rate: float, reach: int) -> list[BaseTerm]:
+    def _get_rewiring(s: SimpleNamespace, rate: float, reach: int) -> list[BaseTerm]:
         """Return the rewiring of a link of the ring that has not been rewired yet.
 
         The link keeps its lattice end and moves the other one, as `nx.watts_strogatz_graph` does. The lattice end of
         the link from the place `i` to the place `i + j` is `i`, which comes last in node order when the link wraps
         around the ring. A rewired link has left the places it joined, so it is never rewired again.
         """
-        moved = (edge.source.position - edge.edge.first) ** 2 + (edge.target.position - edge.edge.second) ** 2
+        moved = (s.source.position - s.edge.first) ** 2 + (s.target.position - s.edge.second) ** 2
         chance = rate * where(moved < 1, 1, 0)
-        wraps = where(edge.edge.second - edge.edge.first > reach, 1, 0)
-        return [
-            UpdateLaw(None, chance * (1 - wraps), request='rewire'),
-            UpdateLaw(None, chance * wraps, request='rewire', request_params={'keep': 'target'}),
-        ]
+        wraps = where(s.edge.second - s.edge.first > reach, 1, 0)
+        removed = {edge(s.source, s.target): -1}
+        jumps = {
+            'rewire': {'probability': chance * (1 - wraps), 'change': {**removed, edge(s.source, s.j): 1}},
+            'rewire_wrapped': {'probability': chance * wraps, 'change': {**removed, edge(s.target, s.j): 1}},
+        }
+        return [DynamicLaw(jumps=jumps)]
 
     @staticmethod
-    def _get_shortcuts(edge: SimpleNamespace, rate: float, reach: int) -> list[BaseTerm]:
+    def _get_shortcuts(s: SimpleNamespace, rate: float, reach: int) -> list[BaseTerm]:
         """Return the shortcut of a link of the ring that has not added one yet.
 
         The shortcut leaves the lattice end of the link for a random node, as `nx.newman_watts_strogatz_graph` does, and
-        the request marks the link `added` when it fires. The lattice end of the link from the place `i` to the place `i
+        the jump marks the link `added` when it fires. The lattice end of the link from the place `i` to the place `i
         + j` is `i`, which comes last in node order when the link wraps around the ring. A shortcut starts marked, so it
         adds no shortcut of its own.
         """
-        chance = rate * (1 - edge.edge.added)
-        wraps = where(edge.edge.second - edge.edge.first > reach, 1, 0)
-        marked = (('added', 1.0),)
-        return [
-            UpdateLaw(
-                None,
-                chance * (1 - wraps),
-                request='add-edge',
-                request_params={'values': marked, 'mark': 'added'},
-            ),
-            UpdateLaw(
-                None,
-                chance * wraps,
-                request='add-edge',
-                request_params={'keep': 'target', 'values': marked, 'mark': 'added'},
-            ),
-        ]
+        chance = rate * (1 - s.edge.added)
+        wraps = where(s.edge.second - s.edge.first > reach, 1, 0)
+        marked = {s.created.added: 1, s.edge.added: 1}
+        jumps = {
+            'shortcut': {'probability': chance * (1 - wraps), 'change': {edge(s.source, s.j): 1}, 'reset': marked},
+            'shortcut_wrapped': {'probability': chance * wraps, 'change': {edge(s.target, s.j): 1}, 'reset': marked},
+        }
+        return [DynamicLaw(jumps=jumps)]
 
 
 SYSTEM = 'random_graph_ensembles'

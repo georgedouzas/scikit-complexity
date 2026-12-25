@@ -24,7 +24,7 @@ from shared.checks import check_system
 from shared.physics.particles import FrictionNoiseInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.components.spaces import ContinuousSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SDESolver
@@ -92,7 +92,7 @@ class TiltedWashboardInteraction(Interaction):
         super()._prepare(context)
         s, x = context, context.target.x
         force = 2 * math.pi * s.U0 / s.L * sin(2 * math.pi * x[0] / s.L) + s.f
-        self.laws_ = [RateLaw(x, vector(SR, [force / getattr(s, self.friction).gamma]))]
+        self.laws_ = [DynamicLaw(target=x, rate=vector(SR, [force / getattr(s, self.friction).gamma]))]
 
 
 class TiltedPeriodicPotentialSystem(BaseSystem):

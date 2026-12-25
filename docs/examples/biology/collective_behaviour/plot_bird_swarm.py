@@ -23,7 +23,7 @@ from shared.checks import check_system
 from shared.general.elements import PointElement
 from skcomplex.analysis import alignment
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.components.laws.utils import neighbors
 from skcomplex.components.spaces import ContinuousSpace, Neighborhood
 from skcomplex.engine.backends import BaseBackend
@@ -97,7 +97,7 @@ class MorsePotentialInteraction(Interaction):
         energy = s.C_r * exp(-distance / s.l_r) - s.C_a * exp(-distance / s.l_a)
         slope = energy.diff(distance).subs({distance: r})
         force = neighbors(-slope * separation / r, neighborhood=Neighborhood('radius', {'radius': self.cutoff}))
-        self.laws_ = [RateLaw(x.diff(s.t, 2), force)]
+        self.laws_ = [DynamicLaw(target=x.diff(s.t, 2), rate=force)]
 
 
 class SelfPropulsionInteraction(Interaction):
@@ -143,7 +143,9 @@ class SelfPropulsionInteraction(Interaction):
         s, t = context, context.t
         x = s.target.x
         velocity = x.diff(t)
-        self.laws_ = [RateLaw(x.diff(t, 2), (s.alpha - s.beta * velocity.dot_product(velocity)) * velocity)]
+        self.laws_ = [
+            DynamicLaw(target=x.diff(t, 2), rate=(s.alpha - s.beta * velocity.dot_product(velocity)) * velocity),
+        ]
 
 
 class BirdSwarmSystem(BaseSystem):

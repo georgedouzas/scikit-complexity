@@ -24,7 +24,7 @@ from shared.checks import check_system
 from shared.engineering.processes import RiceMillInteraction, observe
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, RateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
 from skcomplex.components.laws.utils import clip, minimum, series
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.runtime import ConservationObserver
@@ -206,23 +206,23 @@ class IrrigationSchemeInteraction(Interaction):
         crop_water = s.potential_et * series(s.soil / s.field_capacity, *WATER_STRESS)
         spill = clip(s.reservoir - s.reservoir_capacity, 0) / s.spill_time
         return [
-            RateLaw(
-                {s.reservoir: +1},
-                RiceMillInteraction._get_season(s.river_inflow, s.seasonality, s.t, DAYS_PER_YEAR),
+            DynamicLaw(
+                target={s.reservoir: +1},
+                rate=RiceMillInteraction._get_season(s.river_inflow, s.seasonality, s.t, DAYS_PER_YEAR),
                 label='inflow',
             ),
-            RateLaw({s.reservoir: -1}, s.evaporation * s.reservoir, label='reservoir_evaporation'),
-            RateLaw({s.reservoir: -1}, spill, label='spill'),
-            RateLaw({s.reservoir: -1, s.soil: +1}, (1 - s.canal_loss) * release, label='irrigation'),
-            RateLaw({s.reservoir: -1, s.groundwater: +1}, s.canal_loss * release, label='seepage'),
-            RateLaw(
-                {s.groundwater: -1, s.soil: +1},
-                IrrigationSchemeInteraction._get_pumping(s),
+            DynamicLaw(target={s.reservoir: -1}, rate=s.evaporation * s.reservoir, label='reservoir_evaporation'),
+            DynamicLaw(target={s.reservoir: -1}, rate=spill, label='spill'),
+            DynamicLaw(target={s.reservoir: -1, s.soil: +1}, rate=(1 - s.canal_loss) * release, label='irrigation'),
+            DynamicLaw(target={s.reservoir: -1, s.groundwater: +1}, rate=s.canal_loss * release, label='seepage'),
+            DynamicLaw(
+                target={s.groundwater: -1, s.soil: +1},
+                rate=IrrigationSchemeInteraction._get_pumping(s),
                 label='groundwater_pumping',
             ),
-            RateLaw({s.soil: -1}, crop_water, label='crop_water'),
-            RateLaw({s.soil: -1, s.groundwater: +1}, s.percolation * s.soil, label='deep_percolation'),
-            RateLaw({s.groundwater: -1}, s.groundwater / s.baseflow_time, label='baseflow'),
+            DynamicLaw(target={s.soil: -1}, rate=crop_water, label='crop_water'),
+            DynamicLaw(target={s.soil: -1, s.groundwater: +1}, rate=s.percolation * s.soil, label='deep_percolation'),
+            DynamicLaw(target={s.groundwater: -1}, rate=s.groundwater / s.baseflow_time, label='baseflow'),
         ]
 
 

@@ -24,7 +24,7 @@ from sage.all__sagemath_symbolics import tanh
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.components.laws.utils import gradient, laplacian
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.engine.backends import BaseBackend
@@ -163,7 +163,7 @@ class LatitudeEnergyBalanceInteraction(Interaction):
         albedo = (ice + free) / 2 - (ice - free) / 2 * tanh((T - context.T_ice) / context.width)
         transport = context.D * ((1 - x**2) * laplacian(T) - 2 * x * gradient(T, 1)[0])
         balance = (insolation * (1 - albedo) - (context.A + context.B * T) + transport) / context.C
-        self.laws_ = [RateLaw(T.diff(context.t), balance)]
+        self.laws_ = [DynamicLaw(target=T.diff(context.t), rate=balance)]
 
 
 class BudykoSellersSystem(BaseSystem):

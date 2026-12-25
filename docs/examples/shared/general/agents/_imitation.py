@@ -14,7 +14,7 @@ from sage.sets.real_set import RealSet
 
 from skcomplex import Tags
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, JumpLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, JumpLaw, UpdateLaw
 from skcomplex.components.laws.utils import draw, neighbors, where
 from skcomplex.components.spaces import Neighborhood
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
@@ -143,7 +143,7 @@ class ImitationInteraction(Interaction):
         intensity: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         probability: Annotated[float, RealSet.closed(0, 1)] | None = None,
         layer: str | None = None,
-        phase: str | None = None,
+        phase: str = '',
         schedule: str | None = None,
         ties: str = 'first',
         params: Mapping[str, object] | None = None,
@@ -264,7 +264,14 @@ class ImitationInteraction(Interaction):
         A jump happens at a rate when the option is chosen.
         """
         return [
-            JumpLaw(rate * where(value == first, 1, 0) * where(chosen == second, 1, 0), {value: second - first})
+            DynamicLaw(
+                jumps={
+                    'jump': {
+                        'frequency': rate * where(value == first, 1, 0) * where(chosen == second, 1, 0),
+                        'change': {value: second - first},
+                    },
+                },
+            )
             for first, second in itertools.permutations(self.options, 2)
         ]
 
@@ -289,9 +296,15 @@ class ImitationInteraction(Interaction):
         if self.rule == 'majority':
             leads = self._get_majority(namespace)
             return [
-                JumpLaw(
-                    self._get_parameter_symbol('rate', namespace) * where(value == first, 1, 0) * leads[second],
-                    {value: second - first},
+                DynamicLaw(
+                    jumps={
+                        'jump': {
+                            'frequency': self._get_parameter_symbol('rate', namespace)
+                            * where(value == first, 1, 0)
+                            * leads[second],
+                            'change': {value: second - first},
+                        },
+                    },
                 )
                 for first, second in itertools.permutations(self.options, 2)
             ]
@@ -344,7 +357,7 @@ class ImitationInteraction(Interaction):
         """
         value = getattr(self._get_member(namespace, 'target'), self.state)
         if self.rule in ('random', 'fermi'):
-            return [UpdateLaw(value, self._draw_copy(namespace), phase=self.phase)]
+            return [DynamicLaw(target=value, update=self._draw_copy(namespace), label=self.phase)]
         if self.rule == 'majority':
             leads = self._get_majority(namespace)
             imitated = value + sum((lead * (option - value) for option, lead in leads.items()), SR(0))
@@ -354,15 +367,15 @@ class ImitationInteraction(Interaction):
             best, better = self._get_best(namespace)
             imitated = where(better == 1, best, value)
         return [
-            UpdateLaw(
-                value,
-                where(
+            DynamicLaw(
+                target=value,
+                update=where(
                     draw(self._get_draw_name(value, 'imitation'), 'uniform')
                     < self._get_parameter_symbol('probability', namespace),
                     imitated,
                     value,
                 ),
-                phase=self.phase,
+                label=self.phase,
             ),
         ]
 
@@ -378,9 +391,11 @@ class ImitationInteraction(Interaction):
                 The jumps of the state between every pair of options, or the update of the state of every member.
         """
         if self.schedule == 'member':
-            return [UpdateLaw(self._get_member(namespace, 'target'), self._imitate_member, phase=self.phase)]
+            return [
+                DynamicLaw(target=self._get_member(namespace, 'target'), update=self._imitate_member, label=self.phase),
+            ]
         if self.schedule is not None:
-            return [UpdateLaw(namespace, self._imitate, phase=self.phase)]
+            return [DynamicLaw(target=namespace, update=self._imitate, label=self.phase)]
         if self._get_argument('probability') is not None:
             return self._get_update(namespace)
         return self._get_jumps(namespace)

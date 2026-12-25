@@ -25,7 +25,7 @@ from shared.engineering.traffic import SpeedAdaptationInteraction
 from shared.engineering.traffic_rings import get_density_bump
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import divergence, laplacian
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.engine.backends import BaseBackend
@@ -214,13 +214,18 @@ class KernerKonhauserSystem(BaseSystem):
         density = Interaction(
             'density',
             roles={'target': 'road'},
-            laws=lambda s: [RateLaw(s.target.rho, -divergence([s.target.q]))],
+            laws=lambda s: [DynamicLaw(target=s.target.rho, rate=-divergence([s.target.q]))],
         )
         flow = Interaction(
             'flow',
             roles={'target': 'road'},
             params={'c0': self.c0},
-            laws=lambda s: [RateLaw(s.target.q, -divergence([s.target.q**2 / s.target.rho + s.c0**2 * s.target.rho]))],
+            laws=lambda s: [
+                DynamicLaw(
+                    target=s.target.q,
+                    rate=-divergence([s.target.q**2 / s.target.rho + s.c0**2 * s.target.rho]),
+                ),
+            ],
         )
         relaxation = SpeedAdaptationInteraction(
             'relaxation',
@@ -234,7 +239,7 @@ class KernerKonhauserSystem(BaseSystem):
             'viscosity',
             roles={'target': 'road'},
             params={'mu': self.mu},
-            laws=lambda s: [RateLaw(s.target.q, s.mu * laplacian(s.target.q / s.target.rho))],
+            laws=lambda s: [DynamicLaw(target=s.target.q, rate=s.mu * laplacian(s.target.q / s.target.rho))],
         )
         return System(
             self.label,

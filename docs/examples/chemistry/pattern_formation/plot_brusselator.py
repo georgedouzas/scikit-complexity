@@ -25,7 +25,7 @@ from shared.general.reactions import ReactionInteraction
 from skcomplex.analysis import spectrum
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import laplacian
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.engine.backends import BaseBackend
@@ -155,13 +155,13 @@ class BrusselatorSystem(BaseSystem):
                 'u_diffusion',
                 roles={'target': 'cells'},
                 params={'Du': self.Du},
-                laws=lambda s: [RateLaw(s.target.u.diff(s.t), s.Du * laplacian(s.target.u))],
+                laws=lambda s: [DynamicLaw(target=s.target.u.diff(s.t), rate=s.Du * laplacian(s.target.u))],
             ),
             Interaction(
                 'v_diffusion',
                 roles={'target': 'cells'},
                 params={'Dv': self.Dv},
-                laws=lambda s: [RateLaw(s.target.v.diff(s.t), s.Dv * laplacian(s.target.v))],
+                laws=lambda s: [DynamicLaw(target=s.target.v.diff(s.t), rate=s.Dv * laplacian(s.target.v))],
             ),
         ]
 

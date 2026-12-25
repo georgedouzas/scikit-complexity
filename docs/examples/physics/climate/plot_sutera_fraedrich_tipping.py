@@ -25,7 +25,7 @@ from shared.checks import check_system
 from shared.physics.tipping_types import NONNEGATIVE, POSITIVE
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import NoiseLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw, NoiseLaw, RateLaw
 from skcomplex.components.laws.utils import maximum
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SDESolver
@@ -160,10 +160,10 @@ class StochasticEnergyBalanceInteraction(Interaction):
         a2 = context.a_ini + context.c1 * mu * (b2**2 - context.b_ini**2) / 4
         coalbedo = maximum(b2 * T**2 - a2, context.ice_coalbedo)
         self.laws_ = [
-            RateLaw(T.diff(t), context.c0 * (-(T**4) + context.c1 * mu * coalbedo)),
-            RateLaw(mu.diff(t), -context.drift),
-            RateLaw(lam.diff(t), context.rho * lam * (1 - lam)),
-            NoiseLaw(T, context.nu**0.5),
+            DynamicLaw(target=T.diff(t), rate=context.c0 * (-(T**4) + context.c1 * mu * coalbedo)),
+            DynamicLaw(target=mu.diff(t), rate=-context.drift),
+            DynamicLaw(target=lam.diff(t), rate=context.rho * lam * (1 - lam)),
+            DynamicLaw(target=T, noise=context.nu**0.5),
         ]
 
 

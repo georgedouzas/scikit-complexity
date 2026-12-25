@@ -36,7 +36,7 @@ from shared.computer_science.automata import (
 )
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.problems import Frame
@@ -267,7 +267,13 @@ class CayleyRuleInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the local rule of every cell."""
         super()._prepare(context)
-        self.laws_ = [UpdateLaw(context.target.alive, self.value, neighborhood=self.neighborhood, rule=self.rule)]
+        self.laws_ = [
+            DynamicLaw(
+                target=context.target.alive,
+                update=self.value,
+                update_params={'neighborhood': self.neighborhood, 'rule': self.rule},
+            ),
+        ]
 
 
 def _cells(space, cells, **rule):

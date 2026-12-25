@@ -23,7 +23,7 @@ import numpy as np
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import divergence
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.engine.backends import BaseBackend
@@ -165,7 +165,7 @@ class BurgersSystem(BaseSystem):
                 Interaction(
                     'transport',
                     roles={'target': 'line'},
-                    laws=lambda s: [RateLaw(s.target.u, -divergence([s.target.u**2 / 2]))],
+                    laws=lambda s: [DynamicLaw(target=s.target.u, rate=-divergence([s.target.u**2 / 2]))],
                 ),
             ],
         )

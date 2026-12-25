@@ -30,7 +30,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.components.laws.utils import neighbors
 from skcomplex.components.spaces import BaseSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
@@ -115,7 +115,7 @@ class TippingCascadeInteraction(Interaction):
         super()._prepare(context)
         x, c = context.target.x, context.c
         push = neighbors(context.d * (context.target.other.x + 1))
-        self.laws_ = [RateLaw(x.diff(context.t), -(x**3) + x + FOLD * c + push)]
+        self.laws_ = [DynamicLaw(target=x.diff(context.t), rate=-(x**3) + x + FOLD * c + push)]
 
 
 class TippingCascadeNetworkSystem(BaseSystem):

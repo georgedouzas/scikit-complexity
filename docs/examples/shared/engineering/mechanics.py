@@ -14,7 +14,7 @@ from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, RateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
 from skcomplex.errors import ValidationError
 from skcomplex.types import Role
 
@@ -124,7 +124,7 @@ class SpringDamperInteraction(Interaction):
         laws: list[BaseTerm] = []
         for state, mass, sign in ((first, context.m1, 1), (second, context.m2, -1)):
             laws += [
-                RateLaw(state.diff(t, 2), sign * spring / mass),
-                RateLaw(state.diff(t, 2), sign * damper / mass),
+                DynamicLaw(target=state.diff(t, 2), rate=sign * spring / mass),
+                DynamicLaw(target=state.diff(t, 2), rate=sign * damper / mass),
             ]
         self.laws_ = laws

@@ -16,7 +16,7 @@ from sage.sets.real_set import RealSet
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import NoiseLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw, NoiseLaw, RateLaw
 from skcomplex.components.laws.utils import ramp
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SDESolver
@@ -117,7 +117,10 @@ class RampedFoldInteraction(Interaction):
         super()._prepare(context)
         x, t = context.target.x, context.t
         control = self.phi0 + ramp(t, 0.0, (self.phi1 - self.phi0) / self.rate, self.phi1 - self.phi0)
-        self.laws_ = [RateLaw(x.diff(t), context.a * x**3 + context.b * x + control), NoiseLaw(x, context.sigma)]
+        self.laws_ = [
+            DynamicLaw(target=x.diff(t), rate=context.a * x**3 + context.b * x + control),
+            DynamicLaw(target=x, noise=context.sigma),
+        ]
 
 
 class RampedStochasticFoldSystem(BaseSystem):

@@ -115,10 +115,10 @@ from shared.general.elements import PointElement
 from sage.all__sagemath_symbolics import vector
 
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 
 ball = PointElement('ball', x=np.array([0.0, 0.0]), values={"x'": np.array([1.0, 2.0])})
-fall = lambda s: [RateLaw(s.target.x.diff(s.t, 2), vector([0, -1]))]
+fall = lambda s: [DynamicLaw(target=s.target.x.diff(s.t, 2), rate=vector([0, -1]))]
 gravity = Interaction('gravity', roles={'target': 'ball'}, laws=fall)
 flight = System(elements=[ball], interactions=[gravity], space=ContinuousSpace(n_dim=2)).prepare()
 flight.simulate(horizon=np.arange(3.0)).get_values('ball.x').round(3).tolist()
@@ -668,10 +668,10 @@ Its source is [`shared.general.dynamics`](dynamics).
 
 A `FlowInteraction` moves amounts per unit of time between the stocks of an element, one named flow at a time, and
 holds the model parameters they read in `params`. Every flow sets one rate law whose target maps the stock it leaves to
-`-1` and the stock it enters to `+1`, `RateLaw({leaves: -1, enters: +1}, f, label=name)`, so what leaves one stock
-enters the other and the trajectory records the flow `f` under its name. An amount reads the values of the element
-from `s.target`, the time from `s.t`, and a parameter as `s.<name>`. Here people die at a rate of 0.05 and are counted
-among the dead.
+`-1` and the stock it enters to `+1`, `DynamicLaw(target={leaves: -1, enters: +1}, rate=f, label=name)`, so what leaves
+one stock enters the other and the trajectory records the flow `f` under its name. An amount reads the values of the
+element from `s.target`, the time from `s.t`, and a parameter as `s.<name>`. Here people die at a rate of 0.05 and are
+counted among the dead.
 
 ```python
 import numpy as np
@@ -1453,8 +1453,8 @@ the `layer` of a network with several layers. The rules `'best'` and `'fermi'` r
 interaction, such as a game, writes. `params` holds model parameters, as for the other agent interactions.
 
 **Limits and errors.** It copies one discrete value, while a rate law along the edges, such as
-`RateLaw(s.target.x.diff(s.t), s.source.x - s.target.x)`, averages numeric states. The rule `'better'` runs with a
-schedule only, and `prepare` raises a `ValidationError` without one.
+`DynamicLaw(target=s.target.x.diff(s.t), rate=s.source.x - s.target.x)`, averages numeric states. The rule `'better'`
+runs with a schedule only, and `prepare` raises a `ValidationError` without one.
 
 ```python continuation
 from skcomplex.errors import ValidationError
@@ -1492,7 +1492,7 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.solvers import MesaSolver
 from skcomplex.systems import System
 from shared.general.agents import EvolutionInteraction
@@ -1505,7 +1505,7 @@ def score(agent, system):
 initial = np.random.default_rng(0).integers(0, 2, size=(40, 20)).astype(float)
 agents = Element('agents', values={'strategy': initial, 'fitness': 0.0}, n_members=40)
 scoring = Interaction(
-    'scoring', roles={'target': 'agents'}, laws=lambda s: [UpdateLaw(s.target, score, phase='scoring')]
+    'scoring', roles={'target': 'agents'}, laws=lambda s: [DynamicLaw(target=s.target, update=score, label='scoring')]
 )
 evolution = EvolutionInteraction('evolution', target='agents', phase='evolution')
 solver = MesaSolver(phases={'scoring': {}, 'evolution': {}})
@@ -1869,8 +1869,8 @@ The batch auction makes two matches of one unit, each at 6.5.
 ### A market in two phases
 
 Traders quote prices in one phase and trade in a batch auction in the next, while a clerk sets a fee from the volume
-traded. The quotes are agent rules, the clerk is a rule of the whole system, `UpdateLaw(s, rule)`, and the phases are
-a setting of `MesaSolver`, which the section
+traded. The quotes are agent rules, the clerk is a rule of the whole system, `DynamicLaw(target=s, update=rule)`, and
+the phases are a setting of `MesaSolver`, which the section
 [Activation and phases](../../../overview/user_guide/build_a_custom_system/agent_based_systems.md#activation-and-phases)
 explains.
 
@@ -1879,7 +1879,7 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.solvers import MesaSolver
 from skcomplex.systems import System
 from skcomplex.types import Role
@@ -1893,7 +1893,7 @@ class QuoteInteraction(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        self.laws_ = [UpdateLaw(s.target, self.quote, phase='quote')]
+        self.laws_ = [DynamicLaw(target=s.target, update=self.quote, label='quote')]
 
     def quote(self, agent, system):
         agent.bid = system.random_state.uniform(0, agent.value) if agent.demand else 0.0
@@ -1910,7 +1910,7 @@ class ClerkInteraction(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        self.laws_ = [UpdateLaw(s, self._act, phase='trade')]
+        self.laws_ = [DynamicLaw(target=s, update=self._act, label='trade')]
 
     def _act(self, system):
         traded = sum(agent.goods for agent in system.get_agents('buyers'))

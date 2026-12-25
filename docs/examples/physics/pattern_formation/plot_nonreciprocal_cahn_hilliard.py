@@ -25,7 +25,7 @@ from shared.checks import check_system
 from skcomplex.analysis import stability
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.components.laws.utils import laplacian
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.engine.backends import BaseBackend
@@ -124,8 +124,8 @@ class NonreciprocalCahnHilliardInteraction(Interaction):
         phi, psi = s.target.phi, s.target.psi
         potential = -phi + phi**3 - s.kappa * laplacian(phi) + (s.chi + s.alpha) * psi
         self.laws_ = [
-            RateLaw(phi.diff(t), laplacian(potential)),
-            RateLaw(psi.diff(t), laplacian(s.D * psi + (s.chi - s.alpha) * phi)),
+            DynamicLaw(target=phi.diff(t), rate=laplacian(potential)),
+            DynamicLaw(target=psi.diff(t), rate=laplacian(s.D * psi + (s.chi - s.alpha) * phi)),
         ]
 
 

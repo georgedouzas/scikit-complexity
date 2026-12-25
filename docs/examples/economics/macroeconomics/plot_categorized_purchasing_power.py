@@ -22,7 +22,7 @@ from sage.all__sagemath_symbolics import Expression
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, RateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
 from skcomplex.components.laws.utils import step
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -165,14 +165,16 @@ class PurchasingPowerInteraction(Interaction):
         A, B = np.asarray(self.A), np.asarray(self.B)
         z, u = [getattr(s, f'z{i}') for i in range(1, SECTORS + 1)], self._get_inputs(s)
         laws: list[BaseTerm] = [
-            RateLaw(z[i], sum(A[i, k] * z[k] + B[i, k] * u[k] for k in range(SECTORS))) for i in range(SECTORS)
+            DynamicLaw(target=z[i], rate=sum(A[i, k] * z[k] + B[i, k] * u[k] for k in range(SECTORS)))
+            for i in range(SECTORS)
         ]
         if self.feedback:
             x = self._get_policies(s)
             for i in range(SECTORS):
                 w = [getattr(s, f'w{i + 1}{k + 1}') for k in range(SECTORS)]
                 laws += [
-                    RateLaw(w[j], sum(A[j, k] * w[k] for k in range(SECTORS)) + B[j, i] * x[i]) for j in range(SECTORS)
+                    DynamicLaw(target=w[j], rate=sum(A[j, k] * w[k] for k in range(SECTORS)) + B[j, i] * x[i])
+                    for j in range(SECTORS)
                 ]
         self.laws_ = laws
 

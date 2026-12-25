@@ -9,7 +9,7 @@ The particle moves along straight lines between the events that change its veloc
 from types import SimpleNamespace
 
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.types import Role
 
 
@@ -41,4 +41,4 @@ class FreeFlightInteraction(Interaction):
         """
         super()._prepare(context)
         p, t = context.target, context.t
-        self.laws_ = [RateLaw(p.x.diff(t), p.vx), RateLaw(p.y.diff(t), p.vy)]
+        self.laws_ = [DynamicLaw(target=p.x.diff(t), rate=p.vx), DynamicLaw(target=p.y.diff(t), rate=p.vy)]

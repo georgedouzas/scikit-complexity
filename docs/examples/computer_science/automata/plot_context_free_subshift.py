@@ -23,10 +23,10 @@ import numpy.typing as npt
 from shared.checks import check_system, expect_error
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw
 from skcomplex.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from skcomplex.engine.backends import BaseBackend
-from skcomplex.engine.solvers import BaseSolver
+from skcomplex.engine.solvers import BaseSolver, LatticeSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ParameterError
 from skcomplex.systems import BaseSystem, System
@@ -135,13 +135,11 @@ class ContextFreeMoveInteraction(Interaction):
         )
         symbol = context.target.symbol
         self.laws_: list[BaseTerm] = [
-            UpdateLaw(
-                symbol,
-                self._get_move,
-                neighborhood=ring,
-                schedule='random-sequential',
+            DynamicLaw(
+                target=symbol,
+                update=self._get_move,
+                update_params={'neighborhood': ring, 'stochastic': True},
                 label=self.label,
-                stochastic=True,
             ),
         ]
 
@@ -263,6 +261,7 @@ class ContextFreeSubshiftSystem(BaseSystem):
             self.label,
             elements=[TernaryCellElement('cells', symbol=symbols, space=LatticeSpace(self.n_cells))],
             interactions=[ContextFreeMoveInteraction('moves', target='cells', n_cells=self.n_cells)],
+            solver=LatticeSolver(schedules={'moves': 'random-sequential'}),
         )
 
 

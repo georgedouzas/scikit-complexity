@@ -9,7 +9,7 @@ The module holds the Rössler flow.
 from types import SimpleNamespace
 
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, RateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
 from skcomplex.types import Role
 
 
@@ -65,9 +65,9 @@ class RosslerInteraction(Interaction):
         super()._prepare(context)
         x, y, z = context.target.x, context.target.y, context.target.z
         self.laws_: list[BaseTerm] = [
-            RateLaw(x, -context.omega * y - z),
-            RateLaw(y, context.omega * x + context.a * y),
-            RateLaw(z, context.b + z * (x - context.c)),
+            DynamicLaw(target=x, rate=-context.omega * y - z),
+            DynamicLaw(target=y, rate=context.omega * x + context.a * y),
+            DynamicLaw(target=z, rate=context.b + z * (x - context.c)),
         ]
 
 

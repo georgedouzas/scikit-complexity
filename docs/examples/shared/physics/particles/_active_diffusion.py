@@ -13,7 +13,7 @@ from sage.all__sagemath_symbolics import oo, sqrt
 from sage.sets.real_set import RealSet
 
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import NoiseLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw, NoiseLaw, RateLaw
 from skcomplex.types import Role
 
 
@@ -69,7 +69,7 @@ class ActiveDiffusionInteraction(Interaction):
         s = context
         theta = s.target.theta
         self.laws_ = [
-            NoiseLaw(s.target.x, sqrt(2 * s.D_t)),
-            RateLaw(theta.diff(s.t), s.omega),
-            NoiseLaw(theta, sqrt(2 * s.D_r)),
+            DynamicLaw(target=s.target.x, noise=sqrt(2 * s.D_t)),
+            DynamicLaw(target=theta.diff(s.t), rate=s.omega),
+            DynamicLaw(target=theta, noise=sqrt(2 * s.D_r)),
         ]

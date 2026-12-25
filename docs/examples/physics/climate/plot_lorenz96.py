@@ -24,7 +24,7 @@ from sage.all__sagemath_symbolics import SR, vector
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.components.spaces import ContinuousSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -83,7 +83,7 @@ class Lorenz96Interaction(Interaction):
         x = context.target.x
         n_sites = len(x)
         rates = [(x[(i + 1) % n_sites] - x[i - 2]) * x[i - 1] - x[i] + context.F for i in range(n_sites)]
-        self.laws_ = [RateLaw(x, vector(SR, rates))]
+        self.laws_ = [DynamicLaw(target=x, rate=vector(SR, rates))]
 
 
 class Lorenz96System(BaseSystem):

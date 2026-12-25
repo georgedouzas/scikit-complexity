@@ -20,7 +20,7 @@ import numpy as np
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -121,8 +121,8 @@ class EllipticUmbilicInteraction(Interaction):
         s, p = context.target, context
         theta1, theta2 = p.theta1 + p.v1 * context.t, p.theta2 + p.v2 * context.t
         self.laws_ = [
-            RateLaw(s.x, -(4 * s.x**3 + 3 * s.x**2 - 2 * s.y**2 + 2 * p.a * s.x + theta1)),
-            RateLaw(s.y, -(4 * s.y**3 - 4 * s.x * s.y + 2 * p.a * s.y + theta2)),
+            DynamicLaw(target=s.x, rate=-(4 * s.x**3 + 3 * s.x**2 - 2 * s.y**2 + 2 * p.a * s.x + theta1)),
+            DynamicLaw(target=s.y, rate=-(4 * s.y**3 - 4 * s.x * s.y + 2 * p.a * s.y + theta2)),
         ]
 
 

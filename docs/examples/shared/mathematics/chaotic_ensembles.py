@@ -13,7 +13,7 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
 from skcomplex.components.laws.utils import where
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -51,7 +51,7 @@ class SkewTentMapInteraction(Interaction):
         """
         super()._prepare(context)
         x, a = context.target.x, context.a
-        self.laws_: list[BaseTerm] = [UpdateLaw(x, where(x < a, x / a, (1 - x) / (1 - a)))]
+        self.laws_: list[BaseTerm] = [DynamicLaw(target=x, update=where(x < a, x / a, (1 - x) / (1 - a)))]
 
 
 class SkewTentMapSystem(BaseSystem):

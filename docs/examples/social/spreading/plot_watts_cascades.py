@@ -25,7 +25,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system, expect_error
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
 from skcomplex.components.spaces import NetworkSpace
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.engine.backends import BaseBackend
@@ -103,7 +103,7 @@ class ThresholdActivationInteraction(Interaction):
         if self.update not in UPDATES:
             error_msg = f'Unknown update {self.update!r}. Use one of {", ".join(UPDATES)}.'
             raise ValidationError(error_msg)
-        self.laws_: list[BaseTerm] = [UpdateLaw(context, self._activate)]
+        self.laws_: list[BaseTerm] = [DynamicLaw(target=context, update=self._activate)]
 
     def _activate(self, system: SystemView) -> None:
         """Activate the nodes all at once or one after the other in a new random order."""

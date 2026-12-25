@@ -17,7 +17,7 @@ from sage.sets.real_set import RealSet
 from shared.general.gradients import GradientInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import BaseInteraction, Interaction
-from skcomplex.components.laws import NoiseLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import laplacian
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.engine.backends import BaseBackend
@@ -205,7 +205,9 @@ class AllenCahnSystem(BaseSystem):
                 'noise',
                 roles={'target': 'mixture'},
                 params={'temperature': temperature},
-                laws=lambda s: [NoiseLaw(s.target.phi, sqrt(2 * s.temperature), conserved=True)],
+                laws=lambda s: [
+                    DynamicLaw(target=s.target.phi, noise=sqrt(2 * s.temperature), noise_params={'conserved': True}),
+                ],
             )
             interactions.append(noise)
         return System(

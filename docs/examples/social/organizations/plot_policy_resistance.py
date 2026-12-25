@@ -24,7 +24,7 @@ from shared.checks import check_system, expect_error
 from skcomplex.analysis import loops
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -252,10 +252,10 @@ class PolicyResistanceSystem(BaseSystem):
                 'strength_c': self.strengths[2],
             },
             laws=lambda s: [
-                RateLaw({s.target.stock: +1}, self._push(s), label='push'),
-                RateLaw({s.target.effort_a: +1}, self._intensify_a(s), label='intensify_a'),
-                RateLaw({s.target.effort_b: +1}, self._intensify_b(s), label='intensify_b'),
-                RateLaw({s.target.effort_c: +1}, self._intensify_c(s), label='intensify_c'),
+                DynamicLaw(target={s.target.stock: +1}, rate=self._push(s), label='push'),
+                DynamicLaw(target={s.target.effort_a: +1}, rate=self._intensify_a(s), label='intensify_a'),
+                DynamicLaw(target={s.target.effort_b: +1}, rate=self._intensify_b(s), label='intensify_b'),
+                DynamicLaw(target={s.target.effort_c: +1}, rate=self._intensify_c(s), label='intensify_c'),
             ],
         )
         return System(self.label, elements=[standoff], interactions=[actions])

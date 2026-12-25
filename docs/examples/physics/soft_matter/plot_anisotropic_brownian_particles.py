@@ -21,7 +21,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system, expect_error
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, NoiseLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, NoiseLaw, RateLaw, UpdateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SDESolver
 from skcomplex.engine.viz import RerunObserver
@@ -158,17 +158,43 @@ class AnisotropicDiffusionInteraction(Interaction):
         length = sqrt(sum(component**2 for component in axis))
         laws: list[BaseTerm] = []
         for i, (coordinate, component) in enumerate(zip(position, axis, strict=True)):
-            laws.append(RateLaw(component.diff(t), -2 * s.D_r * component))
+            laws.append(DynamicLaw(target=component.diff(t), rate=-2 * s.D_r * component))
             for j, other in enumerate(axis):
                 projector = (1 if i == j else 0) - component * other
-                laws.append(NoiseLaw(coordinate, sqrt(2 * s.D_perp) * projector, process=f'translation_{j}'))
-                laws.append(NoiseLaw(coordinate, sqrt(2 * s.D_par) * component * other, process=f'translation_{j}'))
-                laws.append(NoiseLaw(component, sqrt(2 * s.D_r) * projector, process=f'rotation_{j}'))
-            laws.append(UpdateLaw(component, component / length))
+                laws.append(
+                    DynamicLaw(
+                        target=coordinate,
+                        noise=sqrt(2 * s.D_perp) * projector,
+                        noise_params={'process': f'translation_{j}'},
+                    ),
+                )
+                laws.append(
+                    DynamicLaw(
+                        target=coordinate,
+                        noise=sqrt(2 * s.D_par) * component * other,
+                        noise_params={'process': f'translation_{j}'},
+                    ),
+                )
+                laws.append(
+                    DynamicLaw(
+                        target=component,
+                        noise=sqrt(2 * s.D_r) * projector,
+                        noise_params={'process': f'rotation_{j}'},
+                    ),
+                )
+            laws.append(DynamicLaw(target=component, update=component / length))
         coupling = s.D_c / sqrt(s.D_par)
         for j, other in enumerate(axis):
-            laws.append(NoiseLaw(s.target.psi, sqrt(2) * coupling * other, process=f'translation_{j}'))
-        laws.append(NoiseLaw(s.target.psi, sqrt(2 * (s.D_spin - coupling**2)), process='spin'))
+            laws.append(
+                DynamicLaw(
+                    target=s.target.psi,
+                    noise=sqrt(2) * coupling * other,
+                    noise_params={'process': f'translation_{j}'},
+                ),
+            )
+        laws.append(
+            DynamicLaw(target=s.target.psi, noise=sqrt(2 * (s.D_spin - coupling**2)), noise_params={'process': 'spin'}),
+        )
         self.laws_ = laws
 
 

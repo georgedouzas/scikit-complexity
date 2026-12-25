@@ -14,7 +14,7 @@ from sage.all__sagemath_symbolics import SR, oo
 from sage.sets.real_set import RealSet
 
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, ObjectiveLaw
+from skcomplex.components.laws import BaseTerm, StaticLaw
 from skcomplex.types import Role
 
 
@@ -74,7 +74,7 @@ class ThermalSamplingInteraction(Interaction):
         super()._prepare(context)
         state = getattr(self._get_member(context, 'target'), self.state)
         objective = SR(self.energy(context)) / SR(self._get_temperature(context))
-        self.laws_: list[BaseTerm] = [ObjectiveLaw(objective, state)]
+        self.laws_: list[BaseTerm] = [StaticLaw(objective=objective, over=state)]
 
 
 __all__: list[str] = [

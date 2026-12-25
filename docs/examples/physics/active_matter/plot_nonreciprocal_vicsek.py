@@ -29,7 +29,7 @@ from shared.checks import check_system
 from shared.physics.particles import PropulsionStepInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw, UpdateLaw
 from skcomplex.components.laws.utils import draw, neighbors
 from skcomplex.components.spaces import BaseSpace, ContinuousSpace, Neighborhood
 from skcomplex.engine.backends import BaseBackend, NumbaBackend
@@ -156,9 +156,9 @@ class NonreciprocalAlignmentInteraction(Interaction):
         over = Neighborhood('radius', {'radius': self.radius, 'center': True})
         direction = neighbors(s.target.other.theta, kind='circular-mean', neighborhood=over, weights=coupling)
         self.laws_ = [
-            UpdateLaw(
-                s.target.theta,
-                direction + draw('noise', 'uniform', loc=-s.eta / 2, scale=s.eta / 2 - (-s.eta / 2)),
+            DynamicLaw(
+                target=s.target.theta,
+                update=direction + draw('noise', 'uniform', loc=-s.eta / 2, scale=s.eta / 2 - (-s.eta / 2)),
             ),
         ]
 

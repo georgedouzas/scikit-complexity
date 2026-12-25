@@ -27,11 +27,11 @@ from shared.checks import check_system
 from shared.general.agents import ImitationInteraction
 from shared.social.cooperation import ContributorElement, SpatialPrisonersDilemmaSystem
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import reduction
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.engine.backends import BaseBackend
-from skcomplex.engine.solvers import BaseSolver
+from skcomplex.engine.solvers import BaseSolver, IterationSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, System
 from skcomplex.types import Observable, Role
@@ -62,7 +62,7 @@ class PublicGoodsInteraction(Interaction):
             The settings of `along`, as `along_params` of `Interaction` takes them, or `None`.
 
         phase:
-            The phase of the step the play runs in, or `None` for the default phase.
+            The phase of the step the play runs in, or `''` for the default phase.
     """
 
     def __init__(
@@ -73,7 +73,7 @@ class PublicGoodsInteraction(Interaction):
         synergy: Annotated[float, RealSet.closed_open(0, oo)] = 4.5,
         along: str | None = 'neighborhoods',
         along_params: dict[str, object] | None = None,
-        phase: str | None = None,
+        phase: str = '',
     ) -> None:
         super().__init__(label, among=among, along=along, along_params=along_params)
         self.synergy = synergy
@@ -89,7 +89,7 @@ class PublicGoodsInteraction(Interaction):
         super()._prepare(context)
         pot = context.synergy * reduction(context.members.strategy, over=context.members)
         share = pot / reduction(1, kind='count', over=context.members) - context.member.strategy
-        self.laws_ = [UpdateLaw(context.member.payoff, share, phase=self.phase)]
+        self.laws_ = [DynamicLaw(target=context.member.payoff, update=share, label=self.phase)]
 
 
 class PublicGoodsGameSystem(BaseSystem):
@@ -217,6 +217,7 @@ class PublicGoodsGameSystem(BaseSystem):
                 PublicGoodsInteraction('play', among='players', synergy=self.synergy, phase='play'),
                 imitation,
             ],
+            solver=IterationSolver(phases={'play': {'laws': ['play']}, 'imitate': {'laws': ['imitate']}}),
         )
 
 

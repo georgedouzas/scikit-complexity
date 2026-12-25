@@ -22,7 +22,7 @@ from scipy.special import ellipk
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw, UpdateLaw
 from skcomplex.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -107,7 +107,14 @@ class Q2RFlipInteraction(Interaction):
         super()._prepare(context)
         sites = context.target
         spin_and_phase = (sites.spin, sites.phase)
-        self.laws_ = [UpdateLaw(spin_and_phase, self._flip_without_cost, neighborhood=NEAREST, label=self.label)]
+        self.laws_ = [
+            DynamicLaw(
+                target=spin_and_phase,
+                update=self._flip_without_cost,
+                update_params={'neighborhood': NEAREST},
+                label=self.label,
+            ),
+        ]
 
 
 class Q2rSystem(BaseSystem):

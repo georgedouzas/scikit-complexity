@@ -25,7 +25,7 @@ from shared.checks import check_system
 from shared.general.reactions import ReactionInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import BaseInteraction, Interaction
-from skcomplex.components.laws import BaseTerm, RateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw
 from skcomplex.components.laws.utils import clip
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
@@ -339,7 +339,7 @@ class MultidrugResistanceSystem(BaseSystem):
         def get_growths(s: SimpleNamespace) -> list[BaseTerm]:
             """Return the division of the cells of every resistance class."""
             cells = vars(s.target)
-            return [RateLaw(cells[name], s.r * cells[name]) for name in RESISTANCE_CLASSES.values()]
+            return [DynamicLaw(target=cells[name], rate=s.r * cells[name]) for name in RESISTANCE_CLASSES.values()]
 
         def mutation(drug: int) -> Interaction:
             """Return the offspring of every class sensitive to a drug that gain the resistance to it."""
@@ -348,9 +348,9 @@ class MultidrugResistanceSystem(BaseSystem):
                 """Return the flow of every sensitive class to the class with one more resistance."""
                 cells = vars(s.target)
                 return [
-                    RateLaw(
-                        {cells[name]: -1, cells[RESISTANCE_CLASSES[tuple(sorted((*resistances, drug)))]]: 1},
-                        s.growth.r * s.m * cells[name],
+                    DynamicLaw(
+                        target={cells[name]: -1, cells[RESISTANCE_CLASSES[tuple(sorted((*resistances, drug)))]]: 1},
+                        rate=s.growth.r * s.m * cells[name],
                         label=f'{name}_{drug}',
                     )
                     for resistances, name in RESISTANCE_CLASSES.items()
@@ -373,7 +373,7 @@ class MultidrugResistanceSystem(BaseSystem):
                 threshold = s.Uth if drug == DRUGS[0] else s.kill_1.Uth
                 excess = clip(cells[f'U{drug}'] - threshold, 0)
                 return [
-                    RateLaw(cells[name], -s.a * excess * cells[name])
+                    DynamicLaw(target=cells[name], rate=-s.a * excess * cells[name])
                     for resistances, name in RESISTANCE_CLASSES.items()
                     if drug not in resistances
                 ]
@@ -402,7 +402,7 @@ class MultidrugResistanceSystem(BaseSystem):
                 Interaction(
                     f'toxicity_{drug}',
                     roles={'target': 'tumour'},
-                    laws=lambda s: [RateLaw(vars(s.target)[f'TX{drug}'], vars(s.target)[f'U{drug}'])],
+                    laws=lambda s: [DynamicLaw(target=vars(s.target)[f'TX{drug}'], rate=vars(s.target)[f'U{drug}'])],
                 ),
                 ReactionInteraction(
                     f'recovery_{drug}',

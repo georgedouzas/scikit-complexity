@@ -12,7 +12,7 @@ from types import SimpleNamespace
 from sage.all__sagemath_symbolics import SR, Expression, cos, sin
 
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.components.laws.utils import neighbors, reduction
 from skcomplex.components.spaces import BaseNeighborhood
 from skcomplex.errors import ValidationError
@@ -120,4 +120,4 @@ class KuramotoCouplingInteraction(Interaction):
         get_sum = self._get_group_sum if self.neighborhood is None else self._get_neighbour_sum
         summed, terms = get_sum(context)
         rate = context.K * summed if self.reduce == 'sum' else context.K * summed / terms
-        self.laws_ = [RateLaw(context.target.theta.diff(context.t), rate)]
+        self.laws_ = [DynamicLaw(target=context.target.theta.diff(context.t), rate=rate)]

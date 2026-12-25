@@ -30,7 +30,7 @@ from shared.checks import check_system, expect_error
 from shared.physics.quantum import QUBIT, ModeElement, QubitElement, SubsystemElement, mode_space, operator_measures
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import BaseInteraction, Interaction
-from skcomplex.components.laws import BaseTerm, DissipatorLaw, GeneratorLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, DissipatorLaw, DynamicLaw, GeneratorLaw
 from skcomplex.components.laws.utils import local_operator
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.engine._utils import symbol
@@ -586,7 +586,7 @@ class _ClassicalInteraction(Interaction):
     def _prepare(self, context):
         """Set the classical rate law."""
         super()._prepare(context)
-        self.laws_ = [RateLaw(symbol('x'), 1)]
+        self.laws_ = [DynamicLaw(target=symbol('x'), rate=1)]
 
 
 def _qubit(*interactions):

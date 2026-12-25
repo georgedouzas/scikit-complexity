@@ -18,7 +18,7 @@ from sage.symbolic.expression import Expression
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, JumpLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, JumpLaw, RateLaw, UpdateLaw
 from skcomplex.components.laws.utils import draw, neighbors, reduction, where
 from skcomplex.components.spaces import BaseSpace, Neighborhood
 from skcomplex.errors import ValidationError
@@ -129,11 +129,11 @@ class DegreeClassInfectionInteraction(Interaction):
         weight = context.k * context.P
         if self.compartments == 'sis':
             share = reduction(weight * member.rho, over=member) / reduction(weight, over=member)
-            self.laws_ = [RateLaw(member.rho, context.beta * context.k * (1 - member.rho) * share)]
+            self.laws_ = [DynamicLaw(target=member.rho, rate=context.beta * context.k * (1 - member.rho) * share)]
             return
         share = reduction(weight * (context.k - 1) * member.i / context.k, over=member) / reduction(weight, over=member)
         infection = context.beta * context.k * member.s * share
-        self.laws_ = [RateLaw(member.i, infection), RateLaw(member.s, -infection)]
+        self.laws_ = [DynamicLaw(target=member.i, rate=infection), DynamicLaw(target=member.s, rate=-infection)]
 
 
 class EdgeDrawInteraction(Interaction):
@@ -209,8 +209,8 @@ class EdgeDrawInteraction(Interaction):
         drawn = draw(self._get_name('draw'), 'uniform', loc=self.low, scale=self.high - self.low)
         kept = weight + context.noise * draw(self._get_name('drift'), 'norm') if self.noise else weight
         self.laws_: list[BaseTerm] = [
-            UpdateLaw(weight, where(edge.fresh > 1 / 2, drawn, kept)),
-            UpdateLaw(edge.fresh, 0),
+            DynamicLaw(target=weight, update=where(edge.fresh > 1 / 2, drawn, kept)),
+            DynamicLaw(target=edge.fresh, update=0),
         ]
 
 
@@ -372,7 +372,9 @@ class SpreadingInteraction(Interaction):
     @staticmethod
     def _get_jump(value: Expression, source: float, destination: float, rate: Expression) -> JumpLaw:
         """Return the jump of the state from a source value to the destination at a rate."""
-        return JumpLaw(rate * where(value == source, 1, 0), {value: destination - source})
+        return DynamicLaw(
+            jumps={'jump': {'frequency': rate * where(value == source, 1, 0), 'change': {value: destination - source}}},
+        )
 
 
 class WeightedEdgeElement(Element):

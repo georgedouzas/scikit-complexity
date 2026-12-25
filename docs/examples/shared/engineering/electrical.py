@@ -13,7 +13,7 @@ from sage.all__sagemath_symbolics import SR, Expression, exp, oo
 from sage.sets.real_set import RealSet
 
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, ConstraintLaw
+from skcomplex.components.laws import BaseTerm, ConstraintLaw, StaticLaw
 from skcomplex.types import Role
 
 __all__: list[str] = [
@@ -67,7 +67,7 @@ class BranchInteraction(Interaction):
     def _get_branch_laws(self, s: SimpleNamespace) -> list[BaseTerm]:
         """Return the laws of the component, the current into the balances of both nodes by default."""
         current = self._get_current(s)
-        return [ConstraintLaw(-current, 0, target=s.a.v), ConstraintLaw(current, 0, target=s.b.v)]
+        return [StaticLaw(constraint=-current == 0, over=s.a.v), StaticLaw(constraint=current == 0, over=s.b.v)]
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the laws of the component.
@@ -146,10 +146,10 @@ class CapacitorInteraction(BranchInteraction):
         """Return the charge balance, the voltage, and the current into the balances of both nodes."""
         u, i = s.branch.u, s.branch.i
         return [
-            ConstraintLaw(s.C * u.diff(s.t), i, target=u),
-            ConstraintLaw(u, s.a.v - s.b.v, target=i),
-            ConstraintLaw(-i, 0, target=s.a.v),
-            ConstraintLaw(i, 0, target=s.b.v),
+            StaticLaw(constraint=s.C * u.diff(s.t) == i, over=u),
+            StaticLaw(constraint=u == s.a.v - s.b.v, over=i),
+            StaticLaw(constraint=-i == 0, over=s.a.v),
+            StaticLaw(constraint=i == 0, over=s.b.v),
         ]
 
 
@@ -190,9 +190,9 @@ class InductorInteraction(BranchInteraction):
         """Return the voltage of the inductor and its current into the balances of both nodes."""
         i = s.branch.i
         return [
-            ConstraintLaw(s.L * i.diff(s.t), s.a.v - s.b.v, target=i),
-            ConstraintLaw(-i, 0, target=s.a.v),
-            ConstraintLaw(i, 0, target=s.b.v),
+            StaticLaw(constraint=s.L * i.diff(s.t) == s.a.v - s.b.v, over=i),
+            StaticLaw(constraint=-i == 0, over=s.a.v),
+            StaticLaw(constraint=i == 0, over=s.b.v),
         ]
 
 
@@ -227,9 +227,9 @@ class VoltageSourceInteraction(BranchInteraction):
         """Return the voltage of the source as the equation of its current, and the current into both balances."""
         i = s.branch.i
         return [
-            ConstraintLaw(s.a.v - s.b.v, s.V, target=i),
-            ConstraintLaw(-i, 0, target=s.a.v),
-            ConstraintLaw(i, 0, target=s.b.v),
+            StaticLaw(constraint=s.a.v - s.b.v == s.V, over=i),
+            StaticLaw(constraint=-i == 0, over=s.a.v),
+            StaticLaw(constraint=i == 0, over=s.b.v),
         ]
 
 
@@ -293,8 +293,8 @@ class GroundInteraction(Interaction):
         super()._prepare(context)
         i = context.branch.i
         self.laws_: list[BaseTerm] = [
-            ConstraintLaw(context.node.v, 0, target=i),
-            ConstraintLaw(i, 0, target=context.node.v),
+            StaticLaw(constraint=context.node.v == 0, over=i),
+            StaticLaw(constraint=i == 0, over=context.node.v),
         ]
 
 
@@ -414,6 +414,6 @@ class OperationalAmplifierInteraction(Interaction):
         super()._prepare(context)
         i = context.branch.i
         self.laws_: list[BaseTerm] = [
-            ConstraintLaw(context.p.v, context.n.v, target=i),
-            ConstraintLaw(i, 0, target=context.out.v),
+            StaticLaw(constraint=context.p.v == context.n.v, over=i),
+            StaticLaw(constraint=i == 0, over=context.out.v),
         ]

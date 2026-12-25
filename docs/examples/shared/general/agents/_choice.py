@@ -14,7 +14,7 @@ from sage.sets.real_set import RealSet
 from scipy.special import expit, softmax
 
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
 from skcomplex.components.laws.utils import draw, where
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.enums import ScheduleKind
@@ -88,7 +88,7 @@ class ChoiceInteraction(Interaction):
             The probability that a member revises its choice in a step.
 
         phase:
-            The phase of the step the rule of a schedule runs in, or `None` for the default phase.
+            The phase of the step the rule of a schedule runs in, or `''` for the default phase.
 
         proposal:
             The options the rules `'metropolis'` and `'fermi'` propose from, `'others'` for the options other than the
@@ -135,7 +135,7 @@ class ChoiceInteraction(Interaction):
         intensity: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         schedule: str | None = None,
         activity: Annotated[float, RealSet.closed(0, 1)] = 1.0,
-        phase: str | None = None,
+        phase: str = '',
         proposal: str = 'others',
         ties: str = 'random',
         params: Mapping[str, object] | None = None,
@@ -343,13 +343,15 @@ class ChoiceInteraction(Interaction):
                 The update law of the state, or the rule that runs the choice of the agents.
         """
         if self.schedule == 'member':
-            return [UpdateLaw(self._get_member(namespace, 'target'), self._choose_member, phase=self.phase)]
+            return [
+                DynamicLaw(target=self._get_member(namespace, 'target'), update=self._choose_member, label=self.phase),
+            ]
         if self.schedule is not None:
-            return [UpdateLaw(namespace, self._choose, phase=self.phase)]
+            return [DynamicLaw(target=namespace, update=self._choose, label=self.phase)]
         state = getattr(self._get_member(namespace, 'target'), self.state)
         revised = where(
             draw(self._get_draw_name(state, 'activity'), 'uniform') < self._get_parameter_symbol('activity', namespace),
             self._draw_symbolic(namespace),
             state,
         )
-        return [UpdateLaw(state, revised)]
+        return [DynamicLaw(target=state, update=revised)]

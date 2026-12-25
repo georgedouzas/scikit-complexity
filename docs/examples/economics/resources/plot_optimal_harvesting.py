@@ -25,7 +25,8 @@ from shared.checks import check_system
 from shared.general.dynamics import DynamicalSystem
 from shared.general.dynamics.types import Equations
 from skcomplex.components.interactions import BaseInteraction, Interaction
-from skcomplex.components.laws import ObjectiveLaw
+from skcomplex.components.laws import StaticLaw
+from skcomplex.components.laws.utils import integral
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, OptimalControlSolver
 from skcomplex.engine.viz import RerunObserver
@@ -48,7 +49,7 @@ OBSERVABLES = (Observable('catch', _catch),)
 class OptimalHarvestingSystem(DynamicalSystem):
     """A logistic resource harvested with the effort that maximises its profit.
 
-    The profit is discounted, and the objective law `ObjectiveLaw(-profit, controls=[s.effort])` maximises it
+    The profit is discounted, and the law `StaticLaw(objective=integral(-profit), over=[s.effort])` maximises it
     over the effort, which lies between 0 and 1. Run with an optimal control solver, the effort starts at a bound,
     drives the stock to the level `x*` where `r (1 - 2 x* / K) + c r (1 - x* / K) / (p q x* - c) = delta`, holds it
     there with the effort `r (1 - x* / K) / q`, and rises to its largest value at the end of the horizon, when the stock
@@ -192,7 +193,7 @@ class OptimalHarvestingSystem(DynamicalSystem):
         profit = Interaction(
             'profit',
             roles={'target': self._get_element_label()},
-            laws=lambda s: [ObjectiveLaw(-self._get_profit(s), controls=[s.target.effort])],
+            laws=lambda s: [StaticLaw(objective=integral(-self._get_profit(s)), over=[s.target.effort])],
             params=self._get_parameters(),
         )
         return [*super()._get_interactions(), profit]

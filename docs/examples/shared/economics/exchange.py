@@ -18,7 +18,7 @@ from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
 from skcomplex.components.laws.utils import pairs, transfer
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.types import PerMember, Role
@@ -260,8 +260,8 @@ class ExchangeInteraction(Interaction):
         """
         super()._prepare(context)
         self.laws_: list[BaseTerm] = [
-            UpdateLaw(context, self._trade, phase=self.phase),
-            UpdateLaw(context, self._report_trades, phase=self.phase),
+            DynamicLaw(target=context, update=self._trade, label=self.phase),
+            DynamicLaw(target=context, update=self._report_trades, label=self.phase),
         ]
 
     def _get_weights(self, trader: AgentViewProtocol, system: SystemViewProtocol) -> tuple[float, ...]:

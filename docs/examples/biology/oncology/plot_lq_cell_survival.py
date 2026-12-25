@@ -22,7 +22,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import ConstraintLaw
+from skcomplex.components.laws import ConstraintLaw, StaticLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -131,14 +131,16 @@ class LinearQuadraticSurvivalInteraction(Interaction):
         repaired = context.repair_rate * context.delivery_time
         protraction = 2 * (repaired - 1 + exp(-repaired)) / (context.fractions * repaired**2)
         self.laws_ = [
-            ConstraintLaw(s.protraction == protraction, target=s.protraction),
-            ConstraintLaw(
-                s.survival == exp(-context.alpha * context.dose - context.beta * protraction * context.dose**2),
-                target=s.survival,
+            StaticLaw(constraint=s.protraction == protraction, over=s.protraction),
+            StaticLaw(
+                constraint=s.survival
+                == exp(-context.alpha * context.dose - context.beta * protraction * context.dose**2),
+                over=s.survival,
             ),
-            ConstraintLaw(
-                s.effective_dose == context.dose * (1 + protraction * context.dose * context.beta / context.alpha),
-                target=s.effective_dose,
+            StaticLaw(
+                constraint=s.effective_dose
+                == context.dose * (1 + protraction * context.dose * context.beta / context.alpha),
+                over=s.effective_dose,
             ),
         ]
 

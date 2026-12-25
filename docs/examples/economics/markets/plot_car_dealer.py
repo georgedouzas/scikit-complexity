@@ -25,7 +25,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, RateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw
 from skcomplex.components.laws.utils import distributed_delay, maximum, minimum, step
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -266,8 +266,8 @@ class CarDealerSystem(BaseSystem):
         dealer = CarDealerSystem._get_dealer(s)
         deliveries = distributed_delay(_get_orders(dealer), order=3, time=s.delivery_delay)
         return [
-            RateLaw({s.target.inventory: +1}, deliveries, label='deliveries'),
-            RateLaw({s.target.inventory: -1}, _get_sales(dealer), label='sales'),
+            DynamicLaw(target={s.target.inventory: +1}, rate=deliveries, label='deliveries'),
+            DynamicLaw(target={s.target.inventory: -1}, rate=_get_sales(dealer), label='sales'),
         ]
 
     def _build_system(self) -> System:

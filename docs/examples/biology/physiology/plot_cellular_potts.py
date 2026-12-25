@@ -36,7 +36,7 @@ from shared.checks import check_system, expect_error
 from skcomplex import Tags
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
 from skcomplex.components.spaces import BaseNeighborhood, BaseSpace, LatticeSpace, Neighborhood, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -322,7 +322,14 @@ class RegionSamplingInteraction(Interaction):
         """
         super()._prepare(context)
         target = getattr(self._get_member(context, 'target'), self.state)
-        self.laws_ = [UpdateLaw(target, self._sample_regions, label=self.label, arrays=True, stochastic=True)]
+        self.laws_ = [
+            DynamicLaw(
+                target=target,
+                update=self._sample_regions,
+                update_params={'arrays': True, 'stochastic': True},
+                label=self.label,
+            ),
+        ]
 
     @staticmethod
     @functools.cache

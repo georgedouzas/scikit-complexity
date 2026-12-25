@@ -24,7 +24,8 @@ from shared.checks import check_system
 from shared.general.dynamics import DynamicalSystem
 from shared.general.dynamics.types import Equations
 from skcomplex.components.interactions import BaseInteraction, Interaction
-from skcomplex.components.laws import ObjectiveLaw
+from skcomplex.components.laws import StaticLaw
+from skcomplex.components.laws.utils import final, integral
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, OptimalControlSolver
 from skcomplex.engine.viz import RerunObserver
@@ -49,11 +50,11 @@ OBSERVABLES = (Observable('saving_rate', _get_saving_rate),)
 class OptimalConsumptionSystem(DynamicalSystem):
     """The Ramsey economy that chooses its consumption path.
 
-    The path maximises its discounted utility and the value of the capital left at the horizon, the objective law
-    `ObjectiveLaw(-utility, controls=[s.c], terminal=-value)`. Run with an optimal control solver from little
-    capital, consumption rises with capital along the saddle path towards the modified golden rule, and the economy
-    saves a falling share of its output. The system has the capital `economy.k`, the consumption `economy.c`, and the
-    observable `saving_rate`.
+    The path maximises its discounted utility and the value of the capital left at the horizon, the law
+    `StaticLaw(objective=integral(-utility) + final(-value), over=[s.c])`. Run with an optimal control solver from
+    little capital, consumption rises with capital along the saddle path towards the modified golden rule, and the
+    economy saves a falling share of its output. The system has the capital `economy.k`, the consumption `economy.c`,
+    and the observable `saving_rate`.
 
     Args:
         k:
@@ -200,7 +201,10 @@ class OptimalConsumptionSystem(DynamicalSystem):
             'welfare',
             roles={'target': self._get_element_label()},
             laws=lambda s: [
-                ObjectiveLaw(-self._get_utility(s), controls=[s.target.c], terminal=-self._get_capital_value(s)),
+                StaticLaw(
+                    objective=integral(-self._get_utility(s)) + final(-self._get_capital_value(s)),
+                    over=[s.target.c],
+                ),
             ],
             params=self._get_parameters(),
         )

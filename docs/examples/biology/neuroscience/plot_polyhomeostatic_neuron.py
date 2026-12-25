@@ -24,7 +24,7 @@ from shared.biology.neuroscience import LeakyIntegrationInteraction
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import (
     logistic,
 )
@@ -221,9 +221,10 @@ class PolyhomeostaticNeuronSystem(BaseSystem):
                 roles={'target': 'neuron'},
                 params={'eps_a': self.eps_a, 'mu': self.mu},
                 laws=lambda s: [
-                    RateLaw(
-                        s.target.a,
-                        s.eps_a * (1 / s.target.a + (s.target.x - s.target.b) * self._get_kl_gradient(s.target, s.mu)),
+                    DynamicLaw(
+                        target=s.target.a,
+                        rate=s.eps_a
+                        * (1 / s.target.a + (s.target.x - s.target.b) * self._get_kl_gradient(s.target, s.mu)),
                     ),
                 ],
             ),
@@ -232,7 +233,10 @@ class PolyhomeostaticNeuronSystem(BaseSystem):
                 roles={'target': 'neuron'},
                 params={'eps_b': self.eps_b},
                 laws=lambda s: [
-                    RateLaw(s.target.b, -s.eps_b * s.target.a * self._get_kl_gradient(s.target, s.gain_plasticity.mu)),
+                    DynamicLaw(
+                        target=s.target.b,
+                        rate=-s.eps_b * s.target.a * self._get_kl_gradient(s.target, s.gain_plasticity.mu),
+                    ),
                 ],
             ),
         ]

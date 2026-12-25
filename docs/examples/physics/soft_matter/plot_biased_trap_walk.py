@@ -26,7 +26,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw, UpdateLaw
 from skcomplex.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -136,7 +136,12 @@ class BiasedHopInteraction(Interaction):
         s = context.target
         states = (s.occupied, s.visited, s.clock)
         self.laws_ = [
-            UpdateLaw(states, self._hop, neighborhood=ALONG_ROW, reads=(*states, context.tau), label=self.label),
+            DynamicLaw(
+                target=states,
+                update=self._hop,
+                update_params={'neighborhood': ALONG_ROW, 'reads': (*states, context.tau)},
+                label=self.label,
+            ),
         ]
 
 

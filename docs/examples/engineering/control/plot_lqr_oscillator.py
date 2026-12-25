@@ -25,7 +25,7 @@ from shared.checks import check_system
 from skcomplex.analysis import linearization
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, RateLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw
 from skcomplex.components.laws.utils import clip
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, RungeKuttaSolver
@@ -86,7 +86,7 @@ class DrivenOscillatorInteraction(Interaction):
         oscillator, t = context.target, context.t
         x, omega = oscillator.x, context.omega
         acceleration = -(omega**2) * x - 2 * context.zeta * omega * x.diff(t) + oscillator.force
-        self.laws_: list[BaseTerm] = [RateLaw(x.diff(t, 2), acceleration)]
+        self.laws_: list[BaseTerm] = [DynamicLaw(target=x.diff(t, 2), rate=acceleration)]
 
 
 class StateFeedbackInteraction(Interaction):
@@ -146,7 +146,7 @@ class StateFeedbackInteraction(Interaction):
         read = [getattr(plant, name.rstrip("'")).diff(t, name.count("'")) for name in self.states]
         feedback = -sum((float(gain) * value for value, gain in zip(read, self.gain, strict=True)), 0)
         self.laws_: list[BaseTerm] = [
-            UpdateLaw(getattr(plant, self.control), clip(feedback, *(self.limits or (None, None)))),
+            DynamicLaw(target=getattr(plant, self.control), update=clip(feedback, *(self.limits or (None, None)))),
         ]
 
 

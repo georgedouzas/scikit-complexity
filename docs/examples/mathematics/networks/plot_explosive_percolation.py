@@ -24,8 +24,8 @@ from scipy.optimize import brentq
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
-from skcomplex.components.laws.utils import components
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.components.laws.utils import components, edge
 from skcomplex.components.spaces import BaseSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -164,13 +164,11 @@ class ExplosivePercolationSystem(BaseSystem):
         self.n_nodes = n_nodes
         self.candidates = candidates
 
-    @staticmethod
-    def _get_product(node: SimpleNamespace) -> object:
-        """Return the score of the product rule of a candidate edge.
-
-        The score is the product of the sizes of the components the edge joins.
-        """
-        return node.cluster_size * node.source.cluster_size
+    def _get_link(self, s: SimpleNamespace) -> dict[str, object]:
+        """Return the jump that joins the pair of the smallest product of component sizes among random pairs."""
+        score = s.i.cluster_size * s.j.cluster_size
+        change = {edge(s.i, s.j): 1}
+        return {'probability': 1, 'change': change, 'fire': 'one', 'candidates': self.candidates, 'score': score}
 
     def _build_system(self) -> System:
         """Return explosive percolation, whose product rule delays and sharpens the giant component."""
@@ -181,18 +179,13 @@ class ExplosivePercolationSystem(BaseSystem):
             Interaction(
                 'size',
                 roles={'target': 'nodes'},
-                laws=lambda s: [UpdateLaw(s.target.cluster_size, components(1, kind='size'))],
+                laws=lambda s: [DynamicLaw(target=s.target.cluster_size, update=components(1, kind='size'))],
             ),
             Interaction(
                 'linking',
-                laws=[
-                    UpdateLaw(
-                        None,
-                        1,
-                        request='add-edge',
-                        request_params={'candidates': self.candidates, 'score': self._get_product},
-                    ),
-                ],
+                among='nodes',
+                along='pairs',
+                laws=lambda s: [DynamicLaw(jumps={'link': self._get_link(s)})],
             ),
         ]
         return System(self.label, elements=[nodes, links], interactions=interactions, space=space)

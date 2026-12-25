@@ -24,7 +24,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, RateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
 from skcomplex.components.laws.utils import codifferential, exterior_derivative
 from skcomplex.components.spaces import BaseSpace, CellComplexSpace, LatticeSpace
 from skcomplex.engine.backends import BaseBackend
@@ -168,9 +168,9 @@ class TraderCurrentInteraction(Interaction):
         middle = (source.rho + target.rho) / 2
         current = -context.D * (target.rho - source.rho - context.q * edge.A * middle)
         self.laws_: list[BaseTerm] = [
-            RateLaw(source.rho, -current),
-            RateLaw(target.rho, current),
-            RateLaw(edge.E, -current),
+            DynamicLaw(target=source.rho, rate=-current),
+            DynamicLaw(target=target.rho, rate=current),
+            DynamicLaw(target=edge.E, rate=-current),
         ]
 
 
@@ -352,12 +352,12 @@ class GaugeArbitrageMarketSystem(BaseSystem):
             Interaction(
                 'potential',
                 roles={'target': 'links'},
-                laws=lambda s: [RateLaw(s.target.A.diff(s.t), self._get_potential_rate(s))],
+                laws=lambda s: [DynamicLaw(target=s.target.A.diff(s.t), rate=self._get_potential_rate(s))],
             ),
             Interaction(
                 'field',
                 roles={'target': 'links'},
-                laws=lambda s: [RateLaw(s.target.E.diff(s.t), self._get_field_rate(s))],
+                laws=lambda s: [DynamicLaw(target=s.target.E.diff(s.t), rate=self._get_field_rate(s))],
             ),
             TraderCurrentInteraction('current', among='sites', D=self.D, q=self.q),
         ]

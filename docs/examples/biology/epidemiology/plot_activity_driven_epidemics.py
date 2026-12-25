@@ -27,8 +27,8 @@ from shared.biology.epidemiology_adaptive import ContactEdgeElement
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
-from skcomplex.components.laws.utils import draw, neighbors, where
+from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws.utils import draw, edge, neighbors, where
 from skcomplex.components.spaces import BaseSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -100,7 +100,7 @@ class ActivityFiringInteraction(Interaction):
         a: Annotated[npt.ArrayLike, PerMember('nodes'), RealSet.closed(0, 1)] = 0.1,
         m: int = 2,
     ) -> None:
-        super().__init__(label)
+        super().__init__(label, among=nodes, along='pairs')
         self.nodes = nodes
         self.a = a
         self.m = m
@@ -113,7 +113,8 @@ class ActivityFiringInteraction(Interaction):
                 The namespace of the nodes and the parameters.
         """
         super()._prepare(context)
-        self.laws_ = [UpdateLaw(None, context.a, request='add-edge', request_params={'edges': self.m})]
+        fire = {'probability': context.a, 'change': {edge(context.i, context.j): self.m}}
+        self.laws_ = [DynamicLaw(jumps={'fire': fire})]
 
 
 class ActivityDrivenEpidemicsSystem(BaseSystem):
@@ -239,7 +240,7 @@ class ActivityDrivenEpidemicsSystem(BaseSystem):
     @staticmethod
     def _get_expiry(s: SimpleNamespace) -> list[BaseTerm]:
         """Return the removal of every edge at the next step."""
-        return [UpdateLaw(None, 1, request='remove-edge')]
+        return [DynamicLaw(jumps={'expire': {'probability': 1, 'change': {edge(s.source, s.target): -1}}})]
 
     @staticmethod
     def _get_infection(s: SimpleNamespace) -> list[BaseTerm]:
@@ -247,14 +248,14 @@ class ActivityDrivenEpidemicsSystem(BaseSystem):
         i = s.target.i
         probability = 1 - (1 - s.lam) ** neighbors(s.target.other.i)
         moves = draw('transition_infection', 'uniform') < probability
-        return [UpdateLaw(i, where(i == 0, where(moves, 1, 0), i), source=0)]
+        return [DynamicLaw(target=i, update=where(i == 0, where(moves, 1, 0), i), update_params={'source': 0})]
 
     @staticmethod
     def _get_recovery(s: SimpleNamespace) -> list[BaseTerm]:
         """Return the recovery of an infected node with probability `mu` in a step."""
         i = s.target.i
         moves = draw('transition_recovery', 'uniform') < s.mu
-        return [UpdateLaw(i, where(i == 1, where(moves, 0, 1), i), source=1)]
+        return [DynamicLaw(target=i, update=where(i == 1, where(moves, 0, 1), i), update_params={'source': 1})]
 
     def _build_system(self) -> System:
         """Return the system of SIS spreading on an activity-driven temporal network."""

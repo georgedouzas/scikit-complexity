@@ -23,7 +23,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, RateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
@@ -142,10 +142,10 @@ class MemristiveDynamicsInteraction(Interaction):
         super()._prepare(context)
         c, t = context.target, context.t
         self.laws_: list[BaseTerm] = [
-            RateLaw(c.x.diff(t), -(c.y + (context.a + 3 * context.b * c.w**2) * c.x) / context.epsilon),
-            RateLaw(c.y.diff(t), context.alpha * (c.x - context.R * c.y - c.z + context.e)),
-            RateLaw(c.z.diff(t), -context.beta * c.y),
-            RateLaw(c.w.diff(t), c.x),
+            DynamicLaw(target=c.x.diff(t), rate=-(c.y + (context.a + 3 * context.b * c.w**2) * c.x) / context.epsilon),
+            DynamicLaw(target=c.y.diff(t), rate=context.alpha * (c.x - context.R * c.y - c.z + context.e)),
+            DynamicLaw(target=c.z.diff(t), rate=-context.beta * c.y),
+            DynamicLaw(target=c.w.diff(t), rate=c.x),
         ]
 
 

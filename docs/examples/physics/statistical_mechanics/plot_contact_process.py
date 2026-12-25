@@ -21,7 +21,7 @@ import numpy as np
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw, UpdateLaw
 from skcomplex.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -118,7 +118,13 @@ class ContactInfectionInteraction(Interaction):
                 The namespace of the target and the time `t`.
         """
         super()._prepare(context)
-        self.laws_ = [UpdateLaw(context.target.infected, self._spread, neighborhood=NEAREST, stochastic=True)]
+        self.laws_ = [
+            DynamicLaw(
+                target=context.target.infected,
+                update=self._spread,
+                update_params={'neighborhood': NEAREST, 'stochastic': True},
+            ),
+        ]
 
 
 class ContactProcessSystem(BaseSystem):

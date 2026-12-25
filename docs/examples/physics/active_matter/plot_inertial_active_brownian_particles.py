@@ -28,7 +28,7 @@ from shared.physics.particles import (
 )
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import NoiseLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw, NoiseLaw, RateLaw
 from skcomplex.components.spaces import BaseSpace, ContinuousSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SDESolver
@@ -145,10 +145,10 @@ class InertialPropulsionInteraction(Interaction):
         x, theta = s.target.x, s.target.theta
         heading = vector(SR, [cos(theta), sin(theta)])
         self.laws_ = [
-            RateLaw(x.diff(t, 2), (s.speed * heading - x.diff(t)) / s.mass),
-            NoiseLaw(x.diff(t, 2), sqrt(2 * s.D_t) / s.mass),
-            RateLaw(theta.diff(t, 2), -theta.diff(t) / s.moment),
-            NoiseLaw(theta.diff(t, 2), sqrt(2 * s.D_r) / s.moment),
+            DynamicLaw(target=x.diff(t, 2), rate=(s.speed * heading - x.diff(t)) / s.mass),
+            DynamicLaw(target=x.diff(t, 2), noise=sqrt(2 * s.D_t) / s.mass),
+            DynamicLaw(target=theta.diff(t, 2), rate=-theta.diff(t) / s.moment),
+            DynamicLaw(target=theta.diff(t, 2), noise=sqrt(2 * s.D_r) / s.moment),
         ]
 
 

@@ -87,7 +87,7 @@ class EncountersInteraction(RandomPairsInteraction):
             The path of the group of discussants.
 
         phase:
-            The phase of the step the encounters run in, or `None` for the default phase.
+            The phase of the step the encounters run in, or `''` for the default phase.
 
         steepness:
             The steepness `rho` of the probability of a compromise, or `None` for the deterministic threshold.
@@ -104,7 +104,7 @@ class EncountersInteraction(RandomPairsInteraction):
         label: str,
         *,
         target: Role,
-        phase: str | None = None,
+        phase: str = '',
         steepness: float | None = None,
         confidence: Annotated[float, RealSet.closed_open(0, oo)] = 0.2,
         convergence: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,

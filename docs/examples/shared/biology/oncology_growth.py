@@ -11,7 +11,7 @@ from sage.sets.real_set import RealSet
 
 from shared.biology.populations import GrowthInteraction
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.components.laws.utils import pulse_train
 from skcomplex.types import Role
 
@@ -76,7 +76,7 @@ class LogKillInteraction(Interaction):
                 The namespace of the bound elements, the time `t`, and the parameters.
         """
         super()._prepare(context)
-        self.laws_ = [RateLaw(context.target.x, self._get_rate(context))]
+        self.laws_ = [DynamicLaw(target=context.target.x, rate=self._get_rate(context))]
 
     def _get_rate(self, s: SimpleNamespace) -> Expression:
         """Return the rate `-a x U(t)`.

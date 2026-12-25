@@ -24,7 +24,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import ConstraintLaw
+from skcomplex.components.laws import ConstraintLaw, StaticLaw
 from skcomplex.components.laws.utils import where
 from skcomplex.components.spaces import BaseSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
@@ -143,10 +143,10 @@ class VesselSizingInteraction(Interaction):
         s, p = context.target, context
         height = p.depth - s.level
         self.laws_ = [
-            ConstraintLaw(s.r == p.r_c * p.n ** (height / 2), target=s.r),
-            ConstraintLaw(s.l == p.l_c * p.n ** (height / 3), target=s.l),
-            ConstraintLaw(s.volume == pi * s.r**2 * s.l, target=s.volume),
-            ConstraintLaw(s.terminal == where(s.level > p.depth - 1 / 2, 1, 0), target=s.terminal),
+            StaticLaw(constraint=s.r == p.r_c * p.n ** (height / 2), over=s.r),
+            StaticLaw(constraint=s.l == p.l_c * p.n ** (height / 3), over=s.l),
+            StaticLaw(constraint=s.volume == pi * s.r**2 * s.l, over=s.volume),
+            StaticLaw(constraint=s.terminal == where(s.level > p.depth - 1 / 2, 1, 0), over=s.terminal),
         ]
 
 

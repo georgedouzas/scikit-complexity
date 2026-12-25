@@ -20,7 +20,7 @@ from sage.all__sagemath_symbolics import tanh
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -99,7 +99,7 @@ class IceAlbedoBalanceInteraction(Interaction):
         T = context.target.T
         albedo = context.albedo - context.contrast * tanh((T - context.T_ice) / context.width)
         radiation = context.sigma * context.epsilon * T**4
-        self.laws_ = [RateLaw(T.diff(context.t), context.s * (1 - albedo) - radiation)]
+        self.laws_ = [DynamicLaw(target=T.diff(context.t), rate=context.s * (1 - albedo) - radiation)]
 
 
 class EnergyBalanceSystem(BaseSystem):

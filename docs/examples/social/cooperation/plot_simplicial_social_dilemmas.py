@@ -27,11 +27,11 @@ from shared.checks import check_system
 from shared.general.agents import ImitationInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw
 from skcomplex.components.laws.utils import hyperedges, reduction, where
 from skcomplex.components.spaces import BaseSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend, NumbaBackend, NumpyBackend
-from skcomplex.engine.solvers import BaseSolver
+from skcomplex.engine.solvers import BaseSolver, IterationSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, System
 from skcomplex.types import Observable, Role, check_random_state
@@ -121,7 +121,7 @@ class SimplicialDilemmaInteraction(Interaction):
             The payoff `T3` in a 2-simplex whose third member holds the other strategy.
 
         phase:
-            The phase of the step the play runs in, or `None` for the default phase.
+            The phase of the step the play runs in, or `''` for the default phase.
     """
 
     def __init__(
@@ -135,7 +135,7 @@ class SimplicialDilemmaInteraction(Interaction):
         temptation_allied: float = 0.8,
         sucker_opposed: float = -0.2,
         temptation_opposed: float = 1.2,
-        phase: str | None = None,
+        phase: str = '',
     ) -> None:
         super().__init__(label)
         self.target = target
@@ -158,7 +158,7 @@ class SimplicialDilemmaInteraction(Interaction):
         member = context.target
         games = hyperedges(self._get_games(context, member))
         self.laws_: list[BaseTerm] = [
-            UpdateLaw(member.payoff, games / (PAIR * member.triangles), phase=self.phase),
+            DynamicLaw(target=member.payoff, update=games / (PAIR * member.triangles), label=self.phase),
         ]
 
     @staticmethod
@@ -369,7 +369,12 @@ class SimplicialSocialDilemmasSystem(BaseSystem):
             intensity=1 / self.noise,
             phase='imitate',
         )
-        return System(self.label, elements=[players], interactions=[play, imitation])
+        return System(
+            self.label,
+            elements=[players],
+            interactions=[play, imitation],
+            solver=IterationSolver(phases={'play': {'laws': ['play']}, 'imitate': {'laws': ['imitate']}}),
+        )
 
 
 SYSTEM = 'simplicial_social_dilemmas'

@@ -25,7 +25,7 @@ from shared.checks import check_system
 from shared.engineering.signals import PulseInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, RateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -89,7 +89,7 @@ class DampingInteraction(Interaction):
         """
         super()._prepare(context)
         v = context.target.v
-        self.laws_: list[BaseTerm] = [RateLaw(v.diff(context.t), -context.b * v)]
+        self.laws_: list[BaseTerm] = [DynamicLaw(target=v.diff(context.t), rate=-context.b * v)]
 
 
 class MagneticLevitationSystem(BaseSystem):

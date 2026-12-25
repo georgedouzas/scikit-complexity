@@ -16,7 +16,7 @@ from sage.sets.real_set import RealSet
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import BaseInteraction, Interaction
-from skcomplex.components.laws import BaseTerm, EventLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, EventLaw, RateLaw
 from skcomplex.errors import ValidationError
 from skcomplex.types import Role
 
@@ -185,20 +185,26 @@ class TumourImmuneChemotherapyInteraction(Interaction):
         E, A, N, U = s.E, s.A, s.N, s.U
         kill = 1 - exp(-U)
         self.laws_: list[BaseTerm] = [
-            RateLaw(
-                E,
-                context.s
+            DynamicLaw(
+                target=E,
+                rate=context.s
                 + context.rho * E * A / (context.alpha + A)
                 - context.d1 * E
                 - context.c1 * E * A
                 - context.a1 * kill * E,
             ),
-            RateLaw(
-                A,
-                context.r1 * A * (1 - context.b1 * A) - context.c2 * E * A - context.c3 * N * A - context.a2 * kill * A,
+            DynamicLaw(
+                target=A,
+                rate=context.r1 * A * (1 - context.b1 * A)
+                - context.c2 * E * A
+                - context.c3 * N * A
+                - context.a2 * kill * A,
             ),
-            RateLaw(N, context.r2 * N * (1 - context.b2 * N) - context.c4 * N * A - context.a3 * kill * N),
-            RateLaw(U, s.u - context.k * U),
+            DynamicLaw(
+                target=N,
+                rate=context.r2 * N * (1 - context.b2 * N) - context.c4 * N * A - context.a3 * kill * N,
+            ),
+            DynamicLaw(target=U, rate=s.u - context.k * U),
         ]
 
 
@@ -288,7 +294,11 @@ class TherapySwitchInteraction(Interaction):
         super()._prepare(context)
         guard = SR(self.signal(context) - context.threshold)
         reset = {getattr(context.target, self.state): SR(self.value)}
-        self.laws_: list[BaseTerm] = [EventLaw(guard, reset, self.direction, False, label=self.label)]
+        self.laws_: list[BaseTerm] = [
+            DynamicLaw(
+                events={self.label: {'when': guard, 'reset': reset, 'direction': self.direction, 'stop': False}},
+            ),
+        ]
 
 
 def get_therapy_switches(

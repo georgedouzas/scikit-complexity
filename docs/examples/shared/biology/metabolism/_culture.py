@@ -17,7 +17,7 @@ from sage.sets.real_set import RealSet
 from shared.biology.metabolism._flux_balance import FluxBalanceInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, ConstraintLaw, ObjectiveLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, StaticLaw
 from skcomplex.components.laws.utils import either, where
 from skcomplex.components.spaces import BaseSpace
 from skcomplex.types import Role
@@ -132,7 +132,7 @@ class GrowthInteraction(Interaction):
         """
         super()._prepare(context)
         flux = getattr(context.cell, FluxBalanceInteraction.get_flux_name(self.reaction))
-        self.laws_: list[BaseTerm] = [RateLaw(context.biomass.x, flux * context.biomass.x)]
+        self.laws_: list[BaseTerm] = [DynamicLaw(target=context.biomass.x, rate=flux * context.biomass.x)]
 
 
 class ExchangeInteraction(Interaction):
@@ -202,10 +202,10 @@ class ExchangeInteraction(Interaction):
         flux = getattr(context.cell, FluxBalanceInteraction.get_flux_name(self.reaction))
         amount, biomass = context.substrate.c, context.biomass.x
         held = where(amount > 0, amount, 0)
-        laws: list[BaseTerm] = [ConstraintLaw(flux >= -context.vmax * held / (context.km + held), target=flux)]
+        laws: list[BaseTerm] = [StaticLaw(constraint=flux >= -context.vmax * held / (context.km + held), over=flux)]
         if self.interval is not None:
-            laws.append(ConstraintLaw(flux >= -held / (biomass * float(self.interval)), target=flux))
-        laws.append(RateLaw(amount, flux * biomass * where(either(amount > 0, flux > 0), 1, 0)))
+            laws.append(StaticLaw(constraint=flux >= -held / (biomass * float(self.interval)), over=flux))
+        laws.append(DynamicLaw(target=amount, rate=flux * biomass * where(either(amount > 0, flux > 0), 1, 0)))
         self.laws_ = laws
 
 
@@ -304,15 +304,15 @@ class CommunityInteraction(Interaction):
             state = getattr(context.medium, self.get_state_name(reaction))
             targets.append(state)
             laws += [
-                ConstraintLaw(state == self._get_weighted(context.members, reaction)),
-                ConstraintLaw(state >= float(floor)),
+                StaticLaw(constraint=state == self._get_weighted(context.members, reaction)),
+                StaticLaw(constraint=state >= float(floor)),
             ]
         name = FluxBalanceInteraction.get_flux_name(self.growth)
         growth = [getattr(member, name) for member in context.members]
         if self.common_rate:
-            laws += [ConstraintLaw(item == growth[0]) for item in growth[1:]]
+            laws += [StaticLaw(constraint=item == growth[0]) for item in growth[1:]]
         objective = -self._get_weighted(context.members, self.growth)
-        self.laws_ = [*laws, ObjectiveLaw([objective], [*targets, *growth])]
+        self.laws_ = [*laws, StaticLaw(objective=[objective], over=[*targets, *growth])]
 
 
 class ObjectiveFloorInteraction(Interaction):
@@ -358,7 +358,9 @@ class ObjectiveFloorInteraction(Interaction):
         weights = self.weights or {}
         fluxes = [getattr(context.cell, FluxBalanceInteraction.get_flux_name(name)) for name in weights]
         terms = [float(weight) * flux for weight, flux in zip(weights.values(), fluxes, strict=True)]
-        self.laws_: list[BaseTerm] = [ConstraintLaw(sum(terms[1:], terms[0]) >= float(self.floor), target=fluxes[0])]
+        self.laws_: list[BaseTerm] = [
+            StaticLaw(constraint=sum(terms[1:], terms[0]) >= float(self.floor), over=fluxes[0]),
+        ]
 
 
 class SwitchInteraction(Interaction):
@@ -400,6 +402,9 @@ class SwitchInteraction(Interaction):
         """
         super()._prepare(context)
         self.laws_: list[BaseTerm] = [
-            UpdateLaw(getattr(context.cell, FluxBalanceInteraction.get_gene_name(gene)), 1 - context.node.x)
+            DynamicLaw(
+                target=getattr(context.cell, FluxBalanceInteraction.get_gene_name(gene)),
+                update=1 - context.node.x,
+            )
             for gene in self.genes
         ]

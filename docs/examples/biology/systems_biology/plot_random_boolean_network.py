@@ -23,7 +23,7 @@ from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from shared.checks import check_system, expect_error
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
 from skcomplex.engine.backends import BaseBackend, NumpyBackend
 from skcomplex.engine.compile._pass_compiler import PassCompiler
 from skcomplex.engine.solvers import BaseSolver
@@ -158,7 +158,7 @@ class TruthTablesInteraction(Interaction):
         nodes = context.target
         random = self.annealed or self.update == 'asynchronous'
         call = Call(self._get_next, (nodes.x,), random=random, vectorized=True)
-        self.laws_: list[BaseTerm] = [UpdateLaw(nodes.x, call)]
+        self.laws_: list[BaseTerm] = [DynamicLaw(target=nodes.x, update=call)]
 
     def _get_next(
         self,

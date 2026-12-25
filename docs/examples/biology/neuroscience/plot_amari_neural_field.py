@@ -22,7 +22,7 @@ from scipy.optimize import brentq
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import (
     convolve,
     displacement,
@@ -210,7 +210,7 @@ class AmariNeuralFieldSystem(BaseSystem):
         rate = Interaction(
             'rate',
             roles={'target': 'field'},
-            laws=lambda s: [RateLaw(s.target.u, self._get_amari_rate(s))],
+            laws=lambda s: [DynamicLaw(target=s.target.u, rate=self._get_amari_rate(s))],
             params={'tau': self.tau, 'h': self.h, 'A': self.A, 'sigma': self.sigma},
         )
         return System(self.label, elements=[field], interactions=[rate])

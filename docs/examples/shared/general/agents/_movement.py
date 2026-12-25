@@ -12,7 +12,7 @@ from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
 from skcomplex.components.spaces import BaseSpace
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.errors import ValidationError
@@ -101,7 +101,7 @@ class MovementInteraction(Interaction):
             The order of the agents, `'sequential'`, `'random-sequential'`, or `'member'`.
 
         phase:
-            The phase of the step the movement runs in, or `None` for the default phase.
+            The phase of the step the movement runs in, or `''` for the default phase.
 
         ties:
             The cell the step `'best'` takes among cells of equal highest score, `'random'`, `'first'`, or `'nearest'`,
@@ -152,7 +152,7 @@ class MovementInteraction(Interaction):
         cost: Cost | None = None,
         vision: Vision | None = None,
         schedule: str = 'random-sequential',
-        phase: str | None = None,
+        phase: str = '',
         ties: str | None = None,
         params: Mapping[str, object] | None = None,
         per_member: Mapping[str, str] | None = None,
@@ -406,5 +406,7 @@ class MovementInteraction(Interaction):
                 The rule that moves the agents every step.
         """
         if self.schedule == 'member':
-            return [UpdateLaw(self._get_member(namespace, 'target'), self._move_member, phase=self.phase)]
-        return [UpdateLaw(namespace, self._move_all, phase=self.phase)]
+            return [
+                DynamicLaw(target=self._get_member(namespace, 'target'), update=self._move_member, label=self.phase),
+            ]
+        return [DynamicLaw(target=namespace, update=self._move_all, label=self.phase)]

@@ -22,10 +22,10 @@ from sage.all__sagemath_symbolics import NN
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw
 from skcomplex.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from skcomplex.engine.backends import BaseBackend
-from skcomplex.engine.solvers import BaseSolver
+from skcomplex.engine.solvers import BaseSolver, LatticeSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, System
 from skcomplex.types import Array, Observable, Role, check_random_state
@@ -105,13 +105,11 @@ class CyclicInvasionInteraction(Interaction):
         super()._prepare(context)
         strategy = context.target.strategy
         self.laws_: list[BaseTerm] = [
-            UpdateLaw(
-                strategy,
-                self._invade,
-                neighborhood=NEAREST,
-                schedule='random-sequential',
+            DynamicLaw(
+                target=strategy,
+                update=self._invade,
+                update_params={'neighborhood': NEAREST, 'stochastic': True},
                 label=self.label,
-                stochastic=True,
             ),
         ]
 
@@ -213,6 +211,7 @@ class RockPaperScissorsSystem(BaseSystem):
             interactions=[
                 CyclicInvasionInteraction('invasion', target='lattice'),
             ],
+            solver=LatticeSolver(schedules={'invasion': 'random-sequential'}),
         )
 
 

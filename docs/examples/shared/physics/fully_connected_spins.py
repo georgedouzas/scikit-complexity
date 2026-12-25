@@ -14,7 +14,7 @@ from sage.sets.real_set import RealSet
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import JumpLaw
+from skcomplex.components.laws import DynamicLaw, JumpLaw
 from skcomplex.components.laws.utils import reduction, where
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.engine.backends import BaseBackend
@@ -111,7 +111,10 @@ class GlauberFlipInteraction(Interaction):
         super()._prepare(context)
         spin = context.target.spin
         rate = 1 / (1 + exp(2 * spin * self._get_field(context) / context.temperature))
-        self.laws_ = [JumpLaw(where(spin > 0, rate, 0), {spin: -2}), JumpLaw(where(spin < 0, rate, 0), {spin: 2})]
+        self.laws_ = [
+            DynamicLaw(jumps={'jump': {'frequency': where(spin > 0, rate, 0), 'change': {spin: -2}}}),
+            DynamicLaw(jumps={'jump': {'frequency': where(spin < 0, rate, 0), 'change': {spin: 2}}}),
+        ]
 
 
 def _get_magnetization() -> Observable:

@@ -25,7 +25,7 @@ from shared.checks import check_system
 from shared.physics.active_matter_particles import ActiveBrownianParticlesSystem
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw, UpdateLaw
 from skcomplex.components.spaces import BaseSpace, ContinuousSpace
 from skcomplex.components.types import AgentViewProtocol
 from skcomplex.engine.backends import BaseBackend
@@ -146,7 +146,7 @@ class RunAndTumbleInteraction(Interaction):
                 The namespace of the target, the time `t`, and the parameters.
         """
         super()._prepare(context)
-        self.laws_ = [UpdateLaw(context.target, self._run_and_tumble)]
+        self.laws_ = [DynamicLaw(target=context.target, update=self._run_and_tumble)]
 
     def _run_and_tumble(self, agent: TumblerView, system: SystemView) -> None:
         """Run one step along the direction, then tumble at random.

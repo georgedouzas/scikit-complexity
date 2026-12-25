@@ -29,7 +29,7 @@ from shared.checks import check_system
 from shared.general.agents import MovementInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import BaseInteraction, Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
 from skcomplex.components.laws.utils import pairs
 from skcomplex.components.spaces import BaseSpace, ContinuousSpace
 from skcomplex.components.types import AgentViewProtocol
@@ -241,8 +241,8 @@ class DietInteraction(Interaction):
         label: str,
         *,
         target: Role,
-        day_phase: str | None = 'evening',
-        week_phase: str | None = 'week',
+        day_phase: str = 'evening',
+        week_phase: str = 'week',
         activity: float = 1.55,
         height: Annotated[npt.ArrayLike, PerMember('target'), RealSet.open(0, oo)] = 170.0,
         age: Annotated[npt.ArrayLike, PerMember('target'), RealSet.open(0, oo)] = 40.0,
@@ -266,8 +266,8 @@ class DietInteraction(Interaction):
         """
         super()._prepare(context)
         self.laws_: list[BaseTerm] = [
-            UpdateLaw(context.target, self._count_day, phase=self.day_phase),
-            UpdateLaw(context.target, self._gain_weight, phase=self.week_phase),
+            DynamicLaw(target=context.target, update=self._count_day, label=self.day_phase),
+            DynamicLaw(target=context.target, update=self._gain_weight, label=self.week_phase),
         ]
 
     def _count_day(self, agent: EaterView, system: SystemView) -> None:
@@ -358,7 +358,7 @@ class MealInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [UpdateLaw(context, self._eat, phase=phase) for phase in MEALS]
+        self.laws_: list[BaseTerm] = [DynamicLaw(target=context, update=self._eat, label=phase) for phase in MEALS]
 
     def _eat(self, system: SystemView) -> None:
         """Let every person eat a meal at a restaurant within reach, or the nearest one, in random order."""
@@ -608,7 +608,12 @@ class ObesitySystem(BaseSystem):
             habit=np.arange(self.n_people) % 3,
             kind=kinds,
         )
-        phases = {'home': {}, 'work': {}, 'evening': {}, 'week': {'period': DAYS_PER_WEEK}}
+        phases = {
+            'home': {'laws': ['home']},
+            'work': {'laws': ['work']},
+            'evening': {'laws': ['evening']},
+            'week': {'laws': ['week'], 'period': DAYS_PER_WEEK},
+        }
         return System(
             self.label,
             elements=[people, restaurants],

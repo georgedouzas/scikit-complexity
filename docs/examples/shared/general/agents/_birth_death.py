@@ -9,7 +9,7 @@ from typing import ClassVar
 
 from skcomplex import Tags
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
 from skcomplex.components.spaces import BaseSpace
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.errors import ValidationError
@@ -87,7 +87,7 @@ class BirthDeathInteraction(Interaction):
             The order of the agents, `'sequential'`, `'random-sequential'`, or `'member'`.
 
         phase:
-            The phase of the step the process runs in, or `None` for the default phase.
+            The phase of the step the process runs in, or `''` for the default phase.
 
         group:
             The path of the variable group the new agents join, or `None` for the group of the target.
@@ -176,7 +176,7 @@ class BirthDeathInteraction(Interaction):
         split: Sequence[str] = (),
         mutate: Mutation | None = None,
         schedule: str = 'random-sequential',
-        phase: str | None = None,
+        phase: str = '',
         group: Role | None = None,
         values: Values | None = None,
         keep: Chance | None = None,
@@ -485,5 +485,7 @@ class BirthDeathInteraction(Interaction):
                 The rule that removes and creates agents every step.
         """
         if self.schedule == 'member':
-            return [UpdateLaw(self._get_member(namespace, 'target'), self._live_member, phase=self.phase)]
-        return [UpdateLaw(namespace, self._live, phase=self.phase)]
+            return [
+                DynamicLaw(target=self._get_member(namespace, 'target'), update=self._live_member, label=self.phase),
+            ]
+        return [DynamicLaw(target=namespace, update=self._live, label=self.phase)]

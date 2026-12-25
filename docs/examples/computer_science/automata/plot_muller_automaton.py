@@ -20,7 +20,7 @@ import numpy.typing as npt
 from shared.checks import check_system, expect_error
 from shared.computer_science.automata import CayleySpace, GeneratorNeighborhood, PairCellElement, free_group
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw
 from skcomplex.components.spaces import BaseSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -76,7 +76,12 @@ class MullerRuleInteraction(Interaction):
         super()._prepare(context)
         states = (context.target.first, context.target.second)
         self.laws_: list[BaseTerm] = [
-            UpdateLaw(states, self._get_function(), neighborhood=FREE_GENERATORS, label=self.label),
+            DynamicLaw(
+                target=states,
+                update=self._get_function(),
+                update_params={'neighborhood': FREE_GENERATORS},
+                label=self.label,
+            ),
         ]
 
 

@@ -28,7 +28,7 @@ from shared.checks import check_system
 from shared.economics.policy import PolicyRuleInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
 from skcomplex.components.laws.utils import pairs
 from skcomplex.components.types import AgentViewProtocol
 from skcomplex.engine.backends import BaseBackend
@@ -188,7 +188,7 @@ class PaymentsInteraction(Interaction):
         customers: Role,
         spending: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
         repayment: Annotated[float, RealSet.closed_open(0, oo)] = 0.05,
-        phase: str | None = 'pay',
+        phase: str = 'pay',
     ) -> None:
         super().__init__(label)
         self.customers = customers
@@ -205,8 +205,8 @@ class PaymentsInteraction(Interaction):
         """
         super()._prepare(context)
         self.laws_: list[BaseTerm] = [
-            UpdateLaw(context, self._pay, phase=self.phase),
-            UpdateLaw(context, self._repay, phase=self.phase),
+            DynamicLaw(target=context, update=self._pay, label=self.phase),
+            DynamicLaw(target=context, update=self._repay, label=self.phase),
         ]
 
     @staticmethod
@@ -280,7 +280,7 @@ class LendingInteraction(Interaction):
             The customers who borrow and are paid.
 
         phase:
-            The phase the banks lend in, or `None` for the default phase.
+            The phase the banks lend in, or `''` for the default phase.
     """
 
     _law_classes = (UpdateLaw,)
@@ -291,7 +291,7 @@ class LendingInteraction(Interaction):
         *,
         target: Role = 'banks',
         customers: Role = 'customers',
-        phase: str | None = None,
+        phase: str = '',
     ) -> None:
         super().__init__(label)
         self.target = target
@@ -306,7 +306,7 @@ class LendingInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [UpdateLaw(context.target, self._lend, phase=self.phase)]
+        self.laws_: list[BaseTerm] = [DynamicLaw(target=context.target, update=self._lend, label=self.phase)]
 
     def _lend(self, agent: ReserveBankView, system: SystemView) -> None:
         """Lend the excess reserves to a random customer.
@@ -351,7 +351,7 @@ class PolicySwitchInteraction(PolicyRuleInteraction[SystemView]):
             Unused, the regulator overrides `_act`.
 
         phase:
-            The phase the regulator acts in, or `None` for the default phase.
+            The phase the regulator acts in, or `''` for the default phase.
 
         ratio:
             The reserve ratio before the change.
@@ -371,7 +371,7 @@ class PolicySwitchInteraction(PolicyRuleInteraction[SystemView]):
         label: str,
         *,
         rule: Callable[[SystemView], None] | None = None,
-        phase: str | None = None,
+        phase: str = '',
         ratio: Annotated[float, RealSet.open(0, oo)] = 0.1,
         new_ratio: Annotated[float, RealSet.open(0, oo)] = 0.1,
         change_at: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
@@ -560,7 +560,13 @@ class FractionalReserveBankingSystem(BaseSystem):
                 ),
                 LendingInteraction('lending', phase='lend'),
             ],
-            solver=MesaSolver(phases={'regulate': {}, 'pay': {}, 'lend': {'repeat': 10}}),
+            solver=MesaSolver(
+                phases={
+                    'regulate': {'laws': ['regulate']},
+                    'pay': {'laws': ['pay']},
+                    'lend': {'laws': ['lend'], 'repeat': 10},
+                },
+            ),
         )
 
 

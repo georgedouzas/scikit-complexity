@@ -22,7 +22,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import NoiseLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw, NoiseLaw, RateLaw, UpdateLaw
 from skcomplex.components.laws.utils import clip
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SDESolver
@@ -99,9 +99,9 @@ class KimuraDriftInteraction(Interaction):
         x, Ns = context.target.x, context.Ns
         variance = clip(x * (1 - x), low=0)
         self.laws_ = [
-            RateLaw(x, Ns * variance),
-            NoiseLaw(x, sqrt(2 * variance)),
-            UpdateLaw(x, clip(x, low=0, high=1)),
+            DynamicLaw(target=x, rate=Ns * variance),
+            DynamicLaw(target=x, noise=sqrt(2 * variance)),
+            DynamicLaw(target=x, update=clip(x, low=0, high=1)),
         ]
 
 

@@ -26,7 +26,7 @@ from shared.checks import check_system, expect_error
 from shared.general.agents import EvolutionInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.types import SystemViewProtocol
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.runtime import TrajectoryResult
@@ -80,7 +80,7 @@ class MoranStepInteraction(EvolutionInteraction):
             The intensity of selection of the payoff matrix.
 
         phase:
-            The phase of the step the generation runs in, or `None` for the default phase.
+            The phase of the step the generation runs in, or `''` for the default phase.
     """
 
     def __init__(
@@ -92,7 +92,7 @@ class MoranStepInteraction(EvolutionInteraction):
         mutation: Annotated[float, RealSet.closed(0, 1)] = 0.0,
         payoff: Sequence[Sequence[float]] | None = None,
         w: Annotated[float, RealSet.closed(0, 1)] = 1.0,
-        phase: str | None = None,
+        phase: str = '',
     ) -> None:
         super().__init__(
             label,
@@ -587,7 +587,7 @@ class ScoringInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the scoring of the strategy in its phase."""
         super()._prepare(context)
-        self.laws_ = [UpdateLaw(context.target, self.score, phase='scoring')]
+        self.laws_ = [DynamicLaw(target=context.target, update=self.score, label='scoring')]
 
     def score(self, agent: BitStringView, system: SystemView) -> None:
         """Set the fitness to the count of ones."""
@@ -604,7 +604,7 @@ class AliasEvolutionInteraction(EvolutionInteraction):
         target: Role,
         renamed: str,
         alias: float,
-        phase: str | None = None,
+        phase: str = '',
         replacement: str = 'generational',
         mutation: float = 0.01,
     ) -> None:
@@ -623,7 +623,7 @@ def _run_evolution(evolution: EvolutionInteraction, strategies: np.ndarray, unti
     system = System(
         elements=[group],
         interactions=[ScoringInteraction('scoring', target='agents'), evolution],
-        solver=MesaSolver(phases={'scoring': {}, 'evolution': {}}),
+        solver=MesaSolver(phases={'scoring': {'laws': ['scoring']}, 'evolution': {'laws': ['evolution']}}),
         random_state=seed,
     )
     return system.prepare().simulate(until)

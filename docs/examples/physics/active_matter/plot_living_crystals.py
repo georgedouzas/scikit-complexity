@@ -31,7 +31,7 @@ from shared.physics.collective import (
     SoftSphereInteraction,
 )
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.components.laws.utils import neighbors
 from skcomplex.components.spaces import Neighborhood
 from skcomplex.engine.backends import BaseBackend
@@ -96,7 +96,9 @@ class PhoreticAttractionInteraction(Interaction):
         separation = x - s.target.other.x
         r = sqrt(separation.dot_product(separation))
         drift = -s.v0 * s.R**2 / r**2 * separation / r
-        self.laws_ = [RateLaw(x, neighbors(drift, neighborhood=Neighborhood('radius', {'radius': self.cutoff})))]
+        self.laws_ = [
+            DynamicLaw(target=x, rate=neighbors(drift, neighborhood=Neighborhood('radius', {'radius': self.cutoff}))),
+        ]
 
 
 class LivingCrystalsSystem(BaseSystem):

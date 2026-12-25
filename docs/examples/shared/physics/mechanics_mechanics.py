@@ -6,7 +6,7 @@
 from types import SimpleNamespace
 
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.types import Role
 
 GRAVITY = 9.81
@@ -46,4 +46,4 @@ class UniformGravityInteraction(Interaction):
         """
         super()._prepare(context)
         height = getattr(context.target, self.coordinate)
-        self.laws_ = [RateLaw(height.diff(context.t, 2), -context.g)]
+        self.laws_ = [DynamicLaw(target=height.diff(context.t, 2), rate=-context.g)]

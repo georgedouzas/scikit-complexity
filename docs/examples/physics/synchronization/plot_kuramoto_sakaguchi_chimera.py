@@ -24,7 +24,7 @@ from shared.checks import check_system
 from shared.physics.oscillators import order_parameter
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.components.laws.utils import reduction
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
@@ -79,7 +79,7 @@ class PopulationCouplingInteraction(Interaction):
         shifted = theta + context.alpha
         sines, cosines = reduction(sin(phases)), reduction(cos(phases))
         rate = context.K * (sines * cos(shifted) - cosines * sin(shifted)) / reduction(1, kind='count')
-        self.laws_ = [RateLaw(theta.diff(context.t), rate)]
+        self.laws_ = [DynamicLaw(target=theta.diff(context.t), rate=rate)]
 
 
 class KuramotoSakaguchiChimeraSystem(BaseSystem):

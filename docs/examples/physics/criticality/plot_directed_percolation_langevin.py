@@ -24,7 +24,7 @@ from sage.all__sagemath_symbolics import sqrt
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import NoiseLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw, NoiseLaw, RateLaw, UpdateLaw
 from skcomplex.components.laws.utils import laplacian
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.engine.backends import BaseBackend
@@ -140,11 +140,11 @@ class ActivePercolationInteraction(Interaction):
         s, t = context, context.t
         rho, nu = s.target.rho, s.target.nu
         self.laws_ = [
-            RateLaw(rho.diff(t), (s.a + s.b * nu) * rho - s.c * rho**2 + s.d * laplacian(rho)),
-            NoiseLaw(rho, s.e * sqrt(rho)),
-            RateLaw(nu.diff(t), laplacian(nu) + s.f - s.g * rho),
-            UpdateLaw(rho, (rho + abs(rho)) / 2),
-            UpdateLaw(nu, (nu + abs(nu)) / 2),
+            DynamicLaw(target=rho.diff(t), rate=(s.a + s.b * nu) * rho - s.c * rho**2 + s.d * laplacian(rho)),
+            DynamicLaw(target=rho, noise=s.e * sqrt(rho)),
+            DynamicLaw(target=nu.diff(t), rate=laplacian(nu) + s.f - s.g * rho),
+            DynamicLaw(target=rho, update=(rho + abs(rho)) / 2),
+            DynamicLaw(target=nu, update=(nu + abs(nu)) / 2),
         ]
 
 

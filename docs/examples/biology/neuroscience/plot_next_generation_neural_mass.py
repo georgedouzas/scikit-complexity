@@ -25,7 +25,7 @@ from scipy.signal import find_peaks, welch
 from shared.checks import check_system, expect_error
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -133,9 +133,9 @@ class NeuralMassInteraction(Interaction):
         super()._prepare(context)
         p, tau = context.target, context.tau
         self.laws_ = [
-            RateLaw(p.r, context.delta / (tau**2 * pi) + 2 * p.r * p.v / tau),
-            RateLaw(p.v, (p.v**2 + context.H) / tau - tau * (pi * p.r) ** 2),
-            RateLaw(p.s, (p.r - p.s) / context.tau_d),
+            DynamicLaw(target=p.r, rate=context.delta / (tau**2 * pi) + 2 * p.r * p.v / tau),
+            DynamicLaw(target=p.v, rate=(p.v**2 + context.H) / tau - tau * (pi * p.r) ** 2),
+            DynamicLaw(target=p.s, rate=(p.r - p.s) / context.tau_d),
         ]
 
 
@@ -206,7 +206,7 @@ class SynapticDriveInteraction(Interaction):
         """
         super()._prepare(context)
         s = context
-        self.laws_ = [RateLaw(s.target.v, s.J * getattr(s.source, self.field))]
+        self.laws_ = [DynamicLaw(target=s.target.v, rate=s.J * getattr(s.source, self.field))]
 
 
 class ThetaForcingInteraction(Interaction):
@@ -261,7 +261,7 @@ class ThetaForcingInteraction(Interaction):
         super()._prepare(context)
         s = context
         current = s.I0 / 2 * (1 - cos(2 * pi * s.nu * s.t / 1000))
-        self.laws_ = [RateLaw(s.target.v, current / s.tau)]
+        self.laws_ = [DynamicLaw(target=s.target.v, rate=current / s.tau)]
 
 
 class NextGenerationNeuralMassSystem(BaseSystem):

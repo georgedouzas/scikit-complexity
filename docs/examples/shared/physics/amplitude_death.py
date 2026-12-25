@@ -19,7 +19,7 @@ from scipy import stats
 from shared.physics.oscillators import StuartLandauInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.components.laws.utils import reduction
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -79,7 +79,9 @@ class GlobalCouplingInteraction(Interaction):
         """
         super()._prepare(context)
         x, other = getattr(context.target, self.state), getattr(context.target.other, self.state)
-        self.laws_ = [RateLaw(x.diff(context.t), reduction(context.K * (other - x)) / reduction(1, kind='count'))]
+        self.laws_ = [
+            DynamicLaw(target=x.diff(context.t), rate=reduction(context.K * (other - x)) / reduction(1, kind='count')),
+        ]
 
 
 def _get_amplitude(member: SimpleNamespace) -> Expression:

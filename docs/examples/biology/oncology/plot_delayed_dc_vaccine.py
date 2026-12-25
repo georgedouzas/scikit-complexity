@@ -25,7 +25,7 @@ from shared.checks import check_system
 from shared.general.reactions import ReactionInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
@@ -459,7 +459,7 @@ class DelayedDCVaccineSystem(BaseSystem):
                 'tumour_growth',
                 roles={'target': 'site'},
                 params={'r1': self.r1, 'b': self.b},
-                laws=lambda s: [RateLaw(s.target.A, s.r1 * s.target.A * log(s.b / s.target.A))],
+                laws=lambda s: [DynamicLaw(target=s.target.A, rate=s.r1 * s.target.A * log(s.b / s.target.A))],
             ),
             ReactionInteraction(
                 'cytotoxic_kill',
@@ -492,9 +492,9 @@ class DelayedDCVaccineSystem(BaseSystem):
                 roles={'target': 'site'},
                 params={'rho1': self.rho1, 'tau1': self.tau1, 'g2': self.g2},
                 laws=lambda s: [
-                    RateLaw(
-                        s.target.ENK,
-                        s.rho1
+                    DynamicLaw(
+                        target=s.target.ENK,
+                        rate=s.rho1
                         * s.target.ENK(t=s.t - s.tau1)
                         * s.target.C(t=s.t - s.tau1)
                         / (s.g2 + s.target.C(t=s.t - s.tau1)),
@@ -536,9 +536,9 @@ class DelayedDCVaccineSystem(BaseSystem):
                 roles={'target': 'site'},
                 params={'rho3': self.rho3, 'tau2': self.tau2},
                 laws=lambda s: [
-                    RateLaw(
-                        s.target.E,
-                        s.rho3
+                    DynamicLaw(
+                        target=s.target.E,
+                        rate=s.rho3
                         * s.target.ENC(t=s.t - 7 * s.tau2)
                         * s.target.ED(t=s.t - 7 * s.tau2)
                         / (s.cytotoxic_priming.km + s.target.ED(t=s.t - 7 * s.tau2)),
@@ -550,9 +550,9 @@ class DelayedDCVaccineSystem(BaseSystem):
                 roles={'target': 'site'},
                 params={'m1': self.m1},
                 laws=lambda s: [
-                    RateLaw(
-                        s.target.E,
-                        s.m1
+                    DynamicLaw(
+                        target=s.target.E,
+                        rate=s.m1
                         * s.target.ED(t=s.t - s.primed_expansion.tau2)
                         * s.target.E(t=s.t - s.primed_expansion.tau2)
                         / (s.cytotoxic_priming.km + s.target.ED(t=s.t - s.primed_expansion.tau2)),
@@ -564,9 +564,9 @@ class DelayedDCVaccineSystem(BaseSystem):
                 roles={'target': 'site'},
                 params={'rho4': self.rho4, 'g4': self.g4},
                 laws=lambda s: [
-                    RateLaw(
-                        s.target.E,
-                        s.rho4
+                    DynamicLaw(
+                        target=s.target.E,
+                        rate=s.rho4
                         * s.target.E(t=s.t - s.primed_expansion.tau2)
                         * s.target.C(t=s.t - s.primed_expansion.tau2) ** 2
                         / (s.g4 + s.target.C(t=s.t - s.primed_expansion.tau2) ** 2),
@@ -617,7 +617,7 @@ class DelayedDCVaccineSystem(BaseSystem):
                 roles={'target': 'site'},
                 params={'rho5': self.rho5, 'g6': self.g6},
                 laws=lambda s: [
-                    RateLaw(s.target.C, s.rho5 * s.target.E**2 * s.target.C / (s.g6 + s.target.E**2)),
+                    DynamicLaw(target=s.target.C, rate=s.rho5 * s.target.E**2 * s.target.C / (s.g6 + s.target.E**2)),
                 ],
             ),
             MichaelisMentenInteraction(
@@ -641,9 +641,9 @@ class DelayedDCVaccineSystem(BaseSystem):
                 roles={'target': 'site'},
                 params={'rho7': self.rho7, 'tau3': self.tau3, 'g8': self.g8},
                 laws=lambda s: [
-                    RateLaw(
-                        s.target.ER,
-                        s.rho7
+                    DynamicLaw(
+                        target=s.target.ER,
+                        rate=s.rho7
                         * s.target.ER(t=s.t - s.tau3)
                         * s.target.A(t=s.t - s.tau3) ** 2
                         / (s.g8 + s.target.A(t=s.t - s.tau3) ** 2),
@@ -655,9 +655,9 @@ class DelayedDCVaccineSystem(BaseSystem):
                 roles={'target': 'site'},
                 params={'rho8': self.rho8, 'g9': self.g9},
                 laws=lambda s: [
-                    RateLaw(
-                        s.target.ER,
-                        s.rho8
+                    DynamicLaw(
+                        target=s.target.ER,
+                        rate=s.rho8
                         * s.target.ER(t=s.t - s.antigen_expansion.tau3)
                         * s.target.C(t=s.t - s.antigen_expansion.tau3)
                         / (s.g9 + s.target.C(t=s.t - s.antigen_expansion.tau3)),
@@ -691,9 +691,9 @@ class DelayedDCVaccineSystem(BaseSystem):
                 roles={'target': 'site'},
                 params={'m2': self.m2},
                 laws=lambda s: [
-                    RateLaw(
-                        s.target.E1H,
-                        s.m2
+                    DynamicLaw(
+                        target=s.target.E1H,
+                        rate=s.m2
                         * s.target.ED(t=s.t - 2 * s.antigen_expansion.tau3)
                         * s.target.ENH(t=s.t - 2 * s.antigen_expansion.tau3)
                         / (s.cytotoxic_priming.km + s.target.ED(t=s.t - 2 * s.antigen_expansion.tau3)),
@@ -713,9 +713,9 @@ class DelayedDCVaccineSystem(BaseSystem):
                 roles={'target': 'site'},
                 params={'rho10': self.rho10},
                 laws=lambda s: [
-                    RateLaw(
-                        s.target.E1H,
-                        s.rho10
+                    DynamicLaw(
+                        target=s.target.E1H,
+                        rate=s.rho10
                         * s.target.ED(t=s.t - s.antigen_expansion.tau3)
                         * s.target.E(t=s.t - s.antigen_expansion.tau3)
                         / (s.cytotoxic_priming.km + s.target.ED(t=s.t - s.antigen_expansion.tau3)),

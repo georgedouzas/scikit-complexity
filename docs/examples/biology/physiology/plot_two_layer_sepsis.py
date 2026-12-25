@@ -25,7 +25,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.components.spaces import BaseSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -99,7 +99,7 @@ class CellRotationInteraction(Interaction):
                 The namespace of the target, the time `t`, and the parameters.
         """
         super()._prepare(context)
-        self.laws_ = [RateLaw(context.target.phi, context.omega)]
+        self.laws_ = [DynamicLaw(target=context.target.phi, rate=context.omega)]
 
 
 class CytokineLinkElement(Element):
@@ -210,8 +210,8 @@ class AdaptivePhaseCouplingInteraction(Interaction):
         difference = s.target.phi - s.source.phi
         kappa = s.edge.kappa
         self.laws_ = [
-            RateLaw(s.target.phi, -(s.a + kappa) * sin(difference + s.alpha) / s.N),
-            RateLaw(kappa, -s.epsilon * (kappa + sin(difference - s.beta))),
+            DynamicLaw(target=s.target.phi, rate=-(s.a + kappa) * sin(difference + s.alpha) / s.N),
+            DynamicLaw(target=kappa, rate=-s.epsilon * (kappa + sin(difference - s.beta))),
         ]
 
 
@@ -260,7 +260,7 @@ class LayerCouplingInteraction(Interaction):
         """
         super()._prepare(context)
         s = context
-        self.laws_ = [RateLaw(s.target.phi, -s.sigma * sin(s.target.phi - s.source.phi))]
+        self.laws_ = [DynamicLaw(target=s.target.phi, rate=-s.sigma * sin(s.target.phi - s.source.phi))]
 
 
 class TwoLayerSepsisSystem(BaseSystem):

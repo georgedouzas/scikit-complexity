@@ -25,7 +25,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw, UpdateLaw
 from skcomplex.components.laws.utils import draw, minimum, neighbors, reduction, where
 from skcomplex.components.spaces import BaseSpace, LatticeSpace, Neighborhood, NetworkSpace
 from skcomplex.engine.backends import BaseBackend, NumbaBackend, NumpyBackend
@@ -145,11 +145,20 @@ class ExtinctionInteraction(Interaction):
             raise ValidationError(error_msg)
         fitness = context.target.fitness
         if self.neighbors == 'random':
-            self.laws_ = [UpdateLaw(fitness, self._renew_random, arrays=True, stochastic=True, label='extinction')]
+            self.laws_ = [
+                DynamicLaw(
+                    target=fitness,
+                    update=self._renew_random,
+                    update_params={'arrays': True, 'stochastic': True},
+                    label='extinction',
+                ),
+            ]
             return
         around = neighbors(context.target.other.fitness, kind='min', neighborhood=SPECIES_NEIGHBORHOODS[self.neighbors])
         renewed = minimum(fitness, around) == reduction(fitness, kind='min')
-        self.laws_ = [UpdateLaw(fitness, where(renewed, draw('fitness', 'uniform'), fitness), label='extinction')]
+        self.laws_ = [
+            DynamicLaw(target=fitness, update=where(renewed, draw('fitness', 'uniform'), fitness), label='extinction'),
+        ]
 
 
 class BakSneppenSystem(BaseSystem):

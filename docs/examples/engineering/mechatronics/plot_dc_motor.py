@@ -31,7 +31,7 @@ from shared.engineering.electrical import (
 from shared.general.mechanics import EulerLagrangeInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, ConstraintLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, StaticLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
@@ -110,10 +110,10 @@ class MotorCouplingInteraction(BranchInteraction):
         """Return the back electromotive force, the current into both balances, and the torque on the angle."""
         i, phi = s.winding.i, s.rotor.phi
         return [
-            ConstraintLaw(s.a.v - s.b.v, s.k * phi.diff(s.t), target=i),
-            ConstraintLaw(-i, 0, target=s.a.v),
-            ConstraintLaw(i, 0, target=s.b.v),
-            ConstraintLaw(-s.k * i, 0, target=phi),
+            StaticLaw(constraint=s.a.v - s.b.v == s.k * phi.diff(s.t), over=i),
+            StaticLaw(constraint=-i == 0, over=s.a.v),
+            StaticLaw(constraint=i == 0, over=s.b.v),
+            StaticLaw(constraint=-s.k * i == 0, over=phi),
         ]
 
 
@@ -368,7 +368,7 @@ class PendulumInteraction(Interaction):
         super()._prepare(context)
         q, t = context.target.q, context.t
         rate = -sin(q) - DAMPING * q.diff(t) + FORCE * cos(OMEGA * t)
-        self.laws_ = [RateLaw(q.diff(t, 2), rate)]
+        self.laws_ = [DynamicLaw(target=q.diff(t, 2), rate=rate)]
 
 
 class SpringInteraction(EulerLagrangeInteraction):
@@ -425,7 +425,7 @@ def _check_simulate_holds_an_inertia_of_the_element_fixed_beside_a_constraint() 
     hold = Interaction(
         'hold',
         roles={'node': 'node', 'wheel': 'wheel'},
-        laws=lambda s: [ConstraintLaw(s.node.v, s.wheel.q.diff(s.t), target=s.node.v)],
+        laws=lambda s: [StaticLaw(constraint=s.node.v == s.wheel.q.diff(s.t), over=s.node.v)],
     )
     wheel = Element('wheel', values={'q': 0.0, "q'": 1.0, 'J': 2.0, 'b': 1.0})
     trajectory = _run_euler_lagrange([wheel, Element('node', values={'v': 1.0})], [rotor, hold], 2.0)

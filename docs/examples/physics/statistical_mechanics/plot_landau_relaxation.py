@@ -23,7 +23,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -95,7 +95,7 @@ class LandauRelaxationInteraction(Interaction):
         super()._prepare(context)
         s, phi = context, context.target.phi
         force = s.a * (s.temperature - s.Tc) * phi + s.b * phi**3 - s.h
-        self.laws_ = [RateLaw(phi.diff(s.t), -s.Gamma * force)]
+        self.laws_ = [DynamicLaw(target=phi.diff(s.t), rate=-s.Gamma * force)]
 
 
 class LandauRelaxationSystem(BaseSystem):

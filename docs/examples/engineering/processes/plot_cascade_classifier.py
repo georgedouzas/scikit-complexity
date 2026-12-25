@@ -24,7 +24,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, RateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -83,7 +83,7 @@ class FeedInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [RateLaw(context.target.m.diff(context.t), context.feed)]
+        self.laws_: list[BaseTerm] = [DynamicLaw(target=context.target.m.diff(context.t), rate=context.feed)]
 
 
 class StageSplitInteraction(Interaction):
@@ -136,8 +136,8 @@ class StageSplitInteraction(Interaction):
         s = context
         m = s.target.m
         self.laws_: list[BaseTerm] = [
-            RateLaw({m: -1, s.above.m: +1}, s.k * m, label='up'),
-            RateLaw({m: -1, s.below.m: +1}, (1 - s.k) * m, label='down'),
+            DynamicLaw(target={m: -1, s.above.m: +1}, rate=s.k * m, label='up'),
+            DynamicLaw(target={m: -1, s.below.m: +1}, rate=(1 - s.k) * m, label='down'),
         ]
 
 

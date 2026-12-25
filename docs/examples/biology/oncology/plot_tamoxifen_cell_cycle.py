@@ -25,7 +25,7 @@ from shared.checks import check_system
 from shared.general.reactions import ReactionInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
@@ -374,7 +374,7 @@ class TamoxifenCellCycleSystem(BaseSystem):
                 'effector_source',
                 roles={'target': 'tumour'},
                 params={'s': self.s},
-                laws=lambda s: [RateLaw(s.target.E, s.s)],
+                laws=lambda s: [DynamicLaw(target=s.target.E, rate=s.s)],
             ),
             ReactionInteraction(
                 'effector_death',

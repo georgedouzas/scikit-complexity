@@ -23,7 +23,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.components.laws.utils import both, where
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, RungeKuttaSolver
@@ -109,7 +109,10 @@ class StickSlipInteraction(Interaction):
         direction = where(moving, where(v > 0, 1, -1), where(force > 0, 1, -1))
         stuck = both(abs(v) <= context.v_stick, abs(context.k * x) <= context.mu_s * m * context.g)
         acceleration = where(stuck, 0, (force - context.mu_k * m * context.g * direction) / m)
-        self.laws_ = [RateLaw(x.diff(t), where(moving, v, 0)), RateLaw(v.diff(t), acceleration)]
+        self.laws_ = [
+            DynamicLaw(target=x.diff(t), rate=where(moving, v, 0)),
+            DynamicLaw(target=v.diff(t), rate=acceleration),
+        ]
 
 
 class FrictionOscillatorSystem(BaseSystem):

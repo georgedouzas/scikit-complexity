@@ -24,7 +24,7 @@ from shared.physics.mechanics import HamiltonianInteraction, noether, poisson_br
 from skcomplex.analysis import invariants, section
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver, SymplecticSolver
 from skcomplex.engine.viz import RerunObserver
@@ -343,7 +343,11 @@ with expect_error(ValidationError, 'differ in size'):
         SimpleNamespace(target=SimpleNamespace(q=q, p=vector([p1, p2])), t=t),
     )
 energy_law = HamiltonianInteraction('energy', target='mass', hamiltonian=lambda s: s.target.p**2 + s.target.q**2)
-push = Interaction('push', roles={'target': 'mass'}, laws=lambda s: [RateLaw(s.target.q.diff(s.t, 2), 0.0)])
+push = Interaction(
+    'push',
+    roles={'target': 'mass'},
+    laws=lambda s: [DynamicLaw(target=s.target.q.diff(s.t, 2), rate=0.0)],
+)
 mass = Element('mass', values={'q': 1.0, "q'": 0.0, 'p': 0.0})
 with expect_error(ValidationError, r'mass\.q has rate laws of order 1 and of order 2(.|\n)*Write each law on the same'):
     System(elements=[mass], interactions=[energy_law, push]).prepare()

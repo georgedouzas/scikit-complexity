@@ -24,7 +24,7 @@ from sage.all__sagemath_symbolics import exp
 from shared.checks import check_system
 from shared.social.opinion_dynamics import ACTIVITY, ClubMemberElement, get_coevolving
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import draw, neighbors, where
 from skcomplex.components.spaces import NetworkSpace
 from skcomplex.engine.backends import BaseBackend
@@ -167,7 +167,7 @@ class JoinAClubSystem(BaseSystem):
             'choice',
             roles={'target': 'voters'},
             params={'beta': self.beta, 'appeal': self.appeal, 'deciding': DECIDING},
-            laws=lambda s: [UpdateLaw(s.target.opinion, self._choose_club(s))],
+            laws=lambda s: [DynamicLaw(target=s.target.opinion, update=self._choose_club(s))],
         )
         return get_coevolving(
             self.label,

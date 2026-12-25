@@ -23,7 +23,7 @@ from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw, UpdateLaw
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.components.types import AgentViewProtocol
 from skcomplex.engine.backends import BaseBackend
@@ -122,7 +122,7 @@ class StickingWalkInteraction(Interaction):
                 The namespace of the target, the time `t`, and the parameters.
         """
         super()._prepare(context)
-        self.laws_ = [UpdateLaw(context.target, self._walk)]
+        self.laws_ = [DynamicLaw(target=context.target, update=self._walk)]
 
     def _walk(self, agent: WalkerView, system: SystemView) -> None:
         """Stick next to the aggregate, or step to a random neighbouring cell.

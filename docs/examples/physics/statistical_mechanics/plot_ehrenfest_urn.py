@@ -24,7 +24,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw, UpdateLaw
 from skcomplex.components.laws.utils import draw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -65,7 +65,7 @@ class EhrenfestMoveInteraction(Interaction):
         """
         super()._prepare(context)
         n = context.target.n
-        self.laws_ = [UpdateLaw(n, n + 1 - 2 * draw('pick', 'bernoulli', p=n / context.n_balls))]
+        self.laws_ = [DynamicLaw(target=n, update=n + 1 - 2 * draw('pick', 'bernoulli', p=n / context.n_balls))]
 
 
 class EhrenfestUrnSystem(BaseSystem):

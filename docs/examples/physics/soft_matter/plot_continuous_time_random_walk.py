@@ -23,7 +23,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import JumpLaw
+from skcomplex.components.laws import DynamicLaw, JumpLaw
 from skcomplex.components.laws.utils import draw
 from skcomplex.components.spaces import ContinuousSpace
 from skcomplex.engine.backends import BaseBackend
@@ -106,7 +106,7 @@ class WaitingJumpInteraction(Interaction):
         reset = {
             item: item + draw(f'jump{index}', 'norm', loc=0, scale=s.sigma) for index, item in enumerate(s.target.x)
         }
-        self.laws_ = [JumpLaw(waiting=waiting, reset=reset, label=self.label)]
+        self.laws_ = [DynamicLaw(jumps={self.label: {'waiting': waiting, 'reset': reset}})]
 
 
 class ContinuousTimeRandomWalkSystem(BaseSystem):

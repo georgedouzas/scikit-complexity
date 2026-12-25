@@ -25,7 +25,7 @@ from shared.checks import check_system, expect_error
 from skcomplex.analysis import distribution
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import pairs, transfer
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.engine.backends import BaseBackend
@@ -183,7 +183,7 @@ class BoltzmannWealthSystem(BaseSystem):
     def _build_system(self) -> System:
         """Return the system of the components built from the model parameters."""
         give = self._give if self.update == ScheduleKind.RANDOM_SEQUENTIAL else self._give_pairs
-        gifts = Interaction('gifts', roles={'target': 'traders'}, laws=lambda s: [UpdateLaw(s, give)])
+        gifts = Interaction('gifts', roles={'target': 'traders'}, laws=lambda s: [DynamicLaw(target=s, update=give)])
         return System(
             self.label,
             elements=[TraderElement('traders', n_members=self.n_agents)],

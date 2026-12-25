@@ -27,7 +27,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.engine.backends import BaseBackend
@@ -182,10 +182,10 @@ class DailyMovementsInteraction(Interaction):
             The number of cities, vertical bands of equal width.
 
         phase:
-            The phase of the step the free woman moves in, or `None` for the default phase.
+            The phase of the step the free woman moves in, or `''` for the default phase.
 
         victims_phase:
-            The phase of the step the victims move in, or `None` for the default phase.
+            The phase of the step the victims move in, or `''` for the default phase.
 
         brothel:
             Whether every premises is a brothel, 1, or a house, 0.
@@ -203,8 +203,8 @@ class DailyMovementsInteraction(Interaction):
         women: Role,
         premises: Role,
         n_cities: int = 3,
-        phase: str | None = None,
-        victims_phase: str | None = None,
+        phase: str = '',
+        victims_phase: str = '',
         brothel: Annotated[npt.ArrayLike, PerMember('premises'), FiniteEnumeratedSet([0, 1])] = 0.0,
         victim: Annotated[npt.ArrayLike, PerMember('women'), FiniteEnumeratedSet([0, 1])] = 0.0,
     ) -> None:
@@ -226,8 +226,8 @@ class DailyMovementsInteraction(Interaction):
         """
         super()._prepare(context)
         self.laws_: list[BaseTerm] = [
-            UpdateLaw(context, self._move_free, phase=self.phase),
-            UpdateLaw(context, self._move_victims, phase=self.victims_phase),
+            DynamicLaw(target=context, update=self._move_free, label=self.phase),
+            DynamicLaw(target=context, update=self._move_victims, label=self.victims_phase),
         ]
 
     def _get_city(self, location: object, width: int) -> int:
@@ -473,16 +473,16 @@ class TraffickingSystem(BaseSystem):
                 params={'efficiency': efficiency},
                 per_member={'efficiency': 'premises'},
                 laws=lambda s: [
-                    UpdateLaw(s, self._add_bills, phase=BILLING),
-                    UpdateLaw(s, self._close_quarter, phase=QUARTERLY),
+                    DynamicLaw(target=s, update=self._add_bills, label=BILLING),
+                    DynamicLaw(target=s, update=self._close_quarter, label=QUARTERLY),
                 ],
             ),
         ]
         phases: dict[str, dict[str, object]] = {
-            DAILY: {'activation': 'sequential'},
-            MONTHLY: {'activation': 'sequential', 'period': MONTH},
-            BILLING: {'activation': 'sequential'},
-            QUARTERLY: {'activation': 'sequential', 'period': QUARTER},
+            DAILY: {'laws': [DAILY], 'activation': 'sequential'},
+            MONTHLY: {'laws': [MONTHLY], 'activation': 'sequential', 'period': MONTH},
+            BILLING: {'laws': [BILLING], 'activation': 'sequential'},
+            QUARTERLY: {'laws': [QUARTERLY], 'activation': 'sequential', 'period': QUARTER},
         }
         return System(
             self.label,

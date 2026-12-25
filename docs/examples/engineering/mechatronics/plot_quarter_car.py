@@ -22,7 +22,7 @@ from shared.checks import check_system, expect_error
 from shared.engineering.mechanics import SpringDamperInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, RateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
 from skcomplex.components.laws.utils import step
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -95,7 +95,9 @@ class TireInteraction(Interaction):
         super()._prepare(context)
         wheel, t = getattr(context.target, self.state), context.t
         force = context.kt * (step(t, context.at, context.height) - wheel)
-        self.laws_: list[BaseTerm] = [RateLaw(wheel.diff(t, 2), force / self._read_parameter(context, self.mass))]
+        self.laws_: list[BaseTerm] = [
+            DynamicLaw(target=wheel.diff(t, 2), rate=force / self._read_parameter(context, self.mass)),
+        ]
 
 
 def _get_spring_energy(s: SimpleNamespace) -> Expression:

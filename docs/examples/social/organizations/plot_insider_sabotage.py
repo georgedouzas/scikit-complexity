@@ -28,7 +28,7 @@ from shared.general.agents import BirthDeathInteraction, MovementInteraction
 from skcomplex.analysis import distribution
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.engine.backends import BaseBackend
@@ -190,7 +190,7 @@ class RiskInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [UpdateLaw(context.target, self._set_risk)]
+        self.laws_: list[BaseTerm] = [DynamicLaw(target=context.target, update=self._set_risk)]
 
     @staticmethod
     def _set_risk(agent: EmployeeView, system: SystemViewProtocol) -> None:
@@ -511,7 +511,7 @@ class InsiderSabotageSystem(BaseSystem):
                     'skill_growth': self.skill_growth,
                     'skill_variance': self.skill_variance,
                 },
-                laws=lambda s: [UpdateLaw(s.target, self._work)],
+                laws=lambda s: [DynamicLaw(target=s.target, update=self._work)],
             ),
             BirthDeathInteraction(
                 'turnover',

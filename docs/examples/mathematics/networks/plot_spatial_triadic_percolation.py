@@ -26,11 +26,11 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
 from skcomplex.components.laws.utils import components, draw, where
 from skcomplex.components.spaces import BaseSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend, NumbaBackend, NumpyBackend
-from skcomplex.engine.solvers import BaseSolver
+from skcomplex.engine.solvers import BaseSolver, IterationSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, System
 from skcomplex.types import Observable, Role, check_random_state
@@ -138,7 +138,7 @@ class SignedRegulationInteraction(Interaction):
             The probability that a link the regulation allows is active.
 
         phase:
-            The phase of the step the regulation runs in, or `None` for the default phase.
+            The phase of the step the regulation runs in, or `''` for the default phase.
     """
 
     _draws = True
@@ -153,7 +153,7 @@ class SignedRegulationInteraction(Interaction):
         along: str | None = 'hyperedges',
         along_params: dict[str, object] | None = None,
         p: Annotated[float, RealSet.closed(0, 1)] = 0.5,
-        phase: str | None = None,
+        phase: str = '',
     ) -> None:
         super().__init__(label, among=among, along=along, along_params=along_params)
         self.p = p
@@ -176,7 +176,7 @@ class SignedRegulationInteraction(Interaction):
             silent *= 1 - positive * regulator.active
         allowed = blocked * where(positives > 0, 1 - silent, 1)
         self.laws_: list[BaseTerm] = [
-            UpdateLaw(s.edge.active, draw('retained', 'bernoulli', p=s.p) * allowed, phase=self.phase),
+            DynamicLaw(target=s.edge.active, update=draw('retained', 'bernoulli', p=s.p) * allowed, label=self.phase),
         ]
 
 
@@ -196,7 +196,7 @@ class PercolationInteraction(Interaction):
             The path of the group on the edges, whose activity selects the links of the components.
 
         phase:
-            The phase of the step the interaction runs in, or `None` for the default phase.
+            The phase of the step the interaction runs in, or `''` for the default phase.
     """
 
     _law_classes = (UpdateLaw,)
@@ -207,7 +207,7 @@ class PercolationInteraction(Interaction):
         *,
         nodes: Role,
         links: Role,
-        phase: str | None = None,
+        phase: str = '',
     ) -> None:
         super().__init__(label)
         self.nodes = nodes
@@ -223,7 +223,7 @@ class PercolationInteraction(Interaction):
         """
         super()._prepare(context)
         giant = components(context.links.active, kind='giant')
-        self.laws_: list[BaseTerm] = [UpdateLaw(context.nodes.active, giant, phase=self.phase)]
+        self.laws_: list[BaseTerm] = [DynamicLaw(target=context.nodes.active, update=giant, label=self.phase)]
 
 
 class SpatialTriadicPercolationSystem(BaseSystem):
@@ -452,7 +452,14 @@ class SpatialTriadicPercolationSystem(BaseSystem):
             SignedRegulationInteraction('regulation', among='nodes', p=self.p, phase='regulation'),
             PercolationInteraction('percolation', nodes='nodes', links='links', phase='percolation'),
         ]
-        return System(self.label, elements=[nodes, links], interactions=interactions)
+        return System(
+            self.label,
+            elements=[nodes, links],
+            interactions=interactions,
+            solver=IterationSolver(
+                phases={'regulation': {'laws': ['regulation']}, 'percolation': {'laws': ['percolation']}},
+            ),
+        )
 
 
 SYSTEM = 'spatial_triadic_percolation'

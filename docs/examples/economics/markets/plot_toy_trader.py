@@ -151,7 +151,7 @@ class ToyMarketInteraction(PolicyRuleInteraction[SystemView]):
             The label of the market.
 
         phase:
-            The phase the market acts in, or `None` for the default phase.
+            The phase the market acts in, or `''` for the default phase.
 
         traders:
             The path of the group of traders.
@@ -190,7 +190,7 @@ class ToyMarketInteraction(PolicyRuleInteraction[SystemView]):
         self,
         label: str,
         *,
-        phase: str | None = None,
+        phase: str = '',
         traders: Role,
         sight: Annotated[float, RealSet.open(0, oo)] = 1.0,
         mutation: Annotated[float, RealSet.closed(0, 1)] = 0.0,

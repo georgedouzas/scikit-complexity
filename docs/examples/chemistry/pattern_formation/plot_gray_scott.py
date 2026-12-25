@@ -28,7 +28,7 @@ from shared.chemistry.kinetics import (
 from shared.general.dynamics import ReactionDiffusionSystem
 from shared.general.reactions import ReactionInteraction
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.problems import Frame
@@ -111,7 +111,10 @@ class GrayScottSystem(ReactionDiffusionSystem):
     @staticmethod
     def _get_flow(s: SimpleNamespace) -> list[RateLaw]:
         """Return the feed of the substrate and the washouts of both species at the feed rate `F`."""
-        return [RateLaw(s.target.u, s.F * (1 - s.target.u)), RateLaw(s.target.v, -s.F * s.target.v)]
+        return [
+            DynamicLaw(target=s.target.u, rate=s.F * (1 - s.target.u)),
+            DynamicLaw(target=s.target.v, rate=-s.F * s.target.v),
+        ]
 
     def __init__(
         self,

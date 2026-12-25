@@ -21,7 +21,7 @@ from shared.checks import check_system
 from skcomplex.analysis import spectrum
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -128,9 +128,9 @@ class SaltzmanMaaschInteraction(Interaction):
         x, y, z, t = context.target.x, context.target.y, context.target.z, context.t
         forcing = cos(2 * pi * context.t0 * t / 22.1) - cos(2 * pi * context.t0 * t / 44.1)
         self.laws_ = [
-            RateLaw(x.diff(t), -x - y - context.u * z - context.nu * forcing),
-            RateLaw(y.diff(t), -context.p * z + context.r * y - context.s * y**2 - y**3),
-            RateLaw(z.diff(t), -context.q * (x + z)),
+            DynamicLaw(target=x.diff(t), rate=-x - y - context.u * z - context.nu * forcing),
+            DynamicLaw(target=y.diff(t), rate=-context.p * z + context.r * y - context.s * y**2 - y**3),
+            DynamicLaw(target=z.diff(t), rate=-context.q * (x + z)),
         ]
 
 

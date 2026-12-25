@@ -23,7 +23,7 @@ from shared.engineering.circuits import KirchhoffVoltageInteraction
 from shared.engineering.signals import PulseInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -243,7 +243,7 @@ class _DecayInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         super()._prepare(context)
         c = context.target.c
-        self.laws_ = [RateLaw(c.diff(context.t), -c)]
+        self.laws_ = [DynamicLaw(target=c.diff(context.t), rate=-c)]
 
 
 class _CoastInteraction(Interaction):
@@ -257,7 +257,7 @@ class _CoastInteraction(Interaction):
 
     def _prepare(self, context: SimpleNamespace) -> None:
         super()._prepare(context)
-        self.laws_ = [RateLaw(context.target.x.diff(context.t, 2), 0)]
+        self.laws_ = [DynamicLaw(target=context.target.x.diff(context.t, 2), rate=0)]
 
 
 def _run_pulses(pulse, until):

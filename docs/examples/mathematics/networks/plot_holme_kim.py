@@ -12,6 +12,7 @@ and gains tight local clusters that preferential attachment alone does not make.
 
 import math
 from collections.abc import Mapping, Sequence
+from types import SimpleNamespace
 
 import matplotlib.pyplot as plt
 import networkx as nx
@@ -22,7 +23,8 @@ from shared.checks import check_system
 from shared.mathematics.growth import BarabasiAlbertSystem
 from shared.mathematics.networks import VertexElement
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.components.laws.utils import edge, paths
 from skcomplex.components.spaces import NetworkSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -131,17 +133,26 @@ class HolmeKimSystem(BaseSystem):
         self.triad = triad
         self.seed_nodes = seed_nodes
 
+    def _get_arrival(self, s: SimpleNamespace) -> list[DynamicLaw]:
+        """Return the arrival of a node by degree, and its further edges that close triangles with `triad`."""
+        arrive = {
+            'probability': 1,
+            'change': {edge(s.created, s.j): 1},
+            'weight': s.j.degree,
+            'reset': {s.created.age: 0},
+        }
+        close = {
+            'probability': self.triad,
+            'change': {edge(s.created, s.j): self.edges - 1},
+            'weight': paths(s.created, s.j),
+        }
+        return [DynamicLaw(jumps={'arrive': arrive, 'close': close})]
+
     def _build_system(self) -> System:
         """Return Holme-Kim growth, scale-free like Barabási-Albert growth with clustering that stays high."""
         space = NetworkSpace(nx.complete_graph(self.seed_nodes))
         nodes = VertexElement('nodes', age=1.0, space=space)
-        attachment = {
-            'values': (('age', 0.0),),
-            'toward': BarabasiAlbertSystem._get_degree,
-            'further': self.edges - 1,
-            'closing': self.triad,
-        }
-        growth = Interaction('growth', laws=[UpdateLaw(None, 1, request='add-node', request_params=attachment)])
+        growth = Interaction('growth', roles={'created': 'nodes'}, along='pairs', laws=self._get_arrival)
         return BarabasiAlbertSystem._get_grown(nodes, growth, label=self.label)
 
 

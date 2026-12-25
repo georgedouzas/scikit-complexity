@@ -25,7 +25,7 @@ from shared.checks import check_system
 from shared.physics.particles import FrictionNoiseInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.components.laws.utils import mod, series, where
 from skcomplex.components.spaces import ContinuousSpace
 from skcomplex.engine.backends import BaseBackend
@@ -107,7 +107,7 @@ class FlashingSawtoothInteraction(Interaction):
         on = series(s.t, times, [float(index % 2 == 0) for index in range(len(times))], 'previous')
         rise = s.asymmetry * s.L
         force = on * where(mod(x[0], s.L) < rise, -s.barrier / rise, s.barrier / (s.L - rise))
-        self.laws_ = [RateLaw(x, vector(SR, [force / getattr(s, self.friction).gamma]))]
+        self.laws_ = [DynamicLaw(target=x, rate=vector(SR, [force / getattr(s, self.friction).gamma]))]
 
 
 class FlashingRatchetSystem(BaseSystem):

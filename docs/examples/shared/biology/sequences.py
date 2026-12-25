@@ -17,7 +17,7 @@ from sage.all__sagemath_symbolics import RR, SR, ConditionSet, Expression
 
 from skcomplex import Tags
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
 from skcomplex.enums import MoveKind
 from skcomplex.errors import ValidationError
 from skcomplex.types import Array, Role
@@ -173,13 +173,11 @@ class SequenceSamplingInteraction(Interaction):
         super()._prepare(context)
         target = getattr(self._get_member(context, 'target'), self.state)
         self.laws_ = [
-            UpdateLaw(
-                target,
-                self._accept_rows,
+            DynamicLaw(
+                target=target,
+                update=self._accept_rows,
+                update_params={'score': self._score_rows, 'arrays': True, 'stochastic': True},
                 label=self.label,
-                score=self._score_rows,
-                arrays=True,
-                stochastic=True,
             ),
         ]
 

@@ -90,7 +90,7 @@ class AdaptiveAuctionInteraction(PolicyRuleInteraction[SystemView]):
             The label of the auction.
 
         phase:
-            The phase the auction acts in, or `None` for the default phase.
+            The phase the auction acts in, or `''` for the default phase.
 
         buyers:
             The path of the group of buyers.
@@ -119,7 +119,7 @@ class AdaptiveAuctionInteraction(PolicyRuleInteraction[SystemView]):
         self,
         label: str,
         *,
-        phase: str | None = None,
+        phase: str = '',
         buyers: Role,
         sellers: Role,
         step: Annotated[float, RealSet.open(0, oo)] = 1.0,

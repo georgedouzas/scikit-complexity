@@ -28,7 +28,7 @@ from shared.checks import check_system, expect_error
 from shared.physics.quantum import SubsystemElement, operator_measures
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import BaseInteraction, Interaction
-from skcomplex.components.laws import DissipatorLaw, GeneratorLaw, RateLaw
+from skcomplex.components.laws import DissipatorLaw, DynamicLaw, GeneratorLaw, RateLaw
 from skcomplex.components.laws.utils import laplacian, local_operator
 from skcomplex.components.spaces import BaseSpace, LatticeSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
@@ -165,8 +165,8 @@ class SchrodingerInteraction(Interaction):
         s, t = context, context.t
         u, w, V = s.target.u, s.target.w, s.V
         self.laws_ = [
-            RateLaw(u.diff(t), -s.D * laplacian(w) + V * w),
-            RateLaw(w.diff(t), s.D * laplacian(u) - V * u),
+            DynamicLaw(target=u.diff(t), rate=-s.D * laplacian(w) + V * w),
+            DynamicLaw(target=w.diff(t), rate=s.D * laplacian(u) - V * u),
         ]
 
 

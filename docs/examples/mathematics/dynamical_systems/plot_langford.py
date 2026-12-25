@@ -22,7 +22,7 @@ from shared.checks import check_system
 from skcomplex.analysis import lyapunov
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, RateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -97,9 +97,9 @@ class LangfordInteraction(Interaction):
         a, b, c, d, e, f = context.a, context.b, context.c, context.d, context.e, context.f
         radius = x**2 + y**2
         self.laws_: list[BaseTerm] = [
-            RateLaw(x, (z - b) * x - d * y),
-            RateLaw(y, d * x + (z - b) * y),
-            RateLaw(z, c + a * z - z**3 / 3 - radius * (1 + e * z) + f * z * x**3),
+            DynamicLaw(target=x, rate=(z - b) * x - d * y),
+            DynamicLaw(target=y, rate=d * x + (z - b) * y),
+            DynamicLaw(target=z, rate=c + a * z - z**3 / 3 - radius * (1 + e * z) + f * z * x**3),
         ]
 
 

@@ -26,7 +26,7 @@ from shared.checks import check_system
 from shared.general.reactions import ReactionInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
@@ -223,7 +223,7 @@ class TCRGeneTherapySystem(BaseSystem):
                 'stimulation',
                 roles={'target': 'site'},
                 params={'alpha': self.alpha},
-                laws=lambda s: [RateLaw(s.target.E, s.alpha * s.target.A)],
+                laws=lambda s: [DynamicLaw(target=s.target.E, rate=s.alpha * s.target.A)],
             ),
             ReactionInteraction(
                 'effector_death',
@@ -243,7 +243,7 @@ class TCRGeneTherapySystem(BaseSystem):
                 'tumour_growth',
                 roles={'target': 'site'},
                 params={'r2': self.r2, 'b': self.b},
-                laws=lambda s: [RateLaw(s.target.A, s.r2 * s.target.A * (1 - s.b * s.target.A))],
+                laws=lambda s: [DynamicLaw(target=s.target.A, rate=s.r2 * s.target.A * (1 - s.b * s.target.A))],
             ),
             MichaelisMentenInteraction(
                 'kill',

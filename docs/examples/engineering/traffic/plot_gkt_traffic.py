@@ -26,7 +26,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import divergence, shifted
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.engine.backends import BaseBackend
@@ -322,7 +322,7 @@ class GktTrafficSystem(BaseSystem):
         vehicles = Interaction(
             'density',
             roles={'target': 'road'},
-            laws=lambda s: [RateLaw(s.target.rho, -divergence([s.target.Q]))],
+            laws=lambda s: [DynamicLaw(target=s.target.rho, rate=-divergence([s.target.Q]))],
         )
         momentum = Interaction(
             'flow',
@@ -339,8 +339,8 @@ class GktTrafficSystem(BaseSystem):
                 'd_rho': self.d_rho,
             },
             laws=lambda s: [
-                RateLaw(s.target.Q, -divergence([self._get_gkt_momentum_flux(s)])),
-                RateLaw(s.target.Q, self._get_gkt_relaxation(s)),
+                DynamicLaw(target=s.target.Q, rate=-divergence([self._get_gkt_momentum_flux(s)])),
+                DynamicLaw(target=s.target.Q, rate=self._get_gkt_relaxation(s)),
             ],
         )
         return System(

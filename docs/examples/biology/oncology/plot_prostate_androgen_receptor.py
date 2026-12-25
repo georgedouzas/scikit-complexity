@@ -24,7 +24,7 @@ from shared.checks import check_system
 from shared.general.reactions import ReactionInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
@@ -434,9 +434,9 @@ class ProstateAndrogenReceptorSystem(BaseSystem):
                     'Vc': self.Vc,
                 },
                 laws=lambda s: [
-                    RateLaw(
-                        s.target.N,
-                        self._get_receptor_growth(s, s.psi1_n, s.phi1_n)
+                    DynamicLaw(
+                        target=s.target.N,
+                        rate=self._get_receptor_growth(s, s.psi1_n, s.phi1_n)
                         * s.target.N
                         * (
                             1
@@ -457,7 +457,9 @@ class ProstateAndrogenReceptorSystem(BaseSystem):
                 'dependent_division',
                 roles={'target': 'prostate'},
                 params={'b2': self.b2, 'psi1_d': self.psi1_d, 'phi1_d': self.phi1_d},
-                laws=lambda s: [RateLaw(s.target.AD, self._get_dependent_division(s.normal_growth, s, s.target))],
+                laws=lambda s: [
+                    DynamicLaw(target=s.target.AD, rate=self._get_dependent_division(s.normal_growth, s, s.target)),
+                ],
             ),
             ReactionInteraction(
                 'mutation',
@@ -481,9 +483,9 @@ class ProstateAndrogenReceptorSystem(BaseSystem):
                 roles={'target': 'prostate'},
                 params={'psi1_i': self.psi1_i, 'phi1_i': self.phi1_i, 'b3': self.b3},
                 laws=lambda s: [
-                    RateLaw(
-                        s.target.AI,
-                        self._get_receptor_growth(s.normal_growth, s.psi1_i, s.phi1_i)
+                    DynamicLaw(
+                        target=s.target.AI,
+                        rate=self._get_receptor_growth(s.normal_growth, s.psi1_i, s.phi1_i)
                         * s.target.AI
                         * (1 - (s.normal_growth.c1 * s.target.N + s.target.AD + s.target.AI) / s.b3),
                     ),
@@ -507,9 +509,9 @@ class ProstateAndrogenReceptorSystem(BaseSystem):
                     'beta_i': self.beta_i,
                 },
                 laws=lambda s: [
-                    RateLaw(
-                        s.target.UIP,
-                        (s.normal_growth.UT + s.normal_growth.UD + s.sigma)
+                    DynamicLaw(
+                        target=s.target.UIP,
+                        rate=(s.normal_growth.UT + s.normal_growth.UD + s.sigma)
                         * (s.beta_n * s.target.N + s.beta_d * s.target.AD + s.beta_i * s.target.AI),
                     ),
                 ],

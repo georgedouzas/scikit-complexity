@@ -22,7 +22,7 @@ from shared.checks import check_system
 from skcomplex.analysis import embedding
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.components.laws.utils import hill
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -102,7 +102,7 @@ class MackeyGlassInteraction(Interaction):
         s = context
         x = s.target.x
         history = x(t=s.t - s.tau)
-        self.laws_ = [RateLaw(x, s.beta * history * (1 - hill(history, 1, s.n)) - s.gamma * x)]
+        self.laws_ = [DynamicLaw(target=x, rate=s.beta * history * (1 - hill(history, 1, s.n)) - s.gamma * x)]
 
 
 class MackeyGlassSystem(BaseSystem):

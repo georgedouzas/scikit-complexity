@@ -25,7 +25,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import NetworkSpace
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.engine.backends import BaseBackend
@@ -248,7 +248,11 @@ class SupplyChainDiffusionSystem(BaseSystem):
             outflow=[float(network.out_degree(node, weight='weight')) for node in nodes],
             n_members=len(nodes),
         )
-        adoption = Interaction('adoption', roles={'target': 'firms'}, laws=lambda s: [UpdateLaw(s, self._spread)])
+        adoption = Interaction(
+            'adoption',
+            roles={'target': 'firms'},
+            laws=lambda s: [DynamicLaw(target=s, update=self._spread)],
+        )
         return System(self.label, elements=[firms], interactions=[adoption], space=NetworkSpace(network))
 
 

@@ -97,7 +97,7 @@ class CoalitionBarInteraction(PolicyRuleInteraction[SystemView]):
             The label of the bar.
 
         phase:
-            The phase the bar acts in, or `None` for the default phase.
+            The phase the bar acts in, or `''` for the default phase.
 
         patrons:
             The path of the group of patrons.
@@ -123,7 +123,7 @@ class CoalitionBarInteraction(PolicyRuleInteraction[SystemView]):
         self,
         label: str,
         *,
-        phase: str | None = None,
+        phase: str = '',
         patrons: Role,
         strategies: tuple[tuple[tuple[float, ...], ...], ...] = (),
         capacity: Annotated[float, RealSet.open(0, oo)] = 60.0,

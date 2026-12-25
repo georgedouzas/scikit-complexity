@@ -25,7 +25,7 @@ from scipy.signal import find_peaks
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.components.laws.utils import laplacian
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.engine.backends import BaseBackend
@@ -130,8 +130,8 @@ class AlievPanfilovInteraction(Interaction):
         s = context.target
         recovery_rate = context.epsilon0 + context.mu1 * s.v / (s.u + context.mu2)
         self.laws_ = [
-            RateLaw(s.u, -context.k * s.u * (s.u - context.a) * (s.u - 1) - s.u * s.v),
-            RateLaw(s.v, recovery_rate * (-s.v - context.k * s.u * (s.u - context.a - 1))),
+            DynamicLaw(target=s.u, rate=-context.k * s.u * (s.u - context.a) * (s.u - 1) - s.u * s.v),
+            DynamicLaw(target=s.v, rate=recovery_rate * (-s.v - context.k * s.u * (s.u - context.a - 1))),
         ]
 
 
@@ -268,7 +268,7 @@ class AlievPanfilovSystem(BaseSystem):
         diffusion = Interaction(
             'diffusion',
             roles={'target': 'tissue'},
-            laws=lambda s: [RateLaw(s.target.u, self.D * laplacian(s.target.u))],
+            laws=lambda s: [DynamicLaw(target=s.target.u, rate=self.D * laplacian(s.target.u))],
         )
         kinetics = AlievPanfilovInteraction(
             'kinetics',

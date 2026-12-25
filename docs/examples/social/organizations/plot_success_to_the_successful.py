@@ -26,7 +26,7 @@ from shared.checks import check_system, expect_error
 from skcomplex.analysis import loops
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import series
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -221,10 +221,10 @@ class SuccessToTheSuccessfulSystem(BaseSystem):
             roles={'target': 'contest'},
             params={'budget': self.budget, 'lifetime': self.lifetime},
             laws=lambda s: [
-                RateLaw({s.target.a: +1}, self._get_allocation_a(s), label='allocation_a'),
-                RateLaw({s.target.b: +1}, self._get_allocation_b(s), label='allocation_b'),
-                RateLaw({s.target.a: -1}, self._get_depreciation_a(s), label='depreciation_a'),
-                RateLaw({s.target.b: -1}, self._get_depreciation_b(s), label='depreciation_b'),
+                DynamicLaw(target={s.target.a: +1}, rate=self._get_allocation_a(s), label='allocation_a'),
+                DynamicLaw(target={s.target.b: +1}, rate=self._get_allocation_b(s), label='allocation_b'),
+                DynamicLaw(target={s.target.a: -1}, rate=self._get_depreciation_a(s), label='depreciation_a'),
+                DynamicLaw(target={s.target.b: -1}, rate=self._get_depreciation_b(s), label='depreciation_b'),
             ],
         )
         return System(

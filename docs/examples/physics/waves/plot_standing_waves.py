@@ -23,7 +23,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.components.laws.utils import laplacian
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.engine.backends import BaseBackend
@@ -88,7 +88,7 @@ class WaveTensionInteraction(Interaction):
         """
         super()._prepare(context)
         u = context.target.u
-        self.laws_ = [RateLaw(u.diff(context.t, 2), context.c**2 * laplacian(u))]
+        self.laws_ = [DynamicLaw(target=u.diff(context.t, 2), rate=context.c**2 * laplacian(u))]
 
 
 class StandingWavesSystem(BaseSystem):

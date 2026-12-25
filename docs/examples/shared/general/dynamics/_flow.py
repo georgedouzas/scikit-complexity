@@ -11,7 +11,7 @@ from sage.all__sagemath_symbolics import SR
 
 from shared.general.dynamics.types import FlowTable
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, RateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
 from skcomplex.errors import ValidationError
 from skcomplex.types import Role
 
@@ -20,10 +20,10 @@ class FlowInteraction(Interaction):
     """An interaction that moves amounts between the stocks of an element.
 
     Every flow `f` takes `f` from the stock it leaves and gives `f` to the stock it enters, as the rate law
-    `RateLaw({leaves: -1, enters: +1}, f, label=name)`, so the total of the stocks is kept and the trajectory records
-    `f` as `<element>.<name>`. A flow from outside the system enters a stock and leaves none, and a flow out of the
-    system leaves a stock and enters none. An amount is a function of the namespace whose `target` holds the values of
-    the element, whose `t` holds the time, and which holds every entry of `params` by name.
+    `DynamicLaw(target={leaves: -1, enters: +1}, rate=f, label=name)`, so the total of the stocks is kept and the
+    trajectory records `f` as `<element>.<name>`. A flow from outside the system enters a stock and leaves none, and a
+    flow out of the system leaves a stock and enters none. An amount is a function of the namespace whose `target`
+    holds the values of the element, whose `t` holds the time, and which holds every entry of `params` by name.
 
     Unlike `EquationInteraction`, which gives every state its rate, it changes two stocks by one amount, so what leaves
     one enters the other. Choose it when amounts move between stocks, as in system dynamics.
@@ -94,5 +94,5 @@ class FlowInteraction(Interaction):
             value = SR(amount(context) if callable(amount) else amount)
             signs = {leaves: -1, enters: 1}
             stocks = {getattr(context.target, stock): sign for stock, sign in signs.items() if stock is not None}
-            laws.append(RateLaw(stocks, value, label=name))
+            laws.append(DynamicLaw(target=stocks, rate=value, label=name))
         self.laws_ = laws

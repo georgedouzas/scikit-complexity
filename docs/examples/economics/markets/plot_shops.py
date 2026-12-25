@@ -30,7 +30,7 @@ from shared.general.agents import BirthDeathInteraction
 from shared.general.matching import MatchingInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
 from skcomplex.components.laws.utils import clip, sign
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
@@ -87,7 +87,7 @@ class PriceAdjustmentInteraction(Interaction):
             The highest next value, a number or a function, or `None` for none.
 
         phase:
-            The phase of the step the rule of a schedule runs in, or `None` for the default phase.
+            The phase of the step the rule of a schedule runs in, or `''` for the default phase.
 
         schedule:
             The order in which a rule walks the agents, `'synchronous'`, `'sequential'`, `'random-sequential'`, or
@@ -111,7 +111,7 @@ class PriceAdjustmentInteraction(Interaction):
         stepping: str = 'multiplicative',
         lower: float | Callable[..., object] | None = None,
         upper: float | Callable[..., object] | None = None,
-        phase: str | None = None,
+        phase: str = '',
         schedule: str | None = None,
     ) -> None:
         super().__init__(label)
@@ -152,11 +152,11 @@ class PriceAdjustmentInteraction(Interaction):
         """
         super()._prepare(context)
         if self.schedule == 'member':
-            self.laws_: list[BaseTerm] = [UpdateLaw(context.target, self._step_member, phase=self.phase)]
+            self.laws_: list[BaseTerm] = [DynamicLaw(target=context.target, update=self._step_member, label=self.phase)]
         elif self.schedule is not None:
-            self.laws_ = [UpdateLaw(context, self._step_agents, phase=self.phase)]
+            self.laws_ = [DynamicLaw(target=context, update=self._step_agents, label=self.phase)]
         else:
-            self.laws_ = [UpdateLaw(getattr(context.target, self.state), self._get_next(context))]
+            self.laws_ = [DynamicLaw(target=getattr(context.target, self.state), update=self._get_next(context))]
 
     def _read(self, item: float | Callable[..., object] | None, *arguments: object) -> object:
         """Return a number, the value of a function at the arguments, or `None`."""
@@ -654,7 +654,7 @@ class ShopsSystem(BaseSystem):
                 'opening',
                 roles={'shoppers': 'shoppers', 'shops': 'shops'},
                 params={'online': self.online, 'distance_cost': self.distance_cost, 'capacity': self.capacity},
-                laws=lambda s: [UpdateLaw(s, ShopsSystem._open, phase='market')],
+                laws=lambda s: [DynamicLaw(target=s, update=ShopsSystem._open, label='market')],
             ),
         ]
         settlement = [
@@ -662,7 +662,7 @@ class ShopsSystem(BaseSystem):
                 'settlement',
                 roles={'shops': 'shops'},
                 params={'unit_cost': self.unit_cost, 'fixed_cost': self.fixed_cost},
-                laws=lambda s: [UpdateLaw(s, ShopsSystem._settle, phase='accounts')],
+                laws=lambda s: [DynamicLaw(target=s, update=ShopsSystem._settle, label='accounts')],
             ),
             PriceAdjustmentInteraction(
                 'settlement_price',
@@ -698,7 +698,7 @@ class ShopsSystem(BaseSystem):
             elements=[shoppers, stores],
             interactions=[*plan, shopping, *settlement],
             space=space,
-            solver=MesaSolver(phases={'market': {}, 'accounts': {}}),
+            solver=MesaSolver(phases={'market': {'laws': ['market']}, 'accounts': {'laws': ['accounts']}}),
         )
 
 
@@ -791,7 +791,7 @@ class _InflationInteraction(Interaction):
     def _prepare(self, context=None):
         """Set the pricing of every shop as its rule."""
         super()._prepare(context)
-        self.laws_ = [UpdateLaw(context.target, self.inflate)]
+        self.laws_ = [DynamicLaw(target=context.target, update=self.inflate)]
 
     def inflate(self, agent, system):
         """Raise the price."""
@@ -803,7 +803,7 @@ class _CentralBankInteraction(PolicyRuleInteraction):
 
     _reports: ClassVar[tuple[str, ...]] = ('inflation',)
 
-    def __init__(self, label: str, *, phase: str | None = None, rate: float = 0.0, target: float = 0.02) -> None:
+    def __init__(self, label: str, *, phase: str = '', rate: float = 0.0, target: float = 0.02) -> None:
         super().__init__(label, phase=phase)
         self.rate = rate
         self.target = target
@@ -847,7 +847,7 @@ def _crowded(agent, system):
 banked = System(
     elements=[_ShopElement('shops', n_members=20)],
     interactions=[_InflationInteraction('pricing', target='shops'), _CentralBankInteraction('bank', phase='policy')],
-    solver=MesaSolver(phases={'policy': {}}),
+    solver=MesaSolver(phases={'policy': {'laws': ['policy']}}),
 )
 level = [Observable('price_level', group='shops', variable='price')]
 inflated = banked.set_params(random_state=0, observables=level).prepare().simulate(horizon=40)

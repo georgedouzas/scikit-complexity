@@ -38,7 +38,7 @@ from shared.engineering.electrical import (
 from skcomplex.analysis import lyapunov
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, RateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
 from skcomplex.components.laws.utils import where
 from skcomplex.engine.backends import BaseBackend, NumbaBackend
 from skcomplex.engine.solvers import BaseSolver, RungeKuttaSolver, ScipyODESolver
@@ -105,9 +105,12 @@ class ChuaInteraction(Interaction):
         super()._prepare(context)
         s, x, y, z = context, context.target.x, context.target.y, context.target.z
         self.laws_: list[BaseTerm] = [
-            RateLaw(x.diff(s.t), s.alpha * (y - x - s.m1 * x - (s.m0 - s.m1) * (abs(x + 1) - abs(x - 1)) / 2)),
-            RateLaw(y.diff(s.t), x - y + z),
-            RateLaw(z.diff(s.t), -s.beta * y),
+            DynamicLaw(
+                target=x.diff(s.t),
+                rate=s.alpha * (y - x - s.m1 * x - (s.m0 - s.m1) * (abs(x + 1) - abs(x - 1)) / 2),
+            ),
+            DynamicLaw(target=y.diff(s.t), rate=x - y + z),
+            DynamicLaw(target=z.diff(s.t), rate=-s.beta * y),
         ]
 
 
@@ -181,9 +184,9 @@ class MultiscrollChuaInteraction(Interaction):
         super()._prepare(context)
         s, x, y, z = context, context.target.x, context.target.y, context.target.z
         self.laws_: list[BaseTerm] = [
-            RateLaw(x.diff(s.t), s.alpha * (y - self._scroll_nonlinearity(x, s.a, s.b, s.c))),
-            RateLaw(y.diff(s.t), x - y + z),
-            RateLaw(z.diff(s.t), -s.beta * y),
+            DynamicLaw(target=x.diff(s.t), rate=s.alpha * (y - self._scroll_nonlinearity(x, s.a, s.b, s.c))),
+            DynamicLaw(target=y.diff(s.t), rate=x - y + z),
+            DynamicLaw(target=z.diff(s.t), rate=-s.beta * y),
         ]
 
 

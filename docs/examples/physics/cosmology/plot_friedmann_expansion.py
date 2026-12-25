@@ -24,7 +24,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
@@ -110,7 +110,7 @@ class FriedmannAccelerationInteraction(Interaction):
         super()._prepare(context)
         a = context.target.a
         acceleration = -context.omega_matter * context.H0**2 / (2 * a**2) + context.omega_lambda * context.H0**2 * a
-        self.laws_ = [RateLaw(a.diff(context.t, 2), acceleration)]
+        self.laws_ = [DynamicLaw(target=a.diff(context.t, 2), rate=acceleration)]
 
 
 class FriedmannExpansionSystem(BaseSystem):

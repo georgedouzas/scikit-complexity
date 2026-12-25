@@ -25,7 +25,7 @@ from shared.biology.excitable import ThetaNeuronElement, ThetaNeuronInteraction
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, RateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
 from skcomplex.components.laws.utils import (
     where,
 )
@@ -148,8 +148,8 @@ class SpikeTraceInteraction(Interaction):
         s = context.target
         pulse = 2 * (1 - cos(s.theta)) ** 2 / 3
         self.laws_ = [
-            RateLaw(s.a, pulse - s.a / context.tau_plus),
-            RateLaw(s.b, pulse - s.b / context.tau_minus),
+            DynamicLaw(target=s.a, rate=pulse - s.a / context.tau_plus),
+            DynamicLaw(target=s.b, rate=pulse - s.b / context.tau_minus),
         ]
 
 
@@ -234,8 +234,8 @@ class SpikeTimingPlasticityInteraction(Interaction):
         change = s.epsilon * (s.A_plus * pre.a * post_pulse - s.A_minus * post.b * pre_pulse)
         bounded = where(change > 0, change * (s.kappa_max - kappa), change * kappa)
         self.laws_: list[BaseTerm] = [
-            RateLaw(post.theta, (1 + cos(post.theta)) * kappa * pre_pulse / s.k),
-            RateLaw(kappa, bounded / s.kappa_max),
+            DynamicLaw(target=post.theta, rate=(1 + cos(post.theta)) * kappa * pre_pulse / s.k),
+            DynamicLaw(target=kappa, rate=bounded / s.kappa_max),
         ]
 
 

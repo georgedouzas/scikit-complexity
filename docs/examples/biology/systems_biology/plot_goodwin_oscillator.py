@@ -20,7 +20,7 @@ import numpy as np
 from shared.biology.kinetics import RepressionInteraction, SpeciesElement
 from shared.checks import check_system
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
@@ -195,14 +195,15 @@ class GoodwinOscillatorSystem(BaseSystem):
             roles={label: label for label in labels},
             params={'k': self.k},
             laws=lambda s: [
-                RateLaw(vars(s)[target].x, s.k * vars(s)[source].x) for source, target in itertools.pairwise(labels)
+                DynamicLaw(target=vars(s)[target].x, rate=s.k * vars(s)[source].x)
+                for source, target in itertools.pairwise(labels)
             ],
         )
         degradation = Interaction(
             'degradation',
             roles={label: label for label in labels},
             params={'b': self.b},
-            laws=lambda s: [RateLaw(vars(s)[label].x, -s.b * vars(s)[label].x) for label in labels],
+            laws=lambda s: [DynamicLaw(target=vars(s)[label].x, rate=-s.b * vars(s)[label].x) for label in labels],
         )
         return System(self.label, elements=stages, interactions=[repression, synthesis, degradation])
 

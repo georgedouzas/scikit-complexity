@@ -23,7 +23,7 @@ from shared.checks import check_system, expect_error
 from skcomplex.analysis import symbolic
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, RateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
 from skcomplex.components.laws.utils import fractional
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, FractionalSolver
@@ -74,7 +74,7 @@ class FractionalRelaxationInteraction(Interaction):
         """
         super()._prepare(context)
         x = context.target.x
-        self.laws_: list[BaseTerm] = [RateLaw(fractional(x, self.order), -context.lam * x)]
+        self.laws_: list[BaseTerm] = [DynamicLaw(target=fractional(x, self.order), rate=-context.lam * x)]
 
 
 class FractionalRelaxationSystem(BaseSystem):

@@ -44,7 +44,7 @@ from shared.checks import check_system, expect_error
 from skcomplex.analysis import chain_shape
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.problems import BaseProblem, CompiledElement, Frame
@@ -281,7 +281,11 @@ class EnsembleReplayInteraction(Interaction):
         """
         super()._prepare(context)
         self.laws_: Sequence[BaseTerm] = [
-            UpdateLaw(getattr(context.target, self.state), self._read_member, arrays=True),
+            DynamicLaw(
+                target=getattr(context.target, self.state),
+                update=self._read_member,
+                update_params={'arrays': True},
+            ),
         ]
 
 

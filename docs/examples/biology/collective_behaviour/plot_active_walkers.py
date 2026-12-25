@@ -24,7 +24,7 @@ from shared.general.agents import BirthDeathInteraction, MovementInteraction
 from skcomplex.analysis import distribution
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import laplacian
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
@@ -414,20 +414,25 @@ class ActiveWalkersSystem(BaseSystem):
                             'fading',
                             roles={'target': 'ground'},
                             params={'T': self.T},
-                            laws=lambda s: [RateLaw(s.target.G, -s.target.G / self._get_durability(s))],
+                            laws=lambda s: [DynamicLaw(target=s.target.G, rate=-s.target.G / self._get_durability(s))],
                         ),
                         Interaction(
                             'spreading',
                             roles={'target': 'ground'},
                             params={'D': self.D},
-                            laws=lambda s: [RateLaw(s.target.V, self._get_diffusion(s) * laplacian(s.target.V))],
+                            laws=lambda s: [
+                                DynamicLaw(target=s.target.V, rate=self._get_diffusion(s) * laplacian(s.target.V)),
+                            ],
                         ),
                         Interaction(
                             'smoothing',
                             roles={'target': 'ground'},
                             params={'tau': self.tau},
                             laws=lambda s: [
-                                RateLaw(s.target.V, (self._get_structure(s) - s.target.V) / self._get_relaxation(s)),
+                                DynamicLaw(
+                                    target=s.target.V,
+                                    rate=(self._get_structure(s) - s.target.V) / self._get_relaxation(s),
+                                ),
                             ],
                         ),
                     ],
@@ -445,7 +450,7 @@ class ActiveWalkersSystem(BaseSystem):
                 Interaction(
                     'footprints',
                     roles={'target': 'people/walkers', 'ground': 'land/ground'},
-                    laws=lambda s: [UpdateLaw(s.target, self._deposit_footprint)],
+                    laws=lambda s: [DynamicLaw(target=s.target, update=self._deposit_footprint)],
                     params={'intensity': self.intensity, 'G_max': self.G_max},
                 ),
                 BirthDeathInteraction(
@@ -459,7 +464,7 @@ class ActiveWalkersSystem(BaseSystem):
                 Interaction(
                     'arrival',
                     roles={'target': 'people/walkers'},
-                    laws=lambda s: [UpdateLaw(s.target, self._arrive)],
+                    laws=lambda s: [DynamicLaw(target=s.target, update=self._arrive)],
                 ),
             ],
         )

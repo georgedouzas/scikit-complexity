@@ -22,7 +22,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import NoiseLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw, NoiseLaw, RateLaw
 from skcomplex.components.spaces import ContinuousSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SDESolver
@@ -139,12 +139,12 @@ class RigidRodInteraction(Interaction):
         second = vector(SR, [cos(theta2), sin(theta2)])
         across = vector(SR, [-sin(phi), cos(phi)])
         self.laws_ = [
-            RateLaw(c, s.v0 * (first + second) / 2),
-            NoiseLaw(c, sqrt(s.D_t)),
-            RateLaw(phi.diff(t), s.v0 * (first - second).dot_product(across) / s.L),
-            NoiseLaw(phi, 2 * sqrt(s.D_t) / s.L),
-            NoiseLaw(theta1, sqrt(2 * s.D_r)),
-            NoiseLaw(theta2, sqrt(2 * s.D_r)),
+            DynamicLaw(target=c, rate=s.v0 * (first + second) / 2),
+            DynamicLaw(target=c, noise=sqrt(s.D_t)),
+            DynamicLaw(target=phi.diff(t), rate=s.v0 * (first - second).dot_product(across) / s.L),
+            DynamicLaw(target=phi, noise=2 * sqrt(s.D_t) / s.L),
+            DynamicLaw(target=theta1, noise=sqrt(2 * s.D_r)),
+            DynamicLaw(target=theta2, noise=sqrt(2 * s.D_r)),
         ]
 
 

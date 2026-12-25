@@ -23,7 +23,7 @@ from shared.checks import check_system
 from shared.general.reactions import ReactionInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
@@ -307,15 +307,18 @@ class ErythropoiesisMercaptopurineSystem(BaseSystem):
                 'senescence',
                 roles={'target': 'patient'},
                 params={'d1': self.d1, 'lifespan': self.lifespan},
-                laws=lambda s: [RateLaw(s.target.L, -s.d1 * s.target.L(t=s.t - s.lifespan))],
+                laws=lambda s: [DynamicLaw(target=s.target.L, rate=-s.d1 * s.target.L(t=s.t - s.lifespan))],
             ),
             Interaction(
                 'new_volume',
                 roles={'target': 'patient'},
                 laws=lambda s: [
-                    RateLaw(
-                        s.target.MCV,
-                        (s.division.g1 * s.division.U + s.division.MCV0) * s.maturation.k * s.target.Q / s.target.L,
+                    DynamicLaw(
+                        target=s.target.MCV,
+                        rate=(s.division.g1 * s.division.U + s.division.MCV0)
+                        * s.maturation.k
+                        * s.target.Q
+                        / s.target.L,
                     ),
                 ],
             ),
@@ -323,9 +326,9 @@ class ErythropoiesisMercaptopurineSystem(BaseSystem):
                 'senescent_volume',
                 roles={'target': 'patient'},
                 laws=lambda s: [
-                    RateLaw(
-                        s.target.MCV,
-                        -0.85
+                    DynamicLaw(
+                        target=s.target.MCV,
+                        rate=-0.85
                         * s.target.MCV(t=s.t - s.senescence.lifespan)
                         * s.senescence.d1
                         * s.target.L(t=s.t - s.senescence.lifespan)
@@ -337,7 +340,10 @@ class ErythropoiesisMercaptopurineSystem(BaseSystem):
                 'random_volume',
                 roles={'target': 'patient'},
                 laws=lambda s: [
-                    RateLaw(s.target.MCV, -0.15 * s.target.MCV * s.senescence.d1 * s.target.L / s.target.L),
+                    DynamicLaw(
+                        target=s.target.MCV,
+                        rate=-0.15 * s.target.MCV * s.senescence.d1 * s.target.L / s.target.L,
+                    ),
                 ],
             ),
         ]

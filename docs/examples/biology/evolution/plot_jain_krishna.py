@@ -26,8 +26,8 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system, expect_error
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
-from skcomplex.components.laws.utils import both, draw, mod, neighbors, reduction, where
+from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws.utils import both, draw, edge, mod, neighbors, node, reduction, where
 from skcomplex.components.spaces import BaseSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -133,11 +133,6 @@ class AutocatalyticGrowthInteraction(Interaction):
         self.period = period
         self.updates = updates
 
-    @staticmethod
-    def _get_fresh(node: SimpleNamespace) -> object:
-        """Return the weight of a candidate catalysed species, 1 for the new species and 0 otherwise."""
-        return node.fresh
-
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the catalytic growth and, with updates, the replacement of the least populated species.
 
@@ -151,19 +146,37 @@ class AutocatalyticGrowthInteraction(Interaction):
         s = context.target
         grown = s.x + context.h * neighbors(s.other.x) + 1e-6
         if not self.updates:
-            self.laws_: list[BaseTerm] = [UpdateLaw(s.x, grown / reduction(grown))]
+            self.laws_: list[BaseTerm] = [DynamicLaw(target=s.x, update=grown / reduction(grown))]
             return
         key = s.x + 1e-9 * s.tie
         update = mod(context.t, context.period) > context.period - 3 / 2
         least = where(both(key <= reduction(key, kind='min'), update), 1, 0)
-        newcomer = where(reduction(s.fresh) > 1 / 2, 1, 0) * (1 - s.fresh)
         self.laws_ = [
-            UpdateLaw(s.x, grown / reduction(grown)),
-            UpdateLaw(s.tie, draw('tie', 'uniform')),
-            UpdateLaw(s.fresh, 0),
-            UpdateLaw(None, least, request='add-node', request_params={'edges': self.k}),
-            UpdateLaw(None, least, request='remove-node'),
-            UpdateLaw(None, context.p * newcomer, request='add-edge', request_params={'toward': self._get_fresh}),
+            DynamicLaw(target=s.x, update=grown / reduction(grown)),
+            DynamicLaw(target=s.tie, update=draw('tie', 'uniform')),
+            DynamicLaw(target=s.fresh, update=0),
+            DynamicLaw(jumps={'remove': {'probability': least, 'change': {node(s): -1}}}),
+        ]
+
+    def _get_arrival(self, s: SimpleNamespace) -> list[BaseTerm]:
+        """Return the arrival of a new species with `k` random catalysts at every graph update."""
+        update = where(mod(s.t, self.period) > self.period - 3 / 2, 1, 0)
+        return [DynamicLaw(jumps={'arrive': {'probability': update, 'change': {edge(s.created, s.j): self.k}}})]
+
+    def _get_catalysis(self, s: SimpleNamespace) -> list[BaseTerm]:
+        """Return the catalytic link of every species to the new species with probability `p`."""
+        newcomer = where(reduction(s.i.fresh) > 1 / 2, 1, 0) * (1 - s.i.fresh)
+        link = {'probability': self.p * newcomer, 'change': {edge(s.i, s.j): 1}, 'weight': s.j.fresh}
+        return [DynamicLaw(jumps={'link': link})]
+
+    def _get_interactions(self) -> list[Interaction]:
+        """Return the interactions that add new species and their catalytic links, with updates."""
+        if not self.updates:
+            return []
+        group = self.target
+        return [
+            Interaction(f'{self.label}_arrival', roles={'created': group}, along='pairs', laws=self._get_arrival),
+            Interaction(f'{self.label}_catalysis', among=group, along='pairs', laws=self._get_catalysis),
         ]
 
 
@@ -347,7 +360,7 @@ class JainKrishnaSystem(BaseSystem):
             period=float(self.period),
             updates=self.network == 'evolving',
         )
-        return System(self.label, elements=[species, links], interactions=[growth])
+        return System(self.label, elements=[species, links], interactions=[*growth._get_interactions(), growth])
 
 
 SYSTEM = 'jain_krishna'
@@ -476,34 +489,34 @@ x = _run(JainKrishnaSystem(n_species=10, random_state=1), 200, 5.0)
 run, x = x, x.get_values('species.x')
 expected = {
     10: [
-        0.333328208015,
-        2.003039e-06,
+        0.499989021628,
+        2.00077593549e-06,
+        2.00077593549e-06,
+        2.00077593549e-06,
+        2.00077593549e-06,
         0.0,
-        2.000435e-06,
-        2.000435e-06,
+        0.499989021628,
+        4.01171813604e-06,
+        3.93453147475e-06,
         np.nan,
-        0.333328208015,
-        2.035833e-06,
-        2.000435e-06,
-        3.932866e-06,
-        0.333327610492,
+        4.00661491835e-06,
     ],
     40: [
-        0.171571835492,
-        0.121320818955,
-        0.085786625187,
-        0.085786625143,
+        0.125270854205,
+        0.125270854202,
+        4.08773463725e-06,
+        0.125270854205,
+        0.125270854205,
         0.0,
+        0.125270854205,
+        0.125270200948,
+        0.125270854205,
         np.nan,
-        0.121319815443,
-        0.121319815443,
-        0.121319815443,
-        0.08578661595,
-        0.085786625187,
+        0.123098577527,
     ],
 }
 for frame, values in expected.items():
     np.testing.assert_allclose(x[frame, :11], values, atol=1e-9)
 assert np.isnan(x[:, 11:]).all()
-assert run.get_network(40).sources.tolist() == [0, 6, 8, 7, 10, 4, 0, 2, 1, 9, 1, 3]
-assert run.get_network(40).targets.tolist() == [6, 0, 0, 0, 6, 10, 7, 7, 10, 6, 2, 7]
+assert run.get_network(40).sources.tolist() == [0, 6, 3, 4, 7, 8, 5, 1, 10]
+assert run.get_network(40).targets.tolist() == [6, 0, 6, 0, 1, 0, 3, 6, 4]

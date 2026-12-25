@@ -20,7 +20,7 @@ from sage.all__sagemath_symbolics import cos, pi
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -85,8 +85,8 @@ class VanDerPolIceAgesInteraction(Interaction):
         x, y, t = context.target.x, context.target.y, context.t
         forcing = cos(2 * pi * t / 23) + cos(2 * pi * t / 41)
         self.laws_ = [
-            RateLaw(x.diff(t), -(y + context.beta + context.gamma * forcing) / context.tau),
-            RateLaw(y.diff(t), -context.alpha * (y**3 / 3 - y - x) / context.tau),
+            DynamicLaw(target=x.diff(t), rate=-(y + context.beta + context.gamma * forcing) / context.tau),
+            DynamicLaw(target=y.diff(t), rate=-context.alpha * (y**3 / 3 - y - x) / context.tau),
         ]
 
 

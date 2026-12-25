@@ -13,7 +13,7 @@ import numpy as np
 import numpy.typing as npt
 
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw, UpdateLaw
 from skcomplex.components.spaces import Neighborhood
 from skcomplex.errors import ValidationError
 from skcomplex.types import Array, Role
@@ -160,10 +160,22 @@ class LatticeGasCollisionInteraction(Interaction):
         super()._prepare(context)
         if self.geometry == 'square':
             channels = tuple(getattr(context.target, name) for name in SQUARE_CHANNELS)
-            self.laws_ = [UpdateLaw(channels, self._collide_square, neighborhood=SITE, label=self.label)]
+            self.laws_ = [
+                DynamicLaw(
+                    target=channels,
+                    update=self._collide_square,
+                    update_params={'neighborhood': SITE},
+                    label=self.label,
+                ),
+            ]
         else:
             channels = tuple(getattr(context.target, name) for name in CHANNELS)
-            law = UpdateLaw(channels, self._collide_triangular, neighborhood=SITE, label=self.label, stochastic=True)
+            law = DynamicLaw(
+                target=channels,
+                update=self._collide_triangular,
+                update_params={'neighborhood': SITE, 'stochastic': True},
+                label=self.label,
+            )
             self.laws_ = [law]
 
 
@@ -227,11 +239,23 @@ class LatticeGasPropagationInteraction(Interaction):
         super()._prepare(context)
         if self.geometry == 'square':
             channels = tuple(getattr(context.target, name) for name in SQUARE_CHANNELS)
-            self.laws_ = [UpdateLaw(channels, self._propagate_square, neighborhood=ARRIVALS, label=self.label)]
+            self.laws_ = [
+                DynamicLaw(
+                    target=channels,
+                    update=self._propagate_square,
+                    update_params={'neighborhood': ARRIVALS},
+                    label=self.label,
+                ),
+            ]
         else:
             channels = tuple(getattr(context.target, name) for name in CHANNELS)
             self.laws_ = [
-                UpdateLaw(channels, self._propagate_triangular, neighborhood=TRIANGULAR, label=self.label),
+                DynamicLaw(
+                    target=channels,
+                    update=self._propagate_triangular,
+                    update_params={'neighborhood': TRIANGULAR},
+                    label=self.label,
+                ),
             ]
 
 
@@ -270,5 +294,10 @@ class ParticleCountInteraction(Interaction):
         """
         super()._prepare(context)
         reads = tuple(getattr(context.target, name) for name in self.channels)
-        law = UpdateLaw(context.target.density, self._count, neighborhood=SITE, reads=reads, label=self.label)
+        law = DynamicLaw(
+            target=context.target.density,
+            update=self._count,
+            update_params={'neighborhood': SITE, 'reads': reads},
+            label=self.label,
+        )
         self.laws_ = [law]

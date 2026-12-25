@@ -23,7 +23,7 @@ from shared.checks import check_system
 from shared.general.reactions import ReactionInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -270,9 +270,9 @@ class LeukaemiaStemCellsSystem(BaseSystem):
                 roles={'target': 'niche'},
                 params={'r1': self.r1, 'beta1': self.beta1},
                 laws=lambda s: [
-                    RateLaw(
-                        s.target.NS,
-                        s.r1 * s.target.NS * exp(-s.beta1 * (s.target.NS + s.target.AS)),
+                    DynamicLaw(
+                        target=s.target.NS,
+                        rate=s.r1 * s.target.NS * exp(-s.beta1 * (s.target.NS + s.target.AS)),
                     ),
                 ],
             ),
@@ -298,9 +298,9 @@ class LeukaemiaStemCellsSystem(BaseSystem):
                 roles={'target': 'niche'},
                 params={'r2': self.r2, 'beta2': self.beta2},
                 laws=lambda s: [
-                    RateLaw(
-                        s.target.NPr,
-                        s.r2
+                    DynamicLaw(
+                        target=s.target.NPr,
+                        rate=s.r2
                         * exp(-s.beta2 * (s.target.NPr + s.target.ND + s.target.AD))
                         * s.target.NS
                         * exp(-s.normal_renewal.beta1 * (s.target.NS + s.target.AS)),
@@ -311,19 +311,19 @@ class LeukaemiaStemCellsSystem(BaseSystem):
                 'progenitor_growth',
                 roles={'target': 'niche'},
                 params={'r3': self.r3},
-                laws=lambda s: [RateLaw(s.target.NPr, s.r3 * s.target.NPr)],
+                laws=lambda s: [DynamicLaw(target=s.target.NPr, rate=s.r3 * s.target.NPr)],
             ),
             Interaction(
                 'progenitor_loss',
                 roles={'target': 'niche'},
                 params={'d2': self.d2},
-                laws=lambda s: [RateLaw(s.target.NPr, -s.d2 * s.target.NPr)],
+                laws=lambda s: [DynamicLaw(target=s.target.NPr, rate=-s.d2 * s.target.NPr)],
             ),
             Interaction(
                 'maturation',
                 roles={'target': 'niche'},
                 params={'m2': self.m2},
-                laws=lambda s: [RateLaw(s.target.ND, s.m2 * s.progenitor_loss.d2 * s.target.NPr)],
+                laws=lambda s: [DynamicLaw(target=s.target.ND, rate=s.m2 * s.progenitor_loss.d2 * s.target.NPr)],
             ),
             ReactionInteraction(
                 'differentiated_death',
@@ -336,9 +336,9 @@ class LeukaemiaStemCellsSystem(BaseSystem):
                 roles={'target': 'niche'},
                 params={'r4': self.r4},
                 laws=lambda s: [
-                    RateLaw(
-                        s.target.AS,
-                        s.r4 * s.target.AS * exp(-s.normal_renewal.beta1 * (s.target.NS + s.target.AS)),
+                    DynamicLaw(
+                        target=s.target.AS,
+                        rate=s.r4 * s.target.AS * exp(-s.normal_renewal.beta1 * (s.target.NS + s.target.AS)),
                     ),
                 ],
             ),
@@ -364,9 +364,9 @@ class LeukaemiaStemCellsSystem(BaseSystem):
                 roles={'target': 'niche'},
                 params={'r5': self.r5},
                 laws=lambda s: [
-                    RateLaw(
-                        s.target.AD,
-                        s.r5
+                    DynamicLaw(
+                        target=s.target.AD,
+                        rate=s.r5
                         * exp(-s.normal_division.beta2 * (s.target.NPr + s.target.ND + s.target.AD))
                         * s.target.AS
                         * exp(-s.normal_renewal.beta1 * (s.target.NS + s.target.AS)),

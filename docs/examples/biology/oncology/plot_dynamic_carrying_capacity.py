@@ -24,7 +24,7 @@ from shared.biology.populations import PopulationElement
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
@@ -106,7 +106,7 @@ class VascularSupportInteraction(Interaction):
         super()._prepare(context)
         s = context
         n, K = s.tumour.x, s.vasculature.K
-        self.laws_ = [RateLaw(n, s.r * n * log(K / n)), RateLaw(K, s.d * n ** (2 / 3))]
+        self.laws_ = [DynamicLaw(target=n, rate=s.r * n * log(K / n)), DynamicLaw(target=K, rate=s.d * n ** (2 / 3))]
 
 
 class DynamicCarryingCapacitySystem(BaseSystem):

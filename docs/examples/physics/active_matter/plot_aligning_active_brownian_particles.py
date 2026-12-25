@@ -25,7 +25,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from shared.physics.particles import ActiveDiffusionInteraction, ActiveParticleElement, SelfPropulsionInteraction
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.components.laws.utils import neighbors
 from skcomplex.components.spaces import ContinuousSpace, Neighborhood
 from skcomplex.engine.backends import BaseBackend
@@ -92,7 +92,7 @@ class PolarAlignmentInteraction(Interaction):
             context.gamma * sin(context.target.other.theta - theta),
             neighborhood=Neighborhood('radius', {'radius': self.cutoff}),
         )
-        self.laws_ = [RateLaw(theta.diff(context.t), torque)]
+        self.laws_ = [DynamicLaw(target=theta.diff(context.t), rate=torque)]
 
 
 def _get_heading(member: SimpleNamespace) -> Expression:

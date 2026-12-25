@@ -38,7 +38,7 @@ from shared.general.rewriting._rewriting_problem import RewritingProblem
 from shared.general.rewriting._word_structure import WordStructure
 from skcomplex.analysis import scaling
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine._utils import symbol
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.problems import BaseProblem, Problem
@@ -317,7 +317,7 @@ def test_prepare_sets_the_productions_for_the_word() -> None:
 def test_prepare_rejects_a_law_that_rewrites_nothing() -> None:
     """Test that a law that is neither a production nor a substitution is rejected."""
     with expect_error(RewritingError, 'ProductionLaw or SubstitutionLaw'):
-        RewritingInteraction('growth', target='algae', laws=[RateLaw(1, 1)]).prepare()
+        RewritingInteraction('growth', target='algae', laws=[DynamicLaw(target=1, rate=1)]).prepare()
 
 
 def test_simulate_rewrites_two_words_by_their_own_interactions() -> None:

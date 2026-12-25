@@ -25,7 +25,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw
 from skcomplex.components.laws.utils import where
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -193,7 +193,7 @@ class DelayedSIRSSystem(BaseSystem):
         """
         home, away = s.target, s.other
         infected = s.a * (home.x + s.e * away.x) * (1 - self._get_infected_or_immune(s))
-        return [UpdateLaw(home.x, infected)]
+        return [DynamicLaw(target=home.x, update=infected)]
 
     def _build_system(self) -> System:
         """Return the system of two cities."""

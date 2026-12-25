@@ -10,7 +10,7 @@ from sage.all__sagemath_symbolics import Expression, log, oo
 from sage.sets.real_set import RealSet
 
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.errors import ValidationError
 from skcomplex.types import Role
 
@@ -184,7 +184,7 @@ class GrowthInteraction(Interaction):
                 The namespace of the target, the time `t`, and the parameters.
         """
         super()._prepare(context)
-        self.laws_ = [RateLaw(getattr(context.target, self.state), self._get_rate(context))]
+        self.laws_ = [DynamicLaw(target=getattr(context.target, self.state), rate=self._get_rate(context))]
 
     def _get_rate(self, namespace: SimpleNamespace) -> Expression:
         """Return the rate of the population, the growth of the form minus the harvest.

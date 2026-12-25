@@ -23,7 +23,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, RateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
 from skcomplex.components.laws.utils import mod, where
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -151,7 +151,7 @@ class ResistiveFlowInteraction(Interaction):
         """
         super()._prepare(context)
         flow = {context.source.V: -1, context.target.V: +1}
-        self.laws_: list[BaseTerm] = [RateLaw(flow, self._get_flow(context), label='flow')]
+        self.laws_: list[BaseTerm] = [DynamicLaw(target=flow, rate=self._get_flow(context), label='flow')]
 
     @staticmethod
     def _get_pressure(

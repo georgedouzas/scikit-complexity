@@ -27,7 +27,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw, UpdateLaw
 from skcomplex.components.laws.utils import draw, reduction, where
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -122,8 +122,8 @@ class SKReinforcementInteraction(Interaction):
         reward = reduction(s.sigma, weights=self.couplings)
         up = 1 / (1 + exp(-2 * s.Q / context.temperature))
         self.laws_ = [
-            UpdateLaw(s.Q, (1 - context.alpha) * s.Q + context.alpha * reward),
-            UpdateLaw(s.sigma, where(draw('u', 'uniform') < up, 1, -1)),
+            DynamicLaw(target=s.Q, update=(1 - context.alpha) * s.Q + context.alpha * reward),
+            DynamicLaw(target=s.sigma, update=where(draw('u', 'uniform') < up, 1, -1)),
         ]
 
 

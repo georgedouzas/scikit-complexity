@@ -27,7 +27,7 @@ from shared.general.elements import NonnegativeElement
 from shared.general.reactions import ReactionInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import JumpLaw
+from skcomplex.components.laws import DynamicLaw, JumpLaw
 from skcomplex.components.laws.utils import where
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.engine.backends import BaseBackend
@@ -128,8 +128,8 @@ class LogicalRegulationInteraction(Interaction):
         level = s.target.level
         focal = self._get_focal(s.regulators)
         self.laws_ = [
-            JumpLaw(where(focal > level, 1, 0), {level: 1}),
-            JumpLaw(where(focal < level, 1, 0), {level: -1}),
+            DynamicLaw(jumps={'jump': {'frequency': where(focal > level, 1, 0), 'change': {level: 1}}}),
+            DynamicLaw(jumps={'jump': {'frequency': where(focal < level, 1, 0), 'change': {level: -1}}}),
         ]
 
     def _get_focal(self, regulators: Sequence[SimpleNamespace]) -> Expression:

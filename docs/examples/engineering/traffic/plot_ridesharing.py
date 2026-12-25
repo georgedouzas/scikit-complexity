@@ -28,7 +28,7 @@ from shared.general.agents import BirthDeathInteraction
 from shared.general.matching import MatchingInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
 from skcomplex.components.laws.utils import transfer
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.components.types import AgentViewProtocol
@@ -39,7 +39,9 @@ from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, System
 from skcomplex.types import Observable, Role, check_random_state
 
-RIDESHARING_SOLVER = MesaSolver(phases={'arrival': {}, 'dispatch': {}, 'drive': {}})
+RIDESHARING_SOLVER = MesaSolver(
+    phases={'arrival': {'laws': ['arrival']}, 'dispatch': {'laws': ['dispatch']}, 'drive': {'laws': ['drive']}},
+)
 IDLE, PICKING_UP, DELIVERING = 0.0, 1.0, 2.0
 
 
@@ -180,7 +182,7 @@ class CabDrivingInteraction(Interaction):
         riders: Role,
         base_fare: Annotated[float, RealSet.closed_open(0, oo)] = 2.0,
         block_fare: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
-        phase: str | None = 'drive',
+        phase: str = 'drive',
     ) -> None:
         super().__init__(label)
         self.target = target
@@ -197,7 +199,7 @@ class CabDrivingInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [UpdateLaw(context.target, self._drive, phase=self.phase)]
+        self.laws_: list[BaseTerm] = [DynamicLaw(target=context.target, update=self._drive, label=self.phase)]
 
     def _pick_up(self, agent: CabView, system: SystemView) -> None:
         """Collect the fare of the rider, take it on board, and head for its destination."""
@@ -345,7 +347,7 @@ class ArrivalInteraction(BirthDeathInteraction):
         demand: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         width: int = 30,
         height: int = 30,
-        phase: str | None = 'arrival',
+        phase: str = 'arrival',
     ) -> None:
         super().__init__(
             label,
@@ -601,7 +603,7 @@ class RidesharingSystem(BaseSystem):
                 Interaction(
                     'waiting',
                     roles={'target': 'riders'},
-                    laws=lambda s: [UpdateLaw(s.target, self._wait, phase='drive')],
+                    laws=lambda s: [DynamicLaw(target=s.target, update=self._wait, label='drive')],
                 ),
                 MatchingInteraction(
                     'dispatch',

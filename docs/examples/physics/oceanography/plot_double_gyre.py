@@ -25,7 +25,7 @@ from shared.checks import check_system
 from shared.physics.fields import AdvectionInteraction, DiffusivityInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.components.laws.utils import inverse_helmholtz, partial
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.engine.backends import BaseBackend, NumpyBackend
@@ -108,7 +108,7 @@ class WindStressInteraction(Interaction):
         """
         super()._prepare(context)
         zeta = context.target.zeta
-        self.laws_ = [RateLaw(zeta.diff(context.t), context.curl)]
+        self.laws_ = [DynamicLaw(target=zeta.diff(context.t), rate=context.curl)]
 
 
 def _get_sites(values: np.ndarray) -> np.ndarray:

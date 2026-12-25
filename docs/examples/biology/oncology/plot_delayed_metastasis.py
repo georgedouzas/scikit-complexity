@@ -25,7 +25,7 @@ from shared.checks import check_system
 from shared.general.reactions import ReactionInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import BaseInteraction, Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
@@ -353,9 +353,9 @@ class DelayedMetastasisSystem(BaseSystem):
                     roles={'target': 'patient'},
                     params={'r': r, 'b': b},
                     laws=lambda s: [
-                        RateLaw(
-                            vars(s.target)[cells],
-                            s.r * vars(s.target)[cells] * (1 - s.b * vars(s.target)[cells]),
+                        DynamicLaw(
+                            target=vars(s.target)[cells],
+                            rate=s.r * vars(s.target)[cells] * (1 - s.b * vars(s.target)[cells]),
                         ),
                     ],
                 ),
@@ -397,7 +397,9 @@ class DelayedMetastasisSystem(BaseSystem):
                 else Interaction(
                     f'clearance_{name}',
                     roles={'target': 'patient'},
-                    laws=lambda s: [RateLaw(vars(s.target)[name], -s.clearance_Up.k * vars(s.target)[name])],
+                    laws=lambda s: [
+                        DynamicLaw(target=vars(s.target)[name], rate=-s.clearance_Up.k * vars(s.target)[name]),
+                    ],
                 )
             )
             return [DosingInteraction(f'infusion_{name}', target='patient', state=name, dose=dose), clearance]
@@ -422,7 +424,7 @@ class DelayedMetastasisSystem(BaseSystem):
                 roles={'target': 'patient'},
                 params={'epsilon': self.epsilon, 'tau': self.tau},
                 laws=lambda s: [
-                    RateLaw(s.target.As, s.epsilon * s.emigration.k * s.target.Ap(t=s.t - s.tau)),
+                    DynamicLaw(target=s.target.As, rate=s.epsilon * s.emigration.k * s.target.Ap(t=s.t - s.tau)),
                 ],
             ),
         ]

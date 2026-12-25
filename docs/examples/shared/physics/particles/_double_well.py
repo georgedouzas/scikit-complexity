@@ -15,7 +15,7 @@ from sage.sets.real_set import RealSet
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import NoiseLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw, NoiseLaw, RateLaw
 from skcomplex.types import Role
 
 
@@ -89,4 +89,4 @@ class DoubleWellInteraction(Interaction):
         s, t = context, context.t
         x = s.target.x
         drive = s.amplitude * cos(2 * math.pi * s.frequency * t)
-        self.laws_ = [RateLaw(x.diff(t), x - x**3 + drive), NoiseLaw(x, sqrt(2 * s.D))]
+        self.laws_ = [DynamicLaw(target=x.diff(t), rate=x - x**3 + drive), DynamicLaw(target=x, noise=sqrt(2 * s.D))]

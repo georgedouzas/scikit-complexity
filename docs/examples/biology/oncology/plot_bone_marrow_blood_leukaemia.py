@@ -24,7 +24,7 @@ from shared.checks import check_system
 from shared.general.reactions import ReactionInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
@@ -308,9 +308,9 @@ class BoneMarrowBloodLeukaemiaSystem(BaseSystem):
                 roles={'target': 'patient'},
                 params={'r1': self.r1, 'b1': self.b1, 'b2': self.b2, 'theta1': self.theta1},
                 laws=lambda s: [
-                    RateLaw(
-                        s.target.NBM,
-                        s.r1 * s.target.NBM * log((s.b1 + s.b2) / (s.theta1 + s.target.NBM)),
+                    DynamicLaw(
+                        target=s.target.NBM,
+                        rate=s.r1 * s.target.NBM * log((s.b1 + s.b2) / (s.theta1 + s.target.NBM)),
                     ),
                 ],
             ),
@@ -333,9 +333,9 @@ class BoneMarrowBloodLeukaemiaSystem(BaseSystem):
                 roles={'target': 'patient'},
                 params={'m2': self.m2, 'r2': self.r2, 'theta2': self.theta2},
                 laws=lambda s: [
-                    RateLaw(
-                        s.target.NBM,
-                        -s.m2 * s.target.NBM * exp(-s.r2 * s.target.APB) / (s.theta2 + s.target.NPB),
+                    DynamicLaw(
+                        target=s.target.NBM,
+                        rate=-s.m2 * s.target.NBM * exp(-s.r2 * s.target.APB) / (s.theta2 + s.target.NPB),
                     ),
                 ],
             ),
@@ -344,9 +344,9 @@ class BoneMarrowBloodLeukaemiaSystem(BaseSystem):
                 roles={'target': 'patient'},
                 params={'tau1': self.tau1, 'alpha1': self.alpha1},
                 laws=lambda s: [
-                    RateLaw(
-                        s.target.NPB,
-                        s.release.m2
+                    DynamicLaw(
+                        target=s.target.NPB,
+                        rate=s.release.m2
                         * s.target.NBM(t=s.t - s.tau1)
                         * exp(-s.alpha1 * s.tau1 - s.release.r2 * s.target.APB(t=s.t - s.tau1))
                         / (s.release.theta2 + s.target.NPB(t=s.t - s.tau1)),
@@ -380,10 +380,7 @@ class BoneMarrowBloodLeukaemiaSystem(BaseSystem):
                 roles={'target': 'patient'},
                 params={'r3': self.r3, 'b3': self.b3, 'theta3': self.theta3},
                 laws=lambda s: [
-                    RateLaw(
-                        s.target.ABM,
-                        s.r3 * s.target.ABM * log(s.b3 / (s.theta3 + s.target.ABM)),
-                    ),
+                    DynamicLaw(target=s.target.ABM, rate=s.r3 * s.target.ABM * log(s.b3 / (s.theta3 + s.target.ABM))),
                 ],
             ),
             ReactionInteraction(
@@ -398,9 +395,9 @@ class BoneMarrowBloodLeukaemiaSystem(BaseSystem):
                 roles={'target': 'patient'},
                 params={'m5': self.m5, 'alpha2': self.alpha2, 'tau2': self.tau2, 'r4': self.r4},
                 laws=lambda s: [
-                    RateLaw(
-                        s.target.ABM,
-                        s.m5
+                    DynamicLaw(
+                        target=s.target.ABM,
+                        rate=s.m5
                         * exp(-s.alpha2 * s.tau2 - s.r4 * s.target.APB(t=s.t - s.tau2))
                         * s.target.AS(t=s.t - s.tau2),
                     ),
@@ -416,15 +413,15 @@ class BoneMarrowBloodLeukaemiaSystem(BaseSystem):
                 'stem_growth',
                 roles={'target': 'patient'},
                 params={'r5': self.r5, 'b4': self.b4},
-                laws=lambda s: [RateLaw(s.target.AS, s.r5 * s.target.AS * (1 - s.b4 * s.target.AS))],
+                laws=lambda s: [DynamicLaw(target=s.target.AS, rate=s.r5 * s.target.AS * (1 - s.b4 * s.target.AS))],
             ),
             Interaction(
                 'conversion',
                 roles={'target': 'patient'},
                 laws=lambda s: [
-                    RateLaw(
-                        s.target.AS,
-                        -s.conversion_arrival.m5 * exp(-s.conversion_arrival.r4 * s.target.APB) * s.target.AS,
+                    DynamicLaw(
+                        target=s.target.AS,
+                        rate=-s.conversion_arrival.m5 * exp(-s.conversion_arrival.r4 * s.target.APB) * s.target.AS,
                     ),
                 ],
             ),

@@ -24,8 +24,8 @@ from shared.mathematics.growth import BarabasiAlbertSystem
 from shared.mathematics.networks import VertexElement
 from skcomplex.analysis import network_measures, renormalization
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
-from skcomplex.components.laws.utils import logistic
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.components.laws.utils import draw, edge, logistic
 from skcomplex.components.spaces import BaseSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.runtime import TrajectoryResult
@@ -204,6 +204,23 @@ class PopularitySimilarityNetworkSystem(BaseSystem):
         )
         return 1 - logistic(distance, radius - 2 * ln(spread), 2 * temperature)
 
+    def _get_arrival(self, s: SimpleNamespace, arrivals: int) -> dict:
+        """Return the arrival of a node at a random angle that joins `edges` nodes by their hyperbolic distance."""
+        candidate = SimpleNamespace(t=s.t, age=s.j.age, angle=s.j.angle, source=SimpleNamespace(angle=s.created.angle))
+        weight = self._get_similarity_weight(
+            candidate,
+            arrivals,
+            edges=self.edges,
+            fading=1 / (s.exponent - 1),
+            temperature=s.temperature,
+        )
+        return {
+            'probability': 1,
+            'change': {edge(s.created, s.j): self.edges},
+            'weight': weight,
+            'reset': {s.created.age: 0, s.created.angle: draw('angle', 'uniform', loc=0.0, scale=2 * np.pi)},
+        }
+
     def _build_system(self) -> System:
         """Return popularity-similarity growth, scale-free and clustered, by hyperbolic distance.
 
@@ -234,25 +251,10 @@ class PopularitySimilarityNetworkSystem(BaseSystem):
         )
         growth = Interaction(
             'growth',
+            roles={'created': 'nodes'},
+            along='pairs',
             params={'exponent': self.exponent, 'temperature': self.temperature},
-            laws=lambda s: [
-                UpdateLaw(
-                    None,
-                    1,
-                    request='add-node',
-                    request_params={
-                        'edges': self.edges,
-                        'values': (('age', 0.0), ('angle', lambda rng: rng.uniform(0.0, 2 * np.pi))),
-                        'toward': lambda node: self._get_similarity_weight(
-                            node,
-                            seed_nodes + 1,
-                            edges=self.edges,
-                            fading=1 / (s.exponent - 1),
-                            temperature=s.temperature,
-                        ),
-                    },
-                ),
-            ],
+            laws=lambda s: [DynamicLaw(jumps={'arrive': self._get_arrival(s, seed_nodes + 1)})],
         )
         return BarabasiAlbertSystem._get_grown(nodes, growth, label=self.label)
 

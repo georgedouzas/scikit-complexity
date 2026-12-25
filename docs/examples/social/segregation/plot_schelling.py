@@ -30,7 +30,7 @@ from shared.general.agents import MovementInteraction
 from skcomplex.analysis import neighbors
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.engine.backends import BaseBackend
@@ -84,7 +84,7 @@ class RelocationInteraction(MovementInteraction):
             rule.
 
         phase:
-            The phase of the step the relocation runs in, or `None` for the default phase.
+            The phase of the step the relocation runs in, or `''` for the default phase.
 
         threshold:
             The smallest share of neighbours of the same kind that keeps a resident in place.
@@ -100,7 +100,7 @@ class RelocationInteraction(MovementInteraction):
         target: Role,
         probability: Annotated[float, RealSet.closed(0, 1)] = 1.0,
         choices: int | None = None,
-        phase: str | None = None,
+        phase: str = '',
         threshold: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
         kind: Annotated[npt.ArrayLike, PerMember('target'), FiniteEnumeratedSet([0, 1])] = 0.0,
     ) -> None:
@@ -257,7 +257,7 @@ class BlockMovesInteraction(MovementInteraction):
             The probability that a visited agent proposes a move.
 
         phase:
-            The phase of the step the moves run in, or `None` for the default phase.
+            The phase of the step the moves run in, or `''` for the default phase.
     """
 
     def __init__(
@@ -273,7 +273,7 @@ class BlockMovesInteraction(MovementInteraction):
         slope: float = -4.0 / 3.0,
         intercept: float = 1.0,
         probability: float = 1.0,
-        phase: str | None = None,
+        phase: str = '',
     ) -> None:
         super().__init__(
             label,
@@ -634,14 +634,14 @@ class SchellingSystem(BaseSystem):
         block = Interaction(
             'block',
             roles={'target': 'dwellers'},
-            laws=lambda s: [UpdateLaw(s.target, moves._set_block, phase=PHASE)],
+            laws=lambda s: [DynamicLaw(target=s.target, update=moves._set_block, label=PHASE)],
         )
         return System(
             self.label,
             elements=[dwellers],
             interactions=[moves, block],
             space=space,
-            solver=MesaSolver(phases={PHASE: {'activation': 'visits', 'groups': ('dwellers',)}}),
+            solver=MesaSolver(phases={PHASE: {'laws': [PHASE], 'activation': 'visits', 'groups': ('dwellers',)}}),
         )
 
 

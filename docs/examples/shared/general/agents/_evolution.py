@@ -12,7 +12,7 @@ import numpy.typing as npt
 from sage.sets.real_set import RealSet
 
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.errors import SimulationError, ValidationError
 from skcomplex.types import Array, Role
@@ -120,7 +120,7 @@ class EvolutionInteraction(Interaction):
             The values of states that every replaced member takes, or `None` for no reset.
 
         phase:
-            The phase of the step the generation runs in, or `None` for the default phase.
+            The phase of the step the generation runs in, or `''` for the default phase.
 
         params:
             The model parameters its functions read with `system.get_parameter(name)`, such as `{'upkeep': 1.0}`, or
@@ -164,7 +164,7 @@ class EvolutionInteraction(Interaction):
         evaluate: Callable[[Array, SystemViewProtocol], Array] | None = None,
         evaluation: str = 'offspring',
         reset: Mapping[str, float] | None = None,
-        phase: str | None = None,
+        phase: str = '',
         params: Mapping[str, object] | None = None,
         per_member: Mapping[str, str] | None = None,
     ) -> None:
@@ -598,4 +598,4 @@ class EvolutionInteraction(Interaction):
             laws:
                 The rule that breeds the next generation.
         """
-        return [UpdateLaw(namespace, self._evolve, phase=self.phase)]
+        return [DynamicLaw(target=namespace, update=self._evolve, label=self.phase)]

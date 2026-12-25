@@ -18,7 +18,7 @@ from sage.structure.element import Matrix
 from sage.symbolic.operators import add_vararg, mul_vararg
 
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, RateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
 from skcomplex.components.laws.utils import distribute_operators, laplacian, partial
 from skcomplex.components.types import Target
 from skcomplex.errors import ValidationError
@@ -30,8 +30,8 @@ class GradientInteraction(Interaction):
 
     Every state `x` that the interaction moves follows the gradient flow `x' = -dU/dx`, where `U` is the potential. A
     vector state gets the gradient of every component. With `inertia` the force moves the second derivative instead,
-    Newton's law `RateLaw(x.diff(t, 2), -dU/dx / m)`, divided by the mass of the interaction `inertia` names or by
-    the mass `m` of the member when it has one.
+    Newton's law `DynamicLaw(target=x.diff(t, 2), rate=-dU/dx / m)`, divided by the mass of the interaction `inertia`
+    names or by the mass `m` of the member when it has one.
 
     On a field, the potential is the density `f` of a functional `F`, the integral of `f` over space, and may read the
     field, its derivatives, and its Laplacian. With `variational` the field moves by the functional derivative of `F`,
@@ -293,10 +293,10 @@ class GradientInteraction(Interaction):
                 rate = self._get_laplacian(derivative, state) if self.conserved else -derivative
                 target = getattr(functional, name)
                 if not self.inertia:
-                    laws.append(RateLaw(target, rate))
+                    laws.append(DynamicLaw(target=target, rate=rate))
                     continue
                 mass = self._get_mass(namespace, role)
-                laws.append(RateLaw(target.diff(time, 2), rate if mass is None else rate / mass))
+                laws.append(DynamicLaw(target=target.diff(time, 2), rate=rate if mass is None else rate / mass))
         return laws
 
     def _get_mass(self, namespace: SimpleNamespace, role: str) -> Expression | None:

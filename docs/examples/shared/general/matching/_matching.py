@@ -14,7 +14,7 @@ import numpy as np
 
 from shared.general.matching.types import Match
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
 from skcomplex.components.laws.utils import pairs, transfer
 from skcomplex.components.spaces import BaseSpace
 from skcomplex.components.types import AgentViewProtocol, Feasibility, Pairing, SystemViewProtocol
@@ -126,7 +126,7 @@ class MatchingInteraction[SystemT: SystemViewProtocol](Interaction):
             `1` for a move from the provider to the requester.
 
         phase:
-            The phase the matching runs in, or `None` for the default phase.
+            The phase the matching runs in, or `''` for the default phase.
 
         on_match:
             A function run after the transfers of every match, with the keyword arguments `requester` and `provider`,
@@ -172,7 +172,7 @@ class MatchingInteraction[SystemT: SystemViewProtocol](Interaction):
         quantity: str | tuple[str, str] = 'quantity',
         cap: str = 'cap',
         transfers: Sequence[tuple[str, int]] = (),
-        phase: str | None = None,
+        phase: str = '',
         on_match: Callable[..., None] | None = None,
         params: Mapping[str, object] | None = None,
         per_member: Mapping[str, str] | None = None,
@@ -875,7 +875,7 @@ class MatchingInteraction[SystemT: SystemViewProtocol](Interaction):
             laws:
                 The laws of the interaction.
         """
-        return [UpdateLaw(namespace, self._match, phase=self.phase)]
+        return [DynamicLaw(target=namespace, update=self._match, label=self.phase)]
 
     def _match(self, system: SystemT) -> None:
         """Match the members, settle the matches, and report the results.

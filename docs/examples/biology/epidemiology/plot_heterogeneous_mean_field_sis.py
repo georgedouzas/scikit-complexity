@@ -24,7 +24,7 @@ from shared.biology.networks import DegreeClassInfectionInteraction
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -183,7 +183,7 @@ class HeterogeneousMeanFieldSISSystem(BaseSystem):
             Interaction(
                 'recovery',
                 roles={'target': 'network'},
-                laws=lambda s: [RateLaw(s.target.rho, -s.target.rho)],
+                laws=lambda s: [DynamicLaw(target=s.target.rho, rate=-s.target.rho)],
             ),
             DegreeClassInfectionInteraction('infection', target='network', beta=self.lam, k=degrees, P=weights),
         ]

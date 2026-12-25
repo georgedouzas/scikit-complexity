@@ -8,7 +8,7 @@ from types import SimpleNamespace
 
 from shared.computer_science.automata._codes import life
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw
 from skcomplex.components.spaces import BaseNeighborhood, Neighborhood
 from skcomplex.types import Role
 
@@ -64,5 +64,10 @@ class LifeRuleInteraction(Interaction):
         rule = life(self.born, self.survive)
         alive = context.target.alive
         self.laws_: list[BaseTerm] = [
-            UpdateLaw(alive, rule, neighborhood=self.neighborhood, rule='outer-totalistic', label=self.label),
+            DynamicLaw(
+                target=alive,
+                update=rule,
+                update_params={'neighborhood': self.neighborhood, 'rule': 'outer-totalistic'},
+                label=self.label,
+            ),
         ]

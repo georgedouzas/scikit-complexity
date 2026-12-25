@@ -121,7 +121,7 @@ class CulturalInfluenceInteraction(NeighborhoodsInteraction):
             The path of the group of villages.
 
         phase:
-            The phase of the step the influence runs in, or `None` for the default phase.
+            The phase of the step the influence runs in, or `''` for the default phase.
 
         features:
             The number of features `F`.
@@ -135,7 +135,7 @@ class CulturalInfluenceInteraction(NeighborhoodsInteraction):
         label: str,
         *,
         target: Role,
-        phase: str | None = None,
+        phase: str = '',
         features: Annotated[int, RealSet.open(0, oo)] = 5,
         traits: Annotated[int, RealSet.open(0, oo)] = 10,
     ) -> None:

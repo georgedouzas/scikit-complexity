@@ -28,7 +28,7 @@ from shared.checks import check_system
 from skcomplex.analysis import distribution, ergodicity, events, fit_law
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw, UpdateLaw
 from skcomplex.components.laws.utils import both, draw, mod, reduction, where
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -166,11 +166,11 @@ class SKLearningInteraction(Interaction):
         learned = (1 - s.memory) * incentive + s.memory * field
         action = self._get_softmax_action(learned, temperature)
         self.laws_ = [
-            UpdateLaw(agents.incentive, learned),
-            UpdateLaw(agents.temperature, temperature),
-            UpdateLaw(agents.spin, action),
-            UpdateLaw(agents.fitness, action * learned),
-            UpdateLaw(agents.reward, agents.spin * field),
+            DynamicLaw(target=agents.incentive, update=learned),
+            DynamicLaw(target=agents.temperature, update=temperature),
+            DynamicLaw(target=agents.spin, update=action),
+            DynamicLaw(target=agents.fitness, update=action * learned),
+            DynamicLaw(target=agents.reward, update=agents.spin * field),
         ]
 
 

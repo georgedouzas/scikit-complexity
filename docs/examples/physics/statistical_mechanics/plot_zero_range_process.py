@@ -27,7 +27,7 @@ from shared.checks import check_system
 from shared.physics.driven_particles import ZeroRangeHopInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import JumpLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import shift_member
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.engine.backends import BaseBackend, NumbaBackend
@@ -43,8 +43,8 @@ class ZeroRangeHopsInteraction(Interaction):
     The particle hops to the right at rate `p u(n)` and to the left at rate `q u(n)`.
 
     The rate depends only on the occupation `n` of the departure site, through `u(n) = 1 + b / n`. Every site moves one
-    particle to the site on its right, `JumpLaw(p u(n), {n: -1, n': 1})` with `n'` the site on the right, and the site
-    on the right moves one back at the rate `q u(n')`.
+    particle to the site on its right, a jump of the frequency `p u(n)` and the change `{n: -1, n': 1}` with `n'` the
+    site on the right, and the site on the right moves one back at the rate `q u(n')`.
 
     Args:
         label:
@@ -89,8 +89,22 @@ class ZeroRangeHopsInteraction(Interaction):
         n = context.sites.n
         right = shift_member(n, 1)
         self.laws_ = [
-            JumpLaw(context.p * ZeroRangeHopInteraction._get_departure_rate(n, context.b), {n: -1, right: 1}),
-            JumpLaw(context.q * ZeroRangeHopInteraction._get_departure_rate(right, context.b), {right: -1, n: 1}),
+            DynamicLaw(
+                jumps={
+                    'jump': {
+                        'frequency': context.p * ZeroRangeHopInteraction._get_departure_rate(n, context.b),
+                        'change': {n: -1, right: 1},
+                    },
+                },
+            ),
+            DynamicLaw(
+                jumps={
+                    'jump': {
+                        'frequency': context.q * ZeroRangeHopInteraction._get_departure_rate(right, context.b),
+                        'change': {right: -1, n: 1},
+                    },
+                },
+            ),
         ]
 
 

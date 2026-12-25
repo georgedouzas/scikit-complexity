@@ -23,7 +23,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
@@ -111,7 +111,7 @@ class RotationInteraction(Interaction):
         """
         super()._prepare(context)
         s = context
-        self.laws_ = [RateLaw(s.target.theta.diff(s.t), s.H / (s.m * s.r**2 * sin(s.beta) ** 2))]
+        self.laws_ = [DynamicLaw(target=s.target.theta.diff(s.t), rate=s.H / (s.m * s.r**2 * sin(s.beta) ** 2))]
 
 
 class RotatingBallsOnRodsSystem(BaseSystem):

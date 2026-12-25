@@ -15,7 +15,7 @@ from sage.all__sagemath_symbolics import SR, Expression
 from sage.modules.free_module_element import FreeModuleElement
 
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, ConstraintLaw
+from skcomplex.components.laws import BaseTerm, ConstraintLaw, StaticLaw
 from skcomplex.errors import ValidationError
 from skcomplex.types import Role
 
@@ -243,7 +243,7 @@ class EulerLagrangeInteraction(Interaction):
             )
             lhs = (change - lagrangian.diff(position)).subs(back)
             rhs = (force - dissipation.diff(slot)).subs(back)
-            laws.append(ConstraintLaw(lhs == rhs, target=q))
+            laws.append(StaticLaw(constraint=lhs == rhs, over=q))
         return laws
 
 

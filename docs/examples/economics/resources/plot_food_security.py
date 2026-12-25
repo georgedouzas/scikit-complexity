@@ -27,7 +27,7 @@ from shared.checks import check_system, expect_error
 from shared.general.dynamics import RelaxationInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, RateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw
 from skcomplex.components.laws.utils import series
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.runtime import ConservationObserver
@@ -342,13 +342,16 @@ class FoodSecuritySystem(BaseSystem):
         s = SimpleNamespace(**{**vars(namespace), **vars(namespace.target)})
         chemical = 1 - s.bio_fraction
         return [
-            RateLaw(s.potential, s.research * (s.potential_limit - s.potential) / s.research_time),
-            RateLaw(
-                s.soil_quality,
-                (1 - s.soil_quality) / s.regeneration_time
+            DynamicLaw(target=s.potential, rate=s.research * (s.potential_limit - s.potential) / s.research_time),
+            DynamicLaw(
+                target=s.soil_quality,
+                rate=(1 - s.soil_quality) / s.regeneration_time
                 - s.degradation * chemical * _get_input_ratio(s) * s.cropping_intensity * s.soil_quality,
             ),
-            RateLaw(s.practice, series(s.training, *LEARNING_EFFECT) * (1 - s.practice) / s.learning_time),
+            DynamicLaw(
+                target=s.practice,
+                rate=series(s.training, *LEARNING_EFFECT) * (1 - s.practice) / s.learning_time,
+            ),
         ]
 
     def _build_system(self) -> System:
@@ -366,12 +369,16 @@ class FoodSecuritySystem(BaseSystem):
                 roles={'target': 'rice'},
                 params={**LAND_USE},
                 laws=lambda s: [
-                    RateLaw(
-                        {s.target.available_land: -1, s.target.rice_area: +1},
-                        s.target.available_land / s.conversion_time,
+                    DynamicLaw(
+                        target={s.target.available_land: -1, s.target.rice_area: +1},
+                        rate=s.target.available_land / s.conversion_time,
                         label='development',
                     ),
-                    RateLaw({s.target.rice_area: -1}, s.discard_rate * s.target.rice_area, label='discard'),
+                    DynamicLaw(
+                        target={s.target.rice_area: -1},
+                        rate=s.discard_rate * s.target.rice_area,
+                        label='discard',
+                    ),
                 ],
             ),
             Interaction(
@@ -379,7 +386,11 @@ class FoodSecuritySystem(BaseSystem):
                 roles={'target': 'rice'},
                 params={'growth_rate': GROWTH_RATE},
                 laws=lambda s: [
-                    RateLaw({s.target.population: +1}, s.growth_rate * s.target.population, label='population_growth'),
+                    DynamicLaw(
+                        target={s.target.population: +1},
+                        rate=s.growth_rate * s.target.population,
+                        label='population_growth',
+                    ),
                 ],
             ),
         ]

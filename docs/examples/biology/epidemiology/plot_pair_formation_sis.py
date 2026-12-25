@@ -21,7 +21,8 @@ from shared.biology.networks import HostElement, SpreadingInteraction
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import JumpLaw
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.components.laws.utils import edge
 from skcomplex.components.spaces import NetworkSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -183,8 +184,17 @@ class PairFormationSISSystem(BaseSystem):
                 SpreadingInteraction('spreading', target='people', state='i', beta=beta, gamma=self.gamma),
                 Interaction(
                     'dissolution',
-                    roles={'nodes': 'people'},
-                    laws=lambda s: [JumpLaw(sigma, request='rewire', request_params={'keep': 'source'})],
+                    among='people',
+                    laws=lambda s: [
+                        DynamicLaw(
+                            jumps={
+                                'rewire': {
+                                    'frequency': sigma,
+                                    'change': {edge(s.source, s.target): -1, edge(s.source, s.j): 1},
+                                },
+                            },
+                        ),
+                    ],
                     along='edges',
                 ),
             ],

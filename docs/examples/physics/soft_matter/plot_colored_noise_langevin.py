@@ -23,7 +23,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import NoiseLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw, NoiseLaw, RateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SDESolver
 from skcomplex.engine.viz import RerunObserver
@@ -107,9 +107,9 @@ class ColoredNoiseInteraction(Interaction):
         s, t = context, context.t
         v, xi = s.target.v, s.target.xi
         self.laws_ = [
-            RateLaw(v.diff(t), -s.gamma * v + xi),
-            RateLaw(xi.diff(t), -xi / s.tau),
-            NoiseLaw(xi, sqrt(2 * s.D) / s.tau),
+            DynamicLaw(target=v.diff(t), rate=-s.gamma * v + xi),
+            DynamicLaw(target=xi.diff(t), rate=-xi / s.tau),
+            DynamicLaw(target=xi, noise=sqrt(2 * s.D) / s.tau),
         ]
 
 

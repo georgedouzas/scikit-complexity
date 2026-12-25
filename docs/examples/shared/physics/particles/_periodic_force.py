@@ -14,7 +14,7 @@ from sage.all__sagemath_symbolics import cos, oo
 from sage.sets.real_set import RealSet
 
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.types import Role
 
 
@@ -73,4 +73,6 @@ class PeriodicForceInteraction(Interaction):
         super()._prepare(context)
         t, target, mass = context.t, context.target, getattr(context, self.inertia).mass
         force = context.F * cos(context.omega * t)
-        self.laws_ = [RateLaw(getattr(target, name).diff(t, 2), force / mass) for name in self.coordinates]
+        self.laws_ = [
+            DynamicLaw(target=getattr(target, name).diff(t, 2), rate=force / mass) for name in self.coordinates
+        ]

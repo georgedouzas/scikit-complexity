@@ -35,7 +35,7 @@ from shared.physics.oscillators import (
 )
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.components.spaces import ContinuousSpace, Neighborhood, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
@@ -105,7 +105,7 @@ class DelayedCouplingInteraction(Interaction):
         super()._prepare(context)
         theta, t = context.target.theta, context.t
         delayed = context.source.theta(t=t - context.tau)
-        self.laws_ = [RateLaw(theta.diff(t), context.K * sin(delayed - theta))]
+        self.laws_ = [DynamicLaw(target=theta.diff(t), rate=context.K * sin(delayed - theta))]
 
 
 class EdgeCouplingInteraction(Interaction):
@@ -164,8 +164,8 @@ class EdgeCouplingInteraction(Interaction):
         first, second = s.source.theta, s.target.theta
         weight = s.K
         self.laws_ = [
-            RateLaw(second.diff(s.t), weight * sin(first - second - s.alpha)),
-            RateLaw(first.diff(s.t), weight * sin(second - first - s.alpha)),
+            DynamicLaw(target=second.diff(s.t), rate=weight * sin(first - second - s.alpha)),
+            DynamicLaw(target=first.diff(s.t), rate=weight * sin(second - first - s.alpha)),
         ]
 
 

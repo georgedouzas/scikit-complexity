@@ -24,7 +24,7 @@ from shared.checks import check_system
 from shared.general.reactions import ReactionInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import hill, pulse_train
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
@@ -346,7 +346,7 @@ class ProstateCellQuotaSystem(BaseSystem):
                 'dependent_growth',
                 roles={'target': 'tumour'},
                 params={'rm': self.rm, 'q1': self.q1},
-                laws=lambda s: [RateLaw(s.target.AD, s.rm * (1 - s.q1 / s.target.Q1) * s.target.AD)],
+                laws=lambda s: [DynamicLaw(target=s.target.AD, rate=s.rm * (1 - s.q1 / s.target.Q1) * s.target.AD)],
             ),
             ReactionInteraction(
                 'dependent_death',
@@ -374,7 +374,9 @@ class ProstateCellQuotaSystem(BaseSystem):
                 'independent_growth',
                 roles={'target': 'tumour'},
                 params={'q2': self.q2},
-                laws=lambda s: [RateLaw(s.target.AI, s.dependent_growth.rm * (1 - s.q2 / s.target.Q2) * s.target.AI)],
+                laws=lambda s: [
+                    DynamicLaw(target=s.target.AI, rate=s.dependent_growth.rm * (1 - s.q2 / s.target.Q2) * s.target.AI),
+                ],
             ),
             ReactionInteraction(
                 'independent_death',
@@ -387,27 +389,40 @@ class ProstateCellQuotaSystem(BaseSystem):
                 roles={'target': 'tumour'},
                 params={'vm': self.vm, 'qm': self.qm, 'v50': self.v50},
                 laws=lambda s: [
-                    RateLaw(s.target.Q1, self._get_quota_uptake(s, s.target.U, s.target.Q1, s.dependent_growth.q1)),
+                    DynamicLaw(
+                        target=s.target.Q1,
+                        rate=self._get_quota_uptake(s, s.target.U, s.target.Q1, s.dependent_growth.q1),
+                    ),
                 ],
             ),
             Interaction(
                 'dependent_use',
                 roles={'target': 'tumour'},
-                laws=lambda s: [RateLaw(s.target.Q1, -s.dependent_growth.rm * (s.target.Q1 - s.dependent_growth.q1))],
+                laws=lambda s: [
+                    DynamicLaw(target=s.target.Q1, rate=-s.dependent_growth.rm * (s.target.Q1 - s.dependent_growth.q1)),
+                ],
             ),
             Interaction(
                 'degradation',
                 roles={'target': 'tumour'},
                 params={'d3': self.d3},
-                laws=lambda s: [RateLaw(s.target.Q1, -s.d3 * s.target.Q1), RateLaw(s.target.Q2, -s.d3 * s.target.Q2)],
+                laws=lambda s: [
+                    DynamicLaw(target=s.target.Q1, rate=-s.d3 * s.target.Q1),
+                    DynamicLaw(target=s.target.Q2, rate=-s.d3 * s.target.Q2),
+                ],
             ),
             Interaction(
                 'independent_uptake',
                 roles={'target': 'tumour'},
                 laws=lambda s: [
-                    RateLaw(
-                        s.target.Q2,
-                        self._get_quota_uptake(s.dependent_uptake, s.target.U, s.target.Q2, s.independent_growth.q2),
+                    DynamicLaw(
+                        target=s.target.Q2,
+                        rate=self._get_quota_uptake(
+                            s.dependent_uptake,
+                            s.target.U,
+                            s.target.Q2,
+                            s.independent_growth.q2,
+                        ),
                     ),
                 ],
             ),
@@ -415,23 +430,26 @@ class ProstateCellQuotaSystem(BaseSystem):
                 'independent_use',
                 roles={'target': 'tumour'},
                 laws=lambda s: [
-                    RateLaw(s.target.Q2, -s.dependent_growth.rm * (s.target.Q2 - s.independent_growth.q2)),
+                    DynamicLaw(
+                        target=s.target.Q2,
+                        rate=-s.dependent_growth.rm * (s.target.Q2 - s.independent_growth.q2),
+                    ),
                 ],
             ),
             Interaction(
                 'psa_leak',
                 roles={'target': 'tumour'},
                 params={'r0': self.r0},
-                laws=lambda s: [RateLaw(s.target.P, s.r0 * (s.target.AD + s.target.AI))],
+                laws=lambda s: [DynamicLaw(target=s.target.P, rate=s.r0 * (s.target.AD + s.target.AI))],
             ),
             Interaction(
                 'psa_production',
                 roles={'target': 'tumour'},
                 params={'r1': self.r1, 'rho1': self.rho1, 'theta': self.theta, 'r2': self.r2, 'rho2': self.rho2},
                 laws=lambda s: [
-                    RateLaw(
-                        s.target.P,
-                        s.r1 * s.target.AD * hill(s.target.Q1, s.rho1, s.theta)
+                    DynamicLaw(
+                        target=s.target.P,
+                        rate=s.r1 * s.target.AD * hill(s.target.Q1, s.rho1, s.theta)
                         + s.r2 * s.target.AI * hill(s.target.Q2, s.rho2, s.theta),
                     ),
                 ],
@@ -447,9 +465,9 @@ class ProstateCellQuotaSystem(BaseSystem):
                 roles={'target': 'tumour'},
                 params={'Umin': self.Umin, 'period': self.period, 'width': self.width, 'du1': self.du1, 'U0': self.U0},
                 laws=lambda s: [
-                    RateLaw(
-                        s.target.U,
-                        s.du1 * (s.U0 - (s.U0 - s.Umin) * pulse_train(s.t, s.period, s.width) - s.target.U),
+                    DynamicLaw(
+                        target=s.target.U,
+                        rate=s.du1 * (s.U0 - (s.U0 - s.Umin) * pulse_train(s.t, s.period, s.width) - s.target.U),
                     ),
                 ],
             ),

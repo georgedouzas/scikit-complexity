@@ -21,7 +21,7 @@ import numpy as np
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.components.laws.utils import laplacian
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.engine.backends import BaseBackend
@@ -97,8 +97,8 @@ class GinzburgLandauInteraction(Interaction):
         u, v = s.target.u, s.target.v
         square = u**2 + v**2
         self.laws_ = [
-            RateLaw(u.diff(t), u + laplacian(u) - s.b * laplacian(v) - square * (u - s.c * v)),
-            RateLaw(v.diff(t), v + s.b * laplacian(u) + laplacian(v) - square * (s.c * u + v)),
+            DynamicLaw(target=u.diff(t), rate=u + laplacian(u) - s.b * laplacian(v) - square * (u - s.c * v)),
+            DynamicLaw(target=v.diff(t), rate=v + s.b * laplacian(u) + laplacian(v) - square * (s.c * u + v)),
         ]
 
 

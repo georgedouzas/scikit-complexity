@@ -24,7 +24,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system, expect_error
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, RateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw
 from skcomplex.components.laws.utils import where
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -256,8 +256,8 @@ class RiceFoodBalanceSystem(BaseSystem):
         """Return the increase of the area cultivated and the land lost to housing, roads, and industry."""
         area = s.target.area_cultivated
         return [
-            RateLaw({area: +1}, RiceFoodBalanceSystem._get_area_increase(s), label='area_increase_rate'),
-            RateLaw({area: -1}, area * s.land_fraction_lost, label='land_lost'),
+            DynamicLaw(target={area: +1}, rate=RiceFoodBalanceSystem._get_area_increase(s), label='area_increase_rate'),
+            DynamicLaw(target={area: -1}, rate=area * s.land_fraction_lost, label='land_lost'),
         ]
 
     @staticmethod
@@ -265,8 +265,8 @@ class RiceFoodBalanceSystem(BaseSystem):
         """Return the births and the deaths of the population."""
         population = s.target.population
         return [
-            RateLaw({population: +1}, population * s.birth_fraction, label='birth_rate'),
-            RateLaw({population: -1}, population / s.life_expectancy, label='death_rate'),
+            DynamicLaw(target={population: +1}, rate=population * s.birth_fraction, label='birth_rate'),
+            DynamicLaw(target={population: -1}, rate=population / s.life_expectancy, label='death_rate'),
         ]
 
     def _build_system(self) -> System:

@@ -16,8 +16,8 @@ from sage.sets.real_set import RealSet
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
-from skcomplex.components.laws.utils import neighbors
+from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws.utils import edge, neighbors
 from skcomplex.components.spaces import BaseSpace, NetworkSpace
 from skcomplex.components.types import AgentViewProtocol
 from skcomplex.engine.solvers import SystemView
@@ -42,7 +42,7 @@ class MeetingsInteraction(Interaction):
             The path of the group whose agents meet.
 
         phase:
-            The phase of the step the meetings run in, or `None` for the default phase.
+            The label of the law of the meetings, which the `phases` of a solver name, or `None` for none.
     """
 
     _law_classes = (UpdateLaw,)
@@ -61,7 +61,7 @@ class MeetingsInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [UpdateLaw(context, self._run_meetings, phase=self.phase)]
+        self.laws_: list[BaseTerm] = [DynamicLaw(target=context, update=self._run_meetings, label=self.phase or '')]
 
     def _run_meetings(self, system: SystemView) -> None:
         """Act on every group of one step in random order."""
@@ -108,7 +108,7 @@ class RandomPairsInteraction(MeetingsInteraction):
             The path of the group whose agents meet in pairs.
 
         phase:
-            The phase of the step the encounters run in, or `None` for the default phase.
+            The label of the law of the encounters, which the `phases` of a solver name, or `None` for none.
     """
 
     def _get_groups(self, system: SystemView) -> list[list[AgentViewProtocol]]:
@@ -134,7 +134,7 @@ class NeighborhoodsInteraction(MeetingsInteraction):
             The path of the group whose agents meet their neighbours.
 
         phase:
-            The phase of the step the encounters run in, or `None` for the default phase.
+            The label of the law of the encounters, which the `phases` of a solver name, or `None` for none.
     """
 
     def _get_groups(self, system: SystemView) -> list[list[AgentViewProtocol]]:
@@ -238,7 +238,7 @@ class ClubMemberElement(Element):
 class SeparationInteraction(Interaction):
     """Rewiring of discordant edges by one end.
 
-    It keeps the edge and moves its other end to a like-minded node, a request to rewire the edges of the voters. The
+    It keeps the edge and moves its other end to a like-minded node, a jump that rewires the edges of the voters. The
     end `keep` acts on an edge with probability `activity / degree` per step, and when it holds the opinion `opinion`
     and the other end does not, it rewires the edge with probability `rewiring`, drawing a new end among the voters of
     the opinion `opinion`.
@@ -290,17 +290,20 @@ class SeparationInteraction(Interaction):
         self.rewiring = rewiring
 
     def _prepare(self, context: SimpleNamespace) -> None:
-        """Set the request to rewire an edge, with the probability of its acting end, as the law.
+        """Set the jump that rewires an edge, with the probability of its acting end, as the law.
 
         Args:
             context:
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        request = {'toward': self._get_weight, 'keep': self.keep}
-        self.laws_: list[BaseTerm] = [
-            UpdateLaw(None, self._get_chance(context), request='rewire', request_params=request),
-        ]
+        kept = context.source if self.keep == 'source' else context.target
+        rewire = {
+            'probability': self._get_chance(context),
+            'change': {edge(context.source, context.target): -1, edge(kept, context.j): 1},
+            'weight': self._get_weight(context.j),
+        }
+        self.laws_: list[BaseTerm | DynamicLaw] = [DynamicLaw(jumps={'rewire': rewire})]
 
     def _get_weight(self, node: SimpleNamespace) -> object:
         """Return the weight of a candidate node as a new end.
@@ -348,7 +351,7 @@ def get_coevolving(
         Interaction(
             'degree',
             roles={'target': 'voters'},
-            laws=lambda s: [UpdateLaw(s.target.degree, count_neighbors(s))],
+            laws=lambda s: [DynamicLaw(target=s.target.degree, update=count_neighbors(s))],
         ),
         choice,
         *(

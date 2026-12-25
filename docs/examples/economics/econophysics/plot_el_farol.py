@@ -30,7 +30,7 @@ from shared.economics.learning import PayoffLearningInteraction
 from shared.general.agents import ChoiceInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
 from skcomplex.components.types import AgentViewProtocol
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, MesaSolver, SystemView
@@ -169,7 +169,7 @@ class ForecastingInteraction(Interaction):
 
     _attendance: ClassVar[str] = 'attendance'
 
-    def __init__(self, label: str, *, target: Role, phase: str | None = 'forecast') -> None:
+    def __init__(self, label: str, *, target: Role, phase: str = 'forecast') -> None:
         super().__init__(label)
         self.target = target
         self.phase = phase
@@ -182,7 +182,7 @@ class ForecastingInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [UpdateLaw(context.target, self._forecast, phase=self.phase)]
+        self.laws_: list[BaseTerm] = [DynamicLaw(target=context.target, update=self._forecast, label=self.phase)]
 
     def _get_history(self, system: SystemView) -> Array:
         """Return the attendances, after ten random weeks drawn at the first week."""
@@ -294,7 +294,7 @@ class PredictingInteraction(Interaction):
         *,
         target: Role,
         pool: Role,
-        phase: str | None = 'predict',
+        phase: str = 'predict',
         predictors: Annotated[npt.ArrayLike, PerMember('target'), NN] = 1.0,
     ) -> None:
         super().__init__(label)
@@ -311,7 +311,7 @@ class PredictingInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [UpdateLaw(context.target, self._predict, phase=self.phase)]
+        self.laws_: list[BaseTerm] = [DynamicLaw(target=context.target, update=self._predict, label=self.phase)]
 
     def _predict(self, agent: PatronView, system: SystemView) -> None:
         """Forecast the attendance with the most accurate predictor held.
@@ -486,7 +486,7 @@ class ElFarolSystem(BaseSystem):
                 PredictingInteraction('predicting', target='patrons', pool='pool', predictors=masks),
                 choice,
             ],
-            solver=MesaSolver(phases={name: {} for name in ('learn', 'forecast', 'predict', 'decide')}),
+            solver=MesaSolver(phases={name: {'laws': [name]} for name in ('learn', 'forecast', 'predict', 'decide')}),
         )
 
 

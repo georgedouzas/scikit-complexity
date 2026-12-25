@@ -21,7 +21,7 @@ from shared.checks import check_system
 from skcomplex.analysis import section
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SymplecticSolver
 from skcomplex.engine.viz import RerunObserver
@@ -133,7 +133,8 @@ class QuadrupoleMotionInteraction(Interaction):
         back = dict(zip(symbols, values, strict=True))
         rates = [hamiltonian.diff(p1), hamiltonian.diff(p2), -hamiltonian.diff(q1), -hamiltonian.diff(q2)]
         self.laws_ = [
-            RateLaw(value.diff(context.t), rate.subs(back)) for value, rate in zip(values, rates, strict=True)
+            DynamicLaw(target=value.diff(context.t), rate=rate.subs(back))
+            for value, rate in zip(values, rates, strict=True)
         ]
 
 

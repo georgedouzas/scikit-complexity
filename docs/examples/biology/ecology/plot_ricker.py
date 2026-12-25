@@ -22,7 +22,7 @@ from sage.sets.real_set import RealSet
 from shared.biology.populations import PopulationElement
 from shared.checks import check_system
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw, UpdateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -72,7 +72,7 @@ class RickerGrowthInteraction(Interaction):
         super()._prepare(context)
         s = context
         n = s.target.x
-        self.laws_ = [UpdateLaw(n, s.r * n * exp(-n))]
+        self.laws_ = [DynamicLaw(target=n, update=s.r * n * exp(-n))]
 
 
 class RickerSystem(BaseSystem):

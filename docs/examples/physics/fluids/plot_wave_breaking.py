@@ -26,7 +26,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import divergence
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.engine.backends import BaseBackend
@@ -185,7 +185,7 @@ class WaveBreakingSystem(BaseSystem):
                     'action',
                     roles={'target': 'train'},
                     params={'g': self.g},
-                    laws=lambda s: [RateLaw(s.target.k, -divergence([sqrt(s.g * s.target.k)]))],
+                    laws=lambda s: [DynamicLaw(target=s.target.k, rate=-divergence([sqrt(s.g * s.target.k)]))],
                 ),
             ],
         )

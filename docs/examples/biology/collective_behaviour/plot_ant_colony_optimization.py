@@ -29,7 +29,7 @@ from scipy.spatial import Delaunay
 from shared.checks import check_system, expect_error
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
 from skcomplex.components.types import AgentViewProtocol
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SystemView
@@ -184,7 +184,7 @@ class ColonySearchInteraction(Interaction):
                 The namespace of the symbols the laws can use.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [UpdateLaw(context, self._search)]
+        self.laws_: list[BaseTerm] = [DynamicLaw(target=context, update=self._search)]
 
     def _search(self, system: SystemView) -> None:
         """Run one round of ants and update the pheromone.

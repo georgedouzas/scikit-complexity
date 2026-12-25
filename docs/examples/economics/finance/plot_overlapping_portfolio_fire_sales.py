@@ -92,7 +92,7 @@ class FireSaleInteraction(PolicyRuleInteraction[SystemView]):
             Unused, since the fire sales override `_act`.
 
         phase:
-            The phase the fire sales act in, or `None` for the default phase.
+            The phase the fire sales act in, or `''` for the default phase.
 
         banks:
             The path of the group of banks.
@@ -127,7 +127,7 @@ class FireSaleInteraction(PolicyRuleInteraction[SystemView]):
         label: str,
         *,
         rule: None = None,
-        phase: str | None = None,
+        phase: str = '',
         banks: Role,
         assets: Role,
         holdings: tuple[tuple[float, ...], ...] = (),

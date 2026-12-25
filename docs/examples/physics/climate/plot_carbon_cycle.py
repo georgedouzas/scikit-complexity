@@ -22,7 +22,7 @@ import rerun.blueprint as rrb
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.components.laws.utils import hill
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -126,11 +126,11 @@ class CarbonCycleInteraction(Interaction):
         respiration = context.theta * (1 - hill(c, context.c_x, context.gamma))
         buffer = context.f0 * hill(c, context.c_f, context.beta)
         self.laws_ = [
-            RateLaw(
-                c.diff(t),
-                buffer * (context.mu * (1 - burial - respiration - context.nu) + w - context.w0),
+            DynamicLaw(
+                target=c.diff(t),
+                rate=buffer * (context.mu * (1 - burial - respiration - context.nu) + w - context.w0),
             ),
-            RateLaw(w.diff(t), context.mu * (1 - burial + respiration + context.nu) - w + context.w0),
+            DynamicLaw(target=w.diff(t), rate=context.mu * (1 - burial + respiration + context.nu) - w + context.w0),
         ]
 
 

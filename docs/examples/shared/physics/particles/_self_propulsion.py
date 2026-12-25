@@ -13,7 +13,7 @@ from sage.all__sagemath_symbolics import SR, cos, oo, sin, vector
 from sage.sets.real_set import RealSet
 
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.types import Role
 
 
@@ -67,4 +67,4 @@ class SelfPropulsionInteraction(Interaction):
         super()._prepare(context)
         heading = getattr(context.target, self.heading)
         velocity = context.speed * vector(SR, [cos(heading), sin(heading)])
-        self.laws_ = [RateLaw(getattr(context.target, self.state), velocity)]
+        self.laws_ = [DynamicLaw(target=getattr(context.target, self.state), rate=velocity)]

@@ -22,7 +22,7 @@ from shared.checks import check_system
 from skcomplex.analysis import distribution
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, JumpLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, JumpLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -78,7 +78,9 @@ class PoissonEventsInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [JumpLaw(context.rate, {context.target.count: 1})]
+        self.laws_: list[BaseTerm] = [
+            DynamicLaw(jumps={'jump': {'frequency': context.rate, 'change': {context.target.count: 1}}}),
+        ]
 
 
 class PoissonProcessSystem(BaseSystem):

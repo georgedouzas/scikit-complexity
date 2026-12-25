@@ -32,7 +32,7 @@ from shared.physics.particles import (
 )
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import NoiseLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw, NoiseLaw, RateLaw
 from skcomplex.components.spaces import BaseSpace, ContinuousSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SDESolver
@@ -129,10 +129,10 @@ class OrnsteinUhlenbeckPropulsionInteraction(Interaction):
         s = context
         x, u = s.target.x, s.target.u
         self.laws_ = [
-            RateLaw(x, u),
-            NoiseLaw(x, sqrt(2 * s.D_t)),
-            RateLaw(u, -u / s.tau),
-            NoiseLaw(u, sqrt(2 * s.D) / s.tau),
+            DynamicLaw(target=x, rate=u),
+            DynamicLaw(target=x, noise=sqrt(2 * s.D_t)),
+            DynamicLaw(target=u, rate=-u / s.tau),
+            DynamicLaw(target=u, noise=sqrt(2 * s.D) / s.tau),
         ]
 
 

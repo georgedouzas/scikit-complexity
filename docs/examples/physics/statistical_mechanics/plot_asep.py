@@ -25,7 +25,7 @@ from shared.checks import check_system
 from shared.physics.driven_particles import ReservoirInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import JumpLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import shift_member
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.engine.backends import BaseBackend, NumbaBackend
@@ -41,8 +41,8 @@ class ExclusionHopsInteraction(Interaction):
     The particle hops to the right at rate `p` and to the left at `q`.
 
     No particle hops past the ends of the line, where the site on the right reads as full. Every site moves one
-    particle to the site on its right, `JumpLaw(p n (1 - n'), {n: -1, n': 1})` with `n'` the site on the right, and
-    back.
+    particle to the site on its right, a jump of the frequency `p n (1 - n')` and the change `{n: -1, n': 1}` with `n'`
+    the site on the right, and back.
 
     Args:
         label:
@@ -83,8 +83,8 @@ class ExclusionHopsInteraction(Interaction):
         right = shift_member(n, 1, boundary='fixed')
         full = shift_member(n, 1, boundary='fixed', fill=1.0)
         self.laws_ = [
-            JumpLaw(context.p * n * (1 - full), {n: -1, right: 1}),
-            JumpLaw(context.q * right * (1 - n), {right: -1, n: 1}),
+            DynamicLaw(jumps={'jump': {'frequency': context.p * n * (1 - full), 'change': {n: -1, right: 1}}}),
+            DynamicLaw(jumps={'jump': {'frequency': context.q * right * (1 - n), 'change': {right: -1, n: 1}}}),
         ]
 
 

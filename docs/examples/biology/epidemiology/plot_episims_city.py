@@ -23,7 +23,7 @@ from sage.all__sagemath_symbolics import NN
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
 from skcomplex.components.spaces import BaseSpace, NetworkSpace
 from skcomplex.components.types import AgentViewProtocol
 from skcomplex.engine.backends import BaseBackend
@@ -148,7 +148,7 @@ class ColocationInteraction(Interaction):
                 The namespace of the symbols the laws can use.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [UpdateLaw(context, self._visit)]
+        self.laws_: list[BaseTerm] = [DynamicLaw(target=context, update=self._visit)]
 
     def _visit(self, system: SystemView) -> None:
         """Move every person to the location of the half day, then infect and recover.

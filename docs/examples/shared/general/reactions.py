@@ -19,7 +19,7 @@ from sage.sets.real_set import RealSet
 from shared.general.elements import NonnegativeElement
 from skcomplex import Tags
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
 from skcomplex.components.laws.utils import where
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.engine.backends import BaseBackend
@@ -116,7 +116,7 @@ class ReactionInteraction(Interaction):
             The form of the laws, `'rate'`, `'jump'`, or `'langevin'`.
 
         phase:
-            The phase of the step the rule of a schedule runs in, or `None` for the default phase.
+            The phase of the step the rule of a schedule runs in, or `''` for the default phase.
 
         schedule:
             The order in which a rule walks the members, `'synchronous'` for every member at once, `'sequential'` or
@@ -156,7 +156,7 @@ class ReactionInteraction(Interaction):
         params: Mapping[str, object] | None = None,
         per_member: Mapping[str, str] | None = None,
         mode: str = 'rate',
-        phase: str | None = None,
+        phase: str = '',
         schedule: str | None = None,
     ) -> None:
         super().__init__(label, params=params, per_member=per_member)
@@ -287,9 +287,12 @@ class ReactionInteraction(Interaction):
         The noise of its one Wiener process acts on every state it changes.
         """
         amplitude = sqrt(where(propensity > 0, propensity, 0))
-        rates: list[BaseTerm] = [RateLaw(state, change * propensity) for state, change in changes.items()]
+        rates: list[BaseTerm] = [
+            DynamicLaw(target=state, rate=change * propensity) for state, change in changes.items()
+        ]
         noises: list[BaseTerm] = [
-            NoiseLaw(state, change * amplitude, process=self.label) for state, change in changes.items()
+            DynamicLaw(target=state, noise=change * amplitude, noise_params={'process': self.label})
+            for state, change in changes.items()
         ]
         return rates + noises
 
@@ -482,17 +485,19 @@ class ReactionInteraction(Interaction):
         The rule of a schedule changes one member, or every member of the target in the order of the schedule.
         """
         if self.schedule == 'member':
-            return [UpdateLaw(self._get_member(namespace, 'target'), self._react_member, phase=self.phase)]
+            return [
+                DynamicLaw(target=self._get_member(namespace, 'target'), update=self._react_member, label=self.phase),
+            ]
         if self.schedule is not None:
-            return [UpdateLaw(namespace, self._react, phase=self.phase)]
+            return [DynamicLaw(target=namespace, update=self._react, label=self.phase)]
         propensity = self._get_rate(namespace)
         changes = self._get_changes(namespace)
         mode = self._get_mode()
         if mode == 'jump':
-            return [JumpLaw(propensity, changes)]
+            return [DynamicLaw(jumps={'jump': {'frequency': propensity, 'change': changes}})]
         if mode == 'langevin':
             return self._get_langevin_laws(propensity, changes)
-        return [RateLaw(state, change * propensity) for state, change in changes.items()]
+        return [DynamicLaw(target=state, rate=change * propensity) for state, change in changes.items()]
 
 
 class ReactionNetworkSystem(BaseSystem):

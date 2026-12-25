@@ -24,7 +24,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
 from skcomplex.components.laws.utils import both, draw, where
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -142,8 +142,8 @@ class QuotaHarvestInteraction(Interaction):
             + s.sigma_r * growth * sqrt(s.step) * draw('growth', 'norm', loc=0, scale=1)
         )
         self.laws_: list[BaseTerm] = [
-            UpdateLaw(fishery.x, where(both(fishery.x > 0, noisy > 0), noisy, 0)),
-            UpdateLaw(fishery.catch, quota),
+            DynamicLaw(target=fishery.x, update=where(both(fishery.x > 0, noisy > 0), noisy, 0)),
+            DynamicLaw(target=fishery.catch, update=quota),
         ]
 
     @staticmethod

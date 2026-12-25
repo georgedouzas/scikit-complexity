@@ -26,7 +26,7 @@ from scipy import stats
 from shared.checks import check_system, expect_error
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, JumpLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, JumpLaw, UpdateLaw
 from skcomplex.components.laws.utils import draw, where
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -101,7 +101,9 @@ class PolyaDrawInteraction(Interaction):
         super()._prepare(context)
         balls = context.target.balls
         total = sum(balls)
-        self.laws_: list[BaseTerm] = [JumpLaw(count / total, {count: self.added}) for count in balls]
+        self.laws_: list[BaseTerm] = [
+            DynamicLaw(jumps={'jump': {'frequency': count / total, 'change': {count: self.added}}}) for count in balls
+        ]
 
 
 class PolyaStepInteraction(Interaction):
@@ -138,7 +140,7 @@ class PolyaStepInteraction(Interaction):
         balls = context.target.balls
         drawn = draw('colour', 'categorical', weights=list(balls))
         added = [count + self.added * where(drawn == colour, 1, 0) for colour, count in enumerate(balls)]
-        self.laws_: list[BaseTerm] = [UpdateLaw(balls, vector(added))]
+        self.laws_: list[BaseTerm] = [DynamicLaw(target=balls, update=vector(added))]
 
 
 class PolyaUrnSystem(BaseSystem):

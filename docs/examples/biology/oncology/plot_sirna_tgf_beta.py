@@ -25,7 +25,7 @@ from shared.checks import check_system
 from shared.general.reactions import ReactionInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
@@ -312,7 +312,9 @@ class SirnaTGFBetaSystem(BaseSystem):
                 'stimulation',
                 roles={'target': 'site'},
                 params={'alpha': self.alpha, 'gamma1': self.gamma1},
-                laws=lambda s: [RateLaw(s.target.E, s.alpha * s.target.A / (1 + s.gamma1 * s.target.C2))],
+                laws=lambda s: [
+                    DynamicLaw(target=s.target.E, rate=s.alpha * s.target.A / (1 + s.gamma1 * s.target.C2)),
+                ],
             ),
             ReactionInteraction(
                 'effector_death',
@@ -325,9 +327,9 @@ class SirnaTGFBetaSystem(BaseSystem):
                 roles={'target': 'site'},
                 params={'g1': self.g1, 'rho1': self.rho1, 'rmax': self.rmax, 'g2': self.g2},
                 laws=lambda s: [
-                    RateLaw(
-                        s.target.E,
-                        s.target.E
+                    DynamicLaw(
+                        target=s.target.E,
+                        rate=s.target.E
                         * s.target.C1
                         / (s.g1 + s.target.C1)
                         * (s.rho1 - s.rmax * s.target.C2 / (s.g2 + s.target.C2)),
@@ -338,7 +340,7 @@ class SirnaTGFBetaSystem(BaseSystem):
                 'tumour_growth',
                 roles={'target': 'site'},
                 params={'r1': self.r1, 'b': self.b},
-                laws=lambda s: [RateLaw(s.target.A, s.r1 * s.target.A * (1 - s.b * s.target.A))],
+                laws=lambda s: [DynamicLaw(target=s.target.A, rate=s.r1 * s.target.A * (1 - s.b * s.target.A))],
             ),
             MichaelisMentenInteraction(
                 'kill',
@@ -363,9 +365,9 @@ class SirnaTGFBetaSystem(BaseSystem):
                 roles={'target': 'site'},
                 params={'rho3': self.rho3, 'g5': self.g5, 'gamma2': self.gamma2},
                 laws=lambda s: [
-                    RateLaw(
-                        s.target.C1,
-                        s.rho3 * s.target.E * s.target.A / ((s.g5 + s.target.A) * (1 + s.gamma2 * s.target.C2)),
+                    DynamicLaw(
+                        target=s.target.C1,
+                        rate=s.rho3 * s.target.E * s.target.A / ((s.g5 + s.target.A) * (1 + s.gamma2 * s.target.C2)),
                     ),
                 ],
             ),
@@ -380,9 +382,9 @@ class SirnaTGFBetaSystem(BaseSystem):
                 roles={'target': 'site'},
                 params={'rho4': self.rho4, 'mu': self.mu, 'psi': self.psi, 'gamma3': self.gamma3},
                 laws=lambda s: [
-                    RateLaw(
-                        s.target.C2,
-                        s.rho4 * s.target.A**2 / (s.mu**2 + (1 + s.psi * s.target.G**s.gamma3) * s.target.A**2),
+                    DynamicLaw(
+                        target=s.target.C2,
+                        rate=s.rho4 * s.target.A**2 / (s.mu**2 + (1 + s.psi * s.target.G**s.gamma3) * s.target.A**2),
                     ),
                 ],
             ),

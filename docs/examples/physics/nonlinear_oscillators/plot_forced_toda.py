@@ -23,7 +23,7 @@ from shared.checks import check_system
 from skcomplex.analysis import section
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
@@ -78,7 +78,7 @@ class TodaInteraction(Interaction):
         super()._prepare(context)
         x, t = context.target.x, context.t
         rate = -context.d * x.diff(t) - (exp(x) - 1) + context.a * sin(context.omega * t)
-        self.laws_ = [RateLaw(x.diff(t, 2), rate)]
+        self.laws_ = [DynamicLaw(target=x.diff(t, 2), rate=rate)]
 
 
 class ForcedTodaSystem(BaseSystem):

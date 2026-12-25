@@ -24,7 +24,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from shared.general.elements import PointElement
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.components.laws.utils import neighbors
 from skcomplex.components.spaces import ContinuousSpace, Neighborhood
 from skcomplex.engine.backends import BaseBackend
@@ -96,7 +96,7 @@ class CuckerSmaleAlignmentInteraction(Interaction):
             weight * (s.other.x.diff(t) - s.x.diff(t)),
             neighborhood=Neighborhood('radius', {'radius': self.cutoff}),
         )
-        self.laws_ = [RateLaw(s.x.diff(t, 2), context.K / self.n_agents * pull)]
+        self.laws_ = [DynamicLaw(target=s.x.diff(t, 2), rate=context.K / self.n_agents * pull)]
 
 
 class BirdElement(PointElement):

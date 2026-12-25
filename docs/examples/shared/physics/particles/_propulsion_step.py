@@ -14,7 +14,7 @@ from sage.modules.free_module_element import FreeModuleElement
 from sage.sets.real_set import RealSet
 
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.types import Role
 
 
@@ -66,7 +66,7 @@ class PropulsionStepInteraction(Interaction):
         """
         super()._prepare(context)
         position = getattr(context.target, self.state)
-        self.laws_ = [UpdateLaw(position, position + self._step(context), increment=True)]
+        self.laws_ = [DynamicLaw(target=position, increment=position + self._step(context))]
 
     def _step(self, namespace: SimpleNamespace) -> FreeModuleElement:
         """Return the step `speed (cos theta, sin theta)`."""

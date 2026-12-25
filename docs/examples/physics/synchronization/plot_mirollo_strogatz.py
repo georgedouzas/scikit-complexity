@@ -22,7 +22,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import EventLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw, EventLaw, RateLaw
 from skcomplex.components.laws.utils import reduction, where
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
@@ -95,7 +95,7 @@ class ChargingInteraction(Interaction):
         """
         super()._prepare(context)
         x = context.target.x
-        self.laws_ = [RateLaw(x.diff(context.t), context.S - context.gamma * x)]
+        self.laws_ = [DynamicLaw(target=x.diff(context.t), rate=context.S - context.gamma * x)]
 
 
 class PulseFiringInteraction(Interaction):
@@ -139,7 +139,11 @@ class PulseFiringInteraction(Interaction):
         super()._prepare(context)
         x, epsilon = context.target.x, context.epsilon
         reset = where(x >= reduction(x, kind='max'), 0, where(x + epsilon >= 1, 0, x + epsilon))
-        self.laws_ = [EventLaw(reduction(x, kind='max') - 1, {x: reset}, direction=1, label=self.label)]
+        self.laws_ = [
+            DynamicLaw(
+                events={self.label: {'when': reduction(x, kind='max') - 1, 'reset': {x: reset}, 'direction': 1}},
+            ),
+        ]
 
 
 class MirolloStrogatzSystem(BaseSystem):

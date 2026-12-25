@@ -25,7 +25,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system, expect_error
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.components.laws.utils import divergence, gradient, laplacian
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.engine.backends import BaseBackend
@@ -117,8 +117,8 @@ class ChemotaxisInteraction(Interaction):
         s, t = context, context.t
         rho, c = s.target.rho, s.target.c
         self.laws_ = [
-            RateLaw(rho.diff(t), s.D * laplacian(rho) - s.chi * divergence(rho * gradient(c))),
-            RateLaw(c.diff(t), s.Dc * laplacian(c) + rho - s.k * c),
+            DynamicLaw(target=rho.diff(t), rate=s.D * laplacian(rho) - s.chi * divergence(rho * gradient(c))),
+            DynamicLaw(target=c.diff(t), rate=s.Dc * laplacian(c) + rho - s.k * c),
         ]
 
 

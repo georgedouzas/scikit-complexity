@@ -21,7 +21,7 @@ from sage.sets.real_set import RealSet
 from shared.social.kinetics import ActivityDensityElement
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, RateLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw
 from skcomplex.components.laws.utils import coordinate, divergence, integral_transform, integration_variable
 from skcomplex.components.spaces import BaseSpace, LatticeSpace, Neighborhood, PhaseSpace
 from skcomplex.engine.backends import BaseBackend
@@ -87,7 +87,7 @@ class SelectionDriftInteraction(Interaction):
     products applies to it. The drift is one expression for a field of one dimension, or one per dimension, of the
     states and parameters of the field, and may read other states than the one it carries, such as the flow of a fluid
     derived from a streamfunction, or the drift of a probability density in a Fokker-Planck equation. Its laws are
-    `RateLaw(u, -divergence(flux))` and, with a source, `RateLaw(u, source)`.
+    `DynamicLaw(target=u, rate=-divergence(flux))` and, with a source, `DynamicLaw(target=u, rate=source)`.
 
     Args:
         label:
@@ -151,9 +151,9 @@ class SelectionDriftInteraction(Interaction):
         state = getattr(context.target, self.state)
         flux = self._get_flux(context)
         components = list(flux) if isinstance(flux, list) else [flux]
-        self.laws_ = [RateLaw(state, -divergence(components))]
+        self.laws_ = [DynamicLaw(target=state, rate=-divergence(components))]
         if self.source is not None:
-            self.laws_.append(RateLaw(state, self.source(context)))
+            self.laws_.append(DynamicLaw(target=state, rate=self.source(context)))
 
     def _get_flux(self, namespace: SimpleNamespace) -> object:
         """Return the flux `a u`, one component per component of the drift.
@@ -407,9 +407,9 @@ class NonlinearPairwiseGroupConflictSystem(BaseSystem):
             roles={'target': 'groups'},
             params={'group_strength': self.group_strength},
             laws=lambda s: [
-                RateLaw(
-                    s.target.x.diff(s.t),
-                    s.group_strength * s.target.x * integral_transform(s.target.x, gain, ('z',)),
+                DynamicLaw(
+                    target=s.target.x.diff(s.t),
+                    rate=s.group_strength * s.target.x * integral_transform(s.target.x, gain, ('z',)),
                 ),
             ],
         )
@@ -527,7 +527,12 @@ class PrisonersDilemmaInteraction(Interaction):
         super()._prepare(context)
         strategy = context.target.strategy
         self.laws_: list[BaseTerm] = [
-            UpdateLaw(strategy, self._play, neighborhood=SQUARE, label=self.label, stochastic=True),
+            DynamicLaw(
+                target=strategy,
+                update=self._play,
+                update_params={'neighborhood': SQUARE, 'stochastic': True},
+                label=self.label,
+            ),
         ]
 
     def _play(

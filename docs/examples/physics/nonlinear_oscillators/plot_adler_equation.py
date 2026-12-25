@@ -20,7 +20,7 @@ from sage.all__sagemath_symbolics import sin
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
@@ -62,7 +62,7 @@ class AdlerInteraction(Interaction):
         """
         super()._prepare(context)
         phi = context.target.phi
-        self.laws_ = [RateLaw(phi.diff(context.t), context.detuning + context.epsilon * sin(phi))]
+        self.laws_ = [DynamicLaw(target=phi.diff(context.t), rate=context.detuning + context.epsilon * sin(phi))]
 
 
 class AdlerEquationSystem(BaseSystem):

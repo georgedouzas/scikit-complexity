@@ -24,7 +24,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, JumpLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, JumpLaw
 from skcomplex.components.laws.utils import shift_member
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -198,15 +198,30 @@ class CellCycleInvasionInteraction(Interaction):
         ]
         blocked: Expression = np.prod([1 - item for item in free])
         laws: list[BaseTerm] = [
-            JumpLaw(context.Rr * s.g1 * (1 - blocked), {s.g1: -1, s.es: 1}),
-            JumpLaw(context.Ry * s.es, {s.es: -1, s.sg2m: 1}),
+            DynamicLaw(jumps={'jump': {'frequency': context.Rr * s.g1 * (1 - blocked), 'change': {s.g1: -1, s.es: 1}}}),
+            DynamicLaw(jumps={'jump': {'frequency': context.Ry * s.es, 'change': {s.es: -1, s.sg2m: 1}}}),
         ]
         for offset, vacant in zip(self.offsets, free, strict=True):
             daughter = shift_member(s.g1, offset, boundary='fixed')
-            laws.append(JumpLaw(context.Rg / NEIGHBOURS * s.sg2m * vacant, {s.sg2m: -1, s.g1: 1, daughter: 1}))
+            laws.append(
+                DynamicLaw(
+                    jumps={
+                        'jump': {
+                            'frequency': context.Rg / NEIGHBOURS * s.sg2m * vacant,
+                            'change': {s.sg2m: -1, s.g1: 1, daughter: 1},
+                        },
+                    },
+                ),
+            )
             for cell, rate in zip(cells, (context.Mr, context.My, context.Mg), strict=True):
                 moved = shift_member(cell, offset, boundary='fixed')
-                laws.append(JumpLaw(rate / NEIGHBOURS * cell * vacant, {cell: -1, moved: 1}))
+                laws.append(
+                    DynamicLaw(
+                        jumps={
+                            'jump': {'frequency': rate / NEIGHBOURS * cell * vacant, 'change': {cell: -1, moved: 1}},
+                        },
+                    ),
+                )
         self.laws_: list[BaseTerm] = laws
 
 

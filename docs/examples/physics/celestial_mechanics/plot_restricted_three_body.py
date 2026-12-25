@@ -24,7 +24,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system, expect_error
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, RungeKuttaSolver, ScipyODESolver, SymplecticSolver
 from skcomplex.engine.viz import RerunObserver
@@ -143,7 +143,9 @@ class RotatingFrameMotionInteraction(Interaction):
         hamiltonian = _get_rotating_frame_energy(SimpleNamespace(x=x, y=y, px=px, py=py), context)
         back = dict(zip(symbols, values, strict=True))
         rates = [hamiltonian.diff(px), hamiltonian.diff(py), -hamiltonian.diff(x), -hamiltonian.diff(y)]
-        self.laws_ = [RateLaw(value.diff(t), rate.subs(back)) for value, rate in zip(values, rates, strict=True)]
+        self.laws_ = [
+            DynamicLaw(target=value.diff(t), rate=rate.subs(back)) for value, rate in zip(values, rates, strict=True)
+        ]
 
 
 class RestrictedThreeBodySystem(BaseSystem):

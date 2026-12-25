@@ -28,8 +28,8 @@ from shared.mathematics.networks import VertexElement
 from skcomplex.analysis import distribution, fit_law
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
-from skcomplex.components.laws.utils import neighbors
+from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws.utils import edge, hyperedge, neighbors
 from skcomplex.components.spaces import BaseSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend, NumbaBackend, NumpyBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -93,7 +93,7 @@ class SimplexAgeingInteraction(Interaction):
         """
         super()._prepare(context)
         triangles = context.target
-        self.laws_: list[BaseTerm] = [UpdateLaw(triangles.age, triangles.age + 1)]
+        self.laws_: list[BaseTerm] = [DynamicLaw(target=triangles.age, update=triangles.age + 1)]
 
 
 class GrowingSimplicialComplexSystem(BaseSystem):
@@ -190,12 +190,12 @@ class GrowingSimplicialComplexSystem(BaseSystem):
             Interaction(
                 'ageing',
                 roles={'target': 'nodes'},
-                laws=lambda s: [UpdateLaw(s.target.age, s.target.age + 1, increment=True)],
+                laws=lambda s: [DynamicLaw(target=s.target.age, increment=s.target.age + 1)],
             ),
             Interaction(
                 'degree',
                 roles={'target': 'nodes'},
-                laws=lambda s: [UpdateLaw(s.target.degree, neighbors(1))],
+                laws=lambda s: [DynamicLaw(target=s.target.degree, update=neighbors(1))],
             ),
         ]
 
@@ -205,8 +205,22 @@ class GrowingSimplicialComplexSystem(BaseSystem):
         nodes = VertexElement('nodes', age=1.0, space=space)
         links = Element('links', space=space, on='edges')
         triangles = SimplexElement('triangles', space=space)
-        request = {'hyperedge': 3, 'values': (('age', 0.0),)}
-        growth = Interaction('growth', laws=[UpdateLaw(None, 1, request='add-node', request_params=request)])
+        growth = Interaction(
+            'growth',
+            roles={'created': 'nodes'},
+            along='pairs',
+            laws=lambda s: [
+                DynamicLaw(
+                    jumps={
+                        'glue': {
+                            'probability': 1,
+                            'change': {hyperedge(s.created, s.j, size=3): 1, edge(s.created, s.j): 1},
+                            'reset': {s.created.age: 0},
+                        },
+                    },
+                ),
+            ],
+        )
         ageing = SimplexAgeingInteraction('triangle_ageing')
         return System(
             self.label,

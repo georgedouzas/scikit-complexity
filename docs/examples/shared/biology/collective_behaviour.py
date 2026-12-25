@@ -11,7 +11,7 @@ import numpy as np
 import numpy.typing as npt
 
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.errors import ValidationError
 from skcomplex.types import Array, Role
@@ -77,7 +77,7 @@ class ZoneCouplingInteraction(Interaction):
             The largest norm of the vector, a number, the name of a parameter of the interaction, or `None`.
 
         phase:
-            The phase of the step the agents run in, or `None` for the default phase.
+            The phase of the step the agents run in, or `''` for the default phase.
 
         params:
             The parameters that the radii and bounds name, by name, or `None` for none. A subclass takes them as
@@ -103,7 +103,7 @@ class ZoneCouplingInteraction(Interaction):
         max_angle: Bound = None,
         min_norm: Bound = None,
         max_norm: Bound = None,
-        phase: str | None = None,
+        phase: str = '',
         params: Mapping[str, object] | None = None,
     ) -> None:
         super().__init__(label, params=params)
@@ -176,7 +176,7 @@ class ZoneCouplingInteraction(Interaction):
                 The namespace of the group of agents.
         """
         super()._prepare(context)
-        self.laws_ = [UpdateLaw(context.target, self._update_member, phase=self.phase)]
+        self.laws_ = [DynamicLaw(target=context.target, update=self._update_member, label=self.phase)]
 
     @staticmethod
     def _get_bound(system: SystemViewProtocol, bound: float | str) -> float:

@@ -27,7 +27,7 @@ from scipy import stats
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
 from skcomplex.components.laws.utils import pairs, transfer
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.engine.backends import BaseBackend
@@ -95,7 +95,7 @@ class DebtExchangeInteraction(Interaction):
             The amount paid in every trade.
 
         phase:
-            The phase the trades run in, or `None` for the default phase.
+            The phase the trades run in, or `''` for the default phase.
     """
 
     _law_classes = (UpdateLaw,)
@@ -107,7 +107,7 @@ class DebtExchangeInteraction(Interaction):
         target: Role,
         debt: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         amount: Annotated[float, RealSet.open(0, oo)] = 1.0,
-        phase: str | None = None,
+        phase: str = '',
     ) -> None:
         super().__init__(label)
         self.target = target
@@ -123,7 +123,7 @@ class DebtExchangeInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [UpdateLaw(context, self._trade, phase=self.phase)]
+        self.laws_: list[BaseTerm] = [DynamicLaw(target=context, update=self._trade, label=self.phase)]
 
     def _trade(self, system: SystemViewProtocol) -> None:
         """Let every trader pay the amount to a random trader, in random order, while it stays above the limit.
@@ -161,7 +161,7 @@ class SavingExchangeInteraction(Interaction):
             The saving propensity `lambda`, the fraction of its wealth that an agent keeps out of a trade.
 
         phase:
-            The phase the trades run in, or `None` for the default phase.
+            The phase the trades run in, or `''` for the default phase.
     """
 
     _law_classes = (UpdateLaw,)
@@ -172,7 +172,7 @@ class SavingExchangeInteraction(Interaction):
         *,
         target: Role,
         saving: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
-        phase: str | None = None,
+        phase: str = '',
     ) -> None:
         super().__init__(label)
         self.target = target
@@ -187,7 +187,7 @@ class SavingExchangeInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [UpdateLaw(context, self._trade, phase=self.phase)]
+        self.laws_: list[BaseTerm] = [DynamicLaw(target=context, update=self._trade, label=self.phase)]
 
     def _trade(self, system: SystemViewProtocol) -> None:
         """Let every trader trade a random share of the pooled wealth with a random trader, in random order.

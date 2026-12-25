@@ -25,7 +25,7 @@ from scipy.integrate import solve_ivp
 from shared.checks import check_system, expect_error
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.components.laws.utils import reduction
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
@@ -248,7 +248,7 @@ class ConsumerGrowthInteraction(ConsumptionInteraction):
         else:
             intake = reduction(s.w * resources.R, weights=np.asarray(self.c, dtype=float))
             growth = s.e * (intake - s.m)
-        self.laws_ = [RateLaw(consumers.N, consumers.N * growth)]
+        self.laws_ = [DynamicLaw(target=consumers.N, rate=consumers.N * growth)]
 
 
 class ResourceTurnoverInteraction(ConsumptionInteraction):
@@ -358,7 +358,7 @@ class ResourceTurnoverInteraction(ConsumptionInteraction):
             depletion = reduction(consumers.N * self._get_essential_growth(R), weights=stoichiometry.T)
         else:
             depletion = R * reduction(consumers.N, weights=np.asarray(self.c, dtype=float).T)
-        self.laws_ = [RateLaw(R, renewal - depletion)]
+        self.laws_ = [DynamicLaw(target=R, rate=renewal - depletion)]
 
 
 class ConsumerResourceSystem(BaseSystem):

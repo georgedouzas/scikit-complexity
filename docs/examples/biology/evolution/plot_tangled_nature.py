@@ -103,7 +103,7 @@ class TangledNatureLifeCycleInteraction(BirthDeathInteraction):
         p_kill: Annotated[float, RealSet.closed_open(0, oo)] = 0.2,
         length: int = 8,
         seed: int = 0,
-        phase: str | None = 'generation',
+        phase: str = 'generation',
     ) -> None:
         super().__init__(
             label,
@@ -328,7 +328,9 @@ class TangledNatureSystem(BaseSystem):
             self.label,
             elements=[TangledOrganismElement(ORGANISMS, trait=genome, n_members=self.organisms)],
             interactions=[life_cycle],
-            solver=MesaSolver(phases={'generation': {'activation': 'visits', 'visits': 1 / self.p_kill}}),
+            solver=MesaSolver(
+                phases={'generation': {'laws': ['generation'], 'activation': 'visits', 'visits': 1 / self.p_kill}},
+            ),
         )
 
 

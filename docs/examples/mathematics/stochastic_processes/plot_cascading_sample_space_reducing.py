@@ -21,7 +21,7 @@ import rerun.blueprint as rrb
 from shared.checks import check_system
 from shared.mathematics.reducing import BallElement, BallView
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
@@ -62,7 +62,7 @@ class CascadeInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [UpdateLaw(context.target, self._jump)]
+        self.laws_: list[BaseTerm] = [DynamicLaw(target=context.target, update=self._jump)]
 
     def _jump(self, agent: BallView, system: SystemView) -> None:
         """Replace a ball by its offspring at lower states, or remove it at state 1."""

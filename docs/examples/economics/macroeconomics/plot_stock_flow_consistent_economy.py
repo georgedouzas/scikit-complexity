@@ -26,7 +26,7 @@ from shared.checks import check_system
 from skcomplex.analysis import loops
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, RateLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.runtime import ConservationObserver
 from skcomplex.engine.solvers import BaseSolver, RungeKuttaSolver
@@ -214,7 +214,9 @@ class CircuitInteraction(Interaction):
             ({firms.deposits: +1}, self._get_lending(s, firms), 'lending'),
             ({firms.deposits: -1}, s.repayment * firms.loans, 'repayments'),
         ]
-        self.laws_: list[BaseTerm] = [RateLaw(target, amount, label=flow) for target, amount, flow in flows]
+        self.laws_: list[BaseTerm] = [
+            DynamicLaw(target=target, rate=amount, label=flow) for target, amount, flow in flows
+        ]
 
     @staticmethod
     def _get_consumption(s: SimpleNamespace, households: SimpleNamespace, firms: SimpleNamespace) -> Expression:
@@ -394,7 +396,7 @@ class StockFlowConsistentEconomySystem(BaseSystem):
         """
         firms, circuit = s.target, s.circuit
         lending = CircuitInteraction._get_lending(circuit, firms)
-        return [UpdateLaw(firms.loans, firms.loans + lending - circuit.repayment * firms.loans)]
+        return [DynamicLaw(target=firms.loans, update=firms.loans + lending - circuit.repayment * firms.loans)]
 
     @staticmethod
     def _get_next_sales(s: SimpleNamespace) -> list[BaseTerm]:
@@ -402,7 +404,12 @@ class StockFlowConsistentEconomySystem(BaseSystem):
 
         The sales are the consumption of the households at the shares of the circuit.
         """
-        return [UpdateLaw(s.target.sales, CircuitInteraction._get_consumption(s.circuit, s.households, s.target))]
+        return [
+            DynamicLaw(
+                target=s.target.sales,
+                update=CircuitInteraction._get_consumption(s.circuit, s.households, s.target),
+            ),
+        ]
 
     def _build_system(self) -> System:
         """Return the system of the components built from the model parameters."""

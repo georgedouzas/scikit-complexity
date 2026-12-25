@@ -24,7 +24,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system, expect_error
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw, UpdateLaw
 from skcomplex.components.laws.utils import neighbors
 from skcomplex.components.spaces import BaseSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
@@ -126,7 +126,7 @@ class LogisticCouplingInteraction(Interaction):
         x, other = getattr(node, self.state), getattr(node.other, self.state)
         r, epsilon = context.r, context.epsilon
         neighbours = neighbors(r * other * (1 - other), kind='mean')
-        self.laws_ = [UpdateLaw(x, (1 - epsilon) * (r * x * (1 - x)) + epsilon * neighbours)]
+        self.laws_ = [DynamicLaw(target=x, update=(1 - epsilon) * (r * x * (1 - x)) + epsilon * neighbours)]
 
 
 class CoupledMapLatticesOnNetworksSystem(BaseSystem):

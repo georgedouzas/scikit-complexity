@@ -28,7 +28,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system, expect_error
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, ObjectiveLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, StaticLaw, UpdateLaw
 from skcomplex.components.laws.utils import where
 from skcomplex.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from skcomplex.components.types import SystemViewProtocol
@@ -90,7 +90,7 @@ class OptimizationInteraction(Interaction):
             default of pymoo. Covariance matrix adaptation takes `sigma`, the initial step size relative to the box.
 
         phase:
-            The name of the phase of the step the rule runs in, or `None` for the default phase.
+            The name of the phase of the step the rule runs in, or `''` for the default phase.
 
     Raises:
         ValidationError:
@@ -114,7 +114,7 @@ class OptimizationInteraction(Interaction):
         bounds: tuple[npt.ArrayLike, npt.ArrayLike],
         algorithm: str = 'differential-evolution',
         algorithm_params: Mapping[str, object] | None = None,
-        phase: str | None = None,
+        phase: str = '',
     ) -> None:
         super().__init__(label)
         self.target = target
@@ -162,7 +162,7 @@ class OptimizationInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [UpdateLaw(context, self._advance, phase=self.phase)]
+        self.laws_: list[BaseTerm] = [DynamicLaw(target=context, update=self._advance, label=self.phase)]
 
     def _get_differential_evolution(self, candidates: Array) -> object:
         """Return differential evolution from the candidates."""
@@ -339,7 +339,7 @@ class AnnealingInteraction(Interaction):
         super()._prepare(context)
         state = getattr(self._get_member(context, 'target'), self.state)
         cooled = SR(context.temperature) * COOLED ** (context.t / context.generations)
-        self.laws_: list[BaseTerm] = [ObjectiveLaw(SR(self.energy(context)) / cooled, state)]
+        self.laws_: list[BaseTerm] = [StaticLaw(objective=SR(self.energy(context)) / cooled, over=state)]
 
 
 class RunningBestElement(Element):
@@ -415,7 +415,7 @@ class RunningBestInteraction(Interaction):
         """
         super()._prepare(context)
         best, value = context.target.best, context.source.value
-        self.laws_ = [UpdateLaw(best, where(value < best, value, best))]
+        self.laws_ = [DynamicLaw(target=best, update=where(value < best, value, best))]
 
 
 def _rastrigin(x: Expression, y: Expression) -> Expression:

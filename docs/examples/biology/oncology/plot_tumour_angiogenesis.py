@@ -23,7 +23,7 @@ from shared.checks import check_system
 from shared.general.agents import BirthDeathInteraction, MovementInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import laplacian
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
@@ -497,25 +497,29 @@ class TumourAngiogenesisSystem(BaseSystem):
             Interaction(
                 'oxygen_diffusion',
                 roles={'target': 'tissue'},
-                laws=lambda s: [RateLaw(s.target.oxygen, self._get_oxygen_diffusion(s) * laplacian(s.target.oxygen))],
+                laws=lambda s: [
+                    DynamicLaw(target=s.target.oxygen, rate=self._get_oxygen_diffusion(s) * laplacian(s.target.oxygen)),
+                ],
                 params={'D_oxygen': self.D_oxygen},
             ),
             Interaction(
                 'oxygen_decay',
                 roles={'target': 'tissue'},
-                laws=lambda s: [RateLaw(s.target.oxygen, self._get_oxygen_decay(s))],
+                laws=lambda s: [DynamicLaw(target=s.target.oxygen, rate=self._get_oxygen_decay(s))],
                 params={'decay_oxygen': self.decay_oxygen},
             ),
             Interaction(
                 'vegf_diffusion',
                 roles={'target': 'tissue'},
-                laws=lambda s: [RateLaw(s.target.vegf, self._get_vegf_diffusion(s) * laplacian(s.target.vegf))],
+                laws=lambda s: [
+                    DynamicLaw(target=s.target.vegf, rate=self._get_vegf_diffusion(s) * laplacian(s.target.vegf)),
+                ],
                 params={'D_vegf': self.D_vegf},
             ),
             Interaction(
                 'vegf_decay',
                 roles={'target': 'tissue'},
-                laws=lambda s: [RateLaw(s.target.vegf, self._get_vegf_decay(s))],
+                laws=lambda s: [DynamicLaw(target=s.target.vegf, rate=self._get_vegf_decay(s))],
                 params={'decay_vegf': self.decay_vegf},
             ),
         ]
@@ -546,7 +550,12 @@ class TumourAngiogenesisSystem(BaseSystem):
         params: Mapping[str, object],
     ) -> Interaction:
         """Return the interaction that runs a rule on every member of a group, in its activation."""
-        return Interaction(label, roles={'target': group}, laws=lambda s: [UpdateLaw(s.target, rule)], params=params)
+        return Interaction(
+            label,
+            roles={'target': group},
+            laws=lambda s: [DynamicLaw(target=s.target, update=rule)],
+            params=params,
+        )
 
     def _get_cells(self) -> list[Interaction]:
         """Return the member interactions of the tumour cells, vessel segments, and tips."""

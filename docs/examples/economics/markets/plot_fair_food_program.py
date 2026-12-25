@@ -95,7 +95,7 @@ class FairFoodMarketInteraction(PolicyRuleInteraction[SystemView]):
             The label of the market.
 
         phase:
-            The phase the market acts in, or `None` for the default phase.
+            The phase the market acts in, or `''` for the default phase.
 
         shops:
             The path of the group of buyers.
@@ -119,7 +119,7 @@ class FairFoodMarketInteraction(PolicyRuleInteraction[SystemView]):
         self,
         label: str,
         *,
-        phase: str | None = None,
+        phase: str = '',
         shops: Role,
         farms: Role,
         pressure: Annotated[float, RealSet.closed(0, 1)] = 0.001,

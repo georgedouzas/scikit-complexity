@@ -25,7 +25,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import NoiseLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw, NoiseLaw, RateLaw
 from skcomplex.components.laws.utils import both, laplacian, pulse_train, where
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.engine.backends import BaseBackend
@@ -155,9 +155,9 @@ class ShakenFrictionInteraction(Interaction):
         stuck = both(abs(v) <= s.v_stick, abs(force) < s.mu_s)
         shaking = pulse_train(t, s.shake_time + s.relax_time, s.shake_time)
         self.laws_ = [
-            RateLaw(x.diff(t), where(moving, v, 0)),
-            RateLaw(v.diff(t), where(stuck, 0, (force - s.mu_d * direction) / m)),
-            NoiseLaw(v, s.amplitude * shaking / m),
+            DynamicLaw(target=x.diff(t), rate=where(moving, v, 0)),
+            DynamicLaw(target=v.diff(t), rate=where(stuck, 0, (force - s.mu_d * direction) / m)),
+            DynamicLaw(target=v, noise=s.amplitude * shaking / m),
         ]
 
 

@@ -24,7 +24,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.components.laws.utils import divergence, gradient
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.engine.backends import BaseBackend
@@ -160,12 +160,18 @@ class HyperbolicChemotaxisInteraction(Interaction):
         pressure = context.s**2 / 2
         cells, chemical = gradient(s.n), gradient(s.c)
         self.laws_ = [
-            RateLaw(s.n, -divergence([s.qx, s.qy])),
-            RateLaw(s.qx, -pressure * cells[0] - context.mu1 * s.qx + context.mu2 * context.alpha * s.n * chemical[0]),
-            RateLaw(s.qy, -pressure * cells[1] - context.mu1 * s.qy + context.mu2 * context.alpha * s.n * chemical[1]),
-            RateLaw(s.c, (-divergence([s.jx, s.jy]) + s.n) / context.tau),
-            RateLaw(s.jx, (-pressure * chemical[0] - context.sigma * s.jx) / context.tau),
-            RateLaw(s.jy, (-pressure * chemical[1] - context.sigma * s.jy) / context.tau),
+            DynamicLaw(target=s.n, rate=-divergence([s.qx, s.qy])),
+            DynamicLaw(
+                target=s.qx,
+                rate=-pressure * cells[0] - context.mu1 * s.qx + context.mu2 * context.alpha * s.n * chemical[0],
+            ),
+            DynamicLaw(
+                target=s.qy,
+                rate=-pressure * cells[1] - context.mu1 * s.qy + context.mu2 * context.alpha * s.n * chemical[1],
+            ),
+            DynamicLaw(target=s.c, rate=(-divergence([s.jx, s.jy]) + s.n) / context.tau),
+            DynamicLaw(target=s.jx, rate=(-pressure * chemical[0] - context.sigma * s.jx) / context.tau),
+            DynamicLaw(target=s.jy, rate=(-pressure * chemical[1] - context.sigma * s.jy) / context.tau),
         ]
 
 

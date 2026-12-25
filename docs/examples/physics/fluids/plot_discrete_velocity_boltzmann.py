@@ -28,7 +28,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import divergence
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.engine.backends import BaseBackend
@@ -210,8 +210,8 @@ class DiscreteVelocityBoltzmannSystem(BaseSystem):
                     roles={'target': 'gas'},
                     params=movers,
                     laws=lambda s: [
-                        RateLaw(s.target.f_plus, -divergence([s.c * s.target.f_plus])),
-                        RateLaw(s.target.f_plus, self._get_collisions(s)),
+                        DynamicLaw(target=s.target.f_plus, rate=-divergence([s.c * s.target.f_plus])),
+                        DynamicLaw(target=s.target.f_plus, rate=self._get_collisions(s)),
                     ],
                 ),
                 Interaction(
@@ -219,8 +219,8 @@ class DiscreteVelocityBoltzmannSystem(BaseSystem):
                     roles={'target': 'gas'},
                     params=movers,
                     laws=lambda s: [
-                        RateLaw(s.target.f_minus, -divergence([-s.c * s.target.f_minus])),
-                        RateLaw(s.target.f_minus, -self._get_collisions(s)),
+                        DynamicLaw(target=s.target.f_minus, rate=-divergence([-s.c * s.target.f_minus])),
+                        DynamicLaw(target=s.target.f_minus, rate=-self._get_collisions(s)),
                     ],
                 ),
             ],

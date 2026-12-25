@@ -22,7 +22,7 @@ import numpy as np
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, RateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -92,8 +92,8 @@ class SubcriticalHopfFormInteraction(Interaction):
         real = context.alpha + radius - context.gamma * radius**2
         imaginary = context.omega + context.q * radius - context.s * radius**2
         self.laws_: list[BaseTerm] = [
-            RateLaw(x, real * x - imaginary * y),
-            RateLaw(y, imaginary * x + real * y),
+            DynamicLaw(target=x, rate=real * x - imaginary * y),
+            DynamicLaw(target=y, rate=imaginary * x + real * y),
         ]
 
 

@@ -21,7 +21,7 @@ from shared.checks import check_system
 from skcomplex.analysis import lyapunov
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, RateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -82,10 +82,10 @@ class HyperchaoticRosslerInteraction(Interaction):
         x, y, z, w = context.target.x, context.target.y, context.target.z, context.target.w
         a, b, c, d = context.a, context.b, context.c, context.d
         self.laws_: list[BaseTerm] = [
-            RateLaw(x, -(y + z)),
-            RateLaw(y, x + a * y + w),
-            RateLaw(z, b + x * z),
-            RateLaw(w, c * w - d * z),
+            DynamicLaw(target=x, rate=-(y + z)),
+            DynamicLaw(target=y, rate=x + a * y + w),
+            DynamicLaw(target=z, rate=b + x * z),
+            DynamicLaw(target=w, rate=c * w - d * z),
         ]
 
 

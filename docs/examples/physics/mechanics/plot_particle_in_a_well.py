@@ -23,7 +23,7 @@ from shared.checks import check_system
 from shared.physics.particles import InertiaInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
@@ -76,7 +76,7 @@ class ExponentialWellInteraction(Interaction):
         super()._prepare(context)
         x = context.target.x
         force = -context.k * (2 * x - x**2) * exp(-x)
-        self.laws_ = [RateLaw(x.diff(context.t, 2), force / getattr(context, self.inertia).mass)]
+        self.laws_ = [DynamicLaw(target=x.diff(context.t, 2), rate=force / getattr(context, self.inertia).mass)]
 
 
 class ParticleInAWellSystem(BaseSystem):

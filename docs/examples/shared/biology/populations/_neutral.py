@@ -10,7 +10,7 @@ from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import JumpLaw
+from skcomplex.components.laws import DynamicLaw, JumpLaw
 from skcomplex.components.laws.utils import where
 from skcomplex.types import Role
 
@@ -58,7 +58,7 @@ class NeutralBirthInteraction(Interaction):
         """
         super()._prepare(context)
         x = context.target.x
-        self.laws_ = [JumpLaw(context.b0 + context.b1 * x, {x: 1})]
+        self.laws_ = [DynamicLaw(jumps={'jump': {'frequency': context.b0 + context.b1 * x, 'change': {x: 1}}})]
 
 
 class NeutralDeathInteraction(Interaction):
@@ -105,4 +105,6 @@ class NeutralDeathInteraction(Interaction):
         """
         super()._prepare(context)
         x = context.target.x
-        self.laws_ = [JumpLaw(where(x > 0, context.d0, 0) + context.d1 * x, {x: -1})]
+        self.laws_ = [
+            DynamicLaw(jumps={'jump': {'frequency': where(x > 0, context.d0, 0) + context.d1 * x, 'change': {x: -1}}}),
+        ]

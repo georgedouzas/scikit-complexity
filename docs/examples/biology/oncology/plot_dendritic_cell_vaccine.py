@@ -23,7 +23,7 @@ from shared.checks import check_system
 from shared.general.reactions import ReactionInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
@@ -298,9 +298,9 @@ class DendriticCellVaccineSystem(BaseSystem):
                 roles={'target': 'site'},
                 params={'rho1': self.rho1, 'r1': self.r1, 'b1': self.b1},
                 laws=lambda s: [
-                    RateLaw(
-                        s.target.EH,
-                        s.rho1 * s.target.ED * s.r1 * s.target.EH * (1 - s.b1 * s.target.EH),
+                    DynamicLaw(
+                        target=s.target.EH,
+                        rate=s.rho1 * s.target.ED * s.r1 * s.target.EH * (1 - s.b1 * s.target.EH),
                     ),
                 ],
             ),
@@ -316,9 +316,14 @@ class DendriticCellVaccineSystem(BaseSystem):
                 roles={'target': 'site'},
                 params={'rho2': self.rho2, 'r2': self.r2, 'b2': self.b2},
                 laws=lambda s: [
-                    RateLaw(
-                        s.target.E,
-                        s.rho2 * s.target.C * (s.target.A + s.target.ED) * s.r2 * s.target.E * (1 - s.b2 * s.target.E),
+                    DynamicLaw(
+                        target=s.target.E,
+                        rate=s.rho2
+                        * s.target.C
+                        * (s.target.A + s.target.ED)
+                        * s.r2
+                        * s.target.E
+                        * (1 - s.b2 * s.target.E),
                     ),
                 ],
             ),
@@ -332,7 +337,7 @@ class DendriticCellVaccineSystem(BaseSystem):
                 'tumour_growth',
                 roles={'target': 'site'},
                 params={'r3': self.r3, 'b3': self.b3},
-                laws=lambda s: [RateLaw(s.target.A, s.r3 * s.target.A * (1 - s.b3 * s.target.A))],
+                laws=lambda s: [DynamicLaw(target=s.target.A, rate=s.r3 * s.target.A * (1 - s.b3 * s.target.A))],
             ),
             ReactionInteraction(
                 'kill',
@@ -364,7 +369,7 @@ class DendriticCellVaccineSystem(BaseSystem):
                 'il2_production',
                 roles={'target': 'site'},
                 params={'r4': self.r4},
-                laws=lambda s: [RateLaw(s.target.C, s.r4 * s.target.EH * s.target.ED)],
+                laws=lambda s: [DynamicLaw(target=s.target.C, rate=s.r4 * s.target.EH * s.target.ED)],
             ),
             ReactionInteraction(
                 'il2_consumption',

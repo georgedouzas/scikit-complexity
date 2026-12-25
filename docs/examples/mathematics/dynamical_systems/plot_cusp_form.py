@@ -21,7 +21,7 @@ import numpy as np
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, RateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -72,7 +72,7 @@ class CuspFormInteraction(Interaction):
         x = context.target.x
         beta1, beta2 = context.beta1, context.beta2
         self.laws_: list[BaseTerm] = [
-            RateLaw(x, beta1 + beta2 * x - x**3),
+            DynamicLaw(target=x, rate=beta1 + beta2 * x - x**3),
         ]
 
 

@@ -21,7 +21,7 @@ from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
 from skcomplex.components.spaces import BaseSpace, ContinuousSpace
 from skcomplex.components.types import AgentViewProtocol
 from skcomplex.engine.backends import BaseBackend
@@ -219,7 +219,7 @@ class ShepherdingInteraction(Interaction):
                 The namespace of the symbols the laws can use.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [UpdateLaw(context, self._herd)]
+        self.laws_: list[BaseTerm] = [DynamicLaw(target=context, update=self._herd)]
 
     def _herd(self, system: SystemView) -> None:
         """Move every sheep and every shepherd from the positions at the start of the step.

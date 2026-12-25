@@ -25,7 +25,7 @@ from sage.all__sagemath_symbolics import NN
 from shared.checks import check_system, expect_error
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
 from skcomplex.components.types import AgentViewProtocol
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SystemView
@@ -180,7 +180,7 @@ class BranchingInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [UpdateLaw(context.target, self._replace)]
+        self.laws_: list[BaseTerm] = [DynamicLaw(target=context.target, update=self._replace)]
 
     def _replace(self, agent: IndividualView, system: SystemView) -> None:
         """Create the offspring of an individual and remove it."""
@@ -248,7 +248,7 @@ class GenerationInteraction(Interaction):
         """
         super()._prepare(context)
         count = context.target.count
-        self.laws_: list[BaseTerm] = [UpdateLaw(count, Call(self._draw_total, (count,), random=True))]
+        self.laws_: list[BaseTerm] = [DynamicLaw(target=count, update=Call(self._draw_total, (count,), random=True))]
 
     def _draw_total(self, t: float, count: float, *, random_state: np.random.Generator) -> float:
         """Return the total number of offspring of `count` individuals."""

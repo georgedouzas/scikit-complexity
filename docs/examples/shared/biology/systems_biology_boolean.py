@@ -13,7 +13,7 @@ from sage.all__sagemath_symbolics import SR, Expression
 
 from shared.biology.networks import BooleanNodeElement
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.errors import ValidationError
@@ -103,7 +103,7 @@ class BooleanFunctionInteraction(Interaction):
         super()._prepare(context)
         inputs = [item.x for item in context.inputs]
         terms = [self._get_pattern(inputs, index) for index, entry in enumerate(self.table) if entry]
-        self.laws_: list[BaseTerm] = [UpdateLaw(context.target.x, sum(terms, start=SR(0)))]
+        self.laws_: list[BaseTerm] = [DynamicLaw(target=context.target.x, update=sum(terms, start=SR(0)))]
 
 
 class ThreeGeneBooleanNetworkSystem(BaseSystem):

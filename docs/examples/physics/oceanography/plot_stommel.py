@@ -20,7 +20,7 @@ from sage.all__sagemath_symbolics import abs_symbolic
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -79,8 +79,8 @@ class StommelInteraction(Interaction):
         T, S, t = context.target.T, context.target.S, context.t
         flow = abs_symbolic(T - S)
         self.laws_ = [
-            RateLaw(T.diff(t), context.eta1 - T * (1 + flow)),
-            RateLaw(S.diff(t), context.eta2 - S * (context.eta3 + flow)),
+            DynamicLaw(target=T.diff(t), rate=context.eta1 - T * (1 + flow)),
+            DynamicLaw(target=S.diff(t), rate=context.eta2 - S * (context.eta3 + flow)),
         ]
 
 

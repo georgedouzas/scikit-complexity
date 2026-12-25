@@ -24,7 +24,7 @@ from shared.checks import check_system
 from skcomplex.analysis import domains
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw
 from skcomplex.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -100,7 +100,12 @@ class MajorityRuleInteraction(Interaction):
         super()._prepare(context)
         opinion = context.target.opinion
         self.laws_: list[BaseTerm] = [
-            UpdateLaw(opinion, self._is_majority, neighborhood=MOORE, rule='totalistic', label=self.label),
+            DynamicLaw(
+                target=opinion,
+                update=self._is_majority,
+                update_params={'neighborhood': MOORE, 'rule': 'totalistic'},
+                label=self.label,
+            ),
         ]
 
 

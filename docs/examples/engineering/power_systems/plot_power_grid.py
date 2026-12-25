@@ -23,7 +23,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, RateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -75,7 +75,9 @@ class SwingInteraction(Interaction):
         """
         super()._prepare(context)
         node, t = context.target, context.t
-        self.laws_: list[BaseTerm] = [RateLaw(node.phi.diff(t, 2), context.P - context.gamma * node.phi.diff(t))]
+        self.laws_: list[BaseTerm] = [
+            DynamicLaw(target=node.phi.diff(t, 2), rate=context.P - context.gamma * node.phi.diff(t)),
+        ]
 
 
 class TransmissionLineInteraction(Interaction):
@@ -122,8 +124,8 @@ class TransmissionLineInteraction(Interaction):
         super()._prepare(context)
         first, second, t = context.a.phi, context.b.phi, context.t
         self.laws_: list[BaseTerm] = [
-            RateLaw(first.diff(t, 2), context.K * sin(second - first)),
-            RateLaw(second.diff(t, 2), context.K * sin(first - second)),
+            DynamicLaw(target=first.diff(t, 2), rate=context.K * sin(second - first)),
+            DynamicLaw(target=second.diff(t, 2), rate=context.K * sin(first - second)),
         ]
 
 

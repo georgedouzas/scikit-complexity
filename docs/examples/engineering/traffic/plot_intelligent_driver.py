@@ -27,7 +27,7 @@ from shared.checks import check_system
 from shared.engineering.traffic import CarElement, OptimalVelocityInteraction
 from shared.engineering.traffic_rings import get_ring_positions
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, RateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
 from skcomplex.components.laws.utils import shift_member
 from skcomplex.components.spaces import ContinuousSpace
 from skcomplex.engine.backends import BaseBackend
@@ -117,7 +117,7 @@ class IntelligentDriverInteraction(Interaction):
         gap = s.s0 + v * s.T + v * (v - shift_member(v, 1)) / (2 * sqrt(s.a * s.b))
         headway = OptimalVelocityInteraction._get_headway(x, s.road_length)
         self.laws_: list[BaseTerm] = [
-            RateLaw(x.diff(t, 2), s.a * (1 - (v / s.v0) ** s.delta - (gap / (headway - s.length)) ** 2)),
+            DynamicLaw(target=x.diff(t, 2), rate=s.a * (1 - (v / s.v0) ** s.delta - (gap / (headway - s.length)) ** 2)),
         ]
 
 
@@ -371,7 +371,9 @@ class _PerCarDriverInteraction(Interaction):
         v, ahead = follower.diff(t), leader.diff(t)
         gap = s.s0 + v * s.T + v * (v - ahead) / (2 * sqrt(s.a * s.b))
         headway = leader - follower + s.offset - s.length
-        self.laws_ = [RateLaw(follower.diff(t, 2), s.a * (1 - (v / s.v0) ** s.delta - (gap / headway) ** 2))]
+        self.laws_ = [
+            DynamicLaw(target=follower.diff(t, 2), rate=s.a * (1 - (v / s.v0) ** s.delta - (gap / headway) ** 2)),
+        ]
 
 
 def _cars(trajectory, n_cars, variable):

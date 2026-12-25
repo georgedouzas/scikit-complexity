@@ -23,7 +23,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw, UpdateLaw
 from skcomplex.components.laws.utils import where
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -80,7 +80,7 @@ class BeamBeamInteraction(Interaction):
         position, momentum = a * x + b * y, -b * x + a * y
         safe = where(position == 0, 1, position)
         kick = 8 * pi * context.c * where(position == 0, 0, (1 - exp(-(safe**2) / 2)) / safe)
-        self.laws_ = [UpdateLaw(x, position), UpdateLaw(y, momentum - kick)]
+        self.laws_ = [DynamicLaw(target=x, update=position), DynamicLaw(target=y, update=momentum - kick)]
 
 
 class BeamBeamMapSystem(BaseSystem):

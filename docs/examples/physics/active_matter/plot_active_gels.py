@@ -28,7 +28,7 @@ from shared.physics.nematics import LandauDeGennesEnergyInteraction
 from skcomplex.analysis import alignment, defects
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import (
     advection,
     antisymmetric_part,
@@ -238,7 +238,7 @@ class PolarGelFlowInteraction(Interaction):
         super()._prepare(context)
         p = context.target.p
         transport = self._get_corotational_transport(p, self._get_velocity(p, context), context.xi)
-        self.laws_ = [RateLaw(p, -transport + self._get_molecular_field(p, context) / context.gamma)]
+        self.laws_ = [DynamicLaw(target=p, rate=-transport + self._get_molecular_field(p, context) / context.gamma)]
 
 
 class NematicGelSiteElement(Element):
@@ -349,7 +349,7 @@ class NematicGelFlowInteraction(Interaction):
         field = LandauDeGennesEnergyInteraction._get_molecular_field(tensor, context.a, context.c, context.K)
         velocity = self._get_velocity(tensor, context)
         transport = PolarGelFlowInteraction._get_corotational_transport(tensor, velocity, context.xi)
-        self.laws_ = [RateLaw(tensor, -transport + field / context.gamma)]
+        self.laws_ = [DynamicLaw(target=tensor, rate=-transport + field / context.gamma)]
 
 
 def _get_velocity_x(s: SimpleNamespace) -> Expression:

@@ -23,7 +23,7 @@ from shared.physics.mechanics_mechanics import UniformGravityInteraction
 from skcomplex import systems
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import EventLaw
+from skcomplex.components.laws import DynamicLaw, EventLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -87,7 +87,7 @@ class FloorImpactInteraction(Interaction):
         height = context.target.h
         velocity = height.diff(context.t)
         reset = {velocity: velocity - (1 + context.e) * velocity}
-        self.laws_ = [EventLaw(height, reset, direction=-1, label=self.label)]
+        self.laws_ = [DynamicLaw(events={self.label: {'when': height, 'reset': reset, 'direction': -1}})]
 
 
 class BouncingBallSystem(systems.BaseSystem):

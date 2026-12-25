@@ -25,7 +25,7 @@ from shared.checks import check_system
 from skcomplex.analysis import lyapunov
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -71,8 +71,8 @@ class ConservativeHenonMapInteraction(Interaction):
         x, y = context.target.x, context.target.y
         nu = context.nu
         self.laws_: list[BaseTerm] = [
-            UpdateLaw(x, cos(2 * pi * nu) * x + sin(2 * pi * nu) * (y + x**2)),
-            UpdateLaw(y, -sin(2 * pi * nu) * x + cos(2 * pi * nu) * (y + x**2)),
+            DynamicLaw(target=x, update=cos(2 * pi * nu) * x + sin(2 * pi * nu) * (y + x**2)),
+            DynamicLaw(target=y, update=-sin(2 * pi * nu) * x + cos(2 * pi * nu) * (y + x**2)),
         ]
 
 

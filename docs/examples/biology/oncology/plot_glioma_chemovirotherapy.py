@@ -24,7 +24,7 @@ from shared.checks import check_system
 from shared.general.reactions import ReactionInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import where
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
@@ -297,7 +297,7 @@ class GliomaChemovirotherapySystem(BaseSystem):
                 'glia_growth',
                 roles={'target': 'brain'},
                 params={'r1': self.r1, 'b': self.b},
-                laws=lambda s: [RateLaw(s.target.G, s.r1 * s.target.G * (1 - s.b * s.target.G))],
+                laws=lambda s: [DynamicLaw(target=s.target.G, rate=s.r1 * s.target.G * (1 - s.b * s.target.G))],
             ),
             ReactionInteraction(
                 'glia_competition',
@@ -339,7 +339,10 @@ class GliomaChemovirotherapySystem(BaseSystem):
                 roles={'target': 'brain'},
                 params={'r2': self.r2},
                 laws=lambda s: [
-                    RateLaw(s.target.AU, s.r2 * s.target.AU * (1 - s.glia_growth.b * (s.target.AU + s.target.AV))),
+                    DynamicLaw(
+                        target=s.target.AU,
+                        rate=s.r2 * s.target.AU * (1 - s.glia_growth.b * (s.target.AU + s.target.AV)),
+                    ),
                 ],
             ),
             ReactionInteraction(
@@ -377,7 +380,7 @@ class GliomaChemovirotherapySystem(BaseSystem):
                 'burst',
                 roles={'target': 'brain'},
                 params={'beta_v': self.beta_v},
-                laws=lambda s: [RateLaw(s.target.V, s.beta_v * s.lysis.k * s.target.AV)],
+                laws=lambda s: [DynamicLaw(target=s.target.V, rate=s.beta_v * s.lysis.k * s.target.AV)],
             ),
             ReactionInteraction(
                 'virus_clearance',

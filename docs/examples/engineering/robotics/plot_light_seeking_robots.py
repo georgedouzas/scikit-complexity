@@ -26,7 +26,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, NoiseLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, NoiseLaw, RateLaw, UpdateLaw
 from skcomplex.components.laws.utils import where
 from skcomplex.components.spaces import BaseSpace, ContinuousSpace
 from skcomplex.engine.backends import BaseBackend
@@ -157,11 +157,11 @@ class LightSensitivityInteraction(Interaction):
         speed = s.V_inf + (s.V0 - s.V_inf) * exp(-sensed)
         reach = where(sqrt(x**2 + y**2) > s.R, sqrt(x**2 + y**2), s.R)
         self.laws_: list[BaseTerm] = [
-            RateLaw(x.diff(t), speed * cos(phi)),
-            RateLaw(y.diff(t), speed * sin(phi)),
-            NoiseLaw(phi, sqrt(2 / s.tau)),
-            UpdateLaw(x, x * s.R / reach),
-            UpdateLaw(y, y * s.R / reach),
+            DynamicLaw(target=x.diff(t), rate=speed * cos(phi)),
+            DynamicLaw(target=y.diff(t), rate=speed * sin(phi)),
+            DynamicLaw(target=phi, noise=sqrt(2 / s.tau)),
+            DynamicLaw(target=x, update=x * s.R / reach),
+            DynamicLaw(target=y, update=y * s.R / reach),
         ]
 
     @staticmethod

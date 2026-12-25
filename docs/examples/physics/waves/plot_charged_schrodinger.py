@@ -26,7 +26,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.components.laws.utils import gradient, laplacian, ramp
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.engine.backends import BaseBackend
@@ -130,8 +130,8 @@ class MinimalCouplingInteraction(Interaction):
         drift = 2 * s.D * s.q * potential
         phase = s.q * s.A_t - s.D * s.q**2 * potential**2
         self.laws_ = [
-            RateLaw(u.diff(t), -s.D * laplacian(w) + drift * gradient(u, 1)[0] - phase * w),
-            RateLaw(w.diff(t), s.D * laplacian(u) + drift * gradient(w, 1)[0] + phase * u),
+            DynamicLaw(target=u.diff(t), rate=-s.D * laplacian(w) + drift * gradient(u, 1)[0] - phase * w),
+            DynamicLaw(target=w.diff(t), rate=s.D * laplacian(u) + drift * gradient(w, 1)[0] + phase * u),
         ]
 
 

@@ -26,7 +26,7 @@ from shared.checks import check_system
 from shared.economics.extraction import RESOURCE_LEVELS, YIELD_LEVELS, get_efficiency, get_investment, harvest
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import series
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.runtime import ConservationObserver
@@ -203,12 +203,12 @@ class FisheryCapitalSystem(BaseSystem):
             'fish',
             roles={'target': 'fishery'},
             laws=lambda s: [
-                RateLaw(
-                    {s.target.resource: +1},
-                    s.target.resource * series(s.target.resource, RESOURCE_LEVELS, regenerations),
+                DynamicLaw(
+                    target={s.target.resource: +1},
+                    rate=s.target.resource * series(s.target.resource, RESOURCE_LEVELS, regenerations),
                     label='regeneration',
                 ),
-                RateLaw({s.target.resource: -1}, harvest(s.target, yields), label='harvest'),
+                DynamicLaw(target={s.target.resource: -1}, rate=harvest(s.target, yields), label='harvest'),
             ],
         )
         investment = Interaction(
@@ -216,9 +216,9 @@ class FisheryCapitalSystem(BaseSystem):
             roles={'target': 'fishery'},
             params={'cost': self.cost, 'growth_goal': self.growth_goal},
             laws=lambda s: [
-                RateLaw(
-                    {s.target.capital: +1},
-                    get_investment(s.target, self._get_fish_revenue(s.target, yields, prices), s),
+                DynamicLaw(
+                    target={s.target.capital: +1},
+                    rate=get_investment(s.target, self._get_fish_revenue(s.target, yields, prices), s),
                     label='investment',
                 ),
             ],
@@ -227,7 +227,9 @@ class FisheryCapitalSystem(BaseSystem):
             'depreciation',
             roles={'target': 'fishery'},
             params={'lifetime': self.lifetime},
-            laws=lambda s: [RateLaw({s.target.capital: -1}, s.target.capital / s.lifetime, label='depreciation')],
+            laws=lambda s: [
+                DynamicLaw(target={s.target.capital: -1}, rate=s.target.capital / s.lifetime, label='depreciation'),
+            ],
         )
         return System(
             self.label,

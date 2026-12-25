@@ -23,7 +23,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw
 from skcomplex.components.laws.utils import where
 from skcomplex.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from skcomplex.engine.backends import BaseBackend
@@ -131,8 +131,18 @@ class NagelSchreckenbergInteraction(Interaction):
         ahead = Neighborhood('lattice', {'offsets': tuple((distance,) for distance in range(self.vmax + 1))})
         behind = Neighborhood('lattice', {'offsets': tuple((-distance,) for distance in range(self.vmax + 1))})
         self.laws_: list[BaseTerm] = [
-            UpdateLaw(velocity, self._accelerate, neighborhood=ahead, label='acceleration', stochastic=True),
-            UpdateLaw(velocity, self._move, neighborhood=behind, activity=where(velocity == 0, 1, 0), label='jam'),
+            DynamicLaw(
+                target=velocity,
+                update=self._accelerate,
+                update_params={'neighborhood': ahead, 'stochastic': True},
+                label='acceleration',
+            ),
+            DynamicLaw(
+                target=velocity,
+                update=self._move,
+                update_params={'neighborhood': behind, 'activity': where(velocity == 0, 1, 0)},
+                label='jam',
+            ),
         ]
 
 

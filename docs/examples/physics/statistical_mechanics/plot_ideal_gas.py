@@ -27,7 +27,7 @@ from shared.physics.particles import LAMMPS_FIXES, LAMMPS_PAIRS, InertiaInteract
 from skcomplex.analysis import alignment, distribution, fit_law
 from skcomplex.analysis.types import DataSource
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import ContinuousSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.runtime import TrajectoryResult
@@ -412,7 +412,7 @@ def _flight(**members):
     gravity = Interaction(
         'gravity',
         roles={'target': 'ball'},
-        laws=lambda s: [RateLaw(s.target.x.diff(s.t, 2), vector([0, -1]))],
+        laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t, 2), rate=vector([0, -1]))],
     )
     return System(elements=[PointElement('ball', **members)], interactions=[gravity], space=ContinuousSpace(n_dim=2))
 

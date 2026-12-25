@@ -24,7 +24,7 @@ from shared.checks import check_system
 from shared.general.reactions import ReactionInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
@@ -198,7 +198,11 @@ class DrugToxicitySystem(BaseSystem):
                 reactants={'c': 1},
                 k=self.k,
             ),
-            Interaction('toxicity', roles={'target': 'patient'}, laws=lambda s: [RateLaw(s.target.T, s.target.c)]),
+            Interaction(
+                'toxicity',
+                roles={'target': 'patient'},
+                laws=lambda s: [DynamicLaw(target=s.target.T, rate=s.target.c)],
+            ),
             ReactionInteraction(
                 'toxicity_recovery',
                 target='patient',

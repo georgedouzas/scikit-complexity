@@ -24,7 +24,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from shared.physics.oscillators import SitedOscillatorElement
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.components.laws.utils import neighbors
 from skcomplex.components.spaces import ContinuousSpace, Neighborhood
 from skcomplex.engine.backends import BaseBackend
@@ -139,7 +139,10 @@ class SwarmalatorCouplingInteraction(Interaction):
             neighborhood=over,
         )
         turn = neighbors(s.K * sin(difference) / (self.n_units * r), neighborhood=over)
-        self.laws_ = [RateLaw(unit.x.diff(s.t), move), RateLaw(unit.theta.diff(s.t), turn)]
+        self.laws_ = [
+            DynamicLaw(target=unit.x.diff(s.t), rate=move),
+            DynamicLaw(target=unit.theta.diff(s.t), rate=turn),
+        ]
 
 
 class SwarmalatorsSystem(BaseSystem):

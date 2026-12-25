@@ -279,7 +279,7 @@ class BarterSystem(BaseSystem):
                     second_weight=1 - shares,
                 ),
             ],
-            solver=MesaSolver(phases={'trade': {}}),
+            solver=MesaSolver(phases={'trade': {'laws': ['trade']}}),
         )
 
 

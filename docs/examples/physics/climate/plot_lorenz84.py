@@ -20,7 +20,7 @@ from shared.checks import check_system
 from skcomplex.analysis import lyapunov
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -111,9 +111,9 @@ class Lorenz84Interaction(Interaction):
         x, y, z, t = context.target.x, context.target.y, context.target.z, context.t
         a, b = context.a, context.b
         self.laws_ = [
-            RateLaw(x.diff(t), -(y**2) - z**2 - a * x + a * context.F),
-            RateLaw(y.diff(t), x * y - b * x * z - y + context.G),
-            RateLaw(z.diff(t), b * x * y + x * z - z),
+            DynamicLaw(target=x.diff(t), rate=-(y**2) - z**2 - a * x + a * context.F),
+            DynamicLaw(target=y.diff(t), rate=x * y - b * x * z - y + context.G),
+            DynamicLaw(target=z.diff(t), rate=b * x * y + x * z - z),
         ]
 
 

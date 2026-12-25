@@ -24,7 +24,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import JumpLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw, JumpLaw, RateLaw
 from skcomplex.components.laws.utils import draw
 from skcomplex.components.spaces import ContinuousSpace
 from skcomplex.engine.backends import BaseBackend
@@ -126,7 +126,10 @@ class LevyFlightTimeInteraction(Interaction):
         waiting = draw('flight', 'pareto', b=s.sigma, scale=s.tau0)
         directions = self._get_direction(len(list(v)))
         reset = {item: s.speed * direction for item, direction in zip(v, directions, strict=True)}
-        self.laws_ = [RateLaw(x, v), JumpLaw(waiting=waiting, reset=reset, label=self.label)]
+        self.laws_ = [
+            DynamicLaw(target=x, rate=v),
+            DynamicLaw(jumps={self.label: {'waiting': waiting, 'reset': reset}}),
+        ]
 
 
 class LevyWalkSystem(BaseSystem):

@@ -23,7 +23,7 @@ import rerun.blueprint as rrb
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, RateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -79,8 +79,8 @@ class HopfFormInteraction(Interaction):
         x, y = context.target.x, context.target.y
         mu, omega, a = context.mu, context.omega, context.a
         self.laws_: list[BaseTerm] = [
-            RateLaw(x, mu * x - omega * y + a * x * (x**2 + y**2)),
-            RateLaw(y, omega * x + mu * y + a * y * (x**2 + y**2)),
+            DynamicLaw(target=x, rate=mu * x - omega * y + a * x * (x**2 + y**2)),
+            DynamicLaw(target=y, rate=omega * x + mu * y + a * y * (x**2 + y**2)),
         ]
 
 

@@ -25,7 +25,7 @@ from shared.biology.networks import DegreeClassInfectionInteraction
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -238,7 +238,7 @@ class HeterogeneousMeanFieldSIRSystem(BaseSystem):
                 roles={'target': 'network'},
                 params={'mu': self.mu},
                 laws=lambda s: [
-                    RateLaw({s.target.i: -1, s.target.r: +1}, self._get_recovery(s), label='flow'),
+                    DynamicLaw(target={s.target.i: -1, s.target.r: +1}, rate=self._get_recovery(s), label='flow'),
                 ],
             ),
         ]

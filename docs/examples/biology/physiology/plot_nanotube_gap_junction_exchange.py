@@ -30,7 +30,7 @@ from scipy.optimize import brentq
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, RateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
 from skcomplex.components.laws.utils import hill
 from skcomplex.components.laws.utils import laplacian as graph_laplacian
 from skcomplex.components.spaces import BaseSpace, NetworkSpace
@@ -112,7 +112,7 @@ class MetabolismInteraction(Interaction):
         """
         super()._prepare(context)
         s = context.target
-        self.laws_ = [RateLaw(s.x, -context.alpha * hill(s.x, context.beta))]
+        self.laws_ = [DynamicLaw(target=s.x, rate=-context.alpha * hill(s.x, context.beta))]
 
 
 class NanotubeGapJunctionExchangeSystem(BaseSystem):
@@ -205,8 +205,8 @@ class NanotubeGapJunctionExchangeSystem(BaseSystem):
         """Return the exchange of the two cells at the ends of a link, each with the other."""
         get_exchange = NanotubeGapJunctionExchangeSystem._get_exchange
         return [
-            RateLaw(s.target.x, get_exchange(s, s.target, s.source)),
-            RateLaw(s.source.x, get_exchange(s, s.source, s.target)),
+            DynamicLaw(target=s.target.x, rate=get_exchange(s, s.target, s.source)),
+            DynamicLaw(target=s.source.x, rate=get_exchange(s, s.source, s.target)),
         ]
 
     def __init__(
@@ -369,7 +369,7 @@ class _PreviousExchangeInteraction(Interaction):
         super()._prepare(context)
         s, p = context.target, context
         exchange = (p.g + p.xi) * graph_laplacian(s.x) + p.xi * s.degree * s.x
-        self.laws_ = [RateLaw(s.x, -p.alpha * hill(s.x, p.beta) + exchange)]
+        self.laws_ = [DynamicLaw(target=s.x, rate=-p.alpha * hill(s.x, p.beta) + exchange)]
 
 
 check_system(NanotubeGapJunctionExchangeSystem(graph=graph, xi=1.2 * critical, random_state=0))

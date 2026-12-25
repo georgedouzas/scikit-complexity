@@ -24,7 +24,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system, expect_error
 from shared.social.organizations import ExplorerElement, ExplorerView
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
@@ -110,7 +110,7 @@ class ContainerMobilityInteraction(Interaction):
                 The namespace of the symbols the laws can use.
         """
         super()._prepare(s)
-        self.laws_: list[BaseTerm] = [UpdateLaw(s, self._move)]
+        self.laws_: list[BaseTerm] = [DynamicLaw(target=s, update=self._move)]
 
     def _get_attractiveness(self, rng: np.random.Generator) -> list[Array]:
         """Return the attractiveness of every container of every level.

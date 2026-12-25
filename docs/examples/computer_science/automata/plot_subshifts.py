@@ -20,10 +20,10 @@ from shared.checks import check_system
 from skcomplex.analysis import automaton
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw
 from skcomplex.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from skcomplex.engine.backends import BaseBackend
-from skcomplex.engine.solvers import BaseSolver
+from skcomplex.engine.solvers import BaseSolver, LatticeSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, System
 from skcomplex.types import Array, Observable, Role, Subshift
@@ -95,13 +95,11 @@ class GoldenMeanMoveInteraction(Interaction):
         super()._prepare(context)
         alive = context.target.alive
         self.laws_: list[BaseTerm] = [
-            UpdateLaw(
-                alive,
-                self._get_move,
-                neighborhood=THREE_CELLS,
-                schedule='random-sequential',
+            DynamicLaw(
+                target=alive,
+                update=self._get_move,
+                update_params={'neighborhood': THREE_CELLS, 'stochastic': True},
                 label=self.label,
-                stochastic=True,
             ),
         ]
 
@@ -200,6 +198,7 @@ class SubshiftsSystem(BaseSystem):
             self.label,
             elements=[GoldenCellElement('cells', space=LatticeSpace(self.n_cells))],
             interactions=[GoldenMeanMoveInteraction('flips', target='cells')],
+            solver=LatticeSolver(schedules={'flips': 'random-sequential'}),
         )
 
 

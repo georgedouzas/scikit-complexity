@@ -21,7 +21,7 @@ from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from shared.checks import check_system, expect_error
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
 from skcomplex.components.types import SystemViewProtocol
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -73,7 +73,7 @@ class SatisfiabilityInteraction(Interaction):
             The name of the PySAT solver.
 
         phase:
-            The name of the phase of the step the rule runs in, or `None` for the default phase.
+            The name of the phase of the step the rule runs in, or `''` for the default phase.
 
     Raises:
         ValidationError:
@@ -96,7 +96,7 @@ class SatisfiabilityInteraction(Interaction):
         cardinalities: Sequence[Cardinality] = (),
         reveal: int = 1,
         solver: str = 'cadical153',
-        phase: str | None = None,
+        phase: str = '',
     ) -> None:
         super().__init__(label)
         self.target = target
@@ -176,7 +176,7 @@ class SatisfiabilityInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [UpdateLaw(context, self._decide, phase=self.phase)]
+        self.laws_: list[BaseTerm] = [DynamicLaw(target=context, update=self._decide, label=self.phase)]
 
     def _get_clauses(self, index: int, pool: object) -> list[list[int]]:
         """Return the clauses of the constraint of an index, a clause before the cardinality constraints.

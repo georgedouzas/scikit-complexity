@@ -266,7 +266,7 @@ class GoodsTradersSystem(BaseSystem):
                 ),
             ],
             space=space,
-            solver=MesaSolver(phases={'move': {}, 'trade': {}}),
+            solver=MesaSolver(phases={'move': {'laws': ['move']}, 'trade': {'laws': ['trade']}}),
         )
 
 

@@ -25,7 +25,7 @@ from shared.checks import check_system
 from shared.engineering.processes import observe
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, RateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
 from skcomplex.components.laws.utils import clip, distributed_delay, minimum, step
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.runtime import ConservationObserver
@@ -155,15 +155,15 @@ class ReliefPipelineInteraction(Interaction):
         """
         shipments = ReliefPipelineInteraction._get_shipments(s)
         return [
-            RateLaw({s.in_transit: +1}, shipments, label='shipping'),
-            RateLaw(
-                {s.in_transit: -1, s.warehouse: +1},
-                distributed_delay(shipments, s.shipping_delay, 3),
+            DynamicLaw(target={s.in_transit: +1}, rate=shipments, label='shipping'),
+            DynamicLaw(
+                target={s.in_transit: -1, s.warehouse: +1},
+                rate=distributed_delay(shipments, s.shipping_delay, 3),
                 label='arrivals',
             ),
-            RateLaw(
-                {s.warehouse: -1},
-                minimum(ReliefPipelineInteraction._need(s), s.warehouse / s.distribution_time),
+            DynamicLaw(
+                target={s.warehouse: -1},
+                rate=minimum(ReliefPipelineInteraction._need(s), s.warehouse / s.distribution_time),
                 label='distribution',
             ),
         ]

@@ -30,7 +30,7 @@ from shared.physics.particles import (
 from skcomplex.analysis import spectrum
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
@@ -98,8 +98,8 @@ class ElasticLinkInteraction(Interaction):
         force = -context.k * (distance - context.length) * gap / distance
         first_mass, second_mass = (getattr(context, label).mass for label in self.inertia)
         self.laws_ = [
-            RateLaw(first.x.diff(t, 2), force / first_mass),
-            RateLaw(second.x.diff(t, 2), -force / second_mass),
+            DynamicLaw(target=first.x.diff(t, 2), rate=force / first_mass),
+            DynamicLaw(target=second.x.diff(t, 2), rate=-force / second_mass),
         ]
 
 

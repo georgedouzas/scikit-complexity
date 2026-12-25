@@ -28,7 +28,7 @@ from shared.economics.learning import PayoffLearningInteraction
 from shared.general.agents import ChoiceInteraction, EvolutionInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
 from skcomplex.components.types import AgentViewProtocol
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import AgentView, BaseSolver, MesaSolver, SystemView
@@ -171,7 +171,7 @@ class MinorityGameInteraction(Interaction):
             The memory `m`, the number of past winning sides the strategies read.
 
         phase:
-            The phase the rounds run in, or `None` for the default phase.
+            The phase the rounds run in, or `''` for the default phase.
     """
 
     _law_classes = (UpdateLaw,)
@@ -184,7 +184,7 @@ class MinorityGameInteraction(Interaction):
         *,
         players: Role,
         memory: int = 3,
-        phase: str | None = None,
+        phase: str = '',
     ) -> None:
         super().__init__(label)
         self.players = players
@@ -199,7 +199,7 @@ class MinorityGameInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [UpdateLaw(context, self._play, phase=self.phase)]
+        self.laws_: list[BaseTerm] = [DynamicLaw(target=context, update=self._play, label=self.phase)]
 
     def _get_table(self, code: float, system: SystemView) -> IntArray:
         """Return the table of a strategy, cached for the run in the state of the game."""
@@ -431,7 +431,9 @@ class MinorityGameSystem(BaseSystem):
             self.label,
             elements=[players],
             interactions=[choice, game, scoring, *([evolution] if self.evolutionary else [])],
-            solver=MesaSolver(phases={'choose': {}, 'play': {}, 'score': {}}),
+            solver=MesaSolver(
+                phases={'choose': {'laws': ['choose']}, 'play': {'laws': ['play']}, 'score': {'laws': ['score']}},
+            ),
         )
 
 

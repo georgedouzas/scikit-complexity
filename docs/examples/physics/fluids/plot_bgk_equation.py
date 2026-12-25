@@ -28,7 +28,7 @@ from shared.physics.fields import AdvectionInteraction, PhaseSpaceDensityElement
 from shared.physics.kinetic_equations import GasDensityElement
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import coordinate, divergence, maximum_entropy
 from skcomplex.components.spaces import LatticeSpace, PhaseSpace
 from skcomplex.engine.backends import BaseBackend
@@ -424,7 +424,7 @@ advection = AdvectionInteraction('drift', target='tube', state='u', drift=lambda
 flux = Interaction(
     'drift',
     roles={'target': 'tube'},
-    laws=lambda s: [RateLaw(s.target.u, -divergence([s.target.v * s.target.u]))],
+    laws=lambda s: [DynamicLaw(target=s.target.u, rate=-divergence([s.target.v * s.target.u]))],
 )
 values = _advect(advection)
 np.testing.assert_allclose(values, _advect(flux), atol=1e-12)

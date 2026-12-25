@@ -21,7 +21,7 @@ from shared.checks import check_system
 from skcomplex.analysis import automaton
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw
 from skcomplex.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -97,7 +97,12 @@ class LaplacianRuleInteraction(Interaction):
         super()._prepare(context)
         value = context.target.value
         self.laws_: list[BaseTerm] = [
-            UpdateLaw(value, self._get_function(), neighborhood=THREE_CELLS, label=self.label),
+            DynamicLaw(
+                target=value,
+                update=self._get_function(),
+                update_params={'neighborhood': THREE_CELLS},
+                label=self.label,
+            ),
         ]
 
 
@@ -229,7 +234,11 @@ laplacian = System(
             'laplacian',
             roles={'target': 'cells'},
             laws=lambda s: [
-                UpdateLaw(s.target.value, (1, -2, 1), neighborhood=ring, rule='linear', rule_params={'field': 'GF(3)'}),
+                DynamicLaw(
+                    target=s.target.value,
+                    update=(1, -2, 1),
+                    update_params={'neighborhood': ring, 'rule': 'linear', 'rule_params': {'field': 'GF(3)'}},
+                ),
             ],
         ),
     ],

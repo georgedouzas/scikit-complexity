@@ -24,7 +24,7 @@ from shared.checks import check_system, expect_error
 from skcomplex.analysis import scaling
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
 from skcomplex.components.laws.utils import draw, where
 from skcomplex.components.spaces import ContinuousSpace
 from skcomplex.engine.backends import BaseBackend, NumbaBackend, NumpyBackend
@@ -158,7 +158,7 @@ class RandomAffineMapInteraction(Interaction):
         """
         super()._prepare(context)
         position = getattr(context.target, self.state)
-        self.laws_: list[BaseTerm] = [UpdateLaw(position, self._get_image(context))]
+        self.laws_: list[BaseTerm] = [DynamicLaw(target=position, update=self._get_image(context))]
 
     def _get_image(self, namespace: SimpleNamespace) -> FreeModuleElement:
         """Return the image of the position by the map drawn among the maps."""

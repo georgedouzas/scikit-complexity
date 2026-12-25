@@ -89,7 +89,7 @@ class PersuasionInteraction(NeighborhoodsInteraction):
             The path of the group of persuaders.
 
         phase:
-            The phase of the step the persuasion runs in, or `None` for the default phase.
+            The phase of the step the persuasion runs in, or `''` for the default phase.
     """
 
     def __init__(
@@ -97,7 +97,7 @@ class PersuasionInteraction(NeighborhoodsInteraction):
         label: str,
         *,
         target: Role,
-        phase: str | None = None,
+        phase: str = '',
     ) -> None:
         super().__init__(label, target=target, phase=phase)
 

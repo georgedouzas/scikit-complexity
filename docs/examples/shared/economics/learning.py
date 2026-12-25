@@ -15,7 +15,7 @@ from sage.all__sagemath_symbolics import Expression
 from sage.sets.real_set import RealSet
 
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
 from skcomplex.components.laws.utils import where
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.errors import ValidationError
@@ -67,7 +67,7 @@ class PayoffLearningInteraction(Interaction):
             `'average'` to move the scores towards the payoffs, or `'cumulative'` to add the payoffs to the scores.
 
         phase:
-            The phase of the step the rule of a schedule runs in, or `None` for the default phase.
+            The phase of the step the rule of a schedule runs in, or `''` for the default phase.
 
         chosen:
             The name of the state that holds the index of the option a member chose, so only its score moves, or
@@ -94,7 +94,7 @@ class PayoffLearningInteraction(Interaction):
         payoff: Callable[..., float | Expression],
         rate: Annotated[float, RealSet.closed(0, 1)] = 0.1,
         rule: str = 'average',
-        phase: str | None = None,
+        phase: str = '',
         chosen: str | None = None,
         schedule: str | None = None,
     ) -> None:
@@ -202,9 +202,9 @@ class PayoffLearningInteraction(Interaction):
     def _get_learning_laws(self, namespace: SimpleNamespace) -> list[BaseTerm]:
         """Return the update of every score towards its payoff, or the rule of the schedule."""
         if self.schedule == 'member':
-            return [UpdateLaw(namespace.target, self._update_member, phase=self.phase)]
+            return [DynamicLaw(target=namespace.target, update=self._update_member, label=self.phase)]
         if self.schedule is not None:
-            return [UpdateLaw(namespace, self._update, phase=self.phase)]
+            return [DynamicLaw(target=namespace, update=self._update, label=self.phase)]
         laws: list[BaseTerm] = []
         for index, name in enumerate(self.scores):
             score = getattr(namespace.target, name)
@@ -212,7 +212,7 @@ class PayoffLearningInteraction(Interaction):
             change = payoff if self.rule == 'cumulative' else namespace.rate * (payoff - score)
             if self.chosen is not None:
                 change = where(getattr(namespace.target, self.chosen) == index, change, 0)
-            laws.append(UpdateLaw(score, score + change))
+            laws.append(DynamicLaw(target=score, update=score + change))
         return laws
 
 

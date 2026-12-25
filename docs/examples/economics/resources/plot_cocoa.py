@@ -25,7 +25,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system, expect_error
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, RateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw
 from skcomplex.components.laws.utils import clip, series
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.runtime import ConservationObserver
@@ -229,10 +229,13 @@ class CocoaSystem(BaseSystem):
         land = s.target
         unprotected = 1 - s.subsidy
         return [
-            RateLaw(land.shade_removal, unprotected * (FULL_INDEX - land.shade_removal) / s.thinning_time),
-            RateLaw(
-                land.insects,
-                s.insect_growth
+            DynamicLaw(
+                target=land.shade_removal,
+                rate=unprotected * (FULL_INDEX - land.shade_removal) / s.thinning_time,
+            ),
+            DynamicLaw(
+                target=land.insects,
+                rate=s.insect_growth
                 * unprotected
                 * land.shade_removal
                 / FULL_INDEX
@@ -330,14 +333,22 @@ class CocoaSystem(BaseSystem):
         land = CocoaSystem._get_land(s)
         conversion = CocoaSystem._get_conversion(land)
         return [
-            RateLaw({land.forest: -1, land.area: +1}, CocoaSystem._get_planting(s), label='planting'),
-            RateLaw({land.area: -1, land.abandoned: +1}, CocoaSystem._get_abandonment(s), label='abandonment'),
-            RateLaw(
-                {land.abandoned: -1, land.forest: +1},
-                (1 - conversion) * land.abandoned / land.conversion_time,
+            DynamicLaw(target={land.forest: -1, land.area: +1}, rate=CocoaSystem._get_planting(s), label='planting'),
+            DynamicLaw(
+                target={land.area: -1, land.abandoned: +1},
+                rate=CocoaSystem._get_abandonment(s),
+                label='abandonment',
+            ),
+            DynamicLaw(
+                target={land.abandoned: -1, land.forest: +1},
+                rate=(1 - conversion) * land.abandoned / land.conversion_time,
                 label='fallow',
             ),
-            RateLaw({land.abandoned: -1}, conversion * land.abandoned / land.conversion_time, label='conversion'),
+            DynamicLaw(
+                target={land.abandoned: -1},
+                rate=conversion * land.abandoned / land.conversion_time,
+                label='conversion',
+            ),
         ]
 
     def _build_system(self) -> System:

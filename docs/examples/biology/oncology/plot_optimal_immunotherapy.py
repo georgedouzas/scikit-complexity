@@ -27,7 +27,8 @@ from shared.checks import check_system
 from shared.general.reactions import ReactionInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import ObjectiveLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw, StaticLaw
+from skcomplex.components.laws.utils import final, integral
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, OptimalControlSolver
 from skcomplex.engine.viz import RerunObserver
@@ -280,7 +281,7 @@ class OptimalImmunotherapySystem(BaseSystem):
                 'stimulation',
                 roles={'target': 'site'},
                 params={'alpha_a': self.alpha_a},
-                laws=lambda s: [RateLaw(s.target.x, s.alpha_a * s.target.y)],
+                laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.alpha_a * s.target.y)],
             ),
             ReactionInteraction(
                 'effector_death',
@@ -308,7 +309,7 @@ class OptimalImmunotherapySystem(BaseSystem):
                 'tumour_growth',
                 roles={'target': 'site'},
                 params={'r1': self.r1, 'b': self.b},
-                laws=lambda s: [RateLaw(s.target.y, s.r1 * s.target.y * (1 - s.b * s.target.y))],
+                laws=lambda s: [DynamicLaw(target=s.target.y, rate=s.r1 * s.target.y * (1 - s.b * s.target.y))],
             ),
             MichaelisMentenInteraction(
                 'kill',
@@ -347,10 +348,9 @@ class OptimalImmunotherapySystem(BaseSystem):
             roles={'site': 'site'},
             params={'w1': self.w1, 'w2': self.w2},
             laws=lambda s: [
-                ObjectiveLaw(
-                    self._get_immunotherapy_cost(s),
-                    controls=[s.site.u1, s.site.u2],
-                    terminal=self._get_tumour_site(s),
+                StaticLaw(
+                    objective=integral(self._get_immunotherapy_cost(s)) + final(self._get_tumour_site(s)),
+                    over=[s.site.u1, s.site.u2],
                 ),
             ],
         )

@@ -13,7 +13,7 @@ import numpy as np
 from shared.physics.avalanches import TopplingInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw, UpdateLaw
 from skcomplex.components.laws.utils import where
 from skcomplex.components.spaces import BaseNeighborhood, BaseSpace, Neighborhood
 from skcomplex.errors import ValidationError
@@ -192,12 +192,14 @@ class FireInteraction(Interaction):
         super()._prepare(context)
         cover = context.target.cover
         self.laws_ = [
-            UpdateLaw(
-                cover,
-                self._burn,
-                neighborhood=self.neighborhood,
-                stochastic=True,
-                activity=where(cover == BURNING, 1, 0),
+            DynamicLaw(
+                target=cover,
+                update=self._burn,
+                update_params={
+                    'neighborhood': self.neighborhood,
+                    'stochastic': True,
+                    'activity': where(cover == BURNING, 1, 0),
+                },
                 label='fire',
             ),
         ]

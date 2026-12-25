@@ -23,7 +23,7 @@ from shared.checks import check_system, expect_error
 from shared.social.opinion_dynamics import get_shares
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import draw, reduction, where
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -91,7 +91,7 @@ class DiscussionsInteraction(Interaction):
         """
         super()._prepare(context)
         majority = where(reduction(context.members.opinion, kind='mean', over=context.members) > 1 / 2, 1, 0)
-        self.laws_ = [UpdateLaw(context.member.opinion, majority)]
+        self.laws_ = [DynamicLaw(target=context.member.opinion, update=majority)]
 
 
 class SampledDiscussionsInteraction(Interaction):
@@ -128,7 +128,7 @@ class SampledDiscussionsInteraction(Interaction):
         super()._prepare(context)
         share = reduction(context.target.opinion, kind='mean', over=context.target)
         votes = sum(where(draw(f'pick_{index}', 'uniform') < share, 1, 0) for index in range(self.size))
-        self.laws_ = [UpdateLaw(context.target.opinion, where(votes > self.size / 2, 1, 0))]
+        self.laws_ = [DynamicLaw(target=context.target.opinion, update=where(votes > self.size / 2, 1, 0))]
 
 
 class GalamMajoritySystem(BaseSystem):

@@ -21,7 +21,7 @@ from sage.all__sagemath_symbolics import NN, ZZ
 from shared.checks import check_system, expect_error
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw
 from skcomplex.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -150,7 +150,12 @@ class TuringMachineInteraction(Interaction):
         super()._prepare(context)
         states = (context.target.symbol, context.target.head)
         self.laws_: list[BaseTerm] = [
-            UpdateLaw(states, self._get_function(), neighborhood=THREE_CELLS, label=self.label),
+            DynamicLaw(
+                target=states,
+                update=self._get_function(),
+                update_params={'neighborhood': THREE_CELLS},
+                label=self.label,
+            ),
         ]
 
 

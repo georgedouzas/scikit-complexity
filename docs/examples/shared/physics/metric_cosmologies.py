@@ -16,7 +16,7 @@ from sklearn.base import clone
 
 from shared.physics.relativity import SpacetimeSpace
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, RateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
 from skcomplex.components.laws.utils import partial
 from skcomplex.engine.solvers import ScipyODESolver
 from skcomplex.errors import SpaceError, ValidationError
@@ -378,6 +378,6 @@ class EinsteinFieldEquationsInteraction(Interaction):
             raise ValidationError(error_msg)
         rates = system.solve_right(matrix(SR, len(rest), 1, rest), check=False).column(0)
         return [
-            RateLaw(SR(getattr(member, name)).diff(t, 2), SR(rate).simplify_full().subs(velocities))
+            DynamicLaw(target=SR(getattr(member, name)).diff(t, 2), rate=SR(rate).simplify_full().subs(velocities))
             for name, rate in zip(names, rates, strict=True)
         ]

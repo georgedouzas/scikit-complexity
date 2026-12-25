@@ -22,8 +22,8 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
-from skcomplex.components.laws.utils import neighbors
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.components.laws.utils import edge, move_links, neighbors, node
 from skcomplex.components.spaces import BaseSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.runtime import TrajectoryResult
@@ -164,12 +164,23 @@ class NodeMergingSystem(BaseSystem):
         graph = nx.random_labeled_tree(self.n_nodes, seed=check_random_state(self.random_state))
         merging = Interaction(
             'merging',
-            roles={'target': 'nodes'},
-            laws=lambda s: [UpdateLaw(None, 1, request='contract-edge', request_params={'one': True})],
+            among='nodes',
+            along='pairs',
+            laws=lambda s: [
+                DynamicLaw(
+                    jumps={
+                        'merge': {'probability': 1, 'change': {**move_links(s.j, s.i), node(s.j): -1}, 'fire': 'one'},
+                    },
+                ),
+            ],
         )
         arrival = Interaction(
             'arrival',
-            laws=[UpdateLaw(None, 1, request='add-node', request_params={'edges': self.edges})],
+            roles={'created': 'nodes'},
+            along='pairs',
+            laws=lambda s: [
+                DynamicLaw(jumps={'arrive': {'probability': 1, 'change': {edge(s.created, s.j): self.edges}}}),
+            ],
         )
         space = NetworkSpace(graph)
         nodes = MergingNodeElement('nodes', space=space)
@@ -177,7 +188,7 @@ class NodeMergingSystem(BaseSystem):
         degree = Interaction(
             'degree',
             roles={'target': 'nodes'},
-            laws=lambda s: [UpdateLaw(s.target.degree, neighbors(1))],
+            laws=lambda s: [DynamicLaw(target=s.target.degree, update=neighbors(1))],
         )
         return System(
             self.label,

@@ -25,7 +25,7 @@ from shared.general.mechanics import EulerLagrangeInteraction
 from skcomplex.analysis import InvariantsResult, express, invariants
 from skcomplex.analysis.types import DataSource
 from skcomplex.components.interactions import BaseInteraction, Interaction
-from skcomplex.components.laws import BaseTerm, RateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
 from skcomplex.components.types import Target
 from skcomplex.errors import AnalysisError, ValidationError
 from skcomplex.systems import BaseSystem, System
@@ -210,8 +210,8 @@ class HamiltonianInteraction(Interaction):
         hamiltonian = SR(self._get_hamiltonian(namespace))
         laws: list[BaseTerm] = []
         for q, p in pairs:
-            laws.append(RateLaw(q, self._get_derivative(hamiltonian, p)))
-            laws.append(RateLaw(p, -self._get_derivative(hamiltonian, q)))
+            laws.append(DynamicLaw(target=q, rate=self._get_derivative(hamiltonian, p)))
+            laws.append(DynamicLaw(target=p, rate=-self._get_derivative(hamiltonian, q)))
         return laws
 
 
@@ -644,7 +644,8 @@ class LagrangianInteraction(Interaction):
             **{velocity: item.diff(t) for velocity, item in zip(velocities, coordinates, strict=True)},
         }
         self.laws_ = [
-            RateLaw(item.diff(t, 2), value.subs(back)) for item, value in zip(coordinates, solution, strict=True)
+            DynamicLaw(target=item.diff(t, 2), rate=value.subs(back))
+            for item, value in zip(coordinates, solution, strict=True)
         ]
 
 

@@ -27,7 +27,7 @@ from shared.physics.particles import FrictionNoiseInteraction
 from skcomplex.analysis import distribution
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.components.laws.utils import pulse_train
 from skcomplex.components.spaces import ContinuousSpace
 from skcomplex.engine.backends import BaseBackend
@@ -113,7 +113,7 @@ class OpticalTrapInteraction(Interaction):
             -on * stiffness * (item - shift * wave) / gamma
             for stiffness, item, shift in zip(self.k, x, self.amplitude, strict=True)
         ]
-        self.laws_ = [RateLaw(x, vector(SR, rates))]
+        self.laws_ = [DynamicLaw(target=x, rate=vector(SR, rates))]
 
 
 class OpticalTrapSystem(BaseSystem):

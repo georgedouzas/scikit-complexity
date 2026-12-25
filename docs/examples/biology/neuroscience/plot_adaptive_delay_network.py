@@ -24,7 +24,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.components.laws.utils import (
     clip,
 )
@@ -108,7 +108,7 @@ class RotationInteraction(Interaction):
                 The namespace of the target, the time `t`, and the parameters.
         """
         super()._prepare(context)
-        self.laws_ = [RateLaw(context.target.theta, context.omega)]
+        self.laws_ = [DynamicLaw(target=context.target.theta, rate=context.omega)]
 
 
 class DelayAdaptationInteraction(Interaction):
@@ -193,8 +193,8 @@ class DelayAdaptationInteraction(Interaction):
         source, target, tau = s.source.theta, s.target.theta, s.axon.tau
         step = (1 + tanh(tau / s.width)) / 2
         self.laws_ = [
-            RateLaw(target.diff(t), s.kappa * sin(source(t=t - clip(tau, low=self.shortest)) - target)),
-            RateLaw(tau.diff(t), s.epsilon * step * (-(tau - s.tau0) + s.rho * sin(source - target))),
+            DynamicLaw(target=target.diff(t), rate=s.kappa * sin(source(t=t - clip(tau, low=self.shortest)) - target)),
+            DynamicLaw(target=tau.diff(t), rate=s.epsilon * step * (-(tau - s.tau0) + s.rho * sin(source - target))),
         ]
 
 

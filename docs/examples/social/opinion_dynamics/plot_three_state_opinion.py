@@ -22,7 +22,7 @@ from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import NetworkSpace
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.engine.backends import BaseBackend
@@ -213,7 +213,7 @@ class ThreeStateOpinionSystem(BaseSystem):
             'redraw',
             roles={'target': 'voters'},
             params={'sensitivity': self.sensitivity},
-            laws=lambda s: [UpdateLaw(s, self._vote)],
+            laws=lambda s: [DynamicLaw(target=s, update=self._vote)],
         )
         return System(self.label, elements=[voters], interactions=[redraw], space=NetworkSpace(graph))
 

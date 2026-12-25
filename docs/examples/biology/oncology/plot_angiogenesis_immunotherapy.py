@@ -25,7 +25,7 @@ from shared.checks import check_system
 from shared.general.reactions import ReactionInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import where
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
@@ -417,7 +417,7 @@ class AngiogenesisImmunotherapySystem(BaseSystem):
                 'tumour_growth',
                 roles={'target': 'tumour'},
                 params={'v1': self.v1},
-                laws=lambda s: [RateLaw(s.target.A, -s.v1 * s.target.A * log(s.target.A / s.target.Vb))],
+                laws=lambda s: [DynamicLaw(target=s.target.A, rate=-s.v1 * s.target.A * log(s.target.A / s.target.Vb))],
             ),
             ReactionInteraction(
                 'immune_kill',
@@ -437,7 +437,7 @@ class AngiogenesisImmunotherapySystem(BaseSystem):
                 'stimulation',
                 roles={'target': 'tumour'},
                 params={'xi_s': self.xi_s},
-                laws=lambda s: [RateLaw(s.target.Vb, s.xi_s * s.target.A)],
+                laws=lambda s: [DynamicLaw(target=s.target.Vb, rate=s.xi_s * s.target.A)],
             ),
             ReactionInteraction(
                 'inhibition',
@@ -458,7 +458,7 @@ class AngiogenesisImmunotherapySystem(BaseSystem):
                 roles={'target': 'tumour'},
                 params={'r1': self.r1, 'c1': self.c1},
                 laws=lambda s: [
-                    RateLaw(s.target.E, s.r1 * (s.target.A - s.c1 * s.target.A**2) * s.target.E),
+                    DynamicLaw(target=s.target.E, rate=s.r1 * (s.target.A - s.c1 * s.target.A**2) * s.target.E),
                 ],
             ),
             ReactionInteraction(
@@ -471,16 +471,16 @@ class AngiogenesisImmunotherapySystem(BaseSystem):
                 'immune_source',
                 roles={'target': 'tumour'},
                 params={'s_e': self.s_e},
-                laws=lambda s: [RateLaw(s.target.E, s.s_e)],
+                laws=lambda s: [DynamicLaw(target=s.target.E, rate=s.s_e)],
             ),
             Interaction(
                 'immune_boost',
                 roles={'target': 'tumour'},
                 params={'a3': self.a3, 'u50': self.u50_im},
                 laws=lambda s: [
-                    RateLaw(
-                        s.target.E,
-                        s.a3 * s.target.E * self._get_drug_effect(s.pruning, s.u50, s.target.c_im, s.target.R_im),
+                    DynamicLaw(
+                        target=s.target.E,
+                        rate=s.a3 * s.target.E * self._get_drug_effect(s.pruning, s.u50, s.target.c_im, s.target.R_im),
                     ),
                 ],
             ),
@@ -498,7 +498,10 @@ class AngiogenesisImmunotherapySystem(BaseSystem):
                 roles={'target': 'tumour'},
                 params={'alpha_an': self.alpha_an, 'beta_an': self.beta_an, 'tox_an': self.tox_an},
                 laws=lambda s: [
-                    RateLaw(s.target.c_an, -s.alpha_an * s.beta_an / s.redistribution_an.k * s.target.c_an),
+                    DynamicLaw(
+                        target=s.target.c_an,
+                        rate=-s.alpha_an * s.beta_an / s.redistribution_an.k * s.target.c_an,
+                    ),
                 ],
             ),
             ReactionInteraction(
@@ -520,9 +523,9 @@ class AngiogenesisImmunotherapySystem(BaseSystem):
                 roles={'target': 'tumour'},
                 params={'u_theta': self.u_theta},
                 laws=lambda s: [
-                    RateLaw(
-                        s.target.R_an,
-                        where(s.target.c_an < s.u_theta, s.u_theta - s.target.c_an, 0),
+                    DynamicLaw(
+                        target=s.target.R_an,
+                        rate=where(s.target.c_an < s.u_theta, s.u_theta - s.target.c_an, 0),
                     ),
                 ],
             ),
@@ -540,7 +543,10 @@ class AngiogenesisImmunotherapySystem(BaseSystem):
                 roles={'target': 'tumour'},
                 params={'alpha_im': self.alpha_im, 'beta_im': self.beta_im, 'tox_im': self.tox_im},
                 laws=lambda s: [
-                    RateLaw(s.target.c_im, -s.alpha_im * s.beta_im / s.redistribution_im.k * s.target.c_im),
+                    DynamicLaw(
+                        target=s.target.c_im,
+                        rate=-s.alpha_im * s.beta_im / s.redistribution_im.k * s.target.c_im,
+                    ),
                 ],
             ),
             ReactionInteraction(
@@ -561,9 +567,9 @@ class AngiogenesisImmunotherapySystem(BaseSystem):
                 'resistance_im',
                 roles={'target': 'tumour'},
                 laws=lambda s: [
-                    RateLaw(
-                        s.target.R_im,
-                        where(s.target.c_im < s.resistance_an.u_theta, s.resistance_an.u_theta - s.target.c_im, 0),
+                    DynamicLaw(
+                        target=s.target.R_im,
+                        rate=where(s.target.c_im < s.resistance_an.u_theta, s.resistance_an.u_theta - s.target.c_im, 0),
                     ),
                 ],
             ),

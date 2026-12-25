@@ -24,7 +24,7 @@ from sage.sets.real_set import RealSet
 from shared.biology.populations import PopulationElement
 from shared.checks import check_system
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -103,8 +103,8 @@ class CompetitionInteraction(Interaction):
         s = context
         first, second = s.first.x, s.second.x
         self.laws_ = [
-            RateLaw(first, s.r1 * first * (1 - (first + s.alpha12 * second) / s.K1)),
-            RateLaw(second, s.r2 * second * (1 - (second + s.alpha21 * first) / s.K2)),
+            DynamicLaw(target=first, rate=s.r1 * first * (1 - (first + s.alpha12 * second) / s.K1)),
+            DynamicLaw(target=second, rate=s.r2 * second * (1 - (second + s.alpha21 * first) / s.K2)),
         ]
 
 

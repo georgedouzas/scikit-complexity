@@ -10,7 +10,7 @@ from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import JumpLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import where
 from skcomplex.types import Role
 
@@ -69,8 +69,10 @@ class ReservoirInteraction(Interaction):
         for site in context.sites:
             entry = context.inflow * (1 - site.n if self.exclusion else 1)
             self.laws_ += [
-                JumpLaw(entry, {site.n: 1}),
-                JumpLaw(context.outflow * where(site.n > 0, 1, 0), {site.n: -1}),
+                DynamicLaw(jumps={'jump': {'frequency': entry, 'change': {site.n: 1}}}),
+                DynamicLaw(
+                    jumps={'jump': {'frequency': context.outflow * where(site.n > 0, 1, 0), 'change': {site.n: -1}}},
+                ),
             ]
 
 
@@ -124,8 +126,22 @@ class ZeroRangeHopInteraction(Interaction):
         super()._prepare(context)
         first, second = context.link
         self.laws_ = [
-            JumpLaw(context.p * self._get_departure_rate(first.n, context.b), {first.n: -1, second.n: 1}),
-            JumpLaw(context.q * self._get_departure_rate(second.n, context.b), {second.n: -1, first.n: 1}),
+            DynamicLaw(
+                jumps={
+                    'jump': {
+                        'frequency': context.p * self._get_departure_rate(first.n, context.b),
+                        'change': {first.n: -1, second.n: 1},
+                    },
+                },
+            ),
+            DynamicLaw(
+                jumps={
+                    'jump': {
+                        'frequency': context.q * self._get_departure_rate(second.n, context.b),
+                        'change': {second.n: -1, first.n: 1},
+                    },
+                },
+            ),
         ]
 
     @staticmethod

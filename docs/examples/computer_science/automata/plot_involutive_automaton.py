@@ -21,7 +21,7 @@ import numpy.typing as npt
 from shared.checks import check_system, expect_error
 from shared.computer_science.automata import BinaryCellElement
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw
 from skcomplex.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -79,7 +79,9 @@ class InvolutiveRuleInteraction(Interaction):
         super()._prepare(context)
         window = Neighborhood('lattice', {'offsets': tuple((offset,) for offset in range(-1, self.n + 1))})
         alive = context.target.alive
-        self.laws_: list[BaseTerm] = [UpdateLaw(alive, self._get_next, neighborhood=window, label=self.label)]
+        self.laws_: list[BaseTerm] = [
+            DynamicLaw(target=alive, update=self._get_next, update_params={'neighborhood': window}, label=self.label),
+        ]
 
 
 class InvolutiveAutomatonSystem(BaseSystem):

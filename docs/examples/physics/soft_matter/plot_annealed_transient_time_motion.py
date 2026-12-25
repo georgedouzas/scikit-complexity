@@ -24,7 +24,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import JumpLaw, NoiseLaw
+from skcomplex.components.laws import DynamicLaw, JumpLaw, NoiseLaw
 from skcomplex.components.laws.utils import draw
 from skcomplex.components.spaces import ContinuousSpace
 from skcomplex.engine.backends import BaseBackend
@@ -108,7 +108,10 @@ class TransientDiffusionInteraction(Interaction):
         x, D = s.target.x, s.target.D
         waiting = draw('wait', 'expon', scale=D ** (-s.gamma))
         reset = {D: draw('coefficient', 'beta', a=s.sigma, b=1)}
-        self.laws_ = [NoiseLaw(x, sqrt(2 * D)), JumpLaw(waiting=waiting, reset=reset, label=self.label)]
+        self.laws_ = [
+            DynamicLaw(target=x, noise=sqrt(2 * D)),
+            DynamicLaw(jumps={self.label: {'waiting': waiting, 'reset': reset}}),
+        ]
 
 
 class AnnealedTransientTimeMotionSystem(BaseSystem):

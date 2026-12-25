@@ -24,7 +24,7 @@ from shared.checks import check_system
 from shared.general.reactions import ReactionInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import pulse_train
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -227,7 +227,7 @@ class RadiotherapyCompetitionSystem(BaseSystem):
                 'normal_growth',
                 roles={'target': 'tissue'},
                 params={'r1': self.r1, 'b1': self.b1},
-                laws=lambda s: [RateLaw(s.target.N, s.r1 * s.target.N * (1 - s.b1 * s.target.N))],
+                laws=lambda s: [DynamicLaw(target=s.target.N, rate=s.r1 * s.target.N * (1 - s.b1 * s.target.N))],
             ),
             ReactionInteraction(
                 'normal_competition',
@@ -247,7 +247,7 @@ class RadiotherapyCompetitionSystem(BaseSystem):
                 'tumour_growth',
                 roles={'target': 'tissue'},
                 params={'r2': self.r2, 'b2': self.b2},
-                laws=lambda s: [RateLaw(s.target.A, s.r2 * s.target.A * (1 - s.b2 * s.target.A))],
+                laws=lambda s: [DynamicLaw(target=s.target.A, rate=s.r2 * s.target.A * (1 - s.b2 * s.target.A))],
             ),
             ReactionInteraction(
                 'tumour_competition',

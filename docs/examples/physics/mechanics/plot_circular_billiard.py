@@ -23,7 +23,7 @@ from shared.physics.particles import FreeFlightInteraction
 from skcomplex import systems
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import EventLaw
+from skcomplex.components.laws import DynamicLaw, EventLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -120,7 +120,7 @@ class DiscWallInteraction(Interaction):
         speed = sum((v * n for v, n in zip(velocities, normal, strict=True)), SR(0))
         scale = 2 * speed / sum((n**2 for n in normal), SR(0))
         reset = {v: v - scale * n for v, n in zip(velocities, normal, strict=True)}
-        self.laws_ = [EventLaw(guard, reset, direction=1, label=self.label)]
+        self.laws_ = [DynamicLaw(events={self.label: {'when': guard, 'reset': reset, 'direction': 1}})]
 
 
 class CircularBilliardSystem(systems.BaseSystem):

@@ -24,7 +24,7 @@ from shared.physics.nematics import LandauDeGennesEnergyInteraction
 from skcomplex.analysis import alignment
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import (
     divergence,
     gradient,
@@ -107,7 +107,7 @@ class CurvatureAlignmentInteraction(Interaction):
         field = context.target
         curvature = symmetric_part(vector_gradient(gradient(field.rho)))
         traceless = curvature - curvature.trace() / 2 * identity_matrix(SR, 2)
-        self.laws_ = [RateLaw(field.Q, context.beta * traceless)]
+        self.laws_ = [DynamicLaw(target=field.Q, rate=context.beta * traceless)]
 
 
 class ActiveCurrentInteraction(Interaction):
@@ -154,7 +154,7 @@ class ActiveCurrentInteraction(Interaction):
         field = context.target
         active = tensor_divergence(field.Q)
         flux = [-self.D * item - self.current * other for item, other in zip(gradient(field.rho), active, strict=True)]
-        self.laws_ = [RateLaw(field.rho, -divergence(flux))]
+        self.laws_ = [DynamicLaw(target=field.rho, rate=-divergence(flux))]
 
 
 class DryActiveNematicsSystem(BaseSystem):

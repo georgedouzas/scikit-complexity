@@ -12,6 +12,7 @@ degree, without any node reading degrees.
 
 import math
 from collections.abc import Mapping, Sequence
+from types import SimpleNamespace
 from typing import Annotated
 
 import matplotlib.pyplot as plt
@@ -26,8 +27,8 @@ from shared.mathematics.growth import BarabasiAlbertSystem
 from shared.mathematics.networks import VertexElement
 from skcomplex.analysis import distribution
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
-from skcomplex.components.laws.utils import neighbors
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.components.laws.utils import edge, neighbors
 from skcomplex.components.spaces import BaseSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -171,29 +172,34 @@ class VertexCopyingSystem(BaseSystem):
         self.randomness = randomness
         self.seed_nodes = seed_nodes
 
+    def _get_arrival(self, s: SimpleNamespace) -> dict[str, object]:
+        """Return the arrival of a node of age 0 that copies the edges of `edges` nodes drawn by their neighbours.
+
+        A candidate is drawn with the weight `r + (1 - r) sum 1 / (k_j + 1)` over its neighbours `j`, so a node the
+        newcomer reaches through a random neighbour is drawn more often the more neighbours of low degree it has.
+        """
+        weight = s.randomness + (1 - s.randomness) * neighbors(s.j.other.inverse)
+        return {
+            'probability': 1,
+            'change': {edge(s.created, s.j): self.edges},
+            'weight': weight,
+            'reset': {s.created.age: 0},
+        }
+
     def _build_system(self) -> System:
         """Return the components of the system built from its model parameters."""
         nodes = CopyingVertexElement('nodes', age=1.0, space=NetworkSpace(nx.complete_graph(self.seed_nodes)))
         growth = Interaction(
             'growth',
+            roles={'created': 'nodes'},
+            along='pairs',
             params={'randomness': self.randomness},
-            laws=lambda s: [
-                UpdateLaw(
-                    None,
-                    1,
-                    request='add-node',
-                    request_params={
-                        'edges': self.edges,
-                        'values': (('age', 0.0),),
-                        'toward': lambda node: s.randomness + (1 - s.randomness) * neighbors(node.other.inverse),
-                    },
-                ),
-            ],
+            laws=lambda s: [DynamicLaw(jumps={'arrive': self._get_arrival(s)})],
         )
         inverse = Interaction(
             'inverse',
             roles={'target': 'nodes'},
-            laws=lambda s: [UpdateLaw(s.target.inverse, 1 / (neighbors(1) + SMALLEST_DEGREE))],
+            laws=lambda s: [DynamicLaw(target=s.target.inverse, update=1 / (neighbors(1) + SMALLEST_DEGREE))],
         )
         return BarabasiAlbertSystem._get_grown(nodes, growth, [inverse], label=self.label)
 

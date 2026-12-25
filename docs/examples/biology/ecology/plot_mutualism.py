@@ -23,7 +23,7 @@ from sage.sets.real_set import RealSet
 from shared.biology.populations import LogisticGrowthInteraction, PopulationElement
 from shared.checks import check_system
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -92,8 +92,8 @@ class MutualismInteraction(Interaction):
         first, second = s.first.x, s.second.x
         encounters = s.a * s.b * first * second
         self.laws_ = [
-            RateLaw(first, encounters / (1 + s.a * s.handling * second)),
-            RateLaw(second, encounters / (1 + s.a * s.handling * first)),
+            DynamicLaw(target=first, rate=encounters / (1 + s.a * s.handling * second)),
+            DynamicLaw(target=second, rate=encounters / (1 + s.a * s.handling * first)),
         ]
 
 

@@ -21,7 +21,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
@@ -88,7 +88,7 @@ class NewtonCoolingInteraction(Interaction):
         """
         super()._prepare(context)
         T = context.target.T
-        self.laws_ = [RateLaw(T.diff(context.t), -context.k * (T - context.room))]
+        self.laws_ = [DynamicLaw(target=T.diff(context.t), rate=-context.k * (T - context.room))]
 
 
 class CoolingCoffeeSystem(BaseSystem):

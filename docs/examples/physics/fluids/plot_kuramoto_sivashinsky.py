@@ -23,7 +23,7 @@ import numpy as np
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import divergence, laplacian
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.engine.backends import BaseBackend
@@ -164,13 +164,13 @@ class KuramotoSivashinskySystem(BaseSystem):
         transport = Interaction(
             'transport',
             roles={'target': 'line'},
-            laws=lambda s: [RateLaw(s.target.u, -divergence([s.target.u**2 / 2]))],
+            laws=lambda s: [DynamicLaw(target=s.target.u, rate=-divergence([s.target.u**2 / 2]))],
         )
         linear = Interaction(
             'linear',
             roles={'target': 'line'},
             laws=lambda s: [
-                RateLaw(s.target.u.diff(s.t), -laplacian(s.target.u) - laplacian(laplacian(s.target.u))),
+                DynamicLaw(target=s.target.u.diff(s.t), rate=-laplacian(s.target.u) - laplacian(laplacian(s.target.u))),
             ],
         )
         return System(

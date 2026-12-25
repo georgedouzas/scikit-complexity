@@ -25,7 +25,7 @@ from sage.sets.real_set import RealSet
 from shared.biology.populations import PopulationElement
 from shared.checks import check_system
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.components.laws.utils import clip
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
@@ -106,7 +106,10 @@ class RosenzweigMacArthurInteraction(Interaction):
         x, y = s.prey.x, s.predators.x
         crowding = clip(s.phi + s.rate * s.t, high=s.phi_end)
         feeding = x * y / (1 + s.eta * x)
-        self.laws_ = [RateLaw(x, (x * (1 - crowding * x) - feeding) / s.kappa), RateLaw(y, feeding - y)]
+        self.laws_ = [
+            DynamicLaw(target=x, rate=(x * (1 - crowding * x) - feeding) / s.kappa),
+            DynamicLaw(target=y, rate=feeding - y),
+        ]
 
 
 class RosenzweigMacarthurSystem(BaseSystem):

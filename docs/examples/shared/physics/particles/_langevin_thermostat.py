@@ -13,7 +13,7 @@ from sage.all__sagemath_symbolics import oo, sqrt
 from sage.sets.real_set import RealSet
 
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import NoiseLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw, NoiseLaw, RateLaw
 from skcomplex.types import Role
 
 
@@ -75,6 +75,6 @@ class LangevinThermostatInteraction(Interaction):
         s, t = context, context.t
         x, m = getattr(s.target, self.state), getattr(s, self.inertia).mass
         self.laws_ = [
-            RateLaw(x.diff(t, 2), -x.diff(t) / (1 / s.gamma) / m),
-            NoiseLaw(x.diff(t, 2), sqrt(2 * s.gamma * s.temperature) / m),
+            DynamicLaw(target=x.diff(t, 2), rate=-x.diff(t) / (1 / s.gamma) / m),
+            DynamicLaw(target=x.diff(t, 2), noise=sqrt(2 * s.gamma * s.temperature) / m),
         ]

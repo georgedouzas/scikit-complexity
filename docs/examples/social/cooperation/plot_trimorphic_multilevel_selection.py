@@ -34,7 +34,7 @@ from shared.social.cooperation import (
 from shared.social.kinetics import ActivityDensityElement
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import (
     coordinate,
     divergence,
@@ -375,9 +375,9 @@ class TrimorphicMultilevelSelectionSystem(BaseSystem):
             roles={'target': 'groups'},
             params={'group_strength': self.group_strength},
             laws=lambda s: [
-                RateLaw(
-                    s.target.x,
-                    s.group_strength * s.target.x * integral_transform(s.target.x, gain, ('x', 'y')),
+                DynamicLaw(
+                    target=s.target.x,
+                    rate=s.group_strength * s.target.x * integral_transform(s.target.x, gain, ('x', 'y')),
                 ),
             ],
         )
@@ -543,7 +543,9 @@ for solver in (RungeKuttaSolver(dt=0.01), RungeKuttaSolver(method='ssprk', dt=0.
     flow = Interaction(
         'flow',
         roles={'target': 'groups'},
-        laws=lambda s: [RateLaw(s.target.x, -divergence([item * s.target.x for item in _replicator_drift(s)]))],
+        laws=lambda s: [
+            DynamicLaw(target=s.target.x, rate=-divergence([item * s.target.x for item in _replicator_drift(s)])),
+        ],
     )
     run = System(elements=[groups], interactions=[flow], solver=solver).prepare().simulate(horizon=_horizon(2, 0.5))
     final = run.get_values('groups.x')[-1].reshape(simplex.shape_)

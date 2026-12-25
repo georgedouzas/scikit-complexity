@@ -24,7 +24,7 @@ from shared.checks import check_system
 from shared.physics.forests import ForestCoverElement, ForestGrowthInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
@@ -192,7 +192,7 @@ class MitigationInteraction(Interaction):
         perceived = context.tf / context.tp * context.a * (past - forest.v)
         cost = context.fmax / (1 + exp(-context.w * (perceived - context.Tc)))
         rate = people.x * (1 - people.x) * (-context.alpha + cost + context.delta * (2 * people.x - 1))
-        self.laws_ = [RateLaw(people.x.diff(t), rate)]
+        self.laws_ = [DynamicLaw(target=people.x.diff(t), rate=rate)]
 
 
 class SocialForestDiebackSystem(BaseSystem):

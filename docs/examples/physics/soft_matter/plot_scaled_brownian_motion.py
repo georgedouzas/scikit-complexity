@@ -25,7 +25,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import NoiseLaw
+from skcomplex.components.laws import DynamicLaw, NoiseLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SDESolver
 from skcomplex.engine.viz import RerunObserver
@@ -103,7 +103,7 @@ class ScaledNoiseInteraction(Interaction):
         """
         super()._prepare(context)
         s = context
-        self.laws_ = [NoiseLaw(s.target.x, sqrt(2 * s.K * s.alpha * (s.t + s.t0) ** (s.alpha - 1)))]
+        self.laws_ = [DynamicLaw(target=s.target.x, noise=sqrt(2 * s.K * s.alpha * (s.t + s.t0) ** (s.alpha - 1)))]
 
 
 class ScaledBrownianMotionSystem(BaseSystem):

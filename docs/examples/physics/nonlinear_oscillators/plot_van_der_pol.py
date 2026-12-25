@@ -24,7 +24,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system, expect_error
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.components.laws.utils import fractional
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
@@ -266,7 +266,7 @@ class ForcedVanDerPolInteraction(Interaction):
         super()._prepare(context)
         x, t = context.target.x, context.t
         damping = context.mu * (1 - x**2) * x.diff(t)
-        self.laws_ = [RateLaw(x.diff(t, 2), damping - x + context.A * cos(context.omega * t))]
+        self.laws_ = [DynamicLaw(target=x.diff(t, 2), rate=damping - x + context.A * cos(context.omega * t))]
 
 
 class FractionalVanDerPolInteraction(Interaction):
@@ -322,8 +322,8 @@ class FractionalVanDerPolInteraction(Interaction):
         x, y, t = context.target.x, context.target.y, context.t
         force = context.A * cos(context.omega * t)
         self.laws_ = [
-            RateLaw(fractional(x, self.order), y),
-            RateLaw(fractional(y, self.order), context.mu * (1 - x**2) * y - x + force),
+            DynamicLaw(target=fractional(x, self.order), rate=y),
+            DynamicLaw(target=fractional(y, self.order), rate=context.mu * (1 - x**2) * y - x + force),
         ]
 
 

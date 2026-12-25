@@ -24,7 +24,7 @@ from sage.all__sagemath_symbolics import pi, sin
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
 from skcomplex.components.laws.utils import mod
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -68,7 +68,10 @@ class StandardMapInteraction(Interaction):
         super()._prepare(context)
         theta, p = context.target.theta, context.target.p
         kicked = p + context.K * sin(theta)
-        self.laws_: list[BaseTerm] = [UpdateLaw(p, kicked), UpdateLaw(theta, mod(theta + kicked, 2 * pi))]
+        self.laws_: list[BaseTerm] = [
+            DynamicLaw(target=p, update=kicked),
+            DynamicLaw(target=theta, update=mod(theta + kicked, 2 * pi)),
+        ]
 
 
 class StandardMapSystem(BaseSystem):

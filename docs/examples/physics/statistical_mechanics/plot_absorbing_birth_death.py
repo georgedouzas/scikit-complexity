@@ -23,7 +23,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import JumpLaw
+from skcomplex.components.laws import DynamicLaw, JumpLaw
 from skcomplex.components.laws.utils import where
 from skcomplex.engine.backends import BaseBackend, NumbaBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -109,8 +109,8 @@ class BranchingAnnihilationInteraction(Interaction):
         super()._prepare(context)
         s, n = context, context.target.n
         self.laws_ = [
-            JumpLaw(s.kappa * n + s.epsilon * where(n < 1, 1, 0), {n: 1}),
-            JumpLaw(s.nu * n + s.lam * n * (n - 1) / s.volume, {n: -1}),
+            DynamicLaw(jumps={'jump': {'frequency': s.kappa * n + s.epsilon * where(n < 1, 1, 0), 'change': {n: 1}}}),
+            DynamicLaw(jumps={'jump': {'frequency': s.nu * n + s.lam * n * (n - 1) / s.volume, 'change': {n: -1}}}),
         ]
 
 

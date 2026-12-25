@@ -24,7 +24,7 @@ from scipy.optimize import brentq
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import divergence
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.engine.backends import BaseBackend
@@ -191,14 +191,14 @@ class ShallowWaterSystem(BaseSystem):
         mass = Interaction(
             'mass',
             roles={'target': 'channel'},
-            laws=lambda s: [RateLaw(s.target.h, -divergence([s.target.q]))],
+            laws=lambda s: [DynamicLaw(target=s.target.h, rate=-divergence([s.target.q]))],
         )
         momentum = Interaction(
             'momentum',
             roles={'target': 'channel'},
             params={'g': self.g},
             laws=lambda s: [
-                RateLaw(s.target.q, -divergence([s.target.q**2 / s.target.h + s.g * s.target.h**2 / 2])),
+                DynamicLaw(target=s.target.q, rate=-divergence([s.target.q**2 / s.target.h + s.g * s.target.h**2 / 2])),
             ],
         )
         return System(

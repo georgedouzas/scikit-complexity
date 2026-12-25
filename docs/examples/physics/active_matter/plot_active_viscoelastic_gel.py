@@ -24,7 +24,7 @@ from shared.checks import check_system
 from shared.physics.fields import DiffusivityInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.components.laws.utils import divergence, inverse_helmholtz, partial
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.engine.backends import BaseBackend
@@ -235,8 +235,8 @@ class ActiveViscoelasticGelSystem(BaseSystem):
         """Return the rate of the displacement, the velocity, and the transport of the cells in it."""
         velocity = _get_velocity(s.target, s)
         return [
-            RateLaw(s.target.u.diff(s.t), velocity),
-            RateLaw(s.target.c, -divergence([velocity * s.target.c])),
+            DynamicLaw(target=s.target.u.diff(s.t), rate=velocity),
+            DynamicLaw(target=s.target.c, rate=-divergence([velocity * s.target.c])),
         ]
 
     def _build_system(self) -> System:

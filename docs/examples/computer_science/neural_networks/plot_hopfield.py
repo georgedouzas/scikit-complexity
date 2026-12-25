@@ -26,7 +26,7 @@ from sage.all__sagemath_symbolics import ZZ
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
 from skcomplex.components.spaces import BaseSpace, NetworkSpace
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.engine.backends import BaseBackend
@@ -121,7 +121,7 @@ class HopfieldUpdateInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [UpdateLaw(context.target, self._update)]
+        self.laws_: list[BaseTerm] = [DynamicLaw(target=context.target, update=self._update)]
 
     def _update(self, agent: NeuronView, system: SystemViewProtocol) -> None:
         """Set a neuron to the sign of its weighted input from the other neurons, or keep it for a zero input.

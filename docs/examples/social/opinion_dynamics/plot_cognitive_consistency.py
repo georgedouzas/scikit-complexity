@@ -138,7 +138,7 @@ class ConversationsInteraction(NeighborhoodsInteraction):
             The path of the group of thinkers.
 
         phase:
-            The phase of the step the conversations run in, or `None` for the default phase.
+            The phase of the step the conversations run in, or `''` for the default phase.
 
         decay:
             The fraction of every valence lost per update of the belief network.
@@ -149,7 +149,7 @@ class ConversationsInteraction(NeighborhoodsInteraction):
         label: str,
         *,
         target: Role,
-        phase: str | None = None,
+        phase: str = '',
         decay: Annotated[object, RealSet.closed_open(0, oo)] = 0.05,
     ) -> None:
         super().__init__(label, target=target, phase=phase)

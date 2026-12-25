@@ -24,7 +24,8 @@ from shared.biology.networks import EdgeDrawInteraction, HostElement, SpreadingI
 from shared.checks import check_system, expect_error
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, JumpLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, JumpLaw
+from skcomplex.components.laws.utils import edge
 from skcomplex.components.spaces import LatticeSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -154,34 +155,21 @@ class AdaptiveSISSystem(BaseSystem):
         self.w = w
         self.infected = infected
 
-    @staticmethod
-    def _get_susceptible(node: SimpleNamespace) -> object:
-        """Return the weight of a candidate new end of an edge.
-
-        The weight is 1 for a susceptible node and 0 otherwise.
-        """
-        return 1 - node.i
-
     def _get_rewiring(self, keep: str) -> Interaction:
         """Return the rewiring of edges from a susceptible end `keep` to an infected end."""
         other = 'target' if keep == 'source' else 'source'
 
-        def rewire(edge: SimpleNamespace) -> list[BaseTerm]:
+        def rewire(s: SimpleNamespace) -> list[BaseTerm]:
             """Return the rewiring of the edge at the rate of its susceptible end.
 
-            The susceptible end rewires the edge away from the infected end.
+            The susceptible end rewires the edge away from the infected end, to a susceptible node.
             """
-            kept, left = getattr(edge, keep), getattr(edge, other)
-            request = {'toward': self._get_susceptible, 'keep': keep}
-            return [JumpLaw(edge.w * (1 - kept.i) * left.i, request='rewire', request_params=request)]
+            kept, left = getattr(s, keep), getattr(s, other)
+            change = {edge(s.source, s.target): -1, edge(kept, s.j): 1}
+            jump = {'frequency': s.w * (1 - kept.i) * left.i, 'change': change, 'weight': 1 - s.j.i}
+            return [DynamicLaw(jumps={'rewire': jump})]
 
-        return Interaction(
-            f'rewiring_{keep}',
-            roles={'nodes': 'hosts'},
-            laws=rewire,
-            along='edges',
-            params={'w': self.w},
-        )
+        return Interaction(f'rewiring_{keep}', among='hosts', laws=rewire, along='edges', params={'w': self.w})
 
     def _build_system(self) -> System:
         """Return the system of the SIS epidemic on a network."""
@@ -321,8 +309,8 @@ for arguments, match in [({'form': 'power'}, 'form of spreading'), ({'removed': 
 assert SpreadingInteraction._law_classes == (JumpLaw,)
 
 # A weighted edge holds its weight and its mark, and a group of them sits on the edges of a network.
-edge = WeightedEdgeElement('edge', w=0.5)
-assert (edge.w, edge.fresh) == (0.5, 1.0)
+weighted = WeightedEdgeElement('edge', w=0.5)
+assert (weighted.w, weighted.fresh) == (0.5, 1.0)
 cycle = NetworkSpace(nx.cycle_graph(4))
 edges = WeightedEdgeElement('edges', space=cycle, on='edges')
 assert (edges.space, edges.on) == (cycle, 'edges')

@@ -24,7 +24,7 @@ from shared.checks import check_system
 from skcomplex.analysis import scaling
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, ConstraintLaw
+from skcomplex.components.laws import BaseTerm, ConstraintLaw, StaticLaw
 from skcomplex.components.laws.utils import neighbors
 from skcomplex.components.spaces import BaseSpace, ContinuousSpace, Neighborhood
 from skcomplex.engine.backends import BaseBackend
@@ -121,7 +121,7 @@ class GravityContactInteraction(Interaction):
             (dx**2 + dy**2) ** (-s.gamma / 2),
             neighborhood=Neighborhood('radius', {'radius': self.reach}),
         )
-        self.laws_: list[BaseTerm] = [ConstraintLaw(s.target.contacts == contacts, target=s.target.contacts)]
+        self.laws_: list[BaseTerm] = [StaticLaw(constraint=s.target.contacts == contacts, over=s.target.contacts)]
 
 
 class GravityUrbanScalingSystem(BaseSystem):

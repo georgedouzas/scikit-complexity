@@ -26,7 +26,7 @@ from shared.checks import check_system, expect_error
 from shared.general.dynamics import EquationInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, RateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
 from skcomplex.components.laws.utils import (
     laplacian,
 )
@@ -125,8 +125,8 @@ class FitzHughNagumoInteraction(Interaction):
         super()._prepare(context)
         v, w, t = getattr(context.target, self.fast), getattr(context.target, self.slow), context.t
         self.laws_: list[BaseTerm] = [
-            RateLaw(v.diff(t), v - v**3 / 3 - w + context.I),
-            RateLaw(w.diff(t), context.epsilon * (v + context.a - context.b * w)),
+            DynamicLaw(target=v.diff(t), rate=v - v**3 / 3 - w + context.I),
+            DynamicLaw(target=w.diff(t), rate=context.epsilon * (v + context.a - context.b * w)),
         ]
 
 

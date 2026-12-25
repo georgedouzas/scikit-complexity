@@ -26,7 +26,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import where
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -289,13 +289,13 @@ class ExchangeRatesSystem(BaseSystem):
                 'PH_adjustment',
                 roles={'target': 'home'},
                 params={'home_price': self.home_price, 'inflation': self.inflation},
-                laws=lambda s: [UpdateLaw(s.target.PH, self._get_home_price(s))],
+                laws=lambda s: [DynamicLaw(target=s.target.PH, update=self._get_home_price(s))],
             ),
             Interaction(
                 'E_adjustment',
                 roles={'target': 'home'},
                 params={'floating': float(self.floating)},
-                laws=lambda s: [UpdateLaw(s.target.E, self._exchange_rate(s))],
+                laws=lambda s: [DynamicLaw(target=s.target.E, update=self._exchange_rate(s))],
             ),
             Interaction(
                 'X_adjustment',
@@ -305,7 +305,7 @@ class ExchangeRatesSystem(BaseSystem):
                     'export_price': self.home_price * rate,
                     'export_elasticity': self.export_elasticity,
                 },
-                laws=lambda s: [UpdateLaw(s.target.X, self._get_exports(s))],
+                laws=lambda s: [DynamicLaw(target=s.target.X, update=self._get_exports(s))],
             ),
             Interaction(
                 'M_adjustment',
@@ -316,7 +316,7 @@ class ExchangeRatesSystem(BaseSystem):
                     'import_elasticity': self.import_elasticity,
                     'world_price': self.world_price,
                 },
-                laws=lambda s: [UpdateLaw(s.target.M, self._get_imports(s))],
+                laws=lambda s: [DynamicLaw(target=s.target.M, update=self._get_imports(s))],
             ),
             Interaction(
                 'spending',

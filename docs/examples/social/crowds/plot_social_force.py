@@ -27,7 +27,7 @@ from shared.checks import check_system
 from shared.general.elements import PointElement
 from shared.general.gradients import GradientInteraction
 from skcomplex.components.interactions import BaseInteraction, Interaction
-from skcomplex.components.laws import ObjectiveLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw, StaticLaw
 from skcomplex.components.spaces import ContinuousSpace, Neighborhood
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, RungeKuttaSolver
@@ -88,7 +88,7 @@ class MotivationInteraction(Interaction):
         super()._prepare(context)
         s, t = context, context.t
         x = s.target.x
-        self.laws_ = [RateLaw(x.diff(t, 2), (s.speed * s.direction - x.diff(t)) / s.tau)]
+        self.laws_ = [DynamicLaw(target=x.diff(t, 2), rate=(s.speed * s.direction - x.diff(t)) / s.tau)]
 
 
 class SocialRepulsionInteraction(Interaction):
@@ -155,7 +155,7 @@ class SocialRepulsionInteraction(Interaction):
         s = context
         separation = s.first.x - s.second.x
         r = sqrt(separation.dot_product(separation))
-        self.laws_ = [ObjectiveLaw(s.strength * s.falloff * exp((2 * s.radius - r) / s.falloff))]
+        self.laws_ = [StaticLaw(objective=s.strength * s.falloff * exp((2 * s.radius - r) / s.falloff))]
 
 
 class WallsInteraction(GradientInteraction):

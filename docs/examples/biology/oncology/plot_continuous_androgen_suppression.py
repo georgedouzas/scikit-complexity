@@ -23,7 +23,7 @@ from shared.checks import check_system
 from shared.general.reactions import ReactionInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
@@ -235,9 +235,9 @@ class ContinuousAndrogenSuppressionSystem(BaseSystem):
                 roles={'target': 'tumour'},
                 params={'r1': self.r1, 'b': self.b, 'c1': self.c1},
                 laws=lambda s: [
-                    RateLaw(
-                        s.target.AD,
-                        s.r1 * s.target.U * (1 - s.b * (s.target.AD + s.c1 * s.target.AI)) * s.target.AD,
+                    DynamicLaw(
+                        target=s.target.AD,
+                        rate=s.r1 * s.target.U * (1 - s.b * (s.target.AD + s.c1 * s.target.AI)) * s.target.AD,
                     ),
                 ],
             ),
@@ -261,9 +261,9 @@ class ContinuousAndrogenSuppressionSystem(BaseSystem):
                 roles={'target': 'tumour'},
                 params={'r2': self.r2, 'c2': self.c2},
                 laws=lambda s: [
-                    RateLaw(
-                        s.target.AI,
-                        s.r2 * (1 - s.dependent_growth.b * (s.target.AI + s.c2 * s.target.AD)) * s.target.AI,
+                    DynamicLaw(
+                        target=s.target.AI,
+                        rate=s.r2 * (1 - s.dependent_growth.b * (s.target.AI + s.c2 * s.target.AD)) * s.target.AI,
                     ),
                 ],
             ),
@@ -271,13 +271,15 @@ class ContinuousAndrogenSuppressionSystem(BaseSystem):
                 'androgen_production',
                 roles={'target': 'tumour'},
                 params={'du': self.du, 'U0': self.U0},
-                laws=lambda s: [RateLaw(s.target.U, -s.du * (s.target.U - s.U0))],
+                laws=lambda s: [DynamicLaw(target=s.target.U, rate=-s.du * (s.target.U - s.U0))],
             ),
             Interaction(
                 'suppression',
                 roles={'target': 'tumour'},
                 params={'a': self.a},
-                laws=lambda s: [RateLaw(s.target.U, -s.androgen_production.U0 * s.androgen_production.du * s.a)],
+                laws=lambda s: [
+                    DynamicLaw(target=s.target.U, rate=-s.androgen_production.U0 * s.androgen_production.du * s.a),
+                ],
             ),
         ]
         return System(self.label, elements=[tumour], interactions=interactions)

@@ -81,7 +81,7 @@ class NamingGamesInteraction(RandomPairsInteraction):
             The path of the group of namers.
 
         phase:
-            The phase of the step the games run in, or `None` for the default phase.
+            The phase of the step the games run in, or `''` for the default phase.
     """
 
     def _invent(self, words: Array, system: SystemView) -> None:

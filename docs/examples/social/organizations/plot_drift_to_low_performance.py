@@ -24,7 +24,7 @@ from shared.checks import check_system, expect_error
 from skcomplex.analysis import loops
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -241,9 +241,9 @@ class DriftToLowPerformanceSystem(BaseSystem):
                 'erosion': 0.0 if self.absolute else 1.0,
             },
             laws=lambda s: [
-                RateLaw({s.target.performance: +1}, self._get_correction(s), label='correction'),
-                RateLaw({s.target.perceived: +1}, self._get_perception(s), label='perception'),
-                RateLaw({s.target.desired: +1}, self._get_goal_erosion(s), label='goal_erosion'),
+                DynamicLaw(target={s.target.performance: +1}, rate=self._get_correction(s), label='correction'),
+                DynamicLaw(target={s.target.perceived: +1}, rate=self._get_perception(s), label='perception'),
+                DynamicLaw(target={s.target.desired: +1}, rate=self._get_goal_erosion(s), label='goal_erosion'),
             ],
         )
         return System(self.label, elements=[element], interactions=[flows])

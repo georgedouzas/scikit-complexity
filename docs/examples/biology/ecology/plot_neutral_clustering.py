@@ -26,7 +26,7 @@ from shared.biology.populations import NeutralBirthInteraction, NeutralDeathInte
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import BaseInteraction, Interaction
-from skcomplex.components.laws import JumpLaw
+from skcomplex.components.laws import DynamicLaw, JumpLaw
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.engine.backends import BaseBackend, NumbaBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -116,7 +116,12 @@ class HoppingInteraction(Interaction):
         super()._prepare(context)
         s = context
         patches = s.patches
-        self.laws_ = [JumpLaw(s.beta * patches[i].x, {patches[i].x: -1, patches[j].x: 1}) for i, j in self.links]
+        self.laws_ = [
+            DynamicLaw(
+                jumps={'jump': {'frequency': s.beta * patches[i].x, 'change': {patches[i].x: -1, patches[j].x: 1}}},
+            )
+            for i, j in self.links
+        ]
 
 
 class NeutralClusteringSystem(BaseSystem):

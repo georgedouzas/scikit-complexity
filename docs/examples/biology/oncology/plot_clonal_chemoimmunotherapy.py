@@ -23,7 +23,7 @@ from shared.checks import check_system
 from shared.general.reactions import ReactionInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
@@ -259,7 +259,7 @@ class ClonalChemoimmunotherapySystem(BaseSystem):
                 'first_growth',
                 roles={'target': 'tumour'},
                 params={'r1': self.r1, 'b1': self.b1},
-                laws=lambda s: [RateLaw(s.target.A1, s.r1 * s.target.A1 * (1 - s.b1 * s.target.A1))],
+                laws=lambda s: [DynamicLaw(target=s.target.A1, rate=s.r1 * s.target.A1 * (1 - s.b1 * s.target.A1))],
             ),
             ReactionInteraction(
                 'first_competition',
@@ -295,7 +295,7 @@ class ClonalChemoimmunotherapySystem(BaseSystem):
                 'second_growth',
                 roles={'target': 'tumour'},
                 params={'r2': self.r2, 'b2': self.b2},
-                laws=lambda s: [RateLaw(s.target.A2, s.r2 * s.target.A2 * (1 - s.b2 * s.target.A2))],
+                laws=lambda s: [DynamicLaw(target=s.target.A2, rate=s.r2 * s.target.A2 * (1 - s.b2 * s.target.A2))],
             ),
             ReactionInteraction(
                 'second_competition',
@@ -330,16 +330,16 @@ class ClonalChemoimmunotherapySystem(BaseSystem):
                 'immune_growth',
                 roles={'target': 'tumour'},
                 params={'r3': self.r3, 'theta': self.theta},
-                laws=lambda s: [RateLaw(s.target.E, s.r3 * s.target.E * (1 - s.target.E / s.theta))],
+                laws=lambda s: [DynamicLaw(target=s.target.E, rate=s.r3 * s.target.E * (1 - s.target.E / s.theta))],
             ),
             Interaction(
                 'immune_stimulation',
                 roles={'target': 'tumour'},
                 params={'s1': self.s1, 's2': self.s2},
                 laws=lambda s: [
-                    RateLaw(
-                        s.target.E,
-                        (s.s1 * s.target.A1 + s.s2 * s.target.A2) * s.target.E / s.immune_growth.theta,
+                    DynamicLaw(
+                        target=s.target.E,
+                        rate=(s.s1 * s.target.A1 + s.s2 * s.target.A2) * s.target.E / s.immune_growth.theta,
                     ),
                 ],
             ),

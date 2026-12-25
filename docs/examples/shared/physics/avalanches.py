@@ -14,7 +14,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import Expression
 
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
 from skcomplex.components.laws.utils import relax
 from skcomplex.components.spaces import BaseNeighborhood, Neighborhood
 from skcomplex.errors import ValidationError
@@ -257,20 +257,38 @@ class TopplingInteraction(Interaction):
     def _get_cascade(self, value: Expression) -> list[BaseTerm]:
         """Return the update of the state of the target, driven and relaxed until stable."""
         threshold, share = self.threshold, self.share
-        drive = [] if self.drive is None else [UpdateLaw(value, self.drive, arrays=True, stochastic=True)]
+        drive = (
+            []
+            if self.drive is None
+            else [DynamicLaw(target=value, update=self.drive, update_params={'arrays': True, 'stochastic': True})]
+        )
         neighborhood = self.neighborhood
         if neighborhood is None:
             neighborhood = Neighborhood('radius', {'radius': 1, 'metric': 'manhattan', 'center': True})
         if self.neighbors == 'random':
             rules: list[BaseTerm] = [
-                UpdateLaw(value, self._scatter_anywhere(threshold, share), arrays=True, stochastic=True),
+                DynamicLaw(
+                    target=value,
+                    update=self._scatter_anywhere(threshold, share),
+                    update_params={'arrays': True, 'stochastic': True},
+                ),
             ]
         elif self.relaxation == 'random':
             rules = [
-                UpdateLaw(value, self._scatter(neighborhood, threshold, share), arrays=True, stochastic=True),
+                DynamicLaw(
+                    target=value,
+                    update=self._scatter(neighborhood, threshold, share),
+                    update_params={'arrays': True, 'stochastic': True},
+                ),
             ]
         else:
-            rules = [UpdateLaw(value, self._relax(threshold, share), neighborhood=neighborhood)]
+            rules = [
+                DynamicLaw(
+                    target=value,
+                    update=self._relax(threshold, share),
+                    update_params={'neighborhood': neighborhood},
+                ),
+            ]
         relaxation = relax(
             value,
             rules,
@@ -278,7 +296,7 @@ class TopplingInteraction(Interaction):
             drive=drive,
             activity=lambda values: values >= threshold,
         )
-        return [UpdateLaw(value, relaxation, label=self.label)]
+        return [DynamicLaw(target=value, update=relaxation, label=self.label)]
 
 
 __all__: list[str] = [

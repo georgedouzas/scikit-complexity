@@ -28,7 +28,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import NoiseLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw, NoiseLaw, RateLaw
 from skcomplex.components.laws.utils import clip, neighbors, where
 from skcomplex.components.spaces import BaseSpace, ContinuousSpace, Neighborhood
 from skcomplex.engine.backends import BaseBackend, NumbaBackend
@@ -174,9 +174,9 @@ class CellMotilityInteraction(Interaction):
         speed = sqrt(velocity[0] ** 2 + velocity[1] ** 2 + SOFTENING)
         cross = (cos(theta) * velocity[1] - sin(theta) * velocity[0]) / speed
         self.laws_ = [
-            RateLaw(s.target.x, velocity),
-            RateLaw(theta.diff(s.t), arcsin(clip(cross, -1, 1)) / s.tau),
-            NoiseLaw(theta, s.eta / sqrt(12)),
+            DynamicLaw(target=s.target.x, rate=velocity),
+            DynamicLaw(target=theta.diff(s.t), rate=arcsin(clip(cross, -1, 1)) / s.tau),
+            DynamicLaw(target=theta, noise=s.eta / sqrt(12)),
         ]
 
 

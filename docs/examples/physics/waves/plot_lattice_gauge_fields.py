@@ -27,7 +27,7 @@ from shared.physics.fields import WilsonSamplingInteraction
 from shared.physics.yang_mills import gauge_observables
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.components.laws.utils import codifferential, exterior_derivative
 from skcomplex.components.spaces import BaseSpace, CellComplexSpace, LatticeSpace
 from skcomplex.engine.backends import BaseBackend
@@ -152,7 +152,9 @@ class MaxwellInteraction(Interaction):
         """
         super()._prepare(context)
         potential = context.target.A
-        self.laws_ = [RateLaw(potential.diff(context.t, 2), -codifferential(exterior_derivative(potential)))]
+        self.laws_ = [
+            DynamicLaw(target=potential.diff(context.t, 2), rate=-codifferential(exterior_derivative(potential))),
+        ]
 
 
 class LatticeGaugeFieldsSystem(BaseSystem):

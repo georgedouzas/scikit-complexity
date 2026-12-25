@@ -26,7 +26,7 @@ from shared.checks import check_system
 from shared.general.reactions import ReactionInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import pulse_train, where
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -291,9 +291,9 @@ class AdaptiveResponseCostsSystem(BaseSystem):
                     'anticipation': anticipation,
                 },
                 laws=lambda s: [
-                    RateLaw(
-                        s.target.e,
-                        (1 - s.anticipation) * pulse_train(s.t, s.period, s.width, s.height, start=s.start),
+                    DynamicLaw(
+                        target=s.target.e,
+                        rate=(1 - s.anticipation) * pulse_train(s.t, s.period, s.width, s.height, start=s.start),
                     ),
                 ],
             ),
@@ -314,34 +314,36 @@ class AdaptiveResponseCostsSystem(BaseSystem):
                 'capacity_growth',
                 roles={'target': 'organism'},
                 params={'eta': eta},
-                laws=lambda s: [RateLaw(s.target.c, s.eta * s.target.e**2)],
+                laws=lambda s: [DynamicLaw(target=s.target.c, rate=s.eta * s.target.e**2)],
             ),
             Interaction(
                 'capacity_relaxation',
                 roles={'target': 'organism'},
                 params={'c0': self.c0, 'tau': self.tau},
-                laws=lambda s: [RateLaw(s.target.c, (s.c0 - s.target.c) / s.tau)],
+                laws=lambda s: [DynamicLaw(target=s.target.c, rate=(s.c0 - s.target.c) / s.tau)],
             ),
             Interaction(
                 'restoration',
                 roles={'target': 'organism'},
                 params={'kappa': self.kappa},
-                laws=lambda s: [RateLaw(s.target.S, s.kappa * (1 - s.target.S))],
+                laws=lambda s: [DynamicLaw(target=s.target.S, rate=s.kappa * (1 - s.target.S))],
             ),
             Interaction(
                 'restoration_cost',
                 roles={'target': 'organism'},
                 params={'price': self.price},
-                laws=lambda s: [RateLaw(s.target.restore_cost, s.price * s.restoration.kappa * (1 - s.target.S))],
+                laws=lambda s: [
+                    DynamicLaw(target=s.target.restore_cost, rate=s.price * s.restoration.kappa * (1 - s.target.S)),
+                ],
             ),
             Interaction(
                 'repair_cost',
                 roles={'target': 'organism'},
                 params={'repair': self.repair, 'theta': self.theta},
                 laws=lambda s: [
-                    RateLaw(
-                        s.target.repair_cost,
-                        s.repair * where(s.target.e > s.theta, s.target.e - s.theta, 0),
+                    DynamicLaw(
+                        target=s.target.repair_cost,
+                        rate=s.repair * where(s.target.e > s.theta, s.target.e - s.theta, 0),
                     ),
                 ],
             ),
@@ -350,9 +352,9 @@ class AdaptiveResponseCostsSystem(BaseSystem):
                 roles={'target': 'organism'},
                 params={'upkeep': self.upkeep, 'anticipation': anticipation},
                 laws=lambda s: [
-                    RateLaw(
-                        s.target.prepare_cost,
-                        s.upkeep * (s.target.c - s.capacity_relaxation.c0 + s.anticipation),
+                    DynamicLaw(
+                        target=s.target.prepare_cost,
+                        rate=s.upkeep * (s.target.c - s.capacity_relaxation.c0 + s.anticipation),
                     ),
                 ],
             ),

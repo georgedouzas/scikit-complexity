@@ -27,7 +27,7 @@ from shared.checks import check_system
 from skcomplex.analysis import distribution
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import NoiseLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw, NoiseLaw, UpdateLaw
 from skcomplex.components.laws.utils import where
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SDESolver
@@ -114,8 +114,8 @@ class ModulatedNoiseInteraction(Interaction):
         s = context
         x = s.target.x
         self.laws_ = [
-            NoiseLaw(x, s.s0 + s.ds * (x / s.L - 0.5), convention=self.convention),
-            UpdateLaw(x, where(x < 0, -x, where(x > s.L, 2 * s.L - x, x))),
+            DynamicLaw(target=x, noise=s.s0 + s.ds * (x / s.L - 0.5), noise_params={'convention': self.convention}),
+            DynamicLaw(target=x, update=where(x < 0, -x, where(x > s.L, 2 * s.L - x, x))),
         ]
 
 

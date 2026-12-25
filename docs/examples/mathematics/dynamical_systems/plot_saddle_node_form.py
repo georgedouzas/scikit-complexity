@@ -21,7 +21,7 @@ import numpy as np
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, RateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -67,7 +67,7 @@ class SaddleNodeFormInteraction(Interaction):
         x = context.target.x
         mu = context.mu
         self.laws_: list[BaseTerm] = [
-            RateLaw(x, mu - x**2),
+            DynamicLaw(target=x, rate=mu - x**2),
         ]
 
 

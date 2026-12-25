@@ -23,7 +23,7 @@ from shared.checks import check_system
 from skcomplex.analysis import correlation
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
 from skcomplex.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -160,7 +160,9 @@ class HodgepodgeInteraction(Interaction):
         """
         super()._prepare(context)
         level = context.target.level
-        self.laws_: list[BaseTerm] = [UpdateLaw(level, self._infect, neighborhood=MOORE, label=self.label)]
+        self.laws_: list[BaseTerm] = [
+            DynamicLaw(target=level, update=self._infect, update_params={'neighborhood': MOORE}, label=self.label),
+        ]
 
 
 class HodgepodgeSystem(BaseSystem):

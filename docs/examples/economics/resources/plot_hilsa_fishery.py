@@ -25,7 +25,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, RateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw
 from skcomplex.components.laws.utils import minimum
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.runtime import ConservationObserver
@@ -238,14 +238,18 @@ class HilsaFisherySystem(BaseSystem):
             """Return the flow into the next stage and the flow to every loss."""
             held = getattr(s.target, stock)
             flows: list[BaseTerm] = [
-                RateLaw(
-                    {held: -1, getattr(s.target, following): +1},
-                    HilsaFisherySystem._get_survival(s, stock, time, shares),
+                DynamicLaw(
+                    target={held: -1, getattr(s.target, following): +1},
+                    rate=HilsaFisherySystem._get_survival(s, stock, time, shares),
                     label=label,
                 ),
             ]
             flows += [
-                RateLaw({held: -1}, HilsaFisherySystem._get_loss(s, stock, time, share), label=f'{label}_{sink}')
+                DynamicLaw(
+                    target={held: -1},
+                    rate=HilsaFisherySystem._get_loss(s, stock, time, share),
+                    label=f'{label}_{sink}',
+                )
                 for share, _, sink in losses
             ]
             return flows
@@ -330,9 +334,9 @@ class HilsaFisherySystem(BaseSystem):
                     'max_nests': MAX_NESTS,
                 },
                 laws=lambda s: [
-                    RateLaw(
-                        {s.target.eggs: +1},
-                        s.eggs_per_nest * _nests(HilsaFisherySystem._get_hilsa(s, s.spawning)),
+                    DynamicLaw(
+                        target={s.target.eggs: +1},
+                        rate=s.eggs_per_nest * _nests(HilsaFisherySystem._get_hilsa(s, s.spawning)),
                         label='egg_deposition',
                     ),
                 ],
@@ -387,14 +391,14 @@ class HilsaFisherySystem(BaseSystem):
                 roles={'target': 'hilsa'},
                 params={'adult_harvest': self.adult_harvest, 'spawning_time': SPAWNING_TIME},
                 laws=lambda s: [
-                    RateLaw(
-                        {s.target.spawners: -1},
-                        _get_spawning(HilsaFisherySystem._get_hilsa(s, s)),
+                    DynamicLaw(
+                        target={s.target.spawners: -1},
+                        rate=_get_spawning(HilsaFisherySystem._get_hilsa(s, s)),
                         label='spawning',
                     ),
-                    RateLaw(
-                        {s.target.spawners: -1},
-                        s.adult_harvest * s.target.spawners / s.spawning_time,
+                    DynamicLaw(
+                        target={s.target.spawners: -1},
+                        rate=s.adult_harvest * s.target.spawners / s.spawning_time,
                         label='adult_catch',
                     ),
                 ],

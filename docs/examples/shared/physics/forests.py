@@ -14,7 +14,7 @@ from sage.sets.real_set import RealSet
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.types import Role
 
 
@@ -109,4 +109,4 @@ class ForestGrowthInteraction(Interaction):
         temperature = context.Tv + context.a * (1 - forest.v)
         growth = context.g0 * (1 - ((temperature - context.Topt) / context.beta) ** 2)
         rate = growth * self._get_efficiency(context) * forest.v * (1 - forest.v) - context.gamma * forest.v
-        self.laws_ = [RateLaw(forest.v.diff(context.t), rate)]
+        self.laws_ = [DynamicLaw(target=forest.v.diff(context.t), rate=rate)]

@@ -22,7 +22,7 @@ from sage.all__sagemath_symbolics import NN
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, JumpLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, JumpLaw
 from skcomplex.components.laws.utils import where
 from skcomplex.engine.backends import BaseBackend, NumbaBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -94,8 +94,8 @@ class ServiceInteraction(Interaction):
         super()._prepare(context)
         n = context.target.n
         self.laws_: list[BaseTerm] = [
-            JumpLaw(context.arrival_rate, {n: 1}),
-            JumpLaw(where(n > 0, context.service_rate, 0), {n: -1}),
+            DynamicLaw(jumps={'jump': {'frequency': context.arrival_rate, 'change': {n: 1}}}),
+            DynamicLaw(jumps={'jump': {'frequency': where(n > 0, context.service_rate, 0), 'change': {n: -1}}}),
         ]
 
 

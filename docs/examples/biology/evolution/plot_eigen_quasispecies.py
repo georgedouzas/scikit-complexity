@@ -28,7 +28,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -202,7 +202,7 @@ class EigenQuasispeciesSystem(BaseSystem):
         source_fitness = 1 if first else 1 - sigma
         kept = 1 if last else 1 - u
         gained = u * source_fitness * source.x + kept * (1 - sigma) * s.target.x
-        return [UpdateLaw(s.target.x, gained / self._get_mean_fitness(master, sigma))]
+        return [DynamicLaw(target=s.target.x, update=gained / self._get_mean_fitness(master, sigma))]
 
     def _build_system(self) -> System:
         """Return the system of shares of a population around a master sequence."""
@@ -215,7 +215,7 @@ class EigenQuasispeciesSystem(BaseSystem):
         selection = Interaction(
             'selection',
             roles={'target': 'master'},
-            laws=lambda s: [UpdateLaw(s.target.x, self._replicate_master(s))],
+            laws=lambda s: [DynamicLaw(target=s.target.x, update=self._replicate_master(s))],
             params=landscape,
         )
         mutations = [

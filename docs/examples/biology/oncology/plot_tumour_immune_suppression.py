@@ -23,7 +23,7 @@ from shared.checks import check_system
 from shared.general.reactions import ReactionInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import hill
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
@@ -473,9 +473,9 @@ class TumourImmuneSuppressionSystem(BaseSystem):
                 roles={'target': 'site'},
                 params={'r1': self.r1, 'p': self.p, 'n': self.n, 'r2': self.r2},
                 laws=lambda s: [
-                    RateLaw(
-                        s.target.A,
-                        s.target.A / ((1 / s.r1) ** s.p + (s.target.A ** (1 - s.n) / s.r2) ** s.p) ** (1 / s.p),
+                    DynamicLaw(
+                        target=s.target.A,
+                        rate=s.target.A / ((1 / s.r1) ** s.p + (s.target.A ** (1 - s.n) / s.r2) ** s.p) ** (1 / s.p),
                     ),
                 ],
             ),
@@ -507,9 +507,9 @@ class TumourImmuneSuppressionSystem(BaseSystem):
                     'ER_50': self.ER_50,
                 },
                 laws=lambda s: [
-                    RateLaw(
-                        s.target.EUD,
-                        s.alpha_a
+                    DynamicLaw(
+                        target=s.target.EUD,
+                        rate=s.alpha_a
                         * accessible(s.kill, s.tumour_growth, s.target)
                         / ((1 + s.target.C2 / s.C2_50) * (1 + s.target.ER / s.ER_50)),
                     ),
@@ -540,9 +540,9 @@ class TumourImmuneSuppressionSystem(BaseSystem):
                 roles={'target': 'site'},
                 params={'a2': self.a2, 'EMC': self.EMC, 'g4': self.g4, 'EMR': self.EMR},
                 laws=lambda s: [
-                    RateLaw(
-                        s.target.EPC,
-                        s.a2 * s.EMC * s.target.ED / (s.target.ED + s.g4 * (s.EMC + s.licensing.EMH + s.EMR)),
+                    DynamicLaw(
+                        target=s.target.EPC,
+                        rate=s.a2 * s.EMC * s.target.ED / (s.target.ED + s.g4 * (s.EMC + s.licensing.EMH + s.EMR)),
                     ),
                 ],
             ),
@@ -556,7 +556,7 @@ class TumourImmuneSuppressionSystem(BaseSystem):
                 'cytotoxic_maturation',
                 roles={'target': 'site'},
                 params={'a3': self.a3, 'EC1_50': self.EC1_50, 'EC3_50': self.EC3_50},
-                laws=lambda s: [RateLaw(s.target.E, s.a3 * s.target.EPC * maturation(s, s.target))],
+                laws=lambda s: [DynamicLaw(target=s.target.E, rate=s.a3 * s.target.EPC * maturation(s, s.target))],
             ),
             ReactionInteraction(
                 'cytotoxic_death',
@@ -569,9 +569,9 @@ class TumourImmuneSuppressionSystem(BaseSystem):
                 roles={'target': 'site'},
                 params={'a4': self.a4},
                 laws=lambda s: [
-                    RateLaw(
-                        s.target.EPH,
-                        s.a4
+                    DynamicLaw(
+                        target=s.target.EPH,
+                        rate=s.a4
                         * s.licensing.EMH
                         * (s.target.ED + s.target.EUD)
                         / (
@@ -594,7 +594,10 @@ class TumourImmuneSuppressionSystem(BaseSystem):
                 roles={'target': 'site'},
                 params={'a5': self.a5},
                 laws=lambda s: [
-                    RateLaw(s.target.EH, s.a5 * s.target.EPH * maturation(s.cytotoxic_maturation, s.target)),
+                    DynamicLaw(
+                        target=s.target.EH,
+                        rate=s.a5 * s.target.EPH * maturation(s.cytotoxic_maturation, s.target),
+                    ),
                 ],
             ),
             ReactionInteraction(
@@ -617,9 +620,9 @@ class TumourImmuneSuppressionSystem(BaseSystem):
                 roles={'target': 'site'},
                 params={'a7': self.a7},
                 laws=lambda s: [
-                    RateLaw(
-                        s.target.EPR,
-                        s.a7
+                    DynamicLaw(
+                        target=s.target.EPR,
+                        rate=s.a7
                         * s.cytotoxic_priming.EMR
                         * s.target.ED
                         / (
@@ -641,7 +644,10 @@ class TumourImmuneSuppressionSystem(BaseSystem):
                 roles={'target': 'site'},
                 params={'a8': self.a8},
                 laws=lambda s: [
-                    RateLaw(s.target.ER, s.a8 * s.target.EPR * hill(s.target.C1, s.cytotoxic_maturation.EC1_50)),
+                    DynamicLaw(
+                        target=s.target.ER,
+                        rate=s.a8 * s.target.EPR * hill(s.target.C1, s.cytotoxic_maturation.EC1_50),
+                    ),
                 ],
             ),
             ReactionInteraction(
@@ -655,9 +661,9 @@ class TumourImmuneSuppressionSystem(BaseSystem):
                 roles={'target': 'site'},
                 params={'a9': self.a9, 'CC3_50': self.CC3_50, 'CC2_50': self.CC2_50},
                 laws=lambda s: [
-                    RateLaw(
-                        s.target.C1,
-                        s.a9 * s.target.EPH / ((1 + s.target.C3 / s.CC3_50) * (1 + s.target.C2 / s.CC2_50)),
+                    DynamicLaw(
+                        target=s.target.C1,
+                        rate=s.a9 * s.target.EPH / ((1 + s.target.C3 / s.CC3_50) * (1 + s.target.C2 / s.CC2_50)),
                     ),
                 ],
             ),
@@ -672,13 +678,13 @@ class TumourImmuneSuppressionSystem(BaseSystem):
                 'regulatory_il10',
                 roles={'target': 'site'},
                 params={'r3': self.r3},
-                laws=lambda s: [RateLaw(s.target.C2, s.r3 * s.target.ER)],
+                laws=lambda s: [DynamicLaw(target=s.target.C2, rate=s.r3 * s.target.ER)],
             ),
             Interaction(
                 'tumour_il10',
                 roles={'target': 'site'},
                 params={'r4': self.r4},
-                laws=lambda s: [RateLaw(s.target.C2, s.r4 * s.target.A)],
+                laws=lambda s: [DynamicLaw(target=s.target.C2, rate=s.r4 * s.target.A)],
             ),
             ReactionInteraction(
                 'il10_loss',
@@ -691,13 +697,13 @@ class TumourImmuneSuppressionSystem(BaseSystem):
                 'regulatory_tgf_beta',
                 roles={'target': 'site'},
                 params={'r5': self.r5},
-                laws=lambda s: [RateLaw(s.target.C3, s.r5 * s.target.ER)],
+                laws=lambda s: [DynamicLaw(target=s.target.C3, rate=s.r5 * s.target.ER)],
             ),
             Interaction(
                 'tumour_tgf_beta',
                 roles={'target': 'site'},
                 params={'r6': self.r6},
-                laws=lambda s: [RateLaw(s.target.C3, s.r6 * s.target.A)],
+                laws=lambda s: [DynamicLaw(target=s.target.C3, rate=s.r6 * s.target.A)],
             ),
             ReactionInteraction(
                 'tgf_beta_loss',

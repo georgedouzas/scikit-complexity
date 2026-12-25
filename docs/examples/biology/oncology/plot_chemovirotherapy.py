@@ -23,7 +23,7 @@ from shared.checks import check_system
 from shared.general.reactions import ReactionInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
@@ -271,7 +271,7 @@ class ChemovirotherapySystem(BaseSystem):
                 roles={'target': 'tumour'},
                 params={'r1': self.r1, 'b': self.b},
                 laws=lambda s: [
-                    RateLaw(s.target.AU, s.r1 * s.target.AU * (1 - s.b * (s.target.AU + s.target.AV))),
+                    DynamicLaw(target=s.target.AU, rate=s.r1 * s.target.AU * (1 - s.b * (s.target.AU + s.target.AV))),
                 ],
             ),
             ReactionInteraction(
@@ -308,7 +308,7 @@ class ChemovirotherapySystem(BaseSystem):
                 'burst',
                 roles={'target': 'tumour'},
                 params={'beta_v': self.beta_v},
-                laws=lambda s: [RateLaw(s.target.V, s.beta_v * s.lysis.k * s.target.AV)],
+                laws=lambda s: [DynamicLaw(target=s.target.V, rate=s.beta_v * s.lysis.k * s.target.AV)],
             ),
             ReactionInteraction(
                 'virus_clearance',
@@ -327,7 +327,10 @@ class ChemovirotherapySystem(BaseSystem):
                 roles={'target': 'tumour'},
                 params={'u1': self.u1},
                 laws=lambda s: [
-                    RateLaw(s.target.U, s.u1 * self._get_infusion_shape(s.drug_clearance.k, s.t, self.infusion)),
+                    DynamicLaw(
+                        target=s.target.U,
+                        rate=s.u1 * self._get_infusion_shape(s.drug_clearance.k, s.t, self.infusion),
+                    ),
                 ],
             ),
         ]

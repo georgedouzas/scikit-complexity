@@ -26,7 +26,7 @@ from shared.checks import check_system
 from skcomplex.analysis import distribution
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import NoiseLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw, NoiseLaw, RateLaw, UpdateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SDESolver
 from skcomplex.engine.viz import RerunObserver
@@ -108,9 +108,13 @@ class WallMobilityInteraction(Interaction):
         s, t = context, context.t
         z = s.target.z
         self.laws_ = [
-            RateLaw(z.diff(t), -s.drift * z * abs(z) / (z**2 + s.a**2)),
-            NoiseLaw(z, sqrt(2 * s.D0) * z / sqrt(z**2 + s.a**2), convention=self.convention),
-            UpdateLaw(z, abs(z)),
+            DynamicLaw(target=z.diff(t), rate=-s.drift * z * abs(z) / (z**2 + s.a**2)),
+            DynamicLaw(
+                target=z,
+                noise=sqrt(2 * s.D0) * z / sqrt(z**2 + s.a**2),
+                noise_params={'convention': self.convention},
+            ),
+            DynamicLaw(target=z, update=abs(z)),
         ]
 
 

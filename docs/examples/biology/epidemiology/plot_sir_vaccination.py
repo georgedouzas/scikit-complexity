@@ -26,7 +26,8 @@ from shared.checks import check_system
 from shared.general.dynamics import DynamicalSystem
 from shared.general.dynamics.types import Equations
 from skcomplex.components.interactions import BaseInteraction, Interaction
-from skcomplex.components.laws import ObjectiveLaw
+from skcomplex.components.laws import StaticLaw
+from skcomplex.components.laws.utils import integral
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, OptimalControlSolver
 from skcomplex.engine.viz import RerunObserver
@@ -60,7 +61,7 @@ class SIRVaccinationSystem(DynamicalSystem):
     """An SIR epidemic with the optimal vaccination rate.
 
     The rate minimises the burden of infections and vaccines, the objective law
-    `ObjectiveLaw(a I + b u^2 / 2, controls=[s.target.u])`, with `u` between 0 and 0.9.
+    `StaticLaw(objective=integral(a I + b u^2 / 2), over=[s.target.u])`, with `u` between 0 and 0.9.
 
     Run with an optimal control solver, vaccination is strongest early, while many are susceptible, and the epidemic
     peaks lower than without vaccination. With no weight `a` on the infections the optimal rate is 0, the epidemic
@@ -192,7 +193,10 @@ class SIRVaccinationSystem(DynamicalSystem):
             'burden',
             roles={'target': self._get_element_label()},
             laws=lambda s: [
-                ObjectiveLaw(_get_cost(SimpleNamespace(population=s.target, burden=s)), controls=[s.target.u]),
+                StaticLaw(
+                    objective=integral(_get_cost(SimpleNamespace(population=s.target, burden=s))),
+                    over=[s.target.u],
+                ),
             ],
             params={'a': self.a, 'b': self.b},
         )

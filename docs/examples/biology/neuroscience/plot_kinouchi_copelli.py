@@ -27,7 +27,7 @@ from sage.all__sagemath_symbolics import NN, SR, exp
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw
 from skcomplex.components.laws.utils import (
     draw,
     neighbors,
@@ -210,7 +210,13 @@ class KinouchiCopelliSystem(BaseSystem):
         excited = neighbors(where(s.target.other.phase == EXCITED, 1, 0))
         probability = 1 - exp(-s.stimulus) * (1 - s.p) ** excited
         moves = draw('transition_excitation', 'uniform') < probability
-        return [UpdateLaw(phase, where(phase == 0, where(moves, EXCITED, 0), phase), source=0)]
+        return [
+            DynamicLaw(
+                target=phase,
+                update=where(phase == 0, where(moves, EXCITED, 0), phase),
+                update_params={'source': 0},
+            ),
+        ]
 
     @staticmethod
     def _get_cycle(n_states: int) -> list[Interaction]:
@@ -231,7 +237,13 @@ class KinouchiCopelliSystem(BaseSystem):
     def _get_move(s: SimpleNamespace, *, source: int, destination: int) -> list[BaseTerm]:
         """Return the move of an element from one state of its cycle to the next."""
         phase = s.target.phase
-        return [UpdateLaw(phase, where(phase == source, where(SR(1), destination, source), phase), source=source)]
+        return [
+            DynamicLaw(
+                target=phase,
+                update=where(phase == source, where(SR(1), destination, source), phase),
+                update_params={'source': source},
+            ),
+        ]
 
     def _build_system(self) -> System:
         """Return the system of the Kinouchi-Copelli network of excitable elements."""

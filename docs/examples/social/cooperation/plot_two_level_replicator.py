@@ -22,7 +22,7 @@ from shared.checks import check_system, expect_error
 from shared.social.cooperation import SIMPLEX_SAMPLES, NonlinearPairwiseGroupConflictSystem, SelectionDriftInteraction
 from shared.social.kinetics import ActivityDensityElement
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import coordinate, integral_transform, integration_variable
 from skcomplex.components.spaces import LatticeSpace, PhaseSpace
 from skcomplex.engine.backends import BaseBackend
@@ -215,9 +215,9 @@ class TwoLevelReplicatorSystem(BaseSystem):
             roles={'target': 'groups'},
             params={'group_strength': self.group_strength},
             laws=lambda s: [
-                RateLaw(
-                    s.target.x.diff(s.t),
-                    s.group_strength * s.target.x * integral_transform(s.target.x, gain, ('z',)),
+                DynamicLaw(
+                    target=s.target.x.diff(s.t),
+                    rate=s.group_strength * s.target.x * integral_transform(s.target.x, gain, ('z',)),
                 ),
             ],
         )

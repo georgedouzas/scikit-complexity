@@ -28,7 +28,7 @@ from shared.physics.tipping_types import (
 )
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import NoiseLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw, NoiseLaw, RateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -110,7 +110,7 @@ class FoldFollowerInteraction(Interaction):
         super()._prepare(context)
         y = context.target.y
         rate = -(y**3) + y + context.c + context.coupling * context.leader.x
-        self.laws_ = [RateLaw(y.diff(context.t), rate), NoiseLaw(y, context.sigma)]
+        self.laws_ = [DynamicLaw(target=y.diff(context.t), rate=rate), DynamicLaw(target=y, noise=context.sigma)]
 
 
 class HopfFollowerElement(Element):
@@ -196,10 +196,10 @@ class HopfFollowerInteraction(Interaction):
         radius = y**2 + z**2
         forcing = context.coupling * context.leader.x
         self.laws_ = [
-            RateLaw(y.diff(t), context.mu * y - context.omega * z - radius * y + forcing * y),
-            RateLaw(z.diff(t), context.omega * y + context.mu * z - radius * z + forcing * z),
-            NoiseLaw(y, context.sigma),
-            NoiseLaw(z, context.sigma),
+            DynamicLaw(target=y.diff(t), rate=context.mu * y - context.omega * z - radius * y + forcing * y),
+            DynamicLaw(target=z.diff(t), rate=context.omega * y + context.mu * z - radius * z + forcing * z),
+            DynamicLaw(target=y, noise=context.sigma),
+            DynamicLaw(target=z, noise=context.sigma),
         ]
 
 

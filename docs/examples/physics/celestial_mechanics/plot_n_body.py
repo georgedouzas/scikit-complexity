@@ -24,7 +24,7 @@ from shared.checks import check_system
 from shared.physics.particles import InertiaInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.components.spaces import ContinuousSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
@@ -116,7 +116,10 @@ class GravityInteraction(Interaction):
         pull = context.G * gap / sqrt(gap.dot_product(gap)) ** 3
         t = context.t
         first_mass, second_mass = (getattr(context, label).mass for label in self.inertia)
-        self.laws_ = [RateLaw(first.x.diff(t, 2), -second_mass * pull), RateLaw(second.x.diff(t, 2), first_mass * pull)]
+        self.laws_ = [
+            DynamicLaw(target=first.x.diff(t, 2), rate=-second_mass * pull),
+            DynamicLaw(target=second.x.diff(t, 2), rate=first_mass * pull),
+        ]
 
 
 class NBodySystem(BaseSystem):

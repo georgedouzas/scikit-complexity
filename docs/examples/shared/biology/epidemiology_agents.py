@@ -13,7 +13,7 @@ from typing import Protocol, runtime_checkable
 import numpy as np
 
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
 
 
@@ -54,7 +54,12 @@ def get_rule(
     params: Mapping[str, object] | None = None,
 ) -> Interaction:
     """Return the interaction that runs a rule on every member of a group, in its activation."""
-    return Interaction(label, roles={'target': group}, laws=lambda s: [UpdateLaw(s.target, rule)], params=params)
+    return Interaction(
+        label,
+        roles={'target': group},
+        laws=lambda s: [DynamicLaw(target=s.target, update=rule)],
+        params=params,
+    )
 
 
 def count_held(agent: HealthView, system: SystemViewProtocol, key: str) -> int:

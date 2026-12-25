@@ -26,7 +26,7 @@ from shared.checks import check_system
 from shared.general.reactions import ReactionInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import hill, pulse
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -272,14 +272,14 @@ class GlucoseDualHormoneControlSystem(BaseSystem):
                 'meal',
                 roles={'target': 'organism'},
                 params={'meal': self.meal, 'meal_time': self.meal_time, 'duration': self.duration},
-                laws=lambda s: [RateLaw(s.target.G, s.meal * pulse(s.t, s.meal_time, s.duration))],
+                laws=lambda s: [DynamicLaw(target=s.target.G, rate=s.meal * pulse(s.t, s.meal_time, s.duration))],
             ),
             Interaction(
                 'exercise',
                 roles={'target': 'organism'},
                 params={'exercise': self.exercise, 'exercise_time': self.exercise_time},
                 laws=lambda s: [
-                    RateLaw(s.target.G, -s.exercise * pulse(s.t, s.exercise_time, s.meal.duration)),
+                    DynamicLaw(target=s.target.G, rate=-s.exercise * pulse(s.t, s.exercise_time, s.meal.duration)),
                 ],
             ),
             ReactionInteraction(

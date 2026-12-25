@@ -25,7 +25,7 @@ from scipy.integrate import solve_ivp
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.components.laws.utils import reduction
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
@@ -103,7 +103,7 @@ class MicrobialGrowthInteraction(Interaction):
                 The namespace of the species, the time `t`, and the parameters.
         """
         super()._prepare(context)
-        self.laws_ = [RateLaw(context.target.x, context.b * context.target.x)]
+        self.laws_ = [DynamicLaw(target=context.target.x, rate=context.b * context.target.x)]
 
 
 class GeneralizedLotkaVolterraInteraction(Interaction):
@@ -154,7 +154,7 @@ class GeneralizedLotkaVolterraInteraction(Interaction):
         """
         super()._prepare(context)
         abundance = getattr(context.target, self.state)
-        self.laws_ = [RateLaw(abundance, abundance * reduction(abundance, weights=context.a))]
+        self.laws_ = [DynamicLaw(target=abundance, rate=abundance * reduction(abundance, weights=context.a))]
 
 
 class GeneralizedLotkaVolterraSystem(BaseSystem):

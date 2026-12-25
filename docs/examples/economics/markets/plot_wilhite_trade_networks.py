@@ -28,7 +28,7 @@ from shared.general.matching import MatchingInteraction
 from shared.general.matching.types import Match
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import transfer
 from skcomplex.components.spaces import BaseSpace, NetworkSpace
 from skcomplex.components.types import AgentViewProtocol, Pairing
@@ -197,7 +197,7 @@ class BilateralBarterInteraction(MatchingInteraction[SystemView]):
             The states every match moves, none for traders, whose trades move the goods.
 
         phase:
-            The phase the barter runs in, or `None` for the default phase.
+            The phase the barter runs in, or `''` for the default phase.
 
         on_match:
             A function of every match, run after the trade with the keyword arguments of `MatchingInteraction`, or
@@ -221,7 +221,7 @@ class BilateralBarterInteraction(MatchingInteraction[SystemView]):
         quantity: str | tuple[str, str] = 'quantity',
         cap: str = 'cap',
         transfers: Sequence[tuple[str, int]] = (),
-        phase: str | None = None,
+        phase: str = '',
         on_match: Callable[..., None] | None = None,
         units: Annotated[int, NN] = 100,
     ) -> None:
@@ -502,7 +502,7 @@ class WilhiteTradeNetworksSystem(BaseSystem):
                 Interaction(
                     'appraisal',
                     roles={'target': 'traders'},
-                    laws=lambda s: [UpdateLaw(s, WilhiteTradeNetworksSystem._appraise)],
+                    laws=lambda s: [DynamicLaw(target=s, update=WilhiteTradeNetworksSystem._appraise)],
                 ),
                 BilateralBarterInteraction(
                     'barter',

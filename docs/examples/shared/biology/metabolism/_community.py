@@ -26,7 +26,7 @@ from shared.biology.metabolism._flux_balance import FluxBalanceInteraction
 from skcomplex.analysis.types import DataSource
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, ConstraintLaw, ObjectiveLaw
+from skcomplex.components.laws import BaseTerm, ConstraintLaw, StaticLaw
 from skcomplex.engine.problems import Problem, RunState
 from skcomplex.errors import AnalysisError
 from skcomplex.systems import BaseSystem, System
@@ -166,7 +166,7 @@ def _member_laws(s: SimpleNamespace, position: int, member: Member) -> list[Cons
         for name, weight in network.objective.items()
     ]
     relations.append(sum(growth[1:], growth[0]) - s.rate * abundance == 0)
-    return [ConstraintLaw(relation) for relation in relations]
+    return [StaticLaw(constraint=relation) for relation in relations]
 
 
 def _community_laws(
@@ -182,15 +182,15 @@ def _community_laws(
     laws: list[BaseTerm] = [law for position, member in enumerate(members) for law in _member_laws(s, position, member)]
     abundances = [getattr(s, f'x_{position}') for position in range(len(members))]
     total = sum(abundances[1:], abundances[0])
-    laws += [ConstraintLaw(item >= 0) for item in abundances]
-    laws.append(ConstraintLaw(total <= 1))
+    laws += [StaticLaw(constraint=item >= 0) for item in abundances]
+    laws.append(StaticLaw(constraint=total <= 1))
     for name, lower in (medium or {}).items():
         shared = [
             getattr(s, f'v_{position}_{list(member[0].reactions).index(name)}')
             for position, member in enumerate(members)
             if name in member[0].reactions
         ]
-        laws.append(ConstraintLaw(sum(shared[1:], shared[0]) >= float(lower)))
+        laws.append(StaticLaw(constraint=sum(shared[1:], shared[0]) >= float(lower)))
     variables = [
         *abundances,
         *(
@@ -199,7 +199,7 @@ def _community_laws(
             for column in range(len(member[0].reactions))
         ),
     ]
-    return [*laws, ObjectiveLaw([-total], variables)]
+    return [*laws, StaticLaw(objective=[-total], over=variables)]
 
 
 def _community_problem(members: list[Member], medium: Mapping[str, float] | None) -> Problem:

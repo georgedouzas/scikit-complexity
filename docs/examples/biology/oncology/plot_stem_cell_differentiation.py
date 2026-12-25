@@ -25,7 +25,7 @@ from shared.checks import check_system
 from shared.general.reactions import ReactionInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import pulse
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
@@ -449,13 +449,17 @@ class StemCellDifferentiationSystem(BaseSystem):
                 'normal_renewal',
                 roles={'target': 'tissue'},
                 params={'beta0': self.beta0, 'kappa0': self.kappa0, 'r1': self.r1, 'NPmax': self.NPmax},
-                laws=lambda s: [RateLaw(s.target.NPr, self._get_normal_renewal(s, s.target) * s.target.NPr)],
+                laws=lambda s: [
+                    DynamicLaw(target=s.target.NPr, rate=self._get_normal_renewal(s, s.target) * s.target.NPr),
+                ],
             ),
             Interaction(
                 'normal_progenitor_death',
                 roles={'target': 'tissue'},
                 params={'uc': self.uc, 'up': self.up, 'd2': self.d2, 'delta': self.delta},
-                laws=lambda s: [RateLaw(s.target.NPr, -self._get_therapy_deaths(s, s)[0] * s.target.NPr)],
+                laws=lambda s: [
+                    DynamicLaw(target=s.target.NPr, rate=-self._get_therapy_deaths(s, s)[0] * s.target.NPr),
+                ],
             ),
             ReactionInteraction(
                 'mutation',
@@ -476,9 +480,9 @@ class StemCellDifferentiationSystem(BaseSystem):
                 roles={'target': 'tissue'},
                 params={'d3': self.d3},
                 laws=lambda s: [
-                    RateLaw(
-                        s.target.NBs,
-                        -s.d3 * self._get_therapy_deaths(s, s.normal_progenitor_death)[1] * s.target.NBs,
+                    DynamicLaw(
+                        target=s.target.NBs,
+                        rate=-s.d3 * self._get_therapy_deaths(s, s.normal_progenitor_death)[1] * s.target.NBs,
                     ),
                 ],
             ),
@@ -494,7 +498,7 @@ class StemCellDifferentiationSystem(BaseSystem):
                 roles={'target': 'tissue'},
                 params={'r2': self.r2, 'Nbmax': self.Nbmax},
                 laws=lambda s: [
-                    RateLaw(s.target.NBs, s.r2 * (1 - s.target.NBs / s.Nbmax) * s.target.NBs),
+                    DynamicLaw(target=s.target.NBs, rate=s.r2 * (1 - s.target.NBs / s.Nbmax) * s.target.NBs),
                 ],
             ),
             ReactionInteraction(
@@ -529,7 +533,7 @@ class StemCellDifferentiationSystem(BaseSystem):
                 roles={'target': 'tissue'},
                 params={'r3': self.r3, 'APmax': self.APmax},
                 laws=lambda s: [
-                    RateLaw(s.target.APr, s.r3 * (1 - s.target.APr / s.APmax) * s.target.APr),
+                    DynamicLaw(target=s.target.APr, rate=s.r3 * (1 - s.target.APr / s.APmax) * s.target.APr),
                 ],
             ),
             Interaction(
@@ -537,9 +541,9 @@ class StemCellDifferentiationSystem(BaseSystem):
                 roles={'target': 'tissue'},
                 params={'d6': self.d6},
                 laws=lambda s: [
-                    RateLaw(
-                        s.target.APr,
-                        -s.d6 * self._get_therapy_deaths(s, s.normal_progenitor_death)[1] * s.target.APr,
+                    DynamicLaw(
+                        target=s.target.APr,
+                        rate=-s.d6 * self._get_therapy_deaths(s, s.normal_progenitor_death)[1] * s.target.APr,
                     ),
                 ],
             ),
@@ -555,9 +559,9 @@ class StemCellDifferentiationSystem(BaseSystem):
                 roles={'target': 'tissue'},
                 params={'d7': self.d7},
                 laws=lambda s: [
-                    RateLaw(
-                        s.target.ABs,
-                        -s.d7 * self._get_therapy_deaths(s, s.normal_progenitor_death)[1] * s.target.ABs,
+                    DynamicLaw(
+                        target=s.target.ABs,
+                        rate=-s.d7 * self._get_therapy_deaths(s, s.normal_progenitor_death)[1] * s.target.ABs,
                     ),
                 ],
             ),
@@ -573,7 +577,7 @@ class StemCellDifferentiationSystem(BaseSystem):
                 roles={'target': 'tissue'},
                 params={'r4': self.r4, 'Abmax': self.Abmax},
                 laws=lambda s: [
-                    RateLaw(s.target.ABs, s.r4 * (1 - s.target.ABs / s.Abmax) * s.target.ABs),
+                    DynamicLaw(target=s.target.ABs, rate=s.r4 * (1 - s.target.ABs / s.Abmax) * s.target.ABs),
                 ],
             ),
             ReactionInteraction(

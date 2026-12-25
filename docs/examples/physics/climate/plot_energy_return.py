@@ -25,7 +25,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, RateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.runtime import ConservationObserver
 from skcomplex.engine.solvers import BaseSolver
@@ -288,11 +288,11 @@ class EnergyReturnSystem(BaseSystem):
         cost = _get_extraction_cost(sector, s)
         net = _get_gross_energy(sector, s) - cost
         return [
-            RateLaw({sector.reserve: -1}, cost, label='energy_cost'),
-            RateLaw({sector.reserve: -1}, net, label='net_energy'),
-            RateLaw(sector.capacity, s.reinvestment * net - sector.capacity / s.lifetime),
-            RateLaw({sector.population: +1}, s.birth_rate * sector.population, label='births'),
-            RateLaw({sector.population: -1}, s.death_rate * sector.population, label='deaths'),
+            DynamicLaw(target={sector.reserve: -1}, rate=cost, label='energy_cost'),
+            DynamicLaw(target={sector.reserve: -1}, rate=net, label='net_energy'),
+            DynamicLaw(target=sector.capacity, rate=s.reinvestment * net - sector.capacity / s.lifetime),
+            DynamicLaw(target={sector.population: +1}, rate=s.birth_rate * sector.population, label='births'),
+            DynamicLaw(target={sector.population: -1}, rate=s.death_rate * sector.population, label='deaths'),
         ]
 
     def _build_system(self) -> System:

@@ -26,7 +26,7 @@ from shared.physics.mechanics import LagrangianInteraction
 from skcomplex import systems
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
@@ -232,8 +232,8 @@ class SupportSpringInteraction(Interaction):
             coupling = p.m * p.l * cos(clock.theta)
             determinant = p.m * p.l**2 * (p.M + p.m) - coupling**2
             laws += [
-                RateLaw(clock.theta.diff(t, 2), -coupling * force / determinant),
-                RateLaw(clock.x.diff(t, 2), p.m * p.l**2 * force / determinant),
+                DynamicLaw(target=clock.theta.diff(t, 2), rate=-coupling * force / determinant),
+                DynamicLaw(target=clock.x.diff(t, 2), rate=p.m * p.l**2 * force / determinant),
             ]
         self.laws_ = laws
 

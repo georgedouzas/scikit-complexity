@@ -19,7 +19,7 @@ import numpy as np
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
@@ -78,8 +78,8 @@ class StuartLandauInteraction(Interaction):
         mu, omega, beta = context.mu, context.omega, context.beta
         saturation = x**2 + y**2
         self.laws_ = [
-            RateLaw(x.diff(t), mu * x - omega * y - saturation * (x - beta * y)),
-            RateLaw(y.diff(t), mu * y + omega * x - saturation * (y + beta * x)),
+            DynamicLaw(target=x.diff(t), rate=mu * x - omega * y - saturation * (x - beta * y)),
+            DynamicLaw(target=y.diff(t), rate=mu * y + omega * x - saturation * (y + beta * x)),
         ]
 
 

@@ -25,8 +25,8 @@ from shared.checks import check_system
 from skcomplex.analysis import autocatalytic_sets
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import JumpLaw
-from skcomplex.components.laws.utils import reduction, where
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.components.laws.utils import edge, hyperedge, reduction, where
 from skcomplex.components.spaces import NetworkSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -147,26 +147,32 @@ class TapCatalysisSystem(BaseSystem):
         self.goods = goods
         self.pc = pc
 
-    def _get_combination_laws(self, order: int) -> Callable[[SimpleNamespace], list[JumpLaw]]:
+    def _get_combination_laws(self, order: int) -> Callable[[SimpleNamespace], list[DynamicLaw]]:
         """Return the jump of new goods of `i` parents at the rate `alpha^i C(M, i)`.
 
         A new good forms a production function with its parents and catalyses every other good, and every other good
         catalyses it, each with the probability `pc`.
         """
-        request = {'toward': lambda node: self.pc, 'hyperedge': order + 1, 'independent': True, 'direction': 'both'}
 
-        def laws(namespace: SimpleNamespace) -> list[JumpLaw]:
-            present = reduction(1, kind='count', over=namespace.target)
+        def laws(s: SimpleNamespace) -> list[DynamicLaw]:
+            present = reduction(1, kind='count', over=s.target)
             combinations = math.prod(present - parent for parent in range(order)) / math.factorial(order)
             rate = where(present < self.goods, self.alpha**order * combinations, 0)
-            return [JumpLaw(rate, request='add-node', request_params=request)]
+            change = {hyperedge(s.created, s.j, size=order + 1): 1, edge(s.created, s.j): 1, edge(s.j, s.created): 1}
+            jump = {'frequency': rate, 'change': change, 'weight': self.pc, 'draw': 'each'}
+            return [DynamicLaw(jumps={'combine': jump})]
 
         return laws
 
     def _build_system(self) -> System:
         """Return the system of the components built from the model parameters."""
         growth = [
-            Interaction(f'order_{order}', roles={'target': 'goods'}, laws=self._get_combination_laws(order))
+            Interaction(
+                f'order_{order}',
+                roles={'target': 'goods', 'created': 'goods'},
+                along='pairs',
+                laws=self._get_combination_laws(order),
+            )
             for order in range(1, self.parents + 1)
         ]
         space = NetworkSpace(nx.empty_graph(self.m0, create_using=nx.DiGraph))

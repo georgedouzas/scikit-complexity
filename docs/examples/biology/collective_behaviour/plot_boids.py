@@ -27,7 +27,7 @@ from shared.checks import check_system, expect_error
 from shared.general.agents import MovementInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw, UpdateLaw
 from skcomplex.components.spaces import BaseSpace, ContinuousSpace, LatticeSpace, NetworkSpace
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.engine.backends import BaseBackend
@@ -237,7 +237,7 @@ class FlockingInteraction(ZoneCouplingInteraction):
             The height of the torus.
 
         phase:
-            The phase of the step the steering runs in, or `None` for the default phase.
+            The phase of the step the steering runs in, or `''` for the default phase.
     """
 
     def __init__(
@@ -254,7 +254,7 @@ class FlockingInteraction(ZoneCouplingInteraction):
         max_speed: Annotated[float, RealSet.open(0, oo)] = 1.0,
         width: Annotated[float, RealSet.open(0, oo)] = 30.0,
         height: Annotated[float, RealSet.open(0, oo)] = 30.0,
-        phase: str | None = None,
+        phase: str = '',
     ) -> None:
         super().__init__(
             label,
@@ -340,7 +340,7 @@ class HeadingInteraction(Interaction):
             The largest speed.
 
         phase:
-            The phase of the step the steering runs in, or `None` for the default phase.
+            The phase of the step the steering runs in, or `''` for the default phase.
     """
 
     _law_classes = (UpdateLaw,)
@@ -357,7 +357,7 @@ class HeadingInteraction(Interaction):
         alignment: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
         min_speed: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
         max_speed: Annotated[float, RealSet.open(0, oo)] = 1.0,
-        phase: str | None = None,
+        phase: str = '',
     ) -> None:
         super().__init__(label)
         self.target = target
@@ -378,7 +378,7 @@ class HeadingInteraction(Interaction):
                 The namespace of the boids.
         """
         super()._prepare(context)
-        self.laws_ = [UpdateLaw(context.target, self._steer, phase=self.phase)]
+        self.laws_ = [DynamicLaw(target=context.target, update=self._steer, label=self.phase)]
 
     @staticmethod
     def _get_velocity(boid: AgentViewProtocol) -> Array:

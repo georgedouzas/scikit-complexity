@@ -23,7 +23,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import EventLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw, EventLaw, RateLaw
 from skcomplex.components.laws.utils import periodic_guard
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
@@ -93,7 +93,7 @@ class KickInteraction(Interaction):
         super()._prepare(context)
         velocity = getattr(context.target, self.state).diff(context.t)
         guard = periodic_guard(context.t, self.period, self.start)
-        self.laws_ = [EventLaw(guard, {velocity: velocity + context.kick}, label=self.label)]
+        self.laws_ = [DynamicLaw(events={self.label: {'when': guard, 'reset': {velocity: velocity + context.kick}}})]
 
 
 class ImpulsiveOscillatorElement(Element):
@@ -185,7 +185,7 @@ class ImpulsiveSpringInteraction(Interaction):
         super()._prepare(context)
         x = context.target.x
         rate = -tan(x) / cos(x) ** 2 if self.spring == 'tangent' else -(context.omega0**2) * x
-        self.laws_ = [RateLaw(x.diff(context.t, 2), rate)]
+        self.laws_ = [DynamicLaw(target=x.diff(context.t, 2), rate=rate)]
 
 
 class ImpulsiveOscillatorSystem(BaseSystem):

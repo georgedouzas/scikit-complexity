@@ -23,7 +23,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
@@ -148,11 +148,11 @@ class PartnershipInfectionInteraction(Interaction):
         past_active = past[0] + past[1] + past[2]
         matured = context.c * context.beta * (past[2] / past_active + past[3]) * past[0]
         self.laws_ = [
-            RateLaw(S.diff(t), -infection),
-            RateLaw(E.diff(t), infection - matured),
-            RateLaw(I.diff(t), matured - context.nu * I),
-            RateLaw(R.diff(t), context.nu * I),
-            RateLaw(J.diff(t), matured / active - J / context.tau),
+            DynamicLaw(target=S.diff(t), rate=-infection),
+            DynamicLaw(target=E.diff(t), rate=infection - matured),
+            DynamicLaw(target=I.diff(t), rate=matured - context.nu * I),
+            DynamicLaw(target=R.diff(t), rate=context.nu * I),
+            DynamicLaw(target=J.diff(t), rate=matured / active - J / context.tau),
         ]
 
 

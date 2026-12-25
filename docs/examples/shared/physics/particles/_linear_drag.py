@@ -14,7 +14,7 @@ from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.types import Role
 
 
@@ -68,4 +68,4 @@ class LinearDragInteraction(Interaction):
         super()._prepare(context)
         t, target, mass = context.t, context.target, getattr(context, self.inertia).mass
         positions = [getattr(target, name) for name in self.coordinates]
-        self.laws_ = [RateLaw(x.diff(t, 2), -context.gamma * x.diff(t) / mass) for x in positions]
+        self.laws_ = [DynamicLaw(target=x.diff(t, 2), rate=-context.gamma * x.diff(t) / mass) for x in positions]

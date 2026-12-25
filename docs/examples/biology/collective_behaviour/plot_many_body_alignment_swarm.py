@@ -26,7 +26,7 @@ from shared.checks import check_system
 from shared.general.elements import PointElement
 from skcomplex.analysis import alignment
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.components.laws.utils import hyperedges, neighbors
 from skcomplex.components.spaces import ContinuousSpace, Neighborhood
 from skcomplex.engine.backends import BaseBackend, NumbaBackend, NumpyBackend
@@ -88,7 +88,9 @@ class RayleighPropulsionInteraction(Interaction):
         s, t = context, context.t
         x = s.target.x
         velocity = x.diff(t)
-        self.laws_ = [RateLaw(x.diff(t, 2), (s.alpha - s.beta * velocity.dot_product(velocity)) * velocity)]
+        self.laws_ = [
+            DynamicLaw(target=x.diff(t, 2), rate=(s.alpha - s.beta * velocity.dot_product(velocity)) * velocity),
+        ]
 
 
 class MorseAlignmentInteraction(Interaction):
@@ -166,7 +168,12 @@ class MorseAlignmentInteraction(Interaction):
         slope = -s.C_r / s.l_r * exp(-rho / s.l_r) + s.C_a / s.l_a * exp(-rho / s.l_a)
         cutoff = (1 - rho**2 / self.R**2) ** 2
         term = cutoff * (slope * offset / rho + s.gamma * exp(-rho / s.l_v) * (other.diff(t) - x.diff(t)))
-        self.laws_ = [RateLaw(x.diff(t, 2), neighbors(term, neighborhood=Neighborhood('radius', {'radius': self.R})))]
+        self.laws_ = [
+            DynamicLaw(
+                target=x.diff(t, 2),
+                rate=neighbors(term, neighborhood=Neighborhood('radius', {'radius': self.R})),
+            ),
+        ]
 
 
 class FlankingInteraction(Interaction):
@@ -229,9 +236,9 @@ class FlankingInteraction(Interaction):
         cosine = directions[0].dot_product(directions[1])
         term = s.kappa_v * weight * (1 - cosine) / 2 * relative / 2
         self.laws_ = [
-            RateLaw(
-                member.x.diff(t, 2),
-                hyperedges(term, size=3, neighborhood=Neighborhood('radius', {'radius': self.R})),
+            DynamicLaw(
+                target=member.x.diff(t, 2),
+                rate=hyperedges(term, size=3, neighborhood=Neighborhood('radius', {'radius': self.R})),
             ),
         ]
 
@@ -296,9 +303,9 @@ class EncirclementInteraction(Interaction):
             relative += other.x.diff(t) - member.x.diff(t)
         term = s.kappa_4 * weight * (1 - directions.dot_product(directions) / 9) * relative / 3
         self.laws_ = [
-            RateLaw(
-                member.x.diff(t, 2),
-                hyperedges(term, size=4, neighborhood=Neighborhood('radius', {'radius': self.R})),
+            DynamicLaw(
+                target=member.x.diff(t, 2),
+                rate=hyperedges(term, size=4, neighborhood=Neighborhood('radius', {'radius': self.R})),
             ),
         ]
 

@@ -30,7 +30,7 @@ from shared.biology.populations import LogisticGrowthInteraction
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.components.laws.utils import contraction
 from skcomplex.engine.backends import BaseBackend, NumpyBackend
 from skcomplex.engine.compile._pass_compiler import PassCompiler
@@ -89,7 +89,7 @@ class TripletInteraction(Interaction):
         """
         super()._prepare(context)
         abundance = getattr(context.target, self.state)
-        self.laws_ = [RateLaw(abundance, abundance * contraction(context.a, abundance, abundance) / 2)]
+        self.laws_ = [DynamicLaw(target=abundance, rate=abundance * contraction(context.a, abundance, abundance) / 2)]
 
 
 class HigherOrderRandomLotkaVolterraSystem(BaseSystem):

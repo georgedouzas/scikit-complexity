@@ -31,7 +31,7 @@ from shared.checks import check_system, expect_error
 from shared.general.agents import MovementInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import BaseSpace, ContinuousSpace
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.engine.backends import BaseBackend
@@ -41,7 +41,9 @@ from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, System
 from skcomplex.types import Array, Observable, PerMember, Role, check_random_state
 
-COUZIN_LEADERSHIP_SOLVER = MesaSolver(phases={'turn': {'activation': 'synchronous'}, 'swim': {}})
+COUZIN_LEADERSHIP_SOLVER = MesaSolver(
+    phases={'turn': {'laws': ['turn'], 'activation': 'synchronous'}, 'swim': {'laws': ['swim']}},
+)
 
 
 class ShoalMemberView(AgentViewProtocol, Protocol):
@@ -146,7 +148,7 @@ class SchoolingInteraction(ZoneCouplingInteraction):
             The side of the square torus.
 
         phase:
-            The phase of the step the turn runs in, or `None` for the default phase.
+            The phase of the step the turn runs in, or `''` for the default phase.
 
         informed:
             Whether every fish knows the preferred direction, 1 or 0.
@@ -163,7 +165,7 @@ class SchoolingInteraction(ZoneCouplingInteraction):
         preferred: float = 0.0,
         omega: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
         side: Annotated[float, RealSet.open(0, oo)] = 100.0,
-        phase: str | None = None,
+        phase: str = '',
         informed: Annotated[npt.ArrayLike, PerMember('target'), FiniteEnumeratedSet([0, 1])] = 0.0,
     ) -> None:
         super().__init__(
@@ -264,7 +266,7 @@ class SwimmingInteraction(MovementInteraction):
             The probability that a fish swims in a step.
 
         phase:
-            The phase of the step the swim runs in, or `None` for the default phase.
+            The phase of the step the swim runs in, or `''` for the default phase.
     """
 
     def __init__(
@@ -275,7 +277,7 @@ class SwimmingInteraction(MovementInteraction):
         speed: Annotated[float, RealSet.open(0, oo)] = 0.3,
         side: Annotated[float, RealSet.open(0, oo)] = 100.0,
         probability: Annotated[float, RealSet.closed(0, 1)] = 1.0,
-        phase: str | None = None,
+        phase: str = '',
     ) -> None:
         super().__init__(
             label,
@@ -482,14 +484,14 @@ class CouzinLeadershipSystem(BaseSystem):
                     'deviation',
                     roles={'target': 'shoal'},
                     laws=lambda s: [
-                        UpdateLaw(
-                            s.target,
-                            lambda agent, system: setattr(
+                        DynamicLaw(
+                            target=s.target,
+                            update=lambda agent, system: setattr(
                                 agent,
                                 'deviation',
                                 float(self._draw_deviation(agent, system)),
                             ),
-                            phase='turn',
+                            label='turn',
                         ),
                     ],
                     params={'noise': self.noise},
@@ -602,7 +604,7 @@ def _headings(locations):
     built = System(
         elements=[fish],
         interactions=[SchoolingInteraction('schooling', target='shoal', max_turn=0.4, phase='turn')],
-        solver=MesaSolver(phases={'turn': {'activation': 'synchronous'}}),
+        solver=MesaSolver(phases={'turn': {'laws': ['turn'], 'activation': 'synchronous'}}),
         random_state=0,
     ).prepare()
     snapshot = built.simulate(horizon=1).get_agents('shoal', 1)

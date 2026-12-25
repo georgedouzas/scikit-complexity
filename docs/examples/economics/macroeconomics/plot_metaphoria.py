@@ -32,7 +32,7 @@ from shared.general.matching.types import Match
 from skcomplex.analysis import distribution
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import BaseInteraction, Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
 from skcomplex.components.laws.utils import pairs, transfer
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.components.types import AgentViewProtocol, Pairing
@@ -334,7 +334,7 @@ class LivingInteraction(Interaction):
             The people who live.
 
         phase:
-            The phase the people live in, or `None` for the default phase.
+            The phase the people live in, or `''` for the default phase.
 
         need:
             The food a person eats in a step.
@@ -373,7 +373,7 @@ class LivingInteraction(Interaction):
         label: str,
         *,
         target: Role = 'people',
-        phase: str | None = None,
+        phase: str = '',
         need: Annotated[float, RealSet.closed_open(0, oo)] = 2.0,
         maturity: Annotated[float, RealSet.closed_open(0, oo)] = 15.0,
         lifespan: Annotated[float, RealSet.closed_open(0, oo)] = 85.0,
@@ -405,7 +405,7 @@ class LivingInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [UpdateLaw(context.target, self._live, phase=self.phase)]
+        self.laws_: list[BaseTerm] = [DynamicLaw(target=context.target, update=self._live, label=self.phase)]
 
     def _feed_child(self, agent: SettlerView, system: SystemView) -> None:
         """Take food from the living parent and follow it."""
@@ -596,7 +596,7 @@ class ProductionInteraction(Interaction):
             The patches of land the firms harvest.
 
         phase:
-            The phase the firms produce in, or `None` for the default phase.
+            The phase the firms produce in, or `''` for the default phase.
 
         labour:
             The labour of a worker in a step.
@@ -633,7 +633,7 @@ class ProductionInteraction(Interaction):
         *,
         target: Role = 'businesses',
         patches: Role = 'patches',
-        phase: str | None = None,
+        phase: str = '',
         labour: Annotated[float, RealSet.open(0, oo)] = 5.0,
         resistance: Annotated[npt.ArrayLike, PerMember('patches'), RealSet.closed_open(0, oo)] = 0.0,
         need: str = 'living.need',
@@ -664,7 +664,7 @@ class ProductionInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [UpdateLaw(context.target, self._produce, phase=self.phase)]
+        self.laws_: list[BaseTerm] = [DynamicLaw(target=context.target, update=self._produce, label=self.phase)]
 
     def _borrow(self, agent: BusinessView, bank: CentralBankView, amount: float) -> None:
         """Borrow an amount the bank creates as money and records as a loan."""
@@ -805,7 +805,7 @@ class CommonsInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [UpdateLaw(context, self._harvest, phase='work')]
+        self.laws_: list[BaseTerm] = [DynamicLaw(target=context, update=self._harvest, label='work')]
 
     def _harvest(self, system: SystemView) -> None:
         """Harvest every occupied patch and share the food among the people on it.
@@ -895,7 +895,7 @@ class EstateInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [UpdateLaw(context, self._count, phase='census')]
+        self.laws_: list[BaseTerm] = [DynamicLaw(target=context, update=self._count, label='census')]
 
 
 class FoodMarketInteraction(MatchingInteraction[SystemView]):
@@ -939,7 +939,7 @@ class FoodMarketInteraction(MatchingInteraction[SystemView]):
             The values a sale moves and their signs.
 
         phase:
-            The phase the market runs in, or `None` for the default phase.
+            The phase the market runs in, or `''` for the default phase.
 
         on_match:
             The function a sale calls, or `None`.
@@ -966,7 +966,7 @@ class FoodMarketInteraction(MatchingInteraction[SystemView]):
         quantity: str | tuple[str, str] = 'quantity',
         cap: str = 'cap',
         transfers: Sequence[tuple[str, int]] = (),
-        phase: str | None = None,
+        phase: str = '',
         on_match: Callable[..., None] | None = None,
         need: str = 'living.need',
         steps: Annotated[float, RealSet.closed_open(0, oo)] = 5.0,
@@ -1104,7 +1104,7 @@ class LabourMarketInteraction(MatchingInteraction[SystemView]):
             The values a hire moves and their signs.
 
         phase:
-            The phase the market runs in, or `None` for the default phase.
+            The phase the market runs in, or `''` for the default phase.
 
         on_match:
             The function a hire calls, or `None`.
@@ -1126,7 +1126,7 @@ class LabourMarketInteraction(MatchingInteraction[SystemView]):
         quantity: str | tuple[str, str] = 'quantity',
         cap: str = 'cap',
         transfers: Sequence[tuple[str, int]] = (),
-        phase: str | None = None,
+        phase: str = '',
         on_match: Callable[..., None] | None = None,
         maturity: str = 'living.maturity',
     ) -> None:
@@ -1488,13 +1488,15 @@ class MetaphoriaSystem(BaseSystem):
         dividends = Interaction(
             'dividends',
             roles={'bank': 'bank', 'people': 'people', 'businesses': 'businesses'},
-            laws=lambda s: [UpdateLaw(s, MetaphoriaSystem._pay_dividends, phase='banking')],
+            laws=lambda s: [DynamicLaw(target=s, update=MetaphoriaSystem._pay_dividends, label='banking')],
         )
         exchange: list[BaseInteraction] = (
             [CommonsInteraction('commons', people='people', labour=self.labour, resistance=resistance)]
             if self.economy == 'hunter_gatherer'
             else [jobs, dividends, shops]
         )
+        exchanged = ('banking', 'hiring', 'market')
+        phases = [name for name in PHASES if self.economy == 'monetary' or name not in exchanged]
         system = System(
             self.label,
             elements=[patches, people, *economy],
@@ -1514,7 +1516,7 @@ class MetaphoriaSystem(BaseSystem):
                 EstateInteraction('census', people='people'),
             ],
             space=space,
-            solver=MesaSolver(phases={name: {} for name in PHASES}),
+            solver=MesaSolver(phases={name: {'laws': [name]} for name in phases}),
         )
         return system.set_params(observables=tuple(MetaphoriaSystem._get_metaphoria_observables(system)))
 

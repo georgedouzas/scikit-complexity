@@ -26,7 +26,7 @@ from shared.checks import check_system
 from shared.general.reactions import ReactionInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import hill, pulse
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -239,7 +239,7 @@ class CoagulationPositiveFeedbackSystem(BaseSystem):
                 'trigger',
                 roles={'target': 'blood'},
                 params={'injury': self.injury, 'injury_time': self.injury_time, 'duration': self.duration},
-                laws=lambda s: [RateLaw(s.target.T, s.injury * pulse(s.t, s.injury_time, s.duration))],
+                laws=lambda s: [DynamicLaw(target=s.target.T, rate=s.injury * pulse(s.t, s.injury_time, s.duration))],
             ),
             ReactionInteraction(
                 'thrombin_feedback',

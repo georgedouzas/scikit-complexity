@@ -20,7 +20,7 @@ import numpy as np
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -78,9 +78,9 @@ class GeodynamoInteraction(Interaction):
         super()._prepare(context)
         Q, D, V, t = context.target.Q, context.target.D, context.target.V, context.t
         self.laws_ = [
-            RateLaw(Q.diff(t), context.mu * Q - V * D),
-            RateLaw(D.diff(t), -context.nu * D + V * Q),
-            RateLaw(V.diff(t), context.Gamma - V + Q * D),
+            DynamicLaw(target=Q.diff(t), rate=context.mu * Q - V * D),
+            DynamicLaw(target=D.diff(t), rate=-context.nu * D + V * Q),
+            DynamicLaw(target=V.diff(t), rate=context.Gamma - V + Q * D),
         ]
 
 

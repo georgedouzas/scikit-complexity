@@ -20,7 +20,7 @@ from sage.all__sagemath_symbolics import SR
 from shared.biology.networks import BooleanNodeElement
 from shared.checks import check_system
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
 from skcomplex.components.laws.utils import where
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -108,7 +108,7 @@ class ThresholdFunctionInteraction(Interaction):
         total = sum((weight * item.x for weight, item in zip(weights, context.inputs, strict=True)), start=SR(0))
         unchanged = 0 if self.decays else context.target.x
         self.laws_: list[BaseTerm] = [
-            UpdateLaw(context.target.x, where(total > 0, 1, where(total < 0, 0, unchanged))),
+            DynamicLaw(target=context.target.x, update=where(total > 0, 1, where(total < 0, 0, unchanged))),
         ]
 
 

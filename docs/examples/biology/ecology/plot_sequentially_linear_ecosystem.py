@@ -25,8 +25,8 @@ from shared.biology.networks import EdgeDrawInteraction, WeightedEdgeElement
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
-from skcomplex.components.laws.utils import neighbors, reduction, where
+from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws.utils import edge, neighbors, node, reduction, where
 from skcomplex.components.spaces import BaseSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -123,7 +123,7 @@ class LinearGrowthInteraction(Interaction):
         species = context.species
         grown = species.x + context.rate * neighbors(species.other.x, weights=context.influences.w)
         kept = where(grown > 0, grown, 0)
-        self.laws_: list[BaseTerm] = [UpdateLaw(species.x, kept / reduction(kept))]
+        self.laws_: list[BaseTerm] = [DynamicLaw(target=species.x, update=kept / reduction(kept))]
 
 
 class SequentiallyLinearEcosystemSystem(BaseSystem):
@@ -235,9 +235,9 @@ class SequentiallyLinearEcosystemSystem(BaseSystem):
         rng = check_random_state(self.random_state)
         graph = nx.DiGraph()
         graph.add_nodes_from(range(self.n_species))
-        for node in range(self.n_species):
-            others = rng.choice(np.delete(np.arange(self.n_species), node), size=self.k, replace=False)
-            graph.add_edges_from((node, int(other)) for other in others)
+        for species in range(self.n_species):
+            others = rng.choice(np.delete(np.arange(self.n_species), species), size=self.k, replace=False)
+            graph.add_edges_from((species, int(other)) for other in others)
         space = NetworkSpace(graph)
         edges = graph.number_of_edges()
         species = AbundanceElement(
@@ -261,13 +261,14 @@ class SequentiallyLinearEcosystemSystem(BaseSystem):
                 Interaction(
                     'ageing',
                     roles={'target': 'species'},
-                    laws=lambda s: [UpdateLaw(s.target.age, s.target.age + 1, increment=True)],
+                    laws=lambda s: [DynamicLaw(target=s.target.age, increment=s.target.age + 1)],
                 ),
                 Interaction(
                     'extinction',
-                    roles={'nodes': 'species'},
+                    among='species',
+                    roles={'created': 'species'},
                     laws=self._get_extinction,
-                    along='edges',
+                    along='pairs',
                     params={'threshold': self.threshold},
                 ),
             ],
@@ -275,8 +276,11 @@ class SequentiallyLinearEcosystemSystem(BaseSystem):
 
     def _get_extinction(self, s: SimpleNamespace) -> list[BaseTerm]:
         """Return the replacement of a species whose abundance falls below `threshold` by a new species."""
-        extinct = where(s.source.x < s.threshold, 1, 0)
-        return [UpdateLaw(None, extinct, request='replace-node', request_params={'edges': self.k})]
+        replace = {
+            'probability': where(s.i.x < s.threshold, 1, 0),
+            'change': {node(s.i): -1, edge(s.created, s.j): self.k},
+        }
+        return [DynamicLaw(jumps={'replace': replace})]
 
 
 SYSTEM = 'sequentially_linear_ecosystem'

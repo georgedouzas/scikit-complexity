@@ -23,7 +23,7 @@ from shared.checks import check_system
 from shared.physics.particles import FreeFlightInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import EventLaw
+from skcomplex.components.laws import DynamicLaw, EventLaw
 from skcomplex.components.laws.utils import where
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
@@ -336,7 +336,7 @@ class BilliardTableInteraction(Interaction):
             region = self._get_region(wall, p)
             if region is not None:
                 reset = {v: where(region, value, v) for v, value in reset.items()}
-            laws.append(EventLaw(guard, reset, direction, label=wall))
+            laws.append(DynamicLaw(events={wall: {'when': guard, 'reset': reset, 'direction': direction}}))
         self.laws_ = laws
 
 

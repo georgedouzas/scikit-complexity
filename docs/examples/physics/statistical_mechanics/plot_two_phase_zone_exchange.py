@@ -26,7 +26,7 @@ from scipy import stats
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import JumpLaw
+from skcomplex.components.laws import DynamicLaw, JumpLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -103,8 +103,8 @@ class ZoneExchangeInteraction(Interaction):
         super()._prepare(context)
         s, N = context, context.target.N
         self.laws_ = [
-            JumpLaw(s.k * s.p * (s.Na - N), {N: 1}),
-            JumpLaw(s.k * (1 - s.p) * N, {N: -1}),
+            DynamicLaw(jumps={'jump': {'frequency': s.k * s.p * (s.Na - N), 'change': {N: 1}}}),
+            DynamicLaw(jumps={'jump': {'frequency': s.k * (1 - s.p) * N, 'change': {N: -1}}}),
         ]
 
 

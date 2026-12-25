@@ -12,7 +12,7 @@ from types import SimpleNamespace
 from sage.all__sagemath_symbolics import Expression
 
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, RateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
 from skcomplex.components.laws.utils import pulse_train
 from skcomplex.errors import ValidationError
 from skcomplex.types import Role
@@ -110,7 +110,9 @@ class DosingInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [RateLaw(getattr(context.target, self.state), self._get_rate(context))]
+        self.laws_: list[BaseTerm] = [
+            DynamicLaw(target=getattr(context.target, self.state), rate=self._get_rate(context)),
+        ]
 
     def _get_rate(self, namespace: SimpleNamespace) -> Expression:
         """Return the dose, times the schedule of infusions when the input has a period.

@@ -134,7 +134,7 @@ class Mark0EconomyInteraction(PolicyRuleInteraction[SystemView]):
             Unused, since the economy overrides `_act`.
 
         phase:
-            The phase the economy acts in, or `None` for the default phase.
+            The phase the economy acts in, or `''` for the default phase.
 
         firms:
             The path of the group of firms.
@@ -217,7 +217,7 @@ class Mark0EconomyInteraction(PolicyRuleInteraction[SystemView]):
         label: str,
         *,
         rule: None = None,
-        phase: str | None = None,
+        phase: str = '',
         firms: Role,
         c0: Annotated[float, RealSet.open(0, 1)] = 0.5,
         beta: Annotated[float, RealSet.closed_open(0, oo)] = 2.0,

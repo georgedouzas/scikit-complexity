@@ -26,7 +26,7 @@ from shared.checks import check_system, expect_error
 from shared.general.agents import BirthDeathInteraction, MovementInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
 from skcomplex.components.spaces import BaseSpace, LatticeSpace, NetworkSpace
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.engine.backends import BaseBackend
@@ -129,7 +129,7 @@ class GrassRegrowthInteraction(Interaction):
                 The namespace of the patches.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [UpdateLaw(context.target, self._regrow)]
+        self.laws_: list[BaseTerm] = [DynamicLaw(target=context.target, update=self._regrow)]
 
     def _regrow(self, agent: GrassView, system: SystemView) -> None:
         """Count down eaten grass and grow it back when the countdown ends.
@@ -433,7 +433,7 @@ class WolfSheepSystem(BaseSystem):
         eating = Interaction(
             f'{group}_eating',
             roles={'target': group},
-            laws=lambda s: [UpdateLaw(s.target, eat)],
+            laws=lambda s: [DynamicLaw(target=s.target, update=eat)],
             params={'gain': gain},
         )
         return [
@@ -649,7 +649,7 @@ def _feeding(uptake: float, gain: float, regrowth: float = 0.0) -> Interaction:
     return Interaction(
         'feeding',
         roles={'target': 'foragers', 'cells': 'cells'},
-        laws=lambda s: [UpdateLaw(s.cells, regrow), UpdateLaw(s.target, feed)],
+        laws=lambda s: [DynamicLaw(target=s.cells, update=regrow), DynamicLaw(target=s.target, update=feed)],
     )
 
 
@@ -659,7 +659,7 @@ def _upkeep(amount: float) -> Interaction:
     def pay(forager: ForagerView, system: SystemViewProtocol) -> None:
         forager.reserve -= amount
 
-    return Interaction('upkeep', roles={'target': 'foragers'}, laws=lambda s: [UpdateLaw(s.target, pay)])
+    return Interaction('upkeep', roles={'target': 'foragers'}, laws=lambda s: [DynamicLaw(target=s.target, update=pay)])
 
 
 def _life(threshold: float = 0.0, probability: float = 0.0) -> BirthDeathInteraction:

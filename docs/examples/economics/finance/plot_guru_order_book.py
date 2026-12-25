@@ -136,7 +136,7 @@ class GuruMarketInteraction(PolicyRuleInteraction[SystemView]):
             Unused, since the market overrides `_act`.
 
         phase:
-            The phase the market acts in, or `None` for the default phase.
+            The phase the market acts in, or `''` for the default phase.
 
         traders:
             The path of the group of traders.
@@ -163,7 +163,7 @@ class GuruMarketInteraction(PolicyRuleInteraction[SystemView]):
         label: str,
         *,
         rule: None = None,
-        phase: str | None = None,
+        phase: str = '',
         traders: Role,
         tau: Annotated[float, RealSet.open(0, oo)] = 100.0,
         beta_step: Annotated[float, RealSet.closed_open(0, oo)] = 1.5,

@@ -11,6 +11,7 @@ with a small probability `new`. Deaths and births balance, and the number of lin
 # another, with `inherit = 0.5`, `parent = 0.5`, and `new = 0.01`.
 
 from collections.abc import Mapping, Sequence
+from types import SimpleNamespace
 from typing import Annotated
 
 import matplotlib.pyplot as plt
@@ -22,8 +23,8 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
-from skcomplex.components.laws.utils import neighbors
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.components.laws.utils import copy_links, edge, neighbors, node
 from skcomplex.components.spaces import BaseSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -182,6 +183,11 @@ class DuplicationDeletionSystem(BaseSystem):
         self.new = new
         self.density = density
 
+    def _get_duplicate(self, s: SimpleNamespace) -> dict[str, object]:
+        """Return the copy of one node a step, keeping each link with `inherit` and joining each node with `new`."""
+        change = {**copy_links(s.target, s.created, keep=self.inherit, parent=self.parent), edge(s.created, s.j): 1}
+        return {'probability': 1, 'change': change, 'weight': s.new, 'fire': 'one', 'draw': 'each'}
+
     def _build_system(self) -> System:
         """Return the steady-state duplication-deletion network of Jensen."""
         graph = nx.gnp_random_graph(self.n_nodes, self.density, seed=check_random_state(self.random_state))
@@ -189,26 +195,16 @@ class DuplicationDeletionSystem(BaseSystem):
             'death',
             roles={'target': 'nodes'},
             params={'kill': self.kill},
-            laws=lambda s: [UpdateLaw(None, s.kill, request='remove-node', request_params={'one': True})],
+            laws=lambda s: [
+                DynamicLaw(jumps={'die': {'probability': s.kill, 'change': {node(s.target): -1}, 'fire': 'one'}}),
+            ],
         )
         birth = Interaction(
             'birth',
-            roles={'target': 'nodes'},
+            roles={'target': 'nodes', 'created': 'nodes'},
+            along='pairs',
             params={'new': self.new},
-            laws=lambda s: [
-                UpdateLaw(
-                    None,
-                    1,
-                    request='duplicate-node',
-                    request_params={
-                        'one': True,
-                        'inherit': self.inherit,
-                        'parent': self.parent,
-                        'independent': True,
-                        'toward': lambda node: s.new,
-                    },
-                ),
-            ],
+            laws=lambda s: [DynamicLaw(jumps={'duplicate': self._get_duplicate(s)})],
         )
         space = NetworkSpace(graph)
         nodes = DuplicatingNodeElement('nodes', space=space)
@@ -216,7 +212,7 @@ class DuplicationDeletionSystem(BaseSystem):
         degree = Interaction(
             'degree',
             roles={'target': 'nodes'},
-            laws=lambda s: [UpdateLaw(s.target.degree, neighbors(1))],
+            laws=lambda s: [DynamicLaw(target=s.target.degree, update=neighbors(1))],
         )
         return System(
             self.label,

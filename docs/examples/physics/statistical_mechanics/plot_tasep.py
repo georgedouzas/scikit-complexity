@@ -25,7 +25,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import draw, shift_member
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.engine.backends import BaseBackend
@@ -110,7 +110,7 @@ class ParallelHopInteraction(Interaction):
         occupied = context.target.occupied
         ahead = shift_member(occupied, 1, boundary=self.boundary)
         leaves = occupied * (1 - ahead) * draw('hop', 'bernoulli', p=context.p)
-        self.laws_ = [UpdateLaw({occupied: -1, ahead: 1}, leaves, increment=True, label=self.label)]
+        self.laws_ = [DynamicLaw(target={occupied: -1, ahead: 1}, increment=leaves, label=self.label)]
 
 
 class LaneEntryInteraction(Interaction):
@@ -144,7 +144,7 @@ class LaneEntryInteraction(Interaction):
         super()._prepare(context)
         occupied = context.target.occupied
         enters = (1 - occupied) * draw('entry', 'bernoulli', p=context.alpha)
-        self.laws_ = [UpdateLaw({occupied: +1}, enters, increment=True, label=self.label)]
+        self.laws_ = [DynamicLaw(target={occupied: +1}, increment=enters, label=self.label)]
 
 
 class LaneExitInteraction(Interaction):
@@ -178,7 +178,7 @@ class LaneExitInteraction(Interaction):
         super()._prepare(context)
         occupied = context.target.occupied
         leaves = occupied * draw('exit', 'bernoulli', p=context.beta)
-        self.laws_ = [UpdateLaw({occupied: -1}, leaves, increment=True, label=self.label)]
+        self.laws_ = [DynamicLaw(target={occupied: -1}, increment=leaves, label=self.label)]
 
 
 class TASEPSystem(BaseSystem):

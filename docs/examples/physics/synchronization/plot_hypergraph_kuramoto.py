@@ -26,7 +26,7 @@ from shared.checks import check_system
 from shared.physics.oscillators import PhaseRotationInteraction, order_parameter
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.components.laws.utils import hyperedges
 from skcomplex.components.spaces import NetworkSpace
 from skcomplex.engine.backends import BaseBackend
@@ -81,7 +81,7 @@ class SimplexCouplingInteraction(Interaction):
         theta, others = context.target.theta, context.target.others
         links = hyperedges(context.K1 * sin(others[0].theta - theta), size=PAIR)
         triangles = hyperedges(context.K2 * sin(others[0].theta + others[1].theta - 2 * theta), size=TRIANGLE)
-        self.laws_ = [RateLaw(theta.diff(context.t), links + triangles)]
+        self.laws_ = [DynamicLaw(target=theta.diff(context.t), rate=links + triangles)]
 
 
 class HypergraphKuramotoSystem(BaseSystem):

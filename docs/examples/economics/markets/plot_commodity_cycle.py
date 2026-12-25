@@ -26,7 +26,7 @@ from shared.checks import check_system, expect_error
 from skcomplex.analysis import loops
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, RateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw
 from skcomplex.components.laws.utils import distributed_delay, series, step
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -320,8 +320,8 @@ class CommodityCycleSystem(BaseSystem):
         """Return the production into the inventory and the consumption out of it."""
         inventory = s.target.inventory
         return [
-            RateLaw({inventory: +1}, CommodityCycleSystem._get_production(s), label='production'),
-            RateLaw({inventory: -1}, CommodityCycleSystem._get_consumption(s), label='consumption'),
+            DynamicLaw(target={inventory: +1}, rate=CommodityCycleSystem._get_production(s), label='production'),
+            DynamicLaw(target={inventory: -1}, rate=CommodityCycleSystem._get_consumption(s), label='consumption'),
         ]
 
     @staticmethod
@@ -329,8 +329,8 @@ class CommodityCycleSystem(BaseSystem):
         """Return the completions of capacity and its retirements over its lifetime."""
         capacity = s.target.capacity
         return [
-            RateLaw({capacity: +1}, CommodityCycleSystem._get_completions(s), label='completions'),
-            RateLaw({capacity: -1}, capacity / s.lifetime, label='retirements'),
+            DynamicLaw(target={capacity: +1}, rate=CommodityCycleSystem._get_completions(s), label='completions'),
+            DynamicLaw(target={capacity: -1}, rate=capacity / s.lifetime, label='retirements'),
         ]
 
     def _build_system(self) -> System:

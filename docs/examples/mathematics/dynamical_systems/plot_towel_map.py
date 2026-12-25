@@ -22,7 +22,7 @@ from shared.checks import check_system
 from skcomplex.analysis import lyapunov
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -73,9 +73,9 @@ class TowelMapInteraction(Interaction):
         x, y, z = context.target.x, context.target.y, context.target.z
         a, b = context.a, context.b
         self.laws_: list[BaseTerm] = [
-            UpdateLaw(x, a * x * (1 - x) - 0.05 * (y + 0.35) * (1 - 2 * z)),
-            UpdateLaw(y, 0.1 * ((y + 0.35) * (1 - 2 * z) - 1) * (1 - 1.9 * x)),
-            UpdateLaw(z, b * z * (1 - z) + 0.2 * y),
+            DynamicLaw(target=x, update=a * x * (1 - x) - 0.05 * (y + 0.35) * (1 - 2 * z)),
+            DynamicLaw(target=y, update=0.1 * ((y + 0.35) * (1 - 2 * z) - 1) * (1 - 1.9 * x)),
+            DynamicLaw(target=z, update=b * z * (1 - z) + 0.2 * y),
         ]
 
 

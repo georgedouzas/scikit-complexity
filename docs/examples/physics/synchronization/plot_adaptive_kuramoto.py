@@ -24,7 +24,7 @@ from shared.checks import check_system
 from shared.physics.oscillators import PhaseOscillatorElement, PhaseRotationInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.components.spaces import BaseSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -130,8 +130,8 @@ class AdaptiveCouplingInteraction(Interaction):
         s = context
         difference = s.target.theta - s.source.theta
         self.laws_ = [
-            RateLaw(s.target.theta.diff(s.t), -s.K * s.edge.kappa * sin(difference + s.alpha)),
-            RateLaw(s.edge.kappa.diff(s.t), -s.epsilon * (s.edge.kappa + sin(difference + s.beta))),
+            DynamicLaw(target=s.target.theta.diff(s.t), rate=-s.K * s.edge.kappa * sin(difference + s.alpha)),
+            DynamicLaw(target=s.edge.kappa.diff(s.t), rate=-s.epsilon * (s.edge.kappa + sin(difference + s.beta))),
         ]
 
 

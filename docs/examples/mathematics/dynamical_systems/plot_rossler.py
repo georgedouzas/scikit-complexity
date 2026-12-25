@@ -28,7 +28,7 @@ from shared.mathematics.flows import RosslerInteraction
 from skcomplex.analysis import lyapunov, spectrum
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.engine.backends import BaseBackend, NumbaBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
@@ -87,7 +87,7 @@ class DiffusiveCouplingInteraction(Interaction):
         """
         super()._prepare(context)
         x = getattr(context.target, self.state)
-        self.laws_ = [RateLaw(x.diff(context.t), context.k * (getattr(context.source, self.state) - x))]
+        self.laws_ = [DynamicLaw(target=x.diff(context.t), rate=context.k * (getattr(context.source, self.state) - x))]
 
 
 class RosslerSystem(BaseSystem):

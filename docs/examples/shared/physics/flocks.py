@@ -16,7 +16,7 @@ from sage.sets.real_set import RealSet
 from shared.physics.particles import PropulsionStepInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw, UpdateLaw
 from skcomplex.components.laws.utils import draw, neighbors, where
 from skcomplex.components.spaces import BaseNeighborhood, BaseSpace, ContinuousSpace, Neighborhood
 from skcomplex.engine.backends import BaseBackend
@@ -163,7 +163,7 @@ class CohesiveAlignmentInteraction(Interaction):
             + s.beta * neighbors(force * dy / distance, neighborhood=others)
             + s.eta * count * sin(angle)
         )
-        self.laws_ = [UpdateLaw(member.theta, atan2(along_y, along_x))]
+        self.laws_ = [DynamicLaw(target=member.theta, update=atan2(along_y, along_x))]
 
 
 class VicsekParticleElement(Element):
@@ -307,7 +307,7 @@ class HeadingAlignmentInteraction(Interaction):
             loc=-context.eta * math.pi,
             scale=context.eta * math.pi - (-context.eta * math.pi),
         )
-        self.laws_ = [UpdateLaw(member.theta, mean + noise)]
+        self.laws_ = [DynamicLaw(target=member.theta, update=mean + noise)]
 
 
 def get_orders(group: str) -> list[Observable]:

@@ -33,7 +33,7 @@ from shared.general.matching import MatchingInteraction
 from shared.general.matching.types import Match
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.components.types import AgentViewProtocol, Pairing
 from skcomplex.engine.backends import BaseBackend
@@ -195,7 +195,7 @@ class LimitOrderInteraction(Interaction):
         reversion: Annotated[float, RealSet.closed_open(0, oo)] = 0.2,
         extrapolation: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         noise: Annotated[float, RealSet.closed_open(0, oo)] = 0.02,
-        phase: str | None = 'quote',
+        phase: str = 'quote',
     ) -> None:
         super().__init__(label)
         self.target = target
@@ -213,7 +213,7 @@ class LimitOrderInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [UpdateLaw(context.target, self._quote, phase=self.phase)]
+        self.laws_: list[BaseTerm] = [DynamicLaw(target=context.target, update=self._quote, label=self.phase)]
 
     @staticmethod
     def _get_prices(system: SystemView, fundamental: float) -> tuple[float, float]:
@@ -289,7 +289,7 @@ class AccountingInteraction(Interaction):
         label: str,
         *,
         target: Role,
-        phase: str | None = 'account',
+        phase: str = 'account',
     ) -> None:
         super().__init__(label)
         self.target = target
@@ -303,7 +303,7 @@ class AccountingInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [UpdateLaw(context, self._account, phase=self.phase)]
+        self.laws_: list[BaseTerm] = [DynamicLaw(target=context, update=self._account, label=self.phase)]
 
     def _account(self, system: SystemView) -> None:
         """Set the gain of every trader, and then its wealth at the last price.
@@ -418,7 +418,7 @@ class BookInteraction(MatchingInteraction[SystemView]):
         quantity: str | tuple[str, str] = ('demand', 'supply'),
         cap: str = 'money',
         transfers: Sequence[tuple[str, int]] = (('money', -1), ('shares', 1)),
-        phase: str | None = 'trade',
+        phase: str = 'trade',
         on_match: Callable[..., None] | None = None,
         opening: float = 100.0,
     ) -> None:
@@ -632,7 +632,12 @@ class OrderBookSystem(BaseSystem):
             ],
             space=space,
             solver=MesaSolver(
-                phases={'quote': {}, 'trade': {}, 'account': {}, 'imitation': {'activation': 'synchronous'}},
+                phases={
+                    'quote': {'laws': ['quote']},
+                    'trade': {'laws': ['trade']},
+                    'account': {'laws': ['account']},
+                    'imitation': {'laws': ['imitation'], 'activation': 'synchronous'},
+                },
             ),
         )
 

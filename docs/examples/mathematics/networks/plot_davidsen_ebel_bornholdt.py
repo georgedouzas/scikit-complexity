@@ -11,6 +11,7 @@ the friend of many others in proportion to its degree, it gains links by prefere
 # `turnover = 0.1` a node drawn uniformly is replaced by a newcomer with one link.
 
 from collections.abc import Mapping, Sequence
+from types import SimpleNamespace
 from typing import Annotated
 
 import matplotlib.pyplot as plt
@@ -22,8 +23,8 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
-from skcomplex.components.laws.utils import neighbors
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.components.laws.utils import edge, neighbors, node
 from skcomplex.components.spaces import BaseSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.runtime import TrajectoryResult
@@ -62,6 +63,16 @@ class ClosingNodeElement(Element):
     ) -> None:
         super().__init__(label, space=space)
         self.degree = degree
+
+
+def close(s: SimpleNamespace) -> dict:
+    """Return the jump that joins two unjoined neighbours of a node drawn at random, or the node to a random node."""
+    return {'probability': 1, 'change': {edge(s.j, s.k): 1}, 'otherwise': {edge(s.i, s.j): 1}, 'fire': 'one'}
+
+
+def replace(s: SimpleNamespace) -> dict:
+    """Return the jump that replaces a node drawn at random by a new node with one random edge."""
+    return {'probability': s.turnover, 'change': {node(s.i): -1, edge(s.created, s.j): 1}, 'fire': 'one'}
 
 
 class DavidsenEbelBornholdtSystem(BaseSystem):
@@ -172,14 +183,17 @@ class DavidsenEbelBornholdtSystem(BaseSystem):
         graph = nx.gnm_random_graph(self.n_nodes, self.n_nodes if self.links is None else self.links, seed=rng)
         closure = Interaction(
             'closure',
-            roles={'target': 'nodes'},
-            laws=lambda s: [UpdateLaw(None, 1, request='close-triangle', request_params={'one': True})],
+            among='nodes',
+            along='pairs',
+            laws=lambda s: [DynamicLaw(jumps={'close': close(s)})],
         )
         replacement = Interaction(
             'turnover',
-            roles={'target': 'nodes'},
+            among='nodes',
+            roles={'created': 'nodes'},
+            along='pairs',
             params={'turnover': self.turnover},
-            laws=lambda s: [UpdateLaw(None, s.turnover, request='replace-node', request_params={'one': True})],
+            laws=lambda s: [DynamicLaw(jumps={'replace': replace(s)})],
         )
         space = NetworkSpace(graph)
         nodes = ClosingNodeElement('nodes', space=space)
@@ -187,7 +201,7 @@ class DavidsenEbelBornholdtSystem(BaseSystem):
         degree = Interaction(
             'degree',
             roles={'target': 'nodes'},
-            laws=lambda s: [UpdateLaw(s.target.degree, neighbors(1))],
+            laws=lambda s: [DynamicLaw(target=s.target.degree, update=neighbors(1))],
         )
         return System(
             self.label,

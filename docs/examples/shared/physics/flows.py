@@ -18,7 +18,7 @@ from sage.all__sagemath_symbolics import Expression
 from shared.physics.fields import AdvectionInteraction, DiffusivityInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.components.laws.utils import gradient, inverse_helmholtz
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.engine.solvers import BaseSolver
@@ -123,7 +123,7 @@ class VorticityForcingInteraction(Interaction):
         """
         super()._prepare(context)
         omega = context.target.omega
-        self.laws_ = [RateLaw(omega.diff(context.t), context.f)]
+        self.laws_ = [DynamicLaw(target=omega.diff(context.t), rate=context.f)]
 
 
 def _velocity(omega: Expression) -> tuple[Expression, Expression]:
@@ -162,7 +162,9 @@ def _get_flow_interactions(
             'buoyancy',
             roles={'target': 'flow'},
             params={'Ra': Ra, 'Pr': Pr},
-            laws=lambda s: [RateLaw(s.target.omega.diff(s.t), s.Ra * s.Pr * gradient(s.target.theta, 2)[0])],
+            laws=lambda s: [
+                DynamicLaw(target=s.target.omega.diff(s.t), rate=s.Ra * s.Pr * gradient(s.target.theta, 2)[0]),
+            ],
         ),
         AdvectionInteraction(
             'convection',

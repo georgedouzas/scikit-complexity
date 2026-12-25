@@ -10,7 +10,7 @@ from sage.all__sagemath_symbolics import SR, oo, sqrt
 from sage.sets.real_set import RealSet
 
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import neighbors
 from skcomplex.components.spaces import Neighborhood
 from skcomplex.types import Role
@@ -76,4 +76,4 @@ class LennardJonesInteraction(Interaction):
         energy = 4 * s.epsilon * ((s.sigma / distance) ** 12 - (s.sigma / distance) ** 6)
         slope = energy.diff(distance).subs({distance: r})
         force = neighbors(-slope * separation / r, neighborhood=Neighborhood('radius', {'radius': self.cutoff}))
-        self.laws_ = [RateLaw(x.diff(s.t, 2), force / getattr(s, self.inertia).mass)]
+        self.laws_ = [DynamicLaw(target=x.diff(s.t, 2), rate=force / getattr(s, self.inertia).mass)]

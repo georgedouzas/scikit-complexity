@@ -24,7 +24,7 @@ from shared.checks import check_system
 from shared.general.reactions import ReactionInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, EventLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, EventLaw
 from skcomplex.components.laws.utils import periodic_guard
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
@@ -198,7 +198,11 @@ class IrradiationInteraction(Interaction):
             s.target.A5: SR(s.target.A5 + (1 - exp(-self._get_damage(s))) * s.target.A1),
             s.target.u_tot: SR(s.target.u_tot + (1 + s.au * s.target.Us) * s.dose),
         }
-        self.laws_: list[BaseTerm] = [EventLaw(SR(self._get_guard(s)), reset, 0, False, label=self.label)]
+        self.laws_: list[BaseTerm] = [
+            DynamicLaw(
+                events={self.label: {'when': SR(self._get_guard(s)), 'reset': reset, 'direction': 0, 'stop': False}},
+            ),
+        ]
 
 
 class LQRadiosensitizerSystem(BaseSystem):
@@ -390,9 +394,9 @@ class LQRadiosensitizerSystem(BaseSystem):
                 roles={'target': 'tumour'},
                 params={'r': self.r, 'a_gamma': self.a_gamma},
                 laws=lambda s: [
-                    RateLaw(s.target.A1, s.r * s.target.A1 * exp(-s.a_gamma * s.target.u_tot)),
-                    RateLaw(s.target.A5, -s.r * s.target.A5),
-                    RateLaw(s.target.A6, 2 * s.r * s.target.A5),
+                    DynamicLaw(target=s.target.A1, rate=s.r * s.target.A1 * exp(-s.a_gamma * s.target.u_tot)),
+                    DynamicLaw(target=s.target.A5, rate=-s.r * s.target.A5),
+                    DynamicLaw(target=s.target.A6, rate=2 * s.r * s.target.A5),
                 ],
             ),
             Interaction(
@@ -400,11 +404,11 @@ class LQRadiosensitizerSystem(BaseSystem):
                 roles={'target': 'tumour'},
                 params={'m1': self.m1},
                 laws=lambda s: [
-                    RateLaw(s.target.A5, -s.m1 * s.target.A5),
-                    RateLaw(s.target.A6, -s.m1 * s.target.A6),
-                    RateLaw(s.target.A2, s.m1 * (s.target.A5 + s.target.A6 - s.target.A2)),
-                    RateLaw(s.target.A3, s.m1 * (s.target.A2 - s.target.A3)),
-                    RateLaw(s.target.A4, s.m1 * (s.target.A3 - s.target.A4)),
+                    DynamicLaw(target=s.target.A5, rate=-s.m1 * s.target.A5),
+                    DynamicLaw(target=s.target.A6, rate=-s.m1 * s.target.A6),
+                    DynamicLaw(target=s.target.A2, rate=s.m1 * (s.target.A5 + s.target.A6 - s.target.A2)),
+                    DynamicLaw(target=s.target.A3, rate=s.m1 * (s.target.A2 - s.target.A3)),
+                    DynamicLaw(target=s.target.A4, rate=s.m1 * (s.target.A3 - s.target.A4)),
                 ],
             ),
             ReactionInteraction(

@@ -29,7 +29,7 @@ from shared.general.matching import MatchingInteraction
 from shared.general.matching.types import Match
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
 from skcomplex.components.types import AgentViewProtocol
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, MesaSolver, SystemView
@@ -263,8 +263,8 @@ class BalanceSheetsInteraction(Interaction):
         """
         super()._prepare(context)
         self.laws_: list[BaseTerm] = [
-            UpdateLaw(context, self._plan, phase='plan'),
-            UpdateLaw(context, self._settle, phase='settle'),
+            DynamicLaw(target=context, update=self._plan, label='plan'),
+            DynamicLaw(target=context, update=self._settle, label='settle'),
         ]
 
     @staticmethod
@@ -358,7 +358,7 @@ class CreditMarketInteraction(MatchingInteraction[SystemView]):
             it.
 
         phase:
-            The phase the market clears in, or `None` for the default phase.
+            The phase the market clears in, or `''` for the default phase.
 
         on_match:
             A function of every loan, run after the transfers with the keyword arguments of `MatchingInteraction`, or
@@ -607,7 +607,9 @@ class CreditNetworksSystem(BaseSystem):
             self.label,
             elements=[borrowers, lenders],
             interactions=[sheets, market],
-            solver=MesaSolver(phases={'plan': {}, 'credit': {}, 'settle': {}}),
+            solver=MesaSolver(
+                phases={'plan': {'laws': ['plan']}, 'credit': {'laws': ['credit']}, 'settle': {'laws': ['settle']}},
+            ),
         )
 
 

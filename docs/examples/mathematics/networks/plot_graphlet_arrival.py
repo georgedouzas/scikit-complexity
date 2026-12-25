@@ -12,6 +12,7 @@ centre adds two leaves, so the tree grows hubs whose degree tail steepens as bra
 
 import math
 from collections.abc import Mapping, Sequence
+from types import SimpleNamespace
 
 import matplotlib.pyplot as plt
 import networkx as nx
@@ -22,8 +23,8 @@ from shared.checks import check_system
 from shared.mathematics.growth import BarabasiAlbertSystem
 from shared.mathematics.networks import VertexElement
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
-from skcomplex.components.laws.utils import neighbors, where
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.components.laws.utils import edge, neighbors, where
 from skcomplex.components.spaces import NetworkSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -32,6 +33,11 @@ from skcomplex.systems import BaseSystem, System
 from skcomplex.types import Observable
 
 JOINING_AGE = 0.5
+
+
+def arrive(s: SimpleNamespace) -> dict:
+    """Return the arrival of a node of age 0 that joins one node a weight draws."""
+    return {'probability': 1, 'change': {edge(s.created, s.j): 1}, 'reset': {s.created.age: 0}}
 
 
 class GraphletArrivalSystem(BaseSystem):
@@ -125,30 +131,28 @@ class GraphletArrivalSystem(BaseSystem):
         )
         self.alpha = alpha
 
+    @staticmethod
+    def _get_graphlet(s: SimpleNamespace) -> dict[str, object]:
+        """Return the arrival of a node of age 0 that joins a young node, or an old node with young neighbours."""
+        old_with_young = where(s.j.age > JOINING_AGE, 1, 0) * neighbors(where(s.j.other.age < JOINING_AGE, 1, 0))
+        weight = s.alpha * where(s.j.age < JOINING_AGE, 1, 0) + (1 - s.alpha) * old_with_young
+        return {'probability': 1, 'change': {edge(s.created, s.j): 1}, 'weight': weight, 'reset': {s.created.age: 0}}
+
     def _build_system(self) -> System:
         """Return growth by the arrival of three-node graphlets, a tree of exponent rising with alpha."""
         nodes = VertexElement('nodes', age=1.0, space=NetworkSpace(nx.path_graph(2)))
-        attachment = {'values': (('age', 0.0),), 'toward': BarabasiAlbertSystem._get_degree}
-        growth = Interaction('growth', laws=[UpdateLaw(None, 1, request='add-node', request_params=attachment)])
+        growth = Interaction(
+            'growth',
+            roles={'created': 'nodes'},
+            along='pairs',
+            laws=lambda s: [DynamicLaw(jumps={'arrive': {**arrive(s), 'weight': s.j.degree}})],
+        )
         graphlet = Interaction(
             'graphlet',
+            roles={'created': 'nodes'},
+            along='pairs',
             params={'alpha': self.alpha},
-            laws=lambda s: [
-                UpdateLaw(
-                    None,
-                    1,
-                    request='add-node',
-                    request_params={
-                        'values': (('age', 0.0),),
-                        'toward': lambda node: (
-                            s.alpha * where(node.age < JOINING_AGE, 1, 0)
-                            + (1 - s.alpha)
-                            * where(node.age > JOINING_AGE, 1, 0)
-                            * neighbors(where(node.other.age < JOINING_AGE, 1, 0))
-                        ),
-                    },
-                ),
-            ],
+            laws=lambda s: [DynamicLaw(jumps={'graphlet': self._get_graphlet(s)})],
         )
         return BarabasiAlbertSystem._get_grown(nodes, growth, [graphlet], label=self.label)
 

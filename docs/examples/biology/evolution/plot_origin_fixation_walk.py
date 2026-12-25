@@ -28,7 +28,7 @@ from shared.checks import check_system
 from skcomplex import Tags
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, JumpLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, JumpLaw
 from skcomplex.components.laws.utils import reduction, where
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.engine.backends import BaseBackend
@@ -155,8 +155,8 @@ class SubstitutionInteraction(Interaction):
         ratio = fitness / (fitness - 2 * alleles * local)
         rate = s.N * s.mu * abs((1 - ratio) / (1 - ratio**s.N))
         self.laws_: list[BaseTerm] = [
-            JumpLaw(rate * where(alleles == -1.0, 1, 0), {alleles: 2.0}),
-            JumpLaw(rate * where(alleles == 1.0, 1, 0), {alleles: -2.0}),
+            DynamicLaw(jumps={'jump': {'frequency': rate * where(alleles == -1.0, 1, 0), 'change': {alleles: 2.0}}}),
+            DynamicLaw(jumps={'jump': {'frequency': rate * where(alleles == 1.0, 1, 0), 'change': {alleles: -2.0}}}),
         ]
 
     @staticmethod

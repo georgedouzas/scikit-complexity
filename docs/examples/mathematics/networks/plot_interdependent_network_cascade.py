@@ -25,7 +25,7 @@ from shared.checks import check_system
 from shared.mathematics.networks import ACTIVITY_VISUAL
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
 from skcomplex.components.laws.utils import components, mod, where
 from skcomplex.components.spaces import BaseSpace, Neighborhood, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
@@ -101,7 +101,7 @@ class InterdependenceInteraction(Interaction):
         first = components(both, kind='giant')
         second = components(both, kind='giant', neighborhood=Neighborhood('adjacency', {'layer': self.layer}))
         self.laws_: list[BaseTerm] = [
-            UpdateLaw(node.active, node.active * where(mod(context.t, 2) < 1, first, second)),
+            DynamicLaw(target=node.active, update=node.active * where(mod(context.t, 2) < 1, first, second)),
         ]
 
 

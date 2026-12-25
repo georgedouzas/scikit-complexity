@@ -25,7 +25,7 @@ from shared.checks import check_system, expect_error
 from shared.general.reactions import ReactionInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
@@ -232,14 +232,16 @@ class HahnfeldtSystem(BaseSystem):
                 'tumour_growth',
                 roles={'target': 'tumour'},
                 params={'lambda1': self.lambda1},
-                laws=lambda s: [RateLaw(s.target.A, -s.lambda1 * s.target.A * log(s.target.A / s.target.Vb))],
+                laws=lambda s: [
+                    DynamicLaw(target=s.target.A, rate=-s.lambda1 * s.target.A * log(s.target.A / s.target.Vb)),
+                ],
             ),
             ReactionInteraction('vessel_loss', target='tumour', reactants={'Vb': 1}, k=self.lambda2),
             Interaction(
                 'stimulation',
                 roles={'target': 'tumour'},
                 params={'xi_s': self.xi_s},
-                laws=lambda s: [RateLaw(s.target.Vb, s.xi_s * s.target.A)],
+                laws=lambda s: [DynamicLaw(target=s.target.Vb, rate=s.xi_s * s.target.A)],
             ),
             ReactionInteraction(
                 'inhibition',

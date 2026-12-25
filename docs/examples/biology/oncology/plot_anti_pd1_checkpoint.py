@@ -24,7 +24,7 @@ from shared.checks import check_system
 from shared.general.reactions import ReactionInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import hill, where
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
@@ -315,9 +315,9 @@ class AntiPD1CheckpointSystem(BaseSystem):
                     'du1': self.du1,
                 },
                 laws=lambda s: [
-                    RateLaw(
-                        s.target.E,
-                        (s.r1 * s.ENC * hill(s.C1_ss, s.C1_50) + s.r2 * s.target.E * hill(s.C2_ss, s.C2_50))
+                    DynamicLaw(
+                        target=s.target.E,
+                        rate=(s.r1 * s.ENC * hill(s.C1_ss, s.C1_50) + s.r2 * s.target.E * hill(s.C2_ss, s.C2_50))
                         / (
                             1
                             + s.sigma
@@ -339,7 +339,7 @@ class AntiPD1CheckpointSystem(BaseSystem):
                 'tumour_growth',
                 roles={'target': 'site'},
                 params={'r3': self.r3, 'b': self.b},
-                laws=lambda s: [RateLaw(s.target.A, s.r3 * s.target.A * (1 - s.b * s.target.A))],
+                laws=lambda s: [DynamicLaw(target=s.target.A, rate=s.r3 * s.target.A * (1 - s.b * s.target.A))],
             ),
             ReactionInteraction(
                 'kill',

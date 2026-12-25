@@ -23,7 +23,7 @@ from sage.sets.real_set import RealSet
 from shared.biology.populations import PopulationElement
 from shared.checks import check_system
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, JumpLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, JumpLaw, RateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -107,8 +107,8 @@ class PredatorPreyEventsInteraction(Interaction):
         propensity.
         """
         if self.mode == 'jump':
-            return JumpLaw(propensity, {member.x: step})
-        return RateLaw(member.x, step * propensity)
+            return DynamicLaw(jumps={'jump': {'frequency': propensity, 'change': {member.x: step}}})
+        return DynamicLaw(target=member.x, rate=step * propensity)
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the five channels of births and deaths.

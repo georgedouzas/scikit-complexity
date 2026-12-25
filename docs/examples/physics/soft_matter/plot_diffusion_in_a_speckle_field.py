@@ -28,7 +28,7 @@ from shared.checks import check_system
 from shared.physics.particles import FrictionNoiseInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.components.spaces import ContinuousSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SDESolver
@@ -99,7 +99,7 @@ class SpeckleFieldInteraction(Interaction):
         for center, height, length in zip(self.centers, self.intensities, self.lengths, strict=True):
             offset = x - vector(SR, center)
             gradient += -2 * height * exp(-offset.dot_product(offset) / length**2) * offset / length**2
-        self.laws_ = [RateLaw(x, context.strength * gradient)]
+        self.laws_ = [DynamicLaw(target=x, rate=context.strength * gradient)]
 
 
 class DiffusionInASpeckleFieldSystem(BaseSystem):

@@ -21,7 +21,7 @@ from shared.checks import check_system
 from skcomplex.analysis import distribution, events
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
 from skcomplex.components.laws.utils import mod
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -68,7 +68,7 @@ class IntermittencyMapInteraction(Interaction):
         x = context.target.x
         z = context.z
         self.laws_: list[BaseTerm] = [
-            UpdateLaw(x, mod(x + x**z, 1)),
+            DynamicLaw(target=x, update=mod(x + x**z, 1)),
         ]
 
 

@@ -25,7 +25,7 @@ from shared.engineering.processes import observe
 from skcomplex.analysis import loops
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, RateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
 from skcomplex.components.laws.utils import minimum, series
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.runtime import ConservationObserver
@@ -176,15 +176,23 @@ class WasteSystemInteraction(Interaction):
         )
         residual = (1 - s.recycling_share - s.composting_share) * collection
         return [
-            RateLaw({s.population: +1}, s.growth_rate * s.population, label='population_growth'),
-            RateLaw({s.uncollected: +1}, generation, label='waste_generation'),
-            RateLaw({s.uncollected: -1, s.recycled: +1}, s.recycling_share * collection, label='recycling'),
-            RateLaw({s.uncollected: -1, s.composted: +1}, s.composting_share * collection, label='composting'),
-            RateLaw({s.uncollected: -1, s.landfill: +1}, acceptance * residual, label='landfilling'),
-            RateLaw({s.uncollected: -1, s.dumped: +1}, (1 - acceptance) * residual, label='dumping'),
-            RateLaw({s.recycled: -1}, s.recycled / s.recycling_time, label='recycled_sales'),
-            RateLaw({s.composted: -1}, s.composted / s.composting_time, label='compost_sales'),
-            RateLaw(s.collection_capacity, (generation - s.collection_capacity) / s.capacity_time),
+            DynamicLaw(target={s.population: +1}, rate=s.growth_rate * s.population, label='population_growth'),
+            DynamicLaw(target={s.uncollected: +1}, rate=generation, label='waste_generation'),
+            DynamicLaw(
+                target={s.uncollected: -1, s.recycled: +1},
+                rate=s.recycling_share * collection,
+                label='recycling',
+            ),
+            DynamicLaw(
+                target={s.uncollected: -1, s.composted: +1},
+                rate=s.composting_share * collection,
+                label='composting',
+            ),
+            DynamicLaw(target={s.uncollected: -1, s.landfill: +1}, rate=acceptance * residual, label='landfilling'),
+            DynamicLaw(target={s.uncollected: -1, s.dumped: +1}, rate=(1 - acceptance) * residual, label='dumping'),
+            DynamicLaw(target={s.recycled: -1}, rate=s.recycled / s.recycling_time, label='recycled_sales'),
+            DynamicLaw(target={s.composted: -1}, rate=s.composted / s.composting_time, label='compost_sales'),
+            DynamicLaw(target=s.collection_capacity, rate=(generation - s.collection_capacity) / s.capacity_time),
         ]
 
 

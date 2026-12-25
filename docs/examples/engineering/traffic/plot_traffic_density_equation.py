@@ -24,7 +24,7 @@ from shared.checks import check_system
 from shared.engineering.traffic_rings import LangevinDrivingInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, RateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
 from skcomplex.components.laws.utils import divergence, laplacian
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.engine.backends import BaseBackend
@@ -125,10 +125,10 @@ class TrafficMomentsInteraction(Interaction):
         rho, w = s.target.rho, s.target.w
         speed = LangevinDrivingInteraction._get_target_speed(rho, s)
         self.laws_: list[BaseTerm] = [
-            RateLaw(rho.diff(t), -divergence([w]) + laplacian(s.D1 * rho**2 / 2)),
-            RateLaw(
-                w.diff(t),
-                -divergence([2 * speed * w - rho * speed**2])
+            DynamicLaw(target=rho.diff(t), rate=-divergence([w]) + laplacian(s.D1 * rho**2 / 2)),
+            DynamicLaw(
+                target=w.diff(t),
+                rate=-divergence([2 * speed * w - rho * speed**2])
                 - s.gamma * (w - rho * speed)
                 + s.D1 * (laplacian(rho * w) + rho * laplacian(w) - w * laplacian(rho)) / 2,
             ),

@@ -23,7 +23,7 @@ from sage.sets.real_set import RealSet
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, ObjectiveLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, StaticLaw
 from skcomplex.components.laws.utils import divergence, exterior_derivative, laplacian, neighbors
 from skcomplex.components.spaces import BaseSpace, CellComplexSpace, Neighborhood
 from skcomplex.errors import ValidationError
@@ -110,9 +110,9 @@ class AdvectionInteraction(Interaction):
         u = getattr(context.target, self.state)
         drift = cast('Callable[[SimpleNamespace], object]', self.drift)(context)
         components = drift if isinstance(drift, FreeModuleElement | list | tuple) else [drift]
-        self.laws_ = [RateLaw(u, -divergence([SR(component) * u for component in components]))]
+        self.laws_ = [DynamicLaw(target=u, rate=-divergence([SR(component) * u for component in components]))]
         if self.source is not None:
-            self.laws_.append(RateLaw(u, self.source(context)))
+            self.laws_.append(DynamicLaw(target=u, rate=self.source(context)))
 
 
 class DiffusivityInteraction(Interaction):
@@ -179,7 +179,7 @@ class DiffusivityInteraction(Interaction):
         super()._prepare(context)
         u = getattr(context.target, self.state)
         coefficient = self.coefficient(context) if callable(self.coefficient) else context.coefficient
-        self.laws_ = [RateLaw(u, coefficient * laplacian(u))]
+        self.laws_ = [DynamicLaw(target=u, rate=coefficient * laplacian(u))]
 
 
 class PhaseSpaceDensityElement(Element):
@@ -345,9 +345,16 @@ class WilsonSamplingInteraction(Interaction):
         super()._prepare(context)
         links = getattr(self._get_member(context, 'target'), self.state)
         if self._get_score() is None:
-            self.laws_: list[BaseTerm] = [ObjectiveLaw(self._get_action(context), links)]
+            self.laws_: list[BaseTerm] = [StaticLaw(objective=self._get_action(context), over=links)]
         else:
-            self.laws_ = [UpdateLaw(links, self._sample_holonomies, label=self.label, arrays=True, stochastic=True)]
+            self.laws_ = [
+                DynamicLaw(
+                    target=links,
+                    update=self._sample_holonomies,
+                    update_params={'arrays': True, 'stochastic': True},
+                    label=self.label,
+                ),
+            ]
 
     def _check_holonomy_score(self, score: _HolonomyScore) -> None:
         """Raise an error for a bad group or number of hits, or options a matrix group does not take.

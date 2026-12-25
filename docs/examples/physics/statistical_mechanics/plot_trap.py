@@ -25,7 +25,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import JumpLaw
+from skcomplex.components.laws import DynamicLaw, JumpLaw
 from skcomplex.components.laws.utils import draw
 from skcomplex.components.spaces import BaseSpace, ContinuousSpace
 from skcomplex.engine.backends import BaseBackend
@@ -120,7 +120,9 @@ class TrapEscapeInteraction(Interaction):
         s = context.target
         reset = {item: draw(f'place{index}', 'uniform') for index, item in enumerate(s.x)}
         waiting = draw('escape', 'expon', scale=context.tau0 * exp(s.E / context.temperature))
-        self.laws_ = [JumpLaw(waiting=waiting, reset={**reset, s.E: draw('depth', 'expon')}, label=self.label)]
+        self.laws_ = [
+            DynamicLaw(jumps={self.label: {'waiting': waiting, 'reset': {**reset, s.E: draw('depth', 'expon')}}}),
+        ]
 
 
 class TrapSystem(BaseSystem):

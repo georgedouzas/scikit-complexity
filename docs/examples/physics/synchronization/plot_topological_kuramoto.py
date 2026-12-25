@@ -23,7 +23,7 @@ from shared.checks import check_system
 from shared.physics.oscillators import PhaseOscillatorElement, PhaseRotationInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.components.laws.utils import codifferential, exterior_derivative, reduction
 from skcomplex.components.spaces import BaseSpace, CellComplexSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
@@ -109,7 +109,7 @@ class NodeCouplingInteraction(Interaction):
         nodes, links = context.nodes, context.links
         order = NodeCouplingInteraction._get_order_of(codifferential(links.theta), nodes)
         rate = context.K * order * codifferential(sin(exterior_derivative(nodes.theta)))
-        self.laws_ = [RateLaw(nodes.theta.diff(context.t), rate)]
+        self.laws_ = [DynamicLaw(target=nodes.theta.diff(context.t), rate=rate)]
 
 
 class LinkCouplingInteraction(Interaction):
@@ -180,7 +180,7 @@ class LinkCouplingInteraction(Interaction):
             order_down = LinkCouplingInteraction._get_order_of(codifferential(links.theta), nodes)
             order_up = LinkCouplingInteraction._get_order_of(exterior_derivative(links.theta), context.triangles)
             rate = context.K * (node_order * order_up * down - order_down * up)
-        self.laws_ = [RateLaw(links.theta.diff(context.t), rate)]
+        self.laws_ = [DynamicLaw(target=links.theta.diff(context.t), rate=rate)]
 
 
 class TopologicalKuramotoSystem(BaseSystem):

@@ -29,8 +29,8 @@ from shared.checks import check_system, expect_error
 from shared.mathematics.networks import DEGREE_VISUAL
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
-from skcomplex.components.laws.utils import neighbors, reduction, where
+from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws.utils import neighbors, node, reduction, where
 from skcomplex.components.spaces import BaseSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -158,8 +158,8 @@ class AttackInteraction(Interaction):
         else:
             removal = context.rate
         self.laws_: list[BaseTerm] = [
-            UpdateLaw(context.target.degree, degree),
-            UpdateLaw(None, removal, request='remove-node'),
+            DynamicLaw(target=context.target.degree, update=degree),
+            DynamicLaw(jumps={'remove': {'probability': removal, 'change': {node(context.target): -1}}}),
         ]
 
 

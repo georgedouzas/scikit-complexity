@@ -21,7 +21,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw, UpdateLaw
 from skcomplex.components.laws.utils import mod
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -137,9 +137,9 @@ class AggregateAveragingInteraction(Interaction):
         source = context.source.x(t=t - self.delay) if self.delay else context.source.x
         aggregate = (1 - context.kappa) * x + context.kappa * source
         if self.kind == 'bernoulli':
-            self.laws_ = [UpdateLaw(x, mod(context.r * aggregate, 1))]
+            self.laws_ = [DynamicLaw(target=x, update=mod(context.r * aggregate, 1))]
             return
-        self.laws_ = [UpdateLaw(x, context.r * aggregate * (1 - aggregate))]
+        self.laws_ = [DynamicLaw(target=x, update=context.r * aggregate * (1 - aggregate))]
 
 
 class AggregateAveragingSynchronizationSystem(BaseSystem):

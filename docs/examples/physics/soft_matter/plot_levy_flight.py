@@ -23,7 +23,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw, UpdateLaw
 from skcomplex.components.laws.utils import draw
 from skcomplex.components.spaces import ContinuousSpace
 from skcomplex.engine.backends import BaseBackend
@@ -105,7 +105,12 @@ class LevyJumpInteraction(Interaction):
         x = context.target.x
         length = draw('length', 'pareto', b=context.mu, scale=context.l0)
         steps = self._get_direction(len(list(x)))
-        self.laws_ = [UpdateLaw(x, vector(SR, [item + length * step for item, step in zip(x, steps, strict=True)]))]
+        self.laws_ = [
+            DynamicLaw(
+                target=x,
+                update=vector(SR, [item + length * step for item, step in zip(x, steps, strict=True)]),
+            ),
+        ]
 
 
 class LevyFlightSystem(BaseSystem):

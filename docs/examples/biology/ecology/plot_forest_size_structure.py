@@ -28,7 +28,7 @@ from shared.checks import check_system, expect_error
 from shared.general.elements import NonnegativeElement
 from shared.general.reactions import ReactionInteraction
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.components.laws.utils import (
     convolve,
     coordinate,
@@ -136,9 +136,9 @@ class SizeGrowthInteraction(Interaction):
         state = getattr(context.target, self.state)
         drift = cast('Callable[[SimpleNamespace], object]', self.drift)(context)
         components = drift if isinstance(drift, FreeModuleElement | list | tuple) else [drift]
-        self.laws_ = [RateLaw(state, -divergence([SR(component) * state for component in components]))]
+        self.laws_ = [DynamicLaw(target=state, rate=-divergence([SR(component) * state for component in components]))]
         if self.source is not None:
-            self.laws_.append(RateLaw(state, self.source(context)))
+            self.laws_.append(DynamicLaw(target=state, rate=self.source(context)))
 
 
 class ForestSizeStructureSystem(BaseSystem):
@@ -318,7 +318,7 @@ class ForestSizeStructureSystem(BaseSystem):
         demographics = Interaction(
             'demography',
             roles={'target': 'forest'},
-            laws=lambda s: [RateLaw(s.target.x, demography(s))],
+            laws=lambda s: [DynamicLaw(target=s.target.x, rate=demography(s))],
         )
         return System(
             self.label,

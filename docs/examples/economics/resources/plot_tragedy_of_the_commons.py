@@ -31,7 +31,7 @@ from shared.general.matching import MatchingInteraction
 from shared.general.matching.types import Match
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
 from skcomplex.components.laws.utils import transfer
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.components.types import AgentViewProtocol, Pairing, SystemViewProtocol
@@ -218,7 +218,7 @@ class RegrassingInteraction(Interaction):
             The pastures whose grass grows.
 
         phase:
-            The phase the grass grows in, or `None` for the default phase.
+            The phase the grass grows in, or `''` for the default phase.
 
         regrowth:
             The logistic growth rate of the grass.
@@ -237,7 +237,7 @@ class RegrassingInteraction(Interaction):
         label: str,
         *,
         target: Role = 'meadow',
-        phase: str | None = None,
+        phase: str = '',
         regrowth: Annotated[object, RealSet.closed_open(0, oo)] = 0.2,
         seed: Annotated[object, RealSet.closed_open(0, oo)] = 0.05,
         capacity: Annotated[npt.ArrayLike, PerMember('target'), RealSet.open(0, oo)] = 2.0,
@@ -257,7 +257,7 @@ class RegrassingInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [UpdateLaw(context.target, self._grow, phase=self.phase)]
+        self.laws_: list[BaseTerm] = [DynamicLaw(target=context.target, update=self._grow, label=self.phase)]
 
     def _grow(self, agent: PastureView, system: SystemView) -> None:
         """Grow the grass logistically up to the capacity.
@@ -326,7 +326,7 @@ class GrazingInteraction(MatchingInteraction[SystemView]):
         providers: Role,
         rule: str | Pairing = 'random-search',
         rule_params: Mapping[str, object] | None = None,
-        phase: str | None = 'grazing',
+        phase: str = 'grazing',
         herders: Role,
         appetite: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         metabolism: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
@@ -441,7 +441,7 @@ class QuotaRegulatorInteraction(PolicyRuleInteraction[SystemView]):
         self,
         label: str,
         *,
-        phase: str | None = None,
+        phase: str = '',
         regulated: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         low: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
         high: Annotated[float, RealSet.closed_open(0, oo)] = 0.8,
@@ -686,7 +686,7 @@ class TragedyOfTheCommonsSystem(BaseSystem):
             Interaction(
                 'clearing',
                 roles={'target': 'herders'},
-                laws=lambda s: [UpdateLaw(s.target, TragedyOfTheCommonsSystem._clear, phase='herding')],
+                laws=lambda s: [DynamicLaw(target=s.target, update=TragedyOfTheCommonsSystem._clear, label='herding')],
             ),
         ]
 
@@ -743,7 +743,13 @@ class TragedyOfTheCommonsSystem(BaseSystem):
                 regulator,
             ],
             space=space,
-            solver=MesaSolver(phases={'grazing': {}, 'growth': {}, 'herding': {}}),
+            solver=MesaSolver(
+                phases={
+                    'grazing': {'laws': ['grazing']},
+                    'growth': {'laws': ['growth']},
+                    'herding': {'laws': ['herding']},
+                },
+            ),
         )
 
 

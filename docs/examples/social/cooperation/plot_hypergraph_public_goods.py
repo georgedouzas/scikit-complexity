@@ -25,11 +25,11 @@ from shared.checks import check_system
 from shared.general.agents import ImitationInteraction
 from shared.social.cooperation import ContributorElement
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
 from skcomplex.components.laws.utils import hyperedges, reduction
 from skcomplex.components.spaces import NetworkSpace
 from skcomplex.engine.backends import BaseBackend, NumbaBackend, NumpyBackend
-from skcomplex.engine.solvers import BaseSolver
+from skcomplex.engine.solvers import BaseSolver, IterationSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, System
 from skcomplex.types import Observable, Role, check_random_state
@@ -60,7 +60,7 @@ class HyperedgeGoodsInteraction(Interaction):
             The factor that multiplies the contributions of a hyperedge.
 
         phase:
-            The phase of the step the play runs in, or `None` for the default phase.
+            The phase of the step the play runs in, or `''` for the default phase.
     """
 
     _law_classes = (UpdateLaw,)
@@ -71,7 +71,7 @@ class HyperedgeGoodsInteraction(Interaction):
         *,
         target: Role,
         synergy: Annotated[float, RealSet.closed_open(0, oo)] = 4.0,
-        phase: str | None = None,
+        phase: str = '',
     ) -> None:
         super().__init__(label)
         self.target = target
@@ -89,7 +89,7 @@ class HyperedgeGoodsInteraction(Interaction):
         member = context.target
         pot = context.synergy * reduction(member.members.strategy, over=member.members)
         share = pot / reduction(1, kind='count', over=member.members) - member.strategy
-        self.laws_: list[BaseTerm] = [UpdateLaw(member.payoff, hyperedges(share), phase=self.phase)]
+        self.laws_: list[BaseTerm] = [DynamicLaw(target=member.payoff, update=hyperedges(share), label=self.phase)]
 
 
 class HypergraphPublicGoodsSystem(BaseSystem):
@@ -252,6 +252,7 @@ class HypergraphPublicGoodsSystem(BaseSystem):
                 HyperedgeGoodsInteraction('play', target='players', synergy=self.synergy, phase='play'),
                 imitation,
             ],
+            solver=IterationSolver(phases={'play': {'laws': ['play']}, 'imitate': {'laws': ['imitate']}}),
         )
 
 

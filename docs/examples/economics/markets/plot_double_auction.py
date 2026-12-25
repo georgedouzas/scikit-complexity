@@ -30,7 +30,7 @@ from shared.general.matching import MatchingInteraction
 from shared.general.matching.types import Match
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.components.types import AgentViewProtocol, Pairing, SystemViewProtocol
 from skcomplex.engine.backends import BaseBackend
@@ -209,7 +209,7 @@ class QuotingInteraction(Interaction):
         sellers: Role,
         ceiling: Annotated[float, RealSet.open(0, oo)] = 200.0,
         constrained: Annotated[float, RealSet.closed(0, 1)] = 1.0,
-        phase: str | None = 'trade',
+        phase: str = 'trade',
         value: Annotated[npt.ArrayLike, PerMember('buyers'), RealSet.closed_open(0, oo)] = 100.0,
         cost: Annotated[npt.ArrayLike, PerMember('sellers'), RealSet.closed_open(0, oo)] = 100.0,
     ) -> None:
@@ -230,7 +230,7 @@ class QuotingInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [UpdateLaw(context, self._quote, phase=self.phase)]
+        self.laws_: list[BaseTerm] = [DynamicLaw(target=context, update=self._quote, label=self.phase)]
 
     def _quote(self, system: SystemView) -> None:
         """Draw the bid of every buyer and then the ask of every seller.
@@ -268,7 +268,7 @@ class AuctionLedgerInteraction(PolicyRuleInteraction[SystemView]):
 
     _reports: ClassVar[tuple[str, ...]] = ('surplus', 'efficiency')
 
-    def __init__(self, label: str, *, phase: str | None = None, quotes: str = 'quotes') -> None:
+    def __init__(self, label: str, *, phase: str = '', quotes: str = 'quotes') -> None:
         super().__init__(label, phase=phase)
         self.quotes = quotes
 
@@ -476,7 +476,9 @@ class DoubleAuctionSystem(BaseSystem):
                 market,
                 AuctionLedgerInteraction('ledger', phase='close'),
             ],
-            solver=MesaSolver(phases={'trade': {'repeat': self.n_rounds}, 'close': {}}),
+            solver=MesaSolver(
+                phases={'trade': {'laws': ['trade'], 'repeat': self.n_rounds}, 'close': {'laws': ['close']}},
+            ),
         )
 
 
@@ -696,7 +698,7 @@ class _MatchQuotingInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the quoting rule of every member of the target group."""
         super()._prepare(context)
-        self.laws_ = [UpdateLaw(context.target, self.rule, phase='quote')]
+        self.laws_ = [DynamicLaw(target=context.target, update=self.rule, label='quote')]
 
 
 def _quote_below(agent, system):
@@ -731,7 +733,7 @@ def _auction(size, rng):
     system = System(
         elements=[requesters, providers],
         interactions=[*quotes, matching],
-        solver=MesaSolver(phases={'quote': {}, 'clear': {}}),
+        solver=MesaSolver(phases={'quote': {'laws': ['quote']}, 'clear': {'laws': ['clear']}}),
     )
     return values, costs, system
 

@@ -25,7 +25,7 @@ from shared.checks import check_system, expect_error
 from skcomplex.analysis import loops
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import distributed_delay
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -231,9 +231,9 @@ class ShiftingTheBurdenSystem(BaseSystem):
                 'erosion': self.erosion,
             },
             laws=lambda s: [
-                RateLaw({s.target.intervention: +1}, self._get_fixing(s), label='fixing'),
-                RateLaw({s.target.capability: +1}, self._get_building(s), label='building'),
-                RateLaw({s.target.capability: -1}, self._get_erosion(s), label='erosion'),
+                DynamicLaw(target={s.target.intervention: +1}, rate=self._get_fixing(s), label='fixing'),
+                DynamicLaw(target={s.target.capability: +1}, rate=self._get_building(s), label='building'),
+                DynamicLaw(target={s.target.capability: -1}, rate=self._get_erosion(s), label='erosion'),
             ],
         )
         return System(self.label, elements=[burden], interactions=[flows])

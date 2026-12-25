@@ -22,7 +22,7 @@ from shared.checks import check_system, expect_error
 from shared.economics.policy import PolicyRuleInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.types import AgentViewProtocol
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SystemView
@@ -86,7 +86,7 @@ class CombinatorialUpdateInteraction(PolicyRuleInteraction[SystemView]):
             The label of the update.
 
         phase:
-            The phase the update acts in, or `None` for the default phase.
+            The phase the update acts in, or `''` for the default phase.
 
         entities:
             The path of the group of entities.
@@ -109,7 +109,7 @@ class CombinatorialUpdateInteraction(PolicyRuleInteraction[SystemView]):
         self,
         label: str,
         *,
-        phase: str | None = None,
+        phase: str = '',
         entities: Role,
         production: tuple[tuple[int, int, int], ...] = (),
         destruction: tuple[tuple[int, int, int], ...] = (),
@@ -387,7 +387,7 @@ class CountInteraction(Interaction):
     def _prepare(self, context=None):
         """Set the counting rule."""
         super()._prepare(context)
-        self.laws_ = [UpdateLaw(context.target, self.count)]
+        self.laws_ = [DynamicLaw(target=context.target, update=self.count)]
 
     def count(self, agent, system):
         """Raise the level by one."""
@@ -399,7 +399,7 @@ class ControllerInteraction(PolicyRuleInteraction):
 
     _reports = ('total',)
 
-    def __init__(self, label: str, *, phase: str | None = None, rate: float = 0.0, target: float = 5.0) -> None:
+    def __init__(self, label: str, *, phase: str = '', rate: float = 0.0, target: float = 5.0) -> None:
         super().__init__(label, phase=phase)
         self.rate = rate
         self.target = target

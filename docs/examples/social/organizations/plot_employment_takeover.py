@@ -23,7 +23,7 @@ from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw
 from skcomplex.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -130,8 +130,18 @@ class EmploymentTakeoverInteraction(Interaction):
         colour = context.target.colour
         reads = (colour, context.employer)
         self.laws_: list[BaseTerm] = [
-            UpdateLaw(colour, self._follow_employer, neighborhood=NEIGHBORS, reads=reads, label='workers'),
-            UpdateLaw(colour, self._follow_workers, neighborhood=NEIGHBORS, reads=reads, label='employers'),
+            DynamicLaw(
+                target=colour,
+                update=self._follow_employer,
+                update_params={'neighborhood': NEIGHBORS, 'reads': reads},
+                label='workers',
+            ),
+            DynamicLaw(
+                target=colour,
+                update=self._follow_workers,
+                update_params={'neighborhood': NEIGHBORS, 'reads': reads},
+                label='employers',
+            ),
         ]
 
 

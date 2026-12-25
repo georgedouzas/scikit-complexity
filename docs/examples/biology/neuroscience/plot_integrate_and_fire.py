@@ -24,7 +24,7 @@ from shared.biology.excitable import SpikeResetInteraction
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
@@ -103,7 +103,7 @@ class LeakyIntegrateAndFireInteraction(Interaction):
         super()._prepare(context)
         s = context
         v = s.target.v
-        self.laws_ = [RateLaw(v, (-(v - s.rest) + s.resistance * s.I) / s.tau)]
+        self.laws_ = [DynamicLaw(target=v, rate=(-(v - s.rest) + s.resistance * s.I) / s.tau)]
 
 
 class IntegrateAndFireSystem(BaseSystem):

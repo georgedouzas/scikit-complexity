@@ -26,7 +26,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, RateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
 from skcomplex.components.laws.utils import distributed_delay, maximum, minimum, step
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -128,8 +128,8 @@ class EchelonInteraction(Interaction):
         super()._prepare(context)
         echelon, dispatch_time = context.target, self._read_parameter(context, self.dispatch_time)
         self.laws_: list[BaseTerm] = [
-            RateLaw(echelon.backlog, -EchelonInteraction._get_shipments(echelon, dispatch_time)),
-            RateLaw(echelon.expected, -context.theta * echelon.expected),
+            DynamicLaw(target=echelon.backlog, rate=-EchelonInteraction._get_shipments(echelon, dispatch_time)),
+            DynamicLaw(target=echelon.expected, rate=-context.theta * echelon.expected),
         ]
 
     @staticmethod
@@ -193,10 +193,14 @@ class BreweryInteraction(Interaction):
         super()._prepare(context)
         factory = context.factory
         self.laws_: list[BaseTerm] = [
-            RateLaw({factory.in_transit: +1}, BreweryInteraction._get_orders(factory, context), label='starts'),
-            RateLaw(
-                {factory.in_transit: -1, factory.inventory: +1},
-                BreweryInteraction._get_completions(factory, context),
+            DynamicLaw(
+                target={factory.in_transit: +1},
+                rate=BreweryInteraction._get_orders(factory, context),
+                label='starts',
+            ),
+            DynamicLaw(
+                target={factory.in_transit: -1, factory.inventory: +1},
+                rate=BreweryInteraction._get_completions(factory, context),
                 label='completions',
             ),
         ]
@@ -258,9 +262,9 @@ class RetailDemandInteraction(Interaction):
         super()._prepare(context)
         retailer = context.retailer
         self.laws_: list[BaseTerm] = [
-            RateLaw(
-                {retailer.inventory: -1},
-                EchelonInteraction._get_shipments(retailer, self._read_parameter(context, self.dispatch_time)),
+            DynamicLaw(
+                target={retailer.inventory: -1},
+                rate=EchelonInteraction._get_shipments(retailer, self._read_parameter(context, self.dispatch_time)),
                 label='sales',
             ),
         ]
@@ -317,14 +321,14 @@ class SupplyLinkInteraction(Interaction):
         upstream, downstream = context.upstream, context.downstream
         dispatch_time = self._read_parameter(context, self.dispatch_time)
         self.laws_: list[BaseTerm] = [
-            RateLaw(
-                {upstream.inventory: -1, downstream.in_transit: +1},
-                EchelonInteraction._get_shipments(upstream, dispatch_time),
+            DynamicLaw(
+                target={upstream.inventory: -1, downstream.in_transit: +1},
+                rate=EchelonInteraction._get_shipments(upstream, dispatch_time),
                 label='shipments',
             ),
-            RateLaw(
-                {downstream.in_transit: -1, downstream.inventory: +1},
-                SupplyLinkInteraction._get_arrivals(upstream, dispatch_time, context.shipping_delay),
+            DynamicLaw(
+                target={downstream.in_transit: -1, downstream.inventory: +1},
+                rate=SupplyLinkInteraction._get_arrivals(upstream, dispatch_time, context.shipping_delay),
                 label='arrivals',
             ),
         ]
@@ -566,9 +570,9 @@ class BeerGameSystem(BaseSystem):
                 roles={'target': downstream, 'source': upstream},
                 params={**orders, 'shipping_delay': self.shipping_delay},
                 laws=lambda s: [
-                    RateLaw(
-                        s.target.supply_line,
-                        BreweryInteraction._get_orders(s.target, s)
+                    DynamicLaw(
+                        target=s.target.supply_line,
+                        rate=BreweryInteraction._get_orders(s.target, s)
                         - SupplyLinkInteraction._get_arrivals(s.source, s.timing.dispatch_time, s.shipping_delay),
                     ),
                 ],
@@ -577,13 +581,15 @@ class BeerGameSystem(BaseSystem):
                 f'{upstream}_backlog',
                 roles={'target': upstream, 'source': downstream},
                 params=orders,
-                laws=lambda s: [RateLaw(s.target.backlog, BeerGameSystem._get_received(s.source, s))],
+                laws=lambda s: [DynamicLaw(target=s.target.backlog, rate=BeerGameSystem._get_received(s.source, s))],
             ),
             Interaction(
                 f'{upstream}_expected',
                 roles={'target': upstream, 'source': downstream},
                 params={**orders, 'theta': self.theta},
-                laws=lambda s: [RateLaw(s.target.expected, s.theta * BeerGameSystem._get_received(s.source, s))],
+                laws=lambda s: [
+                    DynamicLaw(target=s.target.expected, rate=s.theta * BeerGameSystem._get_received(s.source, s)),
+                ],
             ),
         ]
 
@@ -598,13 +604,13 @@ class BeerGameSystem(BaseSystem):
                 'retailer_backlog',
                 roles={'target': 'retailer'},
                 params=demand,
-                laws=lambda s: [RateLaw(s.target.backlog, _get_demand(s, s.t))],
+                laws=lambda s: [DynamicLaw(target=s.target.backlog, rate=_get_demand(s, s.t))],
             ),
             Interaction(
                 'retailer_expected',
                 roles={'target': 'retailer'},
                 params={**demand, 'theta': self.theta},
-                laws=lambda s: [RateLaw(s.target.expected, s.theta * _get_demand(s, s.t))],
+                laws=lambda s: [DynamicLaw(target=s.target.expected, rate=s.theta * _get_demand(s, s.t))],
             ),
         ]
 
@@ -623,9 +629,9 @@ class BeerGameSystem(BaseSystem):
                 'production_delay': self.production_delay,
             },
             laws=lambda s: [
-                RateLaw(
-                    s.target.supply_line,
-                    BreweryInteraction._get_orders(s.target, s) - BreweryInteraction._get_completions(s.target, s),
+                DynamicLaw(
+                    target=s.target.supply_line,
+                    rate=BreweryInteraction._get_orders(s.target, s) - BreweryInteraction._get_completions(s.target, s),
                 ),
             ],
         )

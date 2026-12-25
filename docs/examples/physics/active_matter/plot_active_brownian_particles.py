@@ -25,7 +25,7 @@ from shared.checks import check_system
 from shared.physics.active_matter_particles import ActiveBrownianParticlesSystem
 from shared.physics.particles import ActiveDiffusionInteraction, ActiveParticleElement, SelfPropulsionInteraction
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.components.spaces import ContinuousSpace
 from skcomplex.engine.solvers import SDESolver
 from skcomplex.engine.viz import RerunObserver
@@ -128,7 +128,7 @@ class TurningInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the turning of the heading of the target."""
         super()._prepare(context)
-        self.laws_ = [RateLaw(context.target.theta.diff(context.t), context.omega)]
+        self.laws_ = [DynamicLaw(target=context.target.theta.diff(context.t), rate=context.omega)]
 
 
 swimmer = ActiveParticleElement('swimmer', x=[0.0, 0.0], theta=0.0)

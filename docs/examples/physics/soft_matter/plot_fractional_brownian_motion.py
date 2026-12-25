@@ -25,7 +25,7 @@ from shared.checks import check_system
 from skcomplex.analysis import scaling
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import NoiseLaw
+from skcomplex.components.laws import DynamicLaw, NoiseLaw
 from skcomplex.components.spaces import ContinuousSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, FractionalEulerMaruyamaSolver
@@ -98,7 +98,7 @@ class FractionalNoiseInteraction(Interaction):
                 The namespace of the target, the time `t`, and the parameters.
         """
         super()._prepare(context)
-        self.laws_ = [NoiseLaw(context.target.x, sqrt(2 * context.D), hurst=context.H)]
+        self.laws_ = [DynamicLaw(target=context.target.x, noise=sqrt(2 * context.D), noise_params={'hurst': context.H})]
 
 
 class FractionalBrownianMotionSystem(BaseSystem):

@@ -14,7 +14,7 @@ from sage.sets.real_set import RealSet
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, ConstraintLaw
+from skcomplex.components.laws import BaseTerm, ConstraintLaw, StaticLaw
 from skcomplex.types import Role
 
 
@@ -84,8 +84,9 @@ class KirchhoffVoltageInteraction(Interaction):
         super()._prepare(context)
         loop, t = context.target, context.t
         q = getattr(loop, self.state)
-        law = ConstraintLaw(
-            context.L * q.diff(t, 2) + context.R * q.diff(t) + q / context.C == context.V * cos(context.omega * t),
+        law = StaticLaw(
+            constraint=context.L * q.diff(t, 2) + context.R * q.diff(t) + q / context.C
+            == context.V * cos(context.omega * t),
         )
         self.laws_: list[BaseTerm] = [law]
 

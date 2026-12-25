@@ -23,7 +23,7 @@ from sage.sets.real_set import RealSet
 from shared.biology.populations import PopulationElement
 from shared.checks import check_system
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw, UpdateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -87,7 +87,10 @@ class ParasitismInteraction(Interaction):
         s = context
         hosts, parasitoids = s.host.x, s.parasitoid.x
         escape = exp(-s.a * parasitoids)
-        self.laws_ = [UpdateLaw(hosts, s.k * hosts * escape), UpdateLaw(parasitoids, s.c * hosts * (1 - escape))]
+        self.laws_ = [
+            DynamicLaw(target=hosts, update=s.k * hosts * escape),
+            DynamicLaw(target=parasitoids, update=s.c * hosts * (1 - escape)),
+        ]
 
 
 class NicholsonBaileySystem(BaseSystem):

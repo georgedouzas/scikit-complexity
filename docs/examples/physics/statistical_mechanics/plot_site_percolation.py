@@ -22,7 +22,7 @@ from scipy import ndimage
 from shared.checks import check_system, expect_error
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw, UpdateLaw
 from skcomplex.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.runtime import BaseObserver
@@ -98,7 +98,14 @@ class FireSpreadInteraction(Interaction):
                 The namespace of the target, the time `t`, and the parameters.
         """
         super()._prepare(context)
-        self.laws_ = [UpdateLaw(context.target.cover, self._burn, neighborhood=NEAREST, label=self.label)]
+        self.laws_ = [
+            DynamicLaw(
+                target=context.target.cover,
+                update=self._burn,
+                update_params={'neighborhood': NEAREST},
+                label=self.label,
+            ),
+        ]
 
 
 class SitePercolationSystem(BaseSystem):

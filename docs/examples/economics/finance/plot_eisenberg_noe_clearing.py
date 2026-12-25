@@ -44,7 +44,7 @@ class PaymentClearingInteraction(PolicyRuleInteraction[SystemView]):
             Unused, since the clearing overrides `_act`.
 
         phase:
-            The phase the clearing acts in, or `None` for the default phase.
+            The phase the clearing acts in, or `''` for the default phase.
 
         banks:
             The path of the group of banks.
@@ -60,7 +60,7 @@ class PaymentClearingInteraction(PolicyRuleInteraction[SystemView]):
         label: str,
         *,
         rule: None = None,
-        phase: str | None = None,
+        phase: str = '',
         banks: Role,
         liabilities: Sequence[Sequence[float]] = (),
     ) -> None:

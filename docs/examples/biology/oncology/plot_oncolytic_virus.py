@@ -23,7 +23,7 @@ from shared.checks import check_system
 from shared.general.reactions import ReactionInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -184,13 +184,15 @@ class OncolyticVirusSystem(BaseSystem):
             Interaction(
                 'uninfected_growth',
                 roles={'target': 'tumour'},
-                laws=lambda s: [RateLaw(s.target.AU, s.target.AU * (1 - s.target.AU - s.target.AV))],
+                laws=lambda s: [DynamicLaw(target=s.target.AU, rate=s.target.AU * (1 - s.target.AU - s.target.AV))],
             ),
             Interaction(
                 'infected_growth',
                 roles={'target': 'tumour'},
                 params={'r': self.r},
-                laws=lambda s: [RateLaw(s.target.AV, s.r * s.target.AV * (1 - s.target.AU - s.target.AV))],
+                laws=lambda s: [
+                    DynamicLaw(target=s.target.AV, rate=s.r * s.target.AV * (1 - s.target.AU - s.target.AV)),
+                ],
             ),
             ReactionInteraction(
                 'infection',

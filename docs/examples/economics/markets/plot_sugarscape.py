@@ -34,7 +34,7 @@ from shared.general.agents import BirthDeathInteraction, MovementInteraction
 from skcomplex.analysis import distribution
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.engine.backends import BaseBackend
@@ -179,7 +179,7 @@ class ForagingInteraction(Interaction):
             The largest age of every forager, `inf` for an immortal one.
 
         phase:
-            The phase of the step the foraging runs in, or `None` for the default phase.
+            The phase of the step the foraging runs in, or `''` for the default phase.
     """
 
     _law_classes = (UpdateLaw,)
@@ -193,7 +193,7 @@ class ForagingInteraction(Interaction):
         vision: Annotated[npt.ArrayLike, PerMember('target'), NN] = 1.0,
         metabolism: Annotated[npt.ArrayLike, PerMember('target'), RealSet.closed_open(0, oo)] = 1.0,
         lifespan: Annotated[npt.ArrayLike, PerMember('target')] = float('inf'),
-        phase: str | None = None,
+        phase: str = '',
     ) -> None:
         super().__init__(label)
         self.target = target
@@ -212,9 +212,9 @@ class ForagingInteraction(Interaction):
         """
         super()._prepare(context)
         self.laws_: list[BaseTerm] = [
-            UpdateLaw(context.target, self._harvest, phase=self.phase),
-            UpdateLaw(context.target, self._burn, phase=self.phase),
-            UpdateLaw(context.target, self._grow_older, phase=self.phase),
+            DynamicLaw(target=context.target, update=self._harvest, label=self.phase),
+            DynamicLaw(target=context.target, update=self._burn, label=self.phase),
+            DynamicLaw(target=context.target, update=self._grow_older, label=self.phase),
         ]
 
     @staticmethod
@@ -563,7 +563,7 @@ class SugarscapeSystem(BaseSystem):
                 ),
             ],
             space=space,
-            solver=MesaSolver(phases={'foraging': {}, 'growth': {}}),
+            solver=MesaSolver(phases={'foraging': {'laws': ['foraging']}, 'growth': {'laws': ['growth']}}),
         )
 
 

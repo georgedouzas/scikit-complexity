@@ -177,7 +177,7 @@ class HeuristicPricingInteraction(PolicyRuleInteraction[SystemView]):
         self,
         label: str,
         *,
-        phase: str | None = None,
+        phase: str = '',
         traders: Role,
         rate: Annotated[float, RealSet.open(0, oo)] = 1.1,
         strength: float = 1.2,
@@ -395,7 +395,13 @@ class BrockHommesSystem(BaseSystem):
             self.label,
             elements=[traders],
             interactions=[learning, choice, pricing],
-            solver=MesaSolver(phases={'learning': {}, 'choice': {}, 'pricing': {}}),
+            solver=MesaSolver(
+                phases={
+                    'learning': {'laws': ['learning']},
+                    'choice': {'laws': ['choice']},
+                    'pricing': {'laws': ['pricing']},
+                },
+            ),
         )
 
 

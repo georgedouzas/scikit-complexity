@@ -24,7 +24,7 @@ from shared.checks import check_system, expect_error
 from shared.engineering.mechanics import SpringDamperInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, RateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
@@ -94,7 +94,9 @@ class RoadInteraction(Interaction):
         super()._prepare(context)
         y1, t = getattr(context.target, self.state), context.t
         force = -context.k1 * (y1 - context.A * sin(context.omega * t))
-        self.laws_: list[BaseTerm] = [RateLaw(y1.diff(t, 2), force / self._read_parameter(context, self.mass))]
+        self.laws_: list[BaseTerm] = [
+            DynamicLaw(target=y1.diff(t, 2), rate=force / self._read_parameter(context, self.mass)),
+        ]
 
 
 def _get_piezo_voltage(s: SimpleNamespace) -> Expression:

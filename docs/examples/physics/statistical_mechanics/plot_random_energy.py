@@ -22,7 +22,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import ConstraintLaw
+from skcomplex.components.laws import ConstraintLaw, StaticLaw
 from skcomplex.components.laws.utils import reduction
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -141,9 +141,9 @@ class BoltzmannSumInteraction(Interaction):
         energy = reduction(s.energy * exp(weight - log_partition), over=s.levels)
         entropy = (s.target.log_partition + s.target.energy / s.temperature) / s.n_spins
         self.laws_ = [
-            ConstraintLaw(s.target.log_partition == log_partition, target=s.target.log_partition),
-            ConstraintLaw(s.target.energy == energy, target=s.target.energy),
-            ConstraintLaw(s.target.entropy == entropy, target=s.target.entropy),
+            StaticLaw(constraint=s.target.log_partition == log_partition, over=s.target.log_partition),
+            StaticLaw(constraint=s.target.energy == energy, over=s.target.energy),
+            StaticLaw(constraint=s.target.entropy == entropy, over=s.target.entropy),
         ]
 
 

@@ -6,7 +6,7 @@ The module covers preferential attachment, fitness, triad formation, copying, gr
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -18,8 +18,8 @@ from sage.sets.real_set import RealSet
 from shared.mathematics.networks import VertexElement
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import BaseInteraction, Interaction
-from skcomplex.components.laws import UpdateLaw
-from skcomplex.components.laws.utils import neighbors
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.components.laws.utils import draw, edge, neighbors
 from skcomplex.components.spaces import BaseSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -156,11 +156,6 @@ class BarabasiAlbertSystem(BaseSystem):
     _topics = ('network', 'growth', 'preferential attachment', 'scale-free')
 
     @staticmethod
-    def _get_degree(node: SimpleNamespace) -> object:
-        """Return the degree of a candidate node, its weight under preferential attachment."""
-        return neighbors(1)
-
-    @staticmethod
     def _get_bookkeeping() -> list[Interaction]:
         """Return the updates that age every node and read its degree from the edges.
 
@@ -170,12 +165,12 @@ class BarabasiAlbertSystem(BaseSystem):
             Interaction(
                 'ageing',
                 roles={'target': 'nodes'},
-                laws=lambda s: [UpdateLaw(s.target.age, s.target.age + 1, increment=True)],
+                laws=lambda s: [DynamicLaw(target=s.target.age, increment=s.target.age + 1)],
             ),
             Interaction(
                 'degree',
                 roles={'target': 'nodes'},
-                laws=lambda s: [UpdateLaw(s.target.degree, neighbors(1))],
+                laws=lambda s: [DynamicLaw(target=s.target.degree, update=neighbors(1))],
             ),
         ]
 
@@ -258,30 +253,34 @@ class BarabasiAlbertSystem(BaseSystem):
             )
             raise ValidationError(error_msg)
 
-    def _get_weight(self, s: SimpleNamespace) -> Callable[[SimpleNamespace], object] | None:
-        """Return the weight of a candidate node for a new edge, or `None` for uniform attachment.
+    def _get_weight(self, s: SimpleNamespace) -> object:
+        """Return the weight of a candidate node `s.j` for a new edge, or `None` for uniform attachment.
 
         It is `k + offset`, with the offset `s.offset` of the growth, times the fitness of the node with `fitness`.
         """
         if self.attachment == 'uniform':
             return None
         if self.fitness:
-            return lambda node: node.fitness * (neighbors(1) + s.offset)
-        return lambda node: neighbors(1) + s.offset
+            return s.j.fitness * (s.j.degree + s.offset)
+        return s.j.degree + s.offset
 
-    def _get_growth(self, values: tuple[tuple[str, object], ...]) -> Interaction:
+    def _get_arrival(self, s: SimpleNamespace) -> list[DynamicLaw]:
+        """Return the arrival of a node of age 0 that joins `edges` nodes its weight draws."""
+        reset = {s.created.age: 0}
+        if self.fitness:
+            reset[s.created.fitness] = draw('fitness', 'uniform', loc=0.0, scale=1.0)
+        jump = {'probability': 1, 'change': {edge(s.created, s.j): self.edges}, 'reset': reset}
+        weight = self._get_weight(s)
+        return [DynamicLaw(jumps={'arrive': jump if weight is None else {**jump, 'weight': weight}})]
+
+    def _get_growth(self) -> Interaction:
         """Return the growth that adds a node with its values and edges, holding the offset of the weight."""
         return Interaction(
             'growth',
+            roles={'created': 'nodes'},
+            along='pairs',
             params={'offset': self.offset},
-            laws=lambda s: [
-                UpdateLaw(
-                    None,
-                    1,
-                    request='add-node',
-                    request_params={'edges': self.edges, 'values': values, 'toward': self._get_weight(s)},
-                ),
-            ],
+            laws=self._get_arrival,
         )
 
     def _build_system(self) -> System:
@@ -290,11 +289,11 @@ class BarabasiAlbertSystem(BaseSystem):
         space = NetworkSpace(nx.complete_graph(self.seed_nodes))
         if not self.fitness:
             nodes = VertexElement('nodes', age=1.0, space=space)
-            growth = self._get_growth((('age', 0.0),))
+            growth = self._get_growth()
             return BarabasiAlbertSystem._get_grown(nodes, growth, label=self.label)
         seed_fitness = check_random_state(self.random_state).uniform(0.0, 1.0, self.seed_nodes)
         nodes = FitnessVertexElement('nodes', age=1.0, fitness=seed_fitness, space=space)
-        growth = self._get_growth((('age', 0.0), ('fitness', lambda rng: rng.uniform(0.0, 1.0))))
+        growth = self._get_growth()
         return BarabasiAlbertSystem._get_grown(nodes, growth, label=self.label)
 
 

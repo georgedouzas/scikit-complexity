@@ -25,7 +25,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, RateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
 from skcomplex.components.spaces import BaseSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -131,7 +131,7 @@ class FlowAdaptationInteraction(Interaction):
         super()._prepare(context)
         s = context
         rate = Call(self._get_adaptation, (s.vessels.C, s.alpha1, s.alpha2, s.gamma), vectorized=True)
-        self.laws_: list[BaseTerm] = [RateLaw(s.vessels.C, rate)]
+        self.laws_: list[BaseTerm] = [DynamicLaw(target=s.vessels.C, rate=rate)]
 
     def _get_adaptation(
         self,

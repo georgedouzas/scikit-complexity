@@ -23,7 +23,7 @@ from shared.checks import check_system
 from skcomplex.analysis import correlation, distribution
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import NoiseLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw, NoiseLaw, RateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SDESolver
 from skcomplex.engine.viz import RerunObserver
@@ -95,7 +95,10 @@ class ClimateFeedbackInteraction(Interaction):
         """
         super()._prepare(context)
         T = context.target.T
-        self.laws_ = [RateLaw(T.diff(context.t), (0.0 - T) / (1 / context.lam)), NoiseLaw(T, context.sigma)]
+        self.laws_ = [
+            DynamicLaw(target=T.diff(context.t), rate=(0.0 - T) / (1 / context.lam)),
+            DynamicLaw(target=T, noise=context.sigma),
+        ]
 
 
 class HasselmannSystem(BaseSystem):

@@ -22,7 +22,7 @@ from scipy import integrate, stats
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, NoiseLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, NoiseLaw, RateLaw
 from skcomplex.components.spaces import BaseSpace, ContinuousSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -107,8 +107,8 @@ class WeakeningForceInteraction(Interaction):
         super()._prepare(context)
         x = context.target.x
         self.laws_: list[BaseTerm] = [
-            RateLaw(x, -context.k * x / (1 + (x / context.ell) ** 2)),
-            NoiseLaw(x, sqrt(2 * context.D)),
+            DynamicLaw(target=x, rate=-context.k * x / (1 + (x / context.ell) ** 2)),
+            DynamicLaw(target=x, noise=sqrt(2 * context.D)),
         ]
 
 

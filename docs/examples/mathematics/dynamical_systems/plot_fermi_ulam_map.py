@@ -24,7 +24,7 @@ from sage.all__sagemath_symbolics import abs_symbolic, pi, sin
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
 from skcomplex.components.laws.utils import mod
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -71,10 +71,10 @@ class FermiUlamMapInteraction(Interaction):
         u, theta = context.target.u, context.target.theta
         epsilon = context.epsilon
         self.laws_: list[BaseTerm] = [
-            UpdateLaw(u, abs_symbolic(u + epsilon * sin(theta))),
-            UpdateLaw(
-                theta,
-                mod(
+            DynamicLaw(target=u, update=abs_symbolic(u + epsilon * sin(theta))),
+            DynamicLaw(
+                target=theta,
+                update=mod(
                     theta + 2 * pi / abs_symbolic(u + epsilon * sin(theta)),
                     2 * pi,
                 ),

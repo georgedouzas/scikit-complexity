@@ -27,7 +27,7 @@ from shared.engineering.traffic_rings import get_density_bump
 from shared.general.dynamics import RelaxationInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import divergence
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.engine.backends import BaseBackend
@@ -202,13 +202,13 @@ class PayneSystem(BaseSystem):
         density = Interaction(
             'density',
             roles={'target': 'road'},
-            laws=lambda s: [RateLaw(s.target.rho, -divergence([s.target.q]))],
+            laws=lambda s: [DynamicLaw(target=s.target.rho, rate=-divergence([s.target.q]))],
         )
         flow = Interaction(
             'flow',
             roles={'target': 'road'},
             params={'vmax': self.vmax, 'rho_max': self.rho_max, 'tau': self.tau},
-            laws=lambda s: [RateLaw(s.target.q, -divergence([self._get_payne_flux(s)]))],
+            laws=lambda s: [DynamicLaw(target=s.target.q, rate=-divergence([self._get_payne_flux(s)]))],
         )
         relaxation = SpeedAdaptationInteraction(
             'relaxation',

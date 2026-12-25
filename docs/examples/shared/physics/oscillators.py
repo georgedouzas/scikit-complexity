@@ -18,7 +18,7 @@ from sage.sets.real_set import RealSet
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.components.spaces import BaseSpace
 from skcomplex.types import Observable, Period, PerMember, Role
 
@@ -138,7 +138,7 @@ class PhaseRotationInteraction(Interaction):
                 The namespace of the target, the time `t`, and the parameters.
         """
         super()._prepare(context)
-        self.laws_ = [RateLaw(context.target.theta.diff(context.t), context.omega)]
+        self.laws_ = [DynamicLaw(target=context.target.theta.diff(context.t), rate=context.omega)]
 
 
 class SitedOscillatorElement(PhaseOscillatorElement):
@@ -247,8 +247,8 @@ class StuartLandauInteraction(Interaction):
         omega, tau = context.omega, context.tau
         saturation = context.kappa * (s.x**2 + s.y**2)
         self.laws_ = [
-            RateLaw(s.x.diff(t), tau * (mu * s.x - omega * s.y - saturation * (s.x - beta * s.y))),
-            RateLaw(s.y.diff(t), tau * (mu * s.y + omega * s.x - saturation * (s.y + beta * s.x))),
+            DynamicLaw(target=s.x.diff(t), rate=tau * (mu * s.x - omega * s.y - saturation * (s.x - beta * s.y))),
+            DynamicLaw(target=s.y.diff(t), rate=tau * (mu * s.y + omega * s.x - saturation * (s.y + beta * s.x))),
         ]
 
 

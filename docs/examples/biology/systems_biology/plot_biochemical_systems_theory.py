@@ -22,7 +22,7 @@ from sage.all__sagemath_symbolics import SR, Expression
 from shared.biology.kinetics import SpeciesElement
 from shared.checks import check_system
 from skcomplex.components.interactions import BaseInteraction, Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
@@ -161,7 +161,10 @@ class GeneralizedMassActionInteraction(Interaction):
         values = [item.x for item in s.species]
         fluxes = self._get_fluxes(s, values)
         self.laws_ = [
-            RateLaw(value, sum((c * flux for c, flux in zip(row, fluxes, strict=True) if c), start=SR(0)))
+            DynamicLaw(
+                target=value,
+                rate=sum((c * flux for c, flux in zip(row, fluxes, strict=True) if c), start=SR(0)),
+            )
             for value, row in zip(values, self._get_stoichiometry(), strict=True)
         ]
 

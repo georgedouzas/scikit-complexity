@@ -23,10 +23,10 @@ from sage.all__sagemath_symbolics import exp
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
 from skcomplex.components.laws.utils import reduction
 from skcomplex.engine.backends import BaseBackend, NumpyBackend
-from skcomplex.engine.solvers import BaseSolver, GradientDescentSolver
+from skcomplex.engine.solvers import BaseSolver, GradientDescentSolver, IterationSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, System
 from skcomplex.types import Array, Observable, Role, check_random_state
@@ -169,7 +169,7 @@ class InputCouplingInteraction(Interaction):
         """
         super()._prepare(context)
         drive = reduction(context.source.x, weights=context.D)
-        self.laws_: list[BaseTerm] = [UpdateLaw(context.target.u, drive, phase='drive')]
+        self.laws_: list[BaseTerm] = [DynamicLaw(target=context.target.u, update=drive, label='drive')]
 
 
 class RecurrenceCouplingInteraction(Interaction):
@@ -208,7 +208,7 @@ class RecurrenceCouplingInteraction(Interaction):
         hidden = context.target
         recurrent = reduction(hidden.s, weights=context.A)
         activity = 1 / (1 + exp(-(recurrent + hidden.u + hidden.b)))
-        self.laws_: list[BaseTerm] = [UpdateLaw(hidden.s, activity, phase='hidden')]
+        self.laws_: list[BaseTerm] = [DynamicLaw(target=hidden.s, update=activity, label='hidden')]
 
 
 class ReadoutCouplingInteraction(Interaction):
@@ -250,7 +250,7 @@ class ReadoutCouplingInteraction(Interaction):
         outputs = context.target
         readout = reduction(context.source.s, weights=context.W)
         prediction = 1 / (1 + exp(-(readout + outputs.c)))
-        self.laws_: list[BaseTerm] = [UpdateLaw(outputs.y, prediction, phase='readout')]
+        self.laws_: list[BaseTerm] = [DynamicLaw(target=outputs.y, update=prediction, label='readout')]
 
 
 class ElmanNetworkSystem(BaseSystem):
@@ -446,6 +446,7 @@ class ElmanNetworkSystem(BaseSystem):
                     W=rng.normal(0.0, WEIGHT_SCALE, (1, self.n_hidden)),
                 ),
             ],
+            solver=IterationSolver(phases={name: {'laws': [name]} for name in ('drive', 'hidden', 'readout')}),
         )
         solver = GradientDescentSolver(
             system='net',

@@ -23,7 +23,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import draw, where
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -262,12 +262,14 @@ class BrockMirmanGrowthSystem(BaseSystem):
                     'saving',
                     roles={'target': 'economy'},
                     params={'alpha': self.alpha, 'beta': self.beta, 'z_low': self.z_low, 'z_high': self.z_high},
-                    laws=lambda s: [UpdateLaw(s.target.K, s.alpha * s.beta * _get_output(s.target, s))],
+                    laws=lambda s: [DynamicLaw(target=s.target.K, update=s.alpha * s.beta * _get_output(s.target, s))],
                 ),
                 Interaction(
                     'productivity',
                     roles={'target': 'economy'},
-                    laws=lambda s: [UpdateLaw(s.target.regime, self._draw_regime(s.target.regime, chain))],
+                    laws=lambda s: [
+                        DynamicLaw(target=s.target.regime, update=self._draw_regime(s.target.regime, chain)),
+                    ],
                 ),
             ],
         )

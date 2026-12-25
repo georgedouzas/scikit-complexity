@@ -25,7 +25,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system, expect_error
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
 from skcomplex.components.spaces import NetworkSpace
 from skcomplex.components.types import AgentViewProtocol
 from skcomplex.engine.backends import BaseBackend
@@ -183,7 +183,7 @@ class GameTransitionsInteraction(Interaction):
                 The namespace of the symbols the laws can use.
         """
         super()._prepare(s)
-        self.laws_: list[BaseTerm] = [UpdateLaw(s, self._evolve)]
+        self.laws_: list[BaseTerm] = [DynamicLaw(target=s, update=self._evolve)]
 
     def _get_edges(self, players: list[DonorView]) -> tuple[IntArray, IntArray]:
         """Return the two ends of every edge, as indices of the players."""

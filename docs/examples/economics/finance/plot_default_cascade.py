@@ -44,7 +44,7 @@ class DefaultCascadeInteraction(PolicyRuleInteraction[SystemView]):
             Unused, since the cascade overrides `_act`.
 
         phase:
-            The phase the cascade acts in, or `None` for the default phase.
+            The phase the cascade acts in, or `''` for the default phase.
 
         banks:
             The path of the group of banks.
@@ -66,7 +66,7 @@ class DefaultCascadeInteraction(PolicyRuleInteraction[SystemView]):
         label: str,
         *,
         rule: None = None,
-        phase: str | None = None,
+        phase: str = '',
         banks: Role,
         liabilities: Sequence[Sequence[float]] = (),
         threshold: float = 0.0,

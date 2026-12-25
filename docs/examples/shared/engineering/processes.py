@@ -16,7 +16,7 @@ from sage.all__sagemath_symbolics import Expression, oo, sin
 from sage.sets.real_set import RealSet
 
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, RateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
 from skcomplex.components.laws.utils import distributed_delay, minimum
 from skcomplex.types import Role
 
@@ -152,18 +152,15 @@ class RiceMillInteraction(Interaction):
         losses = 1 - s.outturn - s.husk_share - s.bran_share
         perceived = distributed_delay(RiceMillInteraction._get_indicated_milling(s), s.perception_time, conserved=False)
         return [
-            RateLaw({s.paddy: +1}, RiceMillInteraction._get_procurement(s), label='paddy_purchases'),
-            RateLaw({s.paddy: -1, s.rice: +1}, s.outturn * milling, label='milled_rice'),
-            RateLaw({s.paddy: -1, s.husk: +1}, s.husk_share * milling, label='husk_output'),
-            RateLaw({s.paddy: -1, s.bran: +1}, s.bran_share * milling, label='bran_output'),
-            RateLaw({s.paddy: -1}, losses * milling, label='milling_losses'),
-            RateLaw({s.rice: -1}, s.rice / s.dispatch_time, label='rice_sales'),
-            RateLaw({s.husk: -1}, s.husk / s.by_product_time, label='husk_sales'),
-            RateLaw({s.bran: -1}, s.bran / s.by_product_time, label='bran_sales'),
-            RateLaw(
-                s.capacity,
-                (perceived - s.capacity) / s.expansion_time,
-            ),
+            DynamicLaw(target={s.paddy: +1}, rate=RiceMillInteraction._get_procurement(s), label='paddy_purchases'),
+            DynamicLaw(target={s.paddy: -1, s.rice: +1}, rate=s.outturn * milling, label='milled_rice'),
+            DynamicLaw(target={s.paddy: -1, s.husk: +1}, rate=s.husk_share * milling, label='husk_output'),
+            DynamicLaw(target={s.paddy: -1, s.bran: +1}, rate=s.bran_share * milling, label='bran_output'),
+            DynamicLaw(target={s.paddy: -1}, rate=losses * milling, label='milling_losses'),
+            DynamicLaw(target={s.rice: -1}, rate=s.rice / s.dispatch_time, label='rice_sales'),
+            DynamicLaw(target={s.husk: -1}, rate=s.husk / s.by_product_time, label='husk_sales'),
+            DynamicLaw(target={s.bran: -1}, rate=s.bran / s.by_product_time, label='bran_sales'),
+            DynamicLaw(target=s.capacity, rate=(perceived - s.capacity) / s.expansion_time),
         ]
 
 

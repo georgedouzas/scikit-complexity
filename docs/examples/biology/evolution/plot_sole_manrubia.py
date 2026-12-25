@@ -26,8 +26,8 @@ from shared.biology.networks import EdgeDrawInteraction, WeightedEdgeElement
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
-from skcomplex.components.laws.utils import neighbors, where
+from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws.utils import edge, neighbors, node, where
 from skcomplex.components.spaces import BaseSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -115,7 +115,9 @@ class DependencyFieldInteraction(Interaction):
                 The namespace with `context.species` and `context.couplings`.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [UpdateLaw(context.species.h, neighbors(1, weights=context.couplings.w))]
+        self.laws_: list[BaseTerm] = [
+            DynamicLaw(target=context.species.h, update=neighbors(1, weights=context.couplings.w)),
+        ]
 
 
 class SoleManrubiaSystem(BaseSystem):
@@ -223,9 +225,9 @@ class SoleManrubiaSystem(BaseSystem):
         rng = check_random_state(self.random_state)
         graph = nx.DiGraph()
         graph.add_nodes_from(range(self.n_species))
-        for node in range(self.n_species):
-            others = rng.choice(np.delete(np.arange(self.n_species), node), size=self.k, replace=False)
-            graph.add_edges_from((node, int(other)) for other in others)
+        for species in range(self.n_species):
+            others = rng.choice(np.delete(np.arange(self.n_species), species), size=self.k, replace=False)
+            graph.add_edges_from((species, int(other)) for other in others)
         space = NetworkSpace(graph).prepare()
         edges = graph.number_of_edges()
         couplings = rng.uniform(-1, 1, edges)
@@ -242,15 +244,22 @@ class SoleManrubiaSystem(BaseSystem):
                 Interaction(
                     'ageing',
                     roles={'target': 'species'},
-                    laws=lambda s: [UpdateLaw(s.target.age, s.target.age + 1, increment=True)],
+                    laws=lambda s: [DynamicLaw(target=s.target.age, increment=s.target.age + 1)],
                 ),
-                Interaction('extinction', roles={'nodes': 'species'}, laws=self._get_extinction, along='edges'),
+                Interaction(
+                    'extinction',
+                    among='species',
+                    roles={'created': 'species'},
+                    laws=self._get_extinction,
+                    along='pairs',
+                ),
             ],
         )
 
     def _get_extinction(self, s: SimpleNamespace) -> list[BaseTerm]:
         """Return the replacement of a species whose field turns negative by a new species."""
-        return [UpdateLaw(None, where(s.source.h < 0, 1, 0), request='replace-node', request_params={'edges': self.k})]
+        replace = {'probability': where(s.i.h < 0, 1, 0), 'change': {node(s.i): -1, edge(s.created, s.j): self.k}}
+        return [DynamicLaw(jumps={'replace': replace})]
 
 
 SYSTEM = 'sole_manrubia'

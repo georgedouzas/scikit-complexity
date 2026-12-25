@@ -26,7 +26,7 @@ class StockFlowSystem(BaseSystem):
     labelled `flows`, as scikit-learn keeps the data apart from the parameters of an estimator. Every flow leaves a
     stock, or comes from outside the system, and enters a stock, or leaves the system, at a rate that is a function of
     a namespace whose `target` holds the stocks, whose `t` holds the time, and which holds every parameter by name. A
-    flow is the rate law `RateLaw({leaves: -1, enters: +1}, f, label=flow)`, so the trajectory reports it as
+    flow is the law `DynamicLaw(target={leaves: -1, enters: +1}, rate=f, label=flow)`, so the trajectory reports it as
     `<element>.<flow>`, and a flow between two stocks keeps their total.
 
     A subclass returns the stocks, flows, and parameters from the hooks `_get_stocks`, `_get_flows`, and

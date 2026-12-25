@@ -28,7 +28,7 @@ from shared.checks import check_system, expect_error
 from shared.general.agents import ChoiceInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw, UpdateLaw
 from skcomplex.components.laws.utils import reduction
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.engine.backends import BaseBackend
@@ -41,7 +41,9 @@ from skcomplex.types import AnyArray, Array, Observable, Role, check_random_stat
 
 MARKED = 2
 PHASE = 'default'
-STANDARDIZED_AGENTS_SOLVER = MesaSolver(phases={PHASE: {'activation': 'visits', 'groups': ('agents',)}})
+STANDARDIZED_AGENTS_SOLVER = MesaSolver(
+    phases={PHASE: {'laws': [PHASE], 'activation': 'visits', 'groups': ('agents',)}},
+)
 
 
 class ComplexAgentView(AgentViewProtocol, Protocol):
@@ -121,7 +123,7 @@ class StandardizationInteraction(ChoiceInteraction):
             The probability that a visited agent proposes a configuration.
 
         phase:
-            The phase of the step the choice runs in, or `None` for the default phase.
+            The phase of the step the choice runs in, or `''` for the default phase.
     """
 
     def __init__(
@@ -134,7 +136,7 @@ class StandardizationInteraction(ChoiceInteraction):
         H: int = 50,
         intensity: float = 2.0,
         activity: float = 1.0,
-        phase: str | None = None,
+        phase: str = '',
     ) -> None:
         super().__init__(
             label,
@@ -341,7 +343,7 @@ class StandardizedAgentsSystem(BaseSystem):
                 Interaction(
                     'spin',
                     roles={'target': 'agents'},
-                    laws=lambda s: [UpdateLaw(s.target, self._set_spin, phase=PHASE)],
+                    laws=lambda s: [DynamicLaw(target=s.target, update=self._set_spin, label=PHASE)],
                 ),
             ],
         )
@@ -493,14 +495,14 @@ class PayoffFeedback(Interaction):
     _law_classes = (UpdateLaw,)
     _reports: ClassVar[tuple[str, ...]] = ('payoff',)
 
-    def __init__(self, label: str, *, phase: str | None = None) -> None:
+    def __init__(self, label: str, *, phase: str = '') -> None:
         super().__init__(label)
         self.phase = phase
 
     def _prepare(self, context=None):
         """Set the rule that reports the payoff in its phase."""
         super()._prepare(context)
-        self.laws_ = [UpdateLaw(context, self._act, phase=self.phase)]
+        self.laws_ = [DynamicLaw(target=context, update=self._act, label=self.phase)]
 
     def _act(self, system: SystemView) -> None:
         """Report the payoff of option 1."""
@@ -763,7 +765,7 @@ def test_choice_interaction_agent_utility_reads_the_history_of_the_system() -> N
     system = System(
         elements=[group],
         interactions=[choice, PayoffFeedback('feedback', phase='report')],
-        solver=MesaSolver(phases={'choice': {}, 'report': {}}),
+        solver=MesaSolver(phases={'choice': {'laws': ['choice']}, 'report': {'laws': ['report']}}),
         random_state=0,
     )
     trajectory = system.prepare().simulate(5)

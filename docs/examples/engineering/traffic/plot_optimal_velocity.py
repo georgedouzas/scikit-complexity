@@ -22,7 +22,7 @@ from shared.checks import check_system
 from shared.engineering.traffic import CarElement, OptimalVelocityInteraction
 from shared.engineering.traffic_rings import get_ring_positions
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import ContinuousSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
@@ -244,7 +244,7 @@ class _PerCarVelocityInteraction(Interaction):
         s = context
         t, leader, follower = s.t, s.leader.x, s.follower.x
         optimal = s.V0 * (tanh(leader - follower + s.offset - s.hc) + tanh(s.hc))
-        self.laws_ = [RateLaw(follower.diff(t, 2), s.a * (optimal - follower.diff(t)))]
+        self.laws_ = [DynamicLaw(target=follower.diff(t, 2), rate=s.a * (optimal - follower.diff(t)))]
 
 
 def _cars(trajectory, n_cars, variable):

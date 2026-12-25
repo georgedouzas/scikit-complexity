@@ -26,7 +26,7 @@ from shared.checks import check_system, expect_error
 from shared.general.agents import BirthDeathInteraction, MovementInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.engine.backends import BaseBackend
@@ -687,7 +687,7 @@ class StigmergicPredatorPreySystem(BaseSystem):
         return Interaction(
             label,
             roles={'target': group, **roles},
-            laws=lambda s: [UpdateLaw(s.target, rule)],
+            laws=lambda s: [DynamicLaw(target=s.target, update=rule)],
             params=params,
         )
 

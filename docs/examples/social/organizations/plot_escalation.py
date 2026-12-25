@@ -25,7 +25,7 @@ from shared.checks import check_system, expect_error
 from skcomplex.analysis import loops
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import distributed_delay, where
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -232,8 +232,8 @@ class EscalationSystem(BaseSystem):
                 'perception_delay': self.perception_delay,
             },
             laws=lambda s: [
-                RateLaw({s.target.a: +1}, self._build_a(s), label='build_a'),
-                RateLaw({s.target.b: +1}, self._build_b(s), label='build_b'),
+                DynamicLaw(target={s.target.a: +1}, rate=self._build_a(s), label='build_a'),
+                DynamicLaw(target={s.target.b: +1}, rate=self._build_b(s), label='build_b'),
             ],
         )
         return System(self.label, elements=[race], interactions=[build])

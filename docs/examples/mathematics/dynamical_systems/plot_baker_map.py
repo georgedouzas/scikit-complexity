@@ -24,7 +24,7 @@ from shared.checks import check_system
 from skcomplex.analysis import lyapunov
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
 from skcomplex.components.laws.utils import where
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -81,17 +81,17 @@ class BakerMapInteraction(Interaction):
         x, y = context.target.x, context.target.y
         alpha, lambda_a, lambda_b = context.alpha, context.lambda_a, context.lambda_b
         self.laws_: list[BaseTerm] = [
-            UpdateLaw(
-                x,
-                where(
+            DynamicLaw(
+                target=x,
+                update=where(
                     x < alpha,
                     x / alpha,
                     (x - alpha) / (1 - alpha),
                 ),
             ),
-            UpdateLaw(
-                y,
-                where(
+            DynamicLaw(
+                target=y,
+                update=where(
                     x < alpha,
                     lambda_a * y,
                     1 - lambda_b + lambda_b * y,

@@ -22,7 +22,7 @@ from sage.all__sagemath_gap import SymmetricGroup
 from shared.checks import check_system
 from shared.computer_science.automata import GroupCellElement
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw
 from skcomplex.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -77,7 +77,12 @@ class GroupDifferenceInteraction(Interaction):
         super()._prepare(context)
         value = context.target.value
         self.laws_: list[BaseTerm] = [
-            UpdateLaw(value, self._get_function(), neighborhood=FORWARD, label=self.label),
+            DynamicLaw(
+                target=value,
+                update=self._get_function(),
+                update_params={'neighborhood': FORWARD},
+                label=self.label,
+            ),
         ]
 
 

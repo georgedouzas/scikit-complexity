@@ -20,7 +20,7 @@ from shared.checks import check_system
 from skcomplex.analysis import spectrum
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -65,7 +65,7 @@ class DelayedOscillatorInteraction(Interaction):
         """
         super()._prepare(context)
         T, t = context.target.T, context.t
-        self.laws_ = [RateLaw(T.diff(t), T - T**3 - context.alpha * T(t=t - context.delta))]
+        self.laws_ = [DynamicLaw(target=T.diff(t), rate=T - T**3 - context.alpha * T(t=t - context.delta))]
 
 
 class ENSOSystem(BaseSystem):

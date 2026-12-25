@@ -14,7 +14,7 @@ from sage.all__sagemath_symbolics import oo, sqrt
 from sage.sets.real_set import RealSet
 
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import NoiseLaw
+from skcomplex.components.laws import DynamicLaw, NoiseLaw
 from skcomplex.types import PerMember, Role
 
 
@@ -64,4 +64,4 @@ class FrictionNoiseInteraction(Interaction):
         """
         super()._prepare(context)
         gamma = context.gamma
-        self.laws_ = [NoiseLaw(context.target.x, sqrt(2 * gamma * context.temperature) / gamma)]
+        self.laws_ = [DynamicLaw(target=context.target.x, noise=sqrt(2 * gamma * context.temperature) / gamma)]

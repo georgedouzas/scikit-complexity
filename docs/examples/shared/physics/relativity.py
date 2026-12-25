@@ -21,7 +21,7 @@ from sklearn.base import clone
 
 from skcomplex.components.base import BaseComponent
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, RateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
 from skcomplex.components.spaces import ContinuousSpace
 from skcomplex.errors import SpaceError, ValidationError
 from skcomplex.types import Role
@@ -415,8 +415,8 @@ class GeodesicInteraction(Interaction):
             for mu in indices
         ]
         if isinstance(position, FreeModuleElement):
-            return [RateLaw(position.diff(t, 2), vector(SR, rate))]
-        return [RateLaw(SR(position).diff(t, 2), rate[0])]
+            return [DynamicLaw(target=position.diff(t, 2), rate=vector(SR, rate))]
+        return [DynamicLaw(target=SR(position).diff(t, 2), rate=rate[0])]
 
 
 __all__: list[str] = [

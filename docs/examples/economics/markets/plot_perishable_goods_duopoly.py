@@ -32,7 +32,7 @@ from shared.economics.learning import PayoffLearningInteraction
 from shared.general.agents import ChoiceInteraction, MovementInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import BaseSpace, NetworkSpace
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.engine.backends import BaseBackend
@@ -398,7 +398,7 @@ class PerishableGoodsDuopolySystem(BaseSystem):
             'purchase',
             roles={'target': 'customers', 'products': 'products'},
             params={'tau_a': self.tau_a},
-            laws=lambda s: [UpdateLaw(s.target, PerishableGoodsDuopolySystem._buy, phase=PHASE)],
+            laws=lambda s: [DynamicLaw(target=s.target, update=PerishableGoodsDuopolySystem._buy, label=PHASE)],
         )
         satisfaction_update = PayoffLearningInteraction(
             'satisfaction',
@@ -428,7 +428,7 @@ class PerishableGoodsDuopolySystem(BaseSystem):
             ],
             interactions=[choice, movement, purchase, satisfaction_update],
             space=space,
-            solver=MesaSolver(phases={PHASE: {'activation': 'visits', 'groups': ('customers',)}}),
+            solver=MesaSolver(phases={PHASE: {'laws': [PHASE], 'activation': 'visits', 'groups': ('customers',)}}),
         )
 
 

@@ -26,7 +26,7 @@ from shared.checks import check_system
 from shared.general.agents import MovementInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import laplacian
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
@@ -390,7 +390,10 @@ class PheromoneForagingSystem(BaseSystem):
                             roles={'target': 'pheromone'},
                             params={'D': self.D},
                             laws=lambda s: [
-                                RateLaw(s.target.level, self._get_diffusion(s) * laplacian(s.target.level)),
+                                DynamicLaw(
+                                    target=s.target.level,
+                                    rate=self._get_diffusion(s) * laplacian(s.target.level),
+                                ),
                             ],
                         ),
                         EvaporationInteraction(
@@ -413,7 +416,7 @@ class PheromoneForagingSystem(BaseSystem):
                 Interaction(
                     'marking',
                     roles={'target': 'colony/ants', 'pheromone': 'ground/pheromone'},
-                    laws=lambda s: [UpdateLaw(s.target, self._mark)],
+                    laws=lambda s: [DynamicLaw(target=s.target, update=self._mark)],
                     params={'deposit': self.deposit},
                 ),
                 MovementInteraction(
@@ -427,12 +430,12 @@ class PheromoneForagingSystem(BaseSystem):
                 Interaction(
                     'carrying',
                     roles={'target': 'colony/ants'},
-                    laws=lambda s: [UpdateLaw(s.target, self._carry)],
+                    laws=lambda s: [DynamicLaw(target=s.target, update=self._carry)],
                 ),
                 Interaction(
                     'arrival',
                     roles={'target': 'colony/ants'},
-                    laws=lambda s: [UpdateLaw(s.target, self._arrive)],
+                    laws=lambda s: [DynamicLaw(target=s.target, update=self._arrive)],
                 ),
             ],
         )

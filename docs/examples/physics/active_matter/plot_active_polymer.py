@@ -22,7 +22,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import NoiseLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw, NoiseLaw, RateLaw
 from skcomplex.components.laws.utils import laplacian
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.engine.backends import BaseBackend
@@ -127,11 +127,11 @@ class ActiveRouseInteraction(Interaction):
         s, t = context, context.t
         x, y, theta = s.target.x, s.target.y, s.target.theta
         self.laws_ = [
-            RateLaw(x.diff(t), s.v0 * cos(theta) + s.k * laplacian(x)),
-            RateLaw(y.diff(t), s.v0 * sin(theta) + s.k * laplacian(y)),
-            NoiseLaw(x, sqrt(2 * s.D_t)),
-            NoiseLaw(y, sqrt(2 * s.D_t)),
-            NoiseLaw(theta, sqrt(2 * s.D_r)),
+            DynamicLaw(target=x.diff(t), rate=s.v0 * cos(theta) + s.k * laplacian(x)),
+            DynamicLaw(target=y.diff(t), rate=s.v0 * sin(theta) + s.k * laplacian(y)),
+            DynamicLaw(target=x, noise=sqrt(2 * s.D_t)),
+            DynamicLaw(target=y, noise=sqrt(2 * s.D_t)),
+            DynamicLaw(target=theta, noise=sqrt(2 * s.D_r)),
         ]
 
 

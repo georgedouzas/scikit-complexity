@@ -29,7 +29,7 @@ from shared.general.agents import MovementInteraction
 from shared.general.elements import NonnegativeElement
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import BaseSpace, NetworkSpace
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.engine.backends import BaseBackend
@@ -315,13 +315,13 @@ class SIRSystem(BaseSystem):
             'infection',
             roles={'target': 'travellers'},
             params={'tau': settings['tau']},
-            laws=lambda s: [UpdateLaw(s.target, self._infect)],
+            laws=lambda s: [DynamicLaw(target=s.target, update=self._infect)],
         )
         recovery = Interaction(
             'recovery',
             roles={'target': 'travellers'},
             params={'days': settings['days']},
-            laws=lambda s: [UpdateLaw(s.target, self._recover)],
+            laws=lambda s: [DynamicLaw(target=s.target, update=self._recover)],
         )
         travel = MovementInteraction('travel', target='travellers', accept=self._get_step, params={'m': settings['m']})
         return System(self.label, elements=[group], interactions=[infection, recovery, travel], space=space)

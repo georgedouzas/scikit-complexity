@@ -27,7 +27,7 @@ from shared.checks import check_system
 from shared.general.reactions import ReactionInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
@@ -276,7 +276,7 @@ class OncolyticVirusDendriticSystem(BaseSystem):
                 'tumour_growth',
                 roles={'target': 'site'},
                 params={'r1': self.r1},
-                laws=lambda s: [RateLaw(s.target.AU, s.r1 * s.target.AU)],
+                laws=lambda s: [DynamicLaw(target=s.target.AU, rate=s.r1 * s.target.AU)],
             ),
             ReactionInteraction(
                 'infection',
@@ -321,7 +321,7 @@ class OncolyticVirusDendriticSystem(BaseSystem):
                 'virus_release',
                 roles={'target': 'site'},
                 params={'r2': self.r2},
-                laws=lambda s: [RateLaw(s.target.V, s.r2 * s.lysis.k * s.target.AV)],
+                laws=lambda s: [DynamicLaw(target=s.target.V, rate=s.r2 * s.lysis.k * s.target.AV)],
             ),
             DosingInteraction('virus_injection', target='site', state='V', dose=self.uv),
             ReactionInteraction(
@@ -334,19 +334,19 @@ class OncolyticVirusDendriticSystem(BaseSystem):
                 'effector_recruitment',
                 roles={'target': 'site'},
                 params={'a3': self.a3},
-                laws=lambda s: [RateLaw(s.target.E, s.a3 * s.target.AV)],
+                laws=lambda s: [DynamicLaw(target=s.target.E, rate=s.a3 * s.target.AV)],
             ),
             Interaction(
                 'naive_activation',
                 roles={'target': 'site'},
                 params={'m': self.m},
-                laws=lambda s: [RateLaw(s.target.E, s.m * s.target.EN)],
+                laws=lambda s: [DynamicLaw(target=s.target.E, rate=s.m * s.target.EN)],
             ),
             Interaction(
                 'dendritic_activation',
                 roles={'target': 'site'},
                 params={'a4': self.a4},
-                laws=lambda s: [RateLaw(s.target.E, s.a4 * s.target.D)],
+                laws=lambda s: [DynamicLaw(target=s.target.E, rate=s.a4 * s.target.D)],
             ),
             ReactionInteraction(
                 'effector_death',
@@ -358,7 +358,7 @@ class OncolyticVirusDendriticSystem(BaseSystem):
                 'naive_recruitment',
                 roles={'target': 'site'},
                 params={'a5': self.a5},
-                laws=lambda s: [RateLaw(s.target.EN, s.a5 * s.target.AV)],
+                laws=lambda s: [DynamicLaw(target=s.target.EN, rate=s.a5 * s.target.AV)],
             ),
             ReactionInteraction(
                 'naive_death',

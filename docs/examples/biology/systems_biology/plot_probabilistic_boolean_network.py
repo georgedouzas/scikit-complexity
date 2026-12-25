@@ -25,7 +25,7 @@ from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
 from skcomplex.components.laws.utils import draw, where
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -166,8 +166,8 @@ class ProbabilisticFunctionInteraction(Interaction):
         """
         super()._prepare(context)
         self.laws_: list[BaseTerm] = [
-            UpdateLaw(context.target.x, self._get_drawn_value(context)),
-            UpdateLaw(context.target.function, self._get_draw()),
+            DynamicLaw(target=context.target.x, update=self._get_drawn_value(context)),
+            DynamicLaw(target=context.target.function, update=self._get_draw()),
         ]
 
     def _get_draw(self) -> Expression:

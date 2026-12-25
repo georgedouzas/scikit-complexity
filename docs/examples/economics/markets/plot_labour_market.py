@@ -26,7 +26,7 @@ from shared.checks import check_system, expect_error
 from shared.general.matching import MatchingInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
 from skcomplex.components.types import AgentViewProtocol
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, MesaSolver, SystemView
@@ -221,7 +221,7 @@ class JobOffersInteraction(Interaction):
         separation: Annotated[float, RealSet.closed(0, 1)] = 0.05,
         reservation: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         decline: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
-        phase: str | None = 'offers',
+        phase: str = 'offers',
     ) -> None:
         super().__init__(label)
         self.firms = firms
@@ -257,7 +257,7 @@ class JobOffersInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [UpdateLaw(context, self._offer, phase=self.phase)]
+        self.laws_: list[BaseTerm] = [DynamicLaw(target=context, update=self._offer, label=self.phase)]
 
     def _offer(self, system: SystemView) -> None:
         """Post the vacancies of the firms, then set the search, the separations, and the spells of the workers.
@@ -507,7 +507,7 @@ class LabourMarketSystem(BaseSystem):
             self.label,
             elements=[firms, workers],
             interactions=[offers, market],
-            solver=MesaSolver(phases={'offers': {}, 'matching': {}}),
+            solver=MesaSolver(phases={'offers': {'laws': ['offers']}, 'matching': {'laws': ['matching']}}),
         )
 
 

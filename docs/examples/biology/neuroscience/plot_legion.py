@@ -26,7 +26,7 @@ from scipy.ndimage import convolve
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, RateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
 from skcomplex.components.laws.utils import (
     laplacian,
     logistic,
@@ -99,7 +99,7 @@ class InhibitorDecayInteraction(Interaction):
                 The namespace of the target, the time `t`, and the parameters.
         """
         super()._prepare(context)
-        self.laws_ = [RateLaw(context.target.z, -context.phi * context.target.z)]
+        self.laws_ = [DynamicLaw(target=context.target.z, rate=-context.phi * context.target.z)]
 
 
 class TermanWangElement(Element):
@@ -202,8 +202,8 @@ class TermanWangInteraction(Interaction):
         super()._prepare(context)
         s = context.target
         self.laws_ = [
-            RateLaw(s.x, 3 * s.x - s.x**3 + 2 - s.y + context.I),
-            RateLaw(s.y, context.epsilon * (context.gamma * (1 + tanh(s.x / context.beta)) - s.y)),
+            DynamicLaw(target=s.x, rate=3 * s.x - s.x**3 + 2 - s.y + context.I),
+            DynamicLaw(target=s.y, rate=context.epsilon * (context.gamma * (1 + tanh(s.x / context.beta)) - s.y)),
         ]
 
 
@@ -264,7 +264,7 @@ class GlobalInhibitionInteraction(Interaction):
         super()._prepare(context)
         member, hub = context.oscillators, context.inhibitor
         inhibition = -context.W_z * logistic(hub.z - context.theta_z, 0, context.kappa)
-        self.laws_: list[BaseTerm] = [RateLaw(member.x, inhibition)]
+        self.laws_: list[BaseTerm] = [DynamicLaw(target=member.x, rate=inhibition)]
 
 
 class InhibitorDriveInteraction(Interaction):
@@ -325,7 +325,7 @@ class InhibitorDriveInteraction(Interaction):
         super()._prepare(context)
         hub, other = context.inhibitor, context.oscillators
         drive = context.phi * other.m * logistic(other.x - context.theta_x, 0, context.kappa) * SR(1)
-        self.laws_: list[BaseTerm] = [RateLaw(hub.z, reduction(drive, kind='max', over=other))]
+        self.laws_: list[BaseTerm] = [DynamicLaw(target=hub.z, rate=reduction(drive, kind='max', over=other))]
 
 
 class LegionSystem(BaseSystem):
@@ -463,8 +463,14 @@ class LegionSystem(BaseSystem):
         get_excitation = LegionSystem._get_excitation
         settings = {'theta_x': s.theta_x, 'kappa': s.kappa, 'W': s.W}
         return [
-            RateLaw(s.target.x, get_excitation(SimpleNamespace(member=s.target, other=s.source, **settings))),
-            RateLaw(s.source.x, get_excitation(SimpleNamespace(member=s.source, other=s.target, **settings))),
+            DynamicLaw(
+                target=s.target.x,
+                rate=get_excitation(SimpleNamespace(member=s.target, other=s.source, **settings)),
+            ),
+            DynamicLaw(
+                target=s.source.x,
+                rate=get_excitation(SimpleNamespace(member=s.source, other=s.target, **settings)),
+            ),
         ]
 
     @staticmethod
@@ -595,8 +601,8 @@ class _PreviousOscillationInteraction(Interaction):
         active = s.m * logistic(s.x - p.theta_x, 0, p.kappa)
         excitation = p.W * s.share * s.m * (laplacian(active) + 4 * active)
         self.laws_ = [
-            RateLaw(s.x, 3 * s.x - s.x**3 + 2 - s.y + p.I + excitation),
-            RateLaw(s.y, p.epsilon * (p.gamma * (1 + tanh(s.x / p.beta)) - s.y)),
+            DynamicLaw(target=s.x, rate=3 * s.x - s.x**3 + 2 - s.y + p.I + excitation),
+            DynamicLaw(target=s.y, rate=p.epsilon * (p.gamma * (1 + tanh(s.x / p.beta)) - s.y)),
         ]
 
 

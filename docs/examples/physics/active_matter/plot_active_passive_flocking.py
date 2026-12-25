@@ -32,7 +32,7 @@ import shared
 from shared.checks import check_system, expect_error
 from shared.general.elements import PointElement
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import NoiseLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw, NoiseLaw, RateLaw
 from skcomplex.components.laws.utils import neighbors
 from skcomplex.components.spaces import BaseSpace, ContinuousSpace, Neighborhood
 from skcomplex.engine.backends import BaseBackend, NumbaBackend
@@ -150,7 +150,7 @@ class SoftRepulsionInteraction(Interaction):
         energy = self._get_energy(distance, epsilon=s.epsilon, radius=s.radius, exponent=s.exponent)
         slope = SR(energy).diff(distance).subs({distance: r})
         push = neighbors(-slope * separation / r, neighborhood=Neighborhood('radius', {'radius': 2 * self.radius}))
-        self.laws_ = [RateLaw(x.diff(s.t, 2), push)]
+        self.laws_ = [DynamicLaw(target=x.diff(s.t, 2), rate=push)]
 
 
 class TargetSpeedInteraction(Interaction):
@@ -208,8 +208,8 @@ class TargetSpeedInteraction(Interaction):
         velocity = x.diff(t)
         speed = sqrt(velocity.dot_product(velocity) + SOFTENING)
         self.laws_ = [
-            RateLaw(x.diff(t, 2), velocity * (s.mu * (s.v0 - speed) / speed)),
-            NoiseLaw(x.diff(t, 2), s.eta),
+            DynamicLaw(target=x.diff(t, 2), rate=velocity * (s.mu * (s.v0 - speed) / speed)),
+            DynamicLaw(target=x.diff(t, 2), noise=s.eta),
         ]
 
 
@@ -261,7 +261,7 @@ class VelocityFlockingInteraction(Interaction):
         x = s.target.x
         summed = neighbors(s.target.other.x.diff(t), neighborhood=Neighborhood('radius', {'radius': self.reach}))
         force = summed * (s.alpha / sqrt(summed.dot_product(summed) + SOFTENING))
-        self.laws_ = [RateLaw(x.diff(t, 2), force)]
+        self.laws_ = [DynamicLaw(target=x.diff(t, 2), rate=force)]
 
 
 class ActivePassiveFlockingSystem(BaseSystem):

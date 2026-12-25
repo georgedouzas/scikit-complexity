@@ -25,7 +25,7 @@ from shared.physics.mechanics import PendulumSwingInteraction
 from skcomplex import systems
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
@@ -89,13 +89,13 @@ class PendulumSpringInteraction(Interaction):
         one, two = (getattr(context, label) for label in self.inertia)
         stretch = two.length * sin(second.theta) - one.length * sin(first.theta)
         self.laws_ = [
-            RateLaw(
-                first.theta.diff(t, 2),
-                context.k * stretch * one.length * cos(first.theta) / (one.mass * one.length**2),
+            DynamicLaw(
+                target=first.theta.diff(t, 2),
+                rate=context.k * stretch * one.length * cos(first.theta) / (one.mass * one.length**2),
             ),
-            RateLaw(
-                second.theta.diff(t, 2),
-                -context.k * stretch * two.length * cos(second.theta) / (two.mass * two.length**2),
+            DynamicLaw(
+                target=second.theta.diff(t, 2),
+                rate=-context.k * stretch * two.length * cos(second.theta) / (two.mass * two.length**2),
             ),
         ]
 

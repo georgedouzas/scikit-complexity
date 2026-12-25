@@ -24,7 +24,7 @@ from shared.checks import check_system
 from shared.general.agents import BirthDeathInteraction, MovementInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.engine.backends import BaseBackend
@@ -301,7 +301,11 @@ class AgentBasedLotkaVolterraSystem(BaseSystem):
         eat = partial(self._feed, prey=prey)
         return [
             MovementInteraction(f'{group}_walk', target=group, schedule='member'),
-            Interaction(f'{group}_eating', roles={'target': group}, laws=lambda s: [UpdateLaw(s.target, eat)]),
+            Interaction(
+                f'{group}_eating',
+                roles={'target': group},
+                laws=lambda s: [DynamicLaw(target=s.target, update=eat)],
+            ),
             BirthDeathInteraction(
                 f'{group}_breeding',
                 target=group,
@@ -319,7 +323,7 @@ class AgentBasedLotkaVolterraSystem(BaseSystem):
             Interaction(
                 f'{group}_digestion',
                 roles={'target': group},
-                laws=lambda s: [UpdateLaw(s.target, self._clear_meals)],
+                laws=lambda s: [DynamicLaw(target=s.target, update=self._clear_meals)],
             ),
         ]
 

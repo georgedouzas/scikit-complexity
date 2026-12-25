@@ -29,7 +29,7 @@ from sklearn.base import clone
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, RateLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
@@ -230,7 +230,9 @@ class NextGenerationReservoirSystem(BaseSystem):
                 Interaction(
                     'lorenz',
                     roles={'target': 'flow'},
-                    laws=lambda s: [RateLaw(getattr(s.target, name), rate(s)) for name, rate in rates.items()],
+                    laws=lambda s: [
+                        DynamicLaw(target=getattr(s.target, name), rate=rate(s)) for name, rate in rates.items()
+                    ],
                 ),
             ],
             solver=ScipyODESolver(method='RK23', rtol=LORENZ_RTOL, atol=LORENZ_ATOL),
@@ -290,7 +292,7 @@ class NextGenerationReservoirSystem(BaseSystem):
     ) -> list[BaseTerm]:
         """Return the update that adds the increment of a variable to it."""
         value = getattr(s.target, name)
-        return [UpdateLaw(value, value + increment(s), increment=True)]
+        return [DynamicLaw(target=value, increment=value + increment(s))]
 
     @staticmethod
     def _fit_reservoir(
@@ -405,7 +407,11 @@ def lorenz_samples(samples):
 
     def lorenz(s):
         x, y, z = s.target.x, s.target.y, s.target.z
-        return [RateLaw(x, 10.0 * (y - x)), RateLaw(y, x * (28.0 - z) - y), RateLaw(z, x * y - 8.0 / 3.0 * z)]
+        return [
+            DynamicLaw(target=x, rate=10.0 * (y - x)),
+            DynamicLaw(target=y, rate=x * (28.0 - z) - y),
+            DynamicLaw(target=z, rate=x * y - 8.0 / 3.0 * z),
+        ]
 
     flow = System(
         elements=[LorenzFlowElement('flow')],

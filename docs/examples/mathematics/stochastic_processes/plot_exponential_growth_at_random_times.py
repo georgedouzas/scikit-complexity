@@ -25,7 +25,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, JumpLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, JumpLaw, RateLaw
 from skcomplex.components.laws.utils import draw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, RungeKuttaSolver
@@ -112,8 +112,8 @@ class ObservedGrowthInteraction(Interaction):
         x = context.target.x
         waiting = draw('wait', 'expon', scale=1 / context.lam)
         self.laws_: list[BaseTerm] = [
-            RateLaw(x, context.mu * x),
-            JumpLaw(waiting=waiting, reset={x: context.x0}, label='observations'),
+            DynamicLaw(target=x, rate=context.mu * x),
+            DynamicLaw(jumps={'observations': {'waiting': waiting, 'reset': {x: context.x0}}}),
         ]
 
 

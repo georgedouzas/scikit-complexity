@@ -17,7 +17,7 @@ from sage.all__sagemath_symbolics import Expression
 from shared.biology.metabolism.types import Reaction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, ConstraintLaw, ObjectiveLaw
+from skcomplex.components.laws import BaseTerm, ConstraintLaw, ObjectiveLaw, StaticLaw
 from skcomplex.components.laws.utils import both, either
 from skcomplex.errors import ValidationError
 from skcomplex.types import Role
@@ -209,7 +209,7 @@ class FluxBalanceInteraction(Interaction):
             flux = getattr(cell, self.get_flux_name(reaction))
             for metabolite, coefficient in coefficients.items():
                 terms.setdefault(metabolite, []).append(float(coefficient) * flux)
-        return [ConstraintLaw(sum(items[1:], items[0]) == 0) for items in terms.values()]
+        return [StaticLaw(constraint=sum(items[1:], items[0]) == 0) for items in terms.values()]
 
     def _get_bounds(self, cell: SimpleNamespace) -> list[ConstraintLaw]:
         """Return the lower and upper bound of every reaction, gated by its rule."""
@@ -218,8 +218,8 @@ class FluxBalanceInteraction(Interaction):
             flux = getattr(cell, self.get_flux_name(reaction))
             gate = self._get_gate(cell, rule)
             identifier = self._get_identifier(reaction)
-            bounds.append(ConstraintLaw(flux >= getattr(cell, f'lower_{identifier}') * gate))
-            bounds.append(ConstraintLaw(flux <= getattr(cell, f'upper_{identifier}') * gate))
+            bounds.append(StaticLaw(constraint=flux >= getattr(cell, f'lower_{identifier}') * gate))
+            bounds.append(StaticLaw(constraint=flux <= getattr(cell, f'upper_{identifier}') * gate))
         return bounds
 
     def _get_objective(self, cell: SimpleNamespace, biomass: SimpleNamespace | None) -> ObjectiveLaw:
@@ -238,7 +238,7 @@ class FluxBalanceInteraction(Interaction):
             if self.parsimonious:
                 absolutes = [abs(flux) for flux in fluxes]
                 values.append(sum(absolutes[1:], absolutes[0]))
-        return ObjectiveLaw(values, fluxes, active=active, infeasible=self.infeasible)
+        return StaticLaw(objective=values, over=fluxes, active=active, objective_params={'infeasible': self.infeasible})
 
     def _check(self) -> None:
         """Raise an error for a reaction the network cannot read.

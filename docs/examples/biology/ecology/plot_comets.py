@@ -28,7 +28,7 @@ from shared.biology.metabolism import (
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import laplacian
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.engine.backends import BaseBackend
@@ -261,14 +261,20 @@ class CometsSystem(BaseSystem):
                     'biomass_spread',
                     roles={'target': 'biomass'},
                     laws=lambda s: [
-                        RateLaw(s.target.x, self.biomass_diffusion * SECONDS_PER_HOUR * laplacian(s.target.x)),
+                        DynamicLaw(
+                            target=s.target.x,
+                            rate=self.biomass_diffusion * SECONDS_PER_HOUR * laplacian(s.target.x),
+                        ),
                     ],
                 ),
                 Interaction(
                     'glucose_spread',
                     roles={'target': 'glucose'},
                     laws=lambda s: [
-                        RateLaw(s.target.c, self.glucose_diffusion * SECONDS_PER_HOUR * laplacian(s.target.c)),
+                        DynamicLaw(
+                            target=s.target.c,
+                            rate=self.glucose_diffusion * SECONDS_PER_HOUR * laplacian(s.target.c),
+                        ),
                     ],
                 ),
             ],

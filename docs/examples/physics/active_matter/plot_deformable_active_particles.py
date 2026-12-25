@@ -25,7 +25,7 @@ from shared.checks import check_system
 from shared.physics.particles import POINTS
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import NoiseLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw, NoiseLaw, RateLaw
 from skcomplex.components.spaces import BaseSpace, ContinuousSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SDESolver
@@ -147,10 +147,10 @@ class ShapeVelocityCouplingInteraction(Interaction):
         stretch = v.outer_product(v) - speed / 2 * identity_matrix(SR, 2)
         deformation = -s.kappa * tensor + s.b * stretch
         self.laws_ = [
-            RateLaw(x, v),
-            RateLaw(v, s.gamma * v - speed * v - s.a * (tensor * v)),
-            NoiseLaw(v, sqrt(2) * s.noise),
-            RateLaw(S, vector(SR, [deformation[0, 0], deformation[0, 1]])),
+            DynamicLaw(target=x, rate=v),
+            DynamicLaw(target=v, rate=s.gamma * v - speed * v - s.a * (tensor * v)),
+            DynamicLaw(target=v, noise=sqrt(2) * s.noise),
+            DynamicLaw(target=S, rate=vector(SR, [deformation[0, 0], deformation[0, 1]])),
         ]
 
 

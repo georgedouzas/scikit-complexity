@@ -22,7 +22,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -117,9 +117,9 @@ class RosslerFlowInteraction(Interaction):
         s, t = context, context.t
         x1, x2, x3 = s.target.x1, s.target.x2, s.target.x3
         self.laws_ = [
-            RateLaw(x1.diff(t), (-s.omega * x2 - x3) / s.p),
-            RateLaw(x2.diff(t), (s.omega * x1 + s.a * x2) / s.p),
-            RateLaw(x3.diff(t), (s.b + x3 * (x1 - s.c)) / s.p),
+            DynamicLaw(target=x1.diff(t), rate=(-s.omega * x2 - x3) / s.p),
+            DynamicLaw(target=x2.diff(t), rate=(s.omega * x1 + s.a * x2) / s.p),
+            DynamicLaw(target=x3.diff(t), rate=(s.b + x3 * (x1 - s.c)) / s.p),
         ]
 
 
@@ -174,9 +174,9 @@ class LorenzFlowInteraction(Interaction):
         s, t = context, context.t
         x, y, z = s.target.x, s.target.y, s.target.z
         self.laws_ = [
-            RateLaw(x.diff(t), s.sigma * (y - x)),
-            RateLaw(y.diff(t), x * (s.rho - z) - y),
-            RateLaw(z.diff(t), x * y - s.beta * z),
+            DynamicLaw(target=x.diff(t), rate=s.sigma * (y - x)),
+            DynamicLaw(target=y.diff(t), rate=x * (s.rho - z) - y),
+            DynamicLaw(target=z.diff(t), rate=x * y - s.beta * z),
         ]
 
 
@@ -231,7 +231,7 @@ class DriveInteraction(Interaction):
         """
         super()._prepare(context)
         x = getattr(context.target, self.write)
-        self.laws_ = [RateLaw(x.diff(context.t), context.k * getattr(context.source, self.read))]
+        self.laws_ = [DynamicLaw(target=x.diff(context.t), rate=context.k * getattr(context.source, self.read))]
 
 
 class RosslerDrivenLorenzSystem(BaseSystem):

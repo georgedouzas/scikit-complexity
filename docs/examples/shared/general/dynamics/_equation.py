@@ -10,7 +10,7 @@ from typing import ClassVar
 from shared.general.dynamics.types import Equations, Noises
 from skcomplex import Tags
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, NoiseLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, NoiseLaw, RateLaw, UpdateLaw
 from skcomplex.types import Role
 
 PRIME = "'"
@@ -108,12 +108,12 @@ class EquationInteraction(Interaction):
             order = len(name) - len(name.rstrip(PRIME))
             equation, noise = equations.get(name), noises.get(name)
             if self.time == 'discrete' and equation is not None:
-                laws.append(UpdateLaw(state, equation(context)))
+                laws.append(DynamicLaw(target=state, update=equation(context)))
                 continue
             rate = state.diff(context.t, max(order, 1))
             if equation is not None:
-                laws.append(RateLaw(rate, equation(context)))
+                laws.append(DynamicLaw(target=rate, rate=equation(context)))
             if noise is not None:
                 amplitude = noise(context) if callable(noise) else noise
-                laws.append(NoiseLaw(rate, amplitude, convention=self.convention))
+                laws.append(DynamicLaw(target=rate, noise=amplitude, noise_params={'convention': self.convention}))
         self.laws_: list[BaseTerm] = laws

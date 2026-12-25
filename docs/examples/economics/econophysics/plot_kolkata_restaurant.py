@@ -26,7 +26,7 @@ from shared.checks import check_system, expect_error
 from shared.general.agents import ChoiceInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -115,7 +115,7 @@ class CrowdAvoidanceInteraction(ChoiceInteraction):
             The probability that a diner revises its choice in an evening.
 
         phase:
-            The phase the choice runs in, or `None` for the default phase.
+            The phase the choice runs in, or `''` for the default phase.
     """
 
     def __init__(
@@ -127,7 +127,7 @@ class CrowdAvoidanceInteraction(ChoiceInteraction):
         state: str = 'restaurant',
         intensity: float = 1.0,
         activity: float = 1.0,
-        phase: str | None = None,
+        phase: str = '',
     ) -> None:
         super().__init__(
             label,
@@ -175,7 +175,7 @@ class RestaurantsInteraction(Interaction):
             The state of the diners that holds their restaurant.
 
         phase:
-            The phase the restaurants serve in, or `None` for the default phase.
+            The phase the restaurants serve in, or `''` for the default phase.
     """
 
     _law_classes = (UpdateLaw,)
@@ -189,7 +189,7 @@ class RestaurantsInteraction(Interaction):
         target: Role,
         n_restaurants: int = 100,
         by: str = 'restaurant',
-        phase: str | None = None,
+        phase: str = '',
     ) -> None:
         super().__init__(label)
         self.target = target
@@ -206,8 +206,8 @@ class RestaurantsInteraction(Interaction):
         """
         super()._prepare(context)
         self.laws_: list[BaseTerm] = [
-            UpdateLaw(context, self._serve, phase=self.phase),
-            UpdateLaw(context, self._report, phase=self.phase),
+            DynamicLaw(target=context, update=self._serve, label=self.phase),
+            DynamicLaw(target=context, update=self._report, label=self.phase),
         ]
 
     def _serve(self, system: SystemViewProtocol) -> None:

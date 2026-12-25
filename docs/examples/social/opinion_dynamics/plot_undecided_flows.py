@@ -23,7 +23,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, RateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -209,24 +209,24 @@ class UndecidedFlowsSystem(BaseSystem):
         """Return the flows of undecided agents to both sides and back."""
         undecided, against, support = s.target.undecided, s.target.against, s.target.support
         return [
-            RateLaw(
-                {undecided: -1, against: +1},
-                UndecidedFlowsSystem._get_joining_against(s),
+            DynamicLaw(
+                target={undecided: -1, against: +1},
+                rate=UndecidedFlowsSystem._get_joining_against(s),
                 label='joining_against',
             ),
-            RateLaw(
-                {undecided: -1, support: +1},
-                UndecidedFlowsSystem._get_joining_support(s),
+            DynamicLaw(
+                target={undecided: -1, support: +1},
+                rate=UndecidedFlowsSystem._get_joining_support(s),
                 label='joining_support',
             ),
-            RateLaw(
-                {against: -1, undecided: +1},
-                UndecidedFlowsSystem._get_doubting_against(s),
+            DynamicLaw(
+                target={against: -1, undecided: +1},
+                rate=UndecidedFlowsSystem._get_doubting_against(s),
                 label='doubting_against',
             ),
-            RateLaw(
-                {support: -1, undecided: +1},
-                UndecidedFlowsSystem._get_doubting_support(s),
+            DynamicLaw(
+                target={support: -1, undecided: +1},
+                rate=UndecidedFlowsSystem._get_doubting_support(s),
                 label='doubting_support',
             ),
         ]

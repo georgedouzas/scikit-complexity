@@ -22,7 +22,7 @@ import numpy as np
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.components.laws.utils import both, laplacian, where
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.engine.backends import BaseBackend
@@ -134,8 +134,8 @@ class StickSlipInteraction(Interaction):
         friction = context.F0 / (1 + sliding / context.v_c)
         stuck = both(v <= 0, force < context.F0)
         self.laws_ = [
-            RateLaw(x.diff(t), sliding),
-            RateLaw(v.diff(t), where(stuck, 0, (force - friction) / context.m)),
+            DynamicLaw(target=x.diff(t), rate=sliding),
+            DynamicLaw(target=v.diff(t), rate=where(stuck, 0, (force - friction) / context.m)),
         ]
 
 

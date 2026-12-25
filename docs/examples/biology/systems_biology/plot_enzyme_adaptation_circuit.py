@@ -25,7 +25,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system, expect_error
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import BaseInteraction, Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.components.laws.utils import step
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -147,7 +147,7 @@ class EnzymeRegulationInteraction(Interaction):
         """
         super()._prepare(context)
         s = context
-        self.laws_ = [RateLaw(s.target.X, self._get_conversion(s.source.X, s.target.X, s.k, s.K))]
+        self.laws_ = [DynamicLaw(target=s.target.X, rate=self._get_conversion(s.source.X, s.target.X, s.k, s.K))]
 
     def _get_conversion(self, regulator: Expression, X: Expression, k: Expression, K: Expression) -> Expression:
         """Return the Michaelis-Menten conversion of the target by a regulator.
@@ -227,7 +227,7 @@ class EnzymeStimulusInteraction(Interaction):
         super()._prepare(context)
         s = context
         regulator = s.level + step(s.t, self.at, self.change)
-        self.laws_ = [RateLaw(s.target.X, self._get_conversion(regulator, s.target.X, s.k, s.K))]
+        self.laws_ = [DynamicLaw(target=s.target.X, rate=self._get_conversion(regulator, s.target.X, s.k, s.K))]
 
     def _get_conversion(self, regulator: Expression, X: Expression, k: Expression, K: Expression) -> Expression:
         """Return the Michaelis-Menten conversion of the target by the stimulus.

@@ -20,7 +20,7 @@ from sage.all__sagemath_symbolics import SR
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, ConstraintLaw
+from skcomplex.components.laws import BaseTerm, ConstraintLaw, StaticLaw
 from skcomplex.components.laws.utils import where
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.engine.backends import BaseBackend
@@ -152,7 +152,7 @@ class BidRentInteraction(Interaction):
         for index, (yield_, price, cost, rate) in enumerate(crops, start=1):
             bid = yield_ * (price - cost) - yield_ * rate * s.target.distance
             crop, best = where(bid > best, index, crop), where(bid > best, bid, best)
-        return ConstraintLaw(s.target.crop == crop, target=s.target.crop)
+        return StaticLaw(constraint=s.target.crop == crop, over=s.target.crop)
 
 
 class VonThunenSystem(BaseSystem):

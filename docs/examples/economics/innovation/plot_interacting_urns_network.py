@@ -26,7 +26,7 @@ from sage.all__sagemath_symbolics import NN
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
 from skcomplex.components.spaces import BaseSpace, NetworkSpace
 from skcomplex.components.types import AgentViewProtocol
 from skcomplex.engine.backends import BaseBackend
@@ -211,8 +211,8 @@ class TriggeringInteraction(Interaction):
         """
         super()._prepare(context)
         self.laws_: list[BaseTerm] = [
-            UpdateLaw(context.target, self._draw, phase=DRAW),
-            UpdateLaw(context.target, self._grow, phase=GROW),
+            DynamicLaw(target=context.target, update=self._draw, label=DRAW),
+            DynamicLaw(target=context.target, update=self._grow, label=GROW),
         ]
 
     @staticmethod
@@ -404,7 +404,7 @@ class InteractingUrnsNetworkSystem(BaseSystem):
             ],
             interactions=[TriggeringInteraction('triggering', rho=self.rho, nu=self.nu)],
             space=space,
-            solver=MesaSolver(phases={DRAW: {'activation': 'synchronous'}, GROW: {}}),
+            solver=MesaSolver(phases={DRAW: {'laws': [DRAW], 'activation': 'synchronous'}, GROW: {'laws': [GROW]}}),
         )
 
 

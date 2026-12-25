@@ -14,7 +14,7 @@ from sage.sets.real_set import RealSet
 
 from shared.physics.particles import ActiveDiffusionInteraction, ActiveParticleElement, SelfPropulsionInteraction
 from skcomplex.components.interactions import BaseInteraction, Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import neighbors
 from skcomplex.components.spaces import ContinuousSpace, Neighborhood
 from skcomplex.engine.backends import BaseBackend
@@ -31,8 +31,9 @@ class SoftSphereInteraction(Interaction):
     The energy is `k (cutoff - r)^2 / 2` closer than the cutoff, so every member is pushed by `k (cutoff - r)` along the
     line of centres from each member that overlaps it, `x_i' += sum_j k (cutoff - r_ij) (x_i - x_j) / r_ij`. In a
     periodic box the separations are minimum images. The push moves an overdamped sphere, and with `inertia` it moves
-    the acceleration instead, `RateLaw(x.diff(t, 2), push / m)`, divided by the mass `m` of a sphere that has one. It is
-    the contact of disks in a granular layer, of cells in a tissue, or of swimmers that bump into each other.
+    the acceleration instead, `DynamicLaw(target=x.diff(t, 2), rate=push / m)`, divided by the mass `m` of a sphere that
+    has one. It is the contact of disks in a granular layer, of cells in a tissue, or of swimmers that bump into each
+    other.
 
     Args:
         label:
@@ -82,9 +83,9 @@ class SoftSphereInteraction(Interaction):
         push = neighbors(-slope * separation / r, neighborhood=Neighborhood('radius', {'radius': self.cutoff}))
         if self.inertia:
             mass = getattr(s.target, 'm', None)
-            self.laws_ = [RateLaw(x.diff(s.t, 2), push if mass is None else push / mass)]
+            self.laws_ = [DynamicLaw(target=x.diff(s.t, 2), rate=push if mass is None else push / mass)]
         else:
-            self.laws_ = [RateLaw(x.diff(s.t), push)]
+            self.laws_ = [DynamicLaw(target=x.diff(s.t), rate=push)]
 
 
 class MotilityInducedPhaseSeparationSystem(BaseSystem):

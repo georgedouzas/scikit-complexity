@@ -13,7 +13,7 @@ from sage.all__sagemath_symbolics import SR, vector
 from sage.modules.free_module_element import FreeModuleElement
 
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.types import Role
 
 
@@ -71,4 +71,4 @@ class ConstantForceInteraction(Interaction):
         force = context.F
         if isinstance(x, FreeModuleElement) and not isinstance(force, FreeModuleElement):
             force = vector(SR, [force] * len(x))
-        self.laws_ = [RateLaw(x.diff(t, 2), force / mass)]
+        self.laws_ = [DynamicLaw(target=x.diff(t, 2), rate=force / mass)]

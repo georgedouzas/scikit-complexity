@@ -23,7 +23,7 @@ from shared.checks import check_system
 from shared.general.reactions import ReactionInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
@@ -296,7 +296,7 @@ class CellCycleChemotherapySystem(BaseSystem):
                     roles={'target': 'tumour'},
                     params={'b0': self.b0, 'u': self.u1},
                     laws=lambda s: [
-                        RateLaw(s.target.A0, s.b0 * 2 * (1 - s.u) * s.mitosis.k * s.target.A2),
+                        DynamicLaw(target=s.target.A0, rate=s.b0 * 2 * (1 - s.u) * s.mitosis.k * s.target.A2),
                     ],
                 ),
                 Interaction(
@@ -304,7 +304,10 @@ class CellCycleChemotherapySystem(BaseSystem):
                     roles={'target': 'tumour'},
                     params={'b1': self.b1},
                     laws=lambda s: [
-                        RateLaw(s.target.A1, s.b1 * 2 * (1 - s.dormant_daughters.u) * s.mitosis.k * s.target.A2),
+                        DynamicLaw(
+                            target=s.target.A1,
+                            rate=s.b1 * 2 * (1 - s.dormant_daughters.u) * s.mitosis.k * s.target.A2,
+                        ),
                     ],
                 ),
             ]

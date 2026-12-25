@@ -23,7 +23,7 @@ from shared.checks import check_system
 from skcomplex import systems
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import BaseInteraction, Interaction
-from skcomplex.components.laws import EventLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw, EventLaw, RateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -107,7 +107,9 @@ class ElasticCollisionInteraction(Interaction):
         super()._prepare(context)
         t, left, right = context.t, context.left.x, context.right.x
         swap = {left.diff(t): right.diff(t), right.diff(t): left.diff(t)}
-        self.laws_ = [EventLaw(right - left - context.diameter, swap, direction=-1)]
+        self.laws_ = [
+            DynamicLaw(events={'event': {'when': right - left - context.diameter, 'reset': swap, 'direction': -1}}),
+        ]
 
 
 class HangingSwingInteraction(Interaction):
@@ -159,7 +161,7 @@ class HangingSwingInteraction(Interaction):
         """
         super()._prepare(context)
         x = context.target.x
-        self.laws_ = [RateLaw(x.diff(context.t, 2), -context.g * (x - context.rest) / context.length)]
+        self.laws_ = [DynamicLaw(target=x.diff(context.t, 2), rate=-context.g * (x - context.rest) / context.length)]
 
 
 class NewtonsCradleSystem(systems.BaseSystem):

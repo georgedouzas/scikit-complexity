@@ -24,7 +24,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw, UpdateLaw
 from skcomplex.components.laws.utils import clip, draw, where
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -116,7 +116,7 @@ class ResidentMapInteraction(Interaction):
         s = context
         x, y = s.target.x, s.target.y
         resident = (x - s.eta * (x - s.mean)) * exp(-s.alpha * y) + sqrt(x) * s.sigma * draw('chi_x', 'norm')
-        self.laws_ = [UpdateLaw(x, clip(resident, low=0))]
+        self.laws_ = [DynamicLaw(target=x, update=clip(resident, low=0))]
 
 
 class InvaderMapInteraction(Interaction):
@@ -176,7 +176,12 @@ class InvaderMapInteraction(Interaction):
         s = context
         x, y = s.target.x, s.target.y
         grown = y * (1 + s.beta) + sqrt(y) * s.sigma * draw('chi_y', 'norm')
-        self.laws_ = [UpdateLaw(y, clip(where(draw('mutation', 'bernoulli', p=s.p) > 0, y + s.nu * x, grown), low=0))]
+        self.laws_ = [
+            DynamicLaw(
+                target=y,
+                update=clip(where(draw('mutation', 'bernoulli', p=s.p) > 0, y + s.nu * x, grown), low=0),
+            ),
+        ]
 
 
 class IntrinsicInstabilitySystem(BaseSystem):

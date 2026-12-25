@@ -23,7 +23,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import divergence
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.engine.backends import BaseBackend
@@ -182,7 +182,7 @@ class LighthillWhithamRichardsSystem(BaseSystem):
             'density',
             roles={'target': 'road'},
             params={'vmax': self.vmax, 'rho_max': self.rho_max},
-            laws=lambda s: [RateLaw(s.target.rho, -divergence([flux(s)]))],
+            laws=lambda s: [DynamicLaw(target=s.target.rho, rate=-divergence([flux(s)]))],
         )
         return System(
             self.label,

@@ -25,7 +25,7 @@ from shared.checks import check_system
 from shared.general.reactions import ReactionInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
@@ -312,13 +312,13 @@ class DelayedRestingHuntingChemotherapySystem(BaseSystem):
                 'resting_growth',
                 roles={'target': 'patient'},
                 params={'r1': self.r1, 'b1': self.b1},
-                laws=lambda s: [RateLaw(s.target.Q, s.r1 * s.target.Q * (1 - s.b1 * s.target.Q))],
+                laws=lambda s: [DynamicLaw(target=s.target.Q, rate=s.r1 * s.target.Q * (1 - s.b1 * s.target.Q))],
             ),
             Interaction(
                 'tumour_growth',
                 roles={'target': 'patient'},
                 params={'r2': self.r2, 'b2': self.b2},
-                laws=lambda s: [RateLaw(s.target.A, s.r2 * s.target.A * (1 - s.b2 * s.target.A))],
+                laws=lambda s: [DynamicLaw(target=s.target.A, rate=s.r2 * s.target.A * (1 - s.b2 * s.target.A))],
             ),
             ReactionInteraction(
                 'tumour_kill',

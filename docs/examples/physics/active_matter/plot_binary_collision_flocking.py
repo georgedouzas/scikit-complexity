@@ -27,7 +27,7 @@ from scipy.spatial import KDTree
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw, UpdateLaw
 from skcomplex.components.spaces import BaseSpace, ContinuousSpace
 from skcomplex.components.types import AgentViewProtocol
 from skcomplex.engine.backends import BaseBackend
@@ -160,7 +160,7 @@ class BinaryCollisionsInteraction(Interaction):
                 The namespace of the target, the time `t`, and the parameters.
         """
         super()._prepare(context)
-        self.laws_ = [UpdateLaw(context, self._fly)]
+        self.laws_ = [DynamicLaw(target=context, update=self._fly)]
 
     def _fly(self, system: SystemView) -> None:
         """Move the particles for one unit of time.

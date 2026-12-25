@@ -26,7 +26,7 @@ from shared.physics.mechanics import LagrangianInteraction
 from skcomplex import systems
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import EventLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw, EventLaw, RateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
@@ -182,7 +182,10 @@ class BulletImpactInteraction(Interaction):
         t, p = s.t, s.target
         velocity = p.x.diff(t)
         reset = {velocity: 0, p.theta.diff(t): s.m * velocity / ((s.m + s.M) * getattr(s, self.swing).l)}
-        self.laws_ = [RateLaw(p.x.diff(t, 2), 0), EventLaw(p.x, reset, direction=1)]
+        self.laws_ = [
+            DynamicLaw(target=p.x.diff(t, 2), rate=0),
+            DynamicLaw(events={'event': {'when': p.x, 'reset': reset, 'direction': 1}}),
+        ]
 
 
 class BallisticPendulumSystem(systems.BaseSystem):
