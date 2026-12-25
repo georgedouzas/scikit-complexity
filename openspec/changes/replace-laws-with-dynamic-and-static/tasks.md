@@ -73,13 +73,14 @@
   two laws, run it on `src`, `tests`, `docs/overview`, `README.md`, and `docs/examples`, rewrite by hand the calls it
   skips, and verify `grep -rnE "\b(Rate|Noise|Jump|Update|Constraint|Event|Objective)Law\(" src tests docs README.md`
   finds nothing outside the private terms
-- [ ] 6.2 Lower a `DynamicLaw` on a Hilbert-space target, its `rate` to the generator and its jumps to the
-  dissipators, make `GeneratorLaw` and `DissipatorLaw` private terms, add the issue `operator-term`, rewrite the
+- [x] 6.2 Lower a `DynamicLaw` on a Hilbert-space target, its `rate` to the generator and its jumps to the
+  dissipators, add the issue `operator-term`, rewrite the
   gallery's `SubstitutionLaw` and `ProductionLaw` as `DynamicLaw`s with an `update`, and verify
   `pytest tests/engine/solvers/test_operator.py`, `nox -s "gallery-run(field='physics')"`, and the rewriting
   scripts pass
 - [ ] 6.3 Rename the seven classes to the private terms `_RateTerm`, `_NoiseTerm`, `_UpdateTerm`, `_JumpTerm`,
-  `_EventTerm`, `_ConstraintTerm`, and `_ObjectiveTerm`, remove them and `BaseTerm` from the surface, move
+  `_EventTerm`, `_ConstraintTerm`, and `_ObjectiveTerm`, and `GeneratorLaw` and `DissipatorLaw` to `_GeneratorTerm` and
+  `_DissipatorTerm`, so the engine reads all nine in one way, remove them and `BaseTerm` from the surface, move
   `TopologyKind` and `REQUEST_PARAMS` into the engine, so `request` and `request_params` live only on the private terms
   the jumps lower onto, and verify `nox -s tests` and `nox -s gallery` pass
 - [ ] 6.4 Rewrite the user guide's page on laws around the two laws, with a table from each old field to its new
