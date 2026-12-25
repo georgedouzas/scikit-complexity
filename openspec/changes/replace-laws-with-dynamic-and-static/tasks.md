@@ -69,7 +69,7 @@
 
 ## 6. Rewrite with the two laws
 
-- [ ] 6.1 Write a script that rewrites the plain calls of the seven classes, with positional and keyword fields, to the
+- [x] 6.1 Write a script that rewrites the plain calls of the seven classes, with positional and keyword fields, to the
   two laws, run it on `src`, `tests`, `docs/overview`, `README.md`, and `docs/examples`, rewrite by hand the calls it
   skips, and verify `grep -rnE "\b(Rate|Noise|Jump|Update|Constraint|Event|Objective)Law\(" src tests docs README.md`
   finds nothing outside the private terms
