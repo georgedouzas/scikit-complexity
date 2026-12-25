@@ -15,7 +15,7 @@ from sage.sets.real_set import RealSet
 from skcomplex.analysis import loops
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, NoiseLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
 from skcomplex.components.laws.utils import draw, neighbors, where
 from skcomplex.components.spaces import ContinuousSpace, LatticeSpace, Neighborhood, NetworkSpace
 from skcomplex.engine.backends import NumbaBackend, NumpyBackend
@@ -81,7 +81,7 @@ class CobwebInteraction(Interaction):
         """Set the next price."""
         super()._prepare(context)
         s = context
-        self.laws_ = [UpdateLaw(s.target.price, (s.a - s.c - s.d * s.target.price) / s.b)]
+        self.laws_ = [DynamicLaw(target=s.target.price, update=(s.a - s.c - s.d * s.target.price) / s.b)]
 
 
 class SectorElement(Element):
@@ -114,18 +114,18 @@ class CellElement(Element):
 
 def _get_growth_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the exponential growth of the population of the target."""
-    return [RateLaw(s.target.x, s.r * s.target.x)]
+    return [DynamicLaw(target=s.target.x, rate=s.r * s.target.x)]
 
 
 def _get_logistic_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the logistic growth of the population of the target."""
-    return [RateLaw(s.target.x, s.r * s.target.x * (1 - s.target.x / s.K))]
+    return [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))]
 
 
 def _get_brownian_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the drift `mu * price` and the noise `sigma * price` of the price of an asset."""
     price = s.target.price
-    return [RateLaw(price, s.mu * price), NoiseLaw(price, s.sigma * price)]
+    return [DynamicLaw(target=price, rate=s.mu * price), DynamicLaw(target=price, noise=s.sigma * price)]
 
 
 def _get_consumption(s: SimpleNamespace) -> Expression:
@@ -145,7 +145,7 @@ def _get_circuit_laws(s: SimpleNamespace) -> list[BaseTerm]:
         ({firms.deposits: +1}, s.credit * firms.sales, 'lending'),
         ({firms.deposits: -1}, s.repayment * firms.loans, 'repayments'),
     ]
-    return [RateLaw(target, amount, label=flow) for target, amount, flow in flows]
+    return [DynamicLaw(target=target, rate=amount, label=flow) for target, amount, flow in flows]
 
 
 def _get_ledger_laws(s: SimpleNamespace) -> list[BaseTerm]:
@@ -153,7 +153,7 @@ def _get_ledger_laws(s: SimpleNamespace) -> list[BaseTerm]:
     firms, circuit = s.firms, s.circuit
     loans = firms.loans + circuit.credit * firms.sales - circuit.repayment * firms.loans
     consumption = _get_consumption(SimpleNamespace(**vars(circuit), firms=firms, households=s.households))
-    return [UpdateLaw(firms.loans, loans), UpdateLaw(firms.sales, consumption)]
+    return [DynamicLaw(target=firms.loans, update=loans), DynamicLaw(target=firms.sales, update=consumption)]
 
 
 def _economy() -> System:
@@ -201,7 +201,12 @@ def _life(shape: tuple[int, int], **system_params: object) -> System:
         'rule',
         roles={'target': 'cells'},
         laws=lambda s: [
-            UpdateLaw(s.target.alive, LIFE_RULE, neighborhood=MOORE, rule='outer-totalistic', label='rule'),
+            DynamicLaw(
+                target=s.target.alive,
+                update=LIFE_RULE,
+                update_params={'neighborhood': MOORE, 'rule': 'outer-totalistic'},
+                label='rule',
+            ),
         ],
     )
     cells = CellElement('cells', alive=alive.ravel(), space=LatticeSpace(shape))
@@ -215,7 +220,7 @@ def _pushed_gas(n=500):
         'push',
         roles={'target': 'gas'},
         params={'F': [1.0, 0.0]},
-        laws=lambda s: [RateLaw(s.target.x.diff(s.t, 2), s.F / s.inertia.mass)],
+        laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t, 2), rate=s.F / s.inertia.mass)],
     )
     return System(
         elements=[gas],
@@ -286,7 +291,7 @@ class HeaterElement(Element):
 
 def _heating(s):
     """Return the heating of the temperature `T` toward the power of the heater."""
-    return [RateLaw(s.target.T, s.target.power - s.target.T)]
+    return [DynamicLaw(target=s.target.T, rate=s.target.power - s.target.T)]
 
 
 class ChainInteraction(Interaction):
@@ -303,7 +308,7 @@ class ChainInteraction(Interaction):
         x = context.target.x
         matrix = [[context.stay, 1 - context.stay], [0.4, 0.6]]
         weights = [sum(where(x == row, matrix[row][column], 0) for row in range(2)) for column in range(2)]
-        self.laws_ = [UpdateLaw(x, draw('next', 'categorical', weights=weights))]
+        self.laws_ = [DynamicLaw(target=x, update=draw('next', 'categorical', weights=weights))]
 
 
 def _chain():
@@ -492,7 +497,11 @@ def test_simulation_same_random_state_is_reproducible():
 
 def test_simulation_agent_parameters_follow_drive_data():
     """Test that a driven agent group parameter is read by the rules of the run."""
-    saving = Interaction('saving', roles={'target': 'savers'}, laws=lambda s: [UpdateLaw(s.target, _save)])
+    saving = Interaction(
+        'saving',
+        roles={'target': 'savers'},
+        laws=lambda s: [DynamicLaw(target=s.target, update=_save)],
+    )
     system = System(
         elements=[Element('savers', values={'savings': 0.0, 'rate': 1.0}, n_members=3)],
         interactions=[saving],
@@ -695,7 +704,7 @@ class ProgressionInteraction(Interaction):
         """Set the progression of the health."""
         super()._prepare(context)
         s = context
-        self.laws_ = [UpdateLaw(s.target.health, s.target.health + s.step)]
+        self.laws_ = [DynamicLaw(target=s.target.health, update=s.target.health + s.step)]
 
 
 def test_checked_mode_catches_values_outside_alphabet():
@@ -814,7 +823,11 @@ def _get_growing():
     space = NetworkSpace(nx.path_graph(2))
     nodes = Element('nodes', values={'age': 0.0}, space=space)
     links = Element('links', values={'w': 1.0}, space=space, on='edges')
-    aging = Interaction('aging', roles={'target': 'nodes'}, laws=lambda s: [UpdateLaw(s.target.age, s.target.age + 1)])
+    aging = Interaction(
+        'aging',
+        roles={'target': 'nodes'},
+        laws=lambda s: [DynamicLaw(target=s.target.age, update=s.target.age + 1)],
+    )
     return System(elements=[nodes, links], interactions=[aging, AttachmentInteraction('attach')])
 
 

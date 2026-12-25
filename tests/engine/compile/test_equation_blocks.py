@@ -10,7 +10,7 @@ from scipy.optimize import brentq
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import ConstraintLaw, EventLaw, NoiseLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws import ConstraintLaw, DynamicLaw, StaticLaw
 from skcomplex.engine.compile._pass_compiler import PassCompiler
 from skcomplex.enums import FormKind
 from skcomplex.errors import SolverError, ValidationError
@@ -43,8 +43,8 @@ class BranchInteraction(Interaction):
         super()._prepare(context)
         i = context.branch.i
         self.laws_ = [
-            ConstraintLaw(i, 0, target=context.a.v),
-            ConstraintLaw(-i, 0, target=context.b.v),
+            StaticLaw(constraint=i == 0, over=context.a.v),
+            StaticLaw(constraint=-i == 0, over=context.b.v),
             *self._get_branch_laws(context),
         ]
 
@@ -58,7 +58,7 @@ class ResistorInteraction(BranchInteraction):
 
     def _get_branch_laws(self, s):
         """Return Ohm's law."""
-        return [ConstraintLaw(s.branch.i, (s.a.v - s.b.v) / s.R, target=s.branch.i)]
+        return [StaticLaw(constraint=s.branch.i == (s.a.v - s.b.v) / s.R, over=s.branch.i)]
 
 
 class CapacitorInteraction(BranchInteraction):
@@ -71,7 +71,7 @@ class CapacitorInteraction(BranchInteraction):
     def _get_branch_laws(self, s):
         """Return the charge balance and the voltage of the capacitor."""
         u, i = s.branch.u, s.branch.i
-        return [ConstraintLaw(s.C * u.diff(s.t), i, target=u), ConstraintLaw(u, s.a.v - s.b.v, target=i)]
+        return [StaticLaw(constraint=s.C * u.diff(s.t) == i, over=u), StaticLaw(constraint=u == s.a.v - s.b.v, over=i)]
 
 
 class VoltageSourceInteraction(BranchInteraction):
@@ -83,7 +83,7 @@ class VoltageSourceInteraction(BranchInteraction):
 
     def _get_branch_laws(self, s):
         """Return the voltage of the source."""
-        return [ConstraintLaw(s.a.v - s.b.v, s.V, target=s.branch.i)]
+        return [StaticLaw(constraint=s.a.v - s.b.v == s.V, over=s.branch.i)]
 
 
 class CurrentSourceInteraction(BranchInteraction):
@@ -95,7 +95,7 @@ class CurrentSourceInteraction(BranchInteraction):
 
     def _get_branch_laws(self, s):
         """Return the current of the source."""
-        return [ConstraintLaw(s.branch.i, -s.current, target=s.branch.i)]
+        return [StaticLaw(constraint=s.branch.i == -s.current, over=s.branch.i)]
 
 
 class DiodeInteraction(BranchInteraction):
@@ -108,7 +108,7 @@ class DiodeInteraction(BranchInteraction):
 
     def _get_branch_laws(self, s):
         """Return the characteristic of the diode."""
-        return [ConstraintLaw(s.branch.i, s.Is * (exp((s.a.v - s.b.v) / s.Vt) - 1), target=s.branch.i)]
+        return [StaticLaw(constraint=s.branch.i == s.Is * (exp((s.a.v - s.b.v) / s.Vt) - 1), over=s.branch.i)]
 
 
 class GroundInteraction(Interaction):
@@ -123,7 +123,10 @@ class GroundInteraction(Interaction):
         """Set the zero potential and the current into the balance of the node."""
         super()._prepare(context)
         i = context.branch.i
-        self.laws_ = [ConstraintLaw(context.node.v, 0, target=i), ConstraintLaw(i, 0, target=context.node.v)]
+        self.laws_ = [
+            StaticLaw(constraint=context.node.v == 0, over=i),
+            StaticLaw(constraint=i == 0, over=context.node.v),
+        ]
 
 
 def _nodes(*labels):
@@ -158,7 +161,7 @@ def _driven(source):
 
 def _ticking():
     """Return a clock with a zero rate, which makes its system run in continuous time and record every frame."""
-    tick = Interaction('ticking', roles={'target': 'clock'}, laws=lambda s: [RateLaw(s.target.n, 0.0)])
+    tick = Interaction('ticking', roles={'target': 'clock'}, laws=lambda s: [DynamicLaw(target=s.target.n, rate=0.0)])
     return Element('clock', values={'n': 0.0}), tick
 
 
@@ -173,9 +176,11 @@ def _watcher(nonlinear=False, *interactions, x=0.0):
     def laws(s):
         w = s.target
         equation = (
-            ConstraintLaw(w.y + exp(w.y), 1 + s.t, target=w.y) if nonlinear else ConstraintLaw(w.y, 2 + s.t, target=w.y)
+            StaticLaw(constraint=w.y + exp(w.y) == 1 + s.t, over=w.y)
+            if nonlinear
+            else StaticLaw(constraint=w.y == 2 + s.t, over=w.y)
         )
-        return [equation, RateLaw(w.x, w.y)]
+        return [equation, DynamicLaw(target=w.x, rate=w.y)]
 
     return System(
         elements=[Element('watch', values={'x': x, 'y': 0.0})],
@@ -217,7 +222,7 @@ def test_node_of_one_component_has_a_zero_flow():
 
     def laws(s):
         i = s.branch.i
-        return [ConstraintLaw(i, 2.0 * (s.a.v - 1.0), target=i), ConstraintLaw(i, 0, target=s.a.v)]
+        return [StaticLaw(constraint=i == 2.0 * (s.a.v - 1.0), over=i), StaticLaw(constraint=i == 0, over=s.a.v)]
 
     channel = Interaction('conductance', roles={'a': 'a', 'branch': 'channel'}, laws=laws)
     system = System(elements=[*_nodes('a'), *_branches('channel')], interactions=[channel])
@@ -326,8 +331,8 @@ def test_structurally_regular_singular_block_raises_an_error():
     def laws(s):
         twin = s.target
         return [
-            ConstraintLaw(twin.x + twin.y, 1.0, target=twin.x),
-            ConstraintLaw(2 * twin.x + 2 * twin.y, 3.0, target=twin.y),
+            StaticLaw(constraint=twin.x + twin.y == 1.0, over=twin.x),
+            StaticLaw(constraint=2 * twin.x + 2 * twin.y == 3.0, over=twin.y),
         ]
 
     clock, tick = _ticking()
@@ -345,7 +350,7 @@ def test_nonlinear_block_without_a_solution_raises_an_error():
     hopeless = Interaction(
         'equation',
         roles={'target': 'hopeless'},
-        laws=lambda s: [ConstraintLaw(s.target.y**2, -1.0, target=s.target.y)],
+        laws=lambda s: [StaticLaw(constraint=s.target.y**2 == -1.0, over=s.target.y)],
     )
     with pytest.raises(SolverError, match='did not converge'):
         _run(System(elements=[Element('hopeless', values={'y': 1.0})], interactions=[hopeless]))
@@ -353,14 +358,22 @@ def test_nonlinear_block_without_a_solution_raises_an_error():
 
 def test_guard_reads_the_symbolic_solution_of_an_algebraic_state():
     """Test that the guard of an event reads an algebraic state as its solution."""
-    stop = Interaction('stop', roles={'target': 'watch'}, laws=lambda s: [EventLaw(s.target.y - 3.0, terminal=True)])
+    stop = Interaction(
+        'stop',
+        roles={'target': 'watch'},
+        laws=lambda s: [DynamicLaw(events={'event': {'when': s.target.y - 3.0, 'stop': True}})],
+    )
     trajectory = _run(_watcher(False, stop), until=5.0, dt=0.25)
     assert trajectory.times[-1] == pytest.approx(1.0, abs=1e-3)
 
 
 def test_guard_of_a_nonlinear_solution_raises_an_error():
     """Test that a guard that reads an algebraic state of a nonlinear block raises an error."""
-    stop = Interaction('stop', roles={'target': 'watch'}, laws=lambda s: [EventLaw(s.target.y - 3.0)])
+    stop = Interaction(
+        'stop',
+        roles={'target': 'watch'},
+        laws=lambda s: [DynamicLaw(events={'event': {'when': s.target.y - 3.0}})],
+    )
     with pytest.raises(ValidationError, match='a nonlinear solve determines these algebraic states'):
         _watcher(True, stop).prepare()
 
@@ -370,7 +383,10 @@ def test_rate_law_on_an_algebraic_state_raises_a_named_error():
     laws = Interaction(
         'integration',
         roles={'target': 'integrated'},
-        laws=lambda s: [ConstraintLaw(s.target.x, 0.0, target=s.target.x), RateLaw(s.target.x, 1.0)],
+        laws=lambda s: [
+            StaticLaw(constraint=s.target.x == 0.0, over=s.target.x),
+            DynamicLaw(target=s.target.x, rate=1.0),
+        ],
     )
     system = System(elements=[Element('integrated', values={'x': 0.0})], interactions=[laws])
     with pytest.raises(ValidationError, match=r'x_integrated == 0\.0 of integration contains no highest derivative'):
@@ -411,7 +427,7 @@ def test_coupled_problem_records_the_algebraic_states_of_its_partition():
     waiting = Interaction(
         'waiting',
         roles={'target': 'farmers'},
-        laws=lambda s: [UpdateLaw(s.target, lambda agent, system: None)],
+        laws=lambda s: [DynamicLaw(target=s.target, update=lambda agent, system: None)],
     )
     agents = System('village', elements=[Element('farmers', values={'x': 0.0}, n_members=2)], interactions=[waiting])
     trajectory = _run(System(systems=[circuit, agents]), until=2, dt=1)
@@ -425,7 +441,10 @@ def test_noise_law_reads_a_symbolic_solution():
     laws = Interaction(
         'noise',
         roles={'target': 'watch'},
-        laws=lambda s: [ConstraintLaw(s.target.y, 0.0, target=s.target.y), NoiseLaw(s.target.x, s.target.y)],
+        laws=lambda s: [
+            StaticLaw(constraint=s.target.y == 0.0, over=s.target.y),
+            DynamicLaw(target=s.target.x, noise=s.target.y),
+        ],
     )
     system = System(elements=[Element('watch', values={'x': 1.0, 'y': 0.0})], interactions=[laws], random_state=0)
     trajectory = system.prepare().simulate(horizon=_horizon(0.5, 0.1))
@@ -443,7 +462,7 @@ class SquareInteraction(Interaction):
     def _prepare(self, context):
         """Set the constraint of every point."""
         super()._prepare(context)
-        self.laws_ = [ConstraintLaw(context.target.y == context.a * context.target.x**2, target=context.target.y)]
+        self.laws_ = [StaticLaw(constraint=context.target.y == context.a * context.target.x**2, over=context.target.y)]
 
 
 class ShiftInteraction(Interaction):
@@ -458,7 +477,7 @@ class ShiftInteraction(Interaction):
         """Set the step or the growth of every point."""
         super()._prepare(context)
         x = context.target.x
-        self.laws_ = [RateLaw(x.diff(context.t), x) if self.rate else UpdateLaw(x, x + 1)]
+        self.laws_ = [DynamicLaw(target=x.diff(context.t), rate=x) if self.rate else DynamicLaw(target=x, update=x + 1)]
 
 
 @pytest.mark.parametrize(

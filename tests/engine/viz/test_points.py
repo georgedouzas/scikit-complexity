@@ -8,7 +8,7 @@ import rerun as rr
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, RateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw
 from skcomplex.components.spaces import ContinuousSpace
 from skcomplex.engine.problems import Frame
 from skcomplex.engine.viz import PointsVisual
@@ -26,7 +26,7 @@ def _bodies(label, size, n_dim, values=None):
     inertia = Interaction(
         'inertia',
         roles={'target': label},
-        laws=lambda s: [RateLaw(s.target.x.diff(s.t, 2), 0 * s.target.x)],
+        laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t, 2), rate=0 * s.target.x)],
     )
     element = Element(label, values=values, n_members=size)
     return System(elements=[element], interactions=[inertia], space=ContinuousSpace(n_dim=n_dim))
@@ -36,8 +36,8 @@ def _spring_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the pull of a spring of zero rest length and stiffness `k` on the masses `m` at its two ends."""
     stretch = s.second.x - s.first.x
     return [
-        RateLaw(s.first.x.diff(s.t, 2), s.k * stretch / s.m),
-        RateLaw(s.second.x.diff(s.t, 2), -s.k * stretch / s.m),
+        DynamicLaw(target=s.first.x.diff(s.t, 2), rate=s.k * stretch / s.m),
+        DynamicLaw(target=s.second.x.diff(s.t, 2), rate=-s.k * stretch / s.m),
     ]
 
 

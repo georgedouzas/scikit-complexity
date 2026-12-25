@@ -65,10 +65,10 @@ class LowerComplexPass(BasePass):
         >>> from skcomplex.engine.compile._pass_compiler import PassCompiler
         >>> from skcomplex.components.elements import Element
         >>> from skcomplex.components.interactions import Interaction
-        >>> from skcomplex.components.laws import RateLaw
+        >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> rotation = Interaction('rotation', roles={'target': 'state'},
-        ...     laws=lambda s: [RateLaw(s.target.z, I * s.target.z)])
+        >>> rotation = Interaction('rotation', roles={'target': 'state'}, laws=lambda s: [DynamicLaw(target=s.target.z,
+        ...     rate=I * s.target.z)])
         >>> system = System(elements=[Element('state', values={'z': 0.5 + 0.2j})], interactions=[rotation])
         >>> [law.target for _, laws, _ in PassCompiler().prepare(system).compilation_.lowered for law in laws]
         [z_state_re, z_state_im]

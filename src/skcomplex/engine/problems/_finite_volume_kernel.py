@@ -100,12 +100,12 @@ class FiniteVolumeKernel(BaseKernel):
     Examples:
         >>> from skcomplex.components.elements import Element
         >>> from skcomplex.components.interactions import Interaction
-        >>> from skcomplex.components.laws import RateLaw
+        >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.components.laws.utils import divergence
         >>> from skcomplex.components.spaces import LatticeSpace
         >>> from skcomplex.systems import System
-        >>> transport = Interaction('transport', roles={'target': 'line'},
-        ...     laws=lambda s: [RateLaw(s.target.u, -divergence([s.target.u**2 / 2]))])
+        >>> transport = Interaction('transport', roles={'target': 'line'}, laws=lambda s: [DynamicLaw(target=s.target.u,
+        ...     rate=-divergence([s.target.u**2 / 2]))])
         >>> space = LatticeSpace(4, discretization='finite-volume')
         >>> line = Element('line', values={'u': [1.0, 0.0, 0.0, 0.0]}, space=space)
         >>> system = System(elements=[line], interactions=[transport])

@@ -69,11 +69,11 @@ class CoSimulationSolver(Solver):
     Examples:
         >>> from skcomplex.components.elements import Element
         >>> from skcomplex.components.interactions import Interaction
-        >>> from skcomplex.components.laws import RateLaw
+        >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.engine.solvers import CoSimulationSolver
         >>> from skcomplex.systems import System
         >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
-        ...     laws=lambda s: [RateLaw(s.target.x, s.r * s.target.x * (1 - s.target.x / s.K))])
+        ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
         >>> population = Element('population', values={'x': 10.0})
         >>> a, b = (System(label, elements=[population], interactions=[growth]) for label in 'ab')
         >>> system = System(systems=[a, b])

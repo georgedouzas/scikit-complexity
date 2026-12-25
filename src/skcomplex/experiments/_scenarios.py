@@ -100,10 +100,11 @@ def compare_scenarios(
         >>> from skcomplex.experiments import compare_scenarios
         >>> from skcomplex.components.elements import Element
         >>> from skcomplex.components.interactions import Interaction
-        >>> from skcomplex.components.laws import RateLaw
+        >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> infection = Interaction('infection', roles={'S': 'S', 'I': 'I'}, params={'beta': 0.001},
-        ...     laws=lambda s: [RateLaw(s.S.x, -s.beta * s.S.x * s.I.x), RateLaw(s.I.x, s.beta * s.S.x * s.I.x)])
+        >>> infection = Interaction('infection', roles={'S': 'S', 'I': 'I'}, params={'beta': 0.001}, laws=lambda s: [
+        ...     DynamicLaw(target=s.S.x, rate=-s.beta * s.S.x * s.I.x), DynamicLaw(target=s.I.x,
+        ...     rate=s.beta * s.S.x * s.I.x)])
         >>> elements = [Element('S', values={'x': 990.0}), Element('I', values={'x': 10.0})]
         >>> system = System(elements=elements, interactions=[infection])
         >>> scenarios = {'baseline': {}, 'distancing': {'overrides': {'infection__beta': 0.0001}}}

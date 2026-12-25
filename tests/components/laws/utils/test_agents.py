@@ -7,7 +7,7 @@ import pytest
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import transfer
 from skcomplex.engine.solvers import AgentView
 from skcomplex.errors import ConservationError, ValidationError
@@ -80,7 +80,7 @@ def _credit_system(settles):
             Interaction(
                 'bankruptcy',
                 roles={'target': 'firms', 'lenders': 'lenders'},
-                laws=lambda s: [UpdateLaw(s.target, _default)],
+                laws=lambda s: [DynamicLaw(target=s.target, update=_default)],
             ),
         ],
     )
@@ -97,7 +97,7 @@ class PaymentsInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rule that moves money."""
         super()._prepare(context)
-        self.laws_ = [UpdateLaw(context, self.move)]
+        self.laws_ = [DynamicLaw(target=context, update=self.move)]
 
     def move(self, system):
         """Move one unit from the first holder to the second, and create money when the payments create it."""
@@ -110,7 +110,11 @@ def test_invariant_of_agents_names_the_observable_and_the_change():
     """Test that lowering assets alone breaks the balance sheet that an observable of the agents sums."""
     balance = Observable('balance', _balance, group='banks', kind='sum')
     banks = Element('banks', values={'assets': 10.0, 'liabilities': 8.0, 'equity': 2.0}, n_members=1)
-    losses = Interaction('losses', roles={'target': 'banks'}, laws=lambda s: [UpdateLaw(s.target, _lose)])
+    losses = Interaction(
+        'losses',
+        roles={'target': 'banks'},
+        laws=lambda s: [DynamicLaw(target=s.target, update=_lose)],
+    )
     system = System(elements=[banks], interactions=[losses]).prepare()
     with pytest.raises(ConservationError, match='invariant balance changed from 0 to -1 at frame 1'):
         system.set_params(observables=[balance], invariants={'balance': 1e-9}).prepare().simulate(horizon=2)

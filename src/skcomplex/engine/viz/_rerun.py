@@ -143,12 +143,12 @@ class RerunObserver(BaseObserver):
     Examples:
         >>> from skcomplex.components.elements import Element
         >>> from skcomplex.components.interactions import Interaction
-        >>> from skcomplex.components.laws import RateLaw
+        >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.engine.viz import RerunObserver
         >>> from skcomplex.systems import System
         >>> predation = Interaction('predation', roles={'prey': 'prey', 'predator': 'predators'}, laws=lambda s: [
-        ...     RateLaw(s.prey.x, 1.1 * s.prey.x - 0.4 * s.prey.x * s.predator.x),
-        ...     RateLaw(s.predator.x, 0.1 * s.prey.x * s.predator.x - 0.4 * s.predator.x)])
+        ...     DynamicLaw(target=s.prey.x, rate=1.1 * s.prey.x - 0.4 * s.prey.x * s.predator.x), DynamicLaw(
+        ...     target=s.predator.x, rate=0.1 * s.prey.x * s.predator.x - 0.4 * s.predator.x)])
         >>> populations = [Element('prey', values={'x': 40.0}), Element('predators', values={'x': 9.0})]
         >>> system = System(elements=populations, interactions=[predation])
         >>> observer = RerunObserver(interval=10)

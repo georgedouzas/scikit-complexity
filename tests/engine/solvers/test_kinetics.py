@@ -12,7 +12,7 @@ from sklearn.base import clone
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import bilinear
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.engine.solvers import KineticSolver
@@ -71,7 +71,7 @@ class ExchangeInteraction(Interaction):
         super()._prepare(context)
         s = context
         x = s.population.x
-        self.laws_ = [RateLaw(x, bilinear(s.eta, _table(), x, x, conserved=True))]
+        self.laws_ = [DynamicLaw(target=x, rate=bilinear(s.eta, _table(), x, x, conserved=True))]
 
 
 class TurnoverInteraction(Interaction):
@@ -93,8 +93,8 @@ class TurnoverInteraction(Interaction):
         super()._prepare(context)
         s = context
         self.laws_ = [
-            RateLaw(s.population.x, bilinear(0.6, None, s.population.x, s.field.x)),
-            RateLaw(s.population.x, bilinear(-0.2, None, s.population.x, s.field.x)),
+            DynamicLaw(target=s.population.x, rate=bilinear(0.6, None, s.population.x, s.field.x)),
+            DynamicLaw(target=s.population.x, rate=bilinear(-0.2, None, s.population.x, s.field.x)),
         ]
 
 
@@ -113,7 +113,7 @@ class DecayInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rate."""
         super()._prepare(context)
-        self.laws_ = [RateLaw(context.population.x, -context.population.x)]
+        self.laws_ = [DynamicLaw(target=context.population.x, rate=-context.population.x)]
 
 
 def _profile():

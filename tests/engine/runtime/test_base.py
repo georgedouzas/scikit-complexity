@@ -7,7 +7,7 @@ import numpy as np
 from skcomplex.base import BaseConfig
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine import runtime as package
 from skcomplex.engine.runtime import BaseClock, BaseObserver
 from skcomplex.systems import System
@@ -15,7 +15,7 @@ from skcomplex.systems import System
 
 def _held(x: float = 1.0) -> System:
     """Return a population `a` whose rate is zero, so it holds its value at every frame."""
-    hold = Interaction('hold', roles={'target': 'a'}, laws=lambda s: [RateLaw(s.target.x.diff(s.t), 0)])
+    hold = Interaction('hold', roles={'target': 'a'}, laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=0)])
     return System(elements=[Element('a', values={'x': x})], interactions=[hold])
 
 

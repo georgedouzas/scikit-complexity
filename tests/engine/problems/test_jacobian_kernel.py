@@ -8,7 +8,7 @@ from sage.all__sagemath_symbolics import sin, tanh
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import (
     convolve,
     displacement,
@@ -64,20 +64,20 @@ def _finite_differences(problem, x, p, step=1e-6):
     'laws',
     [
         pytest.param(
-            lambda x, y: [RateLaw(x, -x + tanh(reduction(x)) + reduction(x**2, kind='mean'))],
+            lambda x, y: [DynamicLaw(target=x, rate=-x + tanh(reduction(x)) + reduction(x**2, kind='mean'))],
             marks=pytest.mark.slow,
         ),
         lambda x, y: [
-            RateLaw(x, x * (reduction(x, weights=PAYOFF) - reduction(x * reduction(x, weights=PAYOFF)))),
-            RateLaw(
-                y,
-                reduction(x * y, kind='max')
+            DynamicLaw(target=x, rate=x * (reduction(x, weights=PAYOFF) - reduction(x * reduction(x, weights=PAYOFF)))),
+            DynamicLaw(
+                target=y,
+                rate=reduction(x * y, kind='max')
                 + reduction(y, kind='var')
                 - reduction(sin(x), kind='min')
                 + reduction(y, kind='mean', where=x > 0) * reduction(y > 0, kind='count'),
             ),
         ],
-        lambda x, y: [RateLaw(x, where(x > 0, reduction(y**2), -x)), RateLaw(y, -y)],
+        lambda x, y: [DynamicLaw(target=x, rate=where(x > 0, reduction(y**2), -x)), DynamicLaw(target=y, rate=-y)],
     ],
     ids=['tanh of total', 'every kind', 'condition'],
 )
@@ -101,9 +101,9 @@ def _pair_ring(size):
         'coupling',
         roles={'target': 'ring'},
         laws=lambda s: [
-            RateLaw(
-                s.target.theta,
-                neighbors(
+            DynamicLaw(
+                target=s.target.theta,
+                rate=neighbors(
                     sin(s.target.other.theta - s.target.theta),
                     neighborhood=Neighborhood('radius', {'radius': 2.5}),
                 ),
@@ -124,20 +124,22 @@ def test_jacobian_of_pair_sums_is_not_derived():
 
 def test_pattern_is_omitted_above_the_limit():
     """Test that the pattern of a dense block above the size limit is omitted."""
-    problem = _problem(_system('group', lambda s: [RateLaw(s.target.x, reduction(s.target.x))], {'x': 0.0}, size=3000))
+    problem = _problem(
+        _system('group', lambda s: [DynamicLaw(target=s.target.x, rate=reduction(s.target.x))], {'x': 0.0}, size=3000),
+    )
     assert problem.jacobian.get_pattern() is None
 
 
 def _reactive_heat(s):
     """Return heat with a cubic reaction, `du/dt = D laplacian(u) + r u (1 - u^2)`."""
     u = s.target.u
-    return [RateLaw(u, s.target.D * laplacian(u) + s.target.r * u * (1 - u**2))]
+    return [DynamicLaw(target=u, rate=s.target.D * laplacian(u) + s.target.r * u * (1 - u**2))]
 
 
 def _fisher_kpp(s):
     """Return the diffusion and the logistic growth of a density, `du/dt = D laplacian(u) + r u (1 - u)`."""
     u = s.target.u
-    return [RateLaw(u, s.target.D * laplacian(u) + s.target.r * u * (1 - u))]
+    return [DynamicLaw(target=u, rate=s.target.D * laplacian(u) + s.target.r * u * (1 - u))]
 
 
 def _reactive_mesh(refine=2):
@@ -149,7 +151,7 @@ def _reactive_mesh(refine=2):
 
 def _heat(s):
     """Return the diffusion of heat, `du/dt = D laplacian(u)`."""
-    return [RateLaw(s.target.u, s.target.D * laplacian(s.target.u))]
+    return [DynamicLaw(target=s.target.u, rate=s.target.D * laplacian(s.target.u))]
 
 
 def _heat_square(shape):
@@ -176,12 +178,14 @@ def _kuramoto_sivashinsky(n_modes, length=32 * np.pi):
     transport = Interaction(
         'transport',
         roles={'target': 'line'},
-        laws=lambda s: [RateLaw(s.target.u, -divergence([s.target.u**2 / 2]))],
+        laws=lambda s: [DynamicLaw(target=s.target.u, rate=-divergence([s.target.u**2 / 2]))],
     )
     linear = Interaction(
         'linear',
         roles={'target': 'line'},
-        laws=lambda s: [RateLaw(s.target.u.diff(s.t), -laplacian(s.target.u) - laplacian(laplacian(s.target.u)))],
+        laws=lambda s: [
+            DynamicLaw(target=s.target.u.diff(s.t), rate=-laplacian(s.target.u) - laplacian(laplacian(s.target.u))),
+        ],
     )
     return System(
         elements=[Element('line', values={'u': u}, space=space)],
@@ -298,7 +302,12 @@ def _callable_rate(t, values):
 
 def test_exact_jacobian_of_callable_law_raises():
     """Test that the exact Jacobian of a callable law raises an error naming the law and the automatic option."""
-    system = _system('line', lambda s: [RateLaw(s.target.u, _callable_rate)], {'u': 0.0}, space=LatticeSpace(10))
+    system = _system(
+        'line',
+        lambda s: [DynamicLaw(target=s.target.u, rate=_callable_rate)],
+        {'u': 0.0},
+        space=LatticeSpace(10),
+    )
     problem = _problem(system)
     with pytest.raises(ValidationError, match=r"rate laws of laws hold callables.*jacobian='auto'"):
         problem.jacobian.prepare(problem)
@@ -308,7 +317,13 @@ def test_exact_jacobian_of_callable_law_raises():
 def _nonlocal_line(law, size=40, u=0.0, **settings):
     """Return a field on a line of fixed zero edges whose state `u` changes at the rate `law(u)`."""
     space = LatticeSpace(size, spacing=1 / (size + 1), boundary='fixed')
-    return _system('line', lambda s: [RateLaw(s.target.u, law(s.target.u))], {'u': u}, space=space, **settings)
+    return _system(
+        'line',
+        lambda s: [DynamicLaw(target=s.target.u, rate=law(s.target.u))],
+        {'u': u},
+        space=space,
+        **settings,
+    )
 
 
 def test_pattern_marks_inversions_dense_and_convolutions_within_their_radius():

@@ -23,7 +23,7 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import BaseSystem, System
 
 
@@ -131,13 +131,24 @@ class HareLynxSystem(BaseSystem):
 
         def predation(s):
             contacts = s.prey.x * s.predator.x
-            return [RateLaw(s.prey.x, -beta * contacts), RateLaw(s.predator.x, delta * contacts)]
+            return [
+                DynamicLaw(target=s.prey.x, rate=-beta * contacts),
+                DynamicLaw(target=s.predator.x, rate=delta * contacts),
+            ]
 
         elements = [Element('hares', values={'x': self.hares}), Element('lynx', values={'x': self.lynx})]
         interactions = [
-            Interaction('births', roles={'target': 'hares'}, laws=lambda s: [RateLaw(s.target.x, alpha * s.target.x)]),
+            Interaction(
+                'births',
+                roles={'target': 'hares'},
+                laws=lambda s: [DynamicLaw(target=s.target.x, rate=alpha * s.target.x)],
+            ),
             Interaction('predation', roles={'prey': 'hares', 'predator': 'lynx'}, laws=predation),
-            Interaction('deaths', roles={'target': 'lynx'}, laws=lambda s: [RateLaw(s.target.x, -gamma * s.target.x)]),
+            Interaction(
+                'deaths',
+                roles={'target': 'lynx'},
+                laws=lambda s: [DynamicLaw(target=s.target.x, rate=-gamma * s.target.x)],
+            ),
         ]
         return System(self.label, elements=elements, interactions=interactions)
 
@@ -184,7 +195,10 @@ and reads the form of the prepared system.
 ```python continuation
 def hunt(s):
     hares, lynx = s.prey.x, s.predator.x
-    return [RateLaw(hares, 0.55 * hares - 0.028 * hares * lynx), RateLaw(lynx, 0.024 * hares * lynx - 0.80 * lynx)]
+    return [
+        DynamicLaw(target=hares, rate=0.55 * hares - 0.028 * hares * lynx),
+        DynamicLaw(target=lynx, rate=0.024 * hares * lynx - 0.80 * lynx),
+    ]
 
 
 reference = System(

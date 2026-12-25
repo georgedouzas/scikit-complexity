@@ -15,14 +15,16 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import ContinuousSpace
 from skcomplex.systems import System
 
 rng = np.random.default_rng(0)
 values = {'x': rng.uniform(0, 1, (1_000, 2)), "x'": rng.normal(0, 1, (1_000, 2))}
 box = ContinuousSpace(extent=(1.0, 1.0), boundary='reflecting')
-coast = Interaction('coast', roles={'target': 'gas'}, laws=lambda s: [RateLaw(s.target.x.diff(s.t, 2), 0.0)])
+coast = Interaction(
+    'coast', roles={'target': 'gas'}, laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t, 2), rate=0.0)]
+)
 gas = System(elements=[Element('gas', values=values, n_members=1_000, space=box)], interactions=[coast]).prepare()
 trajectory = gas.simulate(horizon=0.5)
 trajectory.get_values('gas.x').shape
@@ -71,14 +73,14 @@ from sage.all__sagemath_symbolics import tanh
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import reduction
 from skcomplex.systems import System
 
 
 def relax(s):
     x = s.target.x
-    return [RateLaw(x.diff(s.t), -x + tanh(reduction(x)))]
+    return [DynamicLaw(target=x.diff(s.t), rate=-x + tanh(reduction(x)))]
 
 
 units = Element('units', values={'x': np.linspace(-1, 1, 50)}, n_members=50)
@@ -118,7 +120,10 @@ class Replication(Interaction):
         super()._prepare(s)
         x = s.population.x
         self.laws_ = [
-            RateLaw(x.diff(s.t), x * (reduction(x, weights=payoff) - reduction(x * reduction(x, weights=payoff))))
+            DynamicLaw(
+                target=x.diff(s.t),
+                rate=x * (reduction(x, weights=payoff) - reduction(x * reduction(x, weights=payoff))),
+            )
         ]
 
 
@@ -160,7 +165,7 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import reduction
 from skcomplex.systems import System
 from skcomplex.types import Role
@@ -175,7 +180,7 @@ class Inhibition(Interaction):
     def _prepare(self, s):
         super()._prepare(s)
         x = s.units.x
-        self.laws_ = [RateLaw(x.diff(s.t), x * (1 - x) - s.beta * x * (reduction(x) - x))]
+        self.laws_ = [DynamicLaw(target=x.diff(s.t), rate=x * (1 - x) - s.beta * x * (reduction(x) - x))]
 
 
 network = System(
@@ -200,7 +205,7 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 from skcomplex.types import Role
 
@@ -215,7 +220,7 @@ class WeightedSum(Interaction):
     def _prepare(self, s):
         super()._prepare(s)
         total_input = sum(weight * item.x for weight, item in zip(s.weights, s.inputs, strict=True))
-        self.laws_ = [UpdateLaw(s.target.x, total_input)]
+        self.laws_ = [DynamicLaw(target=s.target.x, update=total_input)]
 
 
 summed = System(
@@ -260,7 +265,7 @@ from sage.all__sagemath_symbolics import tanh
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import mod, shift_member
 from skcomplex.systems import System
 from skcomplex.types import Role
@@ -276,7 +281,10 @@ class Following(Interaction):
         super()._prepare(s)
         x, v = s.cars.x, s.cars.v
         headway = mod(shift_member(x, 1) - x, s.length)
-        self.laws_ = [RateLaw(x.diff(s.t), v), RateLaw(v.diff(s.t), tanh(headway - 2.0) + tanh(2.0) - v)]
+        self.laws_ = [
+            DynamicLaw(target=x.diff(s.t), rate=v),
+            DynamicLaw(target=v.diff(s.t), rate=tanh(headway - 2.0) + tanh(2.0) - v),
+        ]
 
 
 positions = np.arange(20) * 2.0 + np.eye(20)[0] * 0.1
@@ -316,7 +324,7 @@ from sage.all__sagemath_symbolics import tanh
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import reduction
 from skcomplex.engine.problems import RunState
 from skcomplex.systems import System
@@ -324,7 +332,7 @@ from skcomplex.systems import System
 
 def relax(s):
     x = s.target.x
-    return [RateLaw(x.diff(s.t), -x + tanh(reduction(x)))]
+    return [DynamicLaw(target=x.diff(s.t), rate=-x + tanh(reduction(x)))]
 
 
 units = Element('units', values={'x': np.linspace(-1, 1, 50)}, n_members=50)
@@ -368,7 +376,7 @@ from sage.all__sagemath_symbolics import sqrt
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import ContinuousSpace, Neighborhood
 from skcomplex.systems import System
 
@@ -377,7 +385,10 @@ def lennard_jones(s):
     gap = s.first.x - s.second.x
     r = sqrt(sum(item**2 for item in gap))
     force = 24 * (2 * r**-12 - r**-6) * gap / r**2
-    return [RateLaw(s.first.x.diff(s.t, 2), force), RateLaw(s.second.x.diff(s.t, 2), -force)]
+    return [
+        DynamicLaw(target=s.first.x.diff(s.t, 2), rate=force),
+        DynamicLaw(target=s.second.x.diff(s.t, 2), rate=-force),
+    ]
 
 
 side = np.arange(10) * 1.2
@@ -411,13 +422,17 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import NoiseLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 
 
 def reflected(s):
     x = s.target.x
-    return [RateLaw(x.diff(s.t), -0.5), NoiseLaw(x, 1.0), UpdateLaw(x, abs(x))]
+    return [
+        DynamicLaw(target=x.diff(s.t), rate=-0.5),
+        DynamicLaw(target=x, noise=1.0),
+        DynamicLaw(target=x, update=abs(x)),
+    ]
 
 
 walkers = Element('walkers', values={'x': 0.1}, n_members=1000)

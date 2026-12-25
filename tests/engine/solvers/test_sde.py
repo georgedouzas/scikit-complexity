@@ -10,7 +10,7 @@ import pytest
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, NoiseLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw
 from skcomplex.engine.backends import BaseBackend, NumbaBackend, NumpyBackend
 from skcomplex.engine.solvers import SDESolver
 from skcomplex.errors import ValidationError
@@ -23,7 +23,7 @@ from ...conftest import _horizon
 def _gbm_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the drift `mu * S` and the noise `sigma * S dW` of the price."""
     price = s.target.price
-    return [RateLaw(price, s.mu * price), NoiseLaw(price, s.sigma * price)]
+    return [DynamicLaw(target=price, rate=s.mu * price), DynamicLaw(target=price, noise=s.sigma * price)]
 
 
 def _gbm(*, price: float = 1.0, mu: float = 0.05, sigma: float = 0.2, backend: BaseBackend | str = 'auto') -> System:
@@ -46,8 +46,8 @@ class DriveInteraction(Interaction):
         super()._prepare(context)
         dw = context.noise.dW
         self.laws_: list[BaseTerm] = [
-            NoiseLaw(context.first.n, 1.0, process=dw[0]),
-            NoiseLaw(context.second.n, 1.0, process=dw[1]),
+            DynamicLaw(target=context.first.n, noise=1.0, noise_params={'process': dw[0]}),
+            DynamicLaw(target=context.second.n, noise=1.0, noise_params={'process': dw[1]}),
         ]
 
 
@@ -97,7 +97,10 @@ def test_euler_maruyama_same_seed_on_both_backends():
 
 def _common_noise(s):
     """Return the noise of both values of the pair from one process."""
-    return [NoiseLaw(s.target.x, 1.0, process='common'), NoiseLaw(s.target.y, 1.0, process='common')]
+    return [
+        DynamicLaw(target=s.target.x, noise=1.0, noise_params={'process': 'common'}),
+        DynamicLaw(target=s.target.y, noise=1.0, noise_params={'process': 'common'}),
+    ]
 
 
 @pytest.mark.parametrize('backend', [NumpyBackend, NumbaBackend], ids=['numpy', 'numba'])
@@ -136,8 +139,8 @@ def test_shared_stratonovich_process_has_exact_mean():
         """Return the noise of each value driven by the other one."""
         x, y = s.target.x, s.target.y
         return [
-            NoiseLaw(x, sigma * y, convention='stratonovich', process='common'),
-            NoiseLaw(y, sigma * x, convention='stratonovich', process='common'),
+            DynamicLaw(target=x, noise=sigma * y, noise_params={'convention': 'stratonovich', 'process': 'common'}),
+            DynamicLaw(target=y, noise=sigma * x, noise_params={'convention': 'stratonovich', 'process': 'common'}),
         ]
 
     system = System(

@@ -6,7 +6,7 @@ from sage.all__sagemath_symbolics import SR, identity_matrix, var, vector
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import (
     antisymmetric_part,
     inverse_helmholtz,
@@ -33,7 +33,11 @@ def _rate_of_w(rate, space, values, **settings):
     sites, dimensions = int(np.prod(space.shape)), len(space.shape)
     start = {'w': np.zeros((sites, dimensions)), 'g': np.zeros((sites, dimensions)), 'f': np.zeros(sites), **values}
     field = Element('m', values=start, space=space.set_params(**settings))
-    laws = Interaction('rate', roles={'target': 'm'}, laws=lambda s: [RateLaw(s.target.w.diff(s.t), rate(s.target))])
+    laws = Interaction(
+        'rate',
+        roles={'target': 'm'},
+        laws=lambda s: [DynamicLaw(target=s.target.w.diff(s.t), rate=rate(s.target))],
+    )
     problem = System(elements=[field], interactions=[laws], backend=NumpyBackend()).prepare()._problem
     drift = problem.drift(0.0, problem.initial_state, problem.initial_parameters)
     return np.reshape(problem.states.read(drift, 'm.w'), (sites, -1))

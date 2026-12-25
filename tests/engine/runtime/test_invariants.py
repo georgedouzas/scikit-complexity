@@ -5,7 +5,7 @@ import pytest
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import transfer
 from skcomplex.engine.runtime import InvariantObserver
 from skcomplex.errors import ConservationError, ValidationError
@@ -33,7 +33,7 @@ def _print(agent, system):
 
 def _traders(rule):
     """Return a prepared system of four traders who hold wealth and follow a rule at every step."""
-    gifts = Interaction('gifts', roles={'target': 'traders'}, laws=lambda s: [UpdateLaw(s.target, rule)])
+    gifts = Interaction('gifts', roles={'target': 'traders'}, laws=lambda s: [DynamicLaw(target=s.target, update=rule)])
     return System(elements=[Element('traders', values={'wealth': 10.0}, n_members=4)], interactions=[gifts]).prepare()
 
 
@@ -63,7 +63,7 @@ def test_invariant_observer_rejects_an_invariant_without_its_observable():
 
 def test_invariant_observer_checks_continuous_runs():
     """Test that a rate law that changes an invariant state raises a conservation error at the first breaking frame."""
-    filling = Interaction('filling', roles={'target': 'tank'}, laws=lambda s: [RateLaw(s.target.a, 1.0)])
+    filling = Interaction('filling', roles={'target': 'tank'}, laws=lambda s: [DynamicLaw(target=s.target.a, rate=1.0)])
     level = Observable('level', group='tank', variable='a', kind='sum')
     system = System(elements=[Element('tank', values={'a': 1.0})], interactions=[filling]).prepare()
     with pytest.raises(ConservationError, match=r'invariant level .* at frame 1'):

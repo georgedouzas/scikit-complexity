@@ -5,7 +5,7 @@ import pytest
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import divergence
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.errors import ValidationError
@@ -18,12 +18,12 @@ CELLS = 40
 
 def _burgers(s):
     """Return the divergence of the Burgers flux plus a source in one rate."""
-    return [RateLaw(s.target.u, -divergence([s.target.u**2 / 2]) + 0.2)]
+    return [DynamicLaw(target=s.target.u, rate=-divergence([s.target.u**2 / 2]) + 0.2)]
 
 
 def _squared(s):
     """Return the square of the divergence of the Burgers flux, which is no conservation law."""
-    return [RateLaw(s.target.u, divergence([s.target.u**2 / 2]) ** 2)]
+    return [DynamicLaw(target=s.target.u, rate=divergence([s.target.u**2 / 2]) ** 2)]
 
 
 def _field(laws, scheme=None):

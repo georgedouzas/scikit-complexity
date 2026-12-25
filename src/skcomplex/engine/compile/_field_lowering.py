@@ -125,13 +125,13 @@ class FieldLowering(BaseLowering[list[BaseTerm], list[BaseTerm]]):
         >>> from skcomplex.engine.compile._pass_compiler import PassCompiler
         >>> from skcomplex.components.elements import Element
         >>> from skcomplex.components.interactions import Interaction
-        >>> from skcomplex.components.laws import RateLaw
+        >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.components.laws.utils import laplacian
         >>> from skcomplex.components.spaces import LatticeSpace
         >>> from skcomplex.systems import System
         >>> plate = Element('plate', values={'u': 0.0}, space=LatticeSpace((8, 8)))
-        >>> conduction = Interaction('conduction', roles={'target': 'plate'}, params={'D': 1.0},
-        ...     laws=lambda s: [RateLaw(s.target.u, s.D * laplacian(s.target.u))])
+        >>> conduction = Interaction('conduction', roles={'target': 'plate'}, params={'D': 1.0}, laws=lambda s: [
+        ...     DynamicLaw(target=s.target.u, rate=s.D * laplacian(s.target.u))])
         >>> system = System(elements=[plate], interactions=[conduction])
         >>> compilation = PassCompiler().prepare(system).compilation_
         >>> list(FieldLowering(compilation.scopes[0][0]).prepare(compilation).fields_)

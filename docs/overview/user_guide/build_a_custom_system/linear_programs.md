@@ -18,7 +18,7 @@ constraint names the value it bounds in `target`.
 import numpy as np
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import ConstraintLaw, ObjectiveLaw
+from skcomplex.components.laws import DynamicLaw, StaticLaw
 from skcomplex.systems import System
 from skcomplex.types import Role
 
@@ -33,11 +33,11 @@ class Routing(Interaction):
         super()._prepare(s)
         direct, detour = s.routes.direct, s.routes.detour
         self.laws_ = [
-            ObjectiveLaw(-(direct + detour), [direct, detour]),
-            ConstraintLaw(direct <= s.capacity, target=direct),
-            ConstraintLaw(detour <= 4, target=detour),
-            ConstraintLaw(direct >= 0, target=direct),
-            ConstraintLaw(detour >= 0, target=detour),
+            StaticLaw(objective=-(direct + detour), over=[direct, detour]),
+            StaticLaw(constraint=direct <= s.capacity, over=direct),
+            StaticLaw(constraint=detour <= 4, over=detour),
+            StaticLaw(constraint=direct >= 0, over=direct),
+            StaticLaw(constraint=detour >= 0, over=detour),
         ]
 
 
@@ -75,7 +75,7 @@ class PricedRouting(Routing):
     def _prepare(self, s):
         super()._prepare(s)
         direct, detour = s.routes.direct, s.routes.detour
-        self.laws_[0] = ObjectiveLaw(-(direct + detour), [direct, detour], duals=True)
+        self.laws_[0] = StaticLaw(objective=-(direct + detour), over=[direct, detour], objective_params={'duals': True})
 
 
 priced = System(elements=[routes], interactions=[PricedRouting('routing')]).prepare().simulate(horizon=0.0)
@@ -102,7 +102,7 @@ class Closure(Interaction):
     def _prepare(self, s):
         super()._prepare(s)
         detour = s.routes.detour
-        self.laws_ = [ConstraintLaw(detour <= s.limit, target=detour)]
+        self.laws_ = [StaticLaw(constraint=detour <= s.limit, over=detour)]
 
 
 closed = System(elements=[routes], interactions=[Routing('routing'), Closure('closure')]).prepare()
@@ -136,18 +136,18 @@ the system that holds it. The program solves wherever the form needs it. Here a 
 roads, once with a rate and once with a step.
 
 ```python continuation
-from skcomplex.components.laws import RateLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 
 store = Element('store', values={'stock': 0.0})
 fill = Interaction(
     'fill',
     roles={'store': 'store', 'routes': 'flows'},
-    laws=lambda s: [RateLaw(s.store.stock.diff(s.t), s.routes.direct + s.routes.detour)],
+    laws=lambda s: [DynamicLaw(target=s.store.stock.diff(s.t), rate=s.routes.direct + s.routes.detour)],
 )
 step = Interaction(
     'step',
     roles={'store': 'store', 'routes': 'flows'},
-    laws=lambda s: [UpdateLaw(s.store.stock, s.store.stock + s.routes.direct + s.routes.detour)],
+    laws=lambda s: [DynamicLaw(target=s.store.stock, update=s.store.stock + s.routes.direct + s.routes.detour)],
 )
 filled = System(elements=[routes, store], interactions=[Routing('routing'), fill]).prepare()
 stepped = System(elements=[routes, store], interactions=[Routing('routing'), step]).prepare()
@@ -181,7 +181,7 @@ from skcomplex.errors import ValidationError
 class OpenClosure(Closure):
     def _prepare(self, s):
         super()._prepare(s)
-        self.laws_ = [ConstraintLaw(s.routes.detour <= s.limit)]
+        self.laws_ = [StaticLaw(constraint=s.routes.detour <= s.limit)]
 
 
 try:
@@ -217,17 +217,17 @@ may leak it, and the program finds the fluxes of the largest growth.
 ```python
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import ConstraintLaw, ObjectiveLaw
+from skcomplex.components.laws import StaticLaw
 from skcomplex.systems import System
 
 
 def balance(s):
     uptake, growth, leak = s.cell.uptake, s.cell.growth, s.cell.leak
     return [
-        ObjectiveLaw(-growth, [uptake, growth, leak]),
-        ConstraintLaw(uptake - growth - leak == 0, target=uptake),
-        ConstraintLaw(uptake <= s.supply, target=uptake),
-        *(ConstraintLaw(flux >= 0, target=flux) for flux in (uptake, growth, leak)),
+        StaticLaw(objective=-growth, over=[uptake, growth, leak]),
+        StaticLaw(constraint=uptake - growth - leak == 0, over=uptake),
+        StaticLaw(constraint=uptake <= s.supply, over=uptake),
+        *(StaticLaw(constraint=flux >= 0, over=flux) for flux in (uptake, growth, leak)),
     ]
 
 

@@ -31,12 +31,13 @@ class BoundaryLawsPass(BasePass):
     Examples:
         >>> from skcomplex.components.elements import Element
         >>> from skcomplex.components.interactions import Interaction
-        >>> from skcomplex.components.laws import RateLaw
+        >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.components.spaces import ContinuousSpace
         >>> from skcomplex.systems import System
         >>> from skcomplex.engine.compile._pass_compiler import PassCompiler
         >>> box = ContinuousSpace(extent=(10.0,), boundary='periodic')
-        >>> drift = Interaction('drift', roles={'target': 'gas'}, laws=lambda s: [RateLaw(s.target.x, 1.0)])
+        >>> drift = Interaction('drift', roles={'target': 'gas'}, laws=lambda s: [DynamicLaw(target=s.target.x,
+        ...     rate=1.0)])
         >>> gas = Element('gas', values={'x': [1.0, 2.0]}, n_members=2, space=box)
         >>> system = System(elements=[gas], interactions=[drift], space=box)
         >>> compilation = PassCompiler().prepare(system).compilation_

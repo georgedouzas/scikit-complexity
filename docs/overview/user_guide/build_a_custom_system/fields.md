@@ -18,7 +18,7 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import laplacian
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.systems import System
@@ -34,7 +34,7 @@ class Conduction(Interaction):
     def _prepare(self, s):
         super()._prepare(s)
         u = s.target.u
-        self.laws_ = [RateLaw(u.diff(s.t), s.D * laplacian(u))]
+        self.laws_ = [DynamicLaw(target=u.diff(s.t), rate=s.D * laplacian(u))]
 
 
 initial = np.zeros(400)
@@ -99,7 +99,7 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import divergence, laplacian
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.engine.solvers import SplitSolver
@@ -115,14 +115,15 @@ class Front(Interaction):
     def _prepare(self, s):
         super()._prepare(s)
         u = s.target.u
-        self.laws_ = [RateLaw(u.diff(s.t), -divergence([u**2 / 2]) - laplacian(u) - laplacian(laplacian(u)))]
+        self.laws_ = [
+            DynamicLaw(target=u.diff(s.t), rate=-divergence([u**2 / 2]) - laplacian(u) - laplacian(laplacian(u)))
+        ]
 
 
 positions = np.arange(1, 129) * 32 * np.pi / 128
 space = LatticeSpace(128, spacing=32 * np.pi / 128, discretization='spectral')
 line = Element('line', values={'u': np.cos(positions / 16) * (1 + np.sin(positions / 16))}, space=space)
-system = System(
-    elements=[line], interactions=[Front('front')], solver=SplitSolver(method='etdrk4', dt=0.25))
+system = System(elements=[line], interactions=[Front('front')], solver=SplitSolver(method='etdrk4', dt=0.25))
 trajectory = system.prepare().simulate(horizon=np.arange(11) * 10.0)
 round(float(np.abs(trajectory.get_values('line.u')[-1]).max()), 1)
 ```
@@ -171,7 +172,7 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import laplacian
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.engine.solvers import ScipyODESolver
@@ -180,7 +181,7 @@ from skcomplex.systems import System
 
 def invade(s):
     u = s.target.u
-    return [RateLaw(u, s.D * laplacian(u) + s.r * u * (1 - u))]
+    return [DynamicLaw(target=u, rate=s.D * laplacian(u) + s.r * u * (1 - u))]
 
 
 space = LatticeSpace(400, spacing=0.05, boundary={'u': 'zero-flux'})
@@ -234,7 +235,7 @@ from sage.all__sagemath_symbolics import exp, pi, sqrt
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import convolve, displacement, inverse_helmholtz, partial, shifted
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.systems import System
@@ -244,7 +245,9 @@ def rate_of(rate):
     centers = np.arange(128) * 0.1
     values = {'u': np.exp(-((centers - 6.4) ** 2)), 'k': 2.0}
     line = Element('line', values=values, space=LatticeSpace(128, spacing=0.1))
-    interaction = Interaction('rate', roles={'target': 'line'}, laws=lambda s: [RateLaw(s.target.u, rate(s))])
+    interaction = Interaction(
+        'rate', roles={'target': 'line'}, laws=lambda s: [DynamicLaw(target=s.target.u, rate=rate(s))]
+    )
     system = System(elements=[line], interactions=[interaction])
     return system.prepare().simulate(horizon=np.arange(5) * 0.05).get_values('line.u')
 
@@ -318,7 +321,7 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import neighbors
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.systems import System
@@ -326,7 +329,7 @@ from skcomplex.systems import System
 
 def exchange_laws(s):
     u = s.target.u
-    return [RateLaw(u, neighbors(0.2 * (s.target.other.u - u)))]
+    return [DynamicLaw(target=u, rate=neighbors(0.2 * (s.target.other.u - u)))]
 
 
 cells = Element('cells', values={'u': np.eye(32)[16]}, space=LatticeSpace(32))

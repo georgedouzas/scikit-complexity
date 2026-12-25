@@ -7,7 +7,7 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, RateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw
 from skcomplex.components.laws.utils import laplacian
 from skcomplex.components.spaces import BaseSpace, LatticeSpace, NetworkSpace
 from skcomplex.systems import System
@@ -25,7 +25,7 @@ class HeatElement(Element):
 
 def _diffusion_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the diffusion of `u` along the edges of a network at the rate `D`."""
-    return [RateLaw(s.target.u, s.D * laplacian(s.target.u))]
+    return [DynamicLaw(target=s.target.u, rate=s.D * laplacian(s.target.u))]
 
 
 def _network_diffusion() -> System:

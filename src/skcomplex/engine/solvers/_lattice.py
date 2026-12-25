@@ -40,14 +40,14 @@ class LatticeSolver(Solver):
         >>> import numpy as np
         >>> from skcomplex.components.elements import Element
         >>> from skcomplex.components.interactions import Interaction
-        >>> from skcomplex.components.laws import UpdateLaw
+        >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.components.spaces import LatticeSpace, Neighborhood
         >>> from skcomplex.engine.solvers import LatticeSolver
         >>> from skcomplex.systems import System
         >>> rule_30 = {(1, 0, 0): 1, (0, 1, 1): 1, (0, 1, 0): 1, (0, 0, 1): 1}
         >>> row = Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))})
-        >>> rule = Interaction('rule', roles={'target': 'cells'},
-        ...     laws=lambda s: [UpdateLaw(s.target.alive, rule_30, neighborhood=row, rule='table')])
+        >>> rule = Interaction('rule', roles={'target': 'cells'}, laws=lambda s: [DynamicLaw(target=s.target.alive,
+        ...     update=rule_30, update_params={'neighborhood': row, 'rule': 'table'})])
         >>> cells = Element('cells', values={'alive': np.eye(11)[5]}, space=LatticeSpace(11))
         >>> system = System(elements=[cells], interactions=[rule], solver=LatticeSolver()).prepare()
         >>> system.simulate(horizon=1).get_values('cells.alive')[-1].astype(int).tolist()

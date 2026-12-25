@@ -11,7 +11,7 @@ from sage.all__sagemath_symbolics import SR, Expression, cos
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, ObjectiveLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, StaticLaw
 from skcomplex.components.laws.utils import (
     coordinate,
     divergence,
@@ -108,7 +108,7 @@ def _elementary_automaton(n_cells: int = 101) -> System:
     rule = Interaction(
         'rule',
         roles={'target': 'cells'},
-        laws=lambda s: [UpdateLaw(s.target.alive, _wolfram, neighborhood=ELEMENTARY)],
+        laws=lambda s: [DynamicLaw(target=s.target.alive, update=_wolfram, update_params={'neighborhood': ELEMENTARY})],
     )
     return System(elements=[BinaryCellElement('cells', alive=alive, space=LatticeSpace(n_cells))], interactions=[rule])
 
@@ -126,7 +126,7 @@ def _power_series_automaton(n_cells: int, order: int) -> System:
     rule = Interaction(
         'difference',
         roles={'target': 'cells'},
-        laws=lambda s: [UpdateLaw(s.target.value, difference, neighborhood=FORWARD)],
+        laws=lambda s: [DynamicLaw(target=s.target.value, update=difference, update_params={'neighborhood': FORWARD})],
     )
     cells = PowerSeriesCellElement('cells', ring=ring, value=values, space=LatticeSpace(n_cells))
     return System(elements=[cells], interactions=[rule])
@@ -136,7 +136,7 @@ def _xy_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the energy of every planar spin over the temperature, which the sampler lowers."""
     theta = s.target.theta
     energy = -s.J * neighbors(cos(theta - s.target.other.theta))
-    return [ObjectiveLaw(SR(energy) / SR(s.temperature), theta)]
+    return [StaticLaw(objective=SR(energy) / SR(s.temperature), over=theta)]
 
 
 def _poisson_drift(s: SimpleNamespace) -> list[Expression]:
@@ -148,7 +148,7 @@ def _poisson_drift(s: SimpleNamespace) -> list[Expression]:
 def _advection_laws(drift: list[Expression], s: SimpleNamespace) -> list[BaseTerm]:
     """Return the rate of the density, the negative divergence of its flux along a drift."""
     u = s.target.x
-    return [RateLaw(u, -divergence([SR(component) * u for component in drift]))]
+    return [DynamicLaw(target=u, rate=-divergence([SR(component) * u for component in drift]))]
 
 
 def _two_stream(positions: int, velocities: int) -> System:

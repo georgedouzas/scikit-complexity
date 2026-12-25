@@ -11,7 +11,7 @@ from scipy.optimize import brentq
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw, StaticLaw
+from skcomplex.components.laws import DynamicLaw, StaticLaw
 from skcomplex.components.laws.utils import integral
 from skcomplex.engine.solvers import OptimalControlSolver
 from skcomplex.errors import SolverError, ValidationError
@@ -68,7 +68,7 @@ def _regulated_plant(solver='auto'):
         'regulator',
         roles={'target': 'plant'},
         laws=lambda s: [
-            RateLaw(s.target.x.diff(s.t), s.target.u),
+            DynamicLaw(target=s.target.x.diff(s.t), rate=s.target.u),
             StaticLaw(objective=integral((s.target.x**2 + s.target.u**2) / 2), over=[s.target.u]),
         ],
     )
@@ -96,7 +96,7 @@ def test_optimal_control_bounds_a_control_by_its_allowed_values():
         'regulator',
         roles={'target': 'plant'},
         laws=lambda s: [
-            RateLaw(s.target.x.diff(s.t), s.target.u),
+            DynamicLaw(target=s.target.x.diff(s.t), rate=s.target.u),
             StaticLaw(objective=integral((s.target.x**2 + s.target.u**2) / 2), over=[s.target.u]),
         ],
     )
@@ -149,7 +149,7 @@ def _regulate(s):
     """Return the rate `x' = u` of the plant and its quadratic running cost `(x^2 + u^2) / 2`."""
     plant = s.target
     return [
-        RateLaw(plant.x.diff(s.t), plant.u),
+        DynamicLaw(target=plant.x.diff(s.t), rate=plant.u),
         StaticLaw(objective=integral((plant.x**2 + plant.u**2) / 2), over=[plant.u]),
     ]
 
@@ -159,7 +159,7 @@ def _harvest(s):
     fishery = s.target
     profit = exp(-fishery.discount * s.t) * (fishery.x - fishery.cost) * fishery.effort
     return [
-        RateLaw(fishery.x.diff(s.t), fishery.x * (1 - fishery.x) - fishery.effort * fishery.x),
+        DynamicLaw(target=fishery.x.diff(s.t), rate=fishery.x * (1 - fishery.x) - fishery.effort * fishery.x),
         StaticLaw(objective=integral(-profit), over=[fishery.effort]),
     ]
 
@@ -255,7 +255,7 @@ def _quartic(s):
     """Return the rate of the plant and its quartic cost, whose stationarity condition has three roots."""
     plant = s.target
     cost = plant.x**2 + plant.u**4 - plant.u**2
-    return [RateLaw(plant.x.diff(s.t), plant.u), StaticLaw(objective=integral(cost), over=[plant.u])]
+    return [DynamicLaw(target=plant.x.diff(s.t), rate=plant.u), StaticLaw(objective=integral(cost), over=[plant.u])]
 
 
 @pytest.mark.slow

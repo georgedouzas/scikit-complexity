@@ -5,7 +5,7 @@ import pytest
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.runtime import RecorderObserver
 from skcomplex.errors import SimulationError
 from skcomplex.systems import System
@@ -15,7 +15,7 @@ from ...conftest import _sir
 
 def _held(x: float = 1.0) -> System:
     """Return a population `a` whose rate is zero, so it holds its value at every frame."""
-    hold = Interaction('hold', roles={'target': 'a'}, laws=lambda s: [RateLaw(s.target.x.diff(s.t), 0)])
+    hold = Interaction('hold', roles={'target': 'a'}, laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=0)])
     return System(elements=[Element('a', values={'x': x})], interactions=[hold])
 
 

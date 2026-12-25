@@ -10,7 +10,7 @@ from sage.sets.real_set import RealSet
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, JumpLaw, NoiseLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, JumpLaw
 from skcomplex.components.laws.utils import reduction, where
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.engine.solvers import KineticSolver, ScipyODESolver
@@ -57,18 +57,21 @@ def _glauber(s: SimpleNamespace) -> list[BaseTerm]:
     spin = s.target.spin
     field = reduction(spin, kind='mean') - spin / reduction(1, kind='count')
     rate = 1 / (1 + exp(2 * spin * field / s.temperature))
-    return [JumpLaw(where(spin > 0, rate, 0), {spin: -2}), JumpLaw(where(spin < 0, rate, 0), {spin: 2})]
+    return [
+        DynamicLaw(jumps={'jump': {'frequency': where(spin > 0, rate, 0), 'change': {spin: -2}}}),
+        DynamicLaw(jumps={'jump': {'frequency': where(spin < 0, rate, 0), 'change': {spin: 2}}}),
+    ]
 
 
 def _events(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the events that raise every counter by one at the rate one."""
-    return [JumpLaw(1.0, {s.target.count: 1})]
+    return [DynamicLaw(jumps={'jump': {'frequency': 1.0, 'change': {s.target.count: 1}}})]
 
 
 def _ornstein_uhlenbeck(s):
     """Return the drift and the noise of a process that relaxes to zero with white noise."""
     x = s.target.x
-    return [RateLaw(x.diff(s.t), -x), NoiseLaw(x, 0.5)]
+    return [DynamicLaw(target=x.diff(s.t), rate=-x), DynamicLaw(target=x, noise=0.5)]
 
 
 def infected(trajectory):

@@ -7,7 +7,7 @@ import pytest
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import pairs
 from skcomplex.errors import ValidationError
 from skcomplex.systems import System
@@ -30,7 +30,7 @@ def _count_partners(system):
 def _market(groups, rule):
     """Return the system of groups of traders and a market whose rule pairs them."""
     roles = {label: label for label in groups}
-    market = Interaction('market', roles=roles, laws=lambda s: [UpdateLaw(s, rule)])
+    market = Interaction('market', roles=roles, laws=lambda s: [DynamicLaw(target=s, update=rule)])
     elements = [Element(label, values={'paired': paired}, n_members=size) for label, (size, paired) in groups.items()]
     return System(elements=elements, interactions=[market])
 

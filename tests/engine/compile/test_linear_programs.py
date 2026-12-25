@@ -8,7 +8,7 @@ import pytest
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import ConstraintLaw, ObjectiveLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw, StaticLaw
 from skcomplex.components.laws.utils import either
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.engine.backends import NumbaBackend, NumpyBackend
@@ -28,7 +28,7 @@ TOY_REVERSIBLE = ('v4', 'v6', 'b2')
 
 def _constraints(*relations):
     """Return the constraint laws of relations."""
-    return [ConstraintLaw(relation) for relation in relations]
+    return [StaticLaw(constraint=relation) for relation in relations]
 
 
 class ToyNetworkInteraction(Interaction):
@@ -59,7 +59,10 @@ class ToyNetworkInteraction(Interaction):
         objectives = [-s.vbio]
         if self.total:
             objectives.append(sum(abs(item) for item in variables))
-        self.laws_ = [*_constraints(*balances, *bounds), ObjectiveLaw(objectives, variables, duals=self.duals)]
+        self.laws_ = [
+            *_constraints(*balances, *bounds),
+            StaticLaw(objective=objectives, over=variables, objective_params={'duals': self.duals}),
+        ]
 
 
 def _toy_network(total=False, duals=False):
@@ -97,7 +100,10 @@ class FlowInteraction(Interaction):
             s.v >= 0,
             s.v <= 1000 * either(s.g1 > 0.5, s.g2 > 0.5),
         )
-        self.laws_ = [*constraints, ObjectiveLaw(-s.v, [s.v, s.w], infeasible=self.infeasible)]
+        self.laws_ = [
+            *constraints,
+            StaticLaw(objective=-s.v, over=[s.v, s.w], objective_params={'infeasible': self.infeasible}),
+        ]
 
 
 def _flows(flows=None, *interactions, infeasible='raise', minimum=0.0):
@@ -119,7 +125,7 @@ class UpperBoundInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         super()._prepare(context)
         v = context.target.v
-        self.laws_ = [ConstraintLaw(v <= context.bound, target=v)]
+        self.laws_ = [StaticLaw(constraint=v <= context.bound, over=v)]
 
 
 class CellInteraction(Interaction):
@@ -136,13 +142,13 @@ class CellInteraction(Interaction):
         s = context.target
         self.laws_ = [
             *_constraints(s.growth == 0.1 * s.uptake, s.uptake >= 0),
-            ObjectiveLaw(
-                -s.growth,
-                [s.uptake, s.growth],
-                infeasible=self.infeasible,
+            StaticLaw(
+                objective=-s.growth,
+                over=[s.uptake, s.growth],
                 active=s.biomass > 0.5 if self.active else None,
+                objective_params={'infeasible': self.infeasible},
             ),
-            RateLaw(s.biomass, s.growth * s.biomass),
+            DynamicLaw(target=s.biomass, rate=s.growth * s.biomass),
         ]
 
 
@@ -171,8 +177,8 @@ class UptakeInteraction(Interaction):
         s = context
         uptake = s.cell.uptake
         self.laws_ = [
-            ConstraintLaw(uptake <= s.vmax * s.medium.glucose / (s.km + s.medium.glucose), target=uptake),
-            RateLaw(s.medium.glucose, -uptake * s.cell.biomass),
+            StaticLaw(constraint=uptake <= s.vmax * s.medium.glucose / (s.km + s.medium.glucose), over=uptake),
+            DynamicLaw(target=s.medium.glucose, rate=-uptake * s.cell.biomass),
         ]
 
 
@@ -213,7 +219,7 @@ def test_lowered_flow_network_equals_the_maximum_flow_of_networkx():
     def routes(s):
         n = s.target
         constraints = _constraints(n.sa <= 4, n.ab <= 3, n.sb <= 1, n.sa >= 0, n.ab >= 0, n.sb >= 0, n.sa - n.ab == 0)
-        return [*constraints, ObjectiveLaw(-(n.ab + n.sb), [n.sa, n.ab, n.sb])]
+        return [*constraints, StaticLaw(objective=-(n.ab + n.sb), over=[n.sa, n.ab, n.sb])]
 
     system = System(
         elements=[Element('n', values={'sa': 0.0, 'ab': 0.0, 'sb': 0.0})],
@@ -238,7 +244,7 @@ def test_issues_report_a_nonlinear_relation_with_both_variables():
 
     def product(s):
         p = s.target
-        return [ConstraintLaw(p.v * p.w <= 1), ObjectiveLaw(-p.v, [p.v, p.w])]
+        return [StaticLaw(constraint=p.v * p.w <= 1), StaticLaw(objective=-p.v, over=[p.v, p.w])]
 
     system = System(
         elements=[Element('p', values={'v': 0.0, 'w': 0.0})],
@@ -257,7 +263,11 @@ def test_issues_report_a_coefficient_that_reads_a_state():
 
     def reading(s):
         p = s.target
-        return [ConstraintLaw(p.x * p.v <= 1), ObjectiveLaw(-p.v, [p.v]), RateLaw(p.x, 0 * p.x)]
+        return [
+            StaticLaw(constraint=p.x * p.v <= 1),
+            StaticLaw(objective=-p.v, over=[p.v]),
+            DynamicLaw(target=p.x, rate=0 * p.x),
+        ]
 
     system = System(
         elements=[Element('p', values={'v': 0.0, 'x': 1.0})],
@@ -272,7 +282,7 @@ def test_issues_report_two_laws_that_hold_objectives():
     second = _one_off(
         'second',
         'flows',
-        lambda s: [ConstraintLaw(s.target.v <= 1), ObjectiveLaw(-s.target.v, [s.target.v])],
+        lambda s: [StaticLaw(constraint=s.target.v <= 1), StaticLaw(objective=-s.target.v, over=[s.target.v])],
     )
     report = PassCompiler().prepare(_flows(None, second)).report_
     issues = [issue for issue in report.issues if issue.code == 'linear-program-objectives']
@@ -287,7 +297,10 @@ def test_issues_name_a_variable_that_no_constraint_bounds():
 
     def laws(s):
         direct, detour = s.target.direct, s.target.detour
-        return [ObjectiveLaw(-(direct + detour), [direct, detour]), ConstraintLaw(direct <= 3, target=direct)]
+        return [
+            StaticLaw(objective=-(direct + detour), over=[direct, detour]),
+            StaticLaw(constraint=direct <= 3, over=direct),
+        ]
 
     routing = Interaction('routing', roles={'target': 'flows'}, laws=laws)
     with pytest.raises(ValidationError, match=r'flows\.detour, which no constraint bounds.*linear-program-variable'):
@@ -336,10 +349,13 @@ def test_switches_follow_a_repressing_node_through_an_update_law():
 
     def program(s):
         cell = s.target
-        return [*_constraints(cell.v >= 0, cell.v <= 5 * cell.switch), ObjectiveLaw(-cell.v, [cell.v])]
+        return [*_constraints(cell.v >= 0, cell.v <= 5 * cell.switch), StaticLaw(objective=-cell.v, over=[cell.v])]
 
     def repression(s):
-        return [UpdateLaw(s.node.expressed, 0 * s.node.expressed), UpdateLaw(s.target.switch, 1 - s.node.expressed)]
+        return [
+            DynamicLaw(target=s.node.expressed, update=0 * s.node.expressed),
+            DynamicLaw(target=s.target.switch, update=1 - s.node.expressed),
+        ]
 
     system = System(
         elements=[Element('cell', values={'v': 0.0, 'switch': 0.0}), Element('node', values={'expressed': 1.0})],
@@ -365,7 +381,14 @@ def test_infeasible_program_raises_with_the_program_time_and_subset():
                 cell.uptake <= 0,
                 cell.maintenance - cell.uptake <= 0,
             )
-            return [*constraints, ObjectiveLaw(cell.uptake, [cell.maintenance, cell.uptake], infeasible=infeasible)]
+            return [
+                *constraints,
+                StaticLaw(
+                    objective=cell.uptake,
+                    over=[cell.maintenance, cell.uptake],
+                    objective_params={'infeasible': infeasible},
+                ),
+            ]
 
         return System(
             elements=[Element('cell', values={'maintenance': 0.0, 'uptake': 0.0})],
@@ -402,7 +425,7 @@ def test_recorded_duals_give_the_change_of_the_objective():
 
 def _clock():
     """Return a counter whose update makes its system step in discrete time."""
-    count = _one_off('tick', 'clock', lambda s: [UpdateLaw(s.target.n, s.target.n + 1)])
+    count = _one_off('tick', 'clock', lambda s: [DynamicLaw(target=s.target.n, update=s.target.n + 1)])
     return Element('clock', values={'n': 0.0}), count
 
 
@@ -439,11 +462,11 @@ def test_drift_solves_the_program_once_per_evaluation(backend):
     def rates(s):
         e = s.target
         return [
-            ConstraintLaw(e.v <= e.a),
-            ObjectiveLaw(-e.v, [e.v]),
-            RateLaw(e.a, -e.v),
-            RateLaw(e.b, e.v),
-            RateLaw(e.c, 2 * e.v),
+            StaticLaw(constraint=e.v <= e.a),
+            StaticLaw(objective=-e.v, over=[e.v]),
+            DynamicLaw(target=e.a, rate=-e.v),
+            DynamicLaw(target=e.b, rate=e.v),
+            DynamicLaw(target=e.c, rate=2 * e.v),
         ]
 
     system = System(
@@ -475,7 +498,7 @@ class FluxesInteraction(Interaction):
         s = context.target
         self.laws_ = [
             *_constraints(s.growth == 0.1 * s.uptake, s.uptake >= 0),
-            ObjectiveLaw(-s.growth, [s.uptake, s.growth], infeasible='zero'),
+            StaticLaw(objective=-s.growth, over=[s.uptake, s.growth], objective_params={'infeasible': 'zero'}),
         ]
 
 
@@ -490,7 +513,7 @@ class BoundInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         super()._prepare(context)
         uptake, g = context.fluxes.uptake, context.culture.g
-        self.laws_ = [ConstraintLaw(uptake <= 10 * g / (0.015 + g), target=uptake)]
+        self.laws_ = [StaticLaw(constraint=uptake <= 10 * g / (0.015 + g), over=uptake)]
 
 
 class CultureGrowthInteraction(Interaction):
@@ -505,8 +528,8 @@ class CultureGrowthInteraction(Interaction):
         super()._prepare(context)
         s = context
         self.laws_ = [
-            RateLaw(s.culture.x, s.fluxes.growth * s.culture.x),
-            RateLaw(s.culture.g, -s.fluxes.uptake * s.culture.x),
+            DynamicLaw(target=s.culture.x, rate=s.fluxes.growth * s.culture.x),
+            DynamicLaw(target=s.culture.g, rate=-s.fluxes.uptake * s.culture.x),
         ]
 
 

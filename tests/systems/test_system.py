@@ -11,16 +11,7 @@ from sklearn.base import clone
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import (
-    BaseTerm,
-    ConstraintLaw,
-    EventLaw,
-    JumpLaw,
-    NoiseLaw,
-    ObjectiveLaw,
-    RateLaw,
-    UpdateLaw,
-)
+from skcomplex.components.laws import BaseTerm, DynamicLaw, NoiseLaw, RateLaw, StaticLaw
 from skcomplex.components.laws.utils import neighbors, reduction, series
 from skcomplex.components.spaces import ContinuousSpace, LatticeSpace, Neighborhood, NetworkSpace
 from skcomplex.engine.backends import NumbaBackend
@@ -44,7 +35,7 @@ from ..conftest import _horizon, _lotka_volterra
 def _langevin_birth_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the birth of one unit of the stock at the rate `k`, as its mean rate and its Langevin noise."""
     n = s.target.n
-    return [RateLaw(n, s.k), NoiseLaw(n, np.sqrt(s.k))]
+    return [DynamicLaw(target=n, rate=s.k), DynamicLaw(target=n, noise=np.sqrt(s.k))]
 
 
 class LangevinInteraction(Interaction):
@@ -74,7 +65,11 @@ def test_set_params_tunes_component() -> None:
 
 def ball_system() -> System:
     """Return a system of a ball thrown upwards under gravity, with its values given as data."""
-    fall = Interaction('fall', roles={'target': 'ball'}, laws=lambda s: [RateLaw(s.target.x.diff(s.t, 2), -s.target.g)])
+    fall = Interaction(
+        'fall',
+        roles={'target': 'ball'},
+        laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t, 2), rate=-s.target.g)],
+    )
     return System(elements=[Element('ball', values={'x': 10.0, "x'": 3.0, 'g': 9.8})], interactions=[fall])
 
 
@@ -230,7 +225,7 @@ class _Consensus(Interaction):
         super()._prepare(context)
         x = context.target.x
         pull = neighbors(context.target.other.x - x) if self.over == 'neighbours' else reduction(x, kind='mean') - x
-        self.laws_: list[BaseTerm] = [RateLaw(x.diff(context.t), pull)]
+        self.laws_: list[BaseTerm] = [DynamicLaw(target=x.diff(context.t), rate=pull)]
 
 
 def test_prepare_writes_reductions_readably():
@@ -264,8 +259,13 @@ class _Rules(Interaction):
         alive = context.target.alive
         around = Neighborhood('radius', {'radius': 1, 'center': True})
         self.laws_: list[BaseTerm] = [
-            UpdateLaw(alive, _keep, neighborhood=around),
-            UpdateLaw(alive, {1: 1}, neighborhood=around, label='parity', rule='totalistic'),
+            DynamicLaw(target=alive, update=_keep, update_params={'neighborhood': around}),
+            DynamicLaw(
+                target=alive,
+                update={1: 1},
+                update_params={'neighborhood': around, 'rule': 'totalistic'},
+                label='parity',
+            ),
         ]
 
 
@@ -291,15 +291,21 @@ class _Process(Interaction):
         x, t = context.target.x, context.t
         if self.kind == 'dae':
             y = context.target.y
-            self.laws_: list[BaseTerm] = [RateLaw(x.diff(t), -x + y), ConstraintLaw(y - 2 * x, 0, target=y)]
+            self.laws_: list[BaseTerm] = [
+                DynamicLaw(target=x.diff(t), rate=-x + y),
+                StaticLaw(constraint=y - 2 * x == 0, over=y),
+            ]
             return
         laws: dict[str, list[BaseTerm]] = {
-            'ode': [RateLaw(x.diff(t), -x)],
-            'sde': [RateLaw(x.diff(t), -x), NoiseLaw(x, 0.1)],
-            'jump': [JumpLaw(x, {x: -1})],
-            'map': [UpdateLaw(x, x / 2)],
-            'hybrid': [RateLaw(x.diff(t), -1), EventLaw(x, {x: 1})],
-            'objective': [ObjectiveLaw((x - 3) ** 2, x)],
+            'ode': [DynamicLaw(target=x.diff(t), rate=-x)],
+            'sde': [DynamicLaw(target=x.diff(t), rate=-x), DynamicLaw(target=x, noise=0.1)],
+            'jump': [DynamicLaw(jumps={'jump': {'frequency': x, 'change': {x: -1}}})],
+            'map': [DynamicLaw(target=x, update=x / 2)],
+            'hybrid': [
+                DynamicLaw(target=x.diff(t), rate=-1),
+                DynamicLaw(events={'event': {'when': x, 'reset': {x: 1}}}),
+            ],
+            'objective': [StaticLaw(objective=(x - 3) ** 2, over=x)],
         }
         self.laws_ = laws[self.kind]
 
@@ -356,7 +362,11 @@ class _Conversion(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the transfer of one unit at the rate `k a`."""
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [JumpLaw(context.k * context.a.n, {context.a.n: -1, context.b.n: 1})]
+        self.laws_: list[BaseTerm] = [
+            DynamicLaw(
+                jumps={'jump': {'frequency': context.k * context.a.n, 'change': {context.a.n: -1, context.b.n: 1}}},
+            ),
+        ]
 
 
 def test_one_reaction_runs_as_jumps_or_as_its_mean_with_two_solvers():
@@ -380,7 +390,7 @@ class _Hold(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the next input."""
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [UpdateLaw(context.control.u, -context.plant.x / 2)]
+        self.laws_: list[BaseTerm] = [DynamicLaw(target=context.control.u, update=-context.plant.x / 2)]
 
 
 class _Plant(Interaction):
@@ -395,7 +405,7 @@ class _Plant(Interaction):
         """Set the rate of the plant."""
         super()._prepare(context)
         x, t = context.plant.x, context.t
-        self.laws_: list[BaseTerm] = [RateLaw(x.diff(t), -x + context.control.u)]
+        self.laws_: list[BaseTerm] = [DynamicLaw(target=x.diff(t), rate=-x + context.control.u)]
 
 
 def test_nested_systems_keep_the_time_their_laws_imply() -> None:
@@ -435,7 +445,7 @@ class _Balance(Interaction):
         """Set the balance of supply and demand as the law."""
         super()._prepare(context)
         price = context.target.p
-        self.laws_ = [ConstraintLaw(price == context.d - price, target=price)]
+        self.laws_ = [StaticLaw(constraint=price == context.d - price, over=price)]
 
 
 def test_system_of_constraints_alone_is_static() -> None:
@@ -457,7 +467,10 @@ class _Attraction(Interaction):
         super()._prepare(context)
         x = context.target.x
         self.laws_: list[BaseTerm] = [
-            RateLaw(x.diff(context.t), reduction(context.target.other.x - x) / reduction(1, kind='count')),
+            DynamicLaw(
+                target=x.diff(context.t),
+                rate=reduction(context.target.other.x - x) / reduction(1, kind='count'),
+            ),
         ]
 
 
@@ -479,7 +492,10 @@ class _Majority(Interaction):
         super()._prepare(context)
         s = context
         self.laws_ = [
-            RateLaw(s.member.x.diff(s.t), 2.0 * (reduction(s.members.x, kind='mean', over=s.members) - s.member.x)),
+            DynamicLaw(
+                target=s.member.x.diff(s.t),
+                rate=2.0 * (reduction(s.members.x, kind='mean', over=s.members) - s.member.x),
+            ),
         ]
 
 
@@ -515,7 +531,9 @@ class _Lookup(Interaction):
         """Set a rate that a table of breakpoints between whole numbers gives."""
         super()._prepare(context)
         x = context.target.x
-        self.laws_ = [RateLaw(x.diff(context.t), -series(x, (0.0, 0.25, 0.5, 1.0), (0.0, 1.0, 1.5, 2.0)))]
+        self.laws_ = [
+            DynamicLaw(target=x.diff(context.t), rate=-series(x, (0.0, 0.25, 0.5, 1.0), (0.0, 1.0, 1.5, 2.0))),
+        ]
 
 
 def test_prepare_keeps_the_breakpoints_of_a_lookup_table():
@@ -530,7 +548,11 @@ def test_prepare_keeps_the_breakpoints_of_a_lookup_table():
 
 def _growth(label: str, target: str) -> Interaction:
     """Return an interaction of exponential growth of the value `n` of its target."""
-    return Interaction(label, roles={'target': target}, laws=lambda s: [RateLaw(s.target.n.diff(s.t), s.target.n)])
+    return Interaction(
+        label,
+        roles={'target': target},
+        laws=lambda s: [DynamicLaw(target=s.target.n.diff(s.t), rate=s.target.n)],
+    )
 
 
 def test_prepare_checks_every_component():
@@ -613,7 +635,7 @@ def test_observables_read_the_parameters_of_interactions():
     fishing = Interaction(
         'fishing',
         roles={'target': 'fish'},
-        laws=lambda s: [RateLaw(s.target.n.diff(s.t), -s.q * s.target.n)],
+        laws=lambda s: [DynamicLaw(target=s.target.n.diff(s.t), rate=-s.q * s.target.n)],
         params={'q': 0.2},
     )
     system = System(

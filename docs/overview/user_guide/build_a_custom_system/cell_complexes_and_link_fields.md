@@ -54,7 +54,7 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, StaticLaw
 from skcomplex.components.laws.utils import codifferential, exterior_derivative
 from skcomplex.components.spaces import CellComplexSpace, LatticeSpace
 from skcomplex.systems import System
@@ -62,7 +62,7 @@ from skcomplex.systems import System
 
 def maxwell(s):
     A, E = s.target.A, s.target.E
-    return [RateLaw(A, -E), RateLaw(E, codifferential(exterior_derivative(A)))]
+    return [DynamicLaw(target=A, rate=-E), DynamicLaw(target=E, rate=codifferential(exterior_derivative(A)))]
 
 
 space = CellComplexSpace(LatticeSpace((8, 8))).prepare()
@@ -115,7 +115,7 @@ from sage.all__sagemath_symbolics import cos, pi
 from skcomplex.components.elements import Element
 from skcomplex.types import Period
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import ObjectiveLaw
+from skcomplex.components.laws import StaticLaw
 from skcomplex.components.laws.utils import exterior_derivative, neighbors
 from skcomplex.components.spaces import CellComplexSpace, LatticeSpace, Neighborhood
 from skcomplex.engine.solvers import MetropolisSolver
@@ -130,7 +130,11 @@ class AngleLinkElement(Element):
 
 def wilson(s):
     theta = s.target.theta
-    return [ObjectiveLaw(-2.0 * neighbors(cos(exterior_derivative(theta)), neighborhood=Neighborhood('coface')), theta)]
+    return [
+        StaticLaw(
+            objective=-2.0 * neighbors(cos(exterior_derivative(theta)), neighborhood=Neighborhood('coface')), over=theta
+        )
+    ]
 
 
 space = CellComplexSpace(LatticeSpace((8, 8))).prepare()

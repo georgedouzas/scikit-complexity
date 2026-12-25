@@ -22,7 +22,7 @@ and an [`Element`](../core_components/elements.md#element) with `n_members=500` 
 import numpy as np
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import draw, where
 from skcomplex.systems import System
 from skcomplex.types import Role
@@ -38,12 +38,14 @@ class Persistence(Interaction):
         super()._prepare(s)
         d, x = s.target.d, s.target.x
         turn = where(draw('turn', 'bernoulli', p=1 - s.q) > 0, -d, d)
-        self.laws_ = [UpdateLaw(d, turn), UpdateLaw(x, x + turn + draw('jitter', 'norm', loc=0, scale=0.1))]
+        self.laws_ = [
+            DynamicLaw(target=d, update=turn),
+            DynamicLaw(target=x, update=x + turn + draw('jitter', 'norm', loc=0, scale=0.1)),
+        ]
 
 
 walkers = Element('walkers', values={'d': 1.0, 'x': 0.0}, n_members=500)
-system = System(
-    elements=[walkers], interactions=[Persistence('persistence', target='walkers')], random_state=0)
+system = System(elements=[walkers], interactions=[Persistence('persistence', target='walkers')], random_state=0)
 final = system.prepare().simulate(horizon=np.arange(201.0)).get_values('walkers.x')[-1]
 round(float(final.var() / 200), 1)
 ```
@@ -83,7 +85,7 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import draw, where
 from skcomplex.systems import System
 from skcomplex.types import Role
@@ -107,12 +109,14 @@ class Weather(Interaction):
         super()._prepare(s)
         hidden = draw_row('hidden', [[s.stay, 1 - s.stay], [0.4, 0.6]], s.target.hidden)
         symbol = draw_row('symbol', [[0.7, 0.3], [0.2, 0.8]], hidden)
-        self.laws_ = [UpdateLaw(s.target.hidden, hidden), UpdateLaw(s.target.symbol, symbol)]
+        self.laws_ = [
+            DynamicLaw(target=s.target.hidden, update=hidden),
+            DynamicLaw(target=s.target.symbol, update=symbol),
+        ]
 
 
 source = Element('source', values={'hidden': 0, 'symbol': 0})
-system = System(
-    elements=[source], interactions=[Weather('weather', target='source')], random_state=0).prepare()
+system = System(elements=[source], interactions=[Weather('weather', target='source')], random_state=0).prepare()
 trajectory = system.simulate(horizon=np.arange(10001.0))
 round(float((trajectory.get_values('source.hidden') == 0).mean()), 1)
 ```

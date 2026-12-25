@@ -8,7 +8,7 @@ import pytest
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import BaseSpace, CellComplexSpace, LatticeSpace, NetworkSpace
 from skcomplex.engine.problems import Frame
 from skcomplex.engine.viz import CellVisual, RerunObserver
@@ -60,7 +60,11 @@ def _system(space, element=AngleElement, part='edges', values=None):
     """Return a system of a group on a part of a complex, one of whose states grows at a constant rate."""
     group = element('cells', space=space, on=None if part == 'sites' else part, **(values or {}))
     state = 'theta' if element is AngleElement else 'u'
-    rate = Interaction('rate', roles={'target': 'cells'}, laws=lambda s: [RateLaw(getattr(s.target, state), 0.1)])
+    rate = Interaction(
+        'rate',
+        roles={'target': 'cells'},
+        laws=lambda s: [DynamicLaw(target=getattr(s.target, state), rate=0.1)],
+    )
     return System(elements=[group], interactions=[rate])
 
 

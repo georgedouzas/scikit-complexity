@@ -9,7 +9,7 @@ from sage.all__sagemath_symbolics import Expression, sin
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import JumpLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import shift_member, where
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.engine._utils import symbol
@@ -43,8 +43,22 @@ class ZeroRangeHopInteraction(Interaction):
         super()._prepare(context)
         first, second = context.link
         self.laws_ = [
-            JumpLaw(context.p * _departure_rate(first.n, context.b), {first.n: -1, second.n: 1}),
-            JumpLaw(context.q * _departure_rate(second.n, context.b), {second.n: -1, first.n: 1}),
+            DynamicLaw(
+                jumps={
+                    'jump': {
+                        'frequency': context.p * _departure_rate(first.n, context.b),
+                        'change': {first.n: -1, second.n: 1},
+                    },
+                },
+            ),
+            DynamicLaw(
+                jumps={
+                    'jump': {
+                        'frequency': context.q * _departure_rate(second.n, context.b),
+                        'change': {second.n: -1, first.n: 1},
+                    },
+                },
+            ),
         ]
 
 
@@ -64,8 +78,14 @@ class ZeroRangeHopsInteraction(Interaction):
         n = context.sites.n
         right = shift_member(n, 1)
         self.laws_ = [
-            JumpLaw(context.p * _departure_rate(n, context.b), {n: -1, right: 1}),
-            JumpLaw(context.q * _departure_rate(right, context.b), {right: -1, n: 1}),
+            DynamicLaw(
+                jumps={'jump': {'frequency': context.p * _departure_rate(n, context.b), 'change': {n: -1, right: 1}}},
+            ),
+            DynamicLaw(
+                jumps={
+                    'jump': {'frequency': context.q * _departure_rate(right, context.b), 'change': {right: -1, n: 1}},
+                },
+            ),
         ]
 
 
@@ -102,7 +122,7 @@ class LookAheadInteraction(Interaction):
         """Set the update of the read position."""
         super()._prepare(context)
         value = shift_member(context.cars.x, self.offset, boundary=self.boundary, fill=self.fill)
-        self.laws_ = [UpdateLaw(context.cars.ahead, value)]
+        self.laws_ = [DynamicLaw(target=context.cars.ahead, update=value)]
 
 
 class RingInteraction(Interaction):
@@ -121,7 +141,7 @@ class RingInteraction(Interaction):
         """Set the rate of a member from its neighbours on the ring."""
         super()._prepare(context)
         x = context.cars.x
-        self.laws_ = [RateLaw(x, sin(shift_member(x, 1) - x) + 0.5 * sin(shift_member(x, -2) - x))]
+        self.laws_ = [DynamicLaw(target=x, rate=sin(shift_member(x, 1) - x) + 0.5 * sin(shift_member(x, -2) - x))]
 
 
 def _ahead(backend, **settings):
@@ -196,7 +216,7 @@ class ShiftedGapInteraction(Interaction):
         """Set the update of the read position."""
         super()._prepare(context)
         s = context
-        self.laws_ = [UpdateLaw(s.cars.ahead, shift_member(s.cars.x + s.gap, 1))]
+        self.laws_ = [DynamicLaw(target=s.cars.ahead, update=shift_member(s.cars.x + s.gap, 1))]
 
 
 def test_shift_member_reads_a_parameter_of_an_interaction_as_it_is():
@@ -234,7 +254,11 @@ class HopInteraction(Interaction):
         """Set the hop to the next site."""
         super()._prepare(context)
         n = context.sites.n
-        self.laws_ = [JumpLaw(n, {n: -1, shift_member(n, 1, boundary=self.boundary): 1})]
+        self.laws_ = [
+            DynamicLaw(
+                jumps={'jump': {'frequency': n, 'change': {n: -1, shift_member(n, 1, boundary=self.boundary): 1}}},
+            ),
+        ]
 
 
 def _hopping(occupations, boundary='periodic'):

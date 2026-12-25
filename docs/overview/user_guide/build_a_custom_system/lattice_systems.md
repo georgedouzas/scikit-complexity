@@ -48,7 +48,7 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw, StaticLaw
 from skcomplex.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.types import Role
 from skcomplex.systems import System
@@ -64,7 +64,13 @@ class LifeInteraction(Interaction):
 
     def _prepare(self, context):
         super()._prepare(context)
-        self.laws_ = [UpdateLaw(context.target.alive, LIFE, neighborhood=MOORE, rule='outer-totalistic')]
+        self.laws_ = [
+            DynamicLaw(
+                target=context.target.alive,
+                update=LIFE,
+                update_params={'neighborhood': MOORE, 'rule': 'outer-totalistic'},
+            )
+        ]
 
 
 glider = np.zeros((20, 20))
@@ -125,7 +131,7 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import relax
 from skcomplex.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.systems import System
@@ -153,9 +159,13 @@ def is_active(heights):
 
 def avalanche(s):
     height = s.target.height
-    rules = [UpdateLaw(height, topple, neighborhood=CROSS)]
-    drive = [UpdateLaw(height, drop, arrays=True, stochastic=True)]
-    return [UpdateLaw(height, relax(height, rules, is_stable, drive=drive, activity=is_active), label='avalanche')]
+    rules = [DynamicLaw(target=height, update=topple, update_params={'neighborhood': CROSS})]
+    drive = [DynamicLaw(target=height, update=drop, update_params={'arrays': True, 'stochastic': True})]
+    return [
+        DynamicLaw(
+            target=height, update=relax(height, rules, is_stable, drive=drive, activity=is_active), label='avalanche'
+        )
+    ]
 
 
 heights = np.random.default_rng(0).integers(0, 4, size=(20, 20)).astype(float)
@@ -205,7 +215,7 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import where
 from skcomplex.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.systems import System
@@ -220,7 +230,14 @@ def burn(cover, *around, **kwargs):
 
 def burning(s):
     cover = s.target.cover
-    return [UpdateLaw(cover, burn, neighborhood=CROSS, activity=where(cover == 2, 1, 0), label='fire')]
+    return [
+        DynamicLaw(
+            target=cover,
+            update=burn,
+            update_params={'neighborhood': CROSS, 'activity': where(cover == 2, 1, 0)},
+            label='fire',
+        )
+    ]
 
 
 cover = np.ones(100)
@@ -250,7 +267,7 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import ObjectiveLaw
+from skcomplex.components.laws import StaticLaw
 from skcomplex.components.laws.utils import neighbors
 from skcomplex.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.engine.solvers import MetropolisSolver
@@ -262,7 +279,7 @@ nearest = Neighborhood('lattice', {'offsets': ((-1, 0), (0, -1), (0, 1), (1, 0))
 def ising(s):
     spin = s.target.spin
     energy = -s.target.J * spin * sum(neighbors(spin, kind='each', neighborhood=nearest))
-    return [ObjectiveLaw(energy / s.target.temperature, spin)]
+    return [StaticLaw(objective=energy / s.target.temperature, over=spin)]
 
 
 spins = Element('spins', values={'spin': np.ones(1024), 'J': 1.0, 'temperature': 1.5}, space=LatticeSpace((32, 32)))
@@ -302,7 +319,7 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.types import Role
 from skcomplex.systems import System
@@ -320,7 +337,7 @@ class SpreadInteraction(Interaction):
     def _prepare(self, context):
         super()._prepare(context)
         hexagonal = Neighborhood('radius', {'radius': 1, 'metric': 'hexagonal', 'center': True})
-        self.laws_ = [UpdateLaw(context.target.fire, spread, neighborhood=hexagonal)]
+        self.laws_ = [DynamicLaw(target=context.target.fire, update=spread, update_params={'neighborhood': hexagonal})]
 
 
 fire = np.zeros((40, 40))
@@ -355,7 +372,7 @@ import networkx as nx
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import ObjectiveLaw
+from skcomplex.components.laws import StaticLaw
 from skcomplex.components.laws.utils import neighbors
 from skcomplex.components.spaces import Neighborhood, NetworkSpace
 from skcomplex.engine.solvers import MetropolisSolver
@@ -364,7 +381,9 @@ from skcomplex.systems import System
 
 def energy(s):
     spins = s.target
-    return [ObjectiveLaw(-spins.J * spins.spin * neighbors(spins.other.spin) / spins.temperature, spins.spin)]
+    return [
+        StaticLaw(objective=-spins.J * spins.spin * neighbors(spins.other.spin) / spins.temperature, over=spins.spin)
+    ]
 
 
 graph = nx.random_regular_graph(4, 200, seed=0)
@@ -415,7 +434,7 @@ from sage.all__sagemath_gap import SymmetricGroup
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.types import PowerSeries
 from skcomplex.systems import System
@@ -435,7 +454,7 @@ def translate(values, **kwargs):
 
 
 def move(s):
-    return [UpdateLaw(s.target.value, translate, arrays=True)]
+    return [DynamicLaw(target=s.target.value, update=translate, update_params={'arrays': True})]
 
 
 cells = Element('cells', values={'value': [1, 2, 3, 4, 5, 0]}, space=LatticeSpace(6))
@@ -472,7 +491,7 @@ def difference(here, right, **kwargs):
 
 def shift_laws(s):
     here_and_right = Neighborhood('lattice', {'offsets': ((0,), (1,))})
-    return [UpdateLaw(s.target.value, difference, neighborhood=here_and_right)]
+    return [DynamicLaw(target=s.target.value, update=difference, update_params={'neighborhood': here_and_right})]
 
 
 start = np.zeros((6, 4))
@@ -515,7 +534,7 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import draw, minimum, neighbors, reduction, where
 from skcomplex.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.systems import System
@@ -527,7 +546,7 @@ def extinction(s):
     fitness = s.target.fitness
     around = neighbors(s.target.other.fitness, kind='min', neighborhood=BESIDE)
     renewed = minimum(fitness, around) == reduction(fitness, kind='min')
-    return [UpdateLaw(fitness, where(renewed, draw('fitness', 'uniform'), fitness), label='extinction')]
+    return [DynamicLaw(target=fitness, update=where(renewed, draw('fitness', 'uniform'), fitness), label='extinction')]
 
 
 fitness = np.random.default_rng(0).random(100)

@@ -33,7 +33,7 @@ from skcomplex.analysis._base import (
 from skcomplex.analysis._discovery import ANALYSES
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, EventLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
 from skcomplex.components.laws.utils import neighbors, reduction, where
 from skcomplex.components.spaces import BaseSpace, ContinuousSpace, LatticeSpace, Neighborhood, NetworkSpace
 from skcomplex.components.types import SystemViewProtocol
@@ -79,7 +79,10 @@ def _birth_death(label):
     def laws(s):
         """Return the births and the deaths."""
         cells = s.target
-        return [JumpLaw(cells.birth, {cells.n: 1}), JumpLaw(cells.death * cells.n, {cells.n: -1})]
+        return [
+            DynamicLaw(jumps={'jump': {'frequency': cells.birth, 'change': {cells.n: 1}}}),
+            DynamicLaw(jumps={'jump': {'frequency': cells.death * cells.n, 'change': {cells.n: -1}}}),
+        ]
 
     jumps = Interaction('jumps', roles={'target': label}, laws=laws)
     return System(elements=[BirthDeathElement(label)], interactions=[jumps])
@@ -146,20 +149,20 @@ class ReactionSystem(BaseSystem):
 
 def _autocatalysis_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the growth of the amount of every cell at the rate `k`."""
-    return [RateLaw(s.target.u, s.k * s.target.u)]
+    return [DynamicLaw(target=s.target.u, rate=s.k * s.target.u)]
 
 
 def _charging_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the charging of every oscillator toward `S / gamma`."""
     x = s.target.x
-    return [RateLaw(x.diff(s.t), s.S - s.gamma * x)]
+    return [DynamicLaw(target=x.diff(s.t), rate=s.S - s.gamma * x)]
 
 
 def _firing_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the firing at the crossing of 1 by the largest charge, which resets it and kicks the others."""
     x = s.target.x
     reset = where(x >= reduction(x, kind='max'), 0, where(x + s.epsilon >= 1, 0, x + s.epsilon))
-    return [EventLaw(reduction(x, kind='max') - 1, {x: reset}, direction=1)]
+    return [DynamicLaw(events={'event': {'when': reduction(x, kind='max') - 1, 'reset': {x: reset}, 'direction': 1}})]
 
 
 def _integrate_and_fire(*, n_oscillators: int = 5) -> System:
@@ -203,9 +206,9 @@ def _drive_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the motion of every robot along its heading and the turn of its heading."""
     robot = s.target
     return [
-        RateLaw(robot.x, s.speed * cos(robot.phi)),
-        RateLaw(robot.y, s.speed * sin(robot.phi)),
-        RateLaw(robot.phi, s.turn),
+        DynamicLaw(target=robot.x, rate=s.speed * cos(robot.phi)),
+        DynamicLaw(target=robot.y, rate=s.speed * sin(robot.phi)),
+        DynamicLaw(target=robot.phi, rate=s.turn),
     ]
 
 
@@ -226,7 +229,7 @@ def _robots(*, n_robots: int = 6) -> System:
 def _following_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the acceleration of every car toward the speed `v0`."""
     x = s.target.x
-    return [RateLaw(x.diff(s.t, 2), s.a * (s.v0 - x.diff(s.t)))]
+    return [DynamicLaw(target=x.diff(s.t, 2), rate=s.a * (s.v0 - x.diff(s.t)))]
 
 
 def _cars(*, n_cars: int = 10, length: float = 50.0) -> System:
@@ -245,7 +248,7 @@ def _ring_coupling_laws(neighborhood: Neighborhood, s: SimpleNamespace) -> list[
     """Return the turn of every phase toward the phases of its neighbours on the ring."""
     theta = s.target.theta
     pull = neighbors(sin(s.target.other.theta - theta), neighborhood=neighborhood)
-    return [RateLaw(theta.diff(s.t), s.omega + s.K * pull)]
+    return [DynamicLaw(target=theta.diff(s.t), rate=s.omega + s.K * pull)]
 
 
 def _ring(*, n_oscillators: int = 20, R: int = 3, random_state: int | None = None) -> System:
@@ -288,7 +291,7 @@ def _write(system: SystemViewProtocol) -> None:
 
 def _writing_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the writing of the words of one step."""
-    return [UpdateLaw(s, _write)]
+    return [DynamicLaw(target=s, update=_write)]
 
 
 def _vocabulary(*, random_state: int | None = None) -> System:
@@ -301,7 +304,10 @@ def _vocabulary(*, random_state: int | None = None) -> System:
 def _noisy_drift_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return a cubic drift and a multiplicative noise of the variables."""
     x = s.target.x
-    return [RateLaw(x, 0.1 * x - x**3), NoiseLaw(x, x, convention='stratonovich')]
+    return [
+        DynamicLaw(target=x, rate=0.1 * x - x**3),
+        DynamicLaw(target=x, noise=x, noise_params={'convention': 'stratonovich'}),
+    ]
 
 
 def _noisy_drift(*, random_state: int | None = None) -> System:
@@ -572,7 +578,11 @@ def _stay(agent, system):
 def test_snapshots_read_headings_from_roles_alone():
     """Test that a state named `phase` stays a state, and the state with the role is the heading."""
     walkers = PhasedElement('walkers', n_members=3, space=ContinuousSpace(extent=(1.0, 1.0)))
-    still = Interaction('still', roles={'target': 'walkers'}, laws=lambda s: [UpdateLaw(s.target, _stay)])
+    still = Interaction(
+        'still',
+        roles={'target': 'walkers'},
+        laws=lambda s: [DynamicLaw(target=s.target, update=_stay)],
+    )
     trajectory = System(elements=[walkers], interactions=[still], random_state=0).prepare().simulate(horizon=2)
     snapshots = _read_snapshots(trajectory, 'walkers')
     assert np.all(snapshots.directions == 0.5)

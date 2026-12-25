@@ -10,7 +10,7 @@ import rerun as rr
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, JumpLaw, NoiseLaw, ObjectiveLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, StaticLaw
 from skcomplex.components.laws.utils import draw, reduction
 from skcomplex.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.engine.problems._renewal_kernel import _RenewalRecord
@@ -40,7 +40,7 @@ from ...conftest import _exponential_growth_laws
 
 def _cobweb_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the next price `(a - c - d * price) / b`, at which demand buys the supply of the last price."""
-    return [UpdateLaw(s.target.price, (s.a - s.c - s.d * s.target.price) / s.b)]
+    return [DynamicLaw(target=s.target.price, update=(s.a - s.c - s.d * s.target.price) / s.b)]
 
 
 def _growth_problem():
@@ -70,13 +70,13 @@ def test_step_count_rounds_up_beyond_rounding(t, until, dt, count):
 def _bead_laws(s):
     """Return the laws of the beads, `x' = v` and `v' = -x^3`."""
     x, v = s.target.x, s.target.v
-    return [RateLaw(x.diff(s.t), v), RateLaw(v.diff(s.t), -(x**3))]
+    return [DynamicLaw(target=x.diff(s.t), rate=v), DynamicLaw(target=v.diff(s.t), rate=-(x**3))]
 
 
 def _walker_laws(s):
     """Return the laws of the walkers, a cubic drift and a multiplicative noise."""
     x = s.target.x
-    return [RateLaw(x.diff(s.t), -(x**3)), NoiseLaw(x, 0.5 * x)]
+    return [DynamicLaw(target=x.diff(s.t), rate=-(x**3)), DynamicLaw(target=x, noise=0.5 * x)]
 
 
 def _system(kind, backend):
@@ -135,7 +135,7 @@ class Well(Interaction):
         """Set the well as the objective."""
         super()._prepare(context)
         x = context.target.x
-        self.laws_: list[BaseTerm] = [ObjectiveLaw((x - context.centre) ** 2, x)]
+        self.laws_: list[BaseTerm] = [StaticLaw(objective=(x - context.centre) ** 2, over=x)]
 
 
 @pytest.mark.parametrize('solver', [MinimizeSolver, GradientFlowSolver, MetropolisSolver])
@@ -155,21 +155,34 @@ def test_objective_solvers_read_the_objective_and_its_gradient(solver):
 def _counter_laws(s):
     """Return the renewals that count up."""
     n = s.target.n
-    return [JumpLaw(waiting=draw('wait', 'expon'), reset={n: n + 1}, label='ticks')]
+    return [DynamicLaw(jumps={'ticks': {'waiting': draw('wait', 'expon'), 'reset': {n: n + 1}}})]
 
 
 def _resetting_laws(s):
     """Return the renewals that reset the value to a normal draw."""
-    return [JumpLaw(waiting=draw('wait', 'expon'), reset={s.target.x: draw('value', 'norm', loc=2, scale=3)})]
+    return [
+        DynamicLaw(
+            jumps={
+                'jump': {
+                    'waiting': draw('wait', 'expon'),
+                    'reset': {s.target.x: draw('value', 'norm', loc=2, scale=3)},
+                },
+            },
+        ),
+    ]
 
 
 def _kicked_laws(s):
     """Return the renewals that kick two values by one draw in opposite directions."""
     a, b = s.target.a, s.target.b
     return [
-        JumpLaw(
-            waiting=draw('wait', 'expon'),
-            reset={a: draw('kick', 'norm', loc=0, scale=1), b: -draw('kick', 'norm', loc=0, scale=1)},
+        DynamicLaw(
+            jumps={
+                'jump': {
+                    'waiting': draw('wait', 'expon'),
+                    'reset': {a: draw('kick', 'norm', loc=0, scale=1), b: -draw('kick', 'norm', loc=0, scale=1)},
+                },
+            },
         ),
     ]
 
@@ -177,17 +190,21 @@ def _kicked_laws(s):
 def _waiting_laws(s):
     """Return the renewals that count up after Pareto waits."""
     n = s.target.n
-    return [JumpLaw(waiting=draw('wait', 'pareto', b=s.target.alpha), reset={n: n + 1})]
+    return [DynamicLaw(jumps={'jump': {'waiting': draw('wait', 'pareto', b=s.target.alpha), 'reset': {n: n + 1}}})]
 
 
 def _flier_laws(s):
     """Return the flight at the velocity and the renewals that draw a new sign of the velocity."""
     x, v = s.target.x, s.target.v
     return [
-        RateLaw(x.diff(s.t), v),
-        JumpLaw(
-            waiting=draw('flight', 'pareto', b=1.5, scale=0.5),
-            reset={v: 2 * draw('sign', 'bernoulli', p=0.5) - 1},
+        DynamicLaw(target=x.diff(s.t), rate=v),
+        DynamicLaw(
+            jumps={
+                'jump': {
+                    'waiting': draw('flight', 'pareto', b=1.5, scale=0.5),
+                    'reset': {v: 2 * draw('sign', 'bernoulli', p=0.5) - 1},
+                },
+            },
         ),
     ]
 
@@ -196,8 +213,8 @@ def _following_laws(s):
     """Return the pull towards the mean and the renewals that jump by a normal draw."""
     x = s.target.x
     return [
-        RateLaw(x.diff(s.t), reduction(x, kind='mean') - x + 1),
-        JumpLaw(waiting=draw('wait', 'expon'), reset={x: x + draw('jump', 'norm')}),
+        DynamicLaw(target=x.diff(s.t), rate=reduction(x, kind='mean') - x + 1),
+        DynamicLaw(jumps={'jump': {'waiting': draw('wait', 'expon'), 'reset': {x: x + draw('jump', 'norm')}}}),
     ]
 
 

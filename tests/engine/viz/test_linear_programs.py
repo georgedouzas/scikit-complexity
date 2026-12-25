@@ -9,7 +9,7 @@ import rerun as rr
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, ConstraintLaw, ObjectiveLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, StaticLaw
 from skcomplex.components.laws.utils import laplacian, where
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.engine.compile._pass_compiler import PassCompiler
@@ -83,13 +83,17 @@ def _network_laws(s: SimpleNamespace, infeasible: str = 'raise', threshold: floa
         for metabolite, coefficient in coefficients.items():
             terms.setdefault(metabolite, []).append(coefficient * flux)
         laws += [
-            ConstraintLaw(flux >= getattr(cell, f'lower_{name}')),
-            ConstraintLaw(flux <= getattr(cell, f'upper_{name}')),
+            StaticLaw(constraint=flux >= getattr(cell, f'lower_{name}')),
+            StaticLaw(constraint=flux <= getattr(cell, f'upper_{name}')),
         ]
-    balances: list[BaseTerm] = [ConstraintLaw(sum(items[1:], items[0]) == 0) for items in terms.values()]
+    balances: list[BaseTerm] = [StaticLaw(constraint=sum(items[1:], items[0]) == 0) for items in terms.values()]
     fluxes = [getattr(cell, f'v_{name}') for name in TOY_REACTIONS]
     active = None if threshold is None else s.biomass.x > threshold
-    return [*balances, *laws, ObjectiveLaw([-cell.v_vbio], fluxes, active=active, infeasible=infeasible)]
+    return [
+        *balances,
+        *laws,
+        StaticLaw(objective=[-cell.v_vbio], over=fluxes, active=active, objective_params={'infeasible': infeasible}),
+    ]
 
 
 def _culture_laws(s: SimpleNamespace, interval: float) -> list[BaseTerm]:
@@ -97,10 +101,10 @@ def _culture_laws(s: SimpleNamespace, interval: float) -> list[BaseTerm]:
     uptake, growth, amount, biomass = s.cell.v_b1, s.cell.v_vbio, s.substrate.c, s.biomass.x
     held = where(amount > 0, amount, 0)
     return [
-        ConstraintLaw(uptake <= s.vmax * held / (s.km + held), target=uptake),
-        ConstraintLaw(uptake <= held / (biomass * interval), target=uptake),
-        RateLaw(amount, -uptake * biomass * where(amount > 0, 1, 0)),
-        RateLaw(biomass, growth * biomass),
+        StaticLaw(constraint=uptake <= s.vmax * held / (s.km + held), over=uptake),
+        StaticLaw(constraint=uptake <= held / (biomass * interval), over=uptake),
+        DynamicLaw(target=amount, rate=-uptake * biomass * where(amount > 0, 1, 0)),
+        DynamicLaw(target=biomass, rate=growth * biomass),
     ]
 
 
@@ -149,8 +153,8 @@ def _toy_colony(shape: tuple[int, int]) -> System:
         'spread',
         roles={'biomass': 'biomass', 'substrate': 'glucose'},
         laws=lambda s: [
-            RateLaw(s.biomass.x, 1e-6 * laplacian(s.biomass.x)),
-            RateLaw(s.substrate.c, 1e-2 * laplacian(s.substrate.c)),
+            DynamicLaw(target=s.biomass.x, rate=1e-6 * laplacian(s.biomass.x)),
+            DynamicLaw(target=s.substrate.c, rate=1e-2 * laplacian(s.substrate.c)),
         ],
     )
     return System(

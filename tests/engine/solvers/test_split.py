@@ -10,7 +10,7 @@ import pytest
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, ConstraintLaw, ObjectiveLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, StaticLaw
 from skcomplex.components.laws.utils import divergence, gradient, inverse_helmholtz, laplacian
 from skcomplex.components.spaces import CellComplexSpace, LatticeSpace
 from skcomplex.engine.compile._pass_compiler import PassCompiler
@@ -45,7 +45,10 @@ def _advection(u: object, drift: tuple[object, object]) -> object:
 def _turbulence_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the advection of the vorticity by its own velocity and its viscosity `nu`."""
     omega = s.target.omega
-    return [RateLaw(omega, _advection(omega, _velocity(omega))), RateLaw(omega, s.nu * laplacian(omega))]
+    return [
+        DynamicLaw(target=omega, rate=_advection(omega, _velocity(omega))),
+        DynamicLaw(target=omega, rate=s.nu * laplacian(omega)),
+    ]
 
 
 def _decaying_turbulence(random_state: int, shape: tuple[int, int] = (64, 64), modes: int = 6) -> System:
@@ -74,12 +77,12 @@ def _convection_laws(s: SimpleNamespace) -> list[BaseTerm]:
     omega, theta = s.target.omega, s.target.theta
     velocity = _velocity(omega)
     return [
-        RateLaw(omega, _advection(omega, velocity)),
-        RateLaw(omega, s.Pr * laplacian(omega)),
-        RateLaw(omega.diff(s.t), s.Ra * s.Pr * gradient(theta, 2)[0]),
-        RateLaw(theta, _advection(theta, velocity)),
-        RateLaw(theta, velocity[1]),
-        RateLaw(theta, laplacian(theta)),
+        DynamicLaw(target=omega, rate=_advection(omega, velocity)),
+        DynamicLaw(target=omega, rate=s.Pr * laplacian(omega)),
+        DynamicLaw(target=omega.diff(s.t), rate=s.Ra * s.Pr * gradient(theta, 2)[0]),
+        DynamicLaw(target=theta, rate=_advection(theta, velocity)),
+        DynamicLaw(target=theta, rate=velocity[1]),
+        DynamicLaw(target=theta, rate=laplacian(theta)),
     ]
 
 
@@ -108,7 +111,10 @@ def _rayleigh_benard(Ra: float, shape: tuple[int, int]) -> System:
 def _kuramoto_sivashinsky_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the transport of the flux `u^2 / 2` and the linear rate `-laplacian(u) - laplacian(laplacian(u))`."""
     u = s.target.u
-    return [RateLaw(u, -divergence([u**2 / 2])), RateLaw(u.diff(s.t), -laplacian(u) - laplacian(laplacian(u)))]
+    return [
+        DynamicLaw(target=u, rate=-divergence([u**2 / 2])),
+        DynamicLaw(target=u.diff(s.t), rate=-laplacian(u) - laplacian(laplacian(u))),
+    ]
 
 
 def _kuramoto_sivashinsky(solver: BaseSolver | None = None) -> System:
@@ -132,7 +138,7 @@ def _burgers() -> System:
     transport = Interaction(
         'transport',
         roles={'target': 'line'},
-        laws=lambda s: [RateLaw(s.target.u, -divergence([s.target.u**2 / 2]))],
+        laws=lambda s: [DynamicLaw(target=s.target.u, rate=-divergence([s.target.u**2 / 2]))],
     )
     line = Element('line', values={'u': 1.5 + np.sin(centers)}, space=space)
     return System(elements=[line], interactions=[transport], solver=FINITE_VOLUME_SOLVER)
@@ -141,7 +147,10 @@ def _burgers() -> System:
 def _shallow_water_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the conservation of the depth `h` and of the discharge `q` of shallow water."""
     h, q = s.target.h, s.target.q
-    return [RateLaw(h, -divergence([q])), RateLaw(q, -divergence([q**2 / h + s.g * h**2 / 2]))]
+    return [
+        DynamicLaw(target=h, rate=-divergence([q])),
+        DynamicLaw(target=q, rate=-divergence([q**2 / h + s.g * h**2 / 2])),
+    ]
 
 
 def _dam_break() -> System:
@@ -161,7 +170,7 @@ def _dam_break() -> System:
 def _swift_hohenberg_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the Swift-Hohenberg flow `u_t = r u - (1 + laplacian)^2 u - u^3`."""
     u = s.target.u
-    return [RateLaw(u.diff(s.t), s.r * u - u - 2 * laplacian(u) - laplacian(laplacian(u)) - u**3)]
+    return [DynamicLaw(target=u.diff(s.t), rate=s.r * u - u - 2 * laplacian(u) - laplacian(laplacian(u)) - u**3)]
 
 
 def _swift_hohenberg(random_state: int) -> System:
@@ -179,7 +188,7 @@ def _l_shaped_plate(refine: int) -> System:
     conduction = Interaction(
         'conduction',
         roles={'target': 'plate'},
-        laws=lambda s: [RateLaw(s.target.u, laplacian(s.target.u))],
+        laws=lambda s: [DynamicLaw(target=s.target.u, rate=laplacian(s.target.u))],
     )
     plate = Element('plate', values={'u': 0.0}, space=mesh)
     return System(elements=[plate], interactions=[conduction], solver=SplitSolver(dt=0.05))
@@ -189,12 +198,12 @@ def _colony_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the program of the uptake and growth of the cells, their Michaelis-Menten bound, and their rates."""
     cells, glucose = s.cells, s.medium.glucose
     return [
-        ConstraintLaw(cells.growth == 0.1 * cells.uptake),
-        ConstraintLaw(cells.uptake >= 0),
-        ConstraintLaw(cells.uptake <= 10 * glucose / (0.015 + glucose), target=cells.uptake),
-        ObjectiveLaw(-cells.growth, [cells.uptake, cells.growth], infeasible='zero'),
-        RateLaw(cells.biomass, cells.growth * cells.biomass),
-        RateLaw(glucose, -cells.uptake * cells.biomass),
+        StaticLaw(constraint=cells.growth == 0.1 * cells.uptake),
+        StaticLaw(constraint=cells.uptake >= 0),
+        StaticLaw(constraint=cells.uptake <= 10 * glucose / (0.015 + glucose), over=cells.uptake),
+        StaticLaw(objective=-cells.growth, over=[cells.uptake, cells.growth], objective_params={'infeasible': 'zero'}),
+        DynamicLaw(target=cells.biomass, rate=cells.growth * cells.biomass),
+        DynamicLaw(target=glucose, rate=-cells.uptake * cells.biomass),
     ]
 
 
@@ -209,8 +218,8 @@ def _colony(shape: tuple[int, int]) -> System:
         'spread',
         roles={'cells': 'cells', 'medium': 'medium'},
         laws=lambda s: [
-            RateLaw(s.cells.biomass, 0.1 * laplacian(s.cells.biomass)),
-            RateLaw(s.medium.glucose, laplacian(s.medium.glucose)),
+            DynamicLaw(target=s.cells.biomass, rate=0.1 * laplacian(s.cells.biomass)),
+            DynamicLaw(target=s.medium.glucose, rate=laplacian(s.medium.glucose)),
         ],
     )
     colony = Interaction('colony', roles={'cells': 'cells', 'medium': 'medium'}, laws=_colony_laws)
@@ -274,7 +283,7 @@ def _heat_rod(space: LatticeSpace, solver: object = 'auto', **values: object) ->
     heat = Interaction(
         'heat',
         roles={'target': 'rod'},
-        laws=lambda s: [RateLaw(s.target.u.diff(s.t), laplacian(s.target.u))],
+        laws=lambda s: [DynamicLaw(target=s.target.u.diff(s.t), rate=laplacian(s.target.u))],
     )
     return System(
         elements=[Element('rod', values={'u': 0.0, **values}, space=space)],

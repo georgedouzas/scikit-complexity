@@ -17,14 +17,14 @@ from sage.all__sagemath_symbolics import exp
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import ConstraintLaw
+from skcomplex.components.laws import StaticLaw
 from skcomplex.experiments import sweep
 from skcomplex.systems import System
 
 
 def survive(s):
     survival, dose = s.target.survival, s.target.dose
-    return [ConstraintLaw(survival == exp(-0.3 * dose - 0.03 * dose**2), target=survival)]
+    return [StaticLaw(constraint=survival == exp(-0.3 * dose - 0.03 * dose**2), over=survival)]
 
 
 def dose_response(dose=2.0):
@@ -68,7 +68,7 @@ from sage.all__sagemath_symbolics import exp
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import ConstraintLaw
+from skcomplex.components.laws import StaticLaw
 from skcomplex.components.laws.utils import reduction
 from skcomplex.systems import System
 
@@ -81,7 +81,7 @@ def average(s):
     log_partition = reduction(weight, kind='logsumexp', over=s.levels)
     energy = reduction(s.energy * exp(weight - log_partition), over=s.levels)
     entropy = (log_partition + energy / s.temperature) / n_spins
-    return [ConstraintLaw(s.target.entropy == entropy, target=s.target.entropy)]
+    return [StaticLaw(constraint=s.target.entropy == entropy, over=s.target.entropy)]
 
 
 sums = Interaction(

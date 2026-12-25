@@ -19,7 +19,7 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 from skcomplex.types import Role
 
@@ -37,7 +37,10 @@ class Predation(Interaction):
     def _prepare(self, s):
         super()._prepare(s)
         x, y = s.prey.x, s.predators.x
-        self.laws_ = [RateLaw(x.diff(s.t), s.r * x - s.a * x * y), RateLaw(y.diff(s.t), s.b * x * y - s.d * y)]
+        self.laws_ = [
+            DynamicLaw(target=x.diff(s.t), rate=s.r * x - s.a * x * y),
+            DynamicLaw(target=y.diff(s.t), rate=s.b * x * y - s.d * y),
+        ]
 
 
 years = np.arange(1900, 1921)
@@ -151,7 +154,7 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.experiments import posterior_coverage
 from skcomplex.systems import System
 from skcomplex.types import Role
@@ -170,7 +173,10 @@ class Predation(Interaction):
     def _prepare(self, s):
         super()._prepare(s)
         x, y = s.prey.x, s.predators.x
-        self.laws_ = [RateLaw(x.diff(s.t), s.r * x - s.a * x * y), RateLaw(y.diff(s.t), s.b * x * y - s.d * y)]
+        self.laws_ = [
+            DynamicLaw(target=x.diff(s.t), rate=s.r * x - s.a * x * y),
+            DynamicLaw(target=y.diff(s.t), rate=s.b * x * y - s.d * y),
+        ]
 
 
 system = System(
@@ -210,7 +216,7 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.experiments import identifiability
 from skcomplex.systems import System
 from skcomplex.types import Role
@@ -229,7 +235,10 @@ class Predation(Interaction):
     def _prepare(self, s):
         super()._prepare(s)
         x, y = s.prey.x, s.predators.x
-        self.laws_ = [RateLaw(x.diff(s.t), s.r * x - s.a * x * y), RateLaw(y.diff(s.t), s.b * x * y - s.d * y)]
+        self.laws_ = [
+            DynamicLaw(target=x.diff(s.t), rate=s.r * x - s.a * x * y),
+            DynamicLaw(target=y.diff(s.t), rate=s.b * x * y - s.d * y),
+        ]
 
 
 hares = np.array(

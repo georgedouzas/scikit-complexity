@@ -15,7 +15,7 @@ from sage.all__sagemath_symbolics import SR, atan2, cos, exp, pi, sin, sqrt, tan
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import ConstraintLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw, StaticLaw
 from skcomplex.components.laws.utils import (
     draw,
     hyperedges,
@@ -150,7 +150,7 @@ class ReducingInteraction(Interaction):
         """Set the update of `out` to the reduction."""
         super()._prepare(context)
         s = context.target
-        self.laws_ = [UpdateLaw(s.out, neighbors(s.other.w, kind=self.reduce, neighborhood=self.over))]
+        self.laws_ = [DynamicLaw(target=s.out, update=neighbors(s.other.w, kind=self.reduce, neighborhood=self.over))]
 
 
 def _reducing(group, over=None, reduce='sum'):
@@ -250,7 +250,7 @@ def test_weighted_reduction_reads_the_member_and_its_neighbour(backend):
         """Return the update of `out` to the mean of the neighbours weighted by the member and the neighbour."""
         member = s.target
         weight = member.w + member.other.w
-        return [UpdateLaw(member.out, neighbors(member.other.w, kind='normalized-mean', weights=weight))]
+        return [DynamicLaw(target=member.out, update=neighbors(member.other.w, kind='normalized-mean', weights=weight))]
 
     values = np.array([1.0, 2.0, 3.0, 4.0])
     group = Element('g', values={'out': 0.0, 'w': values}, space=NetworkSpace(nx.path_graph(4)))
@@ -350,9 +350,9 @@ def test_neighbour_positions_are_read_by_minimum_image(backend):
         """Return the update of `out` to the sum of the first coordinates of the neighbours relative to the member."""
         member = s.target
         return [
-            UpdateLaw(
-                member.out,
-                neighbors(member.other.x[0] - member.x[0], neighborhood=Neighborhood('radius', {'radius': 1.0})),
+            DynamicLaw(
+                target=member.out,
+                update=neighbors(member.other.x[0] - member.x[0], neighborhood=Neighborhood('radius', {'radius': 1.0})),
             ),
         ]
 
@@ -384,7 +384,7 @@ def test_interaction_reduces_over_the_neighbours_of_its_group():
             """Set the laws of the diffusion interaction."""
             super()._prepare(context)
             s = context
-            self.laws_ = [RateLaw(s.target.y, neighbors(s.target.other.y - s.target.y))]
+            self.laws_ = [DynamicLaw(target=s.target.y, rate=neighbors(s.target.other.y - s.target.y))]
 
     group = Element('g', values={'y': [0.0, 1.0, 4.0]}, space=NetworkSpace(nx.path_graph(3)))
     system = System(elements=[group], interactions=[BondExchangeInteraction('d', target='g')])
@@ -395,7 +395,7 @@ def test_interaction_reduces_over_the_neighbours_of_its_group():
 def test_neighbour_symbols_outside_a_reduction_are_rejected():
     """Test that a law reading `s.other` outside a neighbourhood reduction raises an error that names `neighbors`."""
     group = Element('g', values={'y': 0.0}, space=NetworkSpace(nx.path_graph(3)))
-    system = _one_off(group, lambda s: [RateLaw(s.target.y, s.target.other.y)])
+    system = _one_off(group, lambda s: [DynamicLaw(target=s.target.y, rate=s.target.other.y)])
     with pytest.raises(ValidationError, match='neighbors'):
         PassCompiler().prepare(system).apply()
 
@@ -435,7 +435,10 @@ def test_validate_accepts_a_cone_along_the_velocity():
     given = {'out': 0.0, 'w': 0.0, 'x': np.zeros((5, 2)), "x'": np.zeros((5, 2))}
     group = Element('g', values=given, n_members=5, space=ContinuousSpace(extent=(2.0, 2.0)))
     over = Neighborhood('radius', {'radius': 1.0, 'angle': 1.0})
-    system = _one_off(group, lambda s: [RateLaw(s.target.out, neighbors(s.target.other.w, neighborhood=over))])
+    system = _one_off(
+        group,
+        lambda s: [DynamicLaw(target=s.target.out, rate=neighbors(s.target.other.w, neighborhood=over))],
+    )
     assert PassCompiler().prepare(system).report_.ok
 
 
@@ -446,7 +449,7 @@ def _oscillate(s):
     """
     member = s.target
     pull = neighbors(sin(member.other.theta - member.theta), kind='mean')
-    return [RateLaw(member.theta, member.omega + member.K * pull)]
+    return [DynamicLaw(target=member.theta, rate=member.omega + member.K * pull)]
 
 
 def _kuramoto(coupling, backend, size=1000):
@@ -514,9 +517,9 @@ def _move(s):
     """Return the Vicsek updates, the heading to the mean heading within a radius plus noise and a step along it."""
     member = s.target
     return [
-        UpdateLaw(
-            member.theta,
-            atan2(
+        DynamicLaw(
+            target=member.theta,
+            update=atan2(
                 neighbors(
                     sin(member.other.theta),
                     neighborhood=Neighborhood('radius', {'radius': RADIUS, 'center': True}),
@@ -528,7 +531,7 @@ def _move(s):
             )
             + draw('noise', 'uniform', loc=-member.eta / 2, scale=member.eta / 2 - (-member.eta / 2)),
         ),
-        UpdateLaw(member.x, member.x + member.v0 * vector([cos(member.theta), sin(member.theta)])),
+        DynamicLaw(target=member.x, update=member.x + member.v0 * vector([cos(member.theta), sin(member.theta)])),
     ]
 
 
@@ -572,7 +575,7 @@ class PairwiseInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rate of every member."""
         super()._prepare(context)
-        self.laws_ = [RateLaw(context.group.x, self.reduction(context.group))]
+        self.laws_ = [DynamicLaw(target=context.group.x, rate=self.reduction(context.group))]
 
 
 def _pairwise_expected(name, values):
@@ -646,7 +649,12 @@ def test_reduction_of_the_other_member_weights_terms_that_factor(backend):
 def _imitate(s):
     """Return the update of `out` to the strategy of the neighbour with the largest payoff."""
     member = s.target
-    return [UpdateLaw(member.out, neighbors(member.other.strategy, kind='argmax', weights=member.other.payoff))]
+    return [
+        DynamicLaw(
+            target=member.out,
+            update=neighbors(member.other.strategy, kind='argmax', weights=member.other.payoff),
+        ),
+    ]
 
 
 @pytest.mark.parametrize('backend', BACKENDS, ids=['numpy', 'numba'])
@@ -766,7 +774,7 @@ class AroundInteraction(Interaction):
             'missing': lambda: hyperedges(s.x, size=6),
             'count': lambda: hyperedges(s.x, kind='count'),
         }
-        self.laws_ = [RateLaw(s.x, terms[self.term]())]
+        self.laws_ = [DynamicLaw(target=s.x, rate=terms[self.term]())]
 
 
 def _around(label, space, term, values=0.0):
@@ -896,7 +904,7 @@ class NeighbourSetInteraction(Interaction):
             'count': lambda: hyperedges(SR(1), kind='count', size=4, neighborhood=over),
             'pairs': lambda: hyperedges(SR(1), size=3, neighborhood=over),
         }
-        self.laws_ = [RateLaw(s.w, terms[self.term]())]
+        self.laws_ = [DynamicLaw(target=s.w, rate=terms[self.term]())]
 
     @staticmethod
     def _flank(s):
@@ -958,8 +966,11 @@ def _drift_and_count(s):
     """Return the drift of the position and the count of the pairs of neighbours within a unit radius."""
     member = s.target
     return [
-        UpdateLaw(member.x, member.x + vector([member.speed, 0])),
-        UpdateLaw(member.w, hyperedges(SR(1), size=3, neighborhood=Neighborhood('radius', {'radius': 1.0}))),
+        DynamicLaw(target=member.x, update=member.x + vector([member.speed, 0])),
+        DynamicLaw(
+            target=member.w,
+            update=hyperedges(SR(1), size=3, neighborhood=Neighborhood('radius', {'radius': 1.0})),
+        ),
     ]
 
 
@@ -1010,7 +1021,7 @@ class LogPartitionInteraction(Interaction):
         super()._prepare(context)
         s = context
         value = reduction(s.energies.energy, kind='logsumexp', over=s.energies)
-        self.laws_ = [ConstraintLaw(s.target.value == value, target=s.target.value)]
+        self.laws_ = [StaticLaw(constraint=s.target.value == value, over=s.target.value)]
 
 
 @pytest.mark.parametrize('backend', [NumpyBackend, NumbaBackend])
@@ -1055,9 +1066,9 @@ class BoltzmannInteraction(Interaction):
         energy = reduction(s.levels.energy * exp(weight - log_partition), over=s.levels)
         entropy = (s.target.log_partition + s.target.energy / s.temperature) / s.n_spins
         self.laws_ = [
-            ConstraintLaw(s.target.log_partition == log_partition, target=s.target.log_partition),
-            ConstraintLaw(s.target.energy == energy, target=s.target.energy),
-            ConstraintLaw(s.target.entropy == entropy, target=s.target.entropy),
+            StaticLaw(constraint=s.target.log_partition == log_partition, over=s.target.log_partition),
+            StaticLaw(constraint=s.target.energy == energy, over=s.target.energy),
+            StaticLaw(constraint=s.target.entropy == entropy, over=s.target.entropy),
         ]
 
 

@@ -7,7 +7,7 @@ from sage.all__sagemath_symbolics import sin
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.runtime import BaseObserver
 from skcomplex.systems import System
 from skcomplex.types import Role
@@ -25,7 +25,7 @@ class _Swinging(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         super()._prepare(context)
         phi, t = context.target.phi, context.t
-        self.laws_ = [RateLaw(phi.diff(t, 2), -sin(phi))]
+        self.laws_ = [DynamicLaw(target=phi.diff(t, 2), rate=-sin(phi))]
 
 
 class _SpeedObserver(BaseObserver):

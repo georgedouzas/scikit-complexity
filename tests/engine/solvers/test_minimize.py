@@ -7,7 +7,7 @@ from sage.all__sagemath_symbolics import cos
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, ConstraintLaw, ObjectiveLaw
+from skcomplex.components.laws import BaseTerm, StaticLaw
 from skcomplex.engine.solvers import MinimizeSolver
 from skcomplex.systems import System
 from skcomplex.types import Role
@@ -32,7 +32,7 @@ class PullInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the quadratic cost."""
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [ObjectiveLaw((context.target.x - self.goal) ** 2, context.target.x)]
+        self.laws_: list[BaseTerm] = [StaticLaw(objective=(context.target.x - self.goal) ** 2, over=context.target.x)]
 
 
 class BudgetInteraction(Interaction):
@@ -53,8 +53,8 @@ class BudgetInteraction(Interaction):
         """Set the cost and the budget."""
         super()._prepare(context)
         self.laws_: list[BaseTerm] = [
-            ObjectiveLaw(context.a.x**2 + context.b.x**2, [context.a.x, context.b.x]),
-            ConstraintLaw(context.a.x + context.b.x == 1, target=context.b.x),
+            StaticLaw(objective=context.a.x**2 + context.b.x**2, over=[context.a.x, context.b.x]),
+            StaticLaw(constraint=context.a.x + context.b.x == 1, over=context.b.x),
         ]
 
 
@@ -76,8 +76,8 @@ class ImplicitInteraction(Interaction):
         """Set the cost and an implicit constraint."""
         super()._prepare(context)
         self.laws_: list[BaseTerm] = [
-            ObjectiveLaw((context.a.x - 1) ** 2, context.a.x),
-            ConstraintLaw(context.b.x == cos(context.b.x) + context.a.x, target=context.b.x),
+            StaticLaw(objective=(context.a.x - 1) ** 2, over=context.a.x),
+            StaticLaw(constraint=context.b.x == cos(context.b.x) + context.a.x, over=context.b.x),
         ]
 
 

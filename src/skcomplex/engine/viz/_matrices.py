@@ -55,11 +55,11 @@ class MatrixVisual(BaseVisual):
     Examples:
         >>> from skcomplex.components.elements import Element
         >>> from skcomplex.components.interactions import Interaction
-        >>> from skcomplex.components.laws import RateLaw
+        >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.engine.viz import MatrixVisual
         >>> from skcomplex.systems import System
         >>> coupling = Interaction('coupling', roles={'target': 'cells'}, params={'A': [[0.0, 1.0], [1.0, 0.0]]},
-        ...     laws=lambda s: [RateLaw(s.target.x, -s.target.x)])
+        ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=-s.target.x)])
         >>> cells = Element('cells', values={'x': [1.0, 2.0]}, n_members=2)
         >>> problem = System(elements=[cells], interactions=[coupling]).prepare().simulate(horizon=0).problem
         >>> MatrixVisual('A', path='coupling').prepare(problem).name_

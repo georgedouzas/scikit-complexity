@@ -8,7 +8,7 @@ from sage.all__sagemath_symbolics import sqrt
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, RateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw
 from skcomplex.components.laws.utils import laplacian, neighbors
 from skcomplex.components.spaces import ContinuousSpace, LatticeSpace, Neighborhood
 from skcomplex.engine.backends import BaseBackend, NumbaBackend, NumpyBackend
@@ -25,10 +25,10 @@ def _schnakenberg_laws(s: SimpleNamespace) -> list[BaseTerm]:
     u, v = s.target.u, s.target.v
     autocatalysis = u**2 * v
     return [
-        RateLaw(u, s.a - u + autocatalysis),
-        RateLaw(v, s.b - autocatalysis),
-        RateLaw(u.diff(s.t), s.Du * laplacian(u)),
-        RateLaw(v.diff(s.t), s.Dv * laplacian(v)),
+        DynamicLaw(target=u, rate=s.a - u + autocatalysis),
+        DynamicLaw(target=v, rate=s.b - autocatalysis),
+        DynamicLaw(target=u.diff(s.t), rate=s.Du * laplacian(u)),
+        DynamicLaw(target=v.diff(s.t), rate=s.Dv * laplacian(v)),
     ]
 
 
@@ -64,7 +64,7 @@ def _crowd_laws(s: SimpleNamespace) -> list[BaseTerm]:
     repulsion = neighbors(push, neighborhood=Neighborhood('radius', {'radius': 0.05}))
     summed = neighbors(s.target.other.x.diff(s.t), neighborhood=Neighborhood('radius', {'radius': 0.1}))
     flocking = summed / sqrt(summed.dot_product(summed) + SOFTENING)
-    return [RateLaw(x.diff(s.t, 2), repulsion + flocking)]
+    return [DynamicLaw(target=x.diff(s.t, 2), rate=repulsion + flocking)]
 
 
 def _crowd(*, n_agents: int, backend: BaseBackend, random_state: int) -> System:

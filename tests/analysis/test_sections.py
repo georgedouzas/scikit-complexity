@@ -10,7 +10,7 @@ from sage.all__sagemath_symbolics import cos
 from skcomplex.analysis import section
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, RateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw
 from skcomplex.errors import AnalysisError, TagError
 from skcomplex.systems import System
 from skcomplex.types import Role
@@ -23,7 +23,7 @@ def _duffing_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the forced Duffing equation `x'' = -delta x' - alpha x - beta x^3 + gamma cos(omega t)`."""
     x = s.target.x
     acceleration = -s.delta * x.diff(s.t) - s.alpha * x - s.beta * x**3 + s.gamma * cos(s.omega * s.t)
-    return [RateLaw(x.diff(s.t, 2), acceleration)]
+    return [DynamicLaw(target=x.diff(s.t, 2), rate=acceleration)]
 
 
 def _duffing(gamma: float = 0.5) -> System:
@@ -126,7 +126,7 @@ class _Spring(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         super()._prepare(context)
         x, t = context.target.x, context.t
-        self.laws_ = [RateLaw(x.diff(t, 2), -x)]
+        self.laws_ = [DynamicLaw(target=x.diff(t, 2), rate=-x)]
 
 
 def test_section_reads_derivatives_by_their_names_with_a_prime():

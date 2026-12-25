@@ -6,7 +6,7 @@ import pytest
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import neighbors
 from skcomplex.components.spaces import ContinuousSpace, LatticeSpace, Neighborhood, NetworkSpace
 from skcomplex.engine._utils import declarations_of
@@ -108,7 +108,11 @@ def test_neighborhood_kernel_get_cone_direction():
     """Test `NeighborhoodKernel._get_cone_direction` on the states compiled for walkers that turn in the plane."""
     space = ContinuousSpace(n_dim=2)
     walkers = Element('walkers', values={'x': np.zeros((2, 2)), 'theta': [0.0, 1.0]}, n_members=2, space=space)
-    turn = Interaction('turn', roles={'target': 'walkers'}, laws=lambda s: [RateLaw(s.target.theta, 1.0)])
+    turn = Interaction(
+        'turn',
+        roles={'target': 'walkers'},
+        laws=lambda s: [DynamicLaw(target=s.target.theta, rate=1.0)],
+    )
     system = System(elements=[walkers], interactions=[turn], space=space)
     (node,) = [node for node in PassCompiler().prepare(system).compilation_.nodes if node.path == 'walkers']
     states = declarations_of(node.component_type, VariableKind.STATE)
@@ -150,8 +154,8 @@ def test_radius_reductions_read_the_values_on_the_axes_as_positions(backend, bou
         'tally',
         roles={'target': 'walkers'},
         laws=lambda s: [
-            UpdateLaw(s.target.count, neighbors(1, neighborhood=near)),
-            UpdateLaw(s.target.shift, neighbors(s.target.other.x - s.target.x, neighborhood=near)),
+            DynamicLaw(target=s.target.count, update=neighbors(1, neighborhood=near)),
+            DynamicLaw(target=s.target.shift, update=neighbors(s.target.other.x - s.target.x, neighborhood=near)),
         ],
     )
     system = System(elements=[walkers], interactions=[tally], space=space, backend=backend, random_state=0)

@@ -7,7 +7,7 @@ import pytest
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, ObjectiveLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, StaticLaw
 from skcomplex.components.laws.utils import neighbors, reduction
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.components.types import AgentViewProtocol
@@ -52,7 +52,7 @@ def tend(system):
 
 def _rule(label, target, rule):
     """Return a one-off interaction that runs a rule on every member of a group."""
-    return Interaction(label, roles={'target': target}, laws=lambda s: [UpdateLaw(s.target, rule)])
+    return Interaction(label, roles={'target': target}, laws=lambda s: [DynamicLaw(target=s.target, update=rule)])
 
 
 def _population(label: str, x: float = 1.0) -> Element:
@@ -67,7 +67,7 @@ def _growth(target: str, r: float = 1.0) -> Interaction:
 
 def _cobweb_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the next price `(a - c - d * price) / b`, at which demand buys the supply of the last price."""
-    return [UpdateLaw(s.target.price, (s.a - s.c - s.d * s.target.price) / s.b)]
+    return [DynamicLaw(target=s.target.price, update=(s.a - s.c - s.d * s.target.price) / s.b)]
 
 
 def _cobweb(target: str) -> Interaction:
@@ -79,13 +79,13 @@ def _cobweb(target: str) -> Interaction:
 def _stock_growth_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the logistic growth `n' = r n (1 - n / K)` of a stock."""
     stock = s.target.n
-    return [RateLaw(stock, s.r * stock * (1 - stock / s.K))]
+    return [DynamicLaw(target=stock, rate=s.r * stock * (1 - stock / s.K))]
 
 
 def _harvest_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the harvest `-effort * N * n` of a stock by the `N` members of the harvesters."""
     stock = s.target.n
-    return [RateLaw(stock, -s.effort * reduction(1, kind='count', over=s.harvesters) * stock)]
+    return [DynamicLaw(target=stock, rate=-s.effort * reduction(1, kind='count', over=s.harvesters) * stock)]
 
 
 def catch(agent: AgentViewProtocol, system: SystemView) -> None:
@@ -127,7 +127,7 @@ def _counting(label, target, source):
     return Interaction(
         label,
         roles={'target': target, 'source': source},
-        laws=lambda s: [RateLaw(s.target.x, reduction(1, kind='count', over=s.source))],
+        laws=lambda s: [DynamicLaw(target=s.target.x, rate=reduction(1, kind='count', over=s.source))],
     )
 
 
@@ -136,7 +136,7 @@ def _wealth(label, target, source, kind='sum'):
     return Interaction(
         label,
         roles={'target': target, 'source': source},
-        laws=lambda s: [RateLaw(s.target.x, reduction(s.source.wealth, kind))],
+        laws=lambda s: [DynamicLaw(target=s.target.x, rate=reduction(s.source.wealth, kind))],
     )
 
 
@@ -228,7 +228,7 @@ def test_laws_join_the_partition_of_their_target():
     tending = Interaction(
         'tend',
         roles={'soil': 'land/soil', 'farmers': 'village/farmers'},
-        laws=lambda s: [RateLaw(s.soil.x, 1.0), UpdateLaw(s, tend)],
+        laws=lambda s: [DynamicLaw(target=s.soil.x, rate=1.0), DynamicLaw(target=s, update=tend)],
     )
     system = System(
         systems=[
@@ -329,7 +329,7 @@ def test_reduction_of_element_group_reads_other_partition():
     tally = Interaction(
         'tally',
         roles={'target': 'ledger/tally', 'source': 'herds/herd'},
-        laws=lambda s: [UpdateLaw(s.target.k, reduction(s.source.x))],
+        laws=lambda s: [DynamicLaw(target=s.target.k, update=reduction(s.source.x))],
     )
     system = _ledger(tally).prepare()
     trajectory = system.simulate(horizon=np.arange(2.0))
@@ -342,7 +342,7 @@ def test_held_observable_reduces_element_group():
     copy = Interaction(
         'copy',
         roles={'target': 'ledger/tally', 'source': 'herds/largest'},
-        laws=lambda s: [UpdateLaw(s.target.k, s.source.value)],
+        laws=lambda s: [DynamicLaw(target=s.target.k, update=s.source.value)],
     )
     largest = Observable('herds/largest', group='herd', kind=np.max, variable='x')
     trajectory = _ledger(copy).set_params(observables=[largest]).prepare().simulate(horizon=np.arange(2.0))
@@ -453,12 +453,12 @@ def test_live_parameter_reaches_partitions():
 
 def _ising(s):
     """Return the objective of an Ising spin, minus its aligned neighbours over the temperature."""
-    return [ObjectiveLaw(-s.target.s * neighbors(s.target.other.s) / s.target.T, s.target.s)]
+    return [StaticLaw(objective=-s.target.s * neighbors(s.target.other.s) / s.target.T, over=s.target.s)]
 
 
 def _tick(s):
     """Return the rate of a clock, one per unit of time."""
-    return [RateLaw(s.target.n, 1)]
+    return [DynamicLaw(target=s.target.n, rate=1)]
 
 
 @pytest.mark.parametrize(('temperature', 'ordered'), [(0.1, True), (100.0, False)])

@@ -48,18 +48,18 @@ which also runs as random events and as agents on a network.
 ```python continuation
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 
 
 def infect(s):
     cases = s.beta * s.healthy.x * s.sick.x
-    return [RateLaw(s.healthy.x, -cases), RateLaw(s.sick.x, cases)]
+    return [DynamicLaw(target=s.healthy.x, rate=-cases), DynamicLaw(target=s.sick.x, rate=cases)]
 
 
 def recover(s):
     cured = s.gamma * s.sick.x
-    return [RateLaw(s.sick.x, -cured), RateLaw(s.immune.x, cured)]
+    return [DynamicLaw(target=s.sick.x, rate=-cured), DynamicLaw(target=s.immune.x, rate=cured)]
 
 
 def get_school(beta=0.0003, gamma=0.1):
@@ -220,19 +220,19 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.experiments import compare_scenarios
 from skcomplex.systems import System
 
 
 def infect(s):
     cases = s.beta * s.healthy.x * s.sick.x
-    return [RateLaw(s.healthy.x, -cases), RateLaw(s.sick.x, cases)]
+    return [DynamicLaw(target=s.healthy.x, rate=-cases), DynamicLaw(target=s.sick.x, rate=cases)]
 
 
 def recover(s):
     cured = s.gamma * s.sick.x
-    return [RateLaw(s.sick.x, -cured), RateLaw(s.immune.x, cured)]
+    return [DynamicLaw(target=s.sick.x, rate=-cured), DynamicLaw(target=s.immune.x, rate=cured)]
 
 
 def get_school(beta=0.0003, gamma=0.1):

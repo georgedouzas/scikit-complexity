@@ -10,7 +10,7 @@ from sage.sets.real_set import RealSet
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import bilinear
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.engine.backends import NumbaBackend, NumpyBackend
@@ -73,7 +73,10 @@ class ExchangeInteraction(Interaction):
         super()._prepare(context)
         s = context
         self.laws_ = [
-            RateLaw(s.population.x, bilinear(s.eta, self.table, s.population.x, s.population.x, conserved=True)),
+            DynamicLaw(
+                target=s.population.x,
+                rate=bilinear(s.eta, self.table, s.population.x, s.population.x, conserved=True),
+            ),
         ]
 
 
@@ -89,7 +92,7 @@ class RedistributionInteraction(Interaction):
         super()._prepare(context)
         s = context
         outcomes = np.asarray([[[0.0, 1.0]], [[0.0, 1.0]]])
-        self.laws_ = [RateLaw(s.population.x, bilinear(1.0, outcomes, s.population.x, conserved=True))]
+        self.laws_ = [DynamicLaw(target=s.population.x, rate=bilinear(1.0, outcomes, s.population.x, conserved=True))]
 
 
 class GrowthInteraction(Interaction):
@@ -115,8 +118,8 @@ class GrowthInteraction(Interaction):
         super()._prepare(context)
         s = context
         self.laws_ = [
-            RateLaw(s.population.x, bilinear(s.mu, None, s.population.x, s.field.x)),
-            RateLaw(s.population.x, bilinear(-s.kill, None, s.population.x, s.field.x)),
+            DynamicLaw(target=s.population.x, rate=bilinear(s.mu, None, s.population.x, s.field.x)),
+            DynamicLaw(target=s.population.x, rate=bilinear(-s.kill, None, s.population.x, s.field.x)),
         ]
 
 
@@ -225,7 +228,10 @@ def test_parameter_in_transition_table_is_evaluated():
                 table[candidate, :, min(candidate + 1, CLASSES - 1)] += s.q
                 table[candidate, :, candidate] += 1 - s.q
             self.laws_ = [
-                RateLaw(s.population.x, bilinear(1.0, table, s.population.x, s.population.x, conserved=True)),
+                DynamicLaw(
+                    target=s.population.x,
+                    rate=bilinear(1.0, table, s.population.x, s.population.x, conserved=True),
+                ),
             ]
 
     space = LatticeSpace(CLASSES, boundary='fixed')

@@ -10,7 +10,7 @@ from sage.all__sagemath_symbolics import NN
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, JumpLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw
 from skcomplex.components.laws.utils import neighbors
 from skcomplex.components.spaces import NetworkSpace
 from skcomplex.errors import ExperimentError, ValidationError
@@ -34,7 +34,7 @@ class ArrivalsElement(Element):
 def _double_well_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the damped double-well oscillator `x'' = -delta x' + x - x^3`."""
     x = s.target.x
-    return [RateLaw(x.diff(s.t, 2), -s.delta * x.diff(s.t) + x - x**3)]
+    return [DynamicLaw(target=x.diff(s.t, 2), rate=-s.delta * x.diff(s.t) + x - x**3)]
 
 
 def _double_well() -> System:
@@ -46,7 +46,7 @@ def _double_well() -> System:
 def _tipping_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the fold of every tipping element, pushed by its tipped neighbours."""
     x = s.target.x
-    return [RateLaw(x.diff(s.t), -(x**3) + x + neighbors(s.d * (s.target.other.x + 1)))]
+    return [DynamicLaw(target=x.diff(s.t), rate=-(x**3) + x + neighbors(s.d * (s.target.other.x + 1)))]
 
 
 def _tipping_network(graph: nx.Graph) -> System:
@@ -64,8 +64,8 @@ def _magnet_laws(s: SimpleNamespace) -> list[BaseTerm]:
         [s.gamma * (y0 - y) / ((x0 - x) ** 2 + (y0 - y) ** 2 + s.d**2) ** 1.5 for x0, y0 in MAGNETS],
     ]
     return [
-        RateLaw(x.diff(s.t, 2), -s.k * x - s.q * x.diff(s.t) + sum(forces[0])),
-        RateLaw(y.diff(s.t, 2), -s.k * y - s.q * y.diff(s.t) + sum(forces[1])),
+        DynamicLaw(target=x.diff(s.t, 2), rate=-s.k * x - s.q * x.diff(s.t) + sum(forces[0])),
+        DynamicLaw(target=y.diff(s.t, 2), rate=-s.k * y - s.q * y.diff(s.t) + sum(forces[1])),
     ]
 
 
@@ -79,7 +79,7 @@ def magnetic_pendulum(*, x: float = 1.0, y: float = 1.5) -> System:
 def _decay(s):
     """Return the decay `x' = -x`."""
     x = s.target.x
-    return [RateLaw(x.diff(s.t), -x)]
+    return [DynamicLaw(target=x.diff(s.t), rate=-x)]
 
 
 def decaying_vector():
@@ -137,7 +137,11 @@ def test_invalid_number_of_initial_states_and_bounds():
 
 def test_counting_states_start_from_integers():
     """Test that the starts of a state whose domain holds integers are integers within the bounds."""
-    arrivals = Interaction('arrivals', roles={'target': 'queue'}, laws=lambda s: [JumpLaw(1.0, {s.target.count: 1})])
+    arrivals = Interaction(
+        'arrivals',
+        roles={'target': 'queue'},
+        laws=lambda s: [DynamicLaw(jumps={'jump': {'frequency': 1.0, 'change': {s.target.count: 1}}})],
+    )
     system = System(elements=[ArrivalsElement('queue')], interactions=[arrivals])
     result = basin_stability(
         system,

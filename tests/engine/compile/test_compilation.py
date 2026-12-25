@@ -2,7 +2,7 @@
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import ConstraintLaw, ObjectiveLaw
+from skcomplex.components.laws import StaticLaw
 from skcomplex.components.spaces import ContinuousSpace
 from skcomplex.systems import System
 from skcomplex.types import Role
@@ -21,7 +21,7 @@ class BalanceInteraction(Interaction):
         """Set the two conditions as the laws."""
         super()._prepare(context)
         x, y = context.target.x, context.target.y
-        self.laws_ = [ConstraintLaw(x + y == 3, target=x), ConstraintLaw(x - y == 1, target=y)]
+        self.laws_ = [StaticLaw(constraint=x + y == 3, over=x), StaticLaw(constraint=x - y == 1, over=y)]
 
 
 def test_a_system_of_constraints_alone_is_static():
@@ -59,11 +59,11 @@ class RoutingInteraction(Interaction):
         super()._prepare(context)
         direct, detour = context.routes.direct, context.routes.detour
         self.laws_ = [
-            ObjectiveLaw(-(direct + detour), [direct, detour]),
-            ConstraintLaw(direct <= 3, target=direct),
-            ConstraintLaw(detour <= 4, target=detour),
-            ConstraintLaw(direct >= 0, target=direct),
-            ConstraintLaw(detour >= 0, target=detour),
+            StaticLaw(objective=-(direct + detour), over=[direct, detour]),
+            StaticLaw(constraint=direct <= 3, over=direct),
+            StaticLaw(constraint=detour <= 4, over=detour),
+            StaticLaw(constraint=direct >= 0, over=direct),
+            StaticLaw(constraint=detour >= 0, over=detour),
         ]
 
 

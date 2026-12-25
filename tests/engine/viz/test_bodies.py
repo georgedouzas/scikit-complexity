@@ -9,7 +9,7 @@ from sage.all__sagemath_symbolics import sin
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, RateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw
 from skcomplex.engine.runtime import BaseObserver
 from skcomplex.engine.viz import BodiesVisual, RerunObserver
 from skcomplex.errors import ValidationError
@@ -20,19 +20,23 @@ def _swing_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the swings of two pendulums of lengths `l1` and `l2` under the gravity `g`."""
     theta1, theta2 = s.target.theta1, s.target.theta2
     return [
-        RateLaw(theta1.diff(s.t, 2), -s.g / s.l1 * sin(theta1)),
-        RateLaw(theta2.diff(s.t, 2), -s.g / s.l2 * sin(theta2)),
+        DynamicLaw(target=theta1.diff(s.t, 2), rate=-s.g / s.l1 * sin(theta1)),
+        DynamicLaw(target=theta2.diff(s.t, 2), rate=-s.g / s.l2 * sin(theta2)),
     ]
 
 
 def _drift_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the motion of a particle in the plane at the constant velocity `(u, w)`."""
-    return [RateLaw(s.target.x, s.u), RateLaw(s.target.y, s.w)]
+    return [DynamicLaw(target=s.target.x, rate=s.u), DynamicLaw(target=s.target.y, rate=s.w)]
 
 
 def _gyration_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the helix of a charge that turns about the vertical axis and rises at the speed `w`."""
-    return [RateLaw(s.target.x, -s.target.y), RateLaw(s.target.y, s.target.x), RateLaw(s.target.z, s.w)]
+    return [
+        DynamicLaw(target=s.target.x, rate=-s.target.y),
+        DynamicLaw(target=s.target.y, rate=s.target.x),
+        DynamicLaw(target=s.target.z, rate=s.w),
+    ]
 
 
 def _double_pendulum() -> System:
@@ -184,7 +188,7 @@ def test_bodies_visual_reads_the_parameters_of_the_interactions_that_bind_its_el
         'swing',
         roles={'target': 'bob'},
         params={'l': 2.0},
-        laws=lambda s: [RateLaw(s.target.theta, 0 * s.l)],
+        laws=lambda s: [DynamicLaw(target=s.target.theta, rate=0 * s.l)],
     )
     system = System(elements=[Element('bob', values={'theta': np.pi / 2})], interactions=[swing])
     for length in (2.0, 3.0):

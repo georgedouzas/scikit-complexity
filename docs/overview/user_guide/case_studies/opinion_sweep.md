@@ -36,7 +36,7 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 from skcomplex.types import Role
 
@@ -52,7 +52,7 @@ class Meetings(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        self.laws_ = [UpdateLaw(s, self.meet)]
+        self.laws_ = [DynamicLaw(target=s, update=self.meet)]
 
     def meet(self, system):
         agents = system.get_agents('target')

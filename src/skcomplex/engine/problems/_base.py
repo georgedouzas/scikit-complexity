@@ -151,12 +151,12 @@ class BaseRecord:
         >>> from skcomplex.engine.problems import BaseRecord
         >>> from skcomplex.components.elements import Element
         >>> from skcomplex.components.interactions import Interaction
-        >>> from skcomplex.components.laws import JumpLaw
+        >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.components.laws.utils import draw
         >>> from skcomplex.systems import System
         >>> def laws(s):
         ...     step = {s.target.x: s.target.x + draw('step', 'norm')}
-        ...     return [JumpLaw(waiting=draw('wait', 'pareto', b=0.5), reset=step, label='jumps')]
+        ...     return [DynamicLaw(jumps={'jumps': {'waiting': draw('wait', 'pareto', b=0.5), 'reset': step}})]
         >>> jumps = Interaction('jumps', roles={'target': 'walkers'}, laws=laws)
         >>> walkers = Element('walkers', values={'x': 0.0}, n_members=3)
         >>> system = System(elements=[walkers], interactions=[jumps], random_state=0)

@@ -12,7 +12,7 @@ from sage.all__sagemath_symbolics import cos, heaviside, sin, tanh
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import JumpLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import reduction
 from skcomplex.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.engine.problems._reduction_kernel import ReductionKernel
@@ -101,9 +101,9 @@ class DriveInteraction(Interaction):
         super()._prepare(context)
         s = context
         self.laws_ = [
-            RateLaw(
-                s.inhibitor.z,
-                s.inhibitor.phi * (heaviside(reduction(s.oscillators.x, kind='max') - s.theta_z) - s.inhibitor.z),
+            DynamicLaw(
+                target=s.inhibitor.z,
+                rate=s.inhibitor.phi * (heaviside(reduction(s.oscillators.x, kind='max') - s.theta_z) - s.inhibitor.z),
             ),
         ]
 
@@ -127,9 +127,11 @@ class MeanPulseInteraction(Interaction):
         super()._prepare(context)
         s = context
         self.laws_ = [
-            RateLaw(
-                s.neurons.theta,
-                (1 + cos(s.neurons.theta)) * s.kappa * reduction(2 / 3 * (1 - cos(s.neurons.theta)) ** 2, kind='mean'),
+            DynamicLaw(
+                target=s.neurons.theta,
+                rate=(1 + cos(s.neurons.theta))
+                * s.kappa
+                * reduction(2 / 3 * (1 - cos(s.neurons.theta)) ** 2, kind='mean'),
             ),
         ]
 
@@ -157,7 +159,10 @@ class MeanCouplingInteraction(Interaction):
         super()._prepare(context)
         s = context
         self.laws_ = [
-            RateLaw(s.target.theta, s.K * (s.Y.value * cos(s.target.theta) - s.X.value * sin(s.target.theta))),
+            DynamicLaw(
+                target=s.target.theta,
+                rate=s.K * (s.Y.value * cos(s.target.theta) - s.X.value * sin(s.target.theta)),
+            ),
         ]
 
 
@@ -179,7 +184,7 @@ class ReaderInteraction(Interaction):
         """Set the laws of the reader interaction."""
         super()._prepare(context)
         s = context
-        self.laws_ = [RateLaw(s.target.x, s.source.value)]
+        self.laws_ = [DynamicLaw(target=s.target.x, rate=s.source.value)]
 
 
 def _group_of(laws, size=10, values=None):
@@ -200,7 +205,7 @@ def _rotation():
     return Interaction(
         'rotation',
         roles={'target': 'oscillators'},
-        laws=lambda s: [RateLaw(s.target.theta, s.target.omega)],
+        laws=lambda s: [DynamicLaw(target=s.target.theta, rate=s.target.omega)],
     )
 
 
@@ -217,9 +222,9 @@ class MeanFieldInteraction(Interaction):
         super()._prepare(context)
         s, theta = context, context.target.theta
         self.laws_ = [
-            RateLaw(
-                theta,
-                s.K
+            DynamicLaw(
+                target=theta,
+                rate=s.K
                 * (reduction(sin(theta), kind='mean') * cos(theta) - reduction(cos(theta), kind='mean') * sin(theta)),
             ),
         ]
@@ -245,7 +250,7 @@ def _all_to_all(theta, omega, K=2.0):
 @pytest.mark.parametrize('backend', [NumpyBackend, NumbaBackend])
 def test_nonlinear_function_of_total(backend):
     """Test that every member reads the hyperbolic tangent of the group total."""
-    system, x = _group_of(lambda s: [RateLaw(s.x, -s.x + tanh(reduction(s.x)))], size=50)
+    system, x = _group_of(lambda s: [DynamicLaw(target=s.x, rate=-s.x + tanh(reduction(s.x)))], size=50)
     np.testing.assert_allclose(_rates(system, backend), -x + np.tanh(x.sum()), atol=1e-12)
 
 
@@ -296,7 +301,10 @@ def test_count_and_mean_with_condition(backend):
     values = [0.1, 0.2, 0.9, 0.3, 0.7, 0.0, 0.4, 0.6, 0.2, 0.1]
     system, x = _group_of(
         lambda s: [
-            RateLaw(s.x, reduction(s.x > 0.5, kind='count') + 10 * reduction(s.x, kind='mean', where=s.x > 0.5)),
+            DynamicLaw(
+                target=s.x,
+                rate=reduction(s.x > 0.5, kind='count') + 10 * reduction(s.x, kind='mean', where=s.x > 0.5),
+            ),
         ],
         values=values,
     )
@@ -312,9 +320,9 @@ def test_no_selected_members(backend):
 
     system, _ = _group_of(
         lambda s: [
-            RateLaw(
-                s.x,
-                reduction(s.x, where=selected(s))
+            DynamicLaw(
+                target=s.x,
+                rate=reduction(s.x, where=selected(s))
                 + reduction(s.x, kind='mean', where=selected(s))
                 + reduction(s.x, kind='max', where=selected(s))
                 + reduction(s.x, kind='min', where=selected(s))
@@ -332,13 +340,13 @@ def test_payoff_matrix(sparse, backend):
     """Test that a weighted total gives every member its row of the payoff matrix times the shares."""
     payoff = RNG.normal(size=(3, 3))
     weights = scipy.sparse.csr_matrix(payoff) if sparse else payoff
-    system, x = _group_of(lambda s: [RateLaw(s.x, reduction(s.x, weights=weights))], size=3)
+    system, x = _group_of(lambda s: [DynamicLaw(target=s.x, rate=reduction(s.x, weights=weights))], size=3)
     np.testing.assert_allclose(_rates(system, backend), payoff @ x, atol=1e-12)
 
 
 def test_weights_of_wrong_shape():
     """Test that weights whose shape does not match the readers and the members are rejected."""
-    system, _ = _group_of(lambda s: [RateLaw(s.x, reduction(s.x, weights=np.ones((3, 4))))], size=3)
+    system, _ = _group_of(lambda s: [DynamicLaw(target=s.x, rate=reduction(s.x, weights=np.ones((3, 4))))], size=3)
     with pytest.raises(ValidationError, match=r'reduction\(x_units, weights=.*units.*\(3, 4\).*\(3, 3\)'):
         system.prepare()
 
@@ -352,7 +360,7 @@ def test_mean_fitness(backend):
 
     def replicator(s):
         fitness = reduction(s.x, weights=payoff)
-        return [RateLaw(s.x, s.x * (fitness - reduction(s.x * fitness)))]
+        return [DynamicLaw(target=s.x, rate=s.x * (fitness - reduction(s.x * fitness)))]
 
     system, x = _group_of(replicator, values=shares, size=4)
     rates = _rates(system, backend)
@@ -383,7 +391,7 @@ def test_two_groups_in_one_reduction():
             """Set the laws of the predation interaction."""
             super()._prepare(context)
             s = context
-            self.laws_ = [RateLaw(s.target.x, reduction(s.prey.x * s.predators.x))]
+            self.laws_ = [DynamicLaw(target=s.target.x, rate=reduction(s.prey.x * s.predators.x))]
 
     system = System(
         elements=[
@@ -418,7 +426,7 @@ def test_interaction_reads_second_group_through_reductions():
             """Set the laws of the coupling interaction."""
             super()._prepare(context)
             s = context
-            self.laws_ = [RateLaw(s.target.x, reduction(s.source.x, kind='mean') - s.target.x)]
+            self.laws_ = [DynamicLaw(target=s.target.x, rate=reduction(s.source.x, kind='mean') - s.target.x)]
 
     first, second = RNG.normal(size=4), RNG.normal(size=6)
     system = System(
@@ -428,7 +436,7 @@ def test_interaction_reads_second_group_through_reductions():
         ],
         interactions=[
             SourceMeanInteraction('coupling', target='first', source='second'),
-            Interaction('still', roles={'target': 'second'}, laws=lambda s: [RateLaw(s.target.x, 0)]),
+            Interaction('still', roles={'target': 'second'}, laws=lambda s: [DynamicLaw(target=s.target.x, rate=0)]),
         ],
     )
     for backend in (NumpyBackend, NumbaBackend):
@@ -465,7 +473,7 @@ def test_observable_read_in_its_own_partition():
     saving = Interaction(
         'saving',
         roles={'target': 'savers'},
-        laws=lambda s: [RateLaw(s.target.W, s.target.r * s.target.W)],
+        laws=lambda s: [DynamicLaw(target=s.target.W, rate=s.target.r * s.target.W)],
     )
     system = System(
         elements=[savers, UnitElement('account')],
@@ -487,7 +495,10 @@ def test_synchronous_map(backend):
     epsilon = 0.3
     system, x = _group_of(
         lambda s: [
-            UpdateLaw(s.x, (1 - epsilon) * 4 * s.x * (1 - s.x) + epsilon * reduction(4 * s.x * (1 - s.x), kind='mean')),
+            DynamicLaw(
+                target=s.x,
+                update=(1 - epsilon) * 4 * s.x * (1 - s.x) + epsilon * reduction(4 * s.x * (1 - s.x), kind='mean'),
+            ),
         ],
         values=RNG.uniform(size=10),
     )
@@ -504,8 +515,15 @@ def test_propensity_after_event(backend):
 
     def sis(s):
         return [
-            JumpLaw(beta * (1 - s.x) * reduction(s.x > 0.5, kind='count') / size, {s.x: 1}),
-            JumpLaw(gamma * s.x, {s.x: -1}),
+            DynamicLaw(
+                jumps={
+                    'jump': {
+                        'frequency': beta * (1 - s.x) * reduction(s.x > 0.5, kind='count') / size,
+                        'change': {s.x: 1},
+                    },
+                },
+            ),
+            DynamicLaw(jumps={'jump': {'frequency': gamma * s.x, 'change': {s.x: -1}}}),
         ]
 
     system, _ = _group_of(sis, size=size, values=(RNG.uniform(size=size) < 0.3).astype(float))
@@ -566,7 +584,7 @@ def test_element_set_reduction():
             """Set the laws of the total interaction."""
             super()._prepare(context)
             s = context
-            self.laws_ = [RateLaw(s.units.x, reduction(s.units.x))]
+            self.laws_ = [DynamicLaw(target=s.units.x, rate=reduction(s.units.x))]
 
     system = System(
         elements=[UnitElement(f'unit_{index}', x=float(index + 1)) for index in range(3)],
@@ -597,7 +615,7 @@ def _shared(share, values):
             """Set the laws of the share interaction."""
             super()._prepare(context)
             s = context
-            self.laws_ = [RateLaw(s.cells.x, share(s))]
+            self.laws_ = [DynamicLaw(target=s.cells.x, rate=share(s))]
 
     return System(
         elements=[UnitElement('units', x=values, n_members=len(values))],
@@ -650,7 +668,7 @@ def test_element_set_of_mixed_types():
             """Set the laws of the total interaction."""
             super()._prepare(context)
             s = context
-            self.laws_ = [RateLaw(s.units.x, reduction(s.units.x))]
+            self.laws_ = [DynamicLaw(target=s.units.x, rate=reduction(s.units.x))]
 
     system = System(
         elements=[UnitElement('a'), OtherElement('b')],

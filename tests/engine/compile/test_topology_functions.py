@@ -9,7 +9,7 @@ import pytest
 from skcomplex.analysis import fit_law
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import JumpLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw, JumpLaw, UpdateLaw
 from skcomplex.components.laws.utils import neighbors, reduction
 from skcomplex.components.spaces import Neighborhood, NetworkSpace
 from skcomplex.engine.backends import NumbaBackend, NumpyBackend
@@ -32,7 +32,11 @@ def _healthy(node):
 
 def _aging(label='nodes'):
     """Return the aging of every node by one per step."""
-    return Interaction('aging', roles={'target': label}, laws=lambda s: [UpdateLaw(s.target.age, s.target.age + 1)])
+    return Interaction(
+        'aging',
+        roles={'target': label},
+        laws=lambda s: [DynamicLaw(target=s.target.age, update=s.target.age + 1)],
+    )
 
 
 def _network(space, nodes=None, links=None):
@@ -181,8 +185,15 @@ def _prevalence(w, seed):
     def spread(s):
         nodes = s.target
         return [
-            JumpLaw(nodes.beta * (1 - nodes.i) * neighbors(nodes.other.i), {nodes.i: 1}),
-            JumpLaw(nodes.gamma * nodes.i, {nodes.i: -1}),
+            DynamicLaw(
+                jumps={
+                    'jump': {
+                        'frequency': nodes.beta * (1 - nodes.i) * neighbors(nodes.other.i),
+                        'change': {nodes.i: 1},
+                    },
+                },
+            ),
+            DynamicLaw(jumps={'jump': {'frequency': nodes.gamma * nodes.i, 'change': {nodes.i: -1}}}),
         ]
 
     nodes = Element('nodes', values={'i': infected.astype(float), 'beta': 0.3, 'gamma': 1.0}, space=space)
@@ -212,7 +223,7 @@ def test_reductions_over_growing_groups_count_present_members():
     counting = Interaction(
         'counting',
         roles={'counter': 'counter', 'nodes': 'nodes'},
-        laws=lambda s: [UpdateLaw(s.counter.count, reduction(s.nodes.x))],
+        laws=lambda s: [DynamicLaw(target=s.counter.count, update=reduction(s.nodes.x))],
     )
     elements = [*_network(NetworkSpace(nx.complete_graph(3))), Element('counter', values={'count': 0.0})]
     system = System(elements=elements, interactions=[_aging(), _growth(), counting], random_state=0).prepare()
@@ -226,7 +237,7 @@ def _reading(over, space):
     reading = Interaction(
         'reading',
         roles={'target': 'nodes'},
-        laws=lambda s: [UpdateLaw(s.target.x, neighbors(s.target.other.x, neighborhood=over))],
+        laws=lambda s: [DynamicLaw(target=s.target.x, update=neighbors(s.target.other.x, neighborhood=over))],
     )
     return System(elements=[Element('nodes', values={'x': 0.0}, space=space)], interactions=[reading])
 

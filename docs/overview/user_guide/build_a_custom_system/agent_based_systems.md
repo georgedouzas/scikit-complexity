@@ -16,7 +16,7 @@ whose value is a function is a rule: every walker runs `move(agent, system)` onc
 ```python
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 from skcomplex.types import Role
 
@@ -29,7 +29,7 @@ class Walk(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        self.laws_ = [UpdateLaw(s.target, self.move)]
+        self.laws_ = [DynamicLaw(target=s.target, update=self.move)]
 
     def move(self, agent, system):
         agent.x += self.step * system.random_state.normal()
@@ -64,7 +64,7 @@ branching process every individual has a random number of offspring with mean `m
 ```python
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 from skcomplex.types import Role
 
@@ -77,7 +77,7 @@ class Branching(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        self.laws_ = [UpdateLaw(s.target, self.reproduce)]
+        self.laws_ = [DynamicLaw(target=s.target, update=self.reproduce)]
 
     def reproduce(self, agent, system):
         for _ in range(system.random_state.poisson(self.m)):
@@ -113,7 +113,7 @@ more than 10, and starve when they hold none.
 ```python
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.systems import System
 from skcomplex.types import Role
@@ -127,7 +127,7 @@ class Forage(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        self.laws_ = [UpdateLaw(s.target, self.forage)]
+        self.laws_ = [DynamicLaw(target=s.target, update=self.forage)]
 
     def forage(self, agent, system):
         cells = agent.get_neighbor_cells()
@@ -172,7 +172,7 @@ walkers start at given points of a box of 50 by 50 and drift one unit to the rig
 ```python
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import ContinuousSpace
 from skcomplex.systems import System
 from skcomplex.types import Role
@@ -186,7 +186,7 @@ class Drift(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        self.laws_ = [UpdateLaw(s.target, self.move)]
+        self.laws_ = [DynamicLaw(target=s.target, update=self.move)]
 
     def move(self, agent, system):
         agent.x += self.step
@@ -218,7 +218,7 @@ step up to three, and with probability 0.3 a step brings every car of the road t
 ```python
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.systems import System
 from skcomplex.types import Role
@@ -231,7 +231,7 @@ class Drive(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        self.laws_ = [UpdateLaw(s.target, self.drive)]
+        self.laws_ = [DynamicLaw(target=s.target, update=self.drive)]
 
     def drive(self, car, system):
         car.x += car.v
@@ -246,7 +246,7 @@ class Braking(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        self.laws_ = [UpdateLaw(s, self.brake)]
+        self.laws_ = [DynamicLaw(target=s, update=self.brake)]
 
     def brake(self, system):
         if system.random_state.random() < self.p:
@@ -284,7 +284,7 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.solvers import MesaSolver
 from skcomplex.systems import System
 from skcomplex.types import Role
@@ -297,7 +297,7 @@ class Quote(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        self.laws_ = [UpdateLaw(s.target, self.quote, phase='quote')]
+        self.laws_ = [DynamicLaw(target=s.target, update=self.quote, label='quote')]
 
     def quote(self, trader, system):
         trader.bid = system.random_state.uniform(0, trader.value)
@@ -311,7 +311,7 @@ class Settle(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        self.laws_ = [UpdateLaw(s.target, self.settle, phase='settle')]
+        self.laws_ = [DynamicLaw(target=s.target, update=self.settle, label='settle')]
 
     def settle(self, clerk, system):
         clerk.best = max(trader.bid for trader in system.get_agents('traders'))
@@ -348,7 +348,7 @@ flip ten times each with the bias 0.5.
 ```python
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 from skcomplex.types import Role
 
@@ -361,7 +361,7 @@ class Flip(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        self.laws_ = [UpdateLaw(s.target, self.flip)]
+        self.laws_ = [DynamicLaw(target=s.target, update=self.flip)]
 
     def flip(self, coin, system):
         coin.heads += int(system.random_state.random() < self.bias)

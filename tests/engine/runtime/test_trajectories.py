@@ -7,7 +7,7 @@ import pytest
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, RateLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw
 from skcomplex.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.engine.runtime import TrajectoryResult
 from skcomplex.experiments._replicate import _replicate_prepared
@@ -22,7 +22,14 @@ LIFE_RULE = {(0, 3): 1, (1, 2): 1, (1, 3): 1}
 
 def _life_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the outer-totalistic rule of Life over the Moore neighbours."""
-    return [UpdateLaw(s.target.alive, LIFE_RULE, neighborhood=MOORE, rule='outer-totalistic', label='rule')]
+    return [
+        DynamicLaw(
+            target=s.target.alive,
+            update=LIFE_RULE,
+            update_params={'neighborhood': MOORE, 'rule': 'outer-totalistic'},
+            label='rule',
+        ),
+    ]
 
 
 def _life(shape: tuple[int, int], random_state: int) -> System:
@@ -58,7 +65,11 @@ def test_member_keeps_the_parameters_of_interactions():
 
 def _falling_trajectory() -> TrajectoryResult:
     """Return the trajectory of a body falling for one second."""
-    gravity = Interaction('gravity', roles={'target': 'body'}, laws=lambda s: [RateLaw(s.target.h.diff(s.t, 2), -9.81)])
+    gravity = Interaction(
+        'gravity',
+        roles={'target': 'body'},
+        laws=lambda s: [DynamicLaw(target=s.target.h.diff(s.t, 2), rate=-9.81)],
+    )
     system = System(elements=[Element('body', values={'h': 1.0})], interactions=[gravity]).prepare()
     return system.prepare({"body.h'": 2.0}).simulate(horizon=_horizon(1, 0.5))
 
@@ -94,7 +105,7 @@ def _age_and_breed(agent, system):
 
 def _herd(rule) -> TrajectoryResult:
     """Return the trajectory of two agents that follow a rule for two steps."""
-    rules = Interaction('rules', roles={'target': 'herd'}, laws=lambda s: [UpdateLaw(s.target, rule)])
+    rules = Interaction('rules', roles={'target': 'herd'}, laws=lambda s: [DynamicLaw(target=s.target, update=rule)])
     system = System(elements=[Element('herd', values={'age': 0.0}, n_members=2)], interactions=[rules])
     return system.prepare().simulate(horizon=2)
 

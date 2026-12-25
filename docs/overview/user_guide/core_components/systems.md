@@ -19,7 +19,7 @@ first site and fewer on the third.
 import numpy as np
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import neighbors
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.systems import System
@@ -29,17 +29,17 @@ habitats = Element('habitats', values={'prey': prey, 'predators': 0.5}, space=La
 births = Interaction(
     'births',
     roles={'target': 'habitats'},
-    laws=lambda s: [RateLaw(s.target.prey.diff(s.t), s.target.prey * (1.0 - s.target.predators))],
+    laws=lambda s: [DynamicLaw(target=s.target.prey.diff(s.t), rate=s.target.prey * (1.0 - s.target.predators))],
 )
 hunting = Interaction(
     'hunting',
     roles={'target': 'habitats'},
-    laws=lambda s: [RateLaw(s.target.predators.diff(s.t), s.target.predators * (s.target.prey - 1.0))],
+    laws=lambda s: [DynamicLaw(target=s.target.predators.diff(s.t), rate=s.target.predators * (s.target.prey - 1.0))],
 )
 dispersal = Interaction(
     'dispersal',
     roles={'target': 'habitats'},
-    laws=lambda s: [RateLaw(s.target.prey.diff(s.t), neighbors(s.target.other.prey - s.target.prey))],
+    laws=lambda s: [DynamicLaw(target=s.target.prey.diff(s.t), rate=neighbors(s.target.other.prey - s.target.prey))],
 )
 ecosystem = System('ecosystem', elements=[habitats], interactions=[births, hunting, dispersal])
 ecosystem.prepare().simulate(horizon=np.arange(3) * 2.0).get_values('habitats.prey').mean(axis=1).round(2).tolist()
@@ -56,12 +56,12 @@ account = Element('account', values={'x': 1000.0})
 interest = Interaction(
     'interest',
     roles={'target': 'account'},
-    laws=lambda s: [RateLaw(s.target.x.diff(s.t), 0.05 * s.target.x)],
+    laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=0.05 * s.target.x)],
 )
 withdrawals = Interaction(
     'withdrawals',
     roles={'target': 'account'},
-    laws=lambda s: [RateLaw(s.target.x.diff(s.t), -120.0)],
+    laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=-120.0)],
 )
 savings = System('savings', elements=[account], interactions=[interest, withdrawals])
 savings.prepare().simulate(horizon=np.arange(3) * 5.0).get_values('account.x').round(2).tolist()
@@ -88,7 +88,7 @@ fund = Element('fund', values={'x': 0.0})
 deposit = Interaction(
     'deposit',
     roles={'target': 'fund', 'source': 'savings/account'},
-    laws=lambda s: [RateLaw(s.target.x.diff(s.t), 0.1 * s.source.x)],
+    laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=0.1 * s.source.x)],
 )
 family = System('family', elements=[fund], systems=[savings], interactions=[deposit]).prepare()
 trajectory = family.simulate(horizon=np.arange(3.0))
@@ -107,7 +107,7 @@ from skcomplex.errors import ValidationError
 typo = Interaction(
     'interest',
     roles={'target': 'acount'},
-    laws=lambda s: [RateLaw(s.target.x.diff(s.t), 0.05 * s.target.x)],
+    laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=0.05 * s.target.x)],
 )
 try:
     System(elements=[account], interactions=[typo]).prepare()
@@ -139,7 +139,7 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import BaseSystem, System
 
 
@@ -183,7 +183,7 @@ class OutbreakSystem(BaseSystem):
         spread = Interaction(
             'spread',
             roles={'target': 'infected'},
-            laws=lambda s: [RateLaw(s.target.x.diff(s.t), growth(s))],
+            laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=growth(s))],
         )
         return System(self.label, elements=[infected], interactions=[spread])
 
@@ -240,7 +240,7 @@ class CoolingSystem(BaseSystem):
         cooling = Interaction(
             'cooling',
             roles={'target': 'coffee'},
-            laws=lambda s: [RateLaw(s.target.T.diff(s.t), newton(s))],
+            laws=lambda s: [DynamicLaw(target=s.target.T.diff(s.t), rate=newton(s))],
         )
         return System(self.label, elements=[cup], interactions=[cooling])
 
@@ -316,7 +316,7 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import BaseSystem, System
 
 
@@ -358,7 +358,7 @@ class OutbreakSystem(BaseSystem):
         spread = Interaction(
             'spread',
             roles={'target': 'infected'},
-            laws=lambda s: [RateLaw(s.target.x.diff(s.t), growth(s))],
+            laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=growth(s))],
         )
         return System(self.label, elements=[infected], interactions=[spread])
 
@@ -415,7 +415,7 @@ class PendulumSystem(BaseSystem):
         gravity = Interaction(
             'gravity',
             roles={'target': 'bob'},
-            laws=lambda s: [RateLaw(s.target.theta.diff(s.t, 2), -9.81 / self.length * s.target.theta)],
+            laws=lambda s: [DynamicLaw(target=s.target.theta.diff(s.t, 2), rate=-9.81 / self.length * s.target.theta)],
         )
         return System(self.label, elements=[bob], interactions=[gravity])
 

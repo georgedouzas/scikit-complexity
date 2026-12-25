@@ -14,7 +14,7 @@ from scipy.stats import irwinhall
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import divergence
 from skcomplex.components.spaces import BaseSpace, LatticeSpace, PhaseSpace
 from skcomplex.engine.solvers import RungeKuttaSolver
@@ -91,13 +91,15 @@ def _shallow_water(n_cells, solver=FINITE_VOLUME_SOLVER):
     mass = Interaction(
         'mass',
         roles={'target': 'channel'},
-        laws=lambda s: [RateLaw(s.target.h, -divergence([s.target.q]))],
+        laws=lambda s: [DynamicLaw(target=s.target.h, rate=-divergence([s.target.q]))],
     )
     momentum = Interaction(
         'momentum',
         roles={'target': 'channel'},
         params={'g': 9.81},
-        laws=lambda s: [RateLaw(s.target.q, -divergence([s.target.q**2 / s.target.h + s.g * s.target.h**2 / 2]))],
+        laws=lambda s: [
+            DynamicLaw(target=s.target.q, rate=-divergence([s.target.q**2 / s.target.h + s.g * s.target.h**2 / 2])),
+        ],
     )
     return System(elements=[channel], interactions=[mass, momentum], solver=solver)
 
@@ -111,7 +113,7 @@ def _burgers(n_cells):
     transport = Interaction(
         'transport',
         roles={'target': 'line'},
-        laws=lambda s: [RateLaw(s.target.u, -divergence([s.target.u**2 / 2]))],
+        laws=lambda s: [DynamicLaw(target=s.target.u, rate=-divergence([s.target.u**2 / 2]))],
     )
     return System(elements=[line], interactions=[transport], solver=FINITE_VOLUME_SOLVER)
 
@@ -120,7 +122,7 @@ def _cyclic_laws(s):
     """Return one conservation law per state, the Burgers flux plus the next state, with no closed-form eigenvalues."""
     states = [getattr(s.target, f'u{index}') for index in range(N_STATES)]
     return [
-        RateLaw(state, -divergence([state**2 / 2 + states[(index + 1) % N_STATES] / 2]))
+        DynamicLaw(target=state, rate=-divergence([state**2 / 2 + states[(index + 1) % N_STATES] / 2]))
         for index, state in enumerate(states)
     ]
 
@@ -216,7 +218,7 @@ def test_max_speed_divides_by_the_smallest_cell_volume(space_type):
     flow = Interaction(
         'flow',
         roles={'target': 'groups'},
-        laws=lambda s: [RateLaw(s.target.x, -divergence([0, 0.5 * s.target.x, -0.25 * s.target.x]))],
+        laws=lambda s: [DynamicLaw(target=s.target.x, rate=-divergence([0, 0.5 * s.target.x, -0.25 * s.target.x]))],
     )
     problem, volume = _volume(System(elements=[groups], interactions=[flow]))
     speed = volume.get_max_speed(problem.initial_state, problem.initial_parameters)

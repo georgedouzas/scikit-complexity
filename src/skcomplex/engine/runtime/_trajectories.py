@@ -85,10 +85,10 @@ class TrajectoryResult:
     Examples:
         >>> from skcomplex.components.elements import Element
         >>> from skcomplex.components.interactions import Interaction
-        >>> from skcomplex.components.laws import RateLaw
+        >>> from skcomplex.components.laws import DynamicLaw, StaticLaw
         >>> from skcomplex.systems import System
         >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
-        ...     laws=lambda s: [RateLaw(s.target.x, s.r * s.target.x * (1 - s.target.x / s.K))])
+        ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
         >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
         >>> trajectory = system.prepare().simulate([1.0, 2.0])
         >>> trajectory.times.tolist(), trajectory.get_values('population.x').round(2).tolist()
@@ -154,13 +154,14 @@ class TrajectoryResult:
 
             >>> from skcomplex.components.elements import Element
             >>> from skcomplex.components.interactions import Interaction
-            >>> from skcomplex.components.laws import UpdateLaw
+            >>> from skcomplex.components.laws import DynamicLaw
             >>> from skcomplex.systems import System
             >>> def write(system):
             ...     for word in system.get_agents('target'):
             ...         word.count += 1
             ...     system.create('target', count=1.0)
-            >>> writing = Interaction('writing', roles={'target': 'words'}, laws=lambda s: [UpdateLaw(s, write)])
+            >>> writing = Interaction('writing', roles={'target': 'words'}, laws=lambda s: [DynamicLaw(target=s,
+            ...     update=write)])
             >>> words = Element('words', values={'count': 1.0}, n_members=1)
             >>> trajectory = System(elements=[words], interactions=[writing]).prepare().simulate(2)
             >>> [counts.tolist() for counts in trajectory.get_values('words.count')]
@@ -214,10 +215,10 @@ class TrajectoryResult:
 
             >>> from skcomplex.components.elements import Element
             >>> from skcomplex.components.interactions import Interaction
-            >>> from skcomplex.components.laws import UpdateLaw
+            >>> from skcomplex.components.laws import DynamicLaw
             >>> from skcomplex.systems import System
-            >>> logistic = Interaction('logistic', roles={'target': 'map'},
-            ...     laws=lambda s: [UpdateLaw(s.target.x, 3.7 * s.target.x * (1 - s.target.x))])
+            >>> logistic = Interaction('logistic', roles={'target': 'map'}, laws=lambda s: [DynamicLaw(
+            ...     target=s.target.x, update=3.7 * s.target.x * (1 - s.target.x))])
             >>> single = System(elements=[Element('map', values={'x': 0.2})], interactions=[logistic])
             >>> maps = Element('map', values={'x': [0.1, 0.2, 0.3]}, n_members=3)
             >>> trajectory = System(elements=[maps], interactions=[logistic]).prepare().simulate(2)
@@ -283,10 +284,10 @@ class TrajectoryResult:
         Examples:
             >>> from skcomplex.components.elements import Element
             >>> from skcomplex.components.interactions import Interaction
-            >>> from skcomplex.components.laws import RateLaw
+            >>> from skcomplex.components.laws import DynamicLaw
             >>> from skcomplex.systems import System
             >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
-            ...     laws=lambda s: [RateLaw(s.target.x, s.r * s.target.x * (1 - s.target.x / s.K))])
+            ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
             >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
             >>> dataset = system.prepare().simulate(horizon=[1.0, 2.0]).to_dataset()
             >>> dataset['population.x'].dims, dataset['time'].values.tolist()
@@ -320,13 +321,14 @@ class TrajectoryResult:
         Examples:
             >>> from skcomplex.components.elements import Element
             >>> from skcomplex.components.interactions import Interaction
-            >>> from skcomplex.components.laws import UpdateLaw
+            >>> from skcomplex.components.laws import DynamicLaw
             >>> from skcomplex.components.spaces import ContinuousSpace
             >>> from skcomplex.systems import System
             >>> def fly(system):
             ...     for bird in system.get_agents('target'):
             ...         bird.x += 1.0
-            >>> flight = Interaction('flight', roles={'target': 'flock'}, laws=lambda s: [UpdateLaw(s, fly)])
+            >>> flight = Interaction('flight', roles={'target': 'flock'}, laws=lambda s: [DynamicLaw(target=s,
+            ...     update=fly)])
             >>> space = ContinuousSpace(extent=(10.0, 10.0))
             >>> flock = Element('flock', values={'x': [1.0, 2.0, 3.0], 'y': [1.0, 2.0, 3.0]}, n_members=3, space=space)
             >>> trajectory = System(elements=[flock], interactions=[flight]).prepare().simulate(2)
@@ -466,13 +468,13 @@ class TrajectoryResult:
             >>> import numpy as np
             >>> from skcomplex.components.elements import Element
             >>> from skcomplex.components.interactions import Interaction
-            >>> from skcomplex.components.laws import ObjectiveLaw
+            >>> from skcomplex.components.laws import StaticLaw
             >>> from skcomplex.components.laws.utils import neighbors
             >>> from skcomplex.components.spaces import LatticeSpace
             >>> from skcomplex.engine.solvers import MetropolisSolver
             >>> from skcomplex.systems import System
-            >>> ising = Interaction('ising', roles={'target': 'spins'},
-            ...     laws=lambda s: [ObjectiveLaw(-s.target.spin * neighbors(s.target.other.spin), s.target.spin)])
+            >>> ising = Interaction('ising', roles={'target': 'spins'}, laws=lambda s: [StaticLaw(
+            ...     objective=-s.target.spin * neighbors(s.target.other.spin), over=s.target.spin)])
             >>> spins = Element('spins', values={'spin': np.ones(25)}, space=LatticeSpace((5, 5)))
             >>> solver = MetropolisSolver(moves={'spins.spin': 'flip'})
             >>> system = System(elements=[spins], interactions=[ising], solver=solver, random_state=0)
@@ -524,10 +526,10 @@ class TrajectoryResult:
             >>> from dataclasses import replace
             >>> from skcomplex.components.elements import Element
             >>> from skcomplex.components.interactions import Interaction
-            >>> from skcomplex.components.laws import RateLaw
+            >>> from skcomplex.components.laws import DynamicLaw
             >>> from skcomplex.systems import System
             >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
-            ...     laws=lambda s: [RateLaw(s.target.x, s.r * s.target.x * (1 - s.target.x / s.K))])
+            ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
             >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
             >>> trajectory = system.prepare().simulate([1.0, 2.0])
             >>> trajectory = replace(trajectory, structures=[{'word': 'A'}, {'word': 'AB'}, {'word': 'ABA'}])

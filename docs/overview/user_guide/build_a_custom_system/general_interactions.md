@@ -10,10 +10,12 @@ that make it your process. Here a stock of 8 units decays at the rate 0.5, throu
 ```python
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, StaticLaw
 from skcomplex.systems import System
 
-decay = Interaction('decay', roles={'target': 'stock'}, laws=lambda s: [RateLaw(s.target.x, -0.5 * s.target.x)])
+decay = Interaction(
+    'decay', roles={'target': 'stock'}, laws=lambda s: [DynamicLaw(target=s.target.x, rate=-0.5 * s.target.x)]
+)
 system = System(elements=[Element('stock', values={'x': 8.0})], interactions=[decay]).prepare()
 round(float(system.simulate(horizon=2.0).get_values('stock.x')[-1]), 3)
 ```
@@ -99,13 +101,13 @@ by lynxes, for example, is three interactions of the core:
 ```python
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 
 
 def predation(s):
     meetings = s.prey.x * s.predators.x
-    return [RateLaw(s.prey.x, -s.a * meetings), RateLaw(s.predators.x, s.b * meetings)]
+    return [DynamicLaw(target=s.prey.x, rate=-s.a * meetings), DynamicLaw(target=s.predators.x, rate=s.b * meetings)]
 
 
 system = System(
@@ -115,7 +117,7 @@ system = System(
             'growth',
             roles={'target': 'prey'},
             params={'r': 0.55},
-            laws=lambda s: [RateLaw(s.target.x, s.r * s.target.x)],
+            laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x)],
         ),
         Interaction(
             'predation',
@@ -127,7 +129,7 @@ system = System(
             'death',
             roles={'target': 'predators'},
             params={'d': 0.8},
-            laws=lambda s: [RateLaw(s.target.x, -s.d * s.target.x)],
+            laws=lambda s: [DynamicLaw(target=s.target.x, rate=-s.d * s.target.x)],
         ),
     ],
 ).prepare()
@@ -150,11 +152,13 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 
 stock = Element('stock', values={'x': 5.0})
-decay = Interaction('decay', roles={'target': 'stock'}, laws=lambda s: [RateLaw(s.target.x, -s.target.x)])
+decay = Interaction(
+    'decay', roles={'target': 'stock'}, laws=lambda s: [DynamicLaw(target=s.target.x, rate=-s.target.x)]
+)
 system = System(elements=[stock], interactions=[decay]).prepare()
 round(float(system.simulate(horizon=np.arange(2.0)).get_values('stock.x')[-1]), 3)
 ```
@@ -184,14 +188,14 @@ one interaction holds the parameters of all its laws once.
 ```python
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 
 smoothing = Interaction(
     'smoothing',
     roles={'target': 'belief'},
     params={'goal': 10.0},
-    laws=lambda s: [RateLaw(s.target.x, (s.goal - s.target.x) / 0.5)],
+    laws=lambda s: [DynamicLaw(target=s.target.x, rate=(s.goal - s.target.x) / 0.5)],
 )
 system = System(elements=[Element('belief', values={'x': 0.0})], interactions=[smoothing]).prepare()
 round(float(system.simulate(horizon=5.0).get_values('belief.x')[-1]), 3)
@@ -214,12 +218,14 @@ from sage.all__sagemath_symbolics import var
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 
 q = var('q')
 slope = (q**2 / 2).diff(q)
-well = Interaction('well', roles={'target': 'walker'}, laws=lambda s: [RateLaw(s.target.x, -slope.subs(q=s.target.x))])
+well = Interaction(
+    'well', roles={'target': 'walker'}, laws=lambda s: [DynamicLaw(target=s.target.x, rate=-slope.subs(q=s.target.x))]
+)
 flow = System(elements=[Element('walker', values={'x': 1.0})], interactions=[well]).prepare()
 round(float(flow.simulate(horizon=1.0).get_values('walker.x')[-1]), 4)
 ```
@@ -231,7 +237,9 @@ mass when it is not one. The trajectory reports the first derivative as `"point.
 
 ```python continuation
 spring = Interaction(
-    'spring', roles={'target': 'point'}, laws=lambda s: [RateLaw(s.target.x.diff(s.t, 2), -slope.subs(q=s.target.x))]
+    'spring',
+    roles={'target': 'point'},
+    laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t, 2), rate=-slope.subs(q=s.target.x))],
 )
 newton = System(elements=[Element('point', values={'x': 1.0})], interactions=[spring]).prepare()
 round(float(newton.simulate(horizon=np.append(np.arange(315) * 0.01, 3.1416)).get_values('point.x')[-1]), 3)
@@ -250,7 +258,7 @@ from sage.all__sagemath_symbolics import sin
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 from skcomplex.types import Role
 
@@ -263,7 +271,7 @@ class Swing(Interaction):
     def _prepare(self, s):
         super()._prepare(s)
         q = s.target.q
-        self.laws_ = [RateLaw(q.diff(s.t, 2), -sin(q))]
+        self.laws_ = [DynamicLaw(target=q.diff(s.t, 2), rate=-sin(q))]
 
 
 pendulum = System(elements=[Element('bob', values={'q': 0.1})], interactions=[Swing('swing')]).prepare()
@@ -282,7 +290,7 @@ from sage.all__sagemath_symbolics import sqrt
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.solvers import SymplecticSolver
 from skcomplex.systems import System
 from skcomplex.types import Role
@@ -298,10 +306,10 @@ class Gravity(Interaction):
         x, y, px, py, t = s.target.x, s.target.y, s.target.px, s.target.py, s.t
         r3 = sqrt(x**2 + y**2) ** 3
         self.laws_ = [
-            RateLaw(x.diff(t), px),
-            RateLaw(y.diff(t), py),
-            RateLaw(px.diff(t), -x / r3),
-            RateLaw(py.diff(t), -y / r3),
+            DynamicLaw(target=x.diff(t), rate=px),
+            DynamicLaw(target=y.diff(t), rate=py),
+            DynamicLaw(target=px.diff(t), rate=-x / r3),
+            DynamicLaw(target=py.diff(t), rate=-y / r3),
         ]
 
 
@@ -328,7 +336,7 @@ from the Lagrangian `q'^2 / 2 + cos q`.
 ```python continuation
 from sage.all__sagemath_symbolics import cos, var
 
-from skcomplex.components.laws import ConstraintLaw
+from skcomplex.components.laws import StaticLaw
 
 q, velocity, acceleration = var('q velocity acceleration')
 lagrangian = velocity**2 / 2 + cos(q)
@@ -339,7 +347,7 @@ motion = momentum.diff(q) * velocity + momentum.diff(velocity) * acceleration - 
 def swing(s):
     angle = s.target.q
     values = {q: angle, velocity: angle.diff(s.t), acceleration: angle.diff(s.t, 2)}
-    return [ConstraintLaw(motion.subs(values) == 0, target=angle)]
+    return [StaticLaw(constraint=motion.subs(values) == 0, over=angle)]
 
 
 bob = Element('bob', values={'q': 0.1})
@@ -385,14 +393,14 @@ to ordinary differential equations of a few functions of time. A flat universe o
 ```python
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 
 expansion = Interaction(
     'expansion',
     roles={'target': 'universe'},
     params={'H': 1.0},
-    laws=lambda s: [RateLaw(s.target.a.diff(s.t, 2), -(s.H**2) / (2 * s.target.a**2))],
+    laws=lambda s: [DynamicLaw(target=s.target.a.diff(s.t, 2), rate=-(s.H**2) / (2 * s.target.a**2))],
 )
 universe = Element('universe', values={'a': 1.0, "a'": 1.0})
 system = System(elements=[universe], interactions=[expansion]).prepare()
@@ -424,7 +432,7 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import divergence, laplacian
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.systems import System
@@ -432,9 +440,9 @@ from skcomplex.systems import System
 space = LatticeSpace((50,), spacing=0.1, boundary='periodic', discretization='finite-volume')
 values = {'u': 1.0 + np.sin(2 * np.pi * np.arange(50) / 50)}
 rates = {
-    'burgers': lambda s: [RateLaw(s.target.u, -divergence([s.target.u**2 / 2]))],
-    'drift': lambda s: [RateLaw(s.target.u, -divergence([1.0 * s.target.u]))],
-    'heat': lambda s: [RateLaw(s.target.u, 0.1 * laplacian(s.target.u))],
+    'burgers': lambda s: [DynamicLaw(target=s.target.u, rate=-divergence([s.target.u**2 / 2]))],
+    'drift': lambda s: [DynamicLaw(target=s.target.u, rate=-divergence([1.0 * s.target.u]))],
+    'heat': lambda s: [DynamicLaw(target=s.target.u, rate=0.1 * laplacian(s.target.u))],
 }
 totals = {}
 for label, laws in rates.items():
@@ -466,11 +474,13 @@ next values steps once per unit of time. Here it is the logistic map `x(t+1) = 3
 ```python
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 
 logistic = Interaction(
-    'map', roles={'target': 'value'}, laws=lambda s: [UpdateLaw(s.target.x, 3 * s.target.x * (1 - s.target.x))]
+    'map',
+    roles={'target': 'value'},
+    laws=lambda s: [DynamicLaw(target=s.target.x, update=3 * s.target.x * (1 - s.target.x))],
 )
 system = System(elements=[Element('value', values={'x': 0.5})], interactions=[logistic]).prepare()
 system.simulate(horizon=2).get_values('value.x').tolist()
@@ -485,13 +495,13 @@ by the sign of a signal and keeps within bounds:
 ```python
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import clip, sign
 from skcomplex.systems import System
 
 
 def step(s):
-    return [UpdateLaw(s.target.x, clip(s.target.x * (1 + 0.5 * sign(2 - s.target.x)), None, 2.0))]
+    return [DynamicLaw(target=s.target.x, update=clip(s.target.x * (1 + 0.5 * sign(2 - s.target.x)), None, 2.0))]
 
 
 search = Interaction('search', roles={'target': 'quote'}, laws=step)
@@ -512,7 +522,7 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.systems import System
 
@@ -520,7 +530,9 @@ nearest = Neighborhood('radius', {'radius': 1, 'metric': 'manhattan'})
 parity = Interaction(
     'parity',
     roles={'target': 'cells'},
-    laws=lambda s: [UpdateLaw(s.target.c, {1: 1}, neighborhood=nearest, rule='totalistic')],
+    laws=lambda s: [
+        DynamicLaw(target=s.target.c, update={1: 1}, update_params={'neighborhood': nearest, 'rule': 'totalistic'})
+    ],
 )
 cells = Element('cells', values={'c': np.eye(5)[2]}, space=LatticeSpace(5))
 system = System(elements=[cells], interactions=[parity], random_state=0).prepare()
@@ -552,7 +564,7 @@ from sage.all__sagemath_symbolics import cos, sin
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import reduction
 from skcomplex.systems import System
 
@@ -560,7 +572,7 @@ from skcomplex.systems import System
 def kuramoto(s):
     theta = s.target.theta
     pull = (reduction(sin(theta)) * cos(theta) - reduction(cos(theta)) * sin(theta)) / (reduction(1, kind='count') - 1)
-    return [RateLaw(theta, s.target.omega + 2.0 * pull)]
+    return [DynamicLaw(target=theta, rate=s.target.omega + 2.0 * pull)]
 
 
 rng = np.random.default_rng(0)
@@ -593,7 +605,7 @@ from sage.all__sagemath_symbolics import exp, sqrt
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import ContinuousSpace, Neighborhood
 from skcomplex.systems import System
 
@@ -602,7 +614,10 @@ def morse(s):
     gap = s.first.x - s.second.x
     r = sqrt(sum(item**2 for item in gap))
     force = -4 * (1 - exp(1 - r)) * exp(1 - r) * gap / r
-    return [RateLaw(s.first.x.diff(s.t, 2), force), RateLaw(s.second.x.diff(s.t, 2), -force)]
+    return [
+        DynamicLaw(target=s.first.x.diff(s.t, 2), rate=force),
+        DynamicLaw(target=s.second.x.diff(s.t, 2), rate=-force),
+    ]
 
 
 plane = ContinuousSpace(n_dim=2)
@@ -654,10 +669,14 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import JumpLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 
-arrivals = Interaction('arrivals', roles={'target': 'queue'}, laws=lambda s: [JumpLaw(2.0, {s.target.x: 1})])
+arrivals = Interaction(
+    'arrivals',
+    roles={'target': 'queue'},
+    laws=lambda s: [DynamicLaw(jumps={'jump': {'frequency': 2.0, 'change': {s.target.x: 1}}})],
+)
 queue = System(elements=[Element('queue', values={'x': 0.0})], interactions=[arrivals], random_state=0).prepare()
 counts = queue.simulate(horizon=np.arange(6.0)).get_values('queue.x')
 all(count == round(count) for count in counts)
@@ -684,7 +703,7 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import JumpLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import draw, neighbors, where
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.systems import System
@@ -692,7 +711,7 @@ from skcomplex.systems import System
 
 def leave(s):
     state = s.target.state
-    return [UpdateLaw(state, where(state == 1, 1 + draw('leave', 'bernoulli', p=0.2), state))]
+    return [DynamicLaw(target=state, update=where(state == 1, 1 + draw('leave', 'bernoulli', p=0.2), state))]
 
 
 holders = Element('holders', values={'state': 1}, n_members=1000)
@@ -714,7 +733,10 @@ fires for every site at its rate, which is 0 for a site its change does not appl
 def spread(s):
     state = s.target.state
     infected = neighbors(where(s.target.other.state == 1, 1, 0), kind='mean')
-    return [JumpLaw(where(state == 0, 4.0 * infected, 0), {state: 1}), JumpLaw(where(state == 1, 1.0, 0), {state: -1})]
+    return [
+        DynamicLaw(jumps={'jump': {'frequency': where(state == 0, 4.0 * infected, 0), 'change': {state: 1}}}),
+        DynamicLaw(jumps={'jump': {'frequency': where(state == 1, 1.0, 0), 'change': {state: -1}}}),
+    ]
 
 
 sites = Element('sites', values={'state': 1}, space=LatticeSpace((20, 20)))
@@ -740,16 +762,16 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import EventLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 
 
 def tick(s):
     x = s.target.x
     return [
-        RateLaw(x, 1.0),
-        EventLaw(x - 1, {x: 0}, direction=1, label='wrap'),
-        EventLaw(s.t - 1.5, {x: x + 0.25}, direction=1, label='kick'),
+        DynamicLaw(target=x, rate=1.0),
+        DynamicLaw(events={'wrap': {'when': x - 1, 'reset': {x: 0}, 'direction': 1}}),
+        DynamicLaw(events={'kick': {'when': s.t - 1.5, 'reset': {x: x + 0.25}, 'direction': 1}}),
     ]
 
 
@@ -778,7 +800,7 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import ObjectiveLaw
+from skcomplex.components.laws import StaticLaw
 from skcomplex.components.laws.utils import neighbors
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.engine.solvers import MetropolisSolver
@@ -787,7 +809,7 @@ from skcomplex.systems import System
 
 def ising(s):
     spin = s.target.s
-    return [ObjectiveLaw(-spin * neighbors(s.target.other.s) / s.target.T, spin)]
+    return [StaticLaw(objective=-spin * neighbors(s.target.other.s) / s.target.T, over=spin)]
 
 
 spins = Element('spins', values={'s': np.ones(64), 'T': 1.0}, space=LatticeSpace((8, 8)))
@@ -823,10 +845,10 @@ ensemble of recorded configurations.
 import numpy as np
 from sage.all__sagemath_symbolics import var
 
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 
 ensemble = np.zeros((38, 20, 3))
-replay = UpdateLaw(var('x'), lambda t, values: ensemble[min(int(t), 37)])
+replay = DynamicLaw(target=var('x'), update=lambda t, values: ensemble[min(int(t), 37)])
 replay.target
 ```
 
@@ -848,7 +870,7 @@ as a rule that also records the step each walker reached.
 ```python
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 from skcomplex.types import Role
 
@@ -860,14 +882,16 @@ class Step(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        self.laws_ = [UpdateLaw(s.target, self.step)]
+        self.laws_ = [DynamicLaw(target=s.target, update=self.step)]
 
     def step(self, agent, system):
         agent.x += 1
         agent.steps = agent.x
 
 
-symbolic = Interaction('step', roles={'target': 'walkers'}, laws=lambda s: [UpdateLaw(s.target.x, s.target.x + 1)])
+symbolic = Interaction(
+    'step', roles={'target': 'walkers'}, laws=lambda s: [DynamicLaw(target=s.target.x, update=s.target.x + 1)]
+)
 walkers = Element('walkers', values={'x': 0.0, 'steps': 0.0}, n_members=3)
 mapped = System(elements=[walkers], interactions=[symbolic]).prepare()
 ruled = System(elements=[walkers], interactions=[Step('step')], random_state=0).prepare()
@@ -897,13 +921,16 @@ interaction holds.
 ```python
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 
 
 def learn(s):
     first, second = s.target.first, s.target.second
-    return [UpdateLaw(first, first + s.rate * (1.0 - first)), UpdateLaw(second, second + s.rate * (2.0 - second))]
+    return [
+        DynamicLaw(target=first, update=first + s.rate * (1.0 - first)),
+        DynamicLaw(target=second, update=second + s.rate * (2.0 - second)),
+    ]
 
 
 learning = Interaction('learning', roles={'target': 'learners'}, params={'rate': 0.5}, laws=learn)
@@ -936,7 +963,7 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 from skcomplex.types import Role
 
@@ -950,7 +977,7 @@ class Pipe(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        self.laws_ = [RateLaw({s.upper.level: -1, s.lower.level: +1}, s.k * s.upper.level, label='flow')]
+        self.laws_ = [DynamicLaw(target={s.upper.level: -1, s.lower.level: +1}, rate=s.k * s.upper.level, label='flow')]
 
 
 tanks = [Element('upper', values={'level': 4.0}), Element('lower', values={'level': 0.0})]
@@ -981,7 +1008,7 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import draw, shift_member
 from skcomplex.systems import System
 from skcomplex.types import Role
@@ -997,7 +1024,7 @@ class Hops(Interaction):
         super()._prepare(s)
         n = s.target.occupied
         hop = n * (1 - shift_member(n, 1)) * draw('hop', 'bernoulli', p=self.p)
-        self.laws_ = [UpdateLaw(n, n - hop + shift_member(hop, -1))]
+        self.laws_ = [DynamicLaw(target=n, update=n - hop + shift_member(hop, -1))]
 
 
 lane = Element('lane', values={'occupied': np.tile([1.0, 0.0], 10)}, n_members=20)
@@ -1022,13 +1049,15 @@ group as `s.members`.
 ```python
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import reduction, where
 from skcomplex.systems import System
 
 
 def majority(s):
-    return [UpdateLaw(s.member.s, where(reduction(s.members.s, kind='mean', over=s.members) > 1 / 2, 1, 0))]
+    return [
+        DynamicLaw(target=s.member.s, update=where(reduction(s.members.s, kind='mean', over=s.members) > 1 / 2, 1, 0))
+    ]
 
 
 voters = Element('voters', values={'s': [1.0, 1.0, 0.0]}, n_members=3)
@@ -1134,7 +1163,7 @@ import numpy as np
 from skcomplex.components.elements import Element
 from skcomplex.types import Tensor
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import (
     advection,
     inverse_helmholtz,
@@ -1156,7 +1185,9 @@ def stir(s):
     Q = s.target.Q
     force = tensor_divergence(Q)
     velocity = leray_projection(force.apply_map(lambda item: inverse_helmholtz(-item)))
-    return [RateLaw(Q, -Q.apply_map(lambda item: advection(item, velocity)) + Q.apply_map(laplacian) - Q)]
+    return [
+        DynamicLaw(target=Q, rate=-Q.apply_map(lambda item: advection(item, velocity)) + Q.apply_map(laplacian) - Q)
+    ]
 
 
 size = 16

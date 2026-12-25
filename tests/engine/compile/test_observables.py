@@ -12,7 +12,7 @@ from sage.all__sagemath_symbolics import Expression, I, exp
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, RateLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
 from skcomplex.components.laws.utils import distributed_delay, inverse_helmholtz, reduction, step
 from skcomplex.components.spaces import LatticeSpace, NetworkSpace
 from skcomplex.engine._utils import symbol
@@ -96,7 +96,7 @@ def _road_energy(s: SimpleNamespace) -> Expression:
 
 def _road_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the rise of a car towards a road that steps up at a time."""
-    return [RateLaw(s.target.y, s.kt * (step(s.t, s.at, s.height) - s.target.y))]
+    return [DynamicLaw(target=s.target.y, rate=s.kt * (step(s.t, s.at, s.height) - s.target.y))]
 
 
 def _road_step() -> System:
@@ -111,7 +111,7 @@ def _road_step() -> System:
 
 def _harvest_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the harvest of the soil at a rate proportional to the number of farmers."""
-    return [RateLaw(s.target.x, -0.1 * reduction(1, kind='count', over=s.harvesters) * s.target.x)]
+    return [DynamicLaw(target=s.target.x, rate=-0.1 * reduction(1, kind='count', over=s.harvesters) * s.target.x)]
 
 
 def _tuned_observables(system):
@@ -165,7 +165,7 @@ class ReadInteraction(Interaction):
         """Set the rate of the probe."""
         super()._prepare(context)
         s = context
-        self.laws_ = [RateLaw(s.probe.y, abs(s.source.value))]
+        self.laws_ = [DynamicLaw(target=s.probe.y, rate=abs(s.source.value))]
 
 
 def _double(s):
@@ -196,7 +196,7 @@ class InflowInteraction(Interaction):
         """Set the inflow."""
         super()._prepare(context)
         s = context
-        self.laws_ = [RateLaw(s.target.n, s.source.value)]
+        self.laws_ = [DynamicLaw(target=s.target.n, rate=s.source.value)]
 
 
 def _phase_vector(member):
@@ -269,13 +269,16 @@ def _oscillators():
         values={'theta': np.linspace(0, 1, 50), 'omega': np.linspace(0.5, 1.5, 50)},
         n_members=50,
     )
-    return System(elements=[oscillators], interactions=[_rule('osc', lambda o: [RateLaw(o.theta, o.omega)])])
+    return System(
+        elements=[oscillators],
+        interactions=[_rule('osc', lambda o: [DynamicLaw(target=o.theta, rate=o.omega)])],
+    )
 
 
 def _decaying_group(*observables, until=0.0):
     """Return the trajectory of a decaying group of 4 members with observables until a time."""
     group = Element('u', values={'x': np.arange(1.0, 5.0)}, n_members=4)
-    system = System(elements=[group], interactions=[_rule('u', lambda u: [RateLaw(u.x, -u.x)])])
+    system = System(elements=[group], interactions=[_rule('u', lambda u: [DynamicLaw(target=u.x, rate=-u.x)])])
     return (
         system.set_params(observables=list(observables))
         .prepare()
@@ -364,7 +367,7 @@ class MixedReductionInteraction(Interaction):
         """Set a rate that reads the reduction the interaction tests."""
         super()._prepare(context)
         s = context
-        self.laws_ = [RateLaw(s.target.x, reduction(s.first.wealth + s.second.wealth))]
+        self.laws_ = [DynamicLaw(target=s.target.x, rate=reduction(s.first.wealth + s.second.wealth))]
 
 
 class ForeignReductionInteraction(Interaction):
@@ -385,7 +388,7 @@ class ForeignReductionInteraction(Interaction):
         """Set a rate that reduces the wealth of the agents times the target."""
         super()._prepare(context)
         s = context
-        self.laws_ = [RateLaw(s.target.x, reduction(s.first.wealth * s.target.x))]
+        self.laws_ = [DynamicLaw(target=s.target.x, rate=reduction(s.first.wealth * s.target.x))]
 
 
 def _village(interaction):
@@ -393,7 +396,10 @@ def _village(interaction):
     village = System(
         'village',
         elements=[Element('a', values={'wealth': 1.0}, n_members=2), Element('b', values={'wealth': 1.0}, n_members=2)],
-        interactions=[_rule('a', lambda a: [UpdateLaw(a, _keep)]), _rule('b', lambda b: [UpdateLaw(b, _keep)])],
+        interactions=[
+            _rule('a', lambda a: [DynamicLaw(target=a, update=_keep)]),
+            _rule('b', lambda b: [DynamicLaw(target=b, update=_keep)]),
+        ],
     )
     land = System('land', elements=[Element('soil', values={'x': 1.0})])
     return System(systems=[land, village], interactions=[interaction])
@@ -450,7 +456,7 @@ def test_field_observable_with_an_operator_reads_the_parameters_of_an_interactio
         'scale',
         roles={'target': 'field'},
         params={'k': 2.0},
-        laws=lambda s: [RateLaw(s.target.u, 0 * s.k)],
+        laws=lambda s: [DynamicLaw(target=s.target.u, rate=0 * s.k)],
     )
     observable = Observable('psi', _scaled_streamfunction, group='field', kind=_field_values)
     system = System(elements=[field], interactions=[scale], observables=[observable])
@@ -471,7 +477,7 @@ class ScaleInteraction(Interaction):
     def _prepare(self, context):
         """Set a rate of zero that reads the scale of every member."""
         super()._prepare(context)
-        self.laws_ = [RateLaw(context.target.u, 0 * context.k)]
+        self.laws_ = [DynamicLaw(target=context.target.u, rate=0 * context.k)]
 
 
 def _member_scaled(s):
@@ -513,7 +519,7 @@ def test_observable_evaluator_get_held_reductions_of():
     village = System(
         'village',
         elements=[Element('farmers', values={'wealth': 0.0}, n_members=3)],
-        interactions=[_rule('farmers', lambda farmers: [UpdateLaw(farmers, _save)])],
+        interactions=[_rule('farmers', lambda farmers: [DynamicLaw(target=farmers, update=_save)])],
     )
     harvest = Interaction(
         'harvest',
@@ -569,7 +575,11 @@ def test_observable_by_subsystem_path():
 def test_agent_reduction_read_by_other_partition():
     """Test that the mean wealth of agents is recorded and read by an ODE in another partition."""
     savers = Element('savers', values={'wealth': 1.0}, n_members=4)
-    village = System('village', elements=[savers], interactions=[_rule('savers', lambda a: [UpdateLaw(a, _save)])])
+    village = System(
+        'village',
+        elements=[savers],
+        interactions=[_rule('savers', lambda a: [DynamicLaw(target=a, update=_save)])],
+    )
     system = System(
         systems=[village, _growing(HoldingElement('soil', n=0.0), label='land')],
         interactions=[InflowInteraction('inflow', target='land/soil', source='village/mean_wealth')],
@@ -646,7 +656,10 @@ def test_observable_of_an_element_records_its_expression_with_delays():
     """Test that an observable of an element's expression records it under the element and reads its delays."""
     observed = Observable('perceived', _perceived, element='tank')
     tank = Element('tank', values={'n': 1.0, 'perception_time': 2.0})
-    system = System(elements=[tank], interactions=[_rule('tank', lambda n: [RateLaw(n.n, 2.0 - _perceived(n))])])
+    system = System(
+        elements=[tank],
+        interactions=[_rule('tank', lambda n: [DynamicLaw(target=n.n, rate=2.0 - _perceived(n))])],
+    )
     trajectory = system.set_params(observables=[observed]).prepare().simulate(horizon=_horizon(4, 0.5))
     perceived = trajectory.get_values('tank.perceived')
     np.testing.assert_allclose(perceived, trajectory.get_values('tank_rule.smoothing_delay1_0')[:, 0])
@@ -671,7 +684,7 @@ class SpringInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         super()._prepare(context)
         x, t = context.target.x, context.t
-        self.laws_ = [RateLaw(x.diff(t, 2), -x)]
+        self.laws_ = [DynamicLaw(target=x.diff(t, 2), rate=-x)]
 
 
 def _spring_energy(s):
@@ -778,7 +791,12 @@ def _dragged(s):
 def _drag_system(*interactions):
     """Return a group of 3 members that a drag of rate `k = 2` slows, with the observable `dragged`."""
     group = Element('u', values={'x': [1.0, 2.0, 3.0]}, n_members=3)
-    drag = Interaction('drag', roles={'target': 'u'}, params={'k': 2.0}, laws=lambda s: [RateLaw(s.target.x, 0 * s.k)])
+    drag = Interaction(
+        'drag',
+        roles={'target': 'u'},
+        params={'k': 2.0},
+        laws=lambda s: [DynamicLaw(target=s.target.x, rate=0 * s.k)],
+    )
     observables = [Observable('dragged', _dragged, group='u', kind='sum')]
     return System(
         elements=[group, Element('probe', values={'y': 0.0})],
@@ -812,7 +830,12 @@ def _leave(agent, system):
 def test_agent_group_observable_reads_the_parameters_of_an_interaction():
     """Test that an observable of the agents of a group reads `s.drag.k` beside their values, and follows it."""
     group = Element('u', values={'x': [1.0, 2.0, 3.0]}, n_members=3)
-    drag = Interaction('drag', roles={'target': 'u'}, params={'k': 2.0}, laws=lambda s: [UpdateLaw(s.target, _leave)])
+    drag = Interaction(
+        'drag',
+        roles={'target': 'u'},
+        params={'k': 2.0},
+        laws=lambda s: [DynamicLaw(target=s.target, update=_leave)],
+    )
     system = System(
         elements=[group],
         interactions=[drag],

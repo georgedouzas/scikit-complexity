@@ -10,7 +10,7 @@ from sage.all__sagemath_symbolics import var
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw, UpdateLaw
 from skcomplex.components.laws.utils import shortest_paths
 from skcomplex.components.laws.utils._reductions import neighborhoods_in
 from skcomplex.components.spaces import NetworkSpace
@@ -40,7 +40,7 @@ class PathsInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the drift of the reduction over the links whose value is not 0."""
         super()._prepare(context)
-        self.laws_ = [RateLaw(context.nodes.a, shortest_paths(context.links.a, kind=self.reduce))]
+        self.laws_ = [DynamicLaw(target=context.nodes.a, rate=shortest_paths(context.links.a, kind=self.reduce))]
 
 
 def _paths(space, weights, reduce='betweenness', backend='auto'):
@@ -99,7 +99,11 @@ def test_shortest_paths_follow_a_network_whose_nodes_are_removed(backend):
     """Test that the load read at every step is the betweenness of the network present, on both backends."""
     graph = nx.barabasi_albert_graph(60, 2, seed=3)
     nodes = Element('nodes', values={'a': 0.0}, space=NetworkSpace(graph))
-    load = Interaction('load', roles={'target': 'nodes'}, laws=lambda s: [UpdateLaw(s.target.a, shortest_paths(1))])
+    load = Interaction(
+        'load',
+        roles={'target': 'nodes'},
+        laws=lambda s: [DynamicLaw(target=s.target.a, update=shortest_paths(1))],
+    )
     removal = Interaction(
         'removal',
         roles={'target': 'nodes'},

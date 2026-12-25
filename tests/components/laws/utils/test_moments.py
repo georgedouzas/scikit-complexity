@@ -10,7 +10,7 @@ from sage.sets.real_set import RealSet
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import bilinear, moment
 from skcomplex.components.laws.utils._reductions import reductions_in
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
@@ -64,7 +64,10 @@ class UpwardInteraction(Interaction):
             table[candidate, :, min(candidate + 1, CLASSES - 1)] += 0.5
             table[candidate, :, candidate] += 0.5
         self.laws_ = [
-            RateLaw(s.population.x, bilinear(s.eta, table, s.population.x, s.population.x, conserved=True)),
+            DynamicLaw(
+                target=s.population.x,
+                rate=bilinear(s.eta, table, s.population.x, s.population.x, conserved=True),
+            ),
         ]
 
 
@@ -86,7 +89,7 @@ class ReadMeanInteraction(Interaction):
         """Set the rate."""
         super()._prepare(context)
         s = context
-        self.laws_ = [RateLaw(s.recorder.y, moment(s.population.x, 1, ACTIVITIES, normalized=True))]
+        self.laws_ = [DynamicLaw(target=s.recorder.y, rate=moment(s.population.x, 1, ACTIVITIES, normalized=True))]
 
 
 def density(s):
@@ -185,7 +188,7 @@ def test_moment_inside_a_group_law_is_shared():
             """Set the rate."""
             super()._prepare(context)
             s = context
-            self.laws_ = [RateLaw(s.population.x, moment(s.population.x, 1, ACTIVITIES))]
+            self.laws_ = [DynamicLaw(target=s.population.x, rate=moment(s.population.x, 1, ACTIVITIES))]
 
     system = System(
         elements=[AmountElement('wealth', x=PROFILE, space=CLASSES_SPACE)],

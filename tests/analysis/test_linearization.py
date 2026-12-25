@@ -9,7 +9,7 @@ from sage.all__sagemath_symbolics import sin
 from skcomplex.analysis import linearization
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.errors import AnalysisError, ValidationError
 from skcomplex.systems import System
 from skcomplex.types import Role
@@ -26,12 +26,14 @@ def _oscillators():
     driven = Interaction(
         'driven',
         roles={'target': 'a'},
-        laws=lambda s: [RateLaw(s.target.x.diff(s.t, 2), -(s.target.w**2) * s.target.x + s.target.force)],
+        laws=lambda s: [
+            DynamicLaw(target=s.target.x.diff(s.t, 2), rate=-(s.target.w**2) * s.target.x + s.target.force),
+        ],
     )
     free = Interaction(
         'free',
         roles={'target': 'b'},
-        laws=lambda s: [RateLaw(s.target.x.diff(s.t, 2), -(s.target.w**2) * s.target.x)],
+        laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t, 2), rate=-(s.target.w**2) * s.target.x)],
     )
     elements = [Element('a', values={'x': 0.0, 'force': 0.0, 'w': 1.0}), Element('b', values={'x': 0.0, 'w': 2.0})]
     return System(elements=elements, interactions=[driven, free])
@@ -41,7 +43,7 @@ def _pendulum():
     """Return a pendulum that a torque drives."""
     return _system(
         'p',
-        lambda s: [RateLaw(s.target.theta.diff(s.t, 2), -sin(s.target.theta) + s.target.torque)],
+        lambda s: [DynamicLaw(target=s.target.theta.diff(s.t, 2), rate=-sin(s.target.theta) + s.target.torque)],
         theta=0.0,
         torque=0.0,
     )
@@ -49,7 +51,12 @@ def _pendulum():
 
 def _cart():
     """Return a cart, a double integrator of its force."""
-    return _system('cart', lambda s: [RateLaw(s.target.x.diff(s.t, 2), s.target.force)], x=0.0, force=0.0)
+    return _system(
+        'cart',
+        lambda s: [DynamicLaw(target=s.target.x.diff(s.t, 2), rate=s.target.force)],
+        x=0.0,
+        force=0.0,
+    )
 
 
 def test_linearize_uncontrollable_mode():
@@ -93,7 +100,7 @@ def test_linearize_rejects_unknown_controls():
 def test_linearize_rejects_discrete_time():
     """Test that a system that is not under continuous time is rejected as invalid."""
     with pytest.raises(ValidationError, match='continuous time'):
-        linearization(_system('c', lambda s: [UpdateLaw(s.target.k, s.target.k + 1)], k=0.0))
+        linearization(_system('c', lambda s: [DynamicLaw(target=s.target.k, update=s.target.k + 1)], k=0.0))
 
 
 def test_lqr_stabilises_a_double_integrator():
@@ -125,7 +132,7 @@ class PushInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         super()._prepare(context)
         cart, t = context.target, context.t
-        self.laws_ = [RateLaw(cart.x.diff(t, 2), cart.force)]
+        self.laws_ = [DynamicLaw(target=cart.x.diff(t, 2), rate=cart.force)]
 
 
 def test_linearize_a_system_with_a_parameter_as_control():

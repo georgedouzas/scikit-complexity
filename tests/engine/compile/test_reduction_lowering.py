@@ -12,7 +12,7 @@ from sage.all__sagemath_symbolics import sin
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import neighbors, reduction
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.engine.backends import NumbaBackend, NumpyBackend
@@ -30,9 +30,9 @@ def _step(x, gain, function, reduce):
         pairs = reduction(function(SimpleNamespace(member=s.target, other=s.target.other)), over=s.target)
         reduced = pairs - function(SimpleNamespace(member=s.target, other=s.target))
         return [
-            UpdateLaw(
-                s.target.x,
-                reduced if reduce == 'sum' else reduced / (reduction(1, kind='count', over=s.target) - 1),
+            DynamicLaw(
+                target=s.target.x,
+                update=reduced if reduce == 'sum' else reduced / (reduction(1, kind='count', over=s.target) - 1),
             ),
         ]
 
@@ -84,7 +84,7 @@ def test_reduction_lowering_reads_a_state_with_its_own_edges_beyond_them(kind, p
     rule = Interaction(
         'c',
         roles={'target': 'm'},
-        laws=lambda s: [RateLaw(s.target.u, neighbors(s.target.other.u**2, kind='sum'))],
+        laws=lambda s: [DynamicLaw(target=s.target.u, rate=neighbors(s.target.other.u**2, kind='sum'))],
     )
     element = Element('m', values={'u': field}, space=LatticeSpace(6, boundary=boundary))
     problem = System(elements=[element], interactions=[rule]).prepare()._problem
@@ -113,7 +113,9 @@ class IntakeInteraction(Interaction):
         """Set the growth of the consumers on the resources."""
         super()._prepare(context)
         N = context.consumers.N
-        self.laws_ = [RateLaw(N, N * reduction(context.w * context.resources.R, weights=np.ones((3, 2))))]
+        self.laws_ = [
+            DynamicLaw(target=N, rate=N * reduction(context.w * context.resources.R, weights=np.ones((3, 2)))),
+        ]
 
 
 def test_reduction_reads_a_parameter_per_member_of_the_group_it_reduces():

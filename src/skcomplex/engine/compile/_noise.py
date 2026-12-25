@@ -51,11 +51,11 @@ class NoisePass(BasePass):
         >>> from sage.all__sagemath_symbolics import sqrt
         >>> from skcomplex.components.elements import Element
         >>> from skcomplex.components.interactions import Interaction
-        >>> from skcomplex.components.laws import NoiseLaw
+        >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.engine.compile._pass_compiler import PassCompiler
         >>> from skcomplex.systems import System
-        >>> drift = Interaction('drift', roles={'target': 'variables'}, params={'D': 0.5},
-        ...     laws=lambda s: [NoiseLaw(s.target.x, sqrt(2 * s.D) * s.target.x, convention='stratonovich')])
+        >>> drift = Interaction('drift', roles={'target': 'variables'}, params={'D': 0.5}, laws=lambda s: [DynamicLaw(
+        ...     target=s.target.x, noise=sqrt(2 * s.D) * s.target.x, noise_params={'convention': 'stratonovich'})])
         >>> system = System(elements=[Element('variables', values={'x': 1.0})], interactions=[drift])
         >>> compilation = PassCompiler().prepare(system).compilation_
         >>> [law.value for _, laws in compilation.corrected for law in laws][-1]

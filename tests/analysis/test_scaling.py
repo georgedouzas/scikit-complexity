@@ -13,7 +13,7 @@ from scipy.spatial import cKDTree
 from skcomplex.analysis import ScalingResult, coarse_grain, scaling
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, RateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw
 from skcomplex.errors import AnalysisError
 from skcomplex.systems import System
 
@@ -22,7 +22,10 @@ def _ott_antonsen_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the Stuart-Landau flow of the order parameter `z = x + i y` of non-rotating frequencies."""
     x, y, t = s.target.x, s.target.y, s.t
     saturation = s.kappa * (x**2 + y**2)
-    return [RateLaw(x.diff(t), s.mu * x - saturation * x), RateLaw(y.diff(t), s.mu * y - saturation * y)]
+    return [
+        DynamicLaw(target=x.diff(t), rate=s.mu * x - saturation * x),
+        DynamicLaw(target=y.diff(t), rate=s.mu * y - saturation * y),
+    ]
 
 
 def _ott_antonsen(r: float, K: float, Delta: float) -> System:

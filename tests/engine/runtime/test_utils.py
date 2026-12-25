@@ -9,7 +9,7 @@ from scipy import stats
 from skcomplex import SystemTags, Tags
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import JumpLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import draw
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.engine.backends import JaxBackend
@@ -26,7 +26,11 @@ LEAKY_INVARIANTS = {'tank.level': 1e-9}
 
 def _decay(label: str = 'decay', target: str = 'tank', k: float = 1.0) -> Interaction:
     """Return an interaction that makes the level of a tank decay at the rate `k`."""
-    return Interaction(label, roles={'target': target}, laws=lambda s: [RateLaw(s.target.x.diff(s.t), -k * s.target.x)])
+    return Interaction(
+        label,
+        roles={'target': target},
+        laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=-k * s.target.x)],
+    )
 
 
 def _double(namespace):
@@ -85,7 +89,7 @@ class LeakySystem(BaseSystem):
             'leak',
             roles={'target': 'tank'},
             params={'k': 1.0},
-            laws=lambda s: [RateLaw(s.target.x.diff(s.t), -s.k * s.target.x)],
+            laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=-s.k * s.target.x)],
         )
         return System(self.label, elements=[Element('tank', values={'x': 1.0})], interactions=[leak])
 
@@ -96,7 +100,11 @@ class LeakySystem(BaseSystem):
 
 def _jump_system(solver: GillespieSolver | str = 'auto') -> System:
     """Return a system of one jump interaction."""
-    jump = Interaction('drop', roles={'target': 'tank'}, laws=lambda s: [JumpLaw(s.target.x, {s.target.x: -1.0})])
+    jump = Interaction(
+        'drop',
+        roles={'target': 'tank'},
+        laws=lambda s: [DynamicLaw(jumps={'jump': {'frequency': s.target.x, 'change': {s.target.x: -1.0}}})],
+    )
     return System(elements=[Element('tank', values={'x': 5.0})], interactions=[jump], solver=solver)
 
 
@@ -205,7 +213,9 @@ def _kicked(deviation: float, label: str = 'walker') -> System:
     kick = Interaction(
         'kick',
         roles={'target': label},
-        laws=lambda s: [UpdateLaw(s.target.x, s.target.x + draw(f'{label}_kick', 'norm', loc=0, scale=s.target.s))],
+        laws=lambda s: [
+            DynamicLaw(target=s.target.x, update=s.target.x + draw(f'{label}_kick', 'norm', loc=0, scale=s.target.s)),
+        ],
     )
     return System(elements=[Element(label, values={'x': 0.0, 's': deviation})], interactions=[kick]).prepare()
 

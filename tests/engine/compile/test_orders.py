@@ -7,7 +7,7 @@ import pytest
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import hyperedges
 from skcomplex.components.spaces import ContinuousSpace, Neighborhood
 from skcomplex.errors import ValidationError
@@ -30,9 +30,9 @@ class _Drag(Interaction):
         super()._prepare(context)
         body, t = context.target, context.t
         if self.reads_speed:
-            self.laws_ = [RateLaw(body.v.diff(t), -body.v.diff(t))]
+            self.laws_ = [DynamicLaw(target=body.v.diff(t), rate=-body.v.diff(t))]
         else:
-            self.laws_ = [RateLaw(body.v.diff(t), -context.c * body.v / body.m + body.m.diff(t))]
+            self.laws_ = [DynamicLaw(target=body.v.diff(t), rate=-context.c * body.v / body.m + body.m.diff(t))]
 
 
 def test_derivative_of_a_parameter_is_zero():
@@ -56,7 +56,7 @@ def _velocity_alignment(s):
     """Return the pull of the velocity of every member to that of the other member of each pair within reach."""
     x, other = s.target.x, s.target.others[0].x
     pull = hyperedges(other.diff(s.t) - x.diff(s.t), size=2, neighborhood=Neighborhood('radius', {'radius': 2.0}))
-    return [RateLaw(x.diff(s.t, 2), pull)]
+    return [DynamicLaw(target=x.diff(s.t, 2), rate=pull)]
 
 
 def test_hyperedges_read_the_derivatives_of_their_other_members():

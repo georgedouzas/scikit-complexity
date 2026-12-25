@@ -15,7 +15,7 @@ from scipy.sparse import csgraph
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, NoiseLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, NoiseLaw, RateLaw
 from skcomplex.components.laws.utils import divergence, laplacian, neighbors, reduction
 from skcomplex.components.spaces import BaseSpace, ContinuousSpace, LatticeSpace, Neighborhood, NetworkSpace
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
@@ -66,8 +66,8 @@ class IntermittencyInteraction(Interaction):
         super()._prepare(context)
         x = context.target.x
         self.laws_ = [
-            RateLaw(x, context.epsilon * x - x**3),
-            NoiseLaw(x, sqrt(2 * context.D) * x, convention='stratonovich'),
+            DynamicLaw(target=x, rate=context.epsilon * x - x**3),
+            DynamicLaw(target=x, noise=sqrt(2 * context.D) * x, noise_params={'convention': 'stratonovich'}),
         ]
 
 
@@ -104,9 +104,9 @@ def _kuramoto_laws(kind: str, s: SimpleNamespace) -> list[BaseTerm]:
     """Return the rotation of every phase or its coupling `K mean_j sin(theta_j - theta_i)` to the group."""
     theta = s.target.theta
     if kind == 'rotation':
-        return [RateLaw(theta.diff(s.t), s.omega)]
+        return [DynamicLaw(target=theta.diff(s.t), rate=s.omega)]
     summed = reduction(sin(theta)) * cos(theta) - reduction(cos(theta)) * sin(theta)
-    return [RateLaw(theta.diff(s.t), s.K * summed / reduction(1, kind='count'))]
+    return [DynamicLaw(target=theta.diff(s.t), rate=s.K * summed / reduction(1, kind='count'))]
 
 
 def _phase_vector(member: SimpleNamespace) -> Expression:
@@ -162,7 +162,7 @@ def _kuramoto(
 def _adler_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the Adler equation `phi' = detuning + epsilon sin(phi)` of a phase difference."""
     phi = s.target.phi
-    return [RateLaw(phi.diff(s.t), s.detuning + s.epsilon * sin(phi))]
+    return [DynamicLaw(target=phi.diff(s.t), rate=s.detuning + s.epsilon * sin(phi))]
 
 
 def _adler(*, detuning: float, epsilon: float = 1.0) -> System:
@@ -179,7 +179,7 @@ def _adler(*, detuning: float, epsilon: float = 1.0) -> System:
 def _van_der_pol_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the forced Van der Pol oscillator `x'' = mu (1 - x^2) x' - x + A cos(omega t)`."""
     x, t = s.target.x, s.t
-    return [RateLaw(x.diff(t, 2), s.mu * (1 - x**2) * x.diff(t) - x + s.A * cos(s.omega * t))]
+    return [DynamicLaw(target=x.diff(t, 2), rate=s.mu * (1 - x**2) * x.diff(t) - x + s.A * cos(s.omega * t))]
 
 
 def _van_der_pol(*, mu: float = 1.0, A: float = 0.0, omega: float = 1.0) -> System:
@@ -196,7 +196,7 @@ def _van_der_pol(*, mu: float = 1.0, A: float = 0.0, omega: float = 1.0) -> Syst
 def _spring_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the restoring force `x'' = -k (x - center) / m` of a spring on a mass."""
     x = s.target.x
-    return [RateLaw(x.diff(s.t, 2), -s.k * (x - s.center) / s.inertia.mass)]
+    return [DynamicLaw(target=x.diff(s.t, 2), rate=-s.k * (x - s.center) / s.inertia.mass)]
 
 
 def _harmonic_oscillator(*, x: float = 1.0, v: float = 0.0, k: float = 1.0, mass: float = 1.0) -> System:
@@ -216,8 +216,8 @@ def _glv_laws(kind: str, s: SimpleNamespace) -> list[BaseTerm]:
     """Return the growth `b_i x_i` or the coupling `x_i sum_j a_ij x_j` of the species of a community."""
     x = s.target.x
     if kind == 'growth':
-        return [RateLaw(x, s.b * x)]
-    return [RateLaw(x, x * reduction(x, weights=s.a))]
+        return [DynamicLaw(target=x, rate=s.b * x)]
+    return [DynamicLaw(target=x, rate=x * reduction(x, weights=s.a))]
 
 
 def _generalized_lotka_volterra(*, x: npt.ArrayLike, b: npt.ArrayLike, a: npt.ArrayLike) -> System:
@@ -244,8 +244,8 @@ def _kuramoto_sivashinsky_laws(kind: str, s: SimpleNamespace) -> list[BaseTerm]:
     """Return the transport `-(u^2 / 2)_x` or the linear part `-u_xx - u_xxxx` of the Kuramoto Sivashinsky field."""
     u = s.target.u
     if kind == 'transport':
-        return [RateLaw(u, -divergence([u**2 / 2]))]
-    return [RateLaw(u.diff(s.t), -laplacian(u) - laplacian(laplacian(u)))]
+        return [DynamicLaw(target=u, rate=-divergence([u**2 / 2]))]
+    return [DynamicLaw(target=u.diff(s.t), rate=-laplacian(u) - laplacian(laplacian(u)))]
 
 
 def _kuramoto_sivashinsky(n_modes: int = 128, length: float = 32 * math.pi) -> System:
@@ -264,7 +264,7 @@ def _replicator_laws(weights: npt.NDArray[np.float64], s: SimpleNamespace) -> li
     """Return the growth of every strategy with its payoff above the mean payoff."""
     x = s.target.x
     fitness = reduction(x, weights=weights)
-    return [RateLaw(x, x * (fitness - reduction(x * reduction(x, weights=weights))))]
+    return [DynamicLaw(target=x, rate=x * (fitness - reduction(x * reduction(x, weights=weights))))]
 
 
 def _replicator(*, V: float = 2.0, C: float = 3.0) -> System:
@@ -276,7 +276,10 @@ def _replicator(*, V: float = 2.0, C: float = 3.0) -> System:
 
 def _exchange_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the exchange along an edge, which moves the values of its two ends toward each other."""
-    return [RateLaw(s.target.x, s.source.x - s.target.x), RateLaw(s.source.x, s.target.x - s.source.x)]
+    return [
+        DynamicLaw(target=s.target.x, rate=s.source.x - s.target.x),
+        DynamicLaw(target=s.source.x, rate=s.target.x - s.source.x),
+    ]
 
 
 def _network_diffusion() -> System:
@@ -296,7 +299,7 @@ def _swarmalator_laws(n_units: int, s: SimpleNamespace) -> list[BaseTerm]:
     over = Neighborhood('radius', {'radius': SWARM_CUTOFF})
     move = neighbors(((s.A + s.J * cos(difference)) / r - s.B / r**2) * separation / n_units, neighborhood=over)
     turn = neighbors(s.K * sin(difference) / (n_units * r), neighborhood=over)
-    return [RateLaw(unit.x.diff(s.t), move), RateLaw(unit.theta.diff(s.t), turn)]
+    return [DynamicLaw(target=unit.x.diff(s.t), rate=move), DynamicLaw(target=unit.theta.diff(s.t), rate=turn)]
 
 
 def _swarmalators(
@@ -342,12 +345,12 @@ def _wander(ant: AgentViewProtocol, system: SystemViewProtocol) -> None:
 
 def _wandering_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the random step of every ant."""
-    return [UpdateLaw(s.target, _wander)]
+    return [DynamicLaw(target=s.target, update=_wander)]
 
 
 def _pheromone_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the diffusion of the pheromone at the rate `D`."""
-    return [RateLaw(s.target.level, s.D * laplacian(s.target.level))]
+    return [DynamicLaw(target=s.target.level, rate=s.D * laplacian(s.target.level))]
 
 
 def _foraging(*, shape: tuple[int, int] = (20, 10), n_ants: int = 10, random_state: int | None = None) -> System:

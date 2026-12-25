@@ -73,11 +73,11 @@ class LinearProgramsPass(BasePass):
     Examples:
         >>> from skcomplex.components.elements import Element
         >>> from skcomplex.components.interactions import Interaction
-        >>> from skcomplex.components.laws import ConstraintLaw, ObjectiveLaw
+        >>> from skcomplex.components.laws import StaticLaw
         >>> from skcomplex.engine.compile._pass_compiler import PassCompiler
         >>> from skcomplex.systems import System
-        >>> uptake = Interaction('uptake', roles={'target': 'cell'},
-        ...     laws=lambda s: [ConstraintLaw(s.target.v <= 10), ObjectiveLaw(-s.target.v, s.target.v)])
+        >>> uptake = Interaction('uptake', roles={'target': 'cell'}, laws=lambda s: [StaticLaw(
+        ...     constraint=s.target.v <= 10), StaticLaw(objective=-s.target.v, over=s.target.v)])
         >>> system = System(elements=[Element('cell', values={'v': 0.0})], interactions=[uptake])
         >>> compilation = PassCompiler().prepare(system).apply().compilation_
         >>> [program.program.path for program in compilation.problem.programs]

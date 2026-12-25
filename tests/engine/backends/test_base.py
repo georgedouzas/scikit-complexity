@@ -14,7 +14,7 @@ from sage.sets.real_set import RealSet
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import JumpLaw, NoiseLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import ContinuousSpace, LatticeSpace, Neighborhood
 from skcomplex.engine import backends as package
 from skcomplex.engine._utils import vector
@@ -58,7 +58,11 @@ class AmountElement(Element):
 
 def _still(label):
     """Return a zero rate of the value `x` of an element, which keeps it a state."""
-    return Interaction(f'{label}_still', roles={'target': label}, laws=lambda s: [RateLaw(s.target.x, 0)])
+    return Interaction(
+        f'{label}_still',
+        roles={'target': label},
+        laws=lambda s: [DynamicLaw(target=s.target.x, rate=0)],
+    )
 
 
 def _inertia(label):
@@ -66,7 +70,7 @@ def _inertia(label):
     return Interaction(
         f'{label}_inertia',
         roles={'target': label},
-        laws=lambda s: [RateLaw(s.target.x.diff(s.t, 2), 0)],
+        laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t, 2), rate=0)],
     )
 
 
@@ -75,7 +79,7 @@ def _trap(label):
     return Interaction(
         f'{label}_trap',
         roles={'target': label},
-        laws=lambda s: [RateLaw(s.target.x.diff(s.t, 2), -s.target.x)],
+        laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t, 2), rate=-s.target.x)],
     )
 
 
@@ -85,7 +89,13 @@ def _ring():
     rule = Interaction(
         'rule',
         roles={'target': 'ring'},
-        laws=lambda s: [UpdateLaw(s.target.value, lambda left, **kwargs: left, neighborhood=shift)],
+        laws=lambda s: [
+            DynamicLaw(
+                target=s.target.value,
+                update=lambda left, **kwargs: left,
+                update_params={'neighborhood': shift},
+            ),
+        ],
     )
     ring = Element('ring', values={'value': np.arange(6.0)}, space=LatticeSpace(6))
     return System(elements=[ring], interactions=[rule])
@@ -133,7 +143,10 @@ class LennardJonesInteraction(Interaction):
         distance = SR.var('r', domain='positive')
         energy = 4 * s.epsilon * ((s.sigma / distance) ** 12 - (s.sigma / distance) ** 6)
         force = -energy.diff(distance).subs({distance: r}) * separation / r
-        self.laws_ = [RateLaw(s.first.x.diff(s.t, 2), force), RateLaw(s.second.x.diff(s.t, 2), -force)]
+        self.laws_ = [
+            DynamicLaw(target=s.first.x.diff(s.t, 2), rate=force),
+            DynamicLaw(target=s.second.x.diff(s.t, 2), rate=-force),
+        ]
 
 
 @numba.njit
@@ -160,7 +173,7 @@ class CompiledGrowthInteraction(Interaction):
         """Set the compiled rate."""
         super()._prepare(context)
         s = context
-        self.laws_ = [RateLaw(s.target.x, Call(_logistic, (s.target.x, s.r)))]
+        self.laws_ = [DynamicLaw(target=s.target.x, rate=Call(_logistic, (s.target.x, s.r)))]
 
 
 class PythonGrowthInteraction(Interaction):
@@ -180,7 +193,7 @@ class PythonGrowthInteraction(Interaction):
         super()._prepare(context)
         s = context
         name = f'{self.target}.x'
-        self.laws_ = [RateLaw(s.target.x, lambda t, values: values[name] * (1 - values[name] / 100))]
+        self.laws_ = [DynamicLaw(target=s.target.x, rate=lambda t, values: values[name] * (1 - values[name] / 100))]
 
 
 class HalvingInteraction(Interaction):
@@ -199,7 +212,7 @@ class HalvingInteraction(Interaction):
         """Set the next value `n / 2`."""
         super()._prepare(context)
         s = context
-        self.laws_ = [UpdateLaw(s.target.x, s.target.x / 2)]
+        self.laws_ = [DynamicLaw(target=s.target.x, update=s.target.x / 2)]
 
 
 class VolatilityInteraction(Interaction):
@@ -218,7 +231,10 @@ class VolatilityInteraction(Interaction):
         """Set the noise amplitude."""
         super()._prepare(context)
         s = context
-        self.laws_ = [RateLaw(s.target.x, 0.1 * s.target.x), NoiseLaw(s.target.x, 0.2 * s.target.x)]
+        self.laws_ = [
+            DynamicLaw(target=s.target.x, rate=0.1 * s.target.x),
+            DynamicLaw(target=s.target.x, noise=0.2 * s.target.x),
+        ]
 
 
 class DecayInteraction(Interaction):
@@ -237,7 +253,7 @@ class DecayInteraction(Interaction):
         """Set a jump with a negative rate."""
         super()._prepare(context)
         s = context
-        self.laws_ = [JumpLaw(-s.target.x, {s.target.x: -1})]
+        self.laws_ = [DynamicLaw(jumps={'jump': {'frequency': -s.target.x, 'change': {s.target.x: -1}}})]
 
 
 @pytest.fixture(scope='module')
@@ -396,7 +412,7 @@ def test_numpy_backend_calls_vector_call_once_per_step():
     def laws(s):
         """Return the rotation of the pair by a call."""
         x, y = s.target.x, s.target.y
-        return [UpdateLaw(vector([x, y]), Call(rotate, (x, y)))]
+        return [DynamicLaw(target=vector([x, y]), update=Call(rotate, (x, y)))]
 
     system = System(
         elements=[PairElement('pair')],
@@ -445,7 +461,7 @@ def test_rk4_matches_exponential(backend, numba_backend):
             """Set the rate `x`."""
             super()._prepare(context)
             s = context
-            self.laws_ = [RateLaw(s.target.x, s.target.x)]
+            self.laws_ = [DynamicLaw(target=s.target.x, rate=s.target.x)]
 
     system = System(
         elements=[Element('a', values={'x': np.ones(2)}, n_members=2)],

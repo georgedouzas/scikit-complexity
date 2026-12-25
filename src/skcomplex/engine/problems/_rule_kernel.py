@@ -250,13 +250,13 @@ class RuleKernel(BaseKernel):
     Examples:
         >>> from skcomplex.components.elements import Element
         >>> from skcomplex.components.interactions import Interaction
-        >>> from skcomplex.components.laws import UpdateLaw
+        >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.components.spaces import LatticeSpace, Neighborhood
         >>> from skcomplex.systems import System
         >>> moore = Neighborhood('radius', {'radius': 1, 'metric': 'chebyshev'})
         >>> life = {(0, 3): 1, (1, 2): 1, (1, 3): 1}
-        >>> rule = Interaction('rule', roles={'target': 'cells'},
-        ...     laws=lambda s: [UpdateLaw(s.target.alive, life, neighborhood=moore, rule='outer-totalistic')])
+        >>> rule = Interaction('rule', roles={'target': 'cells'}, laws=lambda s: [DynamicLaw(target=s.target.alive,
+        ...     update=life, update_params={'neighborhood': moore, 'rule': 'outer-totalistic'})])
         >>> cells = Element('cells', values={'alive': [0, 1, 0] * 3}, space=LatticeSpace((3, 3)))
         >>> system = System(elements=[cells], interactions=[rule])
         >>> kernel = system.prepare().simulate(horizon=0).problem.lattice[0]

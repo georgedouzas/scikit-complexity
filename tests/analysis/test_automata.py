@@ -21,9 +21,7 @@ from skcomplex import Tags
 from skcomplex.analysis import automaton, entropy
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import (
-    UpdateLaw,
-)
+from skcomplex.components.laws import DynamicLaw, UpdateLaw
 from skcomplex.components.laws.utils import where
 from skcomplex.components.spaces import BaseNeighborhood, BaseSpace, LatticeSpace, Neighborhood
 from skcomplex.engine.backends import NumpyBackend
@@ -253,7 +251,7 @@ class ThresholdFunctionInteraction(Interaction):
         weights = context.weights if self.inputs else ()
         total = sum((weight * item.x for weight, item in zip(weights, context.inputs, strict=True)), start=SR(0))
         unchanged = 0 if self.decays else context.target.x
-        self.laws_ = [UpdateLaw(context.target.x, where(total > 0, 1, where(total < 0, 0, unchanged)))]
+        self.laws_ = [DynamicLaw(target=context.target.x, update=where(total > 0, 1, where(total < 0, 0, unchanged)))]
 
 
 class TruthTablesInteraction(Interaction):
@@ -285,7 +283,9 @@ class TruthTablesInteraction(Interaction):
         super()._prepare(context)
         nodes = context.target
         random = self.annealed or self.update == 'asynchronous'
-        self.laws_ = [UpdateLaw(nodes.x, Call(self._get_next, (nodes.x,), random=random, vectorized=True))]
+        self.laws_ = [
+            DynamicLaw(target=nodes.x, update=Call(self._get_next, (nodes.x,), random=random, vectorized=True)),
+        ]
 
     def _get_next(self, t: float, x: npt.ArrayLike, random_state: np.random.Generator | None = None) -> IntArray:
         """Return the next values of the nodes, which may come with leading axes of configurations."""
@@ -995,7 +995,13 @@ class ParityInteraction(Interaction):
         super()._prepare(context)
         parity = {total: total % 2 for total in range(4)}
         neighborhood = Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))})
-        self.laws_ = [UpdateLaw(context.target.alive, parity, neighborhood=neighborhood, rule='totalistic')]
+        self.laws_ = [
+            DynamicLaw(
+                target=context.target.alive,
+                update=parity,
+                update_params={'neighborhood': neighborhood, 'rule': 'totalistic'},
+            ),
+        ]
 
 
 def test_automaton_of_a_system_with_plain_cells():
@@ -1004,7 +1010,13 @@ def test_automaton_of_a_system_with_plain_cells():
     interaction = Interaction(
         'rule',
         roles={'target': 'cells'},
-        laws=lambda s: [UpdateLaw(s.target.alive, (1, 1), neighborhood=neighborhood, rule='linear')],
+        laws=lambda s: [
+            DynamicLaw(
+                target=s.target.alive,
+                update=(1, 1),
+                update_params={'neighborhood': neighborhood, 'rule': 'linear'},
+            ),
+        ],
     )
     system = System(elements=[Element('cells', values={'alive': 0}, space=LatticeSpace(7))], interactions=[interaction])
     assert _automaton('surjective', system, kind_params={'infinite': True}).surjective

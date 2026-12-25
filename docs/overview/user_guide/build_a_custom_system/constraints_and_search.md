@@ -18,7 +18,7 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import ObjectiveLaw
+from skcomplex.components.laws import DynamicLaw, StaticLaw
 from skcomplex.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.engine.solvers import MetropolisSolver
 from skcomplex.systems import System
@@ -26,7 +26,7 @@ from skcomplex.systems import System
 
 def cooled(s):
     x = s.target.x
-    return [ObjectiveLaw((x - 2) ** 2 / (s.target.T / (1 + s.t)), x)]
+    return [StaticLaw(objective=(x - 2) ** 2 / (s.target.T / (1 + s.t)), over=x)]
 
 
 candidates = Element('candidates', values={'x': np.zeros(20), 'T': 1.0}, space=LatticeSpace(20))
@@ -67,7 +67,7 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 
 
@@ -88,7 +88,7 @@ def fly(system):
 
 start = np.random.default_rng(1).uniform(-5.12, 5.12, (40, 2))
 candidates = Element('candidates', values={'x': start, 'v': np.zeros((40, 2)), 'best': start}, n_members=40)
-search = Interaction('search', roles={'target': 'candidates'}, laws=lambda s: [UpdateLaw(s, fly)])
+search = Interaction('search', roles={'target': 'candidates'}, laws=lambda s: [DynamicLaw(target=s, update=fly)])
 swarm = System(elements=[candidates], interactions=[search], random_state=1)
 found = swarm.prepare().simulate(horizon=np.arange(21.0)).get_values('candidates.best')
 round(float(rastrigin(start).min()), 1), round(float(rastrigin(found[-1].reshape(40, 2)).min()), 1)

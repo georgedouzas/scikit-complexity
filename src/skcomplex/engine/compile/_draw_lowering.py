@@ -96,13 +96,13 @@ class DrawLowering(BaseLowering[list[tuple[KernelScope, list[BaseTerm]]], list[t
     Examples:
         >>> from skcomplex.components.elements import Element
         >>> from skcomplex.components.interactions import Interaction
-        >>> from skcomplex.components.laws import UpdateLaw
+        >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.components.laws.utils import draw
         >>> from skcomplex.systems import System
         >>> from skcomplex.engine.compile._draw_lowering import DrawLowering
         >>> from skcomplex.engine.compile._pass_compiler import PassCompiler
-        >>> turns = Interaction('turns', roles={'target': 'birds'},
-        ...     laws=lambda s: [UpdateLaw(s.target.theta, s.target.theta + draw('turn', 'uniform'))])
+        >>> turns = Interaction('turns', roles={'target': 'birds'}, laws=lambda s: [DynamicLaw(target=s.target.theta,
+        ...     update=s.target.theta + draw('turn', 'uniform'))])
         >>> system = System(elements=[Element('birds', values={'theta': 0.0}, n_members=10)], interactions=[turns])
         >>> compilation = PassCompiler().prepare(system).compilation_
         >>> DrawLowering().prepare(compilation).apply(compilation.shifted).draws_.size

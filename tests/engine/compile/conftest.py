@@ -8,7 +8,7 @@ from sage.all__sagemath_symbolics import I
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, NoiseLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw
 from skcomplex.components.spaces import BaseSpace
 from skcomplex.systems import System
 from skcomplex.types import Role
@@ -72,8 +72,16 @@ class PairNoiseInteraction(Interaction):
         first, second = self.conventions
         pair = context.target
         self.laws_: list[BaseTerm] = [
-            NoiseLaw(pair.x, pair.sigma * pair.y, convention=first, process=self.process),
-            NoiseLaw(pair.y, pair.sigma * pair.x, convention=second, process=self.process),
+            DynamicLaw(
+                target=pair.x,
+                noise=pair.sigma * pair.y,
+                noise_params={'convention': first, 'process': self.process},
+            ),
+            DynamicLaw(
+                target=pair.y,
+                noise=pair.sigma * pair.x,
+                noise_params={'convention': second, 'process': self.process},
+            ),
         ]
 
 
@@ -91,7 +99,7 @@ def phase_system(z: complex = 1.0 + 0j, omega: float = 2.0, **settings: object) 
     turn = Interaction(
         'turn',
         roles={'target': 'osc'},
-        laws=lambda s: [RateLaw(s.target.z, I * s.target.omega * s.target.z)],
+        laws=lambda s: [DynamicLaw(target=s.target.z, rate=I * s.target.omega * s.target.z)],
     )
     return System(elements=[PhaseElement('osc', z=z, omega=omega)], interactions=[turn], **settings)
 
@@ -101,6 +109,6 @@ def quadratic_system(element: Element, **settings: object) -> System:
     square = Interaction(
         'square',
         roles={'target': element.label},
-        laws=lambda s: [UpdateLaw(s.target.z, s.target.z**2 + s.target.c)],
+        laws=lambda s: [DynamicLaw(target=s.target.z, update=s.target.z**2 + s.target.c)],
     )
     return System(elements=[element], interactions=[square], **settings)

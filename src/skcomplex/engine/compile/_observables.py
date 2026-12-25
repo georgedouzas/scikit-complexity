@@ -105,10 +105,10 @@ class ObservableEvaluator:
         >>> from skcomplex.engine.compile._observables import ObservableEvaluator
         >>> from skcomplex.components.elements import Element
         >>> from skcomplex.components.interactions import Interaction
-        >>> from skcomplex.components.laws import RateLaw
+        >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 0.1},
-        ...     laws=lambda s: [RateLaw(s.target.x, s.r * s.target.x)])
+        >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 0.1}, laws=lambda s: [
+        ...     DynamicLaw(target=s.target.x, rate=s.r * s.target.x)])
         >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
         >>> problem = system.prepare().simulate(horizon=0).problem
         >>> ObservableEvaluator(problem).prepare().evaluate(0.0, problem.initial_state, problem.initial_parameters)

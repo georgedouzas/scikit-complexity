@@ -6,7 +6,7 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import ConstraintLaw, ObjectiveLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw, StaticLaw
 from skcomplex.components.laws.utils import laplacian, neighbors
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.systems import System
@@ -27,7 +27,11 @@ class ChosenGrowthInteraction(Interaction):
         """Set the program of the choice and the rate of the amount."""
         super()._prepare(context)
         v, x = context.choice.v, context.amount.x
-        self.laws_ = [ObjectiveLaw([-v], [v]), ConstraintLaw(v <= RATE), RateLaw(x, v * x)]
+        self.laws_ = [
+            StaticLaw(objective=[-v], over=[v]),
+            StaticLaw(constraint=v <= RATE),
+            DynamicLaw(target=x, rate=v * x),
+        ]
 
 
 def _system() -> System:
@@ -36,7 +40,7 @@ def _system() -> System:
     spread = Interaction(
         'spread',
         roles={'target': 'amount'},
-        laws=lambda s: [RateLaw(s.target.x, laplacian(s.target.x))],
+        laws=lambda s: [DynamicLaw(target=s.target.x, rate=laplacian(s.target.x))],
     )
     return System(
         elements=[
@@ -60,7 +64,7 @@ def _neighbor_rate(function, space):
     rule = Interaction(
         'c',
         roles={'target': 'm'},
-        laws=lambda s: [RateLaw(s.target.u, neighbors(function(s.target), kind='sum'))],
+        laws=lambda s: [DynamicLaw(target=s.target.u, rate=neighbors(function(s.target), kind='sum'))],
     )
     problem = System(elements=[Element('m', values={'u': field}, space=space)], interactions=[rule]).prepare()._problem
     return np.ravel(problem.states.read(problem.drift(0.0, problem.initial_state, problem.initial_parameters), 'm.u'))

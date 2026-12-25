@@ -6,7 +6,7 @@ from sage.all__sagemath_symbolics import SR
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import JumpLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw, JumpLaw
 from skcomplex.components.laws.utils import divergence, draw, reduction, where
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.engine.backends import NumbaBackend, NumpyBackend
@@ -39,18 +39,26 @@ def _system(label, laws, *, n=1.0, r=0.5, size=None, **settings):
 
 def _relative(s):
     """Return the growth, whose rate reads the values of its role by name, under any label."""
-    return [RateLaw(s.target.n, Call(lambda t, values: values['target.r'] * values['target.n'], relative=True))]
+    return [
+        DynamicLaw(
+            target=s.target.n,
+            rate=Call(lambda t, values: values['target.r'] * values['target.n'], relative=True),
+        ),
+    ]
 
 
 def _symbolic(s):
     """Return the symbolic form of the growth."""
-    return [RateLaw(s.target.n, s.target.r * s.target.n)]
+    return [DynamicLaw(target=s.target.n, rate=s.target.r * s.target.n)]
 
 
 def _policy(s):
     """Return the random walk, whose update draws from the stream of the simulation."""
     return [
-        UpdateLaw(s.target.n, Call(lambda t, n, random_state: n + random_state.normal(), (s.target.n,), random=True)),
+        DynamicLaw(
+            target=s.target.n,
+            update=Call(lambda t, n, random_state: n + random_state.normal(), (s.target.n,), random=True),
+        ),
     ]
 
 
@@ -61,7 +69,7 @@ def _batch(s):
         BATCH_SHAPES.append(np.shape(n))
         return r * n
 
-    return [RateLaw(s.target.n, Call(rate, (s.target.n, s.target.r), vectorized=True))]
+    return [DynamicLaw(target=s.target.n, rate=Call(rate, (s.target.n, s.target.r), vectorized=True))]
 
 
 def test_call_rejects_relative_names_next_to_arguments():
@@ -106,7 +114,7 @@ def test_vectorized_call_runs_once_over_the_group():
 def _mean_field(s):
     """Return the relaxation towards the mean, a rate that runs once over a whole group for every member."""
     n = s.target.n
-    return [RateLaw(n, Call(lambda t, n: np.full(n.size, n.mean()) - n, (n,), vectorized=True))]
+    return [DynamicLaw(target=n, rate=Call(lambda t, n: np.full(n.size, n.mean()) - n, (n,), vectorized=True))]
 
 
 def test_vectorized_call_reads_every_member_in_the_jacobian_pattern():
@@ -122,13 +130,21 @@ def test_vectorized_call_reads_every_member_in_the_jacobian_pattern():
 def test_call_options_on_numba_run_in_python(value):
     """Test that a call with an option runs on the Numba backend with the warning of the fallback."""
     with pytest.warns(BackendWarning, match='RateLaw laws in Python'):
-        problem = _system('a', lambda s: [RateLaw(s.target.n, value)], backend=NumbaBackend()).prepare()._problem
+        problem = (
+            _system('a', lambda s: [DynamicLaw(target=s.target.n, rate=value)], backend=NumbaBackend())
+            .prepare()
+            ._problem
+        )
     assert problem.backends['RateLaw'] == 'python'
 
 
 def _jumps(change, backend):
     """Return the system of a count that jumps at the rate `r` by a number or a function."""
-    return _system('a', lambda s: [JumpLaw(s.target.r, {s.target.n: change})], backend=backend)
+    return _system(
+        'a',
+        lambda s: [DynamicLaw(jumps={'jump': {'frequency': s.target.r, 'change': {s.target.n: change}}})],
+        backend=backend,
+    )
 
 
 def test_jump_change_function_equals_the_number_on_numpy():
@@ -160,7 +176,7 @@ def _step(s):
     """Return the step of a two-state chain that draws its next state from the row of `MATRIX` of its state."""
     x = s.target.x
     weights = [where(x == 0, MATRIX[0][column], MATRIX[1][column]) for column in range(2)]
-    return [UpdateLaw(x, draw('step', 'categorical', weights=weights))]
+    return [DynamicLaw(target=x, update=draw('step', 'categorical', weights=weights))]
 
 
 def _stepper(seed):
@@ -176,7 +192,7 @@ def _stepper(seed):
 
 def _chain(step, backend=None):
     """Return the states of a long run of a chain whose step is a law function or a function of the values."""
-    laws = step if step is _step else lambda s: [UpdateLaw(s.target.x, step)]
+    laws = step if step is _step else lambda s: [DynamicLaw(target=s.target.x, update=step)]
     chain = Interaction('chain', roles={'target': 'a'}, laws=laws)
     system = System(
         elements=[Element('a', values={'x': 0})],
@@ -207,7 +223,10 @@ def _renewals(waiting):
     def laws(s):
         """Return the rate and the renewal."""
         n = s.target.n
-        return [RateLaw(n, 0.0), JumpLaw(waiting=waiting, reset={n: n + 1}, label='renewal')]
+        return [
+            DynamicLaw(target=n, rate=0.0),
+            DynamicLaw(jumps={'renewal': {'waiting': waiting, 'reset': {n: n + 1}}}),
+        ]
 
     return laws
 
@@ -235,12 +254,12 @@ def test_jump_rejects_a_function_in_the_reset_of_a_renewal():
 
 def _sum(s):
     """Return the rate of a member, the sum of its group."""
-    return [RateLaw(s.target.n, reduction(s.target.n))]
+    return [DynamicLaw(target=s.target.n, rate=reduction(s.target.n))]
 
 
 def _function_sum(s):
     """Return the rate of a member, the sum of its group through a function."""
-    return [RateLaw(s.target.n, reduction(s.target.n, kind=np.sum))]
+    return [DynamicLaw(target=s.target.n, rate=reduction(s.target.n, kind=np.sum))]
 
 
 def _reduced(laws, backend):
@@ -297,7 +316,7 @@ def _burgers(scheme, scheme_params=None):
     flux = Interaction(
         'flux',
         roles={'target': 'line'},
-        laws=lambda s: [RateLaw(s.target.u, -divergence([s.target.u**2 / 2]))],
+        laws=lambda s: [DynamicLaw(target=s.target.u, rate=-divergence([s.target.u**2 / 2]))],
     )
     system = System(elements=[field], interactions=[flux], solver=RungeKuttaSolver(method='ssprk', dt=0.01))
     return np.asarray(system.prepare().simulate(horizon=_horizon(0.5, 0.5)).get_values('line.u'))[-1]

@@ -10,7 +10,7 @@ from skcomplex import SystemTags, Tags, check_compatible
 from skcomplex.analysis._symbolic import _MittagLefflerFunction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import fractional
 from skcomplex.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.engine.solvers import CoSimulationSolver, FractionalSolver, RungeKuttaSolver
@@ -28,7 +28,7 @@ SCHEMES = ['grunwald-letnikov', 'l1', 'abm']
 def _relaxation(s, alpha):
     """Return the relaxation `-x` of the value `x` of the target, with a Caputo derivative of an order below 1."""
     x = s.target.x
-    return RateLaw(fractional(x, alpha) if alpha < 1 else x.diff(s.t), -x)
+    return DynamicLaw(target=fractional(x, alpha) if alpha < 1 else x.diff(s.t), rate=-x)
 
 
 def _relaxing(label: str = 'a') -> System:
@@ -48,14 +48,18 @@ def _mixed() -> System:
     relax = Interaction(
         'relax',
         roles={'target': 'a'},
-        laws=lambda s: [_relaxation(s, 0.5), RateLaw(s.target.y.diff(s.t), -s.target.y)],
+        laws=lambda s: [_relaxation(s, 0.5), DynamicLaw(target=s.target.y.diff(s.t), rate=-s.target.y)],
     )
     return System(elements=[Element('a', values={'x': 1.0, 'y': 1.0})], interactions=[relax])
 
 
 def _counter(label: str) -> System:
     """Return a value that counts the steps of a discrete map."""
-    count = Interaction('count', roles={'target': 'c'}, laws=lambda s: [UpdateLaw(s.target.k, s.target.k + 1)])
+    count = Interaction(
+        'count',
+        roles={'target': 'c'},
+        laws=lambda s: [DynamicLaw(target=s.target.k, update=s.target.k + 1)],
+    )
     return System(label, elements=[Element('c', values={'k': 0.0})], interactions=[count])
 
 

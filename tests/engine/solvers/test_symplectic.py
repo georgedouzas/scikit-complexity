@@ -14,7 +14,7 @@ from sage.sets.real_set import RealSet
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, RateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw
 from skcomplex.components.laws.utils import neighbors
 from skcomplex.components.spaces import ContinuousSpace, Neighborhood
 from skcomplex.engine.backends import NumbaBackend, NumpyBackend
@@ -37,7 +37,10 @@ def _hamiltonian_laws(energy: Callable[[SimpleNamespace], Expression], s: Simple
     hamiltonian = SR(energy(s))
     laws: list[BaseTerm] = []
     for q, p in ((s.target.x, s.target.px), (s.target.y, s.target.py)):
-        laws += [RateLaw(q, _partial(hamiltonian, p)), RateLaw(p, -_partial(hamiltonian, q))]
+        laws += [
+            DynamicLaw(target=q, rate=_partial(hamiltonian, p)),
+            DynamicLaw(target=p, rate=-_partial(hamiltonian, q)),
+        ]
     return laws
 
 
@@ -72,7 +75,7 @@ class SoftSphereInteraction(Interaction):
         energy = s.k * (self.cutoff - distance) ** 2 / 2
         slope = energy.diff(distance).subs({distance: r})
         force = neighbors(-slope * separation / r, neighborhood=Neighborhood('radius', {'radius': self.cutoff}))
-        self.laws_ = [RateLaw(x.diff(s.t, 2), force)]
+        self.laws_ = [DynamicLaw(target=x.diff(s.t, 2), rate=force)]
 
 
 def test_a_free_ball_moves_at_its_constant_speed():
@@ -178,7 +181,7 @@ def test_prepare_rejects_a_state_that_reads_itself():
     damping = Interaction(
         'damping',
         roles={'target': 'mass'},
-        laws=lambda s: [RateLaw(s.target.px.diff(s.t), -s.target.px)],
+        laws=lambda s: [DynamicLaw(target=s.target.px.diff(s.t), rate=-s.target.px)],
     )
     system = _oscillator()
     system = System(elements=system.elements, interactions=[*system.interactions, damping])

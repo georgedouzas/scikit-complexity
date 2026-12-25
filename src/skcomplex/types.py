@@ -130,10 +130,10 @@ class Call:
 
     Examples:
         >>> from sage.all__sagemath_symbolics import var
-        >>> from skcomplex.components.laws import RateLaw
+        >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.types import Call
         >>> n = var('n')
-        >>> RateLaw(n, Call(lambda t, n: 2 * n, (n,))).value.arguments
+        >>> DynamicLaw(target=n, rate=Call(lambda t, n: 2 * n, (n,))).value.arguments
         (n,)
     """
 

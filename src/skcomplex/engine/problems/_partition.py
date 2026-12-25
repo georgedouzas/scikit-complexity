@@ -54,12 +54,13 @@ class Partition:
     Examples:
         >>> from skcomplex.components.elements import Element
         >>> from skcomplex.components.interactions import Interaction
-        >>> from skcomplex.components.laws import ConstraintLaw, ObjectiveLaw, RateLaw
+        >>> from skcomplex.components.laws import DynamicLaw, StaticLaw
         >>> from skcomplex.engine.solvers import CoSimulationSolver
         >>> from skcomplex.systems import System
-        >>> best = Interaction('best', roles={'target': 'cell'},
-        ...     laws=lambda s: [ConstraintLaw(s.target.v <= 1), ObjectiveLaw(-s.target.v, s.target.v)])
-        >>> decay = Interaction('decay', roles={'target': 'pool'}, laws=lambda s: [RateLaw(s.target.y, -s.target.y)])
+        >>> best = Interaction('best', roles={'target': 'cell'}, laws=lambda s: [StaticLaw(constraint=s.target.v <= 1),
+        ...     StaticLaw(objective=-s.target.v, over=s.target.v)])
+        >>> decay = Interaction('decay', roles={'target': 'pool'}, laws=lambda s: [DynamicLaw(target=s.target.y,
+        ...     rate=-s.target.y)])
         >>> fba = System('fba', elements=[Element('cell', values={'v': 0.0})], interactions=[best])
         >>> culture = System('culture', elements=[Element('pool', values={'y': 1.0})], interactions=[decay])
         >>> system = System(systems=[fba, culture], solver=CoSimulationSolver())

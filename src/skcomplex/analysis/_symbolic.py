@@ -290,10 +290,10 @@ class SymbolicResult:
         >>> from skcomplex.analysis import symbolic
         >>> from skcomplex.components.elements import Element
         >>> from skcomplex.components.interactions import Interaction
-        >>> from skcomplex.components.laws import RateLaw
+        >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 0.1},
-        ...     laws=lambda s: [RateLaw(s.target.x, s.r * s.target.x)])
+        >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 0.1}, laws=lambda s: [
+        ...     DynamicLaw(target=s.target.x, rate=s.r * s.target.x)])
         >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
         >>> result = symbolic(system, kind='solve', kind_params={'use_initial_state': True})
         >>> result.solutions['population.x']
@@ -370,10 +370,10 @@ def symbolic(
         >>> from skcomplex.analysis import symbolic
         >>> from skcomplex.components.elements import Element
         >>> from skcomplex.components.interactions import Interaction
-        >>> from skcomplex.components.laws import RateLaw
+        >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 0.1},
-        ...     laws=lambda s: [RateLaw(s.target.x, s.r * s.target.x)])
+        >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 0.1}, laws=lambda s: [
+        ...     DynamicLaw(target=s.target.x, rate=s.r * s.target.x)])
         >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
         >>> symbolic(system).equations['population.x']
         diff(x_population(t), t) == r_growth*x_population(t)

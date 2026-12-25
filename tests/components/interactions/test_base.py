@@ -13,7 +13,7 @@ from sage.sets.real_set import RealSet
 from skcomplex.components import interactions
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import BaseInteraction, Interaction
-from skcomplex.components.laws import BaseTerm, NoiseLaw, ObjectiveLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw, StaticLaw
 from skcomplex.components.laws.utils import clip
 from skcomplex.components.spaces import ContinuousSpace, LatticeSpace, Neighborhood
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
@@ -174,7 +174,7 @@ class CheckedDecayInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the decay of the target."""
         super()._prepare(context)
-        self.laws_ = [RateLaw(context.target.x, -context.k * context.target.x)]
+        self.laws_ = [DynamicLaw(target=context.target.x, rate=-context.k * context.target.x)]
 
 
 def test_prepare_checks_arguments_on_every_context_and_learns_laws_on_a_namespace():
@@ -183,7 +183,7 @@ def test_prepare_checks_arguments_on_every_context_and_learns_laws_on_a_namespac
     namespace = SimpleNamespace(target=SimpleNamespace(x=x), t=var('t'), k=2.0)
     assert not hasattr(CheckedDecayInteraction('decay').prepare(), 'laws_')
     assert not hasattr(CheckedDecayInteraction('decay').prepare(LatticeSpace((2,))), 'laws_')
-    assert [law.value for law in CheckedDecayInteraction('decay').prepare(namespace).laws_] == [-2.0 * x]
+    assert [law.rate for law in CheckedDecayInteraction('decay').prepare(namespace).laws_] == [-2.0 * x]
     for context in (None, LatticeSpace((2,)), namespace):
         with pytest.raises(ValidationError, match='negative'):
             CheckedDecayInteraction('decay', k=-1.0).prepare(context)
@@ -418,7 +418,7 @@ class PullInteraction(Interaction):
         """Set the pull as the law of the interaction."""
         super()._prepare(context)
         x, t = context.target.x, context.t
-        self.laws_ = [RateLaw(x.diff(t, 2), -context.g)]
+        self.laws_ = [DynamicLaw(target=x.diff(t, 2), rate=-context.g)]
 
 
 def test_prepare_sets_laws_from_a_namespace():
@@ -426,7 +426,7 @@ def test_prepare_sets_laws_from_a_namespace():
     t, g = var('t g')
     x = function('x')(t)
     pull = PullInteraction('pull').prepare(SimpleNamespace(target=SimpleNamespace(x=x), g=g, t=t))
-    assert [(law.target, law.value) for law in pull.laws_] == [(x.diff(t, 2), -g)]
+    assert [(law.target, law.rate) for law in pull.laws_] == [(x.diff(t, 2), -g)]
 
 
 def test_prepare_keeps_parameters_symbolic_in_a_system():
@@ -456,7 +456,7 @@ class RuleInteraction(Interaction):
         """Set the update of the bound group, or of a namespace no role binds."""
         super()._prepare(context)
         target = context.target if self.bound else SimpleNamespace()
-        self.laws_ = [UpdateLaw(target, self.rule, phase='move')]
+        self.laws_ = [DynamicLaw(target=target, update=self.rule, label='move')]
 
 
 def _shift(agent, system):
@@ -490,7 +490,7 @@ class DecayInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         super()._prepare(context)
         x, t = context.target.x, context.t
-        self.laws_ = [RateLaw(x.diff(t), -context.k * x)]
+        self.laws_ = [DynamicLaw(target=x.diff(t), rate=-context.k * x)]
 
 
 def test_allowed_values_of_an_argument_come_from_annotated():
@@ -511,7 +511,7 @@ class HalvingInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         super()._prepare(context)
         x = context.target.x
-        self.laws_ = [UpdateLaw(x, Call(_halve, (x,)))]
+        self.laws_ = [DynamicLaw(target=x, update=Call(_halve, (x,)))]
 
 
 def _halve(t, x):
@@ -538,7 +538,7 @@ class TrapInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         super()._prepare(context)
         x = context.target.x
-        self.laws_ = [RateLaw(x, -context.k.pairwise_product(x))]
+        self.laws_ = [DynamicLaw(target=x, rate=-context.k.pairwise_product(x))]
 
 
 def test_list_argument_is_a_vector_parameter_that_a_schedule_drives():
@@ -579,7 +579,7 @@ class SpringInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         super()._prepare(context)
         x, t = context.target.x, context.t
-        self.laws_ = [RateLaw(x.diff(t, 2), -context.k * (x - context.a))]
+        self.laws_ = [DynamicLaw(target=x.diff(t, 2), rate=-context.k * (x - context.a))]
 
 
 def test_parameters_of_an_interaction_keep_the_order_of_its_arguments():
@@ -593,7 +593,7 @@ def langevin(noise):
 
     def laws(s):
         x, t = s.target.x, s.t
-        return [RateLaw(x.diff(t, 2), -x.diff(t)), noise(x, t)]
+        return [DynamicLaw(target=x.diff(t, 2), rate=-x.diff(t)), noise(x, t)]
 
     interaction = Interaction('kick', roles={'target': 'p'}, laws=laws)
     return System(elements=[Element('p', values={'x': 0.0})], interactions=[interaction]).prepare()
@@ -602,7 +602,7 @@ def langevin(noise):
 def test_noise_on_a_derivative_is_written_in_sage():
     """Test that `NoiseLaw(x.diff(t, 2), g)` drives the velocity `x'` as a noise on a velocity state `v` does."""
     sage = (
-        langevin(lambda x, t: NoiseLaw(x.diff(t, 2), 0.5))
+        langevin(lambda x, t: DynamicLaw(target=x.diff(t, 2), noise=0.5))
         .set_params(random_state=0)
         .prepare()
         .simulate(horizon=_horizon(1, 0.1))
@@ -610,7 +610,11 @@ def test_noise_on_a_derivative_is_written_in_sage():
 
     def laws(s):
         x, v, t = s.target.x, s.target.v, s.t
-        return [RateLaw(x.diff(t), v), RateLaw(v.diff(t), -v), NoiseLaw(v.diff(t), 0.5)]
+        return [
+            DynamicLaw(target=x.diff(t), rate=v),
+            DynamicLaw(target=v.diff(t), rate=-v),
+            DynamicLaw(target=v.diff(t), noise=0.5),
+        ]
 
     kick = Interaction('kick', roles={'target': 'p'}, laws=laws)
     first = System(elements=[Element('p', values={'x': 0.0, 'v': 0.0})], interactions=[kick], random_state=0).prepare()
@@ -622,7 +626,7 @@ def test_noise_on_a_derivative_is_written_in_sage():
 def test_noise_of_a_lower_order_names_the_derivative_to_write():
     """Test that a noise on `x` of a state of order 2 asks for `x.diff(t, 2)`."""
     with pytest.raises(ValidationError, match=r'x\.diff\(t, 2\)'):
-        langevin(lambda x, t: NoiseLaw(x, 0.5))
+        langevin(lambda x, t: DynamicLaw(target=x, noise=0.5))
 
 
 class _SharedNoiseInteraction(Interaction):
@@ -635,7 +639,7 @@ class _SharedNoiseInteraction(Interaction):
 
     def _prepare(self, context: SimpleNamespace) -> None:
         super()._prepare(context)
-        self.laws_ = [NoiseLaw(context.target.x, 1.0, process=context.process.dW)]
+        self.laws_ = [DynamicLaw(target=context.target.x, noise=1.0, noise_params={'process': context.process.dW})]
 
 
 def test_an_argument_holding_wiener_processes_binds_them():
@@ -660,8 +664,8 @@ def _get_delayed_decay(shift):
         'decay',
         roles={'target': 'n'},
         laws=lambda s: [
-            RateLaw(s.target.x.diff(s.t), -s.target.x(t=s.t - shift(s.target))),
-            RateLaw(s.target.tau.diff(s.t), -0.1 * s.target.tau),
+            DynamicLaw(target=s.target.x.diff(s.t), rate=-s.target.x(t=s.t - shift(s.target))),
+            DynamicLaw(target=s.target.tau.diff(s.t), rate=-0.1 * s.target.tau),
         ],
     )
     neuron = Element('n', values={'x': 1.0, 'tau': 0.5})
@@ -682,7 +686,7 @@ def _get_rotated(target: Callable[[SimpleNamespace], object]) -> object:
     rotate = Interaction(
         'rotate',
         roles={'point': 'point'},
-        laws=lambda s: [RateLaw(target(s), I * s.point.z)],
+        laws=lambda s: [DynamicLaw(target=target(s), rate=I * s.point.z)],
     )
     system = System(elements=[Element('point', values={'z': 1.0 + 0.0j})], interactions=[rotate]).prepare()
     return system.simulate(horizon=1.0).get_values('point.z')[-1]
@@ -731,7 +735,7 @@ class Contraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the decay at the first entry of the tensor."""
         super()._prepare(context)
-        self.laws_ = [RateLaw(context.target.x, -context.a[0][0][0] * context.target.x)]
+        self.laws_ = [DynamicLaw(target=context.target.x, rate=-context.a[0][0][0] * context.target.x)]
 
 
 def test_array_argument_no_group_shapes_is_an_issue_of_the_shape_of_a_parameter():
@@ -754,14 +758,17 @@ def _distance(s):
 def _lennard_jones_energy(s):
     """Return the Lennard-Jones energy `4 * (r**-12 - r**-6)` of a pair."""
     _, r = _distance(s)
-    return [ObjectiveLaw(4 * (r**-12 - r**-6))]
+    return [StaticLaw(objective=4 * (r**-12 - r**-6))]
 
 
 def _lennard_jones_forces(s, mass=1.0):
     """Return the Lennard-Jones accelerations of a pair of a mass, derived by hand."""
     separation, r = _distance(s)
     force = 24 * (2 * r**-12 - r**-6) / r**2 * separation / mass
-    return [RateLaw(s.first.x.diff(s.t, 2), force), RateLaw(s.second.x.diff(s.t, 2), -force)]
+    return [
+        DynamicLaw(target=s.first.x.diff(s.t, 2), rate=force),
+        DynamicLaw(target=s.second.x.diff(s.t, 2), rate=-force),
+    ]
 
 
 def _lennard_jones_gas(laws, backend, masses=None):
@@ -806,7 +813,7 @@ def test_pair_energy_with_targets_is_rejected():
         'soft',
         roles={'first': 'gas', 'second': 'gas'},
         within=Neighborhood('radius', {'radius': 2.0}),
-        laws=lambda s: [ObjectiveLaw(_distance(s)[1] ** 2, s.first.x[0])],
+        laws=lambda s: [StaticLaw(objective=_distance(s)[1] ** 2, over=s.first.x[0])],
     )
     with pytest.raises(ValidationError, match='names targets or controls'):
         System(elements=[gas], interactions=[pairs], space=space).prepare()
@@ -824,7 +831,7 @@ class FallInteraction(BaseInteraction):
         """Set the acceleration of the ball to minus the gravity the path names."""
         super()._prepare(context)
         x = context.target.x
-        self.laws_ = [RateLaw(x.diff(context.t, 2), -self._read_parameter(context, self.gravity))]
+        self.laws_ = [DynamicLaw(target=x.diff(context.t, 2), rate=-self._read_parameter(context, self.gravity))]
 
 
 def _falling(gravity: str = 'field.g') -> System:

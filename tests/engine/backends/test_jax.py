@@ -8,7 +8,7 @@ import pytest
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import draw
 from skcomplex.engine.backends import JaxBackend, NumpyBackend
 from skcomplex.engine.compile._pass_compiler import PassCompiler
@@ -80,8 +80,13 @@ def _relaxed_run(size, temperature=None, hard=False, kind='bernoulli', seed=SEED
         """Return the update of every member to a relaxed draw of its probability."""
         b, p = s.target.b, s.target.p
         if kind == 'bernoulli':
-            return [UpdateLaw(b, draw('b', 'bernoulli', p=p, temperature=temperature, hard=hard))]
-        return [UpdateLaw(b, draw('b', 'categorical', weights=[1 - p, p], temperature=temperature, hard=hard))]
+            return [DynamicLaw(target=b, update=draw('b', 'bernoulli', p=p, temperature=temperature, hard=hard))]
+        return [
+            DynamicLaw(
+                target=b,
+                update=draw('b', 'categorical', weights=[1 - p, p], temperature=temperature, hard=hard),
+            ),
+        ]
 
     drawn = Element('g', values={'b': np.zeros(size), 'p': np.full(size, 0.3)}, n_members=size)
     system = System(elements=[drawn], interactions=[Interaction('draw', roles={'target': 'g'}, laws=laws)])
@@ -143,7 +148,7 @@ def test_jax_reports_discrete_draws_without_a_temperature():
     flip = Interaction(
         'flip',
         roles={'target': 'a'},
-        laws=lambda s: [UpdateLaw(s.target.b, draw('flip', 'bernoulli', p=0.4))],
+        laws=lambda s: [DynamicLaw(target=s.target.b, update=draw('flip', 'bernoulli', p=0.4))],
     )
     system = System(elements=[Element('a', values={'b': 0.0})], interactions=[flip])
     with pytest.warns(ValidationWarning) as caught:

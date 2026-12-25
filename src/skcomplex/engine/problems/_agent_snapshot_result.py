@@ -42,9 +42,10 @@ class AgentSnapshotResult:
     Examples:
         >>> from skcomplex.components.elements import Element
         >>> from skcomplex.components.interactions import Interaction
-        >>> from skcomplex.components.laws import UpdateLaw
+        >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> rest = Interaction('rest', roles={'target': 'traders'}, laws=lambda s: [UpdateLaw(s, lambda system: None)])
+        >>> rest = Interaction('rest', roles={'target': 'traders'}, laws=lambda s: [DynamicLaw(target=s,
+        ...     update=lambda system: None)])
         >>> system = System(elements=[Element('traders', values={'wealth': 1.0}, n_members=5)], interactions=[rest])
         >>> trajectory = system.prepare().simulate(horizon=1)
         >>> trajectory.get_agents('traders', 1).ids.tolist()

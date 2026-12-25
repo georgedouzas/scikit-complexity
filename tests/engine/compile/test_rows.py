@@ -5,14 +5,14 @@ import pytest
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import ConstraintLaw, ObjectiveLaw
+from skcomplex.components.laws import StaticLaw
 from skcomplex.systems import System
 
 
 def _get_program(s, scale):
     """Return the largest `v` of every cell below its capacity times a scale."""
     v = s.cell.v
-    return [ObjectiveLaw(-v, [v]), ConstraintLaw(v <= s.cell.cap * scale(s))]
+    return [StaticLaw(objective=-v, over=[v]), StaticLaw(constraint=v <= s.cell.cap * scale(s))]
 
 
 @pytest.mark.parametrize(

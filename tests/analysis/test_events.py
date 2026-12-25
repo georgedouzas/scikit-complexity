@@ -8,7 +8,7 @@ import pytest
 from skcomplex.analysis import EventsResult, FitLawResult, distribution, events, fit_law, spectrum
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw
 from skcomplex.components.laws.utils import relax, where
 from skcomplex.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.errors import AnalysisError
@@ -40,12 +40,12 @@ def _avalanche_laws(s: SimpleNamespace) -> list[BaseTerm]:
     height = s.target.height
     relaxation = relax(
         height,
-        [UpdateLaw(height, _topple, neighborhood=NEAREST)],
+        [DynamicLaw(target=height, update=_topple, update_params={'neighborhood': NEAREST})],
         lambda values: bool((values < TOPPLING_THRESHOLD).all()),
-        drive=[UpdateLaw(height, _drop_grain, arrays=True, stochastic=True)],
+        drive=[DynamicLaw(target=height, update=_drop_grain, update_params={'arrays': True, 'stochastic': True})],
         activity=lambda values: values >= TOPPLING_THRESHOLD,
     )
-    return [UpdateLaw(height, relaxation, label='avalanche')]
+    return [DynamicLaw(target=height, update=relaxation, label='avalanche')]
 
 
 def _sandpile(shape: tuple[int, int], random_state: int) -> System:
@@ -239,7 +239,7 @@ def _two_avalanches() -> list[object]:
         """Return the count of steps, active by the series at every count."""
         n = s.target.n
         level = sum(where(n == step, value, 0) for step, value in enumerate([0, 1, 2, 0, 3, 0]))
-        return [UpdateLaw(n, n + 1, activity=level, label='avalanche')]
+        return [DynamicLaw(target=n, update=n + 1, update_params={'activity': level}, label='avalanche')]
 
     rule = Interaction('count', roles={'target': 'counter'}, laws=laws)
     system = System(elements=[Element('counter', values={'n': 0.0})], interactions=[rule])

@@ -28,7 +28,7 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import coordinate, divergence
 from skcomplex.components.spaces import LatticeSpace, PhaseSpace
 from skcomplex.engine.solvers import RungeKuttaSolver
@@ -37,7 +37,7 @@ from skcomplex.systems import System
 
 def stream(s):
     f = s.target.x
-    return [RateLaw(f, -divergence([coordinate('v') * f, 0]))]
+    return [DynamicLaw(target=f, rate=-divergence([coordinate('v') * f, 0]))]
 
 
 position = LatticeSpace((32,), spacing=2 * np.pi / 32, discretization='finite-volume')
@@ -114,7 +114,7 @@ from sage.all__sagemath_symbolics import tanh
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import coordinate, integral_transform, integration_variable
 from skcomplex.components.spaces import LatticeSpace, PhaseSpace
 from skcomplex.engine.solvers import RungeKuttaSolver
@@ -123,7 +123,7 @@ from skcomplex.systems import System
 
 def fight(s):
     f = s.target.x
-    return [RateLaw(f, f * integral_transform(f, gain, ('z',)))]
+    return [DynamicLaw(target=f, rate=f * integral_transform(f, gain, ('z',)))]
 
 
 z, u = coordinate('z'), integration_variable('z')
@@ -172,7 +172,7 @@ from sage.all__sagemath_symbolics import tanh
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import coordinate, integral_transform, integration_variable
 from skcomplex.components.spaces import LatticeSpace, PhaseSpace
 from skcomplex.engine.solvers import RungeKuttaSolver
@@ -198,7 +198,7 @@ class TriangleSpace(PhaseSpace):
 def fight(s):
     f = s.target.f
     gain = tanh(2 * (coordinate('x') - integration_variable('x')))
-    return [RateLaw(f, f * integral_transform(f, gain, ('x', 'y')))]
+    return [DynamicLaw(target=f, rate=f * integral_transform(f, gain, ('x', 'y')))]
 
 
 axes = [('x', 20, 0.0, 1.0, False), ('y', 20, 0.0, 1.0, False)]
@@ -238,13 +238,13 @@ it conserves the moments to round-off. This relaxation is the collision term of 
 
 ```python
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import maximum_entropy
 
 
 def bgk(s):
     f = s.target.x
-    return [RateLaw(f, maximum_entropy(f, axes=('v',)) - f)]
+    return [DynamicLaw(target=f, rate=maximum_entropy(f, axes=('v',)) - f)]
 
 
 relax = Interaction('relax', roles={'target': 'gas'}, laws=bgk)

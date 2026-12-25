@@ -13,7 +13,7 @@ from skcomplex.base import BaseConfig
 from skcomplex.components.base import BaseComponent
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import series
 from skcomplex.errors import ValidationError
 from skcomplex.systems import System
@@ -85,7 +85,11 @@ def test_bases_list_their_methods():
 
 def test_bad_component_fails_before_it_is_prepared():
     """Test that a component with a bad label raises from `prepare` of its system, before it sets any attribute."""
-    interaction = Interaction(1, roles={'target': 'stock'}, laws=lambda s: [RateLaw(s.target.n.diff(s.t), 1.0)])
+    interaction = Interaction(
+        1,
+        roles={'target': 'stock'},
+        laws=lambda s: [DynamicLaw(target=s.target.n.diff(s.t), rate=1.0)],
+    )
     system = System(elements=[Element('stock', values={'n': 0.0})], interactions=[interaction])
     with pytest.raises(ValidationError, match='label'):
         system.prepare()

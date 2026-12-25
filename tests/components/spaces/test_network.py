@@ -9,7 +9,7 @@ import xgi
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import neighbors
 from skcomplex.components.spaces import Neighborhood, NetworkSpace
 from skcomplex.engine.backends import NumbaBackend, NumpyBackend
@@ -169,8 +169,11 @@ def test_reductions_read_the_edges_of_their_layer(backend):
         """Return the sums of the neighbours on the contact network and on the work layer."""
         g = s.target
         return [
-            UpdateLaw(g.contacts, neighbors(g.other.y)),
-            UpdateLaw(g.colleagues, neighbors(g.other.y, neighborhood=Neighborhood('adjacency', {'layer': 'work'}))),
+            DynamicLaw(target=g.contacts, update=neighbors(g.other.y)),
+            DynamicLaw(
+                target=g.colleagues,
+                update=neighbors(g.other.y, neighborhood=Neighborhood('adjacency', {'layer': 'work'})),
+            ),
         ]
 
     values = {'y': np.array([1.0, 10.0, 100.0, 1000.0]), 'contacts': np.zeros(4), 'colleagues': np.zeros(4)}

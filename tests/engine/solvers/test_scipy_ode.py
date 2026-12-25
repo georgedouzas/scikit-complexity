@@ -16,7 +16,7 @@ from scipy.integrate import solve_ivp
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, EventLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw
 from skcomplex.components.laws.utils import laplacian, reduction, step, where
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.engine.backends import BaseBackend, NumpyBackend
@@ -45,7 +45,7 @@ class SpeciesElement(Element):
 
 def _exponential_growth(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the growth of a population at the constant per-capita rate `r`."""
-    return [RateLaw(s.target.x, s.r * s.target.x)]
+    return [DynamicLaw(target=s.target.x, rate=s.r * s.target.x)]
 
 
 def _population(r: float) -> System:
@@ -57,7 +57,11 @@ def _population(r: float) -> System:
 def _mass_action(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the binding of a protein to a nanoparticle at the rate `k` and its release at the rate `delta`."""
     net = s.k * s.nanoparticle.x * s.protein.x - s.delta * s.complex.x
-    return [RateLaw(s.nanoparticle.x, -net), RateLaw(s.protein.x, -net), RateLaw(s.complex.x, net)]
+    return [
+        DynamicLaw(target=s.nanoparticle.x, rate=-net),
+        DynamicLaw(target=s.protein.x, rate=-net),
+        DynamicLaw(target=s.complex.x, rate=net),
+    ]
 
 
 def _corona(solver: BaseSolver | str = CORONA_SOLVER) -> System:
@@ -76,21 +80,21 @@ def _corona(solver: BaseSolver | str = CORONA_SOLVER) -> System:
 
 def _oscillator_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the motion `x'' = -x` of a mass on a spring."""
-    return [RateLaw(s.target.x.diff(s.t, 2), -s.target.x)]
+    return [DynamicLaw(target=s.target.x.diff(s.t, 2), rate=-s.target.x)]
 
 
 def _takens_bogdanov_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the Takens-Bogdanov form `x' = y`, `y' = 0.1 - x + x^2 - x y`."""
     x, y = s.target.x, s.target.y
-    return [RateLaw(x, y), RateLaw(y, 0.1 - x + x**2 - x * y)]
+    return [DynamicLaw(target=x, rate=y), DynamicLaw(target=y, rate=0.1 - x + x**2 - x * y)]
 
 
 def _fitzhugh_nagumo_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the FitzHugh-Nagumo kinetics at the current 0.5 and the diffusion of the potential `v`."""
     v, w = s.target.v, s.target.w
     return [
-        RateLaw(v.diff(s.t), v - v**3 / 3 - w + 0.5 + laplacian(v)),
-        RateLaw(w.diff(s.t), 0.08 * (v + 0.7 - 0.8 * w)),
+        DynamicLaw(target=v.diff(s.t), rate=v - v**3 / 3 - w + 0.5 + laplacian(v)),
+        DynamicLaw(target=w.diff(s.t), rate=0.08 * (v + 0.7 - 0.8 * w)),
     ]
 
 
@@ -106,7 +110,7 @@ def _fitzhugh_nagumo(shape: tuple[int, int]) -> System:
 def _heat_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the diffusion of the temperature `u` of a plate."""
     u = s.target.u
-    return [RateLaw(u.diff(s.t), s.target.D * laplacian(u))]
+    return [DynamicLaw(target=u.diff(s.t), rate=s.target.D * laplacian(u))]
 
 
 def _heat(shape: tuple[int, int]) -> System:
@@ -149,13 +153,13 @@ def _system(label, laws, size=None, space=None, interactions=(), **settings):
 def _fisher_kpp(s):
     """Return the diffusion and the logistic growth of the density, `du/dt = D laplacian(u) + r u (1 - u)`."""
     u = s.target.u
-    return [RateLaw(u.diff(s.t), s.target.D * laplacian(u) + s.target.r * u * (1 - u))]
+    return [DynamicLaw(target=u.diff(s.t), rate=s.target.D * laplacian(u) + s.target.r * u * (1 - u))]
 
 
 def _diffusive_hutchinson(s):
     """Return the diffusion and the delayed logistic growth of the density."""
     u = s.target.u
-    return [RateLaw(u.diff(s.t), s.target.D * laplacian(u) + s.target.r * u * (1 - u(t=s.t - 1.0)))]
+    return [DynamicLaw(target=u.diff(s.t), rate=s.target.D * laplacian(u) + s.target.r * u * (1 - u(t=s.t - 1.0)))]
 
 
 @pytest.mark.parametrize('method', ['RK45', 'DOP853', 'LSODA'])
@@ -184,7 +188,7 @@ class ExplosionInteraction(Interaction):
         """Set the rate `n**2`."""
         super()._prepare(context)
         x = context.target.x
-        self.laws_: list[BaseTerm] = [RateLaw(x.diff(context.t), x**2)]
+        self.laws_: list[BaseTerm] = [DynamicLaw(target=x.diff(context.t), rate=x**2)]
 
 
 def test_scipy_ode_failure_raises_error():
@@ -217,7 +221,7 @@ def _relaxing_group(size):
     def relax(s):
         """Return the relaxation of every member to the mean."""
         x = s.target.x
-        return [RateLaw(x.diff(s.t), -(x - reduction(x, kind='mean')))]
+        return [DynamicLaw(target=x.diff(s.t), rate=-(x - reduction(x, kind='mean')))]
 
     return _system('cells', relax, size=size, x=np.linspace(0.0, 1.0, size))
 
@@ -253,7 +257,7 @@ def test_default_solver_leaves_lsoda_for_states_its_dense_matrix_cannot_hold():
 def _tub(s):
     """Return the inflow from time 5 and the drain of the water while there is water."""
     water = s.target.water
-    return [RateLaw(water.diff(s.t), 5 * step(s.t, 5) - where(water > 0, 5, 0))]
+    return [DynamicLaw(target=water.diff(s.t), rate=5 * step(s.t, 5) - where(water > 0, 5, 0))]
 
 
 def _tubs(solver='auto'):
@@ -289,7 +293,7 @@ def test_default_solver_starts_from_rest_with_a_vanishing_drift():
     def forced(s):
         """Return the motion of the oscillator forced by `sin(t)`."""
         x, v = s.target.x, s.target.v
-        return [RateLaw(x.diff(s.t), v), RateLaw(v.diff(s.t), -4 * x + sin(s.t))]
+        return [DynamicLaw(target=x.diff(s.t), rate=v), DynamicLaw(target=v.diff(s.t), rate=-4 * x + sin(s.t))]
 
     trajectory = _system('oscillator', forced, x=0.0, v=0.0).prepare().simulate(horizon=_horizon(5, 0.01))
     times = trajectory.times
@@ -335,7 +339,7 @@ def test_scipy_ode_restarts_on_parameter_change():
 def _chatter(s):
     """Return a rate whose sign switches when the water reaches a level."""
     w = s.target.w
-    return [RateLaw(w.diff(s.t), 5 - 10 * ceil(w / 100))]
+    return [DynamicLaw(target=w.diff(s.t), rate=5 - 10 * ceil(w / 100))]
 
 
 @pytest.mark.slow
@@ -451,7 +455,9 @@ class LevelInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the event that ends the run when the total of the line reaches the level."""
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [EventLaw(reduction(context.line.u) - context.level, terminal=True)]
+        self.laws_: list[BaseTerm] = [
+            DynamicLaw(events={'event': {'when': reduction(context.line.u) - context.level, 'stop': True}}),
+        ]
 
 
 def _stiff_fisher(size=SIZE):
@@ -621,7 +627,7 @@ def test_dense_pattern_is_not_passed():
     def mixed(s):
         """Return a decay of every member and a gain from the total of the group."""
         x = s.target.x
-        return [RateLaw(x.diff(s.t), -x + 0.1 * reduction(x))]
+        return [DynamicLaw(target=x.diff(s.t), rate=-x + 0.1 * reduction(x))]
 
     system = _system('group', mixed, size=10, x=np.arange(10.0))
     problem = system.prepare()._problem
@@ -661,7 +667,7 @@ def test_exact_option_with_callable_law_raises_on_initialize():
 
     def decay(s):
         """Return the decay of the line as a Python function."""
-        return [RateLaw(s.target.u.diff(s.t), _callable_rate)]
+        return [DynamicLaw(target=s.target.u.diff(s.t), rate=_callable_rate)]
 
     system = _system('line', decay, space=LatticeSpace(10), u=0.0)
     problem = system.prepare()._problem

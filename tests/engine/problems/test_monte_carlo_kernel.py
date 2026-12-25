@@ -4,7 +4,7 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import ObjectiveLaw
+from skcomplex.components.laws import StaticLaw
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.engine.solvers import MetropolisSolver
 from skcomplex.systems import System
@@ -12,7 +12,7 @@ from skcomplex.systems import System
 
 def _driven(s):
     """Return the objective of a spin in a field that turns from down to up at `t = 1.5`, over the temperature."""
-    return [ObjectiveLaw(-s.target.s * (s.t - 1.5) / s.target.T, s.target.s)]
+    return [StaticLaw(objective=-s.target.s * (s.t - 1.5) / s.target.T, over=s.target.s)]
 
 
 def test_monte_carlo_kernel_objective_reads_the_time():

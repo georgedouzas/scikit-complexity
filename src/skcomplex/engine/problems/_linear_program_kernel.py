@@ -196,12 +196,12 @@ class _LinearProgram:
     Examples:
         >>> from skcomplex.components.elements import Element
         >>> from skcomplex.components.interactions import Interaction
-        >>> from skcomplex.components.laws import ConstraintLaw, ObjectiveLaw
+        >>> from skcomplex.components.laws import StaticLaw
         >>> from skcomplex.systems import System
         >>> def laws(s):
         ...     v, w = s.target.v, s.target.w
-        ...     bounds = [ConstraintLaw(v + w <= 1), ConstraintLaw(v >= 0), ConstraintLaw(w >= 0)]
-        ...     return [*bounds, ObjectiveLaw(-v - 2 * w, [v, w])]
+        ...     bounds = [StaticLaw(constraint=v + w <= 1), StaticLaw(constraint=v >= 0), StaticLaw(constraint=w >= 0)]
+        ...     return [*bounds, StaticLaw(objective=-v - 2 * w, over=[v, w])]
         >>> fluxes = Interaction('fluxes', roles={'target': 'cell'}, laws=laws)
         >>> system = System(elements=[Element('cell', values={'v': 0.0, 'w': 0.0})], interactions=[fluxes])
         >>> program = system.prepare().simulate(horizon=0).problem.programs[0].program
@@ -286,12 +286,12 @@ class LinearProgramKernel(BaseKernel):
     Examples:
         >>> from skcomplex.components.elements import Element
         >>> from skcomplex.components.interactions import Interaction
-        >>> from skcomplex.components.laws import ConstraintLaw, ObjectiveLaw
+        >>> from skcomplex.components.laws import StaticLaw
         >>> from skcomplex.systems import System
         >>> def laws(s):
         ...     v, w = s.target.v, s.target.w
-        ...     bounds = [ConstraintLaw(v + w <= 1), ConstraintLaw(v >= 0), ConstraintLaw(w >= 0)]
-        ...     return [*bounds, ObjectiveLaw(-v - 2 * w, [v, w])]
+        ...     bounds = [StaticLaw(constraint=v + w <= 1), StaticLaw(constraint=v >= 0), StaticLaw(constraint=w >= 0)]
+        ...     return [*bounds, StaticLaw(objective=-v - 2 * w, over=[v, w])]
         >>> fluxes = Interaction('fluxes', roles={'target': 'cell'}, laws=laws)
         >>> system = System(elements=[Element('cell', values={'v': 0.0, 'w': 0.0})], interactions=[fluxes])
         >>> kernel = system.prepare().simulate(horizon=0).problem.programs[0]

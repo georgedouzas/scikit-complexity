@@ -8,7 +8,7 @@ import rerun as rr
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.engine.viz import AxisVisual, RerunObserver
 from skcomplex.errors import ValidationError
@@ -44,9 +44,9 @@ def _film():
         'decay',
         roles={'target': 'film'},
         laws=lambda s: [
-            RateLaw(s.target.Q, -s.target.Q),
-            RateLaw(s.target.rho, 0.0 * s.target.rho),
-            RateLaw(s.target.p, 0.0 * s.target.p),
+            DynamicLaw(target=s.target.Q, rate=-s.target.Q),
+            DynamicLaw(target=s.target.rho, rate=0.0 * s.target.rho),
+            DynamicLaw(target=s.target.p, rate=0.0 * s.target.p),
         ],
     )
     return System(elements=[field], interactions=[decay])

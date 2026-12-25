@@ -13,7 +13,7 @@ of Lotka and Volterra. The runs start from the records of 1900, 30.0 thousand ha
 ```python
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 from skcomplex.types import Role
 
@@ -31,7 +31,10 @@ class Predation(Interaction):
     def _prepare(self, s):
         super()._prepare(s)
         x, y = s.prey.x, s.predators.x
-        self.laws_ = [RateLaw(x.diff(s.t), s.r * x - s.a * x * y), RateLaw(y.diff(s.t), s.b * x * y - s.d * y)]
+        self.laws_ = [
+            DynamicLaw(target=x.diff(s.t), rate=s.r * x - s.a * x * y),
+            DynamicLaw(target=y.diff(s.t), rate=s.b * x * y - s.d * y),
+        ]
 
 
 system = System(
@@ -112,12 +115,16 @@ problem that `prepare` found.
 ```python continuation
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 
 hares = Element('hares', values={'x': 30.0})
-flow = Interaction('births', roles={'target': 'hares'}, laws=lambda s: [RateLaw(s.target.x, 0.55 * s.target.x)])
-step = Interaction('births', roles={'target': 'hares'}, laws=lambda s: [UpdateLaw(s.target.x, 1.55 * s.target.x)])
+flow = Interaction(
+    'births', roles={'target': 'hares'}, laws=lambda s: [DynamicLaw(target=s.target.x, rate=0.55 * s.target.x)]
+)
+step = Interaction(
+    'births', roles={'target': 'hares'}, laws=lambda s: [DynamicLaw(target=s.target.x, update=1.55 * s.target.x)]
+)
 System(elements=[hares], interactions=[flow]).prepare().form_, System(
     elements=[hares], interactions=[step]
 ).prepare().form_
@@ -133,11 +140,11 @@ below rebuild the model with one-off interactions and break one thing at a time.
 
 ```python continuation
 def births_laws(s):
-    return [RateLaw(s.target.x, 0.55 * s.target.x)]
+    return [DynamicLaw(target=s.target.x, rate=0.55 * s.target.x)]
 
 
 def hunting_laws(s):
-    return [RateLaw(s.prey.x, -0.028 * s.prey.x * s.predator.x)]
+    return [DynamicLaw(target=s.prey.x, rate=-0.028 * s.prey.x * s.predator.x)]
 
 
 births = Interaction('births', roles={'target': 'hares'}, laws=births_laws)
@@ -158,7 +165,9 @@ value `n` of the hares, which have `x`.
 ```python continuation
 from skcomplex.errors import RoleElementError
 
-wrong_state = Interaction('births', roles={'target': 'hares'}, laws=lambda s: [RateLaw(s.target.n, 0.55)])
+wrong_state = Interaction(
+    'births', roles={'target': 'hares'}, laws=lambda s: [DynamicLaw(target=s.target.n, rate=0.55)]
+)
 try:
     System(elements=[hares], interactions=[wrong_state]).prepare()
 except RoleElementError as error:

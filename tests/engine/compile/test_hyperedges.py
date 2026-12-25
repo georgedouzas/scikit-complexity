@@ -8,7 +8,7 @@ import pytest
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import reduction
 from skcomplex.components.spaces import NetworkSpace
 from skcomplex.engine.compile._hyperedges import HyperedgeTables
@@ -46,9 +46,9 @@ class ReducedInteraction(Interaction):
         super()._prepare(context)
         s = context
         if self.reduce == 'variance':
-            self.laws_ = [RateLaw(s.member.x, reduction(s.members.x, kind='var', over=s.members))]
+            self.laws_ = [DynamicLaw(target=s.member.x, rate=reduction(s.members.x, kind='var', over=s.members))]
         else:
-            self.laws_ = [RateLaw(s.member.x, REDUCTIONS[self.reduce][0](s))]
+            self.laws_ = [DynamicLaw(target=s.member.x, rate=REDUCTIONS[self.reduce][0](s))]
 
 
 def _system(reduce: str, values: np.ndarray) -> System:

@@ -10,7 +10,7 @@ from scipy.special import erfcx, gamma
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, NoiseLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw
 from skcomplex.components.laws.utils import fractional
 from skcomplex.components.laws.utils._fractional import fractional_of
 from skcomplex.engine.solvers import FractionalSolver
@@ -43,11 +43,11 @@ class AnomalousRelaxation(Interaction):
         """Set the fractional relaxation, and an ordinary rate or a noise of the state for `extra`."""
         super()._prepare(context)
         x = context.target.x
-        laws: list[BaseTerm] = [RateLaw(fractional(x, self.alpha), -context.k * x)]
+        laws: list[BaseTerm] = [DynamicLaw(target=fractional(x, self.alpha), rate=-context.k * x)]
         if self.extra == 'rate':
-            laws.append(RateLaw(x, 1.0))
+            laws.append(DynamicLaw(target=x, rate=1.0))
         if self.extra == 'noise':
-            laws = [NoiseLaw(fractional(x, self.alpha), 0.1)]
+            laws = [DynamicLaw(target=fractional(x, self.alpha), noise=0.1)]
         self.laws_ = laws
 
 

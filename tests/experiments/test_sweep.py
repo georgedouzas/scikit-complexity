@@ -7,7 +7,7 @@ import pytest
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.experiments import sweep
 from skcomplex.systems import System
 
@@ -30,7 +30,7 @@ sys.meta_path.insert(0, Blocker())
 def _logistic(s):
     """Return the logistic map `x -> r x (1 - x)`."""
     x = s.target.x
-    return [UpdateLaw(x, s.target.r * x * (1 - x))]
+    return [DynamicLaw(target=x, update=s.target.r * x * (1 - x))]
 
 
 def logistic_map():
@@ -42,7 +42,7 @@ def logistic_map():
 def _decay(s):
     """Return the decay `x' = -x`."""
     x = s.target.x
-    return [RateLaw(x.diff(s.t), -x)]
+    return [DynamicLaw(target=x.diff(s.t), rate=-x)]
 
 
 def decaying_vector():

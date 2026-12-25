@@ -57,10 +57,10 @@ class SectionResult:
         >>> from skcomplex.analysis import section
         >>> from skcomplex.components.elements import Element
         >>> from skcomplex.components.interactions import Interaction
-        >>> from skcomplex.components.laws import RateLaw
+        >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> spring = Interaction('spring', roles={'target': 'mass'}, params={'k': 1.0},
-        ...     laws=lambda s: [RateLaw(s.target.x.diff(s.t, 2), -s.k * s.target.x)])
+        >>> spring = Interaction('spring', roles={'target': 'mass'}, params={'k': 1.0}, laws=lambda s: [DynamicLaw(
+        ...     target=s.target.x.diff(s.t, 2), rate=-s.k * s.target.x)])
         >>> system = System(elements=[Element('mass', values={'x': 1.0, "x'": 0.0})], interactions=[spring])
         >>> crossings = section(system, kind_params={'state': 'mass.x', 'until': 20.0})
         >>> crossings.values["mass.x'"].round(3).tolist()
@@ -138,10 +138,10 @@ def section(
         >>> from skcomplex.analysis import section
         >>> from skcomplex.components.elements import Element
         >>> from skcomplex.components.interactions import Interaction
-        >>> from skcomplex.components.laws import RateLaw
+        >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> spring = Interaction('spring', roles={'target': 'mass'}, params={'k': 1.0},
-        ...     laws=lambda s: [RateLaw(s.target.x.diff(s.t, 2), -s.k * s.target.x)])
+        >>> spring = Interaction('spring', roles={'target': 'mass'}, params={'k': 1.0}, laws=lambda s: [DynamicLaw(
+        ...     target=s.target.x.diff(s.t, 2), rate=-s.k * s.target.x)])
         >>> system = System(elements=[Element('mass', values={'x': 1.0, "x'": 0.0})], interactions=[spring])
         >>> len(section(system, kind_params={'state': 'mass.x', 'until': 20.0}).times) > 2
         True

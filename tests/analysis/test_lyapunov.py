@@ -13,7 +13,7 @@ from scipy.integrate import solve_ivp
 from skcomplex.analysis import lyapunov
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, RateLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw
 from skcomplex.errors import AnalysisError
 from skcomplex.systems import System
 
@@ -33,8 +33,8 @@ def _henon_map(a: float = 1.4, b: float = 0.3) -> System:
         roles={'target': 'map'},
         params={'a': a, 'b': b},
         laws=lambda s: [
-            UpdateLaw(s.target.x, 1 - s.a * s.target.x**2 + s.target.y),
-            UpdateLaw(s.target.y, s.b * s.target.x),
+            DynamicLaw(target=s.target.x, update=1 - s.a * s.target.x**2 + s.target.y),
+            DynamicLaw(target=s.target.y, update=s.b * s.target.x),
         ],
     )
     return System(elements=[Element('map', values={'x': 0.0, 'y': 0.0})], interactions=[henon])
@@ -43,7 +43,11 @@ def _henon_map(a: float = 1.4, b: float = 0.3) -> System:
 def _rossler_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the Rössler flow `x' = -omega y - z`, `y' = omega x + a y`, `z' = b + z (x - c)`."""
     x, y, z = s.target.x, s.target.y, s.target.z
-    return [RateLaw(x, -s.omega * y - z), RateLaw(y, s.omega * x + s.a * y), RateLaw(z, s.b + z * (x - s.c))]
+    return [
+        DynamicLaw(target=x, rate=-s.omega * y - z),
+        DynamicLaw(target=y, rate=s.omega * x + s.a * y),
+        DynamicLaw(target=z, rate=s.b + z * (x - s.c)),
+    ]
 
 
 def _rossler() -> System:
@@ -60,7 +64,7 @@ def _rossler() -> System:
 def _jerk_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return Sprott's jerk equation, the third derivative `-A x'' - x' + |x| - 1` of `x`."""
     x, t = s.target.x, s.t
-    return [RateLaw(x.diff(t, 3), -s.A * x.diff(t, 2) - x.diff(t) + abs_symbolic(x) - 1)]
+    return [DynamicLaw(target=x.diff(t, 3), rate=-s.A * x.diff(t, 2) - x.diff(t) + abs_symbolic(x) - 1)]
 
 
 def _sprott_jerk(A: float = 0.6) -> System:
@@ -90,7 +94,7 @@ def _decay(size: int) -> System:
             Interaction(
                 'decay',
                 roles={'target': 'group'},
-                laws=lambda s: [RateLaw(s.target.x.diff(s.t), -s.target.x - s.target.x**3)],
+                laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=-s.target.x - s.target.x**3)],
             ),
         ],
     )

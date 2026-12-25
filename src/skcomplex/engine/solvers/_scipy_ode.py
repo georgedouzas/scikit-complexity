@@ -108,11 +108,11 @@ class ScipyODESolver(Solver):
         >>> import numpy as np
         >>> from skcomplex.components.elements import Element
         >>> from skcomplex.components.interactions import Interaction
-        >>> from skcomplex.components.laws import RateLaw
+        >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.engine.solvers import ScipyODESolver
         >>> from skcomplex.systems import System
-        >>> growth = Interaction('growth', roles={'target': 'population'},
-        ...     laws=lambda s: [RateLaw(s.target.x, s.target.x)])
+        >>> growth = Interaction('growth', roles={'target': 'population'}, laws=lambda s: [DynamicLaw(target=s.target.x,
+        ...     rate=s.target.x)])
         >>> population = Element('population', values={'x': 1.0})
         >>> system = System(elements=[population], interactions=[growth], solver=ScipyODESolver(rtol=1e-8)).prepare()
         >>> system.simulate(horizon=np.arange(2.0)).get_values('population.x').round(4).tolist()

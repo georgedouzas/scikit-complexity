@@ -7,7 +7,7 @@ from scipy import stats
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import distributed_delay, step
 from skcomplex.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.systems import System
@@ -29,7 +29,7 @@ def _system(rate, backend='auto', **values):
     integrate = Interaction(
         'integrate',
         roles={'target': 'd'},
-        laws=lambda s: [RateLaw(s.target.out.diff(s.t), rate(s))],
+        laws=lambda s: [DynamicLaw(target=s.target.out.diff(s.t), rate=rate(s))],
     )
     return System(elements=[Element('d', values={'out': 0.0, **values})], interactions=[integrate], backend=backend)
 

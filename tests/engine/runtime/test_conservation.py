@@ -8,7 +8,7 @@ import pytest
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import step, where
 from skcomplex.engine.runtime import ConservationObserver
 from skcomplex.errors import SimulationError, ValidationError
@@ -30,12 +30,12 @@ def test_conservation_observer_keeps_the_totals():
     faucet = Interaction(
         'faucet',
         roles={'target': 'tub'},
-        laws=lambda s: [RateLaw({s.target.water: +1}, 5.0 * step(s.t, 5.0), label='faucet')],
+        laws=lambda s: [DynamicLaw(target={s.target.water: +1}, rate=5.0 * step(s.t, 5.0), label='faucet')],
     )
     drain = Interaction(
         'drain',
         roles={'source': 'tub'},
-        laws=lambda s: [RateLaw({s.source.water: -1}, where(s.source.water > 0, 5.0, 0), label='drain')],
+        laws=lambda s: [DynamicLaw(target={s.source.water: -1}, rate=where(s.source.water > 0, 5.0, 0), label='drain')],
     )
     system = System(elements=[TubElement('tub')], interactions=[faucet, drain]).prepare()
     system.simulate(observers=[observer], horizon=np.arange(11.0))

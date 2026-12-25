@@ -15,7 +15,7 @@ production feeds back the cell count of 17 days before through a [`RateLaw`](../
 ```python
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 from skcomplex.types import Role
 
@@ -33,7 +33,7 @@ class MackeyGlass(Interaction):
         super()._prepare(s)
         x = s.target.x
         past = x(t=s.t - s.tau)
-        self.laws_ = [RateLaw(x, s.beta * past / (1 + past**s.n) - s.gamma * x)]
+        self.laws_ = [DynamicLaw(target=x, rate=s.beta * past / (1 + past**s.n) - s.gamma * x)]
 
 
 cells = System(
@@ -59,14 +59,17 @@ the guard crosses zero. The ball falls from the height 1 and keeps 0.8 of its sp
 ```python
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import EventLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 
 
 def bouncing(s):
     h, g, e = s.target.h, 9.81, 0.8
     speed = h.diff(s.t)
-    return [RateLaw(h.diff(s.t, 2), -g), EventLaw(h, {speed: -e * speed}, direction=-1, label='impact')]
+    return [
+        DynamicLaw(target=h.diff(s.t, 2), rate=-g),
+        DynamicLaw(events={'impact': {'when': h, 'reset': {speed: -e * speed}, 'direction': -1}}),
+    ]
 
 
 fall = Interaction('fall', roles={'target': 'ball'}, laws=bouncing)
@@ -97,14 +100,14 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import step
 from skcomplex.systems import System
 
 
 def respond(s):
     y = s.target.y
-    return [RateLaw(y, -s.target.k * y + step(s.t, 5.0))]
+    return [DynamicLaw(target=y, rate=-s.target.k * y + step(s.t, 5.0))]
 
 
 lowpass = Element('filter', values={'y': 0.0, 'k': 1.0})
@@ -132,20 +135,22 @@ read. The example grows an asset at the rate 0.5 with a noise of amplitude `0.8 
 ```python
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import NoiseLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.solvers import SDESolver
 from skcomplex.systems import System
 
 
 def grow(s):
     x = s.target.x
-    return [RateLaw(x, s.target.mu * x), NoiseLaw(x, s.target.sigma * x, convention='stratonovich')]
+    return [
+        DynamicLaw(target=x, rate=s.target.mu * x),
+        DynamicLaw(target=x, noise=s.target.sigma * x, noise_params={'convention': 'stratonovich'}),
+    ]
 
 
 asset = Element('asset', values={'x': 1.0, 'mu': 0.5, 'sigma': 0.8})
 growing = Interaction('growth', roles={'target': 'asset'}, laws=grow)
-growth = System(
-    elements=[asset], interactions=[growing], solver=SDESolver(method='milstein', dt=0.01), random_state=0)
+growth = System(elements=[asset], interactions=[growing], solver=SDESolver(method='milstein', dt=0.01), random_state=0)
 round(float(growth.prepare().simulate(horizon=1).states[-1][0]), 3)
 ```
 
@@ -168,7 +173,7 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import NoiseLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.solvers import SDESolver
 from skcomplex.systems import System
 from skcomplex.types import Role, WienerProcess
@@ -184,7 +189,10 @@ class CorrelatedNoise(Interaction):
     def _prepare(self, s):
         super()._prepare(s)
         first, second = s.noise.dW[0], s.noise.dW[1]
-        self.laws_ = [NoiseLaw(s.first.n, 1.0, process=first), NoiseLaw(s.second.n, 1.0, process=second)]
+        self.laws_ = [
+            DynamicLaw(target=s.first.n, noise=1.0, noise_params={'process': first}),
+            DynamicLaw(target=s.second.n, noise=1.0, noise_params={'process': second}),
+        ]
 
 
 processes = ('market', 2, [[1.0, 0.8], [0.8, 1.0]])
@@ -232,7 +240,7 @@ from sage.all__sagemath_symbolics import sqrt
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import NoiseLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import laplacian
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.engine.solvers import SDESolver
@@ -241,7 +249,10 @@ from skcomplex.systems import System
 
 def diffuse(s):
     rho, D, T = s.target.rho, 1.0, 0.1
-    return [RateLaw(rho, D * laplacian(rho)), NoiseLaw(rho, sqrt(2 * T), conserved=True)]
+    return [
+        DynamicLaw(target=rho, rate=D * laplacian(rho)),
+        DynamicLaw(target=rho, noise=sqrt(2 * T), noise_params={'conserved': True}),
+    ]
 
 
 gas = Element('gas', values={'rho': 1.0}, space=LatticeSpace((16, 16)))
@@ -300,15 +311,15 @@ velocity and scales it by `e = 0.8`.
 ```python
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import EventLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 
 
 def bounce(s):
     height = s.target.h
     velocity = height.diff(s.t)
-    impact = EventLaw(height, {velocity: -s.e * velocity}, direction=-1, label='impact')
-    return [RateLaw(height.diff(s.t, 2), -s.g), impact]
+    impact = DynamicLaw(events={'impact': {'when': height, 'reset': {velocity: -s.e * velocity}, 'direction': -1}})
+    return [DynamicLaw(target=height.diff(s.t, 2), rate=-s.g), impact]
 
 
 ball = Element('ball', values={'h': 1.0})

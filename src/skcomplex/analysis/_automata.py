@@ -191,12 +191,12 @@ class AutomatonResult:
         >>> from skcomplex.analysis import automaton
         >>> from skcomplex.components.elements import Element
         >>> from skcomplex.components.interactions import Interaction
-        >>> from skcomplex.components.laws import UpdateLaw
+        >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.components.spaces import LatticeSpace, Neighborhood
         >>> from skcomplex.systems import System
         >>> line = Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))})
-        >>> rule = Interaction('rule', roles={'target': 'cells'},
-        ...     laws=lambda s: [UpdateLaw(s.target.x, (0, 0, 1), neighborhood=line, rule='linear')])
+        >>> rule = Interaction('rule', roles={'target': 'cells'}, laws=lambda s: [DynamicLaw(target=s.target.x, update=(
+        ...     0, 0, 1), update_params={'neighborhood': line, 'rule': 'linear'})])
         >>> cells = Element('cells', values={'x': np.zeros(8)}, space=LatticeSpace(8))
         >>> automaton(System(elements=[cells], interactions=[rule])).injective
         True
@@ -381,13 +381,13 @@ def automaton(
         >>> from skcomplex.analysis import automaton
         >>> from skcomplex.components.elements import Element
         >>> from skcomplex.components.interactions import Interaction
-        >>> from skcomplex.components.laws import UpdateLaw
+        >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.components.spaces import LatticeSpace, Neighborhood
         >>> from skcomplex.systems import System
         >>> line = Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))})
         >>> table = {(1, 0, 0): 1, (0, 1, 1): 1, (0, 1, 0): 1, (0, 0, 1): 1}
-        >>> rule = Interaction('rule', roles={'target': 'cells'},
-        ...     laws=lambda s: [UpdateLaw(s.target.x, table, neighborhood=line, rule='table')])
+        >>> rule = Interaction('rule', roles={'target': 'cells'}, laws=lambda s: [DynamicLaw(target=s.target.x,
+        ...     update=table, update_params={'neighborhood': line, 'rule': 'table'})])
         >>> cells = Element('cells', values={'x': np.zeros(8)}, space=LatticeSpace(8))
         >>> automaton(System(elements=[cells], interactions=[rule]), kind='injective').injective
         False

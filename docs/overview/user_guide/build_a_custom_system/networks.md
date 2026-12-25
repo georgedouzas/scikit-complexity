@@ -72,7 +72,7 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import NetworkSpace
 from skcomplex.systems import System
 from skcomplex.types import Role
@@ -85,7 +85,7 @@ class Hebbian(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        self.laws_ = [RateLaw(s.edge.w, s.eta * s.source.a * s.target.a)]
+        self.laws_ = [DynamicLaw(target=s.edge.w, rate=s.eta * s.source.a * s.target.a)]
 
 
 space = NetworkSpace(nx.cycle_graph(6))
@@ -131,7 +131,7 @@ from sage.all__sagemath_symbolics import sin
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import NetworkSpace
 from skcomplex.systems import System
 from skcomplex.types import Role
@@ -145,7 +145,7 @@ class Triads(Interaction):
     def _prepare(self, s):
         super()._prepare(s)
         first, second = (other.theta for other in s.others)
-        self.laws_ = [RateLaw(s.member.theta, s.K * sin(first + second - 2 * s.member.theta))]
+        self.laws_ = [DynamicLaw(target=s.member.theta, rate=s.K * sin(first + second - 2 * s.member.theta))]
 
 
 triangles = xgi.Hypergraph([list(nodes) for nodes in itertools.combinations(range(5), 3)])
@@ -194,14 +194,16 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import reduction, where
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.systems import System
 
 
 def majority(s):
-    return [UpdateLaw(s.member.s, where(reduction(s.members.s, kind='mean', over=s.members) > 1 / 2, 1, 0))]
+    return [
+        DynamicLaw(target=s.member.s, update=where(reduction(s.members.s, kind='mean', over=s.members) > 1 / 2, 1, 0))
+    ]
 
 
 opinions = (np.random.default_rng(0).random(30) < 0.7).astype(float)
@@ -219,7 +221,11 @@ group with its four neighbours, contributes its strategy `s`, and sums its payof
 
 ```python continuation
 def goods(s):
-    return [UpdateLaw(s.member.payoff, 4.5 * reduction(s.members.s, kind='mean', over=s.members) - s.member.s)]
+    return [
+        DynamicLaw(
+            target=s.member.payoff, update=4.5 * reduction(s.members.s, kind='mean', over=s.members) - s.member.s
+        )
+    ]
 
 
 strategies = (np.random.default_rng(1).random(100) < 0.5).astype(float)
@@ -260,7 +266,7 @@ from sage.all__sagemath_symbolics import sin
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import hyperedges, reduction
 from skcomplex.components.spaces import NetworkSpace
 from skcomplex.systems import System
@@ -268,7 +274,7 @@ from skcomplex.systems import System
 
 def triads(s):
     theta, others = s.target.theta, s.target.others
-    return [RateLaw(theta, hyperedges(sin(others[0].theta + others[1].theta - 2 * theta), size=3))]
+    return [DynamicLaw(target=theta, rate=hyperedges(sin(others[0].theta + others[1].theta - 2 * theta), size=3))]
 
 
 triangles = [list(nodes) for nodes in itertools.combinations(range(5), 3)]
@@ -290,7 +296,7 @@ its groups.
 def goods(s):
     members = s.target.members
     share = 3 * reduction(members.s, over=members) / reduction(1, kind='count', over=members) - s.target.s
-    return [UpdateLaw(s.target.payoff, hyperedges(share))]
+    return [DynamicLaw(target=s.target.payoff, update=hyperedges(share))]
 
 
 groups = NetworkSpace(nx.complete_graph(5), hyperedges=[[0, 1, 2], [1, 2, 3, 4], [0, 4]])
@@ -338,7 +344,7 @@ from sage.all__sagemath_symbolics import sqrt
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import hyperedges
 from skcomplex.components.spaces import ContinuousSpace, Neighborhood
 from skcomplex.systems import System
@@ -353,7 +359,7 @@ def flank(s):
 
 def glide(s):
     alignment = hyperedges(flank(s), size=3, neighborhood=Neighborhood('radius', {'radius': 1.0}))
-    return [RateLaw(s.target.x, s.target.u), RateLaw(s.target.u, alignment)]
+    return [DynamicLaw(target=s.target.x, rate=s.target.u), DynamicLaw(target=s.target.u, rate=alignment)]
 
 
 plane = ContinuousSpace(extent=(10.0, 10.0))
@@ -388,7 +394,7 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import neighbors, reduction, where
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.systems import System
@@ -396,7 +402,11 @@ from skcomplex.systems import System
 
 def play(s):
     return [
-        UpdateLaw(s.member.payoff, 5.5 * reduction(s.members.s, kind='mean', over=s.members) - s.member.s, phase='play')
+        DynamicLaw(
+            target=s.member.payoff,
+            update=5.5 * reduction(s.members.s, kind='mean', over=s.members) - s.member.s,
+            label='play',
+        )
     ]
 
 
@@ -404,7 +414,7 @@ def imitate(s):
     player = s.target
     behind = player.payoff < neighbors(player.other.payoff, kind='mean')
     majority = where(neighbors(player.other.s, kind='mean') > 0.5, 1, 0)
-    return [UpdateLaw(player.s, where(behind, majority, player.s), phase='imitate')]
+    return [DynamicLaw(target=player.s, update=where(behind, majority, player.s), label='imitate')]
 
 
 strategies = (np.random.default_rng(0).random(400) < 0.5).astype(float)
@@ -440,7 +450,7 @@ import networkx as nx
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import neighbors
 from skcomplex.components.spaces import NetworkSpace
 from skcomplex.systems import System
@@ -455,7 +465,7 @@ class BondExchange(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        self.laws_ = [RateLaw(s.nodes.u, neighbors(s.nodes.other.u - s.nodes.u, weights=s.links.w))]
+        self.laws_ = [DynamicLaw(target=s.nodes.u, rate=neighbors(s.nodes.other.u - s.nodes.u, weights=s.links.w))]
 
 
 space = NetworkSpace(nx.path_graph(3))
@@ -500,7 +510,7 @@ import networkx as nx
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import components, where
 from skcomplex.components.spaces import NetworkSpace
 from skcomplex.systems import System
@@ -509,7 +519,7 @@ from skcomplex.systems import System
 def clusters(s):
     site = s.target
     both = where(site.occupied > 0, 1, 0) * where(site.other.occupied > 0, 1, 0)
-    return [RateLaw(site.occupied, components(both, kind='size'))]
+    return [DynamicLaw(target=site.occupied, rate=components(both, kind='size'))]
 
 
 occupied = [1.0, 1.0, 1.0, 0.0, 1.0, 1.0]
@@ -699,7 +709,7 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw, UpdateLaw
 from skcomplex.components.laws.utils import neighbors
 from skcomplex.components.spaces import NetworkSpace
 from skcomplex.systems import System
@@ -712,7 +722,9 @@ def degree(node):
 space = NetworkSpace(nx.complete_graph(3))
 nodes = Element('nodes', values={'age': 0.0}, space=space)
 links = Element('links', space=space, on='edges')
-ageing = Interaction('ageing', roles={'target': 'nodes'}, laws=lambda s: [UpdateLaw(s.target.age, s.target.age + 1)])
+ageing = Interaction(
+    'ageing', roles={'target': 'nodes'}, laws=lambda s: [DynamicLaw(target=s.target.age, update=s.target.age + 1)]
+)
 growth = Interaction(
     'growth', laws=[UpdateLaw(None, 1, request='add-node', request_params={'edges': 2, 'toward': degree})]
 )
@@ -907,7 +919,7 @@ import networkx as nx
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw, UpdateLaw
 from skcomplex.components.laws.utils import components
 from skcomplex.components.spaces import NetworkSpace
 from skcomplex.systems import System
@@ -921,7 +933,9 @@ space = NetworkSpace(nx.empty_graph(500))
 nodes = Element('nodes', values={'cluster_size': 1.0}, space=space)
 links = Element('links', space=space, on='edges')
 size = Interaction(
-    'size', roles={'target': 'nodes'}, laws=lambda s: [UpdateLaw(s.target.cluster_size, components(1, kind='size'))]
+    'size',
+    roles={'target': 'nodes'},
+    laws=lambda s: [DynamicLaw(target=s.target.cluster_size, update=components(1, kind='size'))],
 )
 linking = Interaction(
     'linking', laws=[UpdateLaw(None, 1, request='add-edge', request_params={'candidates': 2, 'score': product})]

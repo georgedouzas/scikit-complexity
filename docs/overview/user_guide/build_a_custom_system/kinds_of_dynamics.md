@@ -11,15 +11,15 @@ infection moves people from `S` to `I` at the rate `beta S I`, and the recovery 
 ```python
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 
 
 def spread(s):
     infections, recoveries = s.beta * s.S.x * s.I.x, s.gamma * s.I.x
     return [
-        RateLaw({s.S.x: -1, s.I.x: +1}, infections, label='infections'),
-        RateLaw({s.I.x: -1, s.R.x: +1}, recoveries, label='recoveries'),
+        DynamicLaw(target={s.S.x: -1, s.I.x: +1}, rate=infections, label='infections'),
+        DynamicLaw(target={s.I.x: -1, s.R.x: +1}, rate=recoveries, label='recoveries'),
     ]
 
 

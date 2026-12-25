@@ -19,7 +19,7 @@ the axiom `A`, the word of generation 0, and a function of Python writes the wor
 ```python
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 
 productions = {'A': 'AB', 'B': 'A'}
@@ -28,7 +28,7 @@ productions = {'A': 'AB', 'B': 'A'}
 def grow(s):
     counts = {symbol: getattr(s.target, symbol) for symbol in productions}
     return [
-        UpdateLaw(state, sum(counts[old] * new.count(symbol) for old, new in productions.items()))
+        DynamicLaw(target=state, update=sum(counts[old] * new.count(symbol) for old, new in productions.items()))
         for symbol, state in counts.items()
     ]
 
@@ -69,7 +69,7 @@ the state `stem` the total length of the segments.
 ```python
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import where
 from skcomplex.systems import System
 from skcomplex.types import Role
@@ -85,8 +85,8 @@ class Shrinking(Interaction):
         super()._prepare(context)
         x, stem = context.target.x, context.target.stem
         self.laws_ = [
-            UpdateLaw(x, where(x > 0.1, context.ratio * x, x)),
-            UpdateLaw(stem, where(x > 0.1, stem + x, stem)),
+            DynamicLaw(target=x, update=where(x > 0.1, context.ratio * x, x)),
+            DynamicLaw(target=stem, update=where(x > 0.1, stem + x, stem)),
         ]
 
 
@@ -125,12 +125,15 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 
 
 def bend(s):
-    return [UpdateLaw(s.target.segments, 4 * s.target.segments), UpdateLaw(s.target.step, s.target.step / 3)]
+    return [
+        DynamicLaw(target=s.target.segments, update=4 * s.target.segments),
+        DynamicLaw(target=s.target.step, update=s.target.step / 3),
+    ]
 
 
 def draw_curve(word, step, angle):
@@ -177,7 +180,7 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.systems import System
 
@@ -187,7 +190,9 @@ def clear_middles(t, values):
     return values['cantor.kept'] * (thirds != 1)
 
 
-removal = Interaction('removal', roles={'target': 'cantor'}, laws=lambda s: [UpdateLaw(s.target.kept, clear_middles)])
+removal = Interaction(
+    'removal', roles={'target': 'cantor'}, laws=lambda s: [DynamicLaw(target=s.target.kept, update=clear_middles)]
+)
 interval = Element('cantor', values={'kept': np.ones(729)}, space=LatticeSpace(729, boundary='fixed'))
 kept = System(elements=[interval], interactions=[removal]).prepare().simulate(horizon=5).get_values('cantor.kept')
 n_intervals = int(np.sum(np.diff(kept[-1], prepend=0.0) == 1))

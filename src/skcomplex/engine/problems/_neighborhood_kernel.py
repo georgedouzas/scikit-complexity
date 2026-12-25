@@ -154,14 +154,14 @@ class NeighborhoodKernel(BaseKernel):
         >>> import networkx as nx
         >>> from skcomplex.components.elements import Element
         >>> from skcomplex.components.interactions import Interaction
-        >>> from skcomplex.components.laws import UpdateLaw
+        >>> from skcomplex.components.laws import DynamicLaw, UpdateLaw
         >>> from skcomplex.components.spaces import NetworkSpace
         >>> from skcomplex.systems import System
         >>> growth = Interaction('growth', laws=[UpdateLaw(None, 1, request='add-node', request_params={'edges': 1})])
         >>> nodes = Element('nodes', values={'k': 0.0}, space=NetworkSpace(nx.complete_graph(3)))
         >>> from skcomplex.components.laws.utils import neighbors
-        >>> degree = Interaction('degree', roles={'target': 'nodes'},
-        ...     laws=lambda s: [UpdateLaw(s.target.k, neighbors(1))])
+        >>> degree = Interaction('degree', roles={'target': 'nodes'}, laws=lambda s: [DynamicLaw(target=s.target.k,
+        ...     update=neighbors(1))])
         >>> problem = System(elements=[nodes], interactions=[growth, degree]).prepare().simulate(horizon=0).problem
         >>> kernel = problem.topology.reductions.neighbourhoods[0]
         >>> kernel.kind, kernel.group
@@ -596,11 +596,11 @@ class _ReductionSchedule:
     Examples:
         >>> from skcomplex.components.elements import Element
         >>> from skcomplex.components.interactions import Interaction
-        >>> from skcomplex.components.laws import RateLaw
+        >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.components.laws.utils import reduction
         >>> from skcomplex.systems import System
-        >>> pull = Interaction('pull', roles={'target': 'agents'},
-        ...     laws=lambda s: [RateLaw(s.target.x, reduction(s.target.x) / reduction(1, kind='count') - s.target.x)])
+        >>> pull = Interaction('pull', roles={'target': 'agents'}, laws=lambda s: [DynamicLaw(target=s.target.x,
+        ...     rate=reduction(s.target.x) / reduction(1, kind='count') - s.target.x)])
         >>> agents = Element('agents', values={'x': [0.0, 1.0, 2.0]}, n_members=3)
         >>> system = System(elements=[agents], interactions=[pull])
         >>> schedule = system.prepare().simulate(horizon=0).problem.jacobian.reductions

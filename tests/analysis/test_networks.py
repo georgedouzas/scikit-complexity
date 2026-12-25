@@ -12,7 +12,7 @@ from sage.all__sagemath_symbolics import Expression
 from skcomplex.analysis import NetworkMeasuresResult, network_measures
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
 from skcomplex.components.laws.utils import neighbors
 from skcomplex.components.spaces import NetworkSpace
 from skcomplex.errors import AnalysisError
@@ -37,12 +37,12 @@ def _growth_laws(edges: int, s: SimpleNamespace) -> list[BaseTerm]:
 
 def _ageing_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the ageing of every node by one at every step."""
-    return [UpdateLaw(s.target.age, s.target.age + 1, increment=True)]
+    return [DynamicLaw(target=s.target.age, increment=s.target.age + 1)]
 
 
 def _degree_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the degree of every node, recorded at every step."""
-    return [UpdateLaw(s.target.degree, neighbors(1))]
+    return [DynamicLaw(target=s.target.degree, update=neighbors(1))]
 
 
 def _barabasi_albert(*, edges: int = 2, seed_nodes: int = 3, offset: float = 0.0, random_state: int) -> System:

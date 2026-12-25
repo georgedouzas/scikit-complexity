@@ -9,7 +9,7 @@ import pytest
 from skcomplex.analysis import loops
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, RateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw
 from skcomplex.components.laws.utils import hill
 from skcomplex.errors import AnalysisError
 from skcomplex.systems import System
@@ -24,7 +24,7 @@ def _adoption_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the adoption flow `(p + q A / (P + A)) P` from potential adopters to adopters."""
     market = s.target
     rate = (s.p + s.q * market.A / (market.P + market.A)) * market.P
-    return [RateLaw({market.P: -1, market.A: 1}, rate, label='adoption')]
+    return [DynamicLaw(target={market.P: -1, market.A: 1}, rate=rate, label='adoption')]
 
 
 def _bass_diffusion(*, market: float = 1000.0, adopters: float = 0.0, p: float = 0.03, q: float = 0.38) -> System:
@@ -36,13 +36,17 @@ def _bass_diffusion(*, market: float = 1000.0, adopters: float = 0.0, p: float =
 
 def _repression_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the transcription `alpha0 + alpha (1 - hill(p, K, n))` of a gene repressed by the protein of another."""
-    return [RateLaw(s.target.m, s.alpha0 + s.alpha * (1 - hill(s.repressor.p, s.K, s.n)))]
+    return [DynamicLaw(target=s.target.m, rate=s.alpha0 + s.alpha * (1 - hill(s.repressor.p, s.K, s.n)))]
 
 
 def _expression_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the decay of the mRNA, its translation into the protein, and the decay of the protein of a gene."""
     m, p = s.target.m, s.target.p
-    return [RateLaw(m, -s.delta * m), RateLaw(p, s.b * m), RateLaw(p, -s.beta * p)]
+    return [
+        DynamicLaw(target=m, rate=-s.delta * m),
+        DynamicLaw(target=p, rate=s.b * m),
+        DynamicLaw(target=p, rate=-s.beta * p),
+    ]
 
 
 def _repressilator(

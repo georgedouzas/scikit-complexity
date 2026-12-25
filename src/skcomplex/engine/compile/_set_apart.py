@@ -31,14 +31,15 @@ class SetApartPass(BasePass):
     Examples:
         >>> from skcomplex.components.elements import Element
         >>> from skcomplex.components.interactions import Interaction
-        >>> from skcomplex.components.laws import UpdateLaw
+        >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.components.laws.utils import transfer
         >>> from skcomplex.systems import System
         >>> from skcomplex.engine.compile._pass_compiler import PassCompiler
         >>> def give(view):
         ...     traders = list(view.get_agents('target'))
         ...     transfer(traders[0], traders[view.random_state.integers(1, len(traders))], 1.0, 'wealth')
-        >>> gifts = Interaction('gifts', roles={'target': 'traders'}, laws=lambda s: [UpdateLaw(s, give)])
+        >>> gifts = Interaction('gifts', roles={'target': 'traders'}, laws=lambda s: [DynamicLaw(target=s,
+        ...     update=give)])
         >>> traders = Element('traders', values={'wealth': 1.0}, n_members=10)
         >>> system = System(elements=[traders], interactions=[gifts])
         >>> compilation = PassCompiler().prepare(system).apply().compilation_

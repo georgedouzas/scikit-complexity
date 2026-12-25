@@ -48,11 +48,11 @@ class RootSolver(Solver):
     Examples:
         >>> from skcomplex.components.elements import Element
         >>> from skcomplex.components.interactions import Interaction
-        >>> from skcomplex.components.laws import ConstraintLaw
+        >>> from skcomplex.components.laws import StaticLaw
         >>> from skcomplex.systems import System
-        >>> best_responses = Interaction('best_responses', roles={'target': 'cournot'}, laws=lambda s: [
-        ...     ConstraintLaw(10 - 2 * s.target.q_i - s.target.q_j == 1, target=s.target.q_i),
-        ...     ConstraintLaw(10 - 2 * s.target.q_j - s.target.q_i == 2, target=s.target.q_j)])
+        >>> best_responses = Interaction('best_responses', roles={'target': 'cournot'}, laws=lambda s: [StaticLaw(
+        ...     constraint=10 - 2 * s.target.q_i - s.target.q_j == 1, over=s.target.q_i), StaticLaw(
+        ...     constraint=10 - 2 * s.target.q_j - s.target.q_i == 2, over=s.target.q_j)])
         >>> cournot = Element('cournot', values={'q_i': 0.0, 'q_j': 0.0})
         >>> trajectory = System(elements=[cournot], interactions=[best_responses]).prepare().simulate()
         >>> [round(float(trajectory.get_values(name)[0]), 4) for name in ('cournot.q_i', 'cournot.q_j')]

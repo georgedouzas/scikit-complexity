@@ -8,7 +8,7 @@ import pytest
 from skcomplex.analysis import DistributionResult, distribution
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, NoiseLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw
 from skcomplex.errors import AnalysisError, ValidationError
 from skcomplex.systems import System
 
@@ -18,7 +18,7 @@ from ..conftest import _horizon, _ideal_gas, _ising, _poisson_process
 def _geometric_brownian_motion_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the drift `mu S` and the noise `sigma S dW` of the price `S`."""
     price = s.target.price
-    return [RateLaw(price, s.mu * price), NoiseLaw(price, s.sigma * price)]
+    return [DynamicLaw(target=price, rate=s.mu * price), DynamicLaw(target=price, noise=s.sigma * price)]
 
 
 def _market(random_state: int) -> System:

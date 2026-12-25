@@ -18,7 +18,7 @@ from scipy import ndimage
 from skcomplex.analysis import neighbors as analysis_neighbors
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, JumpLaw, NoiseLaw, ObjectiveLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, StaticLaw
 from skcomplex.components.laws.utils import draw, laplacian, neighbors, reduction
 from skcomplex.components.spaces import (
     BaseNeighborhood,
@@ -198,7 +198,9 @@ class CallableGrowthInteraction(Interaction):
         """Set a callable rate law."""
         super()._prepare(context)
         name = f'{self.target}.n'
-        self.laws_ = [RateLaw(context.target.n, lambda t, values: values[f'{self.label}.r'] * values[name])]
+        self.laws_ = [
+            DynamicLaw(target=context.target.n, rate=lambda t, values: values[f'{self.label}.r'] * values[name]),
+        ]
 
 
 class DriveInteraction(Interaction):
@@ -215,8 +217,8 @@ class DriveInteraction(Interaction):
         super()._prepare(context)
         s = context
         self.laws_ = [
-            NoiseLaw(s.first.n, 1.0, process=s.noise.dW[0]),
-            NoiseLaw(s.second.n, 1.0, process=s.noise.dW[1]),
+            DynamicLaw(target=s.first.n, noise=1.0, noise_params={'process': s.noise.dW[0]}),
+            DynamicLaw(target=s.second.n, noise=1.0, noise_params={'process': s.noise.dW[1]}),
         ]
 
 
@@ -242,7 +244,7 @@ class WeightedSumInteraction(Interaction):
         s = context
         weights = s.weights if isinstance(self.weights, Sequence) else [s.weights] * len(s.inputs)
         summed = sum((w * item.x for w, item in zip(weights, s.inputs, strict=True)), 0)
-        self.laws_ = [UpdateLaw(s.target.x, summed)]
+        self.laws_ = [DynamicLaw(target=s.target.x, update=summed)]
 
 
 class WeightedInputInteraction(Interaction):
@@ -266,7 +268,9 @@ class WeightedInputInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the weighted input of the target."""
         super()._prepare(context)
-        self.laws_ = [RateLaw(context.target.x, reduction(context.source.x, self.reduce, weights=context.W))]
+        self.laws_ = [
+            DynamicLaw(target=context.target.x, rate=reduction(context.source.x, self.reduce, weights=context.W)),
+        ]
 
 
 def _weighted(
@@ -300,7 +304,7 @@ class GrowthInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the growth of the amount."""
         super()._prepare(context)
-        self.laws_ = [RateLaw(context.target.n, context.r * context.target.n)]
+        self.laws_ = [DynamicLaw(target=context.target.n, rate=context.r * context.target.n)]
 
 
 def _total(s: SimpleNamespace) -> object:
@@ -328,7 +332,7 @@ class QueueInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rule of the queue."""
         super()._prepare(context)
-        self.laws_ = [UpdateLaw(context.target, self._step)]
+        self.laws_ = [DynamicLaw(target=context.target, update=self._step)]
 
     def _step(self, agent: SimpleNamespace, system: SimpleNamespace) -> None:
         """Append the order of the step, and pop the oldest of a full queue."""
@@ -387,42 +391,46 @@ class HeadingElement(Element):
 def _logistic_growth_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the logistic growth of a population towards its carrying capacity."""
     x = s.target.x
-    return [RateLaw(x, s.r * x * (1 - x / s.K))]
+    return [DynamicLaw(target=x, rate=s.r * x * (1 - x / s.K))]
 
 
 def _exponential_growth_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the growth of a population at a constant per-capita rate."""
-    return [RateLaw(s.target.x, s.r * s.target.x)]
+    return [DynamicLaw(target=s.target.x, rate=s.r * s.target.x)]
 
 
 def _predation_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the loss of prey and the gain of predators from their encounters."""
     encounters = s.predator.x * s.prey.x
-    return [RateLaw(s.prey.x, -s.a * encounters), RateLaw(s.predator.x, s.b * encounters)]
+    return [DynamicLaw(target=s.prey.x, rate=-s.a * encounters), DynamicLaw(target=s.predator.x, rate=s.b * encounters)]
 
 
 def _mortality_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the death of a population at a constant per-capita rate."""
-    return [RateLaw(s.target.x, -s.d * s.target.x)]
+    return [DynamicLaw(target=s.target.x, rate=-s.d * s.target.x)]
 
 
 def _logistic_map_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the logistic map `x' = r x (1 - x)`."""
     x = s.target.x
-    return [UpdateLaw(x, s.r * x * (1 - x))]
+    return [DynamicLaw(target=x, update=s.r * x * (1 - x))]
 
 
 def _lorenz_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the Lorenz flow."""
     x, y, z = s.target.x, s.target.y, s.target.z
-    return [RateLaw(x, s.sigma * (y - x)), RateLaw(y, x * (s.rho - z) - y), RateLaw(z, x * y - s.beta * z)]
+    return [
+        DynamicLaw(target=x, rate=s.sigma * (y - x)),
+        DynamicLaw(target=y, rate=x * (s.rho - z) - y),
+        DynamicLaw(target=z, rate=x * y - s.beta * z),
+    ]
 
 
 def _reaction_laws(propensity: Expression, changes: dict[Expression, int], mode: str) -> list[BaseTerm]:
     """Return the rates of a reaction, or its jump in the mode `'jump'`."""
     if mode == 'jump':
-        return [JumpLaw(propensity, changes)]
-    return [RateLaw(state, change * propensity) for state, change in changes.items()]
+        return [DynamicLaw(jumps={'jump': {'frequency': propensity, 'change': changes}})]
+    return [DynamicLaw(target=state, rate=change * propensity) for state, change in changes.items()]
 
 
 def _infection_laws(mode: str, s: SimpleNamespace) -> list[BaseTerm]:
@@ -439,14 +447,14 @@ def _recovery_laws(mode: str, s: SimpleNamespace) -> list[BaseTerm]:
 
 def _poisson_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the events that raise every counter by one at the rate `rate`."""
-    return [JumpLaw(s.rate, {s.target.count: 1})]
+    return [DynamicLaw(jumps={'jump': {'frequency': s.rate, 'change': {s.target.count: 1}}})]
 
 
 def _ising_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the energy of every spin over the temperature, which the sampler lowers."""
     spin = s.target.spin
     energy = -s.J * spin * neighbors(s.target.other.spin) - s.h * spin
-    return [ObjectiveLaw(SR(energy) / SR(s.temperature), spin)]
+    return [StaticLaw(objective=SR(energy) / SR(s.temperature), over=spin)]
 
 
 def _ising_energy(pairs: npt.NDArray[np.intp], J: float, h: float, t: float, values: Mapping[str, object]) -> float:
@@ -530,17 +538,17 @@ def _fly(agent: AgentViewProtocol, system: SystemViewProtocol) -> None:
 
 def _flocking_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the steering of every boid."""
-    return [UpdateLaw(s.target, _flock)]
+    return [DynamicLaw(target=s.target, update=_flock)]
 
 
 def _flight_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the flight of every boid."""
-    return [UpdateLaw(s.target, _fly)]
+    return [DynamicLaw(target=s.target, update=_fly)]
 
 
 def _relocation_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the relocation of the unhappy residents."""
-    return [UpdateLaw(s, _relocate)]
+    return [DynamicLaw(target=s, update=_relocate)]
 
 
 def _relocate(system: SystemViewProtocol) -> None:
@@ -595,13 +603,13 @@ def _alignment_laws(neighborhood: BaseNeighborhood, s: SimpleNamespace) -> list[
     """Return the heading of every particle, the mean heading around it plus a uniform noise."""
     mean = neighbors(s.target.other.theta, kind='circular-mean', neighborhood=neighborhood, weights=None)
     noise = draw('noise', 'uniform', loc=-s.eta * math.pi, scale=s.eta * math.pi - -s.eta * math.pi)
-    return [UpdateLaw(s.target.theta, mean + noise)]
+    return [DynamicLaw(target=s.target.theta, update=mean + noise)]
 
 
 def _propulsion_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the step of every particle at the speed `speed` along its heading."""
     position, heading = s.target.x, s.target.theta
-    return [UpdateLaw(position, position + s.speed * vector(SR, [cos(heading), sin(heading)]), increment=True)]
+    return [DynamicLaw(target=position, increment=position + s.speed * vector(SR, [cos(heading), sin(heading)]))]
 
 
 def _member_heading(member: SimpleNamespace) -> Expression:
@@ -628,23 +636,29 @@ def _autocatalysis_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the cubic autocatalysis `u + 2 v -> 3 v`."""
     u, v = s.target.u, s.target.v
     propensity = SR(s.k) * u * v**2
-    return [RateLaw(u, -1 * propensity), RateLaw(v, 1 * propensity)]
+    return [DynamicLaw(target=u, rate=-1 * propensity), DynamicLaw(target=v, rate=1 * propensity)]
 
 
 def _flow_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the feed of `u` and the removal of `v` at the rate `F`."""
-    return [RateLaw(s.target.u, s.F * (1 - s.target.u)), RateLaw(s.target.v, -s.F * s.target.v)]
+    return [
+        DynamicLaw(target=s.target.u, rate=s.F * (1 - s.target.u)),
+        DynamicLaw(target=s.target.v, rate=-s.F * s.target.v),
+    ]
 
 
 def _decay_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the decay `v -> 0` at the rate `k`."""
-    return [RateLaw(s.target.v, -1 * (SR(s.k) * s.target.v))]
+    return [DynamicLaw(target=s.target.v, rate=-1 * (SR(s.k) * s.target.v))]
 
 
 def _diffusion_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the diffusion of `u` and `v` at the diffusivities `Du` and `Dv`."""
     u, v = s.target.u, s.target.v
-    return [RateLaw(u.diff(s.t), s.Du * laplacian(u)), RateLaw(v.diff(s.t), s.Dv * laplacian(v))]
+    return [
+        DynamicLaw(target=u.diff(s.t), rate=s.Du * laplacian(u)),
+        DynamicLaw(target=v.diff(s.t), rate=s.Dv * laplacian(v)),
+    ]
 
 
 def _logistic_growth(

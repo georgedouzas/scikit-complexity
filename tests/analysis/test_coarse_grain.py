@@ -13,7 +13,7 @@ from sage.sets.real_set import RealSet
 from skcomplex.analysis import coarse_grain, spectrum
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, RateLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw
 from skcomplex.components.laws.utils import moment
 from skcomplex.components.spaces import BaseSpace, ContinuousSpace, LatticeSpace
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
@@ -62,7 +62,7 @@ def _run_and_tumble_step(agent: AgentViewProtocol, system: SystemViewProtocol) -
 
 def _run_and_tumble_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the run and tumble of every agent."""
-    return [UpdateLaw(s.target, _run_and_tumble_step)]
+    return [DynamicLaw(target=s.target, update=_run_and_tumble_step)]
 
 
 def _run_and_tumble(
@@ -153,7 +153,11 @@ def test_density_over_a_state_of_a_trajectory():
     """Test that the members of a group of a trajectory give one density per frame over the values of a state."""
     wealth = np.random.default_rng(1).integers(0, 9, size=50).astype(float)
     traders = Element('traders', values={'wealth': wealth}, n_members=50)
-    hold = Interaction('hold', roles={'target': 'traders'}, laws=lambda s: [RateLaw(s.target.wealth.diff(s.t), 0)])
+    hold = Interaction(
+        'hold',
+        roles={'target': 'traders'},
+        laws=lambda s: [DynamicLaw(target=s.target.wealth.diff(s.t), rate=0)],
+    )
     trajectory = System(elements=[traders], interactions=[hold]).prepare().simulate(horizon=np.arange(3.0))
     analysis = coarse_grain(trajectory, over=CLASSES, state='traders.wealth')
     assert analysis.field.shape == (3, 9)

@@ -23,7 +23,7 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 from skcomplex.types import Role
 
@@ -41,7 +41,10 @@ class Predation(Interaction):
     def _prepare(self, s):
         super()._prepare(s)
         x, y = s.prey.x, s.predators.x
-        self.laws_ = [RateLaw(x.diff(s.t), s.r * x - s.a * x * y), RateLaw(y.diff(s.t), s.b * x * y - s.d * y)]
+        self.laws_ = [
+            DynamicLaw(target=x.diff(s.t), rate=s.r * x - s.a * x * y),
+            DynamicLaw(target=y.diff(s.t), rate=s.b * x * y - s.d * y),
+        ]
 
 
 system = System(
@@ -220,16 +223,16 @@ changes a count by one animal, drawn by the algorithm of Gillespie. Each law hol
 of the count.
 
 ```python continuation
-from skcomplex.components.laws import JumpLaw
+from skcomplex.components.laws import DynamicLaw
 
 
 def get_events(s):
     x, y = s.prey.x, s.predators.x
     return [
-        JumpLaw(s.r * x, {x: +1}),
-        JumpLaw(s.a * x * y, {x: -1}),
-        JumpLaw(s.b * x * y, {y: +1}),
-        JumpLaw(s.d * y, {y: -1}),
+        DynamicLaw(jumps={'jump': {'frequency': s.r * x, 'change': {x: +1}}}),
+        DynamicLaw(jumps={'jump': {'frequency': s.a * x * y, 'change': {x: -1}}}),
+        DynamicLaw(jumps={'jump': {'frequency': s.b * x * y, 'change': {y: +1}}}),
+        DynamicLaw(jumps={'jump': {'frequency': s.d * y, 'change': {y: -1}}}),
     ]
 
 
@@ -391,7 +394,7 @@ from skcomplex.components.spaces import NetworkSpace
 
 def get_folds(s):
     x = s.target.x
-    return [RateLaw(x, x - x**3 + neighbors(0.2 * (s.target.other.x + 1)))]
+    return [DynamicLaw(target=x, rate=x - x**3 + neighbors(0.2 * (s.target.other.x + 1)))]
 
 
 tipping = Element('elements', values={'x': -1.0}, space=NetworkSpace(nx.path_graph(2)))
@@ -422,7 +425,7 @@ crowding = Interaction(
     'crowding',
     roles={'target': 'prey'},
     params={'r': 0.55, 'K': 200.0},
-    laws=lambda s: [RateLaw(s.target.x, -s.r * s.target.x**2 / s.K)],
+    laws=lambda s: [DynamicLaw(target=s.target.x, rate=-s.r * s.target.x**2 / s.K)],
 )
 crowded = System(elements=system.elements, interactions=[*system.interactions, crowding])
 diagram = orbit_diagram(

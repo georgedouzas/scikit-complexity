@@ -13,7 +13,7 @@ from sage.sets.real_set import RealSet
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, RateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw
 from skcomplex.components.laws.utils import divergence, laplacian, sign, step
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.engine.compile._pass_compiler import PassCompiler
@@ -41,8 +41,8 @@ def _swing_up_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the pendulum `theta'' = -omega^2 sin theta - u cos theta` and its pivot `f'' = u` under the control."""
     theta, f, control = s.target.theta, s.target.f, _swing_up_control(s)
     return [
-        RateLaw(theta.diff(s.t, 2), -(s.omega**2) * sin(theta) - control * cos(theta)),
-        RateLaw(f.diff(s.t, 2), control),
+        DynamicLaw(target=theta.diff(s.t, 2), rate=-(s.omega**2) * sin(theta) - control * cos(theta)),
+        DynamicLaw(target=f.diff(s.t, 2), rate=control),
     ]
 
 
@@ -68,7 +68,11 @@ class AmountElement(Element):
 
 def _rate_system(rate, x: float = 0.0, dt: float = 0.5) -> System:
     """Return a tank whose amount changes at a rate, a function of the namespace, run by Euler steps of `dt`."""
-    interaction = Interaction('rate', roles={'target': 'tank'}, laws=lambda s: [RateLaw(s.target.x.diff(s.t), rate(s))])
+    interaction = Interaction(
+        'rate',
+        roles={'target': 'tank'},
+        laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=rate(s))],
+    )
     return System(
         elements=[AmountElement('tank', x=x)],
         interactions=[interaction],
@@ -147,13 +151,13 @@ def test_ode_solvers_derive_from_the_solver_base():
 def _shock_laws(s):
     """Return the Burgers flux of the line."""
     u = s.target.u
-    return [RateLaw(u.diff(s.t), -divergence([u**2 / 2]))]
+    return [DynamicLaw(target=u.diff(s.t), rate=-divergence([u**2 / 2]))]
 
 
 def _viscous_burgers_laws(s):
     """Return the Burgers flux and its viscous Laplacian."""
     u = s.target.u
-    return [*_shock_laws(s), RateLaw(u.diff(s.t), s.target.nu * laplacian(u))]
+    return [*_shock_laws(s), DynamicLaw(target=u.diff(s.t), rate=s.target.nu * laplacian(u))]
 
 
 @pytest.mark.parametrize('riemann', ['rusanov', pytest.param('godunov', marks=pytest.mark.slow)])

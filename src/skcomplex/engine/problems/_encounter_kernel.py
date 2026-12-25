@@ -106,13 +106,13 @@ class EncounterKernel(BaseKernel):
         >>> import numpy as np
         >>> from skcomplex.components.elements import Element
         >>> from skcomplex.components.interactions import Interaction
-        >>> from skcomplex.components.laws import RateLaw
+        >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.components.laws.utils import bilinear
         >>> from skcomplex.components.spaces import LatticeSpace
         >>> from skcomplex.systems import System
         >>> moves = np.full((3, 3, 3), 1 / 3)
-        >>> mixing = Interaction('mixing', roles={'target': 'opinions'},
-        ...     laws=lambda s: [RateLaw(s.target.x, bilinear(1.0, moves, s.target.x, s.target.x, conserved=True))])
+        >>> mixing = Interaction('mixing', roles={'target': 'opinions'}, laws=lambda s: [DynamicLaw(target=s.target.x,
+        ...     rate=bilinear(1.0, moves, s.target.x, s.target.x, conserved=True))])
         >>> opinions = Element('opinions', values={'x': [0.2, 0.5, 0.3]}, space=LatticeSpace(3))
         >>> system = System(elements=[opinions], interactions=[mixing])
         >>> kernel = system.prepare().simulate(horizon=0).problem.encounters[0]

@@ -10,7 +10,7 @@ from sage.all__sagemath_symbolics import ZZ
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw, UpdateLaw
 from skcomplex.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from skcomplex.errors import ValidationError
 from skcomplex.systems import System
@@ -156,7 +156,7 @@ def test_function_rule_updates_a_power_series_state():
     rule = Interaction(
         'difference',
         roles={'target': 'cells'},
-        laws=lambda s: [UpdateLaw(s.target.value, difference, neighborhood=FORWARD)],
+        laws=lambda s: [DynamicLaw(target=s.target.value, update=difference, update_params={'neighborhood': FORWARD})],
     )
     system = System(elements=[cells], interactions=[rule], random_state=0).prepare()
     final = system.simulate(horizon=np.arange(4.0)).get_values('cells.value')[-1]
@@ -171,7 +171,13 @@ def test_lookup_rules_reject_power_series_states():
     rule = Interaction(
         'sum',
         roles={'target': 'cells'},
-        laws=lambda s: [UpdateLaw(s.target.value, {1: 1}, neighborhood=FORWARD, rule='totalistic')],
+        laws=lambda s: [
+            DynamicLaw(
+                target=s.target.value,
+                update={1: 1},
+                update_params={'neighborhood': FORWARD, 'rule': 'totalistic'},
+            ),
+        ],
     )
     with pytest.raises(ValidationError, match='one component'):
         System(elements=[cells], interactions=[rule]).prepare().simulate(horizon=1)

@@ -14,7 +14,7 @@ from skcomplex.base import BaseConfig
 from skcomplex.components.base import BaseComponent
 from skcomplex.components.elements import BaseElement, Element
 from skcomplex.components.interactions import BaseInteraction, Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import BaseNeighborhood, BaseSpace
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, System
@@ -246,7 +246,7 @@ class FeedInteraction(Interaction):
         """Set the decay, fed by the source when one is bound."""
         super()._prepare(context)
         feed = 0 if self.source is None else context.source.x
-        self.laws_ = [RateLaw(context.target.x.diff(context.t), -context.k * context.target.x + feed)]
+        self.laws_ = [DynamicLaw(target=context.target.x.diff(context.t), rate=-context.k * context.target.x + feed)]
 
 
 @pytest.mark.parametrize(('source', 'expected'), [(None, '-feed.k*a.x'), ('b', '-feed.k*a.x + b.x')])

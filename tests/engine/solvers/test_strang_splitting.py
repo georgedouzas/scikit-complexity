@@ -15,7 +15,7 @@ from sage.sets.real_set import RealSet
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import coordinate, divergence, maximum_entropy
 from skcomplex.components.spaces import BaseSpace, LatticeSpace, PhaseSpace
 from skcomplex.engine.solvers import RungeKuttaSolver, SDESolver, SemiLagrangianSolver, StrangSplittingSolver
@@ -42,7 +42,7 @@ def _transport(label: str, target: str, flux: Callable[[SimpleNamespace], list[o
     return Interaction(
         label,
         roles={'target': target},
-        laws=lambda s: [RateLaw(s.target.x.diff(s.t), -divergence(flux(s)))],
+        laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=-divergence(flux(s)))],
     )
 
 
@@ -56,7 +56,7 @@ def _relaxation() -> Interaction:
     return Interaction(
         'r',
         roles={'target': 'gas'},
-        laws=lambda s: [RateLaw(s.target.x.diff(s.t), (equilibrium(s) - s.target.x) / 0.5)],
+        laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=(equilibrium(s) - s.target.x) / 0.5)],
     )
 
 

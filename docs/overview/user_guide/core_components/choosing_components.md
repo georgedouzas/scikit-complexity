@@ -170,7 +170,7 @@ import networkx as nx
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import neighbors
 from skcomplex.components.spaces import NetworkSpace
 from skcomplex.systems import System
@@ -185,7 +185,7 @@ class AveragingInteraction(Interaction):
     def _prepare(self, s):
         super()._prepare(s)
         x = s.target.x
-        self.laws_ = [UpdateLaw(x, (x + neighbors(s.target.other.x, kind='mean')) / 2)]
+        self.laws_ = [DynamicLaw(target=x, update=(x + neighbors(s.target.other.x, kind='mean')) / 2)]
 
 
 friends = NetworkSpace(nx.path_graph(3))

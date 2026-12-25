@@ -9,7 +9,7 @@ import pytest
 from skcomplex.analysis import cell_complex
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import BaseSpace, CellComplexSpace, LatticeSpace, NetworkSpace
 from skcomplex.errors import AnalysisError
 from skcomplex.systems import System
@@ -99,7 +99,11 @@ def test_curvature_of_a_trajectory_reads_the_group_and_its_period():
     """Test that a trajectory gives the complex of the group and one row per frame."""
     space = _square(4)
     links = AngleLinkElement('links', space=space)
-    rate = Interaction('rate', roles={'target': 'links'}, laws=lambda s: [RateLaw(s.target.theta.diff(s.t), 0.5)])
+    rate = Interaction(
+        'rate',
+        roles={'target': 'links'},
+        laws=lambda s: [DynamicLaw(target=s.target.theta.diff(s.t), rate=0.5)],
+    )
     trajectory = System(elements=[links], interactions=[rate]).prepare().simulate(horizon=_horizon(1, 0.1))
     curvature = cell_complex(trajectory, kind='curvature', variables='links.theta')
     assert curvature.share.shape == trajectory.times.shape

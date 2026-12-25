@@ -9,7 +9,7 @@ import pytest
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import ConstraintLaw, NoiseLaw, ObjectiveLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw, StaticLaw, UpdateLaw
 from skcomplex.components.laws.utils import laplacian, logistic, neighbors
 from skcomplex.components.spaces import CellComplexSpace, LatticeSpace, Neighborhood, NetworkSpace
 from skcomplex.engine.backends import NumbaBackend, NumpyBackend
@@ -36,7 +36,7 @@ def _rate(field, function=None, *, reduce='sum', backend=NumpyBackend, D=0.0, si
                 kind=reduce,
                 neighborhood=NEAREST if isinstance(space, LatticeSpace) else None,
             )
-        return [RateLaw(u, rate)]
+        return [DynamicLaw(target=u, rate=rate)]
 
     element = Element('m', values={'u': field, 'D': D}, n_members=size, space=space)
     rule = Interaction('c', roles={'target': 'm'}, laws=laws)
@@ -130,8 +130,8 @@ def _get_plant(laws, **values):
 def _get_dispatch(s):
     """Return the dispatch of two plants of a capacity at the least cost, the greatest output."""
     v, w = s.target.v, s.target.w
-    bounds = [ConstraintLaw(v >= 0), ConstraintLaw(w >= 0), ConstraintLaw(v <= 3)]
-    return [ObjectiveLaw(-(2 * v + w), [v, w]), ConstraintLaw(v + w <= s.target.cap), *bounds]
+    bounds = [StaticLaw(constraint=v >= 0), StaticLaw(constraint=w >= 0), StaticLaw(constraint=v <= 3)]
+    return [StaticLaw(objective=-(2 * v + w), over=[v, w]), StaticLaw(constraint=v + w <= s.target.cap), *bounds]
 
 
 def test_linear_objective_with_its_constraints_is_solved_as_a_linear_program():
@@ -148,8 +148,12 @@ def test_linear_program_records_the_duals_of_its_constraints():
 
     def laws(s):
         v, w = s.target.v, s.target.w
-        bounds = [ConstraintLaw(v >= 0), ConstraintLaw(w >= 0), ConstraintLaw(v <= 3)]
-        return [ObjectiveLaw(-(2 * v + w), [v, w], duals=True), ConstraintLaw(v + w <= s.target.cap), *bounds]
+        bounds = [StaticLaw(constraint=v >= 0), StaticLaw(constraint=w >= 0), StaticLaw(constraint=v <= 3)]
+        return [
+            StaticLaw(objective=-(2 * v + w), over=[v, w], objective_params={'duals': True}),
+            StaticLaw(constraint=v + w <= s.target.cap),
+            *bounds,
+        ]
 
     trajectory = _get_plant(laws, cap=5.0).simulate(horizon=0.0)
     duals = [float(trajectory.get_values(f'plant.dual_{index}')[0]) for index in range(4)]
@@ -159,7 +163,11 @@ def test_linear_program_records_the_duals_of_its_constraints():
 def test_linear_program_is_solved_at_every_time_of_a_run():
     """Test that a program whose capacity grows in time sets its targets at every time."""
     plant = Element('plant', values={'v': 0.0, 'w': 0.0, 'cap': 1.0})
-    grow = Interaction('grow', roles={'target': 'plant'}, laws=lambda s: [RateLaw(s.target.cap.diff(s.t), 1.0)])
+    grow = Interaction(
+        'grow',
+        roles={'target': 'plant'},
+        laws=lambda s: [DynamicLaw(target=s.target.cap.diff(s.t), rate=1.0)],
+    )
     program = Interaction('lp', roles={'target': 'plant'}, laws=_get_dispatch)
     trajectory = System(elements=[plant], interactions=[program, grow]).prepare().simulate(horizon=np.arange(3.0))
     assert trajectory.get_values('plant.v').tolist() == pytest.approx([1.0, 2.0, 3.0])
@@ -171,8 +179,13 @@ def test_sequence_of_objectives_is_minimised_in_order():
 
     def laws(s):
         v, w = s.target.v, s.target.w
-        bounds = [ConstraintLaw(v >= 0), ConstraintLaw(w >= 0), ConstraintLaw(w <= 3), ConstraintLaw(v + w <= 4)]
-        return [ObjectiveLaw([-(v + w), abs(v)], [v, w]), *bounds]
+        bounds = [
+            StaticLaw(constraint=v >= 0),
+            StaticLaw(constraint=w >= 0),
+            StaticLaw(constraint=w <= 3),
+            StaticLaw(constraint=v + w <= 4),
+        ]
+        return [StaticLaw(objective=[-(v + w), abs(v)], over=[v, w]), *bounds]
 
     trajectory = _get_plant(laws).simulate(horizon=0.0)
     assert [float(trajectory.get_values(name)[0]) for name in ('plant.v', 'plant.w')] == pytest.approx([1.0, 3.0])
@@ -185,14 +198,22 @@ def test_objective_is_sought_only_where_it_is_active():
     def laws(s):
         v = s.target.v
         active = s.target.switch > 0
-        return [ObjectiveLaw(-v, [v], active=active, infeasible='zero'), ConstraintLaw(v <= 2), ConstraintLaw(v >= 1)]
+        return [
+            StaticLaw(objective=-v, over=[v], active=active, objective_params={'infeasible': 'zero'}),
+            StaticLaw(constraint=v <= 2),
+            StaticLaw(constraint=v >= 1),
+        ]
 
     assert float(_get_plant(laws, switch=1.0).simulate(horizon=0.0).get_values('plant.v')[0]) == 2.0
     assert float(_get_plant(laws, switch=0.0).simulate(horizon=0.0).get_values('plant.v')[0]) == 0.0
 
     def infeasible(s):
         v = s.target.v
-        return [ObjectiveLaw(-v, [v], infeasible='zero'), ConstraintLaw(v <= 1), ConstraintLaw(v >= 2)]
+        return [
+            StaticLaw(objective=-v, over=[v], objective_params={'infeasible': 'zero'}),
+            StaticLaw(constraint=v <= 1),
+            StaticLaw(constraint=v >= 2),
+        ]
 
     assert float(_get_plant(infeasible).simulate(horizon=0.0).get_values('plant.v')[0]) == 0.0
 
@@ -204,7 +225,7 @@ def test_inequality_of_another_interaction_joins_the_program_of_its_target():
     limit = Interaction(
         'limit',
         roles={'target': 'plant'},
-        laws=lambda s: [ConstraintLaw(s.target.v <= 1, target=s.target.v)],
+        laws=lambda s: [StaticLaw(constraint=s.target.v <= 1, over=s.target.v)],
     )
     trajectory = System(elements=[plant], interactions=[program, limit]).prepare().simulate(horizon=0.0)
     assert [float(trajectory.get_values(name)[0]) for name in ('plant.v', 'plant.w')] == [1.0, 4.0]
@@ -212,27 +233,31 @@ def test_inequality_of_another_interaction_joins_the_program_of_its_target():
 
 def test_inequality_outside_a_program_names_its_target():
     """Test that an inequality of an interaction without an objective and without a target is refused."""
-    limit = Interaction('limit', roles={'target': 'plant'}, laws=lambda s: [ConstraintLaw(s.target.v <= 1)])
+    limit = Interaction('limit', roles={'target': 'plant'}, laws=lambda s: [StaticLaw(constraint=s.target.v <= 1)])
     with pytest.raises(ValidationError, match='target'):
         System(elements=[Element('plant', values={'v': 0.0})], interactions=[limit]).prepare()
 
 
 def test_nonlinear_objective_stays_a_minimum():
     """Test that an objective that is not linear in its targets is minimised, not solved as a linear program."""
-    system = _get_plant(lambda s: [ObjectiveLaw((s.target.v - 2) ** 2, s.target.v)])
+    system = _get_plant(lambda s: [StaticLaw(objective=(s.target.v - 2) ** 2, over=s.target.v)])
     assert float(system.simulate(horizon=0.0).get_values('plant.v')[0]) == pytest.approx(2.0, abs=1e-6)
 
 
 def test_nonlinear_sequence_of_objectives_is_refused():
     """Test that a sequence of objectives that is not linear in its targets raises an error."""
     with pytest.raises(ValidationError, match='sequence of values'):
-        _get_plant(lambda s: [ObjectiveLaw([s.target.v**2, s.target.w], [s.target.v, s.target.w])])
+        _get_plant(lambda s: [StaticLaw(objective=[s.target.v**2, s.target.w], over=[s.target.v, s.target.w])])
 
 
 def _reflected(s):
     """Return a drift and noise of a walker with a wall at zero that reflects it."""
     x = s.target.x
-    return [RateLaw(x.diff(s.t), -0.5), NoiseLaw(x, 1.0), UpdateLaw(x, abs(x))]
+    return [
+        DynamicLaw(target=x.diff(s.t), rate=-0.5),
+        DynamicLaw(target=x, noise=1.0),
+        DynamicLaw(target=x, update=abs(x)),
+    ]
 
 
 @pytest.mark.slow
@@ -249,7 +274,7 @@ def test_update_law_beside_rate_laws_corrects_the_state_after_each_step():
 @pytest.mark.parametrize(
     'update',
     [
-        lambda x: UpdateLaw(x, 1.0, increment=True),
+        lambda x: DynamicLaw(target=x, increment=1.0),
         lambda x: UpdateLaw(x, x + 1.0, schedule='sequential', schedule_params={'order': 0}),
     ],
 )
@@ -258,7 +283,7 @@ def test_update_law_that_steps_a_state_rates_change_is_rejected(update):
     clash = Interaction(
         'clash',
         roles={'target': 'node'},
-        laws=lambda s: [RateLaw(s.target.x, 1.0), update(s.target.x)],
+        laws=lambda s: [DynamicLaw(target=s.target.x, rate=1.0), update(s.target.x)],
     )
     system = System(elements=[Element('node', values={'x': 0.0})], interactions=[clash])
     with pytest.raises(IncompatibleLawsError, match=r'RateLaw: node; UpdateLaw: node.*\[laws-mixed\]'):
@@ -270,9 +295,13 @@ def test_update_law_of_a_discrete_child_stays_a_map():
     decay = Interaction(
         'decay',
         roles={'target': 'tank'},
-        laws=lambda s: [RateLaw(s.target.v.diff(s.t), -0.1 * s.target.v)],
+        laws=lambda s: [DynamicLaw(target=s.target.v.diff(s.t), rate=-0.1 * s.target.v)],
     )
-    double = Interaction('double', roles={'target': 'count'}, laws=lambda s: [UpdateLaw(s.target.n, 2 * s.target.n)])
+    double = Interaction(
+        'double',
+        roles={'target': 'count'},
+        laws=lambda s: [DynamicLaw(target=s.target.n, update=2 * s.target.n)],
+    )
     child = System('counter', elements=[Element('count', values={'n': 1.0})], interactions=[double])
     system = System(elements=[Element('tank', values={'v': 1.0})], interactions=[decay], systems=[child]).prepare()
     counts = np.ravel(system.simulate(horizon=3.0).get_values('counter/count.n'))
@@ -283,7 +312,7 @@ def test_census_takes_the_solver_of_the_system_when_the_compiler_has_none():
     """Test that an objective of spins is sampled by the Metropolis solver of its system, not read as a program."""
 
     def laws(s):
-        return [ObjectiveLaw(-s.target.s * neighbors(s.target.other.s) / s.target.T, s.target.s)]
+        return [StaticLaw(objective=-s.target.s * neighbors(s.target.other.s) / s.target.T, over=s.target.s)]
 
     ring = Element('ring', values={'s': np.ones(8), 'T': 1.0}, space=LatticeSpace(8))
     ising = Interaction('ising', roles={'target': 'ring'}, laws=laws)
@@ -297,12 +326,12 @@ def test_census_corrects_after_each_step_an_input_of_an_element_that_equations_m
     motion = Interaction(
         'motion',
         roles={'target': 'mass'},
-        laws=lambda s: [ConstraintLaw(s.target.x.diff(s.t, 2) == s.target.force)],
+        laws=lambda s: [StaticLaw(constraint=s.target.x.diff(s.t, 2) == s.target.force)],
     )
     feedback = Interaction(
         'feedback',
         roles={'target': 'mass'},
-        laws=lambda s: [UpdateLaw(s.target.force, -s.target.x)],
+        laws=lambda s: [DynamicLaw(target=s.target.force, update=-s.target.x)],
     )
     system = System(elements=[mass], interactions=[motion, feedback], solver=RungeKuttaSolver(dt=0.01))
     trajectory = system.prepare().simulate(horizon=1.0)

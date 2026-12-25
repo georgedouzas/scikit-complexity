@@ -29,10 +29,10 @@ class FormPass(BasePass):
         >>> from skcomplex.engine.compile._pass_compiler import PassCompiler
         >>> from skcomplex.components.elements import Element
         >>> from skcomplex.components.interactions import Interaction
-        >>> from skcomplex.components.laws import UpdateLaw
+        >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> logistic = Interaction('logistic', roles={'target': 'population'}, params={'r': 3.7},
-        ...     laws=lambda s: [UpdateLaw(s.target.x, s.r * s.target.x * (1 - s.target.x))])
+        >>> logistic = Interaction('logistic', roles={'target': 'population'}, params={'r': 3.7}, laws=lambda s: [
+        ...     DynamicLaw(target=s.target.x, update=s.r * s.target.x * (1 - s.target.x))])
         >>> system = System(elements=[Element('population', values={'x': 0.2})], interactions=[logistic])
         >>> compilation = PassCompiler().prepare(system).apply().compilation_
         >>> compilation.form.value

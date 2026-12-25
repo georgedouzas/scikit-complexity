@@ -12,7 +12,7 @@ from sklearn.base import clone
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, RateLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw
 from skcomplex.components.laws.utils import contraction, reduction
 from skcomplex.engine.backends import NumpyBackend
 from skcomplex.engine.solvers import GradientDescentSolver
@@ -35,21 +35,21 @@ pytestmark = pytest.mark.extra('learning')
 
 def _input_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the drive `u <- D x` of the hidden units in the phase `drive`."""
-    return [UpdateLaw(s.target.u, reduction(s.source.x, weights=s.D), phase='drive')]
+    return [DynamicLaw(target=s.target.u, update=reduction(s.source.x, weights=s.D), label='drive')]
 
 
 def _recurrence_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the next activity `s <- sigmoid(A s + u + b)` of the hidden units in the phase `hidden`."""
     hidden = s.target
     activity = 1 / (1 + exp(-(reduction(hidden.s, weights=s.A) + hidden.u + hidden.b)))
-    return [UpdateLaw(hidden.s, activity, phase='hidden')]
+    return [DynamicLaw(target=hidden.s, update=activity, label='hidden')]
 
 
 def _readout_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the next prediction `y <- sigmoid(W s + c)` of the output units in the phase `readout`."""
     outputs = s.target
     prediction = 1 / (1 + exp(-(reduction(s.source.s, weights=s.W) + outputs.c)))
-    return [UpdateLaw(outputs.y, prediction, phase='readout')]
+    return [DynamicLaw(target=outputs.y, update=prediction, label='readout')]
 
 
 def _temporal_xor(n_bits: int, rng: np.random.Generator) -> Array:
@@ -214,13 +214,18 @@ class PairElement(Element):
 def _prey_rate(s):
     """Return the rate of the prey."""
     pair = s.target
-    return [RateLaw(pair.prey.diff(s.t), pair.alpha * pair.prey - pair.beta * pair.prey * pair.predator)]
+    return [DynamicLaw(target=pair.prey.diff(s.t), rate=pair.alpha * pair.prey - pair.beta * pair.prey * pair.predator)]
 
 
 def _predator_rate(s):
     """Return the rate of the predators."""
     pair = s.target
-    return [RateLaw(pair.predator.diff(s.t), pair.delta * pair.prey * pair.predator - pair.gamma * pair.predator)]
+    return [
+        DynamicLaw(
+            target=pair.predator.diff(s.t),
+            rate=pair.delta * pair.prey * pair.predator - pair.gamma * pair.predator,
+        ),
+    ]
 
 
 def _squared_error(s):
@@ -487,7 +492,7 @@ class CubicInteraction(Interaction):
         """Set the contraction of the tensor with the states."""
         super()._prepare(context)
         x = context.target.x
-        self.laws_: list[BaseTerm] = [RateLaw(x.diff(context.t), contraction(context.T, x, x))]
+        self.laws_: list[BaseTerm] = [DynamicLaw(target=x.diff(context.t), rate=contraction(context.T, x, x))]
 
 
 def _node_error(member):

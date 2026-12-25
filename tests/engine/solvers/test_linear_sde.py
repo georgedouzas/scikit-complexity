@@ -7,7 +7,7 @@ from sage.all__sagemath_symbolics import sin
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import EventLaw, NoiseLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.solvers import ExactLinearSDESolver, SDESolver
 from skcomplex.errors import SolverError, TagError
 from skcomplex.systems import System
@@ -30,21 +30,21 @@ def _system(laws, solver=None, n_members=None, **values):
 def _ornstein_uhlenbeck(s):
     """Return the Ornstein-Uhlenbeck process `dx = -x dt + sqrt(0.5) dW`."""
     x = s.target.x
-    return [RateLaw(x.diff(s.t), -x), NoiseLaw(x, float(np.sqrt(0.5)))]
+    return [DynamicLaw(target=x.diff(s.t), rate=-x), DynamicLaw(target=x, noise=float(np.sqrt(0.5)))]
 
 
 def _weakening(s):
     """Return the process `dx = -x / (1 + x^2) dt + dW`, whose restoring force weakens far from the origin."""
     x = s.target.x
-    return [RateLaw(x, -x / (1 + x**2)), NoiseLaw(x, 1.0)]
+    return [DynamicLaw(target=x, rate=-x / (1 + x**2)), DynamicLaw(target=x, noise=1.0)]
 
 
 def _rotation(s):
     """Return the rotating linear flow `dx/dt = A x` without noise."""
     x, y = s.target.x, s.target.y
     return [
-        RateLaw(x.diff(s.t), ROTATION[0, 0] * x + ROTATION[0, 1] * y),
-        RateLaw(y.diff(s.t), ROTATION[1, 0] * x + ROTATION[1, 1] * y),
+        DynamicLaw(target=x.diff(s.t), rate=ROTATION[0, 0] * x + ROTATION[0, 1] * y),
+        DynamicLaw(target=y.diff(s.t), rate=ROTATION[1, 0] * x + ROTATION[1, 1] * y),
     ]
 
 
@@ -52,29 +52,33 @@ def _shared(s):
     """Return two states that relax at rate 1 and share one unit noise."""
     x, y = s.target.x, s.target.y
     return [
-        RateLaw(x.diff(s.t), -x),
-        RateLaw(y.diff(s.t), -y),
-        NoiseLaw(x, 1.0, process='common'),
-        NoiseLaw(y, 1.0, process='common'),
+        DynamicLaw(target=x.diff(s.t), rate=-x),
+        DynamicLaw(target=y.diff(s.t), rate=-y),
+        DynamicLaw(target=x, noise=1.0, noise_params={'process': 'common'}),
+        DynamicLaw(target=y, noise=1.0, noise_params={'process': 'common'}),
     ]
 
 
 def _forced(s):
     """Return a rate that depends on time, `-x + sin(t)`, with noise."""
     x = s.target.x
-    return [RateLaw(x.diff(s.t), -x + sin(s.t)), NoiseLaw(x, 0.5)]
+    return [DynamicLaw(target=x.diff(s.t), rate=-x + sin(s.t)), DynamicLaw(target=x, noise=0.5)]
 
 
 def _multiplicative(s):
     """Return the rate `-x` with the noise amplitude `0.3 x`."""
     x = s.target.x
-    return [RateLaw(x.diff(s.t), -x), NoiseLaw(x, 0.3 * x)]
+    return [DynamicLaw(target=x.diff(s.t), rate=-x), DynamicLaw(target=x, noise=0.3 * x)]
 
 
 def _clock(s):
     """Return a rate with an event."""
     x = s.target.x
-    return [RateLaw(x.diff(s.t), -x), NoiseLaw(x, 0.5), EventLaw(x - 3.0)]
+    return [
+        DynamicLaw(target=x.diff(s.t), rate=-x),
+        DynamicLaw(target=x, noise=0.5),
+        DynamicLaw(events={'event': {'when': x - 3.0}}),
+    ]
 
 
 def _lag_one(series):

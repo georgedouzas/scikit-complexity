@@ -20,14 +20,16 @@ maps meets a system of rates.
 ```python
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, StaticLaw
 from skcomplex.engine.solvers import IterationSolver
 from skcomplex.errors import SkcomplexError
 from skcomplex.systems import System
 
 hares = Element('hares', values={'x': 30.0})
 births = Interaction(
-    'births', roles={'target': 'hares'}, laws=lambda s: [RateLaw(s.target.x.diff(s.t), 0.55 * s.target.x)]
+    'births',
+    roles={'target': 'hares'},
+    laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=0.55 * s.target.x)],
 )
 system = System(elements=[hares], interactions=[births])
 try:
@@ -52,13 +54,15 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.errors import NotPreparedError
 from skcomplex.systems import System
 
 hares = Element('hares', values={'x': 30.0})
 births = Interaction(
-    'births', roles={'target': 'hares'}, laws=lambda s: [RateLaw(s.target.x.diff(s.t), 0.55 * s.target.x)]
+    'births',
+    roles={'target': 'hares'},
+    laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=0.55 * s.target.x)],
 )
 system = System(elements=[hares], interactions=[births])
 try:
@@ -82,7 +86,7 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.errors import ValidationError
 from skcomplex.systems import System
 
@@ -90,8 +94,8 @@ from skcomplex.systems import System
 def hunt(s):
     prey, predators = s.prey.x, s.predators.x
     return [
-        RateLaw(prey, 0.55 * prey - 0.028 * prey * predators),
-        RateLaw(predators, 0.024 * prey * predators - 0.80 * predators),
+        DynamicLaw(target=prey, rate=0.55 * prey - 0.028 * prey * predators),
+        DynamicLaw(target=predators, rate=0.024 * prey * predators - 0.80 * predators),
     ]
 
 
@@ -137,7 +141,7 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.solvers import RungeKuttaSolver
 from skcomplex.errors import ContextError
 from skcomplex.systems import System
@@ -146,8 +150,8 @@ from skcomplex.systems import System
 def hunt(s):
     prey, predators = s.prey.x, s.predators.x
     return [
-        RateLaw(prey, 0.55 * prey - 0.028 * prey * predators),
-        RateLaw(predators, 0.024 * prey * predators - 0.80 * predators),
+        DynamicLaw(target=prey, rate=0.55 * prey - 0.028 * prey * predators),
+        DynamicLaw(target=predators, rate=0.024 * prey * predators - 0.80 * predators),
     ]
 
 
@@ -178,13 +182,13 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import ConstraintLaw
+from skcomplex.components.laws import StaticLaw
 from skcomplex.systems import System
 
 hold = Interaction(
     'hold',
     roles={'target': 'level'},
-    laws=lambda s: [ConstraintLaw(s.target.x, 2.0, target=s.target.x)],
+    laws=lambda s: [StaticLaw(constraint=s.target.x == 2.0, over=s.target.x)],
 )
 level = System(elements=[Element('level', values={'x': 0.0})], interactions=[hold]).prepare()
 level.simulate(horizon=np.arange(2.0)).get_values('level.x').tolist()
@@ -203,7 +207,7 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.solvers import RungeKuttaSolver
 from skcomplex.errors import ConservationError
 from skcomplex.systems import System
@@ -213,8 +217,8 @@ from skcomplex.types import Observable
 def hunt(s):
     prey, predators = s.prey.x, s.predators.x
     return [
-        RateLaw(prey, 0.55 * prey - 0.028 * prey * predators),
-        RateLaw(predators, 0.024 * prey * predators - 0.80 * predators),
+        DynamicLaw(target=prey, rate=0.55 * prey - 0.028 * prey * predators),
+        DynamicLaw(target=predators, rate=0.024 * prey * predators - 0.80 * predators),
     ]
 
 
@@ -276,7 +280,7 @@ from sage.all__sagemath_symbolics import SR, matrix
 from skcomplex.components.elements import Element
 from skcomplex.types import Tensor
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.errors import TensorSymmetryError
 from skcomplex.systems import System
@@ -290,7 +294,7 @@ class Strain(Element):
 
 def twist(s):
     S = s.target.S
-    return [RateLaw(S, matrix(SR, [[0, S[0, 0]], [-S[0, 0], 0]]))]
+    return [DynamicLaw(target=S, rate=matrix(SR, [[0, S[0, 0]], [-S[0, 0], 0]]))]
 
 
 sheet = Strain('sheet', space=LatticeSpace((4, 4)))
@@ -311,7 +315,7 @@ from skcomplex.components.laws.utils import symmetric_part
 
 def relax(s):
     S = s.target.S
-    return [RateLaw(S, symmetric_part(matrix(SR, [[0, S[0, 0]], [-S[0, 0], 0]])) - S)]
+    return [DynamicLaw(target=S, rate=symmetric_part(matrix(SR, [[0, S[0, 0]], [-S[0, 0], 0]])) - S)]
 
 
 system = System(elements=[sheet], interactions=[Interaction('relax', roles={'target': 'sheet'}, laws=relax)])
@@ -331,7 +335,7 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.errors import ParameterError
 from skcomplex.systems import System
@@ -359,7 +363,7 @@ class NilpotentRule(Interaction):
     def _prepare(self, s):
         super()._prepare(s)
         window = Neighborhood('lattice', {'offsets': tuple((offset,) for offset in range(-1, self.n))})
-        self.laws_ = [UpdateLaw(s.target.alive, get_next, neighborhood=window)]
+        self.laws_ = [DynamicLaw(target=s.target.alive, update=get_next, update_params={'neighborhood': window})]
 
 
 def get_ring(n):
@@ -395,7 +399,7 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import reduction
 from skcomplex.errors import ParameterShapeError
 from skcomplex.systems import System
@@ -411,7 +415,7 @@ class Coupling(Interaction):
     def _prepare(self, context):
         super()._prepare(context)
         x = context.target.x
-        self.laws_ = [RateLaw(x, reduction(x, weights=context.a) - x)]
+        self.laws_ = [DynamicLaw(target=x, rate=reduction(x, weights=context.a) - x)]
 
 
 coupling = Coupling('coupling', a=np.ones((4, 4)) / 4)
@@ -440,14 +444,16 @@ elements called `hares` collide.
 ```python
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.errors import LabelError
 from skcomplex.systems import System
 
 hares = Element('hares', values={'x': 30.0})
 twins = Element('hares', values={'x': 4.0})
 births = Interaction(
-    'births', roles={'target': 'hares'}, laws=lambda s: [RateLaw(s.target.x.diff(s.t), 0.55 * s.target.x)]
+    'births',
+    roles={'target': 'hares'},
+    laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=0.55 * s.target.x)],
 )
 try:
     System(elements=[hares, twins], interactions=[births]).prepare()
@@ -467,13 +473,13 @@ nothing.
 ```python
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.errors import RoleError
 from skcomplex.systems import System
 
 
 def hunt(s):
-    return [RateLaw(s.target.x.diff(s.t), -0.028 * s.target.x * s.source.x)]
+    return [DynamicLaw(target=s.target.x.diff(s.t), rate=-0.028 * s.target.x * s.source.x)]
 
 
 hares = Element('hares', values={'x': 30.0})
@@ -497,12 +503,14 @@ a value the laws read. Here births change the value `n` of hares that carry `x`.
 ```python
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.errors import RoleElementError
 from skcomplex.systems import System
 
 hares = Element('hares', values={'x': 30.0})
-wrong_state = Interaction('births', roles={'target': 'hares'}, laws=lambda s: [RateLaw(s.target.n.diff(s.t), 0.55)])
+wrong_state = Interaction(
+    'births', roles={'target': 'hares'}, laws=lambda s: [DynamicLaw(target=s.target.n.diff(s.t), rate=0.55)]
+)
 try:
     System(elements=[hares], interactions=[wrong_state]).prepare()
 except RoleElementError as error:
@@ -524,14 +532,16 @@ draw different random numbers, meets a deterministic system.
 ```python
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.errors import TagError
 from skcomplex.experiments import ensemble
 from skcomplex.systems import System
 
 hares = Element('hares', values={'x': 30.0})
 births = Interaction(
-    'births', roles={'target': 'hares'}, laws=lambda s: [RateLaw(s.target.x.diff(s.t), 0.55 * s.target.x)]
+    'births',
+    roles={'target': 'hares'},
+    laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=0.55 * s.target.x)],
 )
 system = System(elements=[hares], interactions=[births])
 try:
@@ -557,7 +567,7 @@ from shapely.geometry import box
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import ContinuousSpace
 from skcomplex.errors import SpaceError
 from skcomplex.systems import System
@@ -570,7 +580,7 @@ def age(agent, system):
 def run(extent):
     space = ContinuousSpace(extent=extent, regions={'park': box(0, 0, 2, 2)})
     agents = Element('agents', values={'region': 'park', 'age': 0}, n_members=10, space=space)
-    aging = Interaction('aging', roles={'target': 'agents'}, laws=lambda s: [UpdateLaw(s.target, age)])
+    aging = Interaction('aging', roles={'target': 'agents'}, laws=lambda s: [DynamicLaw(target=s.target, update=age)])
     return System(elements=[agents], interactions=[aging], random_state=0).prepare().simulate(horizon=1)
 
 
@@ -681,14 +691,14 @@ this error. Here a rate draws a random number, which only update and renewal law
 ```python
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import draw
 from skcomplex.errors import IncompatibleLawsError
 from skcomplex.systems import System
 
 
 def grow(s):
-    return [RateLaw(s.target.x.diff(s.t), draw('kick', 'norm', loc=0.55, scale=0.1) * s.target.x)]
+    return [DynamicLaw(target=s.target.x.diff(s.t), rate=draw('kick', 'norm', loc=0.55, scale=0.1) * s.target.x)]
 
 
 hares = Element('hares', values={'x': 30.0})
@@ -712,7 +722,7 @@ positions and velocities, so it cannot run two populations.
 ```python fixture:extra_physics_particles
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.solvers import LammpsSolver
 from skcomplex.errors import BackendError
 from skcomplex.systems import System
@@ -721,8 +731,8 @@ from skcomplex.systems import System
 def hunt(s):
     prey, predators = s.prey.x, s.predators.x
     return [
-        RateLaw(prey, 0.55 * prey - 0.028 * prey * predators),
-        RateLaw(predators, 0.024 * prey * predators - 0.80 * predators),
+        DynamicLaw(target=prey, rate=0.55 * prey - 0.028 * prey * predators),
+        DynamicLaw(target=predators, rate=0.024 * prey * predators - 0.80 * predators),
     ]
 
 
@@ -757,11 +767,13 @@ square of its size reaches infinity at time 1, so no solver advances it beyond.
 ```python
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.errors import SolverError
 from skcomplex.systems import System
 
-spread = Interaction('spread', roles={'target': 'fire'}, laws=lambda s: [RateLaw(s.target.x.diff(s.t), s.target.x**2)])
+spread = Interaction(
+    'spread', roles={'target': 'fire'}, laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=s.target.x**2)]
+)
 system = System(elements=[Element('fire', values={'x': 1.0})], interactions=[spread])
 try:
     system.prepare().simulate(horizon=2)
@@ -784,7 +796,7 @@ cannot meet a demand of 300.
 ```python
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import ConstraintLaw, ObjectiveLaw
+from skcomplex.components.laws import StaticLaw
 from skcomplex.errors import InfeasibleError
 from skcomplex.systems import System
 
@@ -792,12 +804,12 @@ from skcomplex.systems import System
 def dispatch(s):
     coal, gas = s.target.coal, s.target.gas
     return [
-        ObjectiveLaw(20 * coal + 50 * gas, [coal, gas]),
-        ConstraintLaw(coal + gas == s.target.demand, target=coal),
-        ConstraintLaw(coal <= 100, target=coal),
-        ConstraintLaw(gas <= 50, target=gas),
-        ConstraintLaw(coal >= 0, target=coal),
-        ConstraintLaw(gas >= 0, target=gas),
+        StaticLaw(objective=20 * coal + 50 * gas, over=[coal, gas]),
+        StaticLaw(constraint=coal + gas == s.target.demand, over=coal),
+        StaticLaw(constraint=coal <= 100, over=coal),
+        StaticLaw(constraint=gas <= 50, over=gas),
+        StaticLaw(constraint=coal >= 0, over=coal),
+        StaticLaw(constraint=gas >= 0, over=gas),
     ]
 
 
@@ -829,12 +841,16 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import NoiseLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.solvers import FractionalEulerMaruyamaSolver
 from skcomplex.errors import HorizonError
 from skcomplex.systems import System
 
-noise = Interaction('noise', roles={'target': 'walkers'}, laws=lambda s: [NoiseLaw(s.target.x, 1.4, hurst=0.3)])
+noise = Interaction(
+    'noise',
+    roles={'target': 'walkers'},
+    laws=lambda s: [DynamicLaw(target=s.target.x, noise=1.4, noise_params={'hurst': 0.3})],
+)
 walkers = System(
     elements=[Element('walkers', values={'x': np.zeros(10)}, n_members=10)],
     interactions=[noise],
@@ -861,14 +877,16 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.runtime import RecorderObserver
 from skcomplex.errors import SimulationError
 from skcomplex.systems import System
 
 hares = Element('hares', values={'x': 30.0})
 births = Interaction(
-    'births', roles={'target': 'hares'}, laws=lambda s: [RateLaw(s.target.x.diff(s.t), 0.55 * s.target.x)]
+    'births',
+    roles={'target': 'hares'},
+    laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=0.55 * s.target.x)],
 )
 growth = System(elements=[hares], interactions=[births]).prepare()
 recorder = RecorderObserver()
@@ -915,14 +933,16 @@ forgets to return it gives `None`.
 ```python
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.errors import ExperimentError
 from skcomplex.experiments import sweep
 from skcomplex.systems import System
 
 
 def build(r):
-    births = Interaction('births', roles={'target': 'hares'}, laws=lambda s: [RateLaw(s.target.x, r * s.target.x)])
+    births = Interaction(
+        'births', roles={'target': 'hares'}, laws=lambda s: [DynamicLaw(target=s.target.x, rate=r * s.target.x)]
+    )
     System(elements=[Element('hares', values={'x': 30.0})], interactions=[births])
 
 
@@ -946,7 +966,7 @@ form, so the exact solution fails.
 from skcomplex.analysis import symbolic
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.errors import AnalysisError
 from skcomplex.systems import System
 
@@ -954,8 +974,8 @@ from skcomplex.systems import System
 def hunt(s):
     prey, predators = s.prey.x, s.predators.x
     return [
-        RateLaw(prey, 0.55 * prey - 0.028 * prey * predators),
-        RateLaw(predators, 0.024 * prey * predators - 0.80 * predators),
+        DynamicLaw(target=prey, rate=0.55 * prey - 0.028 * prey * predators),
+        DynamicLaw(target=predators, rate=0.024 * prey * predators - 0.80 * predators),
     ]
 
 

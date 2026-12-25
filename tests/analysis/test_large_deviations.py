@@ -9,7 +9,7 @@ from scipy import special
 from skcomplex.analysis import LargeDeviationsResult, large_deviations
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import JumpLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.errors import AnalysisError
 from skcomplex.systems import System
 
@@ -100,7 +100,11 @@ def test_block_generating_function_needs_two_blocks():
 
 def _counter():
     """Return a counter that grows by one at the rate 1, a Poisson process."""
-    count = Interaction('count', roles={'target': 'counter'}, laws=lambda s: [JumpLaw(1.0, {s.target.n: 1})])
+    count = Interaction(
+        'count',
+        roles={'target': 'counter'},
+        laws=lambda s: [DynamicLaw(jumps={'jump': {'frequency': 1.0, 'change': {s.target.n: 1}}})],
+    )
     return System(elements=[Element('counter', values={'n': 0.0})], interactions=[count])
 
 

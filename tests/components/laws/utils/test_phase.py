@@ -14,7 +14,7 @@ from sage.sets.real_set import RealSet
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.components.laws.utils import (
     coordinate,
     divergence,
@@ -70,13 +70,13 @@ def potential_force(namespace: SimpleNamespace) -> list[object]:
 
 def _rate(label: str, target: str, rate: Callable[[SimpleNamespace], object]) -> Interaction:
     """Return a one-off interaction that adds the rate of a function of the namespace to the amount of its target."""
-    return Interaction(label, roles={'target': target}, laws=lambda s: [RateLaw(s.target.x, rate(s))])
+    return Interaction(label, roles={'target': target}, laws=lambda s: [DynamicLaw(target=s.target.x, rate=rate(s))])
 
 
 def _vlasov(namespace: SimpleNamespace) -> list[RateLaw]:
     """Return the rate of a Vlasov-Poisson field, the divergence of its density carried by the drift."""
     flux = [component * namespace.target.x for component in potential_force(namespace)]
-    return [RateLaw(namespace.target.x, -divergence(flux))]
+    return [DynamicLaw(target=namespace.target.x, rate=-divergence(flux))]
 
 
 def test_coordinate_rejects_a_name_that_is_no_identifier() -> None:
@@ -108,7 +108,7 @@ def test_coordinate_lowers_on_numpy_and_numba(backend: object) -> None:
     stream = Interaction(
         's',
         roles={'target': 'gas'},
-        laws=lambda s: [RateLaw(s.target.x, -divergence([coordinate('v') * s.target.x, 0]))],
+        laws=lambda s: [DynamicLaw(target=s.target.x, rate=-divergence([coordinate('v') * s.target.x, 0]))],
     )
     grow = _rate('g', 'gas', lambda s: coordinate('v') * s.target.x)
     system = System(elements=[gas], interactions=[stream, grow], solver=RungeKuttaSolver(dt=0.01), backend=backend)
@@ -211,7 +211,7 @@ def test_drift_reads_field_over_position_through_a_second_role() -> None:
     drift = Interaction(
         'push',
         roles={'target': 'gas', 'force': 'force'},
-        laws=lambda s: [RateLaw(s.target.x, -divergence([0, s.force.x * s.target.x]))],
+        laws=lambda s: [DynamicLaw(target=s.target.x, rate=-divergence([0, s.force.x * s.target.x]))],
     )
     system = System(elements=[gas, force], interactions=[drift], space=space, solver=RungeKuttaSolver(dt=0.01))
     final = system.prepare().simulate(horizon=0.5)
@@ -230,7 +230,7 @@ def test_rate_over_position_reads_moment_through_a_second_role() -> None:
     rate = Interaction(
         'grow',
         roles={'target': 'level', 'gas': 'gas'},
-        laws=lambda s: [RateLaw(s.target.x, moment(s.gas.x, 0, axes=('v',)))],
+        laws=lambda s: [DynamicLaw(target=s.target.x, rate=moment(s.gas.x, 0, axes=('v',)))],
     )
     system = System(elements=[gas, level], interactions=[rate], space=space, solver=RungeKuttaSolver(dt=0.1))
     final = system.prepare().simulate(horizon=1.0)

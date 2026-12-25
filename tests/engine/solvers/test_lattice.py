@@ -10,11 +10,7 @@ from sage.all__sagemath_symbolics import cos, var
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import (
-    DynamicLaw,
-    ObjectiveLaw,
-    UpdateLaw,
-)
+from skcomplex.components.laws import DynamicLaw, StaticLaw, UpdateLaw
 from skcomplex.components.laws.utils import neighbors, relax, where
 from skcomplex.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from skcomplex.engine.backends import NumbaBackend, NumpyBackend
@@ -97,7 +93,14 @@ def _elementary(rule, n_cells):
     alive[n_cells // 2] = 1.0
     return _cells(
         LatticeSpace(n_cells),
-        lambda s: [UpdateLaw(s.target.alive, table, neighborhood=ELEMENTARY, rule='table', label='rule')],
+        lambda s: [
+            DynamicLaw(
+                target=s.target.alive,
+                update=table,
+                update_params={'neighborhood': ELEMENTARY, 'rule': 'table'},
+                label='rule',
+            ),
+        ],
         alive=alive,
     )
 
@@ -107,7 +110,14 @@ def _life(shape, initial=None, random_state=None):
     alive = check_random_state(random_state).random(shape) < 0.3 if initial is None else np.asarray(initial)
     system = _cells(
         LatticeSpace(shape),
-        lambda s: [UpdateLaw(s.target.alive, LIFE, neighborhood=MOORE, rule='outer-totalistic', label='rule')],
+        lambda s: [
+            DynamicLaw(
+                target=s.target.alive,
+                update=LIFE,
+                update_params={'neighborhood': MOORE, 'rule': 'outer-totalistic'},
+                label='rule',
+            ),
+        ],
         alive=alive.astype(float).ravel(),
     )
     return system.set_params(random_state=random_state)
@@ -126,7 +136,14 @@ def _fire(shape, *, boundary='periodic', growth=0.05, lightning=1e-4, random_sta
         """Return the stochastic rule of the fires, active at burning sites."""
         cover = s.target.cover
         activity = where(cover == 2, 1, 0)
-        return [UpdateLaw(cover, burn, neighborhood=NEAREST, stochastic=True, activity=activity, label='fire')]
+        return [
+            DynamicLaw(
+                target=cover,
+                update=burn,
+                update_params={'neighborhood': NEAREST, 'stochastic': True, 'activity': activity},
+                label='fire',
+            ),
+        ]
 
     cover = (check_random_state(random_state).random(shape) < 0.5).astype(float)
     system = _cells(LatticeSpace(shape, boundary=boundary), laws, label='forest', cover=cover.ravel())
@@ -136,7 +153,7 @@ def _fire(shape, *, boundary='periodic', growth=0.05, lightning=1e-4, random_sta
 def _xy_laws(s):
     """Return the energy `-J sum_j cos(theta - theta_j)` of every planar spin over the temperature."""
     theta = s.target.theta
-    return [ObjectiveLaw(-s.J * neighbors(cos(theta - s.target.other.theta)) / s.temperature, theta)]
+    return [StaticLaw(objective=-s.J * neighbors(cos(theta - s.target.other.theta)) / s.temperature, over=theta)]
 
 
 def _xy(shape, random_state=None):
@@ -222,7 +239,13 @@ def test_table_and_totalistic_rules():
     three = Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))})
     ring = _cells(
         LatticeSpace(5),
-        lambda s: [UpdateLaw(s.target.bit, {1: 1, 3: 1}, neighborhood=three, rule='totalistic')],
+        lambda s: [
+            DynamicLaw(
+                target=s.target.bit,
+                update={1: 1, 3: 1},
+                update_params={'neighborhood': three, 'rule': 'totalistic'},
+            ),
+        ],
         label='ring',
         bit=[0, 1, 0, 0, 0],
     )
@@ -231,7 +254,11 @@ def test_table_and_totalistic_rules():
     flip = _cells(
         LatticeSpace(3),
         lambda s: [
-            UpdateLaw(s.target.bit, swap, neighborhood=Neighborhood('lattice', {'offsets': ((0,),)}), rule='table'),
+            DynamicLaw(
+                target=s.target.bit,
+                update=swap,
+                update_params={'neighborhood': Neighborhood('lattice', {'offsets': ((0,),)}), 'rule': 'table'},
+            ),
         ],
         label='ring',
         bit=[0, 1, 0],
@@ -245,11 +272,13 @@ def test_table_and_totalistic_rules():
     count = _cells(
         LatticeSpace(4),
         lambda s: [
-            UpdateLaw(
-                s.target.bit,
-                odd,
-                neighborhood=Neighborhood('lattice', {'offsets': ((-1,), (1,))}),
-                rule='outer-totalistic',
+            DynamicLaw(
+                target=s.target.bit,
+                update=odd,
+                update_params={
+                    'neighborhood': Neighborhood('lattice', {'offsets': ((-1,), (1,))}),
+                    'rule': 'outer-totalistic',
+                },
             ),
         ],
         label='ring',
@@ -336,10 +365,10 @@ def test_rule_reads_parameters_by_keyword():
     def grow(s):
         """Return the rule that adds the rate to the value."""
         return [
-            UpdateLaw(
-                s.target.value,
-                lambda value, *, rate, **kwargs: value + rate,
-                neighborhood=Neighborhood('lattice', {'offsets': ((0,),)}),
+            DynamicLaw(
+                target=s.target.value,
+                update=lambda value, *, rate, **kwargs: value + rate,
+                update_params={'neighborhood': Neighborhood('lattice', {'offsets': ((0,),)})},
             ),
         ]
 
@@ -359,10 +388,10 @@ def test_rule_reads_the_start_time_of_its_step():
     def laws(s):
         """Return the rule that sets every cell to the time it reads."""
         return [
-            UpdateLaw(
-                s.target.value,
-                lambda value, time, **kwargs: value * 0 + time,
-                neighborhood=Neighborhood('lattice', {'offsets': ((0,),)}),
+            DynamicLaw(
+                target=s.target.value,
+                update=lambda value, time, **kwargs: value * 0 + time,
+                update_params={'neighborhood': Neighborhood('lattice', {'offsets': ((0,),)})},
             ),
         ]
 
@@ -377,12 +406,16 @@ def test_relaxation_records_avalanches():
     def laws(s):
         """Return the relaxation of the pile after one grain falls on its middle site."""
         height = _symbolic(s).height
-        topple = UpdateLaw(
-            height,
-            lambda left, height, right, **kwargs: height - 2 * (height >= 2) + (left >= 2) + (right >= 2),
-            neighborhood=three,
+        topple = DynamicLaw(
+            target=height,
+            update=lambda left, height, right, **kwargs: height - 2 * (height >= 2) + (left >= 2) + (right >= 2),
+            update_params={'neighborhood': three},
         )
-        drop = UpdateLaw(height, lambda z, **kwargs: z + (np.arange(z.size) == 2), arrays=True)
+        drop = DynamicLaw(
+            target=height,
+            update=lambda z, **kwargs: z + (np.arange(z.size) == 2),
+            update_params={'arrays': True},
+        )
         value = relax(
             height,
             topple,
@@ -390,7 +423,7 @@ def test_relaxation_records_avalanches():
             drive=drop,
             activity=lambda heights: heights >= 2,
         )
-        return [UpdateLaw(height, value)]
+        return [DynamicLaw(target=height, update=value)]
 
     pile = _cells(LatticeSpace(5, boundary='fixed'), laws, label='pile', height=[1, 1, 1, 1, 1])
     trajectory = pile.prepare().simulate(horizon=np.arange(2.0))
@@ -437,7 +470,14 @@ def _forest(activity):
         """Return the rule of the fires."""
         cover = s.target.cover
         value = where(cover == 2, 1, 0) if activity else None
-        return [UpdateLaw(cover, _burn, neighborhood=NEAREST, stochastic=True, activity=value, label='fire')]
+        return [
+            DynamicLaw(
+                target=cover,
+                update=_burn,
+                update_params={'neighborhood': NEAREST, 'stochastic': True, 'activity': value},
+                label='fire',
+            ),
+        ]
 
     cover = (np.random.default_rng(0).random(10_000) < 0.5).astype(float)
     return _cells(LatticeSpace((100, 100)), laws, label='forest', cover=cover)
@@ -461,12 +501,12 @@ def test_relaxation_without_end_raises():
     def laws(s):
         """Return a relaxation that grows every value and is never stable."""
         value = _symbolic(s).value
-        grow = UpdateLaw(
-            value,
-            lambda value, **kwargs: value + 1,
-            neighborhood=Neighborhood('lattice', {'offsets': ((0,),)}),
+        grow = DynamicLaw(
+            target=value,
+            update=lambda value, **kwargs: value + 1,
+            update_params={'neighborhood': Neighborhood('lattice', {'offsets': ((0,),)})},
         )
-        return [UpdateLaw(value, relax(value, grow, lambda _: False, max_iter=10))]
+        return [DynamicLaw(target=value, update=relax(value, grow, lambda _: False, max_iter=10))]
 
     with pytest.raises(SolverError, match='not stable after 10 iterations'):
         _cells(LatticeSpace(2), laws, value=0.0).prepare().simulate(horizon=np.arange(2.0))
@@ -488,7 +528,7 @@ def test_monte_carlo_energy_change_is_symbolic():
         """Return the Ising energy of a spin over the temperature."""
         spin = s.target.spin
         energy = -s.target.J * spin * sum(neighbors(spin, kind='each', neighborhood=nearest))
-        return [ObjectiveLaw(energy / s.target.T, spin)]
+        return [StaticLaw(objective=energy / s.target.T, over=spin)]
 
     spins = Element('spins', values={'spin': 1, 'J': 1.0, 'T': 1.0}, space=LatticeSpace((4, 4)))
     solver = MetropolisSolver(moves={'spins.spin': 'flip'})
@@ -559,10 +599,10 @@ def _pile(activity, evaluated):
         """Return the relaxation of the pile after one grain falls on a random site."""
         height = _symbolic(s).height
         cross = Neighborhood('radius', {'radius': 1, 'metric': 'manhattan', 'center': True})
-        rules = UpdateLaw(height, topple, neighborhood=cross)
-        drive = UpdateLaw(height, drop, arrays=True, stochastic=True)
+        rules = DynamicLaw(target=height, update=topple, update_params={'neighborhood': cross})
+        drive = DynamicLaw(target=height, update=drop, update_params={'arrays': True, 'stochastic': True})
         value = relax(height, rules, lambda heights: bool((heights < 4).all()), drive=drive, activity=activity)
-        return [UpdateLaw(height, value, label='avalanche')]
+        return [DynamicLaw(target=height, update=value, label='avalanche')]
 
     heights = np.random.default_rng(0).integers(0, 4, size=(32, 32)).astype(float)
     return _cells(LatticeSpace((32, 32), boundary='fixed'), laws, label='pile', height=heights)

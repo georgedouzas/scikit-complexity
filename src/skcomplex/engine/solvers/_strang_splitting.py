@@ -54,17 +54,17 @@ class StrangSplittingSolver(Solver):
         >>> import numpy as np
         >>> from skcomplex.components.elements import Element
         >>> from skcomplex.components.interactions import Interaction
-        >>> from skcomplex.components.laws import RateLaw
+        >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.components.laws.utils import coordinate, divergence, maximum_entropy
         >>> from skcomplex.components.spaces import LatticeSpace, PhaseSpace
         >>> from skcomplex.engine.solvers import StrangSplittingSolver
         >>> from skcomplex.systems import System
         >>> space = PhaseSpace(LatticeSpace(8, discretization='finite-volume'), [('v', 16, -6.0, 6.0, False)])
         >>> gas = Element('gas', values={'x': np.repeat([1.0, 0.125], 64)}, space=space)
-        >>> stream = Interaction('stream', roles={'target': 'gas'},
-        ...     laws=lambda s: [RateLaw(s.target.x, -divergence([coordinate('v') * s.target.x, 0]))])
-        >>> relax = Interaction('relax', roles={'target': 'gas'},
-        ...     laws=lambda s: [RateLaw(s.target.x, maximum_entropy(s.target.x, axes=('v',)) - s.target.x)])
+        >>> stream = Interaction('stream', roles={'target': 'gas'}, laws=lambda s: [DynamicLaw(target=s.target.x,
+        ...     rate=-divergence([coordinate('v') * s.target.x, 0]))])
+        >>> relax = Interaction('relax', roles={'target': 'gas'}, laws=lambda s: [DynamicLaw(target=s.target.x,
+        ...     rate=maximum_entropy(s.target.x, axes=('v',)) - s.target.x)])
         >>> system = System(elements=[gas], interactions=[stream, relax], solver=StrangSplittingSolver(dt=0.005))
         >>> run = system.prepare().simulate([0.0, 0.1])
         >>> round(float(run.get_values('gas.x')[-1].sum() / run.get_values('gas.x')[0].sum()), 4)

@@ -56,24 +56,24 @@ value that a law changes is a state, so `x` is a state of both populations.
 ```python continuation
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 
 
 def grow(s):
-    return [RateLaw(s.target.x, s.alpha * s.target.x)]
+    return [DynamicLaw(target=s.target.x, rate=s.alpha * s.target.x)]
 
 
 def hunt(s):
-    return [RateLaw(s.prey.x, -s.beta * s.prey.x * s.predator.x)]
+    return [DynamicLaw(target=s.prey.x, rate=-s.beta * s.prey.x * s.predator.x)]
 
 
 def feed(s):
-    return [RateLaw(s.predator.x, s.delta * s.prey.x * s.predator.x)]
+    return [DynamicLaw(target=s.predator.x, rate=s.delta * s.prey.x * s.predator.x)]
 
 
 def die(s):
-    return [RateLaw(s.target.x, -s.gamma * s.target.x)]
+    return [DynamicLaw(target=s.target.x, rate=-s.gamma * s.target.x)]
 
 
 hare_population = Element('hares', values={'x': 30.0})
@@ -110,7 +110,7 @@ row of a table, with a propensity of mass action, the rate constant times the pr
 row holds the reactants, the products, and the rate constant `k`. The same function serves every model of this form.
 
 ```python continuation
-from skcomplex.components.laws import JumpLaw
+from skcomplex.components.laws import DynamicLaw
 
 
 def get_reaction_laws(reactants, products, mode):
@@ -122,8 +122,8 @@ def get_reaction_laws(reactants, products, mode):
         changes = {amounts[name]: products.get(name, 0) - reactants.get(name, 0) for name in amounts}
         changes = {amount: change for amount, change in changes.items() if change}
         if mode == 'jump':
-            return [JumpLaw(propensity, changes)]
-        return [RateLaw(amount, change * propensity) for amount, change in changes.items()]
+            return [DynamicLaw(jumps={'jump': {'frequency': propensity, 'change': changes}})]
+        return [DynamicLaw(target=amount, rate=change * propensity) for amount, change in changes.items()]
 
     return laws
 
@@ -258,7 +258,10 @@ class Predation(Interaction):
     def _prepare(self, s):
         super()._prepare(s)
         x, y = s.prey.x, s.predators.x
-        self.laws_ = [RateLaw(x, s.r * x - s.a * x * y), RateLaw(y, s.b * x * y - s.d * y)]
+        self.laws_ = [
+            DynamicLaw(target=x, rate=s.r * x - s.a * x * y),
+            DynamicLaw(target=y, rate=s.b * x * y - s.d * y),
+        ]
 
 
 cycle = System(

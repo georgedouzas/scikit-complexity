@@ -11,7 +11,7 @@ from skcomplex.analysis import symbolic
 from skcomplex.analysis._symbolic import _MittagLefflerFunction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, GeneratorLaw, NoiseLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, GeneratorLaw
 from skcomplex.components.laws.utils import fractional, local_operator, neighbors
 from skcomplex.components.spaces import ContinuousSpace, LatticeSpace, Neighborhood
 from skcomplex.engine.compile import OperatorCompiler
@@ -60,13 +60,16 @@ def _system(element, rates):
 def _relaxing():
     """Return a value that relaxes with a Caputo derivative of order 0.6."""
     element = Element('r', values={'x': 2.0, 'lam': 0.5})
-    return _system(element, lambda s: [RateLaw(fractional(s.target.x, 0.6), -s.target.lam * s.target.x)])
+    return _system(element, lambda s: [DynamicLaw(target=fractional(s.target.x, 0.6), rate=-s.target.lam * s.target.x)])
 
 
 def _saturating():
     """Return a fractional value that follows a nonlinear law."""
     element = Element('s', values={'x': 0.5})
-    return _system(element, lambda s: [RateLaw(fractional(s.target.x, 0.6), s.target.x * (1 - s.target.x))])
+    return _system(
+        element,
+        lambda s: [DynamicLaw(target=fractional(s.target.x, 0.6), rate=s.target.x * (1 - s.target.x))],
+    )
 
 
 def _inertia(target: str) -> Interaction:
@@ -78,13 +81,13 @@ def _inertia(target: str) -> Interaction:
 def _constant_force_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the acceleration of a body by the constant force `F` over its mass."""
     x = s.target.x
-    return [RateLaw(x.diff(s.t, 2), vector(SR, [s.F] * len(x)) / s.inertia.mass)]
+    return [DynamicLaw(target=x.diff(s.t, 2), rate=vector(SR, [s.F] * len(x)) / s.inertia.mass)]
 
 
 def _trap_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the acceleration of a body by the harmonic pull `-k (x - center)` over its mass."""
     x = s.target.x
-    return [RateLaw(x.diff(s.t, 2), -s.k * (x - vector(SR, [s.center] * len(x))) / s.inertia.mass)]
+    return [DynamicLaw(target=x.diff(s.t, 2), rate=-s.k * (x - vector(SR, [s.center] * len(x))) / s.inertia.mass)]
 
 
 def _lennard_jones_laws(s: SimpleNamespace) -> list[BaseTerm]:
@@ -96,7 +99,7 @@ def _lennard_jones_laws(s: SimpleNamespace) -> list[BaseTerm]:
     energy = 4 * s.epsilon * ((s.sigma / distance) ** 12 - (s.sigma / distance) ** 6)
     slope = energy.diff(distance).subs({distance: r})
     force = neighbors(-slope * separation / r, neighborhood=Neighborhood('radius', {'radius': 2.5}))
-    return [RateLaw(x.diff(s.t, 2), force / s.inertia.mass)]
+    return [DynamicLaw(target=x.diff(s.t, 2), rate=force / s.inertia.mass)]
 
 
 def _lennard_jones_fluid() -> System:
@@ -121,7 +124,7 @@ def _lennard_jones_fluid() -> System:
 def _geometric_brownian_motion_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the drift `mu S` and the noise `sigma S dW` of the price `S`."""
     price = s.target.price
-    return [RateLaw(price, s.mu * price), NoiseLaw(price, s.sigma * price)]
+    return [DynamicLaw(target=price, rate=s.mu * price), DynamicLaw(target=price, noise=s.sigma * price)]
 
 
 def _exchange_laws(s: SimpleNamespace) -> list[BaseTerm]:
@@ -157,7 +160,7 @@ def _heisenberg_chain() -> System:
 
 def _readout_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the output `y = w x` of a unit."""
-    return [UpdateLaw(s.target.y, s.w * s.target.x)]
+    return [DynamicLaw(target=s.target.y, update=s.w * s.target.x)]
 
 
 def _squared_output(unit: SimpleNamespace) -> Expression:
@@ -175,7 +178,11 @@ def _trainer() -> System:
 
 def _free_particle(*interactions: Interaction) -> System:
     """Return a body at a position of one component on a line, with no force on it but the interactions given."""
-    free = Interaction('free', roles={'target': 'p'}, laws=lambda s: [RateLaw(s.target.x.diff(s.t, 2), 0)])
+    free = Interaction(
+        'free',
+        roles={'target': 'p'},
+        laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t, 2), rate=0)],
+    )
     interactions = interactions or (free,)
     return System(
         elements=[BodyElement('p', x=[0.0])],
@@ -308,7 +315,7 @@ def test_sage_expression_compiles_like_number():
         def _prepare(self, context: SimpleNamespace) -> None:
             """Set an acceleration with a Sage value."""
             super()._prepare(context)
-            self.laws_ = [RateLaw(context.target.x.diff(context.t, 2), [force])]
+            self.laws_ = [DynamicLaw(target=context.target.x.diff(context.t, 2), rate=[force])]
 
     sage_system = _free_particle(SageForceInteraction('push', target='p'))
     expected = system.prepare().simulate(horizon=1).get_values('p.x')
@@ -324,13 +331,13 @@ def _pendulum(rates, theta=0.1):
 def _pendulum_rates(s):
     """Return the second derivative of the angle of a pendulum."""
     bob = s.target
-    return [RateLaw(bob.theta.diff(s.t, 2), -(bob.g / bob.l) * sin(bob.theta))]
+    return [DynamicLaw(target=bob.theta.diff(s.t, 2), rate=-(bob.g / bob.l) * sin(bob.theta))]
 
 
 def _small_angle_rates(s):
     """Return the second derivative of the angle of a pendulum at small angles."""
     bob = s.target
-    return [RateLaw(bob.theta.diff(s.t, 2), -(bob.g / bob.l) * bob.theta)]
+    return [DynamicLaw(target=bob.theta.diff(s.t, 2), rate=-(bob.g / bob.l) * bob.theta)]
 
 
 def _first_order_pendulum():
@@ -340,7 +347,10 @@ def _first_order_pendulum():
     def rates(s):
         """Return the rates of the angle and of the angular velocity."""
         target = s.target
-        return [RateLaw(target.theta, target.omega), RateLaw(target.omega, -(target.g / target.l) * sin(target.theta))]
+        return [
+            DynamicLaw(target=target.theta, rate=target.omega),
+            DynamicLaw(target=target.omega, rate=-(target.g / target.l) * sin(target.theta)),
+        ]
 
     return _system(bob, rates)
 
@@ -348,13 +358,13 @@ def _first_order_pendulum():
 def _third_order():
     """Return the third order equation of `x` whose third derivative is minus its first, from `sin(0)`."""
     element = Element('a', values={'x': 0.0, "x'": 1.0, "x''": 0.0})
-    return _system(element, lambda s: [RateLaw(s.target.x.diff(s.t, 3), -s.target.x.diff(s.t))])
+    return _system(element, lambda s: [DynamicLaw(target=s.target.x.diff(s.t, 3), rate=-s.target.x.diff(s.t))])
 
 
 def _fibonacci():
     """Return the Fibonacci numbers, each the sum of the two before."""
     element = Element('f', values={'x': 1.0, 'x[-1]': 1.0})
-    return _system(element, lambda s: [UpdateLaw(s.target.x, s.target.x + s.target.x(t=s.t - 1))])
+    return _system(element, lambda s: [DynamicLaw(target=s.target.x, update=s.target.x + s.target.x(t=s.t - 1))])
 
 
 def test_pendulum_equation_keeps_its_order():
@@ -416,7 +426,7 @@ def test_nonlinear_pendulum_has_no_false_solution(system):
 def test_remaining_sign_question_names_parameter():
     """Test that a sign Maxima still needs raises an error that names the parameter and the domain to declare."""
     spring = Element('a', values={'x': 0.1, "x'": 0.0, 'k': 0.0})
-    system = _system(spring, lambda s: [RateLaw(s.target.x.diff(s.t, 2), -s.target.k * s.target.x)])
+    system = _system(spring, lambda s: [DynamicLaw(target=s.target.x.diff(s.t, 2), rate=-s.target.k * s.target.x)])
     with pytest.raises(AnalysisError, match=r'sign of k_a.*Solve the equations numerically'):
         symbolic(system, kind='solve', kind_params={'use_initial_state': True})
 

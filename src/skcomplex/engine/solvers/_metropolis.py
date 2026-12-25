@@ -38,13 +38,13 @@ class MetropolisSolver(Solver):
         >>> import numpy as np
         >>> from skcomplex.components.elements import Element
         >>> from skcomplex.components.interactions import Interaction
-        >>> from skcomplex.components.laws import ObjectiveLaw
+        >>> from skcomplex.components.laws import StaticLaw
         >>> from skcomplex.components.laws.utils import neighbors
         >>> from skcomplex.components.spaces import LatticeSpace
         >>> from skcomplex.engine.solvers import MetropolisSolver
         >>> from skcomplex.systems import System
-        >>> ising = Interaction('ising', roles={'target': 'spins'},
-        ...     laws=lambda s: [ObjectiveLaw(-s.target.spin * neighbors(s.target.other.spin), s.target.spin)])
+        >>> ising = Interaction('ising', roles={'target': 'spins'}, laws=lambda s: [StaticLaw(
+        ...     objective=-s.target.spin * neighbors(s.target.other.spin), over=s.target.spin)])
         >>> spin = np.random.default_rng(0).choice([-1.0, 1.0], 64)
         >>> spins = Element('spins', values={'spin': spin}, space=LatticeSpace((8, 8)))
         >>> solver = MetropolisSolver(moves={'spins.spin': 'flip'})

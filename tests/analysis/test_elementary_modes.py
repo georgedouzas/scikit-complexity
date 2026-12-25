@@ -10,7 +10,7 @@ from scipy.optimize import nnls
 from skcomplex.analysis import elementary_modes
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import ConstraintLaw, ObjectiveLaw
+from skcomplex.components.laws import StaticLaw
 from skcomplex.errors import AnalysisError, EnumerationLimitError
 from skcomplex.systems import System
 
@@ -47,7 +47,7 @@ def _network_laws(s):
     bounds += [net.v1 <= 1000 * net.switch]
     bounds += [getattr(net, name) >= (-1000 if name in REVERSIBLE else 0) for name in NAMES]
     constraints = [first == net.side, *balances, *bounds]
-    return [ObjectiveLaw([-net.vbio], variables), *(ConstraintLaw(item) for item in constraints)]
+    return [StaticLaw(objective=[-net.vbio], over=variables), *(StaticLaw(constraint=item) for item in constraints)]
 
 
 def _toy(switch=1.0, side=0.0):

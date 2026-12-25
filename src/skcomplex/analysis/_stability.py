@@ -360,10 +360,10 @@ class StabilityResult:
         >>> from skcomplex.analysis import stability
         >>> from skcomplex.components.elements import Element
         >>> from skcomplex.components.interactions import Interaction
-        >>> from skcomplex.components.laws import RateLaw
+        >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
         >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
-        ...     laws=lambda s: [RateLaw(s.target.x, s.r * s.target.x * (1 - s.target.x / s.K))])
+        ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
         >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
         >>> stability(system, kind_params={'points': [{'population.x': 100.0}]}).classifications
         ['stable node']
@@ -447,10 +447,10 @@ def stability(
         >>> from skcomplex.analysis import stability
         >>> from skcomplex.components.elements import Element
         >>> from skcomplex.components.interactions import Interaction
-        >>> from skcomplex.components.laws import RateLaw
+        >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> well = Interaction('well', roles={'target': 'wells'},
-        ...     laws=lambda s: [RateLaw(s.target.x, s.target.x - s.target.x**3)])
+        >>> well = Interaction('well', roles={'target': 'wells'}, laws=lambda s: [DynamicLaw(target=s.target.x,
+        ...     rate=s.target.x - s.target.x**3)])
         >>> system = System(elements=[Element('wells', values={'x': [0.0, 0.0]}, n_members=2)], interactions=[well])
         >>> point = {'wells.x': [1.0, -1.0]}
         >>> stability(system, kind_params={'points': [point]}).classifications

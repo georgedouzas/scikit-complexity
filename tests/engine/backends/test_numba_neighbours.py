@@ -10,7 +10,7 @@ from sage.sets.real_set import RealSet
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import neighbors
 from skcomplex.components.spaces import ContinuousSpace, Neighborhood
 from skcomplex.engine.backends import NumbaBackend, NumpyBackend
@@ -48,7 +48,7 @@ class SoftSphereInteraction(Interaction):
         energy = s.epsilon * (s.sigma / distance) ** 12
         slope = energy.diff(distance).subs({distance: r})
         force = neighbors(-slope * separation / r, neighborhood=Neighborhood('radius', {'radius': self.cutoff}))
-        self.laws_ = [RateLaw(x.diff(s.t, 2), force)]
+        self.laws_ = [DynamicLaw(target=x.diff(s.t, 2), rate=force)]
 
 
 def _gas(positions, space, **settings):

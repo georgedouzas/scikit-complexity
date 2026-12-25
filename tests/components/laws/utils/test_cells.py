@@ -7,7 +7,7 @@ from sage.all__sagemath_symbolics import cos, sin, var
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import codifferential, exterior_derivative, hodge_star, neighbors
 from skcomplex.components.laws.utils._cells import cell_operations_in
 from skcomplex.components.spaces import CellComplexSpace, LatticeSpace, Neighborhood, NetworkSpace
@@ -72,7 +72,7 @@ def _groups(space, sites=None, links=None, faces=None):
 def _rate(label, target, state, rate, source=None):
     """Return a one-off interaction that adds a rate, a function of the namespace, to a state of its target."""
     roles = {'target': target} if source is None else {'target': target, 'source': source}
-    return Interaction(label, roles=roles, laws=lambda n: [RateLaw(getattr(n.target, state), rate(n))])
+    return Interaction(label, roles=roles, laws=lambda n: [DynamicLaw(target=getattr(n.target, state), rate=rate(n))])
 
 
 def _rates(system, backend, name):
@@ -297,7 +297,7 @@ def test_coface_reduction_of_a_site_runs_over_its_edges():
 def _wave(n):
     """Return the second-order rate of a link potential, minus the codifferential of its exterior derivative."""
     a = n.target.a
-    return [RateLaw(a.diff(n.t, 2), -codifferential(exterior_derivative(a)))]
+    return [DynamicLaw(target=a.diff(n.t, 2), rate=-codifferential(exterior_derivative(a)))]
 
 
 def _maxwell(size, charges):

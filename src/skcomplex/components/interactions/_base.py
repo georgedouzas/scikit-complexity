@@ -1302,8 +1302,9 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
 
         Examples:
             >>> from skcomplex.components.interactions import Interaction
-            >>> from skcomplex.components.laws import RateLaw
-            >>> growth = Interaction('growth', roles={'target': 'rabbits'}, laws=lambda s: [RateLaw(s.target.n, 1.0)])
+            >>> from skcomplex.components.laws import DynamicLaw, StaticLaw
+            >>> growth = Interaction('growth', roles={'target': 'rabbits'}, laws=lambda s: [DynamicLaw(
+            ...     target=s.target.n, rate=1.0)])
             >>> list(growth.get_requirements().roles)
             ['target']
         """

@@ -9,7 +9,7 @@ import pytest
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import draw, reduction, shift_member, where
 from skcomplex.components.spaces import NetworkSpace
 from skcomplex.engine.backends import NumbaBackend, NumpyBackend
@@ -29,7 +29,7 @@ def _system(label, values, laws, *, size=None, backend='auto'):
 
 def _uniform(label='a'):
     """Return an element that draws a uniform value at every step."""
-    return _system(label, {'x': 0.0}, lambda e: [UpdateLaw(e.x, draw('u', 'uniform'))])
+    return _system(label, {'x': 0.0}, lambda e: [DynamicLaw(target=e.x, update=draw('u', 'uniform'))])
 
 
 def _ramp():
@@ -37,7 +37,10 @@ def _ramp():
     return _system(
         'r',
         {'x': 0.0, 'y': 0.0, 'p': 0.5},
-        lambda e: [UpdateLaw(e.x, e.x + 1), UpdateLaw(e.y, draw('b', 'bernoulli', p=e.p * e.x))],
+        lambda e: [
+            DynamicLaw(target=e.x, update=e.x + 1),
+            DynamicLaw(target=e.y, update=draw('b', 'bernoulli', p=e.p * e.x)),
+        ],
     )
 
 
@@ -62,7 +65,7 @@ class ChainInteraction(Interaction):
         """Set the draw of the next symbol."""
         super()._prepare(context)
         x = context.target.x
-        self.laws_ = [UpdateLaw(x, _row('next', [[context.stay, 1 - context.stay], [0.4, 0.6]], x))]
+        self.laws_ = [DynamicLaw(target=x, update=_row('next', [[context.stay, 1 - context.stay], [0.4, 0.6]], x))]
 
 
 def _chain():
@@ -85,7 +88,7 @@ class HiddenInteraction(Interaction):
         s = context.target
         emission = EMISSION if self.emission is None else self.emission
         following = _row('h', CHAIN, s.h)
-        laws = [UpdateLaw(s.h, following), UpdateLaw(s.o, _row('o', emission, following))]
+        laws = [DynamicLaw(target=s.h, update=following), DynamicLaw(target=s.o, update=_row('o', emission, following))]
         self.laws_ = laws if self.order == 1 else laws[::-1]
 
 
@@ -117,7 +120,7 @@ class KeptRegulationInteraction(Interaction):
         super()._prepare(context)
         s = context
         target = s.edge.x if self.part == 'edge' else s.member.x
-        self.laws_ = [UpdateLaw(target, target + draw('kept', 'bernoulli', p=0.5) * s.others[-1].x, increment=True)]
+        self.laws_ = [DynamicLaw(target=target, increment=target + draw('kept', 'bernoulli', p=0.5) * s.others[-1].x)]
 
 
 def _run(system, until, backend=None, random_state=0, **settings):
@@ -149,7 +152,12 @@ def test_compiler_draws_uniform_values():
 
 def test_compiler_draws_independently_for_members():
     """Test that 1000 normal walkers reach variance 100 after 100 steps with uncorrelated halves."""
-    system = _system('g', {'x': 0.0}, lambda e: [UpdateLaw(e.x, e.x + draw('step', 'norm', loc=0, scale=1))], size=1000)
+    system = _system(
+        'g',
+        {'x': 0.0},
+        lambda e: [DynamicLaw(target=e.x, update=e.x + draw('step', 'norm', loc=0, scale=1))],
+        size=1000,
+    )
     final = _run(system, 100).get_values('g.x')[-1]
     assert final.var() == pytest.approx(100, rel=0.15)
     assert abs(np.corrcoef(final[:500], final[500:])[0, 1]) < 0.1
@@ -165,7 +173,11 @@ def test_compiler_reads_arguments_before_the_step():
 @pytest.mark.slow
 def test_compiler_keeps_conditions_on_draws_undecided():
     """Test that a condition on a draw with constant arguments is drawn at every step, not decided when written."""
-    system = _system('c', {'x': 0.0}, lambda e: [UpdateLaw(e.x, where(draw('b', 'bernoulli', p=0.5) > 0, 1, 0))])
+    system = _system(
+        'c',
+        {'x': 0.0},
+        lambda e: [DynamicLaw(target=e.x, update=where(draw('b', 'bernoulli', p=0.5) > 0, 1, 0))],
+    )
     x = _run(system, 20000).get_values('c.x')[1:]
     assert np.mean(x) == pytest.approx(0.5, abs=0.02)
 
@@ -174,7 +186,10 @@ def test_compiler_shares_a_draw_within_a_step():
     """Test that two uses of one draw name read the same value at every frame."""
 
     def laws(e):
-        return [UpdateLaw(e.a, draw('flip', 'bernoulli', p=0.5)), UpdateLaw(e.b, 1 - draw('flip', 'bernoulli', p=0.5))]
+        return [
+            DynamicLaw(target=e.a, update=draw('flip', 'bernoulli', p=0.5)),
+            DynamicLaw(target=e.b, update=1 - draw('flip', 'bernoulli', p=0.5)),
+        ]
 
     trajectory = _run(_system('f', {'a': 0.0, 'b': 0.0}, laws), 200)
     assert np.all((trajectory.get_values('f.a') + trajectory.get_values('f.b'))[1:] == 1)
@@ -184,7 +199,10 @@ def test_compiler_reads_the_draw_of_the_member_at_an_offset():
     """Test that a draw read at a member offset is the value the member at that offset draws."""
 
     def laws(e):
-        return [UpdateLaw(e.a, draw('u', 'uniform')), UpdateLaw(e.b, shift_member(draw('u', 'uniform'), -1))]
+        return [
+            DynamicLaw(target=e.a, update=draw('u', 'uniform')),
+            DynamicLaw(target=e.b, update=shift_member(draw('u', 'uniform'), -1)),
+        ]
 
     trajectory = _run(_system('g', {'a': 0.0, 'b': 0.0}, laws, size=5), 20)
     a, b = trajectory.get_values('g.a')[1:], trajectory.get_values('g.b')[1:]
@@ -197,7 +215,10 @@ def test_compiler_rejects_conflicting_draws():
     system = _system(
         'c',
         {'a': 0.0, 'b': 0.0},
-        lambda e: [UpdateLaw(e.a, draw('u', 'uniform')), UpdateLaw(e.b, draw('u', 'uniform', scale=2))],
+        lambda e: [
+            DynamicLaw(target=e.a, update=draw('u', 'uniform')),
+            DynamicLaw(target=e.b, update=draw('u', 'uniform', scale=2)),
+        ],
     )
     declarations = r"rule uses the draw name 'u' for uniform_u\(0, 1\) and for uniform_u\(0, 2\)"
     with pytest.raises(ValidationError, match=declarations):
@@ -206,7 +227,7 @@ def test_compiler_rejects_conflicting_draws():
 
 def test_compiler_rejects_draws_in_rate_laws():
     """Test that a draw in a rate law raises an error that suggests a noise law."""
-    system = _system('d', {'x': 0.0}, lambda e: [RateLaw(e.x, draw('kick', 'norm', loc=0, scale=1))])
+    system = _system('d', {'x': 0.0}, lambda e: [DynamicLaw(target=e.x, rate=draw('kick', 'norm', loc=0, scale=1))])
     with pytest.raises(IncompatibleLawsError, match=r'RateLaw of rule holds the random draw norm_kick.*Noise laws'):
         system.prepare()
 
@@ -266,8 +287,11 @@ def test_compiler_draws_beside_reductions():
 
     def laws(e):
         return [
-            UpdateLaw(e.h, where(draw('u', 'uniform', scale=1e-9) < reduction(e.s, weights=weights), 1, -1)),
-            UpdateLaw(e.s, e.s),
+            DynamicLaw(
+                target=e.h,
+                update=where(draw('u', 'uniform', scale=1e-9) < reduction(e.s, weights=weights), 1, -1),
+            ),
+            DynamicLaw(target=e.s, update=e.s),
         ]
 
     trajectory = _run(_system('g', {'s': 1.0, 'h': 0.0}, laws, size=2), 3)
@@ -279,9 +303,9 @@ def _mixed(backend):
 
     def laws(e):
         return [
-            UpdateLaw(e.x, e.x / 2 + draw('u', 'uniform')),
-            UpdateLaw(e.k, draw('k', 'categorical', weights=[1, 2, e.x + 1])),
-            UpdateLaw(e.b, where(e.k > 0, draw('b', 'bernoulli', p=0.3), 0)),
+            DynamicLaw(target=e.x, update=e.x / 2 + draw('u', 'uniform')),
+            DynamicLaw(target=e.k, update=draw('k', 'categorical', weights=[1, 2, e.x + 1])),
+            DynamicLaw(target=e.b, update=where(e.k > 0, draw('b', 'bernoulli', p=0.3), 0)),
         ]
 
     return _system('m', {'x': 0.0, 'k': 0.0, 'b': 0.0}, laws, size=50, backend=backend)
@@ -317,7 +341,9 @@ def test_compiler_agrees_across_backends_on_draws_of_hyperedges_of_several_sizes
 
 def test_compiler_keeps_deterministic_maps_unchanged():
     """Test that a map without draws keeps its deterministic signature and has no draws."""
-    problem = _system('l', {'x': 0.3}, lambda e: [UpdateLaw(e.x, 3.7 * e.x * (1 - e.x))]).prepare()._problem
+    problem = (
+        _system('l', {'x': 0.3}, lambda e: [DynamicLaw(target=e.x, update=3.7 * e.x * (1 - e.x))]).prepare()._problem
+    )
     assert not problem.stochastic
     assert problem.update(0.0, problem.initial_state, problem.initial_parameters).tolist() == pytest.approx([0.777])
 
@@ -346,11 +372,17 @@ def test_compiler_runs_compiled_chains_fast():
     chains = _system(
         'c',
         {'x': 0},
-        lambda e: [UpdateLaw(e.x, _row('next', CHAIN, e.x))],
+        lambda e: [DynamicLaw(target=e.x, update=_row('next', CHAIN, e.x))],
         size=100000,
         backend=NumbaBackend(),
     )
-    flips = _system('c', {'x': 0.0}, lambda e: [UpdateLaw(e.x, 1 - e.x)], size=100000, backend=NumbaBackend())
+    flips = _system(
+        'c',
+        {'x': 0.0},
+        lambda e: [DynamicLaw(target=e.x, update=1 - e.x)],
+        size=100000,
+        backend=NumbaBackend(),
+    )
     rng = np.random.default_rng(0)
     assert _elapsed(chains.prepare()._problem, rng) < 10 * _elapsed(flips.prepare()._problem, rng)
 
@@ -361,14 +393,14 @@ def test_compiler_draws_relaxed_draws_exactly(backend):
 
     def relaxed_laws(e):
         return [
-            UpdateLaw(e.b, draw('b', 'bernoulli', p=0.3, temperature=0.5)),
-            UpdateLaw(e.k, draw('k', 'categorical', weights=[1, 2, 3], temperature=0.5, hard=True)),
+            DynamicLaw(target=e.b, update=draw('b', 'bernoulli', p=0.3, temperature=0.5)),
+            DynamicLaw(target=e.k, update=draw('k', 'categorical', weights=[1, 2, 3], temperature=0.5, hard=True)),
         ]
 
     def exact_laws(e):
         return [
-            UpdateLaw(e.b, draw('b', 'bernoulli', p=0.3)),
-            UpdateLaw(e.k, draw('k', 'categorical', weights=[1, 2, 3])),
+            DynamicLaw(target=e.b, update=draw('b', 'bernoulli', p=0.3)),
+            DynamicLaw(target=e.k, update=draw('k', 'categorical', weights=[1, 2, 3])),
         ]
 
     values = {'b': 0.0, 'k': 0.0}

@@ -10,7 +10,7 @@ from skcomplex import experiments
 from skcomplex.base import BaseConfig
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.errors import ExperimentError, ValidationError
 from skcomplex.experiments import calibrate, ensemble, orbit_diagram, sweep
 from skcomplex.experiments._runs import _parse_index
@@ -22,7 +22,7 @@ from ..conftest import _logistic_growth, _logistic_map, _sir
 def _logistic(s):
     """Return the logistic map `x -> r x (1 - x)`."""
     x = s.target.x
-    return [UpdateLaw(x, s.target.r * x * (1 - x))]
+    return [DynamicLaw(target=x, update=s.target.r * x * (1 - x))]
 
 
 def logistic_map():

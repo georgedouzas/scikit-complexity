@@ -7,7 +7,7 @@ from sage.all__sagemath_symbolics import var
 
 from skcomplex.components.elements import BaseElement, Element
 from skcomplex.components.interactions import BaseInteraction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.errors import ValidationError
 from skcomplex.systems import System
@@ -75,7 +75,7 @@ class _FallingBall(Element):
     def _prepare(self, context: LatticeSpace | None = None) -> None:
         """Set a law, which only interactions may do."""
         super()._prepare(context)
-        self.laws_ = [RateLaw(var('x'), -9.81)]
+        self.laws_ = [DynamicLaw(target=var('x'), rate=-9.81)]
 
 
 def test_prepare_rejects_an_element_that_sets_laws():

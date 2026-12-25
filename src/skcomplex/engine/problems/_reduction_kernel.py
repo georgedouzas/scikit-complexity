@@ -126,11 +126,11 @@ class ReductionKernel(BaseKernel):
     Examples:
         >>> from skcomplex.components.elements import Element
         >>> from skcomplex.components.interactions import Interaction
-        >>> from skcomplex.components.laws import RateLaw
+        >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.components.laws.utils import reduction
         >>> from skcomplex.systems import System
-        >>> pull = Interaction('pull', roles={'target': 'agents'},
-        ...     laws=lambda s: [RateLaw(s.target.x, reduction(s.target.x) / reduction(1, kind='count') - s.target.x)])
+        >>> pull = Interaction('pull', roles={'target': 'agents'}, laws=lambda s: [DynamicLaw(target=s.target.x,
+        ...     rate=reduction(s.target.x) / reduction(1, kind='count') - s.target.x)])
         >>> agents = Element('agents', values={'x': [0.0, 1.0, 2.0]}, n_members=3)
         >>> system = System(elements=[agents], interactions=[pull])
         >>> kernel = system.prepare().simulate(horizon=0).problem.reductions[0]

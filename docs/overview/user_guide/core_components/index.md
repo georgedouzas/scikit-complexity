@@ -120,7 +120,7 @@ of change of `x`.
 
 ```python continuation
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.types import Role
 
 
@@ -133,8 +133,8 @@ class PredationInteraction(Interaction):
         super()._prepare(s)
         prey, predators = s.target.prey, s.target.predators
         self.laws_ = [
-            RateLaw(prey.diff(s.t), prey * (1.0 - predators)),
-            RateLaw(predators.diff(s.t), predators * (prey - 1.0)),
+            DynamicLaw(target=prey.diff(s.t), rate=prey * (1.0 - predators)),
+            DynamicLaw(target=predators.diff(s.t), rate=predators * (prey - 1.0)),
         ]
 
 
@@ -145,7 +145,10 @@ class DispersalInteraction(Interaction):
     def _prepare(self, s):
         super()._prepare(s)
         flow = s.source.prey - s.target.prey
-        self.laws_ = [RateLaw(s.target.prey.diff(s.t), flow), RateLaw(s.source.prey.diff(s.t), -flow)]
+        self.laws_ = [
+            DynamicLaw(target=s.target.prey.diff(s.t), rate=flow),
+            DynamicLaw(target=s.source.prey.diff(s.t), rate=-flow),
+        ]
 
 
 predation = PredationInteraction('predation')

@@ -12,7 +12,7 @@ from sage.all__sagemath_symbolics import NN
 from skcomplex.analysis import DisplacementResult, displacement
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import BaseSpace, ContinuousSpace, LatticeSpace
 from skcomplex.engine.solvers import AgentView, SystemView
 from skcomplex.errors import AnalysisError
@@ -96,7 +96,7 @@ def _gaussian_step(agent: AgentView, system: SystemView) -> None:
 
 def _walkers(label: str, space: BaseSpace, step: Callable[[AgentView, SystemView], None]) -> System:
     """Return 300 walkers on a space that take a step at every step."""
-    walking = Interaction('walking', roles={'target': label}, laws=lambda s: [UpdateLaw(s.target, step)])
+    walking = Interaction('walking', roles={'target': label}, laws=lambda s: [DynamicLaw(target=s.target, update=step)])
     return System(elements=[WalkerElement(label, n_members=300, space=space)], interactions=[walking])
 
 

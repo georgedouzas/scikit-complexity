@@ -12,7 +12,7 @@ from sage.all__sagemath_symbolics import I
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, RateLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
 from skcomplex.components.laws.utils import contraction
 from skcomplex.components.spaces import ContinuousSpace, LatticeSpace, NetworkSpace
 from skcomplex.engine.problems import Frame
@@ -81,7 +81,11 @@ def _stay(agent: SimpleNamespace, system: SimpleNamespace) -> None:
 
 def _staying(label: str) -> Interaction:
     """Return the rule of the agents of a group that leaves them as they are."""
-    return Interaction(f'{label}_rule', roles={'target': label}, laws=lambda s: [UpdateLaw(s.target, _stay)])
+    return Interaction(
+        f'{label}_rule',
+        roles={'target': label},
+        laws=lambda s: [DynamicLaw(target=s.target, update=_stay)],
+    )
 
 
 def _growth(label: str = 'g', target: str = 'a') -> Interaction:
@@ -97,7 +101,7 @@ def _growing() -> System:
 def _triplet_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the growth of every species from the pairs of other species, read through a tensor of order 3."""
     x = s.target.x
-    return [RateLaw(x, x * contraction(s.a, x, x) / 2)]
+    return [DynamicLaw(target=x, rate=x * contraction(s.a, x, x) / 2)]
 
 
 def _higher_order_community() -> System:
@@ -140,12 +144,12 @@ def _voters(graph: nx.Graph) -> System:
 
 def _flip_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the update that flips every cell."""
-    return [UpdateLaw(s.target.alive, 1 - s.target.alive)]
+    return [DynamicLaw(target=s.target.alive, update=1 - s.target.alive)]
 
 
 def _push_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the acceleration of a body by the constant force `F`."""
-    return [RateLaw(s.target.x.diff(s.t, 2), s.F)]
+    return [DynamicLaw(target=s.target.x.diff(s.t, 2), rate=s.F)]
 
 
 def _elementary_automaton() -> System:
@@ -184,7 +188,11 @@ def _run(system, observer, until=1.0, dt=0.1):
 
 def _still(label):
     """Return a zero rate of the size `x` of a population, which keeps it a state."""
-    return Interaction(f'{label}_still', roles={'target': label}, laws=lambda s: [RateLaw(s.target.x, 0)])
+    return Interaction(
+        f'{label}_still',
+        roles={'target': label},
+        laws=lambda s: [DynamicLaw(target=s.target.x, rate=0)],
+    )
 
 
 def primary_view(system):
@@ -460,7 +468,11 @@ def test_group_is_logged_as_one_batch(monkeypatch, tmp_path):
 def test_points_colored_by_speed_follow_the_color_scale():
     """Test that faster members get colors further along the color scale."""
     gas = BodyElement('gas', x=np.zeros((3, 2)), values={"x'": [[0.1, 0.0], [1.0, 0.0], [2.0, 0.0]]}, n_members=3)
-    inertia = Interaction('inertia', roles={'target': 'gas'}, laws=lambda s: [RateLaw(s.target.x.diff(s.t, 2), 0)])
+    inertia = Interaction(
+        'inertia',
+        roles={'target': 'gas'},
+        laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t, 2), rate=0)],
+    )
     system = System(elements=[gas], interactions=[inertia], space=ContinuousSpace(n_dim=2))
     trajectory = system.prepare().simulate(horizon=0.0)
     frame = Frame(0, 0.0, trajectory.states[-1], trajectory.parameters[-1], trajectory.problem)
@@ -530,7 +542,13 @@ def test_removed_agents_disappear_from_logs(monkeypatch, tmp_path):
         tmp_path,
         System(
             elements=[Element('mortals', n_members=3)],
-            interactions=[Interaction('death', roles={'target': 'mortals'}, laws=lambda s: [UpdateLaw(s.target, die)])],
+            interactions=[
+                Interaction(
+                    'death',
+                    roles={'target': 'mortals'},
+                    laws=lambda s: [DynamicLaw(target=s.target, update=die)],
+                ),
+            ],
             space=LatticeSpace((5, 5), boundary='fixed'),
         ),
         1,
@@ -543,7 +561,11 @@ def test_removed_agents_disappear_from_logs(monkeypatch, tmp_path):
 
 def _turning(label, z=1.0 + 0.0j, space=None):
     """Return a complex amplitude `z`, one or one per site of a space, that turns at unit frequency, `dz/dt = i z`."""
-    turning = Interaction('turning', roles={'target': label}, laws=lambda s: [RateLaw(s.target.z, I * s.target.z)])
+    turning = Interaction(
+        'turning',
+        roles={'target': label},
+        laws=lambda s: [DynamicLaw(target=s.target.z, rate=I * s.target.z)],
+    )
     return System(elements=[Element(label, values={'z': z}, space=space)], interactions=[turning])
 
 
@@ -635,7 +657,7 @@ def test_changing_network_logs_present_nodes_and_changed_edges(on_system):
     ageing = Interaction(
         'ageing',
         roles={'target': 'nodes'},
-        laws=lambda s: [UpdateLaw(s.target.age, s.target.age + 1)],
+        laws=lambda s: [DynamicLaw(target=s.target.age, update=s.target.age + 1)],
     )
     growth = Interaction('growth', laws=[UpdateLaw(None, 1, request='add-node', request_params={'edges': 1})])
     system = System(
@@ -691,7 +713,7 @@ def test_default_blueprint_shows_other_states_of_points_over_whole_run():
     rest = Interaction(
         'rest',
         roles={'target': 'walkers'},
-        laws=lambda s: [RateLaw(s.target.x, 0 * s.target.x), RateLaw(s.target.energy, 0)],
+        laws=lambda s: [DynamicLaw(target=s.target.x, rate=0 * s.target.x), DynamicLaw(target=s.target.energy, rate=0)],
     )
     blueprint = default_blueprint(
         System(

@@ -43,12 +43,12 @@ class ActivitiesPass(BasePass):
     Examples:
         >>> from skcomplex.components.elements import Element
         >>> from skcomplex.components.interactions import Interaction
-        >>> from skcomplex.components.laws import UpdateLaw
+        >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.components.spaces import LatticeSpace
         >>> from skcomplex.systems import System
         >>> from skcomplex.engine.compile._pass_compiler import PassCompiler
-        >>> fire = Interaction('fire', roles={'target': 'forest'},
-        ...     laws=lambda s: [UpdateLaw(s.target.x, 0 * s.target.x, activity=s.target.x, label='fire')])
+        >>> fire = Interaction('fire', roles={'target': 'forest'}, laws=lambda s: [DynamicLaw(target=s.target.x,
+        ...     update=0 * s.target.x, update_params={'activity': s.target.x}, label='fire')])
         >>> forest = Element('forest', values={'x': [1.0, 1.0, 0.0, 1.0]}, space=LatticeSpace((2, 2)))
         >>> system = System(elements=[forest], interactions=[fire])
         >>> compilation = PassCompiler().prepare(system).apply().compilation_

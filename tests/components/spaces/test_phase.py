@@ -12,7 +12,7 @@ from sage.sets.real_set import RealSet
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import coordinate, divergence
 from skcomplex.components.spaces import BaseSpace, LatticeSpace, Neighborhood, PhaseSpace
 from skcomplex.engine.compile._pass_compiler import PassCompiler
@@ -37,7 +37,11 @@ class AmountElement(Element):
 
 def _transport(gas, flux, until, dt):
     """Return the run of a field whose amount `x` changes by minus the divergence of a flux of its namespace."""
-    drift = Interaction('drift', roles={'target': 'gas'}, laws=lambda s: [RateLaw(s.target.x, -divergence(flux(s)))])
+    drift = Interaction(
+        'drift',
+        roles={'target': 'gas'},
+        laws=lambda s: [DynamicLaw(target=s.target.x, rate=-divergence(flux(s)))],
+    )
     system = System(elements=[gas], interactions=[drift], solver=RungeKuttaSolver(dt=dt))
     return system.prepare().simulate(horizon=until)
 
@@ -47,7 +51,7 @@ def test_prepare_holds_one_value_per_point_of_the_product() -> None:
     space = PhaseSpace(LatticeSpace((64,)), [('v', 128, -6.0, 6.0, False)]).prepare()
     values = np.ones((64, 128))
     values[3, 5] = 2.0
-    still = Interaction('still', roles={'target': 'gas'}, laws=lambda s: [RateLaw(s.target.x, 0)])
+    still = Interaction('still', roles={'target': 'gas'}, laws=lambda s: [DynamicLaw(target=s.target.x, rate=0)])
     system = System(elements=[AmountElement('gas', x=values, space=space)], interactions=[still]).prepare()
     assert system._problem.states.size == 8192
     assert space.class_axes_ == {'v': 1}

@@ -11,7 +11,7 @@ from scipy.special import softmax
 
 from skcomplex import Tags
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
 from skcomplex.components.laws.utils import draw, where
 from skcomplex.components.spaces import BaseSpace
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
@@ -116,7 +116,7 @@ class VoteInteraction(Interaction):
         """Set the rule of the agents with a schedule, or else the update of the state of every revising member."""
         super()._prepare(context)
         if self.schedule is not None:
-            self.laws_ = [UpdateLaw(context, self._vote)]
+            self.laws_ = [DynamicLaw(target=context, update=self._vote)]
             return
         state = getattr(self._get_member(context, 'target'), self.state)
         revised = where(
@@ -124,7 +124,7 @@ class VoteInteraction(Interaction):
             self._draw_symbolic(context),
             state,
         )
-        self.laws_ = [UpdateLaw(state, revised)]
+        self.laws_ = [DynamicLaw(target=state, update=revised)]
 
 
 class ConversionInteraction(Interaction):

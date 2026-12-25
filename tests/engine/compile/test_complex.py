@@ -6,7 +6,7 @@ from sage.all__sagemath_symbolics import SR, I, arg, conjugate, exp, gamma, imag
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import ConstraintLaw, EventLaw, JumpLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw, StaticLaw
 from skcomplex.components.laws.utils import laplacian, mod, reduction, where
 from skcomplex.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.engine._utils import symbol
@@ -52,13 +52,17 @@ def _system(element, laws, **settings):
 def _readout(**settings):
     """Return the rotation of a complex value with its modulus read into a real value."""
     element = Element('a', values={'z': 2.0 + 0j, 'r': 0.0})
-    return _system(element, lambda a, t: [UpdateLaw(a.z, a.z * exp(I * 0.3)), UpdateLaw(a.r, abs(a.z))], **settings)
+    return _system(
+        element,
+        lambda a, t: [DynamicLaw(target=a.z, update=a.z * exp(I * 0.3)), DynamicLaw(target=a.r, update=abs(a.z))],
+        **settings,
+    )
 
 
 def _stuart(**settings):
     """Return the Stuart-Landau oscillator `dz/dt = (1 + i) z - |z|^2 z`, whose law is not holomorphic."""
     element = Element('o', values={'z': 0.5 + 0.2j})
-    return _system(element, lambda o, t: [RateLaw(o.z, (1 + I) * o.z - abs(o.z) ** 2 * o.z)], **settings)
+    return _system(element, lambda o, t: [DynamicLaw(target=o.z, rate=(1 + I) * o.z - abs(o.z) ** 2 * o.z)], **settings)
 
 
 def _split_stuart(**settings):
@@ -66,7 +70,10 @@ def _split_stuart(**settings):
 
     def laws(o, t):
         square = o.u**2 + o.v**2
-        return [RateLaw(o.u, o.u - o.v - square * o.u), RateLaw(o.v, o.u + o.v - square * o.v)]
+        return [
+            DynamicLaw(target=o.u, rate=o.u - o.v - square * o.u),
+            DynamicLaw(target=o.v, rate=o.u + o.v - square * o.v),
+        ]
 
     return _system(Element('o', values={'u': 0.5, 'v': 0.2}), laws, **settings)
 
@@ -79,14 +86,22 @@ def _ginzburg_landau(shape=(32, 32), discretization='spectral'):
     field = Element('m', values={'A': u + 1j * v, 'b': 1.0, 'c': -1.5}, space=lattice)
     joined = _system(
         field,
-        lambda m, t: [RateLaw(m.A, m.A + (1 + I * m.b) * laplacian(m.A) - (1 + I * m.c) * abs(m.A) ** 2 * m.A)],
+        lambda m, t: [
+            DynamicLaw(target=m.A, rate=m.A + (1 + I * m.b) * laplacian(m.A) - (1 + I * m.c) * abs(m.A) ** 2 * m.A),
+        ],
     )
 
     def laws(m, t):
         square = m.u**2 + m.v**2
         return [
-            RateLaw(m.u.diff(t), m.u + laplacian(m.u) - m.b * laplacian(m.v) - square * (m.u - m.c * m.v)),
-            RateLaw(m.v.diff(t), m.v + m.b * laplacian(m.u) + laplacian(m.v) - square * (m.c * m.u + m.v)),
+            DynamicLaw(
+                target=m.u.diff(t),
+                rate=m.u + laplacian(m.u) - m.b * laplacian(m.v) - square * (m.u - m.c * m.v),
+            ),
+            DynamicLaw(
+                target=m.v.diff(t),
+                rate=m.v + m.b * laplacian(m.u) + laplacian(m.v) - square * (m.c * m.u + m.v),
+            ),
         ]
 
     split = _system(Element('m', values={'u': u.ravel(), 'v': v.ravel(), 'b': 1.0, 'c': -1.5}, space=lattice), laws)
@@ -119,14 +134,17 @@ def test_real_state_reads_modulus_of_complex_state(backend):
 
 def test_complex_value_for_real_state_is_rejected():
     """Test that a complex value for a real state names the law, the state, and the ways out."""
-    system = _system(Element('a', values={'x': 1.0}), lambda a, t: [RateLaw(a.x, I * a.x)])
+    system = _system(Element('a', values={'x': 1.0}), lambda a, t: [DynamicLaw(target=a.x, rate=I * a.x)])
     with pytest.raises(ValidationError, match=r'RateLaw of rule .* real state a\.x.*real_part.*imag_part.*domain=CC'):
         system.prepare()
 
 
 def test_ordering_complex_value_is_rejected():
     """Test that a condition `z > 2` on a complex state suggests the modulus or the real part."""
-    system = _system(Element('a', values={'z': 1.0 + 0j}), lambda a, t: [UpdateLaw(a.z, where(a.z > 2, a.z, 2 * a.z))])
+    system = _system(
+        Element('a', values={'z': 1.0 + 0j}),
+        lambda a, t: [DynamicLaw(target=a.z, update=where(a.z > 2, a.z, 2 * a.z))],
+    )
     with pytest.raises(ValidationError, match=r'UpdateLaw of rule .*no order.*abs.*real_part'):
         system.prepare()
 
@@ -135,7 +153,10 @@ def test_complex_functions_split_into_parts():
     """Test that the parts, conjugate, argument, and a sum over a group give the values NumPy gives."""
 
     def parts(a, t):
-        return [UpdateLaw(a.z, a.z), UpdateLaw(a.w, real_part(a.z) + I * imag_part(conjugate(a.z)) + arg(a.z))]
+        return [
+            DynamicLaw(target=a.z, update=a.z),
+            DynamicLaw(target=a.w, update=real_part(a.z) + I * imag_part(conjugate(a.z)) + arg(a.z)),
+        ]
 
     problem = _system(Element('a', values={'z': 3 + 4j, 'w': 0j}), parts).prepare()._problem
     updated = problem.update(0.0, problem.initial_state, problem.initial_parameters)
@@ -143,7 +164,12 @@ def test_complex_functions_split_into_parts():
     values = np.array([0.0, 1.0, 2.0])
     group = Element('g', values={'z': values + 0j, 'm': np.zeros(3, dtype=complex)}, n_members=3)
     problem = (
-        _system(group, lambda g, t: [UpdateLaw(g.z, g.z), UpdateLaw(g.m, reduction(exp(I * g.z)))]).prepare()._problem
+        _system(
+            group,
+            lambda g, t: [DynamicLaw(target=g.z, update=g.z), DynamicLaw(target=g.m, update=reduction(exp(I * g.z)))],
+        )
+        .prepare()
+        ._problem
     )
     updated = problem.update(0.0, problem.initial_state, problem.initial_parameters)
     assert np.allclose(problem.states.read(updated, 'g.m'), np.exp(1j * values).sum())
@@ -231,7 +257,7 @@ def test_free_schrodinger_equation_keeps_the_norm():
     wave = Element('wave', values={'psi': packet}, space=space)
     system = _system(
         wave,
-        lambda w, t: [RateLaw(w.psi, I / 2 * laplacian(w.psi))],
+        lambda w, t: [DynamicLaw(target=w.psi, rate=I / 2 * laplacian(w.psi))],
         solver=SplitSolver(method='etdrk4', dt=0.01),
     )
     trajectory = system.prepare().simulate(horizon=_horizon(5, 0.5))
@@ -243,7 +269,10 @@ def test_complex_equation_and_event_split_into_parts():
     """Test that a second-order complex equation and an event on a complex state run on their parts."""
 
     def laws(o, t):
-        return [ConstraintLaw(o.z.diff(t, 2) == -o.z), EventLaw(real_part(o.z) - 2, {o.z: 0}, terminal=True)]
+        return [
+            StaticLaw(constraint=o.z.diff(t, 2) == -o.z),
+            DynamicLaw(events={'event': {'when': real_part(o.z) - 2, 'reset': {o.z: 0}, 'stop': True}}),
+        ]
 
     oscillator = Element('o', values={'z': 1.0 + 0j, "z'": 1j})
     system = _system(oscillator, laws, solver=ScipyODESolver(rtol=1e-10, atol=1e-10))
@@ -254,16 +283,16 @@ def test_complex_equation_and_event_split_into_parts():
 @pytest.mark.parametrize(
     ('law', 'message'),
     [
-        (lambda s: [JumpLaw(1.0, {s.z: 1})], 'changes a complex state'),
-        (lambda s: [RateLaw(s.z, Call(_constant, (s.z,)))], 'calls a function with complex values'),
-        (lambda s: [RateLaw(s.z, mod(s.z, 2))], 'only real values'),
-        (lambda s: [RateLaw(s.z, gamma(s.z))], 'cannot write with real and imaginary parts'),
+        (lambda s: [DynamicLaw(jumps={'jump': {'frequency': 1.0, 'change': {s.z: 1}}})], 'changes a complex state'),
+        (lambda s: [DynamicLaw(target=s.z, rate=Call(_constant, (s.z,)))], 'calls a function with complex values'),
+        (lambda s: [DynamicLaw(target=s.z, rate=mod(s.z, 2))], 'only real values'),
+        (lambda s: [DynamicLaw(target=s.z, rate=gamma(s.z))], 'cannot write with real and imaginary parts'),
         (
             lambda s: [
-                UpdateLaw(
-                    s.z,
-                    lambda left, **kwargs: left,
-                    neighborhood=Neighborhood('lattice', {'offsets': ((-1,),)}),
+                DynamicLaw(
+                    target=s.z,
+                    update=lambda left, **kwargs: left,
+                    update_params={'neighborhood': Neighborhood('lattice', {'offsets': ((-1,),)})},
                 ),
             ],
             'of rule needs a space among',

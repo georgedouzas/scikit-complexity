@@ -21,7 +21,7 @@ import xarray as xr
 from skcomplex.types import Observable
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.solvers import GradientDescentSolver
 from skcomplex.systems import System
 
@@ -32,7 +32,9 @@ def squared_error(s):
 
 series = 0.8 ** np.arange(1, 11)
 unit = Element('unit', values={'x': 1.0, 'a': 0.5, 'observed': 0.0})
-decay = Interaction('decay', roles={'target': 'unit'}, laws=lambda s: [UpdateLaw(s.target.x, s.target.a * s.target.x)])
+decay = Interaction(
+    'decay', roles={'target': 'unit'}, laws=lambda s: [DynamicLaw(target=s.target.x, update=s.target.a * s.target.x)]
+)
 system = System('decay', elements=[unit], interactions=[decay])
 solver = GradientDescentSolver(
     system='decay',
@@ -139,7 +141,7 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import contraction, reduction
 from skcomplex.systems import System
 from skcomplex.types import Role
@@ -154,7 +156,7 @@ class Drive(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        self.laws_ = [RateLaw(s.target.x, -s.target.x + reduction(s.source.x, weights=s.W))]
+        self.laws_ = [DynamicLaw(target=s.target.x, rate=-s.target.x + reduction(s.source.x, weights=s.W))]
 
 
 W = np.array([[1.0, 0.0], [0.5, 0.5], [0.0, 2.0]])
@@ -196,7 +198,11 @@ class Triplets(Interaction):
     def _prepare(self, s):
         super()._prepare(s)
         x = s.target.x
-        self.laws_ = [RateLaw(x, x * (1 - x) + x * contraction(s.T, x, x) / reduction(1, kind='count', over=s.target))]
+        self.laws_ = [
+            DynamicLaw(
+                target=x, rate=x * (1 - x) + x * contraction(s.T, x, x) / reduction(1, kind='count', over=s.target)
+            )
+        ]
 
 
 species = Element('species', values={'x': 0.1}, n_members=4)

@@ -37,7 +37,7 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import ObjectiveLaw
+from skcomplex.components.laws import StaticLaw
 from skcomplex.components.laws.utils import neighbors
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.engine.solvers import MetropolisSolver
@@ -47,7 +47,7 @@ from skcomplex.types import Observable
 
 def align(s):
     spin = s.target.spin
-    return [ObjectiveLaw(-spin * neighbors(s.target.other.spin) / s.temperature, spin)]
+    return [StaticLaw(objective=-spin * neighbors(s.target.other.spin) / s.temperature, over=spin)]
 
 
 def get_lattice(side=16, temperature=1.8):

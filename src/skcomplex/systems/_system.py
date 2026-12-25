@@ -71,10 +71,10 @@ class System(BaseSystem):
     Examples:
         >>> from skcomplex.components.elements import Element
         >>> from skcomplex.components.interactions import Interaction
-        >>> from skcomplex.components.laws import RateLaw
+        >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
         >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
-        ...     laws=lambda s: [RateLaw(s.target.x, s.r * s.target.x * (1 - s.target.x / s.K))])
+        ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
         >>> meadow = System('meadow', elements=[Element('population', values={'x': 10.0})], interactions=[growth])
         >>> system = System(systems=[meadow]).set_params(meadow__growth__r=1.5)
         >>> system.get_params()['meadow__growth__r'], float(system.prepare().simulate(horizon=5.0).times[-1])
@@ -386,10 +386,10 @@ class System(BaseSystem):
         Examples:
             >>> from skcomplex.components.elements import Element
             >>> from skcomplex.components.interactions import Interaction
-            >>> from skcomplex.components.laws import RateLaw
+            >>> from skcomplex.components.laws import DynamicLaw
             >>> from skcomplex.systems import System
             >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
-            ...     laws=lambda s: [RateLaw(s.target.x, s.r * s.target.x * (1 - s.target.x / s.K))])
+            ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
             >>> meadow = System('meadow', elements=[Element('population', values={'x': 10.0})], interactions=[growth])
             >>> System(systems=[meadow]).get_params()['meadow__population__x']
             10.0
@@ -424,10 +424,10 @@ class System(BaseSystem):
         Examples:
             >>> from skcomplex.components.elements import Element
             >>> from skcomplex.components.interactions import Interaction
-            >>> from skcomplex.components.laws import RateLaw
+            >>> from skcomplex.components.laws import DynamicLaw
             >>> from skcomplex.systems import System
             >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
-            ...     laws=lambda s: [RateLaw(s.target.x, s.r * s.target.x * (1 - s.target.x / s.K))])
+            ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
             >>> meadow = System('meadow', elements=[Element('population', values={'x': 10.0})], interactions=[growth])
             >>> system = System(systems=[meadow]).set_params(meadow__growth__K=50.0)
             >>> system.get_params()['meadow__growth__K']

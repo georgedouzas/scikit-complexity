@@ -15,7 +15,7 @@ from sage.sets.real_set import RealSet
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import coordinate, divergence, gradient, inverse_helmholtz, moment
 from skcomplex.components.spaces import BaseSpace, LatticeSpace, PhaseSpace
 from skcomplex.engine.solvers import SemiLagrangianSolver
@@ -59,7 +59,7 @@ def _transport(label: str, target: str, flux: Callable[[SimpleNamespace], list[o
     return Interaction(
         label,
         roles={'target': target},
-        laws=lambda s: [RateLaw(s.target.x.diff(s.t), -divergence(flux(s)))],
+        laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=-divergence(flux(s)))],
     )
 
 

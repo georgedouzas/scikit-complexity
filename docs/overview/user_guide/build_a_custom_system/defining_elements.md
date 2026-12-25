@@ -21,7 +21,7 @@ from sklearn.base import clone
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, StaticLaw
 from skcomplex.systems import System
 from skcomplex.types import Role
 
@@ -41,7 +41,7 @@ class Birth(Interaction):
     def _prepare(self, s):
         super()._prepare(s)
         n = s.target.n
-        self.laws_ = [RateLaw(n.diff(s.t), s.rate * n)]
+        self.laws_ = [DynamicLaw(target=n.diff(s.t), rate=s.rate * n)]
 
 
 deer = Species('deer', n=40.0)
@@ -90,7 +90,7 @@ a switch between two sets of laws, a radius, or a layer. Here a switch turns the
 [`JumpLaw`](../core_components/laws.md#jumplaw).
 
 ```python continuation
-from skcomplex.components.laws import JumpLaw
+from skcomplex.components.laws import DynamicLaw
 
 
 class SwitchedBirth(Birth):
@@ -102,7 +102,7 @@ class SwitchedBirth(Birth):
         super()._prepare(s)
         if self.stochastic:
             n = s.target.n
-            self.laws_ = [JumpLaw(s.rate * n, {n: 1})]
+            self.laws_ = [DynamicLaw(jumps={'jump': {'frequency': s.rate * n, 'change': {n: 1}}})]
 
 
 clone(SwitchedBirth('birth', target='deer', stochastic=True))
@@ -135,7 +135,7 @@ class Decay(Interaction):
     def _prepare(self, s):
         super()._prepare(s)
         values = [getattr(s.target, name) for name in self.names]
-        self.laws_ = [RateLaw(x.diff(s.t), -s.k * x) for x in values]
+        self.laws_ = [DynamicLaw(target=x.diff(s.t), rate=-s.k * x) for x in values]
 
 
 data = {'a': 1.0, 'b': 2.0}
@@ -199,7 +199,7 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 from skcomplex.types import Role
 
@@ -212,11 +212,12 @@ class Cull(Interaction):
     def _prepare(self, s):
         super()._prepare(s)
         name = f'{self.target}.n'
-        self.laws_ = [RateLaw(s.target.n.diff(s.t), lambda t, values: -1.0 if values[name] > 50 else 0.0)]
+        self.laws_ = [
+            DynamicLaw(target=s.target.n.diff(s.t), rate=lambda t, values: -1.0 if values[name] > 50 else 0.0)
+        ]
 
 
-culled = System(
-    elements=[Element('deer', values={'n': 60.0})], interactions=[Cull('cull', target='deer')])
+culled = System(elements=[Element('deer', values={'n': 60.0})], interactions=[Cull('cull', target='deer')])
 round(float(culled.prepare().simulate(horizon=np.arange(21.0)).get_values('deer.n')[-1]))
 ```
 
@@ -235,7 +236,7 @@ import numpy as np
 from skcomplex.types import Observable
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import EventLaw, JumpLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.types import Call
 from skcomplex.components.laws.utils import reduction
 from skcomplex.systems import System
@@ -253,7 +254,10 @@ class Fill(Interaction):
         grow = Call(lambda t, values: values['rate'] * values['target.level'], relative=True)
         full = Call(lambda t, values: values['target.level'] - 2.0, relative=True)
         level = s.target.level
-        self.laws_ = [RateLaw(level.diff(s.t), grow), EventLaw(full, {level: lambda t, values: 1.0}, direction=1)]
+        self.laws_ = [
+            DynamicLaw(target=level.diff(s.t), rate=grow),
+            DynamicLaw(events={'event': {'when': full, 'reset': {level: lambda t, values: 1.0}, 'direction': 1}}),
+        ]
 
 
 plant = System('plant', elements=[Element('b', values={'level': 1.0})], interactions=[Fill('fill', target='b')])
@@ -305,7 +309,10 @@ class Walk(Interaction):
         super()._prepare(s)
         level = s.target.level
         self.laws_ = [
-            UpdateLaw(level, Call(lambda t, level, random_state: level + random_state.normal(), (level,), random=True))
+            DynamicLaw(
+                target=level,
+                update=Call(lambda t, level, random_state: level + random_state.normal(), (level,), random=True),
+            )
         ]
 
 
@@ -340,7 +347,7 @@ class Herd(Interaction):
             value = reduction(level, kind=np.median) - level
         else:
             value = Call(lambda t, level, rate: rate * level, (level, s.rate), vectorized=True)
-        self.laws_ = [RateLaw(level.diff(s.t), value)]
+        self.laws_ = [DynamicLaw(target=level.diff(s.t), rate=value)]
 
 
 shapes = []
@@ -364,7 +371,7 @@ class Double(Interaction):
     def _prepare(self, s):
         super()._prepare(s)
         doubled = Call(lambda t, values: values['target.level'], relative=True)
-        self.laws_ = [JumpLaw(s.rate, {s.target.level: doubled})]
+        self.laws_ = [DynamicLaw(jumps={'jump': {'frequency': s.rate, 'change': {s.target.level: doubled}}})]
 
 
 doubler = System(
@@ -415,7 +422,7 @@ from sage.all__sagemath_symbolics import exp, oo, sqrt
 from sage.all__sagemath_symbolics import RealSet
 
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import where
 from skcomplex.types import Role
 
@@ -430,7 +437,7 @@ class Crowding(Interaction):
         super()._prepare(s)
         n = s.target.n
         crowded = where(n > s.capacity, -sqrt(n - s.capacity), 0.1 * n * exp(-n / s.capacity))
-        self.laws_ = [RateLaw(n.diff(s.t), crowded)]
+        self.laws_ = [DynamicLaw(target=n.diff(s.t), rate=crowded)]
 
 
 Crowding('crowding', target='deer')
@@ -503,7 +510,7 @@ from sage.all__sagemath_symbolics import I
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 from skcomplex.types import Role
 
@@ -517,7 +524,7 @@ class Rotation(Interaction):
     def _prepare(self, s):
         super()._prepare(s)
         z = s.target.z
-        self.laws_ = [RateLaw(z.diff(s.t), I * s.omega * z)]
+        self.laws_ = [DynamicLaw(target=z.diff(s.t), rate=I * s.omega * z)]
 
 
 phase = System(
@@ -551,7 +558,7 @@ from sage.all__sagemath_symbolics import sin
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import ConstraintLaw
+from skcomplex.components.laws import StaticLaw
 from skcomplex.systems import System
 from skcomplex.types import Role
 
@@ -566,7 +573,7 @@ class Gravity(Interaction):
     def _prepare(self, s):
         super()._prepare(s)
         theta, m = s.target.theta, s.target.m
-        self.laws_ = [ConstraintLaw(m * s.l * theta.diff(s.t, 2) == -m * s.g * sin(theta))]
+        self.laws_ = [StaticLaw(constraint=m * s.l * theta.diff(s.t, 2) == -m * s.g * sin(theta))]
 
 
 bob = Element('bob', values={'theta': 0.5, "theta'": 0.5, 'm': 1.0})
@@ -600,12 +607,12 @@ The equations read `"bob.theta'"` for `bob.theta` and `'-gravity.g*sin(bob.theta
   `UpdateLaw(x, x + x(t=t - 1))` with `values={'x': 1, 'x[-1]': 0}` is the Fibonacci recurrence.
 
 ```python continuation
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 
 fibonacci = Interaction(
     'fibonacci',
     roles={'target': 'fib'},
-    laws=lambda s: [UpdateLaw(s.target.x, s.target.x + s.target.x(t=s.t - 1))],
+    laws=lambda s: [DynamicLaw(target=s.target.x, update=s.target.x + s.target.x(t=s.t - 1))],
 )
 numbers = System(elements=[Element('fib', values={'x': 1, 'x[-1]': 0})], interactions=[fibonacci]).prepare()
 numbers.simulate(horizon=6).get_values('fib.x').tolist()

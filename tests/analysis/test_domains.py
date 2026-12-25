@@ -11,7 +11,7 @@ from sage.all__sagemath_symbolics import SR
 from skcomplex.analysis import DomainsResult, domains
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, RateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw
 from skcomplex.components.laws.utils import laplacian
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.engine.solvers import RungeKuttaSolver, SplitSolver
@@ -28,7 +28,7 @@ BRUSSELATOR_SOLVER = RungeKuttaSolver(dt=0.01)
 def _swift_hohenberg_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the gradient flow `u_t = r u - (1 + laplacian)^2 u - u^3` of the Swift-Hohenberg free energy."""
     u = s.target.u
-    return [RateLaw(u, -(u**3) + s.r * u - u - 2 * laplacian(u) - laplacian(laplacian(u)))]
+    return [DynamicLaw(target=u, rate=-(u**3) + s.r * u - u - 2 * laplacian(u) - laplacian(laplacian(u)))]
 
 
 def _swift_hohenberg(random_state: int) -> System:
@@ -47,30 +47,33 @@ def _swift_hohenberg(random_state: int) -> System:
 
 def _feed_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the feed `A -> U` at the supply `k`."""
-    return [RateLaw(s.target.u, 1 * SR(s.k))]
+    return [DynamicLaw(target=s.target.u, rate=1 * SR(s.k))]
 
 
 def _conversion_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the conversion `B + U -> V + D` at the supply `k`."""
     propensity = SR(s.k) * s.target.u
-    return [RateLaw(s.target.u, -1 * propensity), RateLaw(s.target.v, 1 * propensity)]
+    return [DynamicLaw(target=s.target.u, rate=-1 * propensity), DynamicLaw(target=s.target.v, rate=1 * propensity)]
 
 
 def _brusselator_autocatalysis_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the cubic autocatalysis `2U + V -> 3U`."""
     propensity = SR(s.k) * s.target.v * s.target.u**2
-    return [RateLaw(s.target.v, -1 * propensity), RateLaw(s.target.u, 1 * propensity)]
+    return [DynamicLaw(target=s.target.v, rate=-1 * propensity), DynamicLaw(target=s.target.u, rate=1 * propensity)]
 
 
 def _brusselator_decay_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the decay `U -> E`."""
-    return [RateLaw(s.target.u, -1 * (SR(s.k) * s.target.u))]
+    return [DynamicLaw(target=s.target.u, rate=-1 * (SR(s.k) * s.target.u))]
 
 
 def _brusselator_diffusion_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the diffusion of `u` and `v` at the diffusivities `Du` and `Dv`."""
     u, v = s.target.u, s.target.v
-    return [RateLaw(u.diff(s.t), s.Du * laplacian(u)), RateLaw(v.diff(s.t), s.Dv * laplacian(v))]
+    return [
+        DynamicLaw(target=u.diff(s.t), rate=s.Du * laplacian(u)),
+        DynamicLaw(target=v.diff(s.t), rate=s.Dv * laplacian(v)),
+    ]
 
 
 def _brusselator(b: float, random_state: int) -> System:

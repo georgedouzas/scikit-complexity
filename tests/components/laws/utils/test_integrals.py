@@ -15,7 +15,7 @@ from sage.sets.real_set import RealSet
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import (
     coordinate,
     cumulative_integral,
@@ -107,7 +107,11 @@ def test_integral_transform_with_an_antisymmetric_kernel_conserves_the_total() -
 
     space = PhaseSpace(LatticeSpace((1,)), [('z', 50, 0.0, 1.0, False)]).prepare()
     start = 1.0 + np.sin(3 * space.coordinates_['z'])[None, :]
-    transform = Interaction('r', roles={'target': 'g'}, laws=lambda s: [RateLaw(s.target.x.diff(s.t), rate(s))])
+    transform = Interaction(
+        'r',
+        roles={'target': 'g'},
+        laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=rate(s))],
+    )
     system = System(
         elements=[AmountElement('g', x=start, space=space)],
         interactions=[transform],

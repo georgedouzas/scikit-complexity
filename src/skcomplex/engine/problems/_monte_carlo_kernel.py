@@ -103,13 +103,13 @@ class MonteCarloKernel(BaseKernel):
     Examples:
         >>> from skcomplex.components.elements import Element
         >>> from skcomplex.components.interactions import Interaction
-        >>> from skcomplex.components.laws import ObjectiveLaw
+        >>> from skcomplex.components.laws import StaticLaw
         >>> from skcomplex.components.laws.utils import neighbors
         >>> from skcomplex.components.spaces import LatticeSpace
         >>> from skcomplex.engine.solvers import MetropolisSolver
         >>> from skcomplex.systems import System
-        >>> sampling = Interaction('sampling', roles={'target': 'spins'},
-        ...     laws=lambda s: [ObjectiveLaw(-s.target.spin * neighbors(s.target.other.spin), s.target.spin)])
+        >>> sampling = Interaction('sampling', roles={'target': 'spins'}, laws=lambda s: [StaticLaw(
+        ...     objective=-s.target.spin * neighbors(s.target.other.spin), over=s.target.spin)])
         >>> spins = Element('spins', values={'spin': [1.0] * 16}, space=LatticeSpace((4, 4)))
         >>> solver = MetropolisSolver(moves={'spins.spin': 'flip'})
         >>> system = System(elements=[spins], interactions=[sampling], solver=solver)

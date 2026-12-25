@@ -20,7 +20,7 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.systems import System
 
@@ -30,7 +30,7 @@ rod = Element('rod', values={'u': [10.0, 0.0, 0.0, 0.0, 0.0]}, space=ring)
 
 def conduct(s):
     flow = s.source.u - s.target.u
-    return [RateLaw(s.target.u.diff(s.t), flow), RateLaw(s.source.u.diff(s.t), -flow)]
+    return [DynamicLaw(target=s.target.u.diff(s.t), rate=flow), DynamicLaw(target=s.source.u.diff(s.t), rate=-flow)]
 
 
 conduction = Interaction('conduction', among='rod', laws=conduct, along='edges')
@@ -46,7 +46,7 @@ live when exactly one of its two neighbours is live, and a single live cell grow
 system step in discrete time.
 
 ```python continuation
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import Neighborhood
 
 cells = Element('cells', values={'c': [0, 0, 0, 1, 0, 0, 0]}, space=LatticeSpace(7))
@@ -54,7 +54,9 @@ pair = Neighborhood('radius', {'radius': 1, 'metric': 'manhattan'})
 rule = Interaction(
     'rule',
     roles={'target': 'cells'},
-    laws=lambda s: [UpdateLaw(s.target.c, {1: 1}, neighborhood=pair, rule='totalistic')],
+    laws=lambda s: [
+        DynamicLaw(target=s.target.c, update={1: 1}, update_params={'neighborhood': pair, 'rule': 'totalistic'})
+    ],
 )
 automaton = System(elements=[cells], interactions=[rule]).prepare()
 automaton.simulate(horizon=2).get_values('cells.c').astype(int).tolist()
@@ -129,15 +131,15 @@ import networkx as nx
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import NetworkSpace
 from skcomplex.systems import System
 
 
 def infect(s):
     return [
-        RateLaw(s.target.x.diff(s.t), 0.5 * (1 - s.target.x) * s.source.x),
-        RateLaw(s.source.x.diff(s.t), 0.5 * (1 - s.source.x) * s.target.x),
+        DynamicLaw(target=s.target.x.diff(s.t), rate=0.5 * (1 - s.target.x) * s.source.x),
+        DynamicLaw(target=s.source.x.diff(s.t), rate=0.5 * (1 - s.source.x) * s.target.x),
     ]
 
 
@@ -160,7 +162,10 @@ from sage.all__sagemath_symbolics import sin
 
 def pull(s):
     gap = sin(s.source.theta - s.target.theta)
-    return [RateLaw(s.target.theta.diff(s.t), gap), RateLaw(s.source.theta.diff(s.t), -gap)]
+    return [
+        DynamicLaw(target=s.target.theta.diff(s.t), rate=gap),
+        DynamicLaw(target=s.source.theta.diff(s.t), rate=-gap),
+    ]
 
 
 grid = NetworkSpace(nx.cycle_graph(4))
@@ -227,12 +232,14 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import ContinuousSpace
 from skcomplex.systems import System
 
 moving = {'x': [[0.9, 0.5], [0.2, 0.5]], "x'": [[1.0, 0.0], [0.0, 1.0]]}
-coast = Interaction('coast', roles={'target': 'atoms'}, laws=lambda s: [RateLaw(s.target.x.diff(s.t, 2), 0.0)])
+coast = Interaction(
+    'coast', roles={'target': 'atoms'}, laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t, 2), rate=0.0)]
+)
 box = ContinuousSpace(extent=(1.0, 1.0), boundary='periodic')
 atoms = Element('atoms', values=moving, n_members=2, space=box)
 gas = System(elements=[atoms], interactions=[coast]).prepare()
@@ -264,7 +271,7 @@ steps it has lived there.
 ```python continuation
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 
 
@@ -276,7 +283,9 @@ town = ContinuousSpace(extent=(4.0, 2.0), regions={'west': districts[0], 'east':
 residents = Element(
     'residents', values={'steps': 0.0, 'region': ['west'] * 10 + ['east'] * 20}, n_members=30, space=town
 )
-living = Interaction('living', roles={'target': 'residents'}, laws=lambda s: [UpdateLaw(s.target, settle)])
+living = Interaction(
+    'living', roles={'target': 'residents'}, laws=lambda s: [DynamicLaw(target=s.target, update=settle)]
+)
 start = System(elements=[residents], interactions=[living], random_state=0).prepare().simulate(horizon=1)
 x = start.get_agents('residents', 0).locations[:, 0]
 bool((x[:10] <= 2.0).all() and (x[10:] >= 2.0).all())
@@ -376,7 +385,7 @@ import skfem
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import laplacian
 from skcomplex.systems import System
 from skcomplex.types import Role
@@ -391,7 +400,7 @@ class Conduction(Interaction):
     def _prepare(self, s):
         super()._prepare(s)
         u = s.target.u
-        self.laws_ = [RateLaw(u.diff(s.t), s.D * laplacian(u))]
+        self.laws_ = [DynamicLaw(target=u.diff(s.t), rate=s.D * laplacian(u))]
 
 
 shape = skfem.MeshTri.init_lshaped().refined(1)
@@ -602,7 +611,7 @@ elementary cellular automaton reads the left and the right neighbour of each cel
 ```python
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.systems import System
 
@@ -610,7 +619,9 @@ cells = Element('cells', values={'c': [0, 0, 0, 1, 0, 0, 0]}, space=LatticeSpace
 sides = Neighborhood('lattice', {'offsets': [(-1,), (1,)]})
 parity = lambda left, right, **kwargs: (left + right) % 2
 rule = Interaction(
-    'rule', roles={'target': 'cells'}, laws=lambda s: [UpdateLaw(s.target.c, parity, neighborhood=sides)]
+    'rule',
+    roles={'target': 'cells'},
+    laws=lambda s: [DynamicLaw(target=s.target.c, update=parity, update_params={'neighborhood': sides})],
 )
 system = System(elements=[cells], interactions=[rule]).prepare()
 system.simulate(horizon=2).get_values('cells.c').astype(int).tolist()
@@ -627,7 +638,11 @@ upwind = Neighborhood('lattice', {'offsets': [(-1,)]})
 flow = Interaction(
     'flow',
     roles={'target': 'river'},
-    laws=lambda s: [UpdateLaw(s.target.c, lambda upstream, **kwargs: upstream, neighborhood=upwind)],
+    laws=lambda s: [
+        DynamicLaw(
+            target=s.target.c, update=lambda upstream, **kwargs: upstream, update_params={'neighborhood': upwind}
+        )
+    ],
 )
 system = System(elements=[river], interactions=[flow]).prepare()
 system.simulate(horizon=2).get_values('river.c').astype(int).tolist()
@@ -669,7 +684,7 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import LatticeSpace, Neighborhood, NetworkSpace
 from skcomplex.systems import System
 
@@ -679,7 +694,7 @@ def catch(infected, *contacts, **kwargs):
 
 
 def spread_over(neighborhood):
-    return lambda s: [UpdateLaw(s.target.x, catch, neighborhood=neighborhood)]
+    return lambda s: [DynamicLaw(target=s.target.x, update=catch, update_params={'neighborhood': neighborhood})]
 
 
 people = Element('people', values={'x': [1, 0, 0, 0, 0]}, space=NetworkSpace(nx.path_graph(5)))
@@ -745,7 +760,7 @@ import networkx as nx
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import exterior_derivative, neighbors
 from skcomplex.components.spaces import CellComplexSpace, Neighborhood, NetworkSpace
 from skcomplex.systems import System
@@ -756,7 +771,9 @@ flows = Element(
     'flows', values={'a': [1, 0, 0, 0, 0], 'n': 0.0}, space=CellComplexSpace(NetworkSpace(ring)), on='edges'
 )
 circulation = lambda s: neighbors(exterior_derivative(s.target.a), kind='sum', neighborhood=Neighborhood('coface'))
-around = Interaction('around', roles={'target': 'flows'}, laws=lambda s: [UpdateLaw(s.target.n, circulation(s))])
+around = Interaction(
+    'around', roles={'target': 'flows'}, laws=lambda s: [DynamicLaw(target=s.target.n, update=circulation(s))]
+)
 system = System(elements=[flows], interactions=[around]).prepare()
 system.simulate(horizon=1).get_values('flows.n')[-1].tolist()
 ```
@@ -770,7 +787,9 @@ them.
 ```python continuation
 from skcomplex.components.spaces import LatticeSpace
 
-count_cofaces = lambda s: [UpdateLaw(s.target.n, neighbors(1.0, kind='sum', neighborhood=Neighborhood('coface')))]
+count_cofaces = lambda s: [
+    DynamicLaw(target=s.target.n, update=neighbors(1.0, kind='sum', neighborhood=Neighborhood('coface')))
+]
 links = Element('links', values={'n': 0.0}, space=CellComplexSpace(LatticeSpace((3, 3))), on='edges')
 count = Interaction('count', roles={'target': 'links'}, laws=count_cofaces)
 counts = System(elements=[links], interactions=[count]).prepare().simulate(horizon=1)
@@ -813,14 +832,14 @@ model birds align with the flockmates they see within a range. Here each bird co
 ```python
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import neighbors
 from skcomplex.components.spaces import ContinuousSpace, Neighborhood
 from skcomplex.systems import System
 
 
 def counting(neighborhood):
-    return lambda s: [UpdateLaw(s.target.seen, neighbors(1.0, neighborhood=neighborhood))]
+    return lambda s: [DynamicLaw(target=s.target.seen, update=neighbors(1.0, neighborhood=neighborhood))]
 
 
 birds = {'x': [1.0, 1.5, 2.0, 6.0, 9.8], 'y': [1.0, 1.0, 1.2, 6.0, 1.0], 'seen': 0.0}
@@ -855,7 +874,7 @@ neighbours, and grains that leave the grid are lost.
 ```python
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.systems import System
 
@@ -868,7 +887,9 @@ board = LatticeSpace((3, 3), boundary='fixed')
 pile = Element('pile', values={'h': [0, 0, 0, 0, 4, 0, 0, 0, 0]}, space=board)
 cross = Neighborhood('radius', {'radius': 1, 'metric': 'manhattan', 'center': True})
 toppling = Interaction(
-    'toppling', roles={'target': 'pile'}, laws=lambda s: [UpdateLaw(s.target.h, topple, neighborhood=cross)]
+    'toppling',
+    roles={'target': 'pile'},
+    laws=lambda s: [DynamicLaw(target=s.target.h, update=topple, update_params={'neighborhood': cross})],
 )
 sandpile = System(elements=[pile], interactions=[toppling]).prepare()
 sandpile.simulate(horizon=1).get_values('pile.h')[-1].reshape(3, 3).tolist()
@@ -894,7 +915,9 @@ camps[5] = 0
 people = Element('people', values={'o': camps}, space=LatticeSpace((4, 4)))
 moore = Neighborhood('radius', {'radius': 1, 'metric': 'chebyshev', 'center': True})
 vote = Interaction(
-    'vote', roles={'target': 'people'}, laws=lambda s: [UpdateLaw(s.target.o, majority, neighborhood=moore)]
+    'vote',
+    roles={'target': 'people'},
+    laws=lambda s: [DynamicLaw(target=s.target.o, update=majority, update_params={'neighborhood': moore})],
 )
 opinions = System(elements=[people], interactions=[vote]).prepare().simulate(horizon=1)
 opinions.get_values('people.o')[-1].reshape(4, 4).astype(int).tolist()
@@ -942,7 +965,7 @@ bird.
 ```python
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import neighbors
 from skcomplex.components.spaces import ContinuousSpace, Neighborhood
 from skcomplex.systems import System
@@ -951,7 +974,7 @@ from skcomplex.systems import System
 def following(k):
     nearest = Neighborhood('nearest', {'k': k})
     return lambda s: [
-        UpdateLaw(s.target.heading, neighbors(s.target.other.heading, kind='mean', neighborhood=nearest))
+        DynamicLaw(target=s.target.heading, update=neighbors(s.target.other.heading, kind='mean', neighborhood=nearest))
     ]
 
 
@@ -1009,14 +1032,14 @@ corners of a square and one at its centre.
 ```python
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import neighbors
 from skcomplex.components.spaces import ContinuousSpace, LatticeSpace, Neighborhood
 from skcomplex.systems import System
 
 
 def touching(neighborhood):
-    return lambda s: [UpdateLaw(s.target.touching, neighbors(1.0, neighborhood=neighborhood))]
+    return lambda s: [DynamicLaw(target=s.target.touching, update=neighbors(1.0, neighborhood=neighborhood))]
 
 
 cells = {'x': [0.5, 1.5, 1.5, 0.5, 1.0], 'y': [0.5, 0.5, 1.5, 1.5, 1.0], 'touching': 0.0}

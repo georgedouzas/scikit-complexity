@@ -15,15 +15,15 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 
 
 def hunt(s):
     prey, predators = s.prey.x, s.predators.x
     return [
-        RateLaw(prey, s.r * prey - s.a * prey * predators),
-        RateLaw(predators, s.b * prey * predators - s.d * predators),
+        DynamicLaw(target=prey, rate=s.r * prey - s.a * prey * predators),
+        DynamicLaw(target=predators, rate=s.b * prey * predators - s.d * predators),
     ]
 
 
@@ -99,7 +99,7 @@ An observable reads the derivatives of a state as a law does, with `x.diff(s.t)`
 ```python continuation
 def swing(s):
     x = s.target.x
-    return [RateLaw(x.diff(s.t, 2), -x - x.diff(s.t))]
+    return [DynamicLaw(target=x.diff(s.t, 2), rate=-x - x.diff(s.t))]
 
 
 def speed(s):
@@ -133,12 +133,12 @@ from sage.all__sagemath_symbolics import I, exp
 from skcomplex.types import Observable
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 
 
 def turn(s):
-    return [RateLaw(s.target.theta, s.target.omega)]
+    return [DynamicLaw(target=s.target.theta, rate=s.target.omega)]
 
 
 def phase_vector(member):
@@ -168,7 +168,7 @@ a speed that scales every frequency, and the mean angular velocity of the oscill
 
 ```python continuation
 def spin(s):
-    return [RateLaw(s.target.theta, s.speed * s.target.omega)]
+    return [DynamicLaw(target=s.target.theta, rate=s.speed * s.target.omega)]
 
 
 def angular_velocity(member):
@@ -212,7 +212,7 @@ class MeanField(Interaction):
     def _prepare(self, s):
         super()._prepare(s)
         theta = s.target.theta
-        self.laws_ = [RateLaw(theta, s.K * (s.Y.value * cos(theta) - s.X.value * sin(theta)))]
+        self.laws_ = [DynamicLaw(target=theta, rate=s.K * (s.Y.value * cos(theta) - s.X.value * sin(theta)))]
 
 
 def cosine(member):
@@ -264,7 +264,7 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import System
 
@@ -272,8 +272,8 @@ from skcomplex.systems import System
 def hunt(s):
     prey, predators = s.prey.x, s.predators.x
     return [
-        RateLaw(prey, s.r * prey - s.a * prey * predators),
-        RateLaw(predators, s.b * prey * predators - s.d * predators),
+        DynamicLaw(target=prey, rate=s.r * prey - s.a * prey * predators),
+        DynamicLaw(target=predators, rate=s.b * prey * predators - s.d * predators),
     ]
 
 
@@ -361,7 +361,7 @@ from skcomplex.components.spaces import ContinuousSpace
 
 def spring(s):
     pull = 4.0 * (s.b.x - s.a.x)
-    return [RateLaw(s.a.x.diff(s.t, 2), pull), RateLaw(s.b.x.diff(s.t, 2), -pull)]
+    return [DynamicLaw(target=s.a.x.diff(s.t, 2), rate=pull), DynamicLaw(target=s.b.x.diff(s.t, 2), rate=-pull)]
 
 
 speed = ('points', {'position': 'x', 'color_by': "x'"})
@@ -463,15 +463,15 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 
 
 def hunt(s):
     prey, predators = s.prey.x, s.predators.x
     return [
-        RateLaw(prey, s.r * prey - s.a * prey * predators),
-        RateLaw(predators, s.b * prey * predators - s.d * predators),
+        DynamicLaw(target=prey, rate=s.r * prey - s.a * prey * predators),
+        DynamicLaw(target=predators, rate=s.b * prey * predators - s.d * predators),
     ]
 
 

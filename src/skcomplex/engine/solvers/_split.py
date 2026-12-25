@@ -69,13 +69,13 @@ class SplitSolver(Solver):
         >>> import numpy as np
         >>> from skcomplex.components.elements import Element
         >>> from skcomplex.components.interactions import Interaction
-        >>> from skcomplex.components.laws import RateLaw
+        >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.components.laws.utils import laplacian
         >>> from skcomplex.components.spaces import LatticeSpace
         >>> from skcomplex.engine.solvers import SplitSolver
         >>> from skcomplex.systems import System
-        >>> reaction = Interaction('reaction', roles={'target': 'cells'},
-        ...     laws=lambda s: [RateLaw(s.target.u, laplacian(s.target.u) + s.target.u - s.target.u**3)])
+        >>> reaction = Interaction('reaction', roles={'target': 'cells'}, laws=lambda s: [DynamicLaw(target=s.target.u,
+        ...     rate=laplacian(s.target.u) + s.target.u - s.target.u**3)])
         >>> space = LatticeSpace((32, 32), discretization='spectral')
         >>> cells = Element('cells', values={'u': np.random.default_rng(0).normal(0.0, 0.01, 1024)}, space=space)
         >>> solver = SplitSolver('etdrk4', dt=0.25)

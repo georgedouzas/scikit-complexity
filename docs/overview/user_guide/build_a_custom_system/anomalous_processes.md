@@ -20,14 +20,14 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import draw
 from skcomplex.systems import System
 
 
 def fly(s):
     x = s.target.x
-    return [UpdateLaw(x, x + draw('jump', 'levy_stable', alpha=1.5, beta=0.0))]
+    return [DynamicLaw(target=x, update=x + draw('jump', 'levy_stable', alpha=1.5, beta=0.0))]
 
 
 fliers = Element('fliers', values={'x': 0.0}, n_members=100)
@@ -74,7 +74,7 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import JumpLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import draw
 from skcomplex.systems import System
 from skcomplex.types import Role
@@ -89,12 +89,13 @@ class Trapping(Interaction):
     def _prepare(self, s):
         super()._prepare(s)
         x, waiting = s.target.x, draw('wait', 'pareto', b=s.alpha)
-        self.laws_ = [JumpLaw(waiting=waiting, reset={x: x + draw('jump', 'norm', loc=0, scale=1)}, label='jumps')]
+        self.laws_ = [
+            DynamicLaw(jumps={'jumps': {'waiting': waiting, 'reset': {x: x + draw('jump', 'norm', loc=0, scale=1)}}})
+        ]
 
 
 walkers = Element('walkers', values={'x': 0.0}, n_members=1000)
-system = System(
-    elements=[walkers], interactions=[Trapping('trapping', target='walkers')], random_state=0).prepare()
+system = System(elements=[walkers], interactions=[Trapping('trapping', target='walkers')], random_state=0).prepare()
 walk = system.simulate(horizon=np.arange(11) * 100.0)
 system.form_, bool(walk.get_values('jumps.renewals')[-1] > 1000)
 ```
@@ -133,12 +134,16 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import NoiseLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.solvers import FractionalEulerMaruyamaSolver
 from skcomplex.systems import System
 
 walkers = Element('walkers', values={'x': 0.0}, n_members=500)
-roughness = Interaction('roughness', roles={'target': 'walkers'}, laws=lambda s: [NoiseLaw(s.target.x, 1, hurst=0.3)])
+roughness = Interaction(
+    'roughness',
+    roles={'target': 'walkers'},
+    laws=lambda s: [DynamicLaw(target=s.target.x, noise=1, noise_params={'hurst': 0.3})],
+)
 system = System(
     elements=[walkers],
     interactions=[roughness],
@@ -182,7 +187,7 @@ import numpy as np
 from skcomplex.analysis import symbolic
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import fractional
 from skcomplex.engine.solvers import FractionalSolver
 from skcomplex.systems import System
@@ -190,7 +195,7 @@ from skcomplex.systems import System
 
 
 def relax(s):
-    return [RateLaw(fractional(s.target.x, 0.6), -s.target.x)]
+    return [DynamicLaw(target=fractional(s.target.x, 0.6), rate=-s.target.x)]
 
 
 relaxation = Interaction('relaxation', roles={'target': 'a'}, laws=relax)

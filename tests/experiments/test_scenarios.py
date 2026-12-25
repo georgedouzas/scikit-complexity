@@ -7,7 +7,7 @@ import pytest
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, RateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw
 from skcomplex.errors import ValidationError
 from skcomplex.experiments import compare_scenarios
 from skcomplex.systems import System
@@ -21,12 +21,12 @@ N_FARMERS = 10
 def _stock_growth_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the logistic growth of the stock `n` towards its carrying capacity."""
     n = s.target.n
-    return [RateLaw(n, s.r * n * (1 - n / s.K))]
+    return [DynamicLaw(target=n, rate=s.r * n * (1 - n / s.K))]
 
 
 def _harvest_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the catch of the stock by every farmer at the rate `effort`."""
-    return [RateLaw(s.target.n, -s.effort * N_FARMERS * s.target.n)]
+    return [DynamicLaw(target=s.target.n, rate=-s.effort * N_FARMERS * s.target.n)]
 
 
 def series_of(path):

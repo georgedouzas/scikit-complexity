@@ -9,7 +9,7 @@ import pytest
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
 from skcomplex.components.laws.utils import components
 from skcomplex.components.spaces import NetworkSpace
 from skcomplex.engine.problems import NetworkSnapshotResult
@@ -23,7 +23,7 @@ def _get_product(node: SimpleNamespace) -> object:
 
 def _size_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the size of the component of every node."""
-    return [UpdateLaw(s.target.cluster_size, components(1, kind='size'))]
+    return [DynamicLaw(target=s.target.cluster_size, update=components(1, kind='size'))]
 
 
 def _percolation(n_nodes: int, random_state: int) -> System:

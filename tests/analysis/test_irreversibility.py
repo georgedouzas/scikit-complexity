@@ -8,7 +8,7 @@ import pytest
 from skcomplex.analysis import IrreversibilityResult, correlation, irreversibility
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import JumpLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.errors import AnalysisError
 from skcomplex.systems import System
 
@@ -133,7 +133,10 @@ def _walker_currents(forward, backward, duration, paths, seed):
 
     def steps(s):
         """Return the steps ahead and behind at their rates."""
-        return [JumpLaw(forward, {s.target.ahead: 1}), JumpLaw(backward, {s.target.behind: 1})]
+        return [
+            DynamicLaw(jumps={'jump': {'frequency': forward, 'change': {s.target.ahead: 1}}}),
+            DynamicLaw(jumps={'jump': {'frequency': backward, 'change': {s.target.behind: 1}}}),
+        ]
 
     walker = Element('walker', values={'ahead': 0.0, 'behind': 0.0})
     system = System(elements=[walker], interactions=[Interaction('steps', roles={'target': 'walker'}, laws=steps)])

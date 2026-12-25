@@ -18,7 +18,7 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 from skcomplex.types import Role
 
@@ -34,7 +34,10 @@ class ConversionInteraction(Interaction):
         super()._prepare(context)
         target, source = context.target.x, context.source.x
         flow = context.a * target * source
-        self.laws_ = [RateLaw(target.diff(context.t), -flow), RateLaw(source.diff(context.t), flow)]
+        self.laws_ = [
+            DynamicLaw(target=target.diff(context.t), rate=-flow),
+            DynamicLaw(target=source.diff(context.t), rate=flow),
+        ]
 
 
 people = [Element('susceptible', values={'x': 99.0}), Element('infected', values={'x': 1.0})]
@@ -111,8 +114,8 @@ class PredationInteraction(Interaction):
         prey, predator = context.prey.x, context.predator.x
         meetings = prey * predator
         self.laws_ = [
-            RateLaw(prey.diff(context.t), -context.a * meetings),
-            RateLaw(predator.diff(context.t), context.b * meetings),
+            DynamicLaw(target=prey.diff(context.t), rate=-context.a * meetings),
+            DynamicLaw(target=predator.diff(context.t), rate=context.b * meetings),
         ]
 
 
@@ -130,7 +133,7 @@ gravity = Interaction(
     'gravity',
     roles={'target': 'ball'},
     params={'g': 9.81},
-    laws=lambda s: [RateLaw(s.target.x.diff(s.t, 2), -s.g)],
+    laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t, 2), rate=-s.g)],
 )
 fall = System(elements=[Element('ball', values={'x': 10.0})], interactions=[gravity]).prepare()
 round(float(fall.simulate(horizon=np.arange(2.0)).get_values('ball.x')[-1]), 3)
@@ -167,7 +170,7 @@ class SpeciesGrowthInteraction(Interaction):
 
     def _prepare(self, context):
         super()._prepare(context)
-        self.laws_ = [RateLaw(context.target.x, context.r * context.target.x)]
+        self.laws_ = [DynamicLaw(target=context.target.x, rate=context.r * context.target.x)]
 
 
 species = Element('species', values={'x': np.ones(3)}, n_members=3)
@@ -196,7 +199,7 @@ drift = Interaction(
     roles={'target': 'particles'},
     params={'v': [[1.0, 0.0], [0.0, 1.0], [1.0, 1.0]]},
     per_member={'v': 'target'},
-    laws=lambda s: [RateLaw(s.target.x, s.v[0] + 2 * s.v[1])],
+    laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.v[0] + 2 * s.v[1])],
 )
 particles = Element('particles', values={'x': np.zeros(3)}, n_members=3)
 moving = System(elements=[particles], interactions=[drift]).prepare()
@@ -215,7 +218,7 @@ and its updates from all of them add up. In the public goods game of Szabó and 
 group it belongs to when it cooperates, and each pot, tripled, is shared among the members of its group.
 
 ```python continuation
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import reduction
 from skcomplex.components.spaces import LatticeSpace
 
@@ -224,9 +227,9 @@ play = Interaction(
     among='players',
     along='neighborhoods',
     laws=lambda s: [
-        UpdateLaw(
-            s.member.payoff,
-            3.0 * reduction(s.members.strategy, over=s.members) / reduction(1, kind='count', over=s.members)
+        DynamicLaw(
+            target=s.member.payoff,
+            update=3.0 * reduction(s.members.strategy, over=s.members) / reduction(1, kind='count', over=s.members)
             - s.member.strategy,
         ),
     ],
@@ -255,7 +258,7 @@ its group, and `s.members`, every member of the group, which reductions read wit
 opinion, citizens discuss in groups of three and every group adopts the opinion of its majority.
 
 ```python continuation
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import reduction, where
 
 talks = Interaction(
@@ -264,7 +267,9 @@ talks = Interaction(
     along='partition',
     along_params={'size': 3},
     laws=lambda s: [
-        UpdateLaw(s.member.opinion, where(reduction(s.members.opinion, kind='mean', over=s.members) > 0.5, 1, 0))
+        DynamicLaw(
+            target=s.member.opinion, update=where(reduction(s.members.opinion, kind='mean', over=s.members) > 0.5, 1, 0)
+        )
     ],
 )
 citizens = Element('citizens', values={'opinion': [1.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0]}, n_members=9)

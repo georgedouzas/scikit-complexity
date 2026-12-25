@@ -20,7 +20,7 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 from skcomplex.types import Role
 
@@ -33,7 +33,7 @@ class Growth(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        self.laws_ = [RateLaw(s.target.x, s.r * s.target.x)]
+        self.laws_ = [DynamicLaw(target=s.target.x, rate=s.r * s.target.x)]
 
 
 class Predation(Interaction):
@@ -48,7 +48,7 @@ class Predation(Interaction):
     def _prepare(self, s):
         super()._prepare(s)
         x, y = s.prey.x, s.predators.x
-        self.laws_ = [RateLaw(x, -s.a * x * y), RateLaw(y, s.b * x * y - s.d * y)]
+        self.laws_ = [DynamicLaw(target=x, rate=-s.a * x * y), DynamicLaw(target=y, rate=s.b * x * y - s.d * y)]
 
 
 system = System(
@@ -87,7 +87,7 @@ class LogisticGrowth(Growth):
     def _prepare(self, s):
         super()._prepare(s)
         x = s.target.x
-        self.laws_ = [RateLaw(x, s.r * x * (1 - x / s.K))]
+        self.laws_ = [DynamicLaw(target=x, rate=s.r * x * (1 - x / s.K))]
 
 
 growth, predation = system.interactions
@@ -105,19 +105,25 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import JumpLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 
 compartments = {'S': 990, 'I': 10, 'R': 0}
 infection = Interaction(
     'infection',
     roles={'healthy': 'S', 'sick': 'I'},
-    laws=lambda s: [JumpLaw(0.0003 * s.healthy.x * s.sick.x, {s.healthy.x: -1, s.sick.x: +1})],
+    laws=lambda s: [
+        DynamicLaw(
+            jumps={'jump': {'frequency': 0.0003 * s.healthy.x * s.sick.x, 'change': {s.healthy.x: -1, s.sick.x: +1}}}
+        )
+    ],
 )
 recovery = Interaction(
     'recovery',
     roles={'sick': 'I', 'immune': 'R'},
-    laws=lambda s: [JumpLaw(0.1 * s.sick.x, {s.sick.x: -1, s.immune.x: +1})],
+    laws=lambda s: [
+        DynamicLaw(jumps={'jump': {'frequency': 0.1 * s.sick.x, 'change': {s.sick.x: -1, s.immune.x: +1}}})
+    ],
 )
 people = [Element(name, values={'x': count}) for name, count in compartments.items()]
 epidemic = System(elements=people, interactions=[infection, recovery], random_state=0)
@@ -142,13 +148,13 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 
 
 def hunting(s):
     x, y = s.prey.x, s.predators.x
-    return [RateLaw(x, 1.1 * x - 0.4 * x * y), RateLaw(y, 0.1 * x * y - 0.4 * y)]
+    return [DynamicLaw(target=x, rate=1.1 * x - 0.4 * x * y), DynamicLaw(target=y, rate=0.1 * x * y - 0.4 * y)]
 
 
 predation = Interaction('predation', roles={'prey': 'prey', 'predators': 'predators'}, laws=hunting)
@@ -203,7 +209,7 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 from skcomplex.types import Role
 
@@ -225,7 +231,10 @@ class Predation(Interaction):
     def _prepare(self, s):
         super()._prepare(s)
         contacts = s.predator.n * s.prey.n
-        self.laws_ = [RateLaw(s.prey.n, -s.a * contacts), RateLaw(s.predator.n, s.b * contacts)]
+        self.laws_ = [
+            DynamicLaw(target=s.prey.n, rate=-s.a * contacts),
+            DynamicLaw(target=s.predator.n, rate=s.b * contacts),
+        ]
 
 
 landscape = System(
@@ -250,7 +259,7 @@ of its states, so two islands with the same model stay apart.
 ```python continuation
 def hunting(s):
     x, y = s.prey.x, s.predators.x
-    return [RateLaw(x, 1.1 * x - 0.4 * x * y), RateLaw(y, 0.1 * x * y - 0.4 * y)]
+    return [DynamicLaw(target=x, rate=1.1 * x - 0.4 * x * y), DynamicLaw(target=y, rate=0.1 * x * y - 0.4 * y)]
 
 
 def build_island(label, prey):

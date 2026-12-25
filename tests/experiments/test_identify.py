@@ -12,7 +12,7 @@ from sklearn.preprocessing import PolynomialFeatures
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.solvers import ScipyODESolver
 from skcomplex.enums import FormKind
 from skcomplex.errors import ValidationError
@@ -56,9 +56,9 @@ def _linear_laws(s):
     """Return the rate laws `dx/dt = A x` of the linear element."""
     x, y, z = s.target.x, s.target.y, s.target.z
     return [
-        RateLaw(x, float(MATRIX[0, 0]) * x + float(MATRIX[0, 1]) * y),
-        RateLaw(y, float(MATRIX[1, 0]) * x + float(MATRIX[1, 1]) * y + float(MATRIX[1, 2]) * z),
-        RateLaw(z, float(MATRIX[2, 2]) * z),
+        DynamicLaw(target=x, rate=float(MATRIX[0, 0]) * x + float(MATRIX[0, 1]) * y),
+        DynamicLaw(target=y, rate=float(MATRIX[1, 0]) * x + float(MATRIX[1, 1]) * y + float(MATRIX[1, 2]) * z),
+        DynamicLaw(target=z, rate=float(MATRIX[2, 2]) * z),
     ]
 
 
@@ -66,8 +66,8 @@ def _driven_laws(s):
     """Return the rate laws of the driven element."""
     x, y, u = s.target.x, s.target.y, s.target.u
     return [
-        RateLaw(x, float(DRIVEN[0, 0]) * x + float(DRIVEN[0, 1]) * y + float(DRIVE[0]) * u),
-        RateLaw(y, float(DRIVEN[1, 0]) * x + float(DRIVEN[1, 1]) * y + float(DRIVE[1]) * u),
+        DynamicLaw(target=x, rate=float(DRIVEN[0, 0]) * x + float(DRIVEN[0, 1]) * y + float(DRIVE[0]) * u),
+        DynamicLaw(target=y, rate=float(DRIVEN[1, 0]) * x + float(DRIVEN[1, 1]) * y + float(DRIVE[1]) * u),
     ]
 
 

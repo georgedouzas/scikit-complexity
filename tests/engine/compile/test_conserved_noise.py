@@ -6,7 +6,7 @@ import pytest
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import NoiseLaw
+from skcomplex.components.laws import DynamicLaw, NoiseLaw
 from skcomplex.components.spaces import LatticeSpace, NetworkSpace
 from skcomplex.engine._utils import symbol
 from skcomplex.engine.compile._pass_compiler import PassCompiler
@@ -21,7 +21,7 @@ def _conserved(element, amplitude=lambda s: s.target.a):
     noise = Interaction(
         'noise',
         roles={'target': element.label},
-        laws=lambda s: [NoiseLaw(s.target.rho, amplitude(s), conserved=True)],
+        laws=lambda s: [DynamicLaw(target=s.target.rho, noise=amplitude(s), noise_params={'conserved': True})],
     )
     return System(elements=[element], interactions=[noise])
 

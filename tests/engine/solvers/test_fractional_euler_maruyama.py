@@ -8,7 +8,7 @@ import pytest
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, NoiseLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, NoiseLaw
 from skcomplex.engine.solvers import FractionalEulerMaruyamaSolver, SDESolver
 from skcomplex.errors import SolverError, TagError
 from skcomplex.systems import System
@@ -28,7 +28,7 @@ class NoiseInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the noise of the walkers."""
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [NoiseLaw(context.target.x, 1, hurst=self.hurst)]
+        self.laws_: list[BaseTerm] = [DynamicLaw(target=context.target.x, noise=1, noise_params={'hurst': self.hurst})]
 
 
 class TaggedNoiseInteraction(NoiseInteraction):
@@ -133,7 +133,7 @@ def test_fractional_euler_maruyama_rejects_a_changed_hurst_index():
     noise = Interaction(
         'noise',
         roles={'target': 'w'},
-        laws=lambda s: [NoiseLaw(s.target.x, 1, hurst=s.target.H)],
+        laws=lambda s: [DynamicLaw(target=s.target.x, noise=1, noise_params={'hurst': s.target.H})],
     )
     solver = FractionalEulerMaruyamaSolver(dt=0.1, horizon=10)
     system = System(

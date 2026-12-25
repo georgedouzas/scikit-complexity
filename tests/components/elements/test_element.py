@@ -10,7 +10,7 @@ from sklearn.base import clone
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import JumpLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import ContinuousSpace, LatticeSpace, NetworkSpace, PhaseSpace
 from skcomplex.engine.compile._pass_compiler import PassCompiler
 from skcomplex.errors import LabelError, ValidationError
@@ -56,12 +56,12 @@ def _system(element, laws, **settings):
 
 def _decay(s):
     """Return the decay of a stock at its own rate."""
-    return [RateLaw(s.target.n, -s.target.k * s.target.n)]
+    return [DynamicLaw(target=s.target.n, rate=-s.target.k * s.target.n)]
 
 
 def _debt(s):
     """Return the growth of the debt of a firm, slowed by the leverage."""
-    return [RateLaw(s.target.debt, s.target.r * s.target.debt * (1 - _leverage(s.target)))]
+    return [DynamicLaw(target=s.target.debt, rate=s.target.r * s.target.debt * (1 - _leverage(s.target)))]
 
 
 def _leverage(s):
@@ -168,7 +168,7 @@ def test_agent_state_named_like_view_raises_error():
 
     settlers = Element('settlers', values={'alive': 0.0}, n_members=2)
     with pytest.raises(LabelError, match=r'settlers declare the variables alive,.*reserved'):
-        _system(settlers, lambda s: [UpdateLaw(s.target, stay)]).prepare()
+        _system(settlers, lambda s: [DynamicLaw(target=s.target, update=stay)]).prepare()
 
 
 def test_numpy_scalar_times_vector_is_rejected():
@@ -176,7 +176,7 @@ def test_numpy_scalar_times_vector_is_rejected():
     moving = Element('m', values={'v': [1.0, 2.0]})
     system = _system(
         moving,
-        lambda s: [RateLaw(s.target.v, np.float64(2.0) * s.target.v)],
+        lambda s: [DynamicLaw(target=s.target.v, rate=np.float64(2.0) * s.target.v)],
         space=ContinuousSpace(n_dim=2),
     )
     with pytest.raises(ValidationError, match='NumPy array'):
@@ -188,11 +188,14 @@ def test_numpy_scalar_values_match_floats():
 
     def numpy_laws(s):
         """Return the decay and the inflow written with NumPy scalars."""
-        return [RateLaw(s.target.x, np.float64(-0.5) * s.target.x), RateLaw(s.target.x, np.float64(1.0))]
+        return [
+            DynamicLaw(target=s.target.x, rate=np.float64(-0.5) * s.target.x),
+            DynamicLaw(target=s.target.x, rate=np.float64(1.0)),
+        ]
 
     def float_laws(s):
         """Return the decay and the inflow written with Python floats."""
-        return [RateLaw(s.target.x, -0.5 * s.target.x), RateLaw(s.target.x, 1.0)]
+        return [DynamicLaw(target=s.target.x, rate=-0.5 * s.target.x), DynamicLaw(target=s.target.x, rate=1.0)]
 
     first, second = (
         _system(Element('d', values={'x': 2.0}), laws).prepare().simulate(horizon=_horizon(2, 0.5)).get_values('d.x')
@@ -205,7 +208,10 @@ def test_jump_increment_symbol_is_rejected():
     """Test that a jump whose increment is a parameter raises a named error naming the state and the increment."""
     counter = Element('c', values={'n': 0.0, 'k': 2.0})
     with pytest.raises(ValidationError, match=r'jump of n_c has the increment k_c.*number'):
-        _system(counter, lambda s: [JumpLaw(1.0, {s.target.n: s.target.k})]).prepare()
+        _system(
+            counter,
+            lambda s: [DynamicLaw(jumps={'jump': {'frequency': 1.0, 'change': {s.target.n: s.target.k}}})],
+        ).prepare()
 
 
 class _TableElement(Element):
@@ -314,7 +320,7 @@ def test_element_gives_the_hints_of_its_value_arguments():
 
 def _held(s):
     """Return a rate of zero of the value `n`, which holds it."""
-    return [RateLaw(s.target.n.diff(s.t), 0)]
+    return [DynamicLaw(target=s.target.n.diff(s.t), rate=0)]
 
 
 def test_element_on_a_lattice_reads_values_of_the_lattice_shape_row_by_row():

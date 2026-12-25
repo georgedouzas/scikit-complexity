@@ -52,10 +52,10 @@ def fractional(x: object, alpha: float) -> Expression:
 
     Examples:
         >>> from sage.all__sagemath_symbolics import var
-        >>> from skcomplex.components.laws import RateLaw
+        >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.components.laws.utils import fractional
         >>> x, k = var('x k')
-        >>> RateLaw(fractional(x, 0.5), -k * x).target
+        >>> DynamicLaw(target=fractional(x, 0.5), rate=-k * x).target
         fractional(x, 0.5)
     """
     order = SR(alpha)

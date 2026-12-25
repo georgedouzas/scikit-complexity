@@ -7,13 +7,17 @@ an epidemic with an infection and a recovery.
 ```python
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, StaticLaw
 from skcomplex.systems import System
 
 
 def spread(s):
     infected, recovered = 0.0003 * s.healthy.x * s.sick.x, 0.1 * s.sick.x
-    return [RateLaw(s.healthy.x, -infected), RateLaw(s.sick.x, infected - recovered), RateLaw(s.immune.x, recovered)]
+    return [
+        DynamicLaw(target=s.healthy.x, rate=-infected),
+        DynamicLaw(target=s.sick.x, rate=infected - recovered),
+        DynamicLaw(target=s.immune.x, rate=recovered),
+    ]
 
 
 people = [Element(name, values={'x': count}) for name, count in (('S', 990.0), ('I', 10.0), ('R', 0.0))]
@@ -85,19 +89,23 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import JumpLaw, ObjectiveLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw, StaticLaw
 from skcomplex.components.laws.utils import laplacian, neighbors
 from skcomplex.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.engine.solvers import MetropolisSolver, ScipyODESolver
 from skcomplex.systems import System
 
-gravity = Interaction('gravity', roles={'target': 'ball'}, laws=lambda s: [RateLaw(s.target.x.diff(s.t, 2), -9.81)])
+gravity = Interaction(
+    'gravity', roles={'target': 'ball'}, laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t, 2), rate=-9.81)]
+)
 ball = System(elements=[Element('ball', values={'x': 10.0, 'm': 1.0})], interactions=[gravity])
 
 bind = Interaction(
     'bind',
     roles={'a': 'A', 'b': 'B', 'c': 'C'},
-    laws=lambda s: [JumpLaw(0.01 * s.a.n * s.b.n, {s.a.n: -1, s.b.n: -1, s.c.n: +1})],
+    laws=lambda s: [
+        DynamicLaw(jumps={'jump': {'frequency': 0.01 * s.a.n * s.b.n, 'change': {s.a.n: -1, s.b.n: -1, s.c.n: +1}}})
+    ],
 )
 molecules = [Element(name, values={'n': n}) for name, n in (('A', 100), ('B', 80), ('C', 0))]
 jumps = System(elements=molecules, interactions=[bind])
@@ -109,7 +117,7 @@ rod = Element('rod', values={'u': start}, space=LatticeSpace(21, boundary={'u': 
 conduction = Interaction(
     'conduction',
     roles={'target': 'rod'},
-    laws=lambda s: [RateLaw(s.target.u.diff(s.t), laplacian(s.target.u))],
+    laws=lambda s: [DynamicLaw(target=s.target.u.diff(s.t), rate=laplacian(s.target.u))],
 )
 heat = System(elements=[rod], interactions=[conduction])
 
@@ -118,7 +126,7 @@ nearest = Neighborhood('lattice', {'offsets': ((-1, 0), (0, -1), (0, 1), (1, 0))
 
 def ising(s):
     spin = s.target.spin
-    return [ObjectiveLaw(-spin * sum(neighbors(spin, kind='each', neighborhood=nearest)) / 1.5, spin)]
+    return [StaticLaw(objective=-spin * sum(neighbors(spin, kind='each', neighborhood=nearest)) / 1.5, over=spin)]
 
 
 spins = Element('spins', values={'spin': np.ones(256)}, space=LatticeSpace((16, 16)))

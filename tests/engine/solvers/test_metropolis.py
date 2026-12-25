@@ -5,7 +5,7 @@ import pytest
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import ObjectiveLaw
+from skcomplex.components.laws import StaticLaw
 from skcomplex.components.laws.utils import neighbors, where
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.engine.solvers import MetropolisSolver
@@ -42,7 +42,7 @@ def test_metropolis_rejects_a_setting_that_is_not_positive(setting):
 def _potts(s):
     """Return the objective of a Potts color, minus its like neighbours over the temperature."""
     color = s.target.color
-    return [ObjectiveLaw(-neighbors(where(s.target.other.color == color, 1, 0)) / s.target.T, color)]
+    return [StaticLaw(objective=-neighbors(where(s.target.other.color == color, 1, 0)) / s.target.T, over=color)]
 
 
 def test_metropolis_moves_the_members_of_a_group_by_their_moves():

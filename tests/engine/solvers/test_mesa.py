@@ -15,7 +15,7 @@ from shapely import Point, Polygon, box
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import (
     ContinuousSpace,
     LatticeSpace,
@@ -47,12 +47,12 @@ PROBED: list[object] = []
 RECORDED_BOIDS = 'recorded_boids_two_dimensions.json'
 
 
-def _rule(label, target, rule, phase=None, **roles):
+def _rule(label, target, rule, phase='', **roles):
     """Return a one-off interaction that gives a rule to the members of its target and binds other groups by role."""
     return Interaction(
         label,
         roles={'target': target, **roles},
-        laws=lambda s: [UpdateLaw(s.target, rule, phase=phase)],
+        laws=lambda s: [DynamicLaw(target=s.target, update=rule, label=phase)],
     )
 
 
@@ -186,7 +186,7 @@ class Give(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the giving rule of the agents."""
         super()._prepare(context)
-        self.laws_ = [UpdateLaw(context.target, self.give)]
+        self.laws_ = [DynamicLaw(target=context.target, update=self.give)]
 
     def give(self, agent, system):
         """Give the transfer to a random agent of the group."""
@@ -215,7 +215,7 @@ class Pay(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the paying rule of the agents."""
         super()._prepare(context)
-        self.laws_ = [UpdateLaw(context.target, self.pay)]
+        self.laws_ = [DynamicLaw(target=context.target, update=self.pay)]
 
     def pay(self, agent, system):
         """Pay the first fee."""
@@ -244,7 +244,7 @@ class Tax(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the paying rule of the agents."""
         super()._prepare(context)
-        self.laws_ = [UpdateLaw(context.target, self.pay)]
+        self.laws_ = [DynamicLaw(target=context.target, update=self.pay)]
 
     def pay(self, agent, system):
         """Pay the transfer of the other interaction."""
@@ -300,7 +300,7 @@ class Levy(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the paying rule of the agents."""
         super()._prepare(context)
-        self.laws_ = [UpdateLaw(context.target, self.pay)]
+        self.laws_ = [DynamicLaw(target=context.target, update=self.pay)]
 
     def pay(self, agent, system):
         """Pay the own fee, or create a newborn agent before paying."""
@@ -349,7 +349,7 @@ def test_get_parameter_reads_the_vector_of_one_agent_from_an_entry_of_params():
         roles={'target': 'agents'},
         params={'taxes': [[0.25, 0.5], [0.0, 1.0]]},
         per_member={'taxes': 'target'},
-        laws=lambda s: [UpdateLaw(s.target, _pay_taxes)],
+        laws=lambda s: [DynamicLaw(target=s.target, update=_pay_taxes)],
     )
     system = System(elements=[Element('agents', values={'wealth': 1.0}, n_members=2)], interactions=[taxes])
     trajectory = system.prepare().simulate(horizon=1)
@@ -373,7 +373,7 @@ def test_get_parameter_raises_for_a_vector_per_member_with_no_index():
         roles={'target': 'agents'},
         params={'taxes': np.ones((2, 2))},
         per_member={'taxes': 'target'},
-        laws=lambda s: [UpdateLaw(s.target, _pay_all_taxes)],
+        laws=lambda s: [DynamicLaw(target=s.target, update=_pay_all_taxes)],
     )
     system = System(elements=[Element('agents', values={'wealth': 1.0}, n_members=2)], interactions=[taxes])
     with pytest.raises(SimulationError, match=r'Read one of them for the agent as taxes\[j\], with j below 2'):
@@ -407,7 +407,7 @@ def _fee_system(rule):
         roles={'target': 'agents'},
         params={'fee': [0.25, 0.25]},
         per_member={'fee': 'target'},
-        laws=lambda s: [UpdateLaw(s.target, rule)],
+        laws=lambda s: [DynamicLaw(target=s.target, update=rule)],
     )
     return System(elements=[Element('agents', values={'wealth': 1.0}, n_members=2)], interactions=[levy])
 
@@ -435,7 +435,7 @@ class Culler(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the culling rule of the whole system."""
         super()._prepare(context)
-        self.laws_ = [UpdateLaw(context, self.cull)]
+        self.laws_ = [DynamicLaw(target=context, update=self.cull)]
 
     def cull(self, system):
         """Remove the oldest agent while more than two remain."""
@@ -614,7 +614,7 @@ class Census(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the census rule of the whole system."""
         super()._prepare(context)
-        self.laws_ = [UpdateLaw(context, self.record)]
+        self.laws_ = [DynamicLaw(target=context, update=self.record)]
 
     def record(self, system):
         """Record the parameter, the counts and labels of the groups, and the space of the system."""
@@ -757,7 +757,11 @@ def test_agent_state_with_reserved_name_raises_error():
 def test_non_agent_state_may_take_agent_view_name():
     """Test that an element without rule laws keeps states named like attributes of the agent view."""
     cells = Element('cells', values={'alive': 1.0}, n_members=2)
-    decay = Interaction('decay', roles={'target': 'cells'}, laws=lambda s: [RateLaw(s.target.alive, -s.target.alive)])
+    decay = Interaction(
+        'decay',
+        roles={'target': 'cells'},
+        laws=lambda s: [DynamicLaw(target=s.target.alive, rate=-s.target.alive)],
+    )
     assert System(elements=[cells], interactions=[decay]).prepare().states_ == ('cells.alive[i]',)
 
 
@@ -894,7 +898,7 @@ class Budding(Interaction):
     def _prepare(self, context):
         """Set the rule of the agents."""
         super()._prepare(context)
-        self.laws_ = [UpdateLaw(context.target, self.bud)]
+        self.laws_ = [DynamicLaw(target=context.target, update=self.bud)]
 
     def bud(self, agent, system):
         """Create a child at the cell `(3, 4)` while the agent is alone."""
@@ -921,7 +925,7 @@ class Hop(Interaction):
     def _prepare(self, context):
         """Set the rule of the walkers."""
         super()._prepare(context)
-        self.laws_ = [UpdateLaw(context.target, self.hop)]
+        self.laws_ = [DynamicLaw(target=context.target, update=self.hop)]
 
     def hop(self, agent, system):
         """Move to the next town by changing the value `node`."""
@@ -989,7 +993,7 @@ class Echo(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rule of the members."""
         super()._prepare(context)
-        self.laws_ = [UpdateLaw(context.target, self.echo)]
+        self.laws_ = [DynamicLaw(target=context.target, update=self.echo)]
 
     def echo(self, agent, system):
         """Log the agent with the gain of the interaction."""
@@ -1060,7 +1064,7 @@ def _visited_system(phases: dict, size: int = 4, interactions=()) -> System:
 
 def _visits(visits: float) -> dict:
     """Return a phase of visits of agents drawn with replacement."""
-    return {'visit': {'activation': 'visits', 'visits': visits}}
+    return {'visit': {'laws': ['visit'], 'activation': 'visits', 'visits': visits}}
 
 
 def test_visits_draw_agents_with_replacement():
@@ -1086,7 +1090,7 @@ def test_composition_counts_the_values_of_a_state():
 
 def test_periodic_phase_runs_every_period_steps_from_its_offset():
     """Test that a phase of period three and offset one runs in the steps 1, 4, and 7 only."""
-    phases = {'visit': {'activation': 'sequential', 'period': 3, 'offset': 1}}
+    phases = {'visit': {'laws': ['visit'], 'activation': 'sequential', 'period': 3, 'offset': 1}}
     assert _stepped(_visited_system(phases, size=1), until=8).storage_['visit']['times'] == [1.0, 4.0, 7.0]
 
 
@@ -1096,7 +1100,7 @@ class OccupancyReader(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the reading rule of the whole system."""
         super()._prepare(context)
-        self.laws_ = [UpdateLaw(context, self.read)]
+        self.laws_ = [DynamicLaw(target=context, update=self.read)]
 
     def read(self, system):
         """Store the counts of the walkers by cell."""
@@ -1123,7 +1127,7 @@ class TotalReader(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the reading rule of the whole system."""
         super()._prepare(context)
-        self.laws_ = [UpdateLaw(context, self.read, phase='visit')]
+        self.laws_ = [DynamicLaw(target=context, update=self.read, label='visit')]
 
     def read(self, system):
         """Store the history of the total of the visits."""
@@ -1508,22 +1512,22 @@ def _market(label='system', solver=None, workers=0):
 
 def test_offer_before_acceptance():
     """Every acceptance refers to an offer made earlier in the same step."""
-    solver = MesaSolver(phases={'offers': {}, 'acceptance': {}})
+    solver = MesaSolver(phases={'offers': {'laws': ['offers']}, 'acceptance': {'laws': ['acceptance']}})
     trajectory = _market(solver=solver, workers=5).set_params(random_state=0).prepare().simulate(horizon=10)
     workers = trajectory.get_agents('workers', 10)
     assert np.all(workers.values['stale'] == 0)
     assert np.all(workers.values['accepted'] == trajectory.get_agents('employers', 10).values['offer'].max())
 
 
-def test_undeclared_phase_raises():
-    """A rule in a phase that the system does not declare raises an error."""
-    with pytest.raises(SimulationError, match='offers'):
-        _market().prepare().simulate(horizon=1)
+def test_phase_of_an_unknown_law_raises():
+    """A phase that lists a label no law has raises an error that names the label."""
+    with pytest.raises(ValidationError, match="'offer'"):
+        _market(solver=MesaSolver(phases={'offers': {'laws': ['offer']}})).prepare()
 
 
 def test_run_reads_the_phases_of_a_nested_system():
     """Test that rules run in a phase that the solver of a nested system declares."""
-    nested = _market('market', solver=MesaSolver(phases={'offers': {}}))
+    nested = _market('market', solver=MesaSolver(phases={'offers': {'laws': ['offers']}}))
     trajectory = System(systems=[nested], random_state=0).prepare().simulate(horizon=3)
     assert np.all(trajectory.get_agents('market/employers', 3).values['offer'] == 4.0)
 
@@ -1559,18 +1563,20 @@ def test_sequential_and_by_type_order():
             solver=MesaSolver(phases=phases),
         )
 
-    by_type = {'go': {'activation': 'by-type', 'groups': ['second', 'first']}}
+    by_type = {'go': {'laws': ['go'], 'activation': 'by-type', 'groups': ['second', 'first']}}
     system(by_type).set_params(random_state=0).prepare().simulate(horizon=1)
     assert [group for group, _ in seen] == ['second'] * 3 + ['first'] * 3
     seen.clear()
-    system({'go': {'activation': 'sequential'}}).set_params(random_state=0).prepare().simulate(horizon=1)
+    system({'go': {'laws': ['go'], 'activation': 'sequential'}}).set_params(random_state=0).prepare().simulate(
+        horizon=1,
+    )
     assert [identity for _, identity in seen] == sorted(identity for _, identity in seen)
 
 
 class AgentRule(Interaction):
     """Interaction whose rule changes every member of its target group at each step."""
 
-    def __init__(self, label, *, target: Role, rule=None, phase=None):
+    def __init__(self, label, *, target: Role, rule=None, phase=''):
         super().__init__(label)
         self.target = target
         self.rule = rule
@@ -1579,7 +1585,7 @@ class AgentRule(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rule of the members of the target group."""
         super()._prepare(context)
-        self.laws_ = [UpdateLaw(context.target, self.rule, phase=self.phase)]
+        self.laws_ = [DynamicLaw(target=context.target, update=self.rule, label=self.phase)]
 
 
 class Branching(Interaction):
@@ -1593,7 +1599,7 @@ class Branching(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rule of reproduction."""
         super()._prepare(context)
-        self.laws_ = [UpdateLaw(context.target, self.reproduce)]
+        self.laws_ = [DynamicLaw(target=context.target, update=self.reproduce)]
 
     def reproduce(self, agent, system):
         """Create the offspring of one individual, one generation later, and remove the individual."""
@@ -1700,7 +1706,7 @@ def test_phases_of_the_solver_run_in_order():
         clerk.best = max(trader.bid for trader in system.get_agents('traders'))
 
     class Settle(AgentRule):
-        def __init__(self, label, *, target: Role, traders: Role, rule=None, phase=None):
+        def __init__(self, label, *, target: Role, traders: Role, rule=None, phase=''):
             super().__init__(label, target=target, rule=rule, phase=phase)
             self.traders = traders
 
@@ -1712,7 +1718,7 @@ def test_phases_of_the_solver_run_in_order():
             Settle('settle', target='clerk', traders='traders', rule=settle, phase='settle'),
             AgentRule('quote', target='traders', rule=quote, phase='quote'),
         ],
-        solver=MesaSolver(phases={'quote': {}, 'settle': {}}),
+        solver=MesaSolver(phases={'quote': {'laws': ['quote']}, 'settle': {'laws': ['settle']}}),
         random_state=0,
     )
     trajectory = system.prepare().simulate(horizon=3)
@@ -1788,7 +1794,7 @@ class Braking(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rule of the whole road."""
         super()._prepare(context)
-        self.laws_ = [UpdateLaw(context, self.brake)]
+        self.laws_ = [DynamicLaw(target=context, update=self.brake)]
 
     def brake(self, system):
         """Slow every car by one cell per step with probability `p`."""
@@ -1820,7 +1826,7 @@ class Arrive(Interaction):
 
     def _prepare(self, context: SimpleNamespace) -> None:
         super()._prepare(context)
-        self.laws_ = [UpdateLaw(context, self.arrive)]
+        self.laws_ = [DynamicLaw(target=context, update=self.arrive)]
 
     def arrive(self, system: SimpleNamespace) -> None:
         """Add one member of age 0."""

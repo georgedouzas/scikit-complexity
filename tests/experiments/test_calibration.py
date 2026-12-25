@@ -10,7 +10,7 @@ from scipy import stats
 from sklearn.metrics import r2_score
 
 from skcomplex.components.elements import Element
-from skcomplex.components.laws import BaseTerm, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.errors import ValidationError
 from skcomplex.experiments import CalibrationResult, calibrate
@@ -62,7 +62,7 @@ def _compromise(first: AgentViewProtocol, second: AgentViewProtocol, system: Sys
 
 def _meetings_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the meetings of random pairs of agents."""
-    return [UpdateLaw(s, _meet)]
+    return [DynamicLaw(target=s, update=_meet)]
 
 
 def _deffuant(*, confidence: float = 0.2, random_state: int | None = None) -> System:

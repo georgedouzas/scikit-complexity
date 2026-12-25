@@ -9,7 +9,7 @@ from sage.all__sagemath_symbolics import SR, sin
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, RateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw
 from skcomplex.components.laws.utils import neighbors
 from skcomplex.components.spaces import BaseSpace, ContinuousSpace, Neighborhood
 from skcomplex.engine.compile._pass_compiler import PassCompiler
@@ -44,7 +44,7 @@ def _coupling_laws(neighborhood: Neighborhood, s: SimpleNamespace) -> list[BaseT
     """Return the lagged coupling of every phase to the phases within its neighbourhood, itself included."""
     theta, other = s.target.theta, s.target.other.theta
     summed = neighbors(sin(other - theta - s.alpha), neighborhood=neighborhood) - sin(s.alpha)
-    return [RateLaw(theta.diff(s.t), s.K * summed)]
+    return [DynamicLaw(target=theta.diff(s.t), rate=s.K * summed)]
 
 
 def _chimera_ring(n_oscillators: int, R: int, random_state: int | None = None) -> System:
@@ -67,7 +67,7 @@ def _chimera_ring(n_oscillators: int, R: int, random_state: int | None = None) -
         'rotation',
         roles={'target': 'ring'},
         params={'omega': 0.0},
-        laws=lambda s: [RateLaw(s.target.theta.diff(s.t), SR(s.omega))],
+        laws=lambda s: [DynamicLaw(target=s.target.theta.diff(s.t), rate=SR(s.omega))],
     )
     return System(elements=[ring], interactions=[rotation, coupling], random_state=random_state)
 

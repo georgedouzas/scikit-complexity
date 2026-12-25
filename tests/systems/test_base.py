@@ -10,7 +10,7 @@ from sklearn.base import clone
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, JumpLaw, ObjectiveLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, StaticLaw, UpdateLaw
 from skcomplex.engine.backends import BaseBackend, NumbaBackend, NumpyBackend
 from skcomplex.engine.runtime import TrajectoryResult
 from skcomplex.engine.solvers import BaseSolver, GradientDescentSolver, RungeKuttaSolver
@@ -23,7 +23,7 @@ from ..conftest import QueueInteraction, _lorenz, _lotka_volterra
 
 def _decay_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the decay of the unit at the rate `k`."""
-    return [RateLaw(s.target.x, -s.k * s.target.x)]
+    return [DynamicLaw(target=s.target.x, rate=-s.k * s.target.x)]
 
 
 def _squared_level(s: SimpleNamespace) -> object:
@@ -281,7 +281,7 @@ class CountInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the next count as the law."""
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [UpdateLaw(context.target.n, context.target.n + 1)]
+        self.laws_: list[BaseTerm] = [DynamicLaw(target=context.target.n, update=context.target.n + 1)]
 
 
 def test_get_tags_reads_the_domains_of_values_from_the_laws() -> None:
@@ -294,7 +294,11 @@ def test_get_tags_reads_the_domains_of_values_from_the_laws() -> None:
 
 def test_get_tags_reads_the_laws_of_a_one_off_interaction_once_prepared() -> None:
     """The kinds of laws a one-off interaction learns only when it is prepared are unknown until the system is."""
-    flip = Interaction('flip', roles={'target': 'voter'}, laws=lambda s: [UpdateLaw(s.target.n, 1 - s.target.n)])
+    flip = Interaction(
+        'flip',
+        roles={'target': 'voter'},
+        laws=lambda s: [DynamicLaw(target=s.target.n, update=1 - s.target.n)],
+    )
     system = System(elements=[Element('voter', values={'n': 0})], interactions=[flip])
     assert system.get_tags().system_tags.laws is None
     tags = system.prepare().get_tags().system_tags
@@ -303,7 +307,11 @@ def test_get_tags_reads_the_laws_of_a_one_off_interaction_once_prepared() -> Non
 
 def test_get_tags_drops_the_learned_tags_once_a_parameter_changes() -> None:
     """A parameter set after `prepare` makes the system give its declared tags, not the tags of the old compile."""
-    flip = Interaction('flip', roles={'target': 'voter'}, laws=lambda s: [UpdateLaw(s.target.n, 1 - s.target.n)])
+    flip = Interaction(
+        'flip',
+        roles={'target': 'voter'},
+        laws=lambda s: [DynamicLaw(target=s.target.n, update=1 - s.target.n)],
+    )
     system = System(elements=[Element('voter', values={'n': 0})], interactions=[flip]).prepare()
     assert system.get_tags().system_tags.laws == {'update'}
     assert system.set_params(random_state=1).get_tags().system_tags.laws is None
@@ -324,7 +332,11 @@ def test_get_tags_of_a_system_that_trains_reads_its_form() -> None:
 
 def test_simulate_a_static_system_needs_no_end_time():
     """Test that a system that only minimises an objective simulates with no horizon to its one frame."""
-    bowl = Interaction('bowl', roles={'target': 'p'}, laws=lambda s: [ObjectiveLaw((s.target.x - 2) ** 2, s.target.x)])
+    bowl = Interaction(
+        'bowl',
+        roles={'target': 'p'},
+        laws=lambda s: [StaticLaw(objective=(s.target.x - 2) ** 2, over=s.target.x)],
+    )
     trajectory = System(elements=[Element('p', values={'x': 0.0})], interactions=[bowl]).prepare().simulate()
     assert trajectory.times.tolist() == [0.0]
     assert trajectory.get_values('p.x')[-1] == pytest.approx(2.0, abs=1e-6)
@@ -358,7 +370,7 @@ def _tank(**settings: Any) -> System:
         'drain',
         roles={'target': 'tank'},
         params={'k': 0.5},
-        laws=lambda s: [RateLaw(s.target.x.diff(s.t), -s.k * s.target.x)],
+        laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=-s.k * s.target.x)],
     )
     return System(
         'pond',
@@ -439,7 +451,11 @@ def test_prepare_rejects_an_unbound_free_name():
 
 def test_prepare_rejects_start_data_of_the_wrong_number_of_members():
     """Test that start data with another number of values along `member` than the group raise an error."""
-    grow = Interaction('grow', roles={'target': 'cells'}, laws=lambda s: [RateLaw(s.target.x.diff(s.t), s.target.x)])
+    grow = Interaction(
+        'grow',
+        roles={'target': 'cells'},
+        laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=s.target.x)],
+    )
     cells = Element('cells', values={'x': [1.0, 2.0, 3.0]}, n_members=3)
     system = System(elements=[cells], interactions=[grow])
     with pytest.raises(ValidationError, match=r'give cells\.x 2 values along member, but the group of cells\.x has 3'):
@@ -505,7 +521,7 @@ def _agent(**settings: Any) -> System:
         'learn',
         roles={'target': 'agent'},
         params={'reward': 0.0, 'rate': 0.5},
-        laws=lambda s: [UpdateLaw(s.target.w, s.target.w + s.rate * s.reward)],
+        laws=lambda s: [DynamicLaw(target=s.target.w, update=s.target.w + s.rate * s.reward)],
     )
     return System(elements=[Element('agent', values={'w': 1.0})], interactions=[learn], **settings)
 
@@ -526,7 +542,11 @@ def test_prepare_rejects_nudging_of_a_form_without_rates():
     history = {'agent.w': ([0.0, 1.0, 2.0], [1.0, 2.0, 3.0])}
     with pytest.raises(ValidationError, match='is a discrete map, but nudging needs rate laws'):
         _agent(learning='nudging').prepare(history)
-    decay = Interaction('decay', roles={'target': 'atoms'}, laws=lambda s: [JumpLaw(s.target.n, {s.target.n: -1})])
+    decay = Interaction(
+        'decay',
+        roles={'target': 'atoms'},
+        laws=lambda s: [DynamicLaw(jumps={'jump': {'frequency': s.target.n, 'change': {s.target.n: -1}}})],
+    )
     atoms = System(elements=[Element('atoms', values={'n': 10.0})], interactions=[decay], learning='nudging')
     with pytest.raises(ValidationError, match='is a jump process, but nudging needs rate laws'):
         atoms.set_params(random_state=0).prepare({'atoms.n': ([0.0, 1.0], [10.0, 9.0])})

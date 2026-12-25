@@ -24,7 +24,7 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import series
 from skcomplex.systems import System
 from skcomplex.types import Observable, Quantity
@@ -46,7 +46,10 @@ def observed_birth_rate(s):
 
 def turnover(s):
     n = s.target.n
-    return [RateLaw({n: +1}, birth_rate(n, s.b), label='births'), RateLaw({n: -1}, s.d * n, label='deaths')]
+    return [
+        DynamicLaw(target={n: +1}, rate=birth_rate(n, s.b), label='births'),
+        DynamicLaw(target={n: -1}, rate=s.d * n, label='deaths'),
+    ]
 
 
 flows = Interaction('flows', roles={'target': 'crowd'}, params={'b': 0.03, 'd': 0.01}, laws=turnover)
@@ -142,7 +145,7 @@ through both populations.
 ```python continuation
 def hunt(s):
     x, y = s.prey.x, s.predators.x
-    return [RateLaw(x, s.r * x - s.a * x * y), RateLaw(y, s.b * x * y - s.d * y)]
+    return [DynamicLaw(target=x, rate=s.r * x - s.a * x * y), DynamicLaw(target=y, rate=s.b * x * y - s.d * y)]
 
 
 rates = {'r': 1.1, 'a': 0.4, 'b': 0.1, 'd': 0.4}
@@ -172,7 +175,7 @@ from skcomplex.types import Observable
 from skcomplex.components.elements import Element
 from skcomplex.types import Quantity
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import transfer
 from skcomplex.systems import System
 
@@ -203,7 +206,7 @@ class Trader(Element):
         self.equity = equity
 
 
-lending = Interaction('lending', roles={'target': 'traders'}, laws=lambda s: [UpdateLaw(s.target, lend)])
+lending = Interaction('lending', roles={'target': 'traders'}, laws=lambda s: [DynamicLaw(target=s.target, update=lend)])
 balance = Observable('net_worth', net_worth, group='traders', kind='sum')
 market = System(elements=[Trader('traders', n_members=3)], interactions=[lending]).prepare()
 traders = market.set_params(observables=[balance], invariants={'net_worth': 1e-9}).prepare().simulate(horizon=3)

@@ -41,13 +41,12 @@ class RenewalProblemPass(BasePass):
     Examples:
         >>> from skcomplex.components.elements import Element
         >>> from skcomplex.components.interactions import Interaction
-        >>> from skcomplex.components.laws import JumpLaw
+        >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.components.laws.utils import draw
         >>> from skcomplex.engine.compile._pass_compiler import PassCompiler
         >>> from skcomplex.systems import System
-        >>> jumps = Interaction('jumps', roles={'target': 'walkers'}, laws=lambda s: [JumpLaw(
-        ...     waiting=draw('wait', 'pareto', b=0.5), reset={s.target.x: s.target.x + draw('step', 'norm')},
-        ...     label='jumps')])
+        >>> jumps = Interaction('jumps', roles={'target': 'walkers'}, laws=lambda s: [DynamicLaw(jumps={'jumps': {
+        ...     'waiting': draw('wait', 'pareto', b=0.5), 'reset': {s.target.x: s.target.x + draw('step', 'norm')}}})])
         >>> system = System(elements=[Element('walkers', values={'x': 0.0})], interactions=[jumps])
         >>> compilation = PassCompiler().prepare(system).apply().compilation_
         >>> len(compilation.problem.renewals)

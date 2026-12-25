@@ -15,7 +15,7 @@ from sage.sets.real_set import RealSet
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, NoiseLaw, ObjectiveLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, StaticLaw
 from skcomplex.components.laws.utils import where
 from skcomplex.components.spaces import ContinuousSpace, Neighborhood
 from skcomplex.engine._utils import symbol
@@ -46,12 +46,12 @@ def _inertia(mass: float | list[float] = 1.0) -> Interaction:
 def _trap_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the pull `-k (x - center)` of a harmonic trap centred at `(6, 6)` on the gas."""
     x = s.target.x
-    return [RateLaw(x.diff(s.t, 2), -s.k * (x - vector(SR, [6.0, 6.0])) / s.inertia.mass)]
+    return [DynamicLaw(target=x.diff(s.t, 2), rate=-s.k * (x - vector(SR, [6.0, 6.0])) / s.inertia.mass)]
 
 
 def _push_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the constant force `(0.5, -0.2)` on the gas."""
-    return [RateLaw(s.target.x.diff(s.t, 2), vector(SR, [0.5, -0.2]) / s.inertia.mass)]
+    return [DynamicLaw(target=s.target.x.diff(s.t, 2), rate=vector(SR, [0.5, -0.2]) / s.inertia.mass)]
 
 
 class DampingInteraction(Interaction):
@@ -66,7 +66,9 @@ class DampingInteraction(Interaction):
         """Set the drag divided by the mass of the target."""
         super()._prepare(context)
         x = context.target.x
-        self.laws_ = [RateLaw(x.diff(context.t, 2), -context.gamma * x.diff(context.t) / context.inertia.mass)]
+        self.laws_ = [
+            DynamicLaw(target=x.diff(context.t, 2), rate=-context.gamma * x.diff(context.t) / context.inertia.mass),
+        ]
 
 
 class LangevinThermostatInteraction(Interaction):
@@ -91,8 +93,8 @@ class LangevinThermostatInteraction(Interaction):
         s, t = context, context.t
         x, m = s.target.x, s.inertia.mass
         self.laws_ = [
-            RateLaw(x.diff(t, 2), -x.diff(t) / (1 / s.gamma) / m),
-            NoiseLaw(x.diff(t, 2), sqrt(2 * s.gamma * s.temperature) / m),
+            DynamicLaw(target=x.diff(t, 2), rate=-x.diff(t) / (1 / s.gamma) / m),
+            DynamicLaw(target=x.diff(t, 2), noise=sqrt(2 * s.gamma * s.temperature) / m),
         ]
 
 
@@ -140,12 +142,12 @@ class LennardJonesInteraction(Interaction):
         super()._prepare(context)
         s = context
         r = _distance(s)
-        self.laws_ = [ObjectiveLaw(4 * s.epsilon * ((s.sigma / r) ** 12 - (s.sigma / r) ** 6))]
+        self.laws_ = [StaticLaw(objective=4 * s.epsilon * ((s.sigma / r) ** 12 - (s.sigma / r) ** 6))]
 
 
 def _exponential(eps=1.0, sigma=0.5):
     """Return the laws of the exponential repulsion `eps * exp(-r / sigma)` of a pair."""
-    return lambda s: [ObjectiveLaw(eps * exp(-_distance(s) / sigma))]
+    return lambda s: [StaticLaw(objective=eps * exp(-_distance(s) / sigma))]
 
 
 def _stepwise(contact=1.3):
@@ -153,14 +155,14 @@ def _stepwise(contact=1.3):
 
     def laws(s):
         r = _distance(s)
-        return [ObjectiveLaw(where(r < contact, (contact - r) ** 2, 0))]
+        return [StaticLaw(objective=where(r < contact, (contact - r) ** 2, 0))]
 
     return laws
 
 
 def _hyperbolic(s):
     """Return the laws of the energy `arcsinh(r)`, which has no Lepton form."""
-    return [ObjectiveLaw(arcsinh(_distance(s)))]
+    return [StaticLaw(objective=arcsinh(_distance(s)))]
 
 
 def _lattice(n, spacing=1.2, offset=0.6):
@@ -454,7 +456,10 @@ class CrowdsLennardJonesInteraction(Interaction):
         distance = SR.var('r', domain='positive')
         energy = 4 * s.epsilon * ((s.sigma / distance) ** 12 - (s.sigma / distance) ** 6)
         force = -energy.diff(distance).subs({distance: r}) * separation / r
-        self.laws_ = [RateLaw(s.first.x.diff(s.t, 2), force), RateLaw(s.second.x.diff(s.t, 2), -force)]
+        self.laws_ = [
+            DynamicLaw(target=s.first.x.diff(s.t, 2), rate=force),
+            DynamicLaw(target=s.second.x.diff(s.t, 2), rate=-force),
+        ]
 
 
 def _lennard_jones_coefficients(value):

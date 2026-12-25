@@ -5,7 +5,7 @@ import pytest
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.errors import ValidationError
 from skcomplex.experiments._replicate import _replicate_prepared
 from skcomplex.systems import System
@@ -75,7 +75,11 @@ def test_replicate_prepared_runs_elements_whose_class_takes_no_size():
 
 def test_replicate_prepared_takes_one_starting_derivative_per_member():
     """Test that replicated masses that coast take their own starting velocity `mass.x'`."""
-    coast = Interaction('coast', roles={'target': 'mass'}, laws=lambda s: [RateLaw(s.target.x.diff(s.t, 2), 0)])
+    coast = Interaction(
+        'coast',
+        roles={'target': 'mass'},
+        laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t, 2), rate=0)],
+    )
     system = System(elements=[Element('mass', values={'x': 0.0})], interactions=[coast])
     replicated = _replicate_prepared(system, 2, {"mass.x'": np.array([1.0, -2.0])}).prepare()
     final = replicated.simulate(_horizon(1, 0.01)).get_values('mass.x')[-1]

@@ -8,7 +8,7 @@ from sage.all__sagemath_symbolics import SR, Expression, sqrt
 from skcomplex.analysis import invariants
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, ConstraintLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, StaticLaw
 from skcomplex.errors import AnalysisError
 from skcomplex.systems import System
 from skcomplex.types import Observable
@@ -36,8 +36,8 @@ def _rotating_motion(s: SimpleNamespace) -> list[BaseTerm]:
     x, y, t = s.target.x, s.target.y, s.t
     pull_x, pull_y = _pulls(x, y)
     return [
-        ConstraintLaw(x.diff(t, 2) - 2 * y.diff(t) == pull_x, target=x),
-        ConstraintLaw(y.diff(t, 2) + 2 * x.diff(t) == pull_y, target=y),
+        StaticLaw(constraint=x.diff(t, 2) - 2 * y.diff(t) == pull_x, over=x),
+        StaticLaw(constraint=y.diff(t, 2) + 2 * x.diff(t) == pull_y, over=y),
     ]
 
 
@@ -46,10 +46,10 @@ def _kepler_motion(s: SimpleNamespace) -> list[BaseTerm]:
     planet = s.target
     pull = -s.G * s.mass / sqrt(planet.x**2 + planet.y**2) ** 3
     return [
-        RateLaw(planet.x, planet.px),
-        RateLaw(planet.y, planet.py),
-        RateLaw(planet.px, pull * planet.x),
-        RateLaw(planet.py, pull * planet.y),
+        DynamicLaw(target=planet.x, rate=planet.px),
+        DynamicLaw(target=planet.y, rate=planet.py),
+        DynamicLaw(target=planet.px, rate=pull * planet.x),
+        DynamicLaw(target=planet.py, rate=pull * planet.y),
     ]
 
 
@@ -121,7 +121,7 @@ def test_run_rejects_an_expression_of_no_system():
 
 def _swing(s):
     """Return the rate laws of a unit spring in the position and the momentum."""
-    return [RateLaw(s.target.q, s.target.p), RateLaw(s.target.p, -s.target.q)]
+    return [DynamicLaw(target=s.target.q, rate=s.target.p), DynamicLaw(target=s.target.p, rate=-s.target.q)]
 
 
 def test_run_reports_the_energy_of_a_one_off_spring_conserved_and_its_position_moving():

@@ -12,10 +12,7 @@ from sage.all__sagemath_symbolics import cos, var
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import (
-    ObjectiveLaw,
-    UpdateLaw,
-)
+from skcomplex.components.laws import DynamicLaw, StaticLaw, UpdateLaw
 from skcomplex.components.laws.utils import neighbors
 from skcomplex.components.spaces import LatticeSpace, Neighborhood, NetworkSpace
 from skcomplex.engine.backends import NumbaBackend, NumpyBackend
@@ -206,7 +203,7 @@ def test_neighbor_sum_ignores_padding():
     def laws(s):
         """Return the XY energy of a node, sampled by rotations."""
         theta = s.target.theta
-        return [ObjectiveLaw(-s.target.J * neighbors(cos(theta - s.target.other.theta), kind='sum'), theta)]
+        return [StaticLaw(objective=-s.target.J * neighbors(cos(theta - s.target.other.theta), kind='sum'), over=theta)]
 
     graph = nx.star_graph(4)
     angles = np.random.default_rng(0).uniform(0, 2 * np.pi, 5)
@@ -259,9 +256,9 @@ def _hexagonal_spins(space):
         """Return the energy of a spin over the temperature."""
         spin = s.target.spin
         return [
-            ObjectiveLaw(
-                -spin * sum(neighbors(spin, kind='each', neighborhood=hexagonal)) / s.target.temperature,
-                spin,
+            StaticLaw(
+                objective=-spin * sum(neighbors(spin, kind='each', neighborhood=hexagonal)) / s.target.temperature,
+                over=spin,
             ),
         ]
 
@@ -359,8 +356,14 @@ def test_life_simulation_agrees_with_the_run_of_its_law():
     space, moore = LatticeSpace((5, 5)), Neighborhood('radius', {'radius': 1, 'metric': 'chebyshev'})
     system = _local('cells', 'alive', LIFE, moore, space, rule='outer-totalistic', alive=start)
     trajectory = system.prepare().simulate(horizon=np.arange(2.0))
-    law = UpdateLaw(var('alive'), LIFE, neighborhood=moore, rule='outer-totalistic')
-    image = LocalRuleLaw._get_local_rule_of(law)._get_value({'space': space, 'alive': start.astype(int)})
+    law = DynamicLaw(
+        target=var('alive'),
+        update=LIFE,
+        update_params={'neighborhood': moore, 'rule': 'outer-totalistic'},
+    )
+    image = LocalRuleLaw._get_local_rule_of(law._get_terms()[0])._get_value(
+        {'space': space, 'alive': start.astype(int)},
+    )
     np.testing.assert_array_equal(trajectory.get_values('cells.alive')[-1].astype(int), image)
 
 
@@ -382,7 +385,13 @@ class LifeInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the life rule of the cells."""
         super()._prepare(context)
-        self.laws_ = [UpdateLaw(context.target.alive, LIFE, neighborhood=MOORE, rule='outer-totalistic')]
+        self.laws_ = [
+            DynamicLaw(
+                target=context.target.alive,
+                update=LIFE,
+                update_params={'neighborhood': MOORE, 'rule': 'outer-totalistic'},
+            ),
+        ]
 
 
 def _life_step(alive):
@@ -427,7 +436,13 @@ class CarryInteraction(Interaction):
         """Set the rule that reads the weights of the neighbours."""
         super()._prepare(context)
         s = context.target
-        self.laws_ = [UpdateLaw(s.x, self._carry, neighborhood=RING, reads=(s.x, context.weight))]
+        self.laws_ = [
+            DynamicLaw(
+                target=s.x,
+                update=self._carry,
+                update_params={'neighborhood': RING, 'reads': (s.x, context.weight)},
+            ),
+        ]
 
     @staticmethod
     def _carry(*values: Array, **kwargs: object) -> Array:

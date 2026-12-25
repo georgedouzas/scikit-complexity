@@ -226,7 +226,7 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, StaticLaw
 from skcomplex.systems import System
 from skcomplex.types import Role
 
@@ -239,7 +239,7 @@ class Gravity(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        self.laws_ = [RateLaw(s.target.x.diff(s.t, 2), -s.g)]
+        self.laws_ = [DynamicLaw(target=s.target.x.diff(s.t, 2), rate=-s.g)]
 
 
 ball = Element('ball', values={'x': 10.0, 'm': 1.0})
@@ -263,7 +263,9 @@ After 1.4 seconds the ball is 0.39 metres above the ground on Earth, 4.59 metres
 Moon. The same gravity written once, without a class, gives the same run.
 
 ```python continuation
-gravity = Interaction('gravity', roles={'target': 'ball'}, laws=lambda s: [RateLaw(s.target.x.diff(s.t, 2), -9.81)])
+gravity = Interaction(
+    'gravity', roles={'target': 'ball'}, laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t, 2), rate=-9.81)]
+)
 fallen = System(elements=[ball], interactions=[gravity]).prepare().simulate(horizon=np.arange(3) * 0.7)
 fallen.get_values('ball.x').round(2)
 ```
@@ -278,7 +280,7 @@ instead, as the rate equations of chemistry.
 ```python continuation
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import JumpLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 from skcomplex.types import Role
 
@@ -294,7 +296,7 @@ class Reaction(Interaction):
     def _prepare(self, s):
         super()._prepare(s)
         a, b, c = s.a.n, s.b.n, s.c.n
-        self.laws_ = [JumpLaw(s.k * a * b, {a: -1, b: -1, c: +1})]
+        self.laws_ = [DynamicLaw(jumps={'jump': {'frequency': s.k * a * b, 'change': {a: -1, b: -1, c: +1}}})]
 
 
 molecules = [Element('A', values={'n': 100}), Element('B', values={'n': 80}), Element('C', values={'n': 0})]
@@ -328,7 +330,7 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import laplacian
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.systems import System
@@ -344,7 +346,7 @@ class Conduction(Interaction):
     def _prepare(self, s):
         super()._prepare(s)
         u = s.target.u
-        self.laws_ = [RateLaw(u.diff(s.t), s.D * laplacian(u))]
+        self.laws_ = [DynamicLaw(target=u.diff(s.t), rate=s.D * laplacian(u))]
 
 
 start = np.zeros(21)
@@ -375,7 +377,7 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import ObjectiveLaw
+from skcomplex.components.laws import StaticLaw
 from skcomplex.components.laws.utils import neighbors
 from skcomplex.components.spaces import Neighborhood, LatticeSpace
 from skcomplex.engine.solvers import MetropolisSolver
@@ -396,7 +398,7 @@ class Ising(Interaction):
         super()._prepare(s)
         spin = s.target.spin
         energy = -s.J * spin * sum(neighbors(spin, kind='each', neighborhood=NEAREST))
-        self.laws_ = [ObjectiveLaw(energy / s.T, spin)]
+        self.laws_ = [StaticLaw(objective=energy / s.T, over=spin)]
 
 
 spins = Element('spins', values={'spin': np.ones(256)}, space=LatticeSpace((16, 16)))

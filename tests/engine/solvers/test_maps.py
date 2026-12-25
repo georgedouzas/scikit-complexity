@@ -8,7 +8,7 @@ import pytest
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw
 from skcomplex.components.laws.utils import reduction, where
 from skcomplex.engine.solvers import IterationSolver
 from skcomplex.errors import ValidationError
@@ -48,7 +48,7 @@ def _get_settings_system(
 
 def _cobweb_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the next price `(a - c - d * price) / b`, at which demand buys the supply of the last price."""
-    return [UpdateLaw(s.target.price, (s.a - s.c - s.d * s.target.price) / s.b)]
+    return [DynamicLaw(target=s.target.price, update=(s.a - s.c - s.d * s.target.price) / s.b)]
 
 
 def test_iteration_applies_one_step_per_unit_time():
@@ -72,7 +72,7 @@ def _runs(activity):
         """Return the count of steps, active by the series at every count."""
         n = s.target.n
         level = sum(where(n == step, value, 0) for step, value in enumerate(activity))
-        return [UpdateLaw(n, n + 1, activity=level, label='burst')]
+        return [DynamicLaw(target=n, update=n + 1, update_params={'activity': level}, label='burst')]
 
     rule = Interaction('count', roles={'target': 'counter'}, laws=laws)
     return System(elements=[Element('counter', values={'n': 0.0})], interactions=[rule])

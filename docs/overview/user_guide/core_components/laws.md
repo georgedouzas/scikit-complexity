@@ -16,7 +16,7 @@ function value is `f(t, values)` and gives the next value of one state. Here a s
 ```python
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw, StaticLaw
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.systems import System
 
@@ -29,7 +29,11 @@ def drop(values, *, random, **kwargs):
 
 pile = Element('pile', values={'height': 0.0}, space=LatticeSpace((5, 5)))
 rain = Interaction(
-    'rain', roles={'target': 'pile'}, laws=lambda s: [UpdateLaw(s.target.height, drop, arrays=True, stochastic=True)]
+    'rain',
+    roles={'target': 'pile'},
+    laws=lambda s: [
+        DynamicLaw(target=s.target.height, update=drop, update_params={'arrays': True, 'stochastic': True})
+    ],
 )
 system = System(elements=[pile], interactions=[rain], random_state=0).prepare()
 heights = system.simulate(horizon=10).get_lattice('pile.height')
@@ -52,7 +56,9 @@ genome = Element('genome', values={'base': 0.0}, space=LatticeSpace(30))
 mutation = Interaction(
     'mutation',
     roles={'target': 'genome'},
-    laws=lambda s: [UpdateLaw(s.target.base, mutate, arrays=True, stochastic=True)],
+    laws=lambda s: [
+        DynamicLaw(target=s.target.base, update=mutate, update_params={'arrays': True, 'stochastic': True})
+    ],
 )
 system = System(elements=[genome], interactions=[mutation], random_state=1).prepare()
 bases = system.simulate(horizon=20).get_values('genome.base')
@@ -90,12 +96,13 @@ class GrainDropInteraction(Interaction):
 
     def _prepare(self, context):
         super()._prepare(context)
-        self.laws_ = [UpdateLaw(context.pile.height, drop, arrays=True, stochastic=True)]
+        self.laws_ = [
+            DynamicLaw(target=context.pile.height, update=drop, update_params={'arrays': True, 'stochastic': True})
+        ]
 
 
 table = Element('table', values={'height': 0.0}, space=LatticeSpace((3, 3)))
-dropping = System(
-    elements=[table], interactions=[GrainDropInteraction('rain', pile='table')], random_state=0).prepare()
+dropping = System(elements=[table], interactions=[GrainDropInteraction('rain', pile='table')], random_state=0).prepare()
 int(dropping.simulate(horizon=4).get_lattice('table.height')[-1].sum())
 ```
 
@@ -115,7 +122,7 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import relax
 from skcomplex.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.systems import System
@@ -135,10 +142,10 @@ def topple(z, *around, **kwargs):
 
 def sandpile(s):
     height = s.target.height
-    drive = UpdateLaw(height, drop, arrays=True, stochastic=True)
-    rule = UpdateLaw(height, topple, neighborhood=cross)
+    drive = DynamicLaw(target=height, update=drop, update_params={'arrays': True, 'stochastic': True})
+    rule = DynamicLaw(target=height, update=topple, update_params={'neighborhood': cross})
     relaxed = relax(height, rule, lambda z: bool((z < 4).all()), drive=drive)
-    return [UpdateLaw(height, relaxed, label='avalanche')]
+    return [DynamicLaw(target=height, update=relaxed, label='avalanche')]
 
 
 def run(label, space, laws, until, dt, values):
@@ -170,10 +177,10 @@ def slip(z, *around, **kwargs):
 
 def fault(s):
     stress = s.target.stress
-    drive = UpdateLaw(stress, load, arrays=True, stochastic=True)
-    rule = UpdateLaw(stress, slip, neighborhood=cross)
+    drive = DynamicLaw(target=stress, update=load, update_params={'arrays': True, 'stochastic': True})
+    rule = DynamicLaw(target=stress, update=slip, update_params={'neighborhood': cross})
     relaxed = relax(stress, rule, lambda z: bool((z < 1.0).all()), drive=drive)
-    return [UpdateLaw(stress, relaxed, label='earthquake')]
+    return [DynamicLaw(target=stress, update=relaxed, label='earthquake')]
 
 
 stress = np.random.default_rng(0).random((6, 6))
@@ -201,10 +208,10 @@ def burn(z, *around, **kwargs):
 
 def wildfire(s):
     tree = s.target.tree
-    rule = UpdateLaw(tree, burn, neighborhood=cross)
-    drive = UpdateLaw(tree, strike, arrays=True, stochastic=True)
+    rule = DynamicLaw(target=tree, update=burn, update_params={'neighborhood': cross})
+    drive = DynamicLaw(target=tree, update=strike, update_params={'arrays': True, 'stochastic': True})
     relaxed = relax(tree, rule, lambda z: bool((z < 2.0).all()), drive=drive)
-    return [UpdateLaw(tree, relaxed, label='fire')]
+    return [DynamicLaw(target=tree, update=relaxed, label='fire')]
 
 
 fires = run('forest', LatticeSpace((8, 8), boundary='fixed'), wildfire, 1, 1, {'tree': 1.0}).events
@@ -232,12 +239,12 @@ def neurons(s):
     potential = s.target.potential
     relaxed = relax(
         potential,
-        UpdateLaw(potential, fire, neighborhood=line),
+        DynamicLaw(target=potential, update=fire, update_params={'neighborhood': line}),
         lambda v: bool((v < 1.0).all()),
-        drive=UpdateLaw(potential, charge, arrays=True, stochastic=True),
+        drive=DynamicLaw(target=potential, update=charge, update_params={'arrays': True, 'stochastic': True}),
         activity=lambda v: v >= 1.0,
     )
-    return [UpdateLaw(potential, relaxed, label='avalanche')]
+    return [DynamicLaw(target=potential, update=relaxed, label='avalanche')]
 
 
 bursts = run('neurons', LatticeSpace(20, boundary='fixed'), neurons, 500, 500, {'potential': 0.0}).events
@@ -264,10 +271,10 @@ from skcomplex.errors import SolverError
 
 def stuck(s):
     height = s.target.height
-    drive = UpdateLaw(height, drop, arrays=True, stochastic=True)
-    rule = UpdateLaw(height, topple, neighborhood=cross)
+    drive = DynamicLaw(target=height, update=drop, update_params={'arrays': True, 'stochastic': True})
+    rule = DynamicLaw(target=height, update=topple, update_params={'neighborhood': cross})
     relaxed = relax(height, rule, lambda z: bool((z < 0).all()), drive=drive, max_iter=50)
-    return [UpdateLaw(height, relaxed, label='stuck')]
+    return [DynamicLaw(target=height, update=relaxed, label='stuck')]
 
 
 try:
@@ -300,7 +307,7 @@ from scipy.special import erfcx
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import fractional
 from skcomplex.types import Role
 from skcomplex.systems import System
@@ -316,7 +323,7 @@ class AnomalousRelaxation(Interaction):
     def _prepare(self, context):
         super()._prepare(context)
         x = context.target.x
-        self.laws_ = [RateLaw(fractional(x, self.alpha), -context.k * x)]
+        self.laws_ = [DynamicLaw(target=fractional(x, self.alpha), rate=-context.k * x)]
 
 
 system = System(
@@ -423,19 +430,21 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import EventLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 
 
 def bounce(s):
     h, e = s.target.h, s.target.e
     speed = h.diff(s.t)
-    return [RateLaw(h.diff(s.t, 2), -9.81), EventLaw(h, {speed: -e * speed}, direction=-1)]
+    return [
+        DynamicLaw(target=h.diff(s.t, 2), rate=-9.81),
+        DynamicLaw(events={'event': {'when': h, 'reset': {speed: -e * speed}, 'direction': -1}}),
+    ]
 
 
 ball = Element('ball', values={'h': 1.0, 'e': 0.8})
-system = System(
-    elements=[ball], interactions=[Interaction('bounce', roles={'target': 'ball'}, laws=bounce)])
+system = System(elements=[ball], interactions=[Interaction('bounce', roles={'target': 'ball'}, laws=bounce)])
 trajectory = system.prepare().simulate(horizon=2)
 [round(event.time, 3) for event in trajectory.events]
 ```
@@ -449,12 +458,14 @@ when it reaches the threshold 1 it resets to 0.
 ```python continuation
 def fire(s):
     v = s.target.v
-    return [RateLaw(v, (s.target.current - v) / s.target.tau), EventLaw(v - 1, {v: 0}, direction=1)]
+    return [
+        DynamicLaw(target=v, rate=(s.target.current - v) / s.target.tau),
+        DynamicLaw(events={'event': {'when': v - 1, 'reset': {v: 0}, 'direction': 1}}),
+    ]
 
 
 neuron = Element('neuron', values={'v': 0.0, 'current': 1.5, 'tau': 10.0})
-system = System(
-    elements=[neuron], interactions=[Interaction('fire', roles={'target': 'neuron'}, laws=fire)])
+system = System(elements=[neuron], interactions=[Interaction('fire', roles={'target': 'neuron'}, laws=fire)])
 spikes = system.prepare().simulate(horizon=np.arange(501) * 0.1).events
 [round(event.time, 2) for event in spikes]
 ```
@@ -480,7 +491,11 @@ from skcomplex.errors import ValidationError
 from skcomplex.systems import System
 
 ball = Element('ball', values={'h': 1.0})
-bounce = Interaction('bounce', roles={'target': 'ball'}, laws=lambda s: [EventLaw(s.target.h, direction=2)])
+bounce = Interaction(
+    'bounce',
+    roles={'target': 'ball'},
+    laws=lambda s: [DynamicLaw(events={'event': {'when': s.target.h, 'direction': 2}})],
+)
 try:
     System(elements=[ball], interactions=[bounce]).prepare()
 except ValidationError as error:
@@ -508,13 +523,13 @@ from sage.all__sagemath_symbolics import sin
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import ConstraintLaw
+from skcomplex.components.laws import StaticLaw
 from skcomplex.systems import System
 
 
 def swing(s):
     theta, m, l = s.target.theta, s.target.m, s.target.l
-    return [ConstraintLaw(m * l * theta.diff(s.t, 2) == -m * 9.81 * sin(theta))]
+    return [StaticLaw(constraint=m * l * theta.diff(s.t, 2) == -m * 9.81 * sin(theta))]
 
 
 bob = Element('bob', values={'theta': 0.1, 'm': 1.0, 'l': 1.0})
@@ -532,7 +547,7 @@ The same law gives the charge `q` of a series circuit of an inductor, a resistor
 ```python continuation
 def discharge(s):
     q, L, R, C = s.target.q, s.target.L, s.target.R, s.target.C
-    return [ConstraintLaw(L * q.diff(s.t, 2) + R * q.diff(s.t) + q / C == 0)]
+    return [StaticLaw(constraint=L * q.diff(s.t, 2) + R * q.diff(s.t) + q / C == 0)]
 
 
 rlc = Element('rlc', values={'q': 1.0, 'L': 1.0, 'R': 0.5, 'C': 0.25})
@@ -565,7 +580,7 @@ pendulum = Element('pendulum', values={'x': 1.0})
 balance = Interaction(
     'balance',
     roles={'target': 'pendulum'},
-    laws=lambda s: [ConstraintLaw(lambda t, values: 0.0, 0.0)],
+    laws=lambda s: [StaticLaw(constraint=lambda t, values: 0.0 == 0.0)],
 )
 try:
     System(elements=[pendulum], interactions=[balance]).prepare()
@@ -592,7 +607,7 @@ mass hung on a spring of stiffness `k` comes to rest where its potential energy 
 ```python
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import ConstraintLaw, ObjectiveLaw
+from skcomplex.components.laws import StaticLaw
 from skcomplex.systems import System
 from skcomplex.types import Role
 
@@ -607,7 +622,7 @@ class HangingInteraction(Interaction):
     def _prepare(self, context):
         super()._prepare(context)
         x = context.target.x
-        self.laws_ = [ObjectiveLaw(context.k * x**2 / 2 - context.m * 9.81 * x, x)]
+        self.laws_ = [StaticLaw(objective=context.k * x**2 / 2 - context.m * 9.81 * x, over=x)]
 
 
 mass = Element('mass', values={'x': 0.0})
@@ -626,7 +641,7 @@ from sage.all__sagemath_symbolics import log
 
 def spend(s):
     utility = log(s.a.x) + 2 * log(s.b.x)
-    return [ObjectiveLaw(-utility, [s.a.x, s.b.x]), ConstraintLaw(s.a.x + s.b.x == 1, target=s.b.x)]
+    return [StaticLaw(objective=-utility, over=[s.a.x, s.b.x]), StaticLaw(constraint=s.a.x + s.b.x == 1, over=s.b.x)]
 
 
 goods = [Element('a', values={'x': 0.5}), Element('b', values={'x': 0.5})]
@@ -655,7 +670,9 @@ from skcomplex.errors import ValidationError
 from skcomplex.systems import System
 
 design = Element('design', values={'x': 1.0})
-cost = Interaction('cost', roles={'target': 'design'}, laws=lambda s: [ObjectiveLaw(lambda values: 0.0, s.target.x)])
+cost = Interaction(
+    'cost', roles={'target': 'design'}, laws=lambda s: [StaticLaw(objective=lambda values: 0.0, over=s.target.x)]
+)
 try:
     System(elements=[design], interactions=[cost]).prepare()
 except ValidationError as error:
@@ -681,13 +698,16 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import JumpLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 
 
 def divide_and_die(s):
     n = s.target.n
-    return [JumpLaw(s.target.b * n, {n: 1}), JumpLaw(s.target.d * n, {n: -1})]
+    return [
+        DynamicLaw(jumps={'jump': {'frequency': s.target.b * n, 'change': {n: 1}}}),
+        DynamicLaw(jumps={'jump': {'frequency': s.target.d * n, 'change': {n: -1}}}),
+    ]
 
 
 colony = Element('colony', values={'n': 10.0, 'b': 0.5, 'd': 0.4})
@@ -707,7 +727,10 @@ from skcomplex.components.laws.utils import where
 
 def arrive_and_leave(s):
     q = s.target.q
-    return [JumpLaw(s.target.arrival, {q: 1}), JumpLaw(where(q > 0, s.target.service, 0), {q: -1})]
+    return [
+        DynamicLaw(jumps={'jump': {'frequency': s.target.arrival, 'change': {q: 1}}}),
+        DynamicLaw(jumps={'jump': {'frequency': where(q > 0, s.target.service, 0), 'change': {q: -1}}}),
+    ]
 
 
 desk = Element('desk', values={'q': 0.0, 'arrival': 2.0, 'service': 3.0})
@@ -739,7 +762,7 @@ pool = Element('pool', values={'n': 5.0, 'k': 1.0})
 draining = Interaction(
     'draining',
     roles={'target': 'pool'},
-    laws=lambda s: [JumpLaw(s.target.n, {s.target.n: s.target.k})],
+    laws=lambda s: [DynamicLaw(jumps={'jump': {'frequency': s.target.n, 'change': {s.target.n: s.target.k}}})],
 )
 try:
     System(elements=[pool], interactions=[draining]).prepare()
@@ -768,13 +791,16 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import NoiseLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 
 
 def brownian_motion(s):
     price = s.target.price
-    return [RateLaw(price.diff(s.t), s.target.mu * price), NoiseLaw(price, s.target.sigma * price)]
+    return [
+        DynamicLaw(target=price.diff(s.t), rate=s.target.mu * price),
+        DynamicLaw(target=price, noise=s.target.sigma * price),
+    ]
 
 
 stocks = Element('stocks', values={'price': 100.0, 'mu': 0.05, 'sigma': 0.2}, n_members=2000)
@@ -795,7 +821,7 @@ particles = Element('particles', values={'x': 0.0, 'D': 0.5}, n_members=2000)
 diffusion = Interaction(
     'diffusion',
     roles={'target': 'particles'},
-    laws=lambda s: [NoiseLaw(s.target.x, (2 * s.target.D) ** 0.5)],
+    laws=lambda s: [DynamicLaw(target=s.target.x, noise=(2 * s.target.D) ** 0.5)],
 )
 system = System(elements=[particles], interactions=[diffusion], random_state=0).prepare()
 positions = system.simulate(horizon=np.arange(21) * 0.1).get_values('particles.x')
@@ -821,7 +847,11 @@ from skcomplex.errors import ValidationError
 from skcomplex.systems import System
 
 particle = Element('particle', values={'x': 1.0})
-kicks = Interaction('kicks', roles={'target': 'particle'}, laws=lambda s: [NoiseLaw(s.target.x, 1.0, hurst=1.0)])
+kicks = Interaction(
+    'kicks',
+    roles={'target': 'particle'},
+    laws=lambda s: [DynamicLaw(target=s.target.x, noise=1.0, noise_params={'hurst': 1.0})],
+)
 try:
     System(elements=[particle], interactions=[kicks]).prepare()
 except ValidationError as error:
@@ -847,14 +877,14 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 
 reactant = Element('reactant', values={'c': 1.0, 'k': 0.5})
 reaction = Interaction(
     'reaction',
     roles={'target': 'reactant'},
-    laws=lambda s: [RateLaw(s.target.c.diff(s.t), -s.target.k * s.target.c**2)],
+    laws=lambda s: [DynamicLaw(target=s.target.c.diff(s.t), rate=-s.target.k * s.target.c**2)],
 )
 system = System(elements=[reactant], interactions=[reaction]).prepare()
 system.simulate(horizon=np.arange(3) * 2.0).get_values('reactant.c').round(3).tolist()
@@ -870,7 +900,7 @@ spring = Element('spring', values={'x': 1.0, 'k': 4.0})
 hooke = Interaction(
     'hooke',
     roles={'target': 'spring'},
-    laws=lambda s: [RateLaw(s.target.x.diff(s.t, 2), -s.target.k * s.target.x)],
+    laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t, 2), rate=-s.target.k * s.target.x)],
 )
 system = System(elements=[spring], interactions=[hooke]).prepare()
 (system.simulate(horizon=np.arange(5) * (np.pi / 4)).get_values('spring.x').round(3) + 0.0).tolist()
@@ -900,7 +930,9 @@ orbit = Element('orbit', values={'x': 1.0, 'y': 0.0})
 rotation = Interaction(
     'rotation',
     roles={'target': 'orbit'},
-    laws=lambda s: [RateLaw(vector([s.target.x, s.target.y]), np.float64(0.5) * vector([-s.target.y, s.target.x]))],
+    laws=lambda s: [
+        DynamicLaw(target=vector([s.target.x, s.target.y]), rate=np.float64(0.5) * vector([-s.target.y, s.target.x]))
+    ],
 )
 try:
     System(elements=[orbit], interactions=[rotation]).prepare()
@@ -927,7 +959,7 @@ class RecoveryInteraction(Interaction):
     def _prepare(self, context):
         super()._prepare(context)
         x = context.infected.x
-        self.laws_ = [RateLaw(x.diff(context.t), -context.gamma * x)]
+        self.laws_ = [DynamicLaw(target=x.diff(context.t), rate=-context.gamma * x)]
 
 
 infected = Element('infected', values={'x': 100.0})
@@ -949,14 +981,14 @@ of insects from year to year, `x' = r x (1 - x)`.
 ```python
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 
 insects = Element('insects', values={'x': 0.2, 'r': 2.5})
 breeding = Interaction(
     'breeding',
     roles={'target': 'insects'},
-    laws=lambda s: [UpdateLaw(s.target.x, s.target.r * s.target.x * (1 - s.target.x))],
+    laws=lambda s: [DynamicLaw(target=s.target.x, update=s.target.r * s.target.x * (1 - s.target.x))],
 )
 system = System(elements=[insects], interactions=[breeding]).prepare()
 system.simulate(horizon=30).get_values('insects.x')[-3:].round(3).tolist()
@@ -972,7 +1004,7 @@ account = Element('account', values={'balance': 1000.0, 'rate': 0.06})
 interest = Interaction(
     'interest',
     roles={'target': 'account'},
-    laws=lambda s: [UpdateLaw(s.target.balance, s.target.balance * (1 + s.target.rate / 12))],
+    laws=lambda s: [DynamicLaw(target=s.target.balance, update=s.target.balance * (1 + s.target.rate / 12))],
 )
 system = System(elements=[account], interactions=[interest]).prepare()
 round(float(system.simulate(horizon=12).get_values('account.balance')[-1]), 2)
@@ -1003,7 +1035,7 @@ account = Element('account', values={'x': 1.0})
 deposit = Interaction(
     'deposit',
     roles={'target': 'account'},
-    laws=lambda s: [UpdateLaw(s.target.x, s.target.x + 1, increment=True, source=0.0)],
+    laws=lambda s: [DynamicLaw(target=s.target.x, increment=s.target.x + 1, update_params={'source': 0.0})],
 )
 try:
     System(elements=[account], interactions=[deposit]).prepare()
@@ -1172,11 +1204,11 @@ law of its class with the same fields, and its private methods give the states i
 ```python
 from sage.all__sagemath_symbolics import var
 
-from skcomplex.components.laws import BaseTerm, RateLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
 
 x, k = var('x k')
-law = RateLaw(x, -k * x)
-issubclass(UpdateLaw, BaseTerm), law.target, law == RateLaw(x, -k * x)
+law = DynamicLaw(target=x, rate=-k * x)
+issubclass(UpdateLaw, BaseTerm), law.target, law == DynamicLaw(target=x, rate=-k * x)
 ```
 
 Every law derives from `BaseTerm`. The rate law above changes `x` and equals a law with the same fields.
@@ -1193,10 +1225,10 @@ set accepts any. A law written outside the library returns them from its class m
 
 ```python
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw, UpdateLaw
 from skcomplex.components.types import RequirementsResult
 
-growth = Interaction('growth', roles={'target': 'rabbits'}, laws=lambda s: [RateLaw(s.target.n, 1.0)])
+growth = Interaction('growth', roles={'target': 'rabbits'}, laws=lambda s: [DynamicLaw(target=s.target.n, rate=1.0)])
 law, interaction = UpdateLaw.get_tags().law_tags, growth.get_requirements()
 isinstance(interaction, RequirementsResult), sorted(law.time), list(interaction.roles)
 ```

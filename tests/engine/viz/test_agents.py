@@ -7,7 +7,7 @@ from shapely import Polygon
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import ContinuousSpace
 from skcomplex.engine.problems import AgentSnapshotResult
 from skcomplex.engine.viz import AgentsVisual
@@ -35,7 +35,11 @@ def _town() -> System:
         n_members=N_PEOPLE,
         space=ContinuousSpace(extent=(TOWN_SIZE, TOWN_SIZE)),
     )
-    resting = Interaction('resting', roles={'target': 'people'}, laws=lambda s: [UpdateLaw(s.target, _rest)])
+    resting = Interaction(
+        'resting',
+        roles={'target': 'people'},
+        laws=lambda s: [DynamicLaw(target=s.target, update=_rest)],
+    )
     return System(elements=[people], interactions=[resting])
 
 
@@ -98,7 +102,11 @@ def test_agents_visual_draws_boids_in_three_dimensions(log_agents):
 
 def test_agents_visual_has_a_three_dimensional_view():
     """Test that the view of agents in a three-dimensional space is a 3D spatial view with their path as origin."""
-    resting = Interaction('resting', roles={'target': 'flock'}, laws=lambda s: [UpdateLaw(s.target, _rest)])
+    resting = Interaction(
+        'resting',
+        roles={'target': 'flock'},
+        laws=lambda s: [DynamicLaw(target=s.target, update=_rest)],
+    )
     system = System(
         elements=[Element('flock', n_members=2)],
         interactions=[resting],

@@ -6,7 +6,7 @@ from sage.all__sagemath_symbolics import var
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw, UpdateLaw
 from skcomplex.components.laws.utils import relax
 from skcomplex.components.laws.utils._relaxations import relaxation_of
 from skcomplex.components.spaces import LatticeSpace, Neighborhood
@@ -21,14 +21,18 @@ VALUES = {'neurons': 'potential', 'pile': 'height'}
 def _avalanche(s):
     """Return the potentials driven at the first neuron and relaxed until no neuron fires."""
     potential = Interaction._get_symbolic(s.target, s.t).potential
-    fire = UpdateLaw(
-        potential,
-        lambda left, value, right, **kwargs: value * (value < 1) + 0.5 * (left >= 1) + 0.5 * (right >= 1),
-        neighborhood=LINE,
+    fire = DynamicLaw(
+        target=potential,
+        update=lambda left, value, right, **kwargs: value * (value < 1) + 0.5 * (left >= 1) + 0.5 * (right >= 1),
+        update_params={'neighborhood': LINE},
     )
-    drive = UpdateLaw(potential, lambda values, **kwargs: values + 0.6 * (np.arange(values.size) == 0), arrays=True)
+    drive = DynamicLaw(
+        target=potential,
+        update=lambda values, **kwargs: values + 0.6 * (np.arange(values.size) == 0),
+        update_params={'arrays': True},
+    )
     relaxation = relax(potential, fire, lambda values: bool((values < 1).all()), drive=drive)
-    return [UpdateLaw(potential, relaxation, label='avalanche')]
+    return [DynamicLaw(target=potential, update=relaxation, label='avalanche')]
 
 
 def _run(label, space, laws, until):
@@ -39,14 +43,14 @@ def _run(label, space, laws, until):
 
 
 def test_relax_keeps_its_rules_drive_and_settings():
-    """Test that a relaxation keeps its rules and drive in order, its stability, and its largest iterations."""
+    """Test that a relaxation keeps the terms of its rules and drive in order, and its largest iterations."""
     height = var('height')
-    topple = UpdateLaw(height, lambda z, *n, **kwargs: z, neighborhood=CROSS)
-    settle = UpdateLaw(height, lambda z, *n, **kwargs: z, neighborhood=CROSS)
-    drop = UpdateLaw(height, lambda values, **kwargs: values + 1, arrays=True)
+    topple = DynamicLaw(target=height, update=lambda z, *n, **kwargs: z, update_params={'neighborhood': CROSS})
+    settle = DynamicLaw(target=height, update=lambda z, *n, **kwargs: z, update_params={'neighborhood': CROSS})
+    drop = DynamicLaw(target=height, update=lambda values, **kwargs: values + 1, update_params={'arrays': True})
     relaxation = relaxation_of(relax(height, [topple, settle], bool, drive=drop, max_iter=7))
-    assert relaxation.rules == (topple, settle)
-    assert relaxation.drive == (drop,)
+    assert relaxation.rules == (*topple._get_terms(), *settle._get_terms())
+    assert relaxation.drive == tuple(drop._get_terms())
     assert relaxation.max_iter == 7
     assert relaxation_of(height + 1) is None
 
@@ -76,7 +80,7 @@ def test_relax_checks_every_law_it_holds():
         """Return the relaxation with the unknown schedule."""
         height = Interaction._get_symbolic(s.target, s.t).height
         settle = UpdateLaw(height, lambda z, *n, **kwargs: z, neighborhood=CROSS, schedule='parallel')
-        return [UpdateLaw(height, relax(height, settle, bool))]
+        return [DynamicLaw(target=height, update=relax(height, settle, bool))]
 
     with pytest.raises(ValidationError, match='Unknown schedule'):
         _run('pile', LatticeSpace((2, 2)), laws, 1)
@@ -87,13 +91,17 @@ def _sandpile(symbolic):
 
     def laws(s):
         height = s.target.height
-        topple = UpdateLaw(
-            height,
-            lambda z, *n, **kwargs: z - 4 * (z >= 4) + sum(m >= 4 for m in n[1:]),
-            neighborhood=CROSS,
+        topple = DynamicLaw(
+            target=height,
+            update=lambda z, *n, **kwargs: z - 4 * (z >= 4) + sum(m >= 4 for m in n[1:]),
+            update_params={'neighborhood': CROSS},
         )
-        drive = UpdateLaw(height, height + 1) if symbolic else UpdateLaw(height, lambda z, **kwargs: z + 1, arrays=True)
-        return [UpdateLaw(height, relax(height, topple, lambda z: bool((z < 4).all()), drive=drive))]
+        drive = (
+            DynamicLaw(target=height, update=height + 1)
+            if symbolic
+            else DynamicLaw(target=height, update=lambda z, **kwargs: z + 1, update_params={'arrays': True})
+        )
+        return [DynamicLaw(target=height, update=relax(height, topple, lambda z: bool((z < 4).all()), drive=drive))]
 
     return laws
 
@@ -109,12 +117,18 @@ def test_relax_records_the_profile_of_a_single_toppling():
     def laws(s):
         """Return the Bak-Tang-Wiesenfeld rule relaxed until no site holds four grains."""
         height = Interaction._get_symbolic(s.target, s.t).height
-        topple = UpdateLaw(
-            height,
-            lambda z, *n, **kwargs: z - 4 * (z >= 4) + sum(m >= 4 for m in n[1:]),
-            neighborhood=CROSS,
+        topple = DynamicLaw(
+            target=height,
+            update=lambda z, *n, **kwargs: z - 4 * (z >= 4) + sum(m >= 4 for m in n[1:]),
+            update_params={'neighborhood': CROSS},
         )
-        return [UpdateLaw(height, relax(height, topple, _is_stable, activity=lambda z: z >= 4), label='avalanche')]
+        return [
+            DynamicLaw(
+                target=height,
+                update=relax(height, topple, _is_stable, activity=lambda z: z >= 4),
+                label='avalanche',
+            ),
+        ]
 
     heights = np.zeros(9)
     heights[4] = 4

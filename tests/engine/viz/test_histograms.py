@@ -12,7 +12,7 @@ from sage.sets.real_set import RealSet
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import draw
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.engine.problems import AgentSnapshotResult
@@ -109,7 +109,11 @@ def _stay(agent: SimpleNamespace, system: SimpleNamespace) -> None:
 
 def _staying(label: str) -> Interaction:
     """Return the rule of the agents of a group that leaves them as they are."""
-    return Interaction(f'{label}_rule', roles={'target': label}, laws=lambda s: [UpdateLaw(s.target, _stay)])
+    return Interaction(
+        f'{label}_rule',
+        roles={'target': label},
+        laws=lambda s: [DynamicLaw(target=s.target, update=_stay)],
+    )
 
 
 def _moran_population(random_state: int | None = None) -> System:
@@ -322,7 +326,9 @@ def test_traits_visual_logs_the_states_of_a_group(monkeypatch, tmp_path):
     walk = Interaction(
         'walk',
         roles={'target': 'walkers'},
-        laws=lambda s: [UpdateLaw(s.target.x, s.target.x + draw('step', 'uniform', loc=-1, scale=1 - (-1)))],
+        laws=lambda s: [
+            DynamicLaw(target=s.target.x, update=s.target.x + draw('step', 'uniform', loc=-1, scale=1 - (-1))),
+        ],
     )
     system = System(elements=[WalkerElement('walkers', n_members=50)], interactions=[walk])
     views = [type(view).__name__ for view in _views(default_blueprint(_problem_of(system)))]

@@ -48,10 +48,10 @@ class OrbitDiagramResult:
         >>> from skcomplex.experiments import orbit_diagram
         >>> from skcomplex.components.elements import Element
         >>> from skcomplex.components.interactions import Interaction
-        >>> from skcomplex.components.laws import UpdateLaw
+        >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> logistic = Interaction('logistic', roles={'target': 'map'}, params={'r': 3.0},
-        ...     laws=lambda s: [UpdateLaw(s.target.x, s.r * s.target.x * (1 - s.target.x))])
+        >>> logistic = Interaction('logistic', roles={'target': 'map'}, params={'r': 3.0}, laws=lambda s: [DynamicLaw(
+        ...     target=s.target.x, update=s.r * s.target.x * (1 - s.target.x))])
         >>> system = System(elements=[Element('map', values={'x': 0.2})], interactions=[logistic])
         >>> orbit_diagram(system, 'logistic__r', [2.9, 3.2], 'map.x', transient=1000, keep=20).periods.tolist()
         [1, 2]
@@ -151,10 +151,10 @@ def orbit_diagram(
         >>> from skcomplex.experiments import orbit_diagram
         >>> from skcomplex.components.elements import Element
         >>> from skcomplex.components.interactions import Interaction
-        >>> from skcomplex.components.laws import UpdateLaw
+        >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> logistic = Interaction('logistic', roles={'target': 'map'}, params={'r': 3.0},
-        ...     laws=lambda s: [UpdateLaw(s.target.x, s.r * s.target.x * (1 - s.target.x))])
+        >>> logistic = Interaction('logistic', roles={'target': 'map'}, params={'r': 3.0}, laws=lambda s: [DynamicLaw(
+        ...     target=s.target.x, update=s.r * s.target.x * (1 - s.target.x))])
         >>> system = System(elements=[Element('map', values={'x': 0.2})], interactions=[logistic])
         >>> diagram = orbit_diagram(system, 'logistic__r', [2.9, 3.2], 'map.x', transient=1000, keep=20)
         >>> diagram.periods.tolist()

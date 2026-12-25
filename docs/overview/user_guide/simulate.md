@@ -21,7 +21,7 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 from skcomplex.types import Role
 
@@ -39,7 +39,10 @@ class Predation(Interaction):
     def _prepare(self, s):
         super()._prepare(s)
         x, y = s.prey.x, s.predators.x
-        self.laws_ = [RateLaw(x.diff(s.t), s.r * x - s.a * x * y), RateLaw(y.diff(s.t), s.b * x * y - s.d * y)]
+        self.laws_ = [
+            DynamicLaw(target=x.diff(s.t), rate=s.r * x - s.a * x * y),
+            DynamicLaw(target=y.diff(s.t), rate=s.b * x * y - s.d * y),
+        ]
 
 
 years = np.arange(1900, 1921)
@@ -176,7 +179,7 @@ star of eleven voters start with opinion 1. At every step each voter copies the 
 ```python continuation
 import networkx as nx
 
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import NetworkSpace
 
 
@@ -188,7 +191,9 @@ def copy_neighbor(agent, system):
 election = System(
     elements=[Element('voters', values={'opinion': 0.0}, n_members=11)],
     interactions=[
-        Interaction('voting', roles={'target': 'voters'}, laws=lambda s: [UpdateLaw(s.target, copy_neighbor)])
+        Interaction(
+            'voting', roles={'target': 'voters'}, laws=lambda s: [DynamicLaw(target=s.target, update=copy_neighbor)]
+        )
     ],
     space=NetworkSpace(nx.star_graph(10)),
     random_state=0,
@@ -223,7 +228,11 @@ from skcomplex.systems import BaseSystem
 
 def get_flow(s):
     x, y, z = s.target.x, s.target.y, s.target.z
-    return [RateLaw(x, s.sigma * (y - x)), RateLaw(y, x * (s.rho - z) - y), RateLaw(z, x * y - s.beta * z)]
+    return [
+        DynamicLaw(target=x, rate=s.sigma * (y - x)),
+        DynamicLaw(target=y, rate=x * (s.rho - z) - y),
+        DynamicLaw(target=z, rate=x * y - s.beta * z),
+    ]
 
 
 class Lorenz(BaseSystem):
@@ -265,13 +274,15 @@ import xarray as xr
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.solvers import GradientDescentSolver
 from skcomplex.systems import System
 from skcomplex.types import Observable
 
 unit = Element('unit', values={'x': 1.0, 'a': 0.5, 'observed': 0.0})
-decay = Interaction('decay', roles={'target': 'unit'}, laws=lambda s: [UpdateLaw(s.target.x, s.target.a * s.target.x)])
+decay = Interaction(
+    'decay', roles={'target': 'unit'}, laws=lambda s: [DynamicLaw(target=s.target.x, update=s.target.a * s.target.x)]
+)
 error = Observable('error', lambda s: (s.unit.x - s.unit.observed) ** 2)
 solver = GradientDescentSolver(
     system='decay', trained=['unit.a'], loss=error, optimizer_params={'learning_rate': 0.05}, batch_size=1
@@ -367,14 +378,16 @@ chemists write for large amounts.
 ```python continuation fixture:extra_learning
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import JumpLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.solvers import ScipyODESolver
 from skcomplex.systems import System
 
 bind = Interaction(
     'bind',
     roles={'a': 'A', 'b': 'B', 'c': 'C'},
-    laws=lambda s: [JumpLaw(0.01 * s.a.n * s.b.n, {s.a.n: -1, s.b.n: -1, s.c.n: +1})],
+    laws=lambda s: [
+        DynamicLaw(jumps={'jump': {'frequency': 0.01 * s.a.n * s.b.n, 'change': {s.a.n: -1, s.b.n: -1, s.c.n: +1}}})
+    ],
 )
 molecules = [Element('A', values={'n': 100}), Element('B', values={'n': 80}), Element('C', values={'n': 0})]
 network = System(elements=molecules, interactions=[bind], random_state=0).prepare()
@@ -400,7 +413,7 @@ system. With a step of one time unit and a return rate of 1, the exact samples k
 the process from one frame to the next, while Euler-Maruyama at the same step forgets the past entirely.
 
 ```python continuation fixture:extra_learning
-from skcomplex.components.laws import NoiseLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.solvers import ExactLinearSDESolver, SDESolver
 
 
@@ -413,7 +426,10 @@ relaxation = Interaction(
     'relaxation',
     roles={'target': 'particles'},
     params={'k': 1.0, 'D': 0.25},
-    laws=lambda s: [RateLaw(s.target.x, -s.k * s.target.x), NoiseLaw(s.target.x, (2 * s.D) ** 0.5)],
+    laws=lambda s: [
+        DynamicLaw(target=s.target.x, rate=-s.k * s.target.x),
+        DynamicLaw(target=s.target.x, noise=(2 * s.D) ** 0.5),
+    ],
 )
 particles = Element('particles', values={'x': 0.0}, n_members=1)
 process = System(elements=[particles], interactions=[relaxation], solver=ExactLinearSDESolver(), random_state=0)
@@ -457,10 +473,10 @@ The amounts become counts of animals, as if the records described a small local 
 ```python continuation fixture:extra_learning
 def get_reactions(s):
     x, y = s.hares.x, s.lynx.x
-    births = JumpLaw(s.r * x, {x: +1})
-    hunting = JumpLaw(s.a * x * y, {x: -1})
-    feeding = JumpLaw(s.b * x * y, {y: +1})
-    deaths = JumpLaw(s.d * y, {y: -1})
+    births = DynamicLaw(jumps={'jump': {'frequency': s.r * x, 'change': {x: +1}}})
+    hunting = DynamicLaw(jumps={'jump': {'frequency': s.a * x * y, 'change': {x: -1}}})
+    feeding = DynamicLaw(jumps={'jump': {'frequency': s.b * x * y, 'change': {y: +1}}})
+    deaths = DynamicLaw(jumps={'jump': {'frequency': s.d * y, 'change': {y: -1}}})
     return [births, hunting, feeding, deaths]
 
 
@@ -563,7 +579,7 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import ContinuousSpace
 from skcomplex.engine.backends import NumbaBackend
 from skcomplex.engine.solvers import RungeKuttaSolver
@@ -576,7 +592,9 @@ gas = System(
     elements=[Element('gas', values=start, n_members=50_000, space=box)],
     interactions=[
         Interaction(
-            'flight', roles={'target': 'gas'}, laws=lambda s: [RateLaw(s.target.x.diff(s.t, 2), 0 * s.target.x)]
+            'flight',
+            roles={'target': 'gas'},
+            laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t, 2), rate=0 * s.target.x)],
         )
     ],
     space=box,
@@ -600,7 +618,7 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.types import Call
 from skcomplex.systems import System
 from skcomplex.types import Role
@@ -619,7 +637,7 @@ class Saturation(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        self.laws_ = [RateLaw(s.target.n, Call(saturating, (s.target.n, s.r)))]
+        self.laws_ = [DynamicLaw(target=s.target.n, rate=Call(saturating, (s.target.n, s.r)))]
 
 
 herds = Element('herds', values={'n': 1.0}, n_members=2000)
@@ -645,7 +663,7 @@ from sage.all__sagemath_symbolics import sqrt
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import neighbors
 from skcomplex.components.spaces import ContinuousSpace, Neighborhood
 from skcomplex.engine.solvers import LammpsSolver
@@ -668,7 +686,7 @@ class LennardJones(Interaction):
         r = sqrt(separation.dot_product(separation))
         force = 24 * s.epsilon * (2 * (s.sigma / r) ** 12 - (s.sigma / r) ** 6) / r**2 * separation
         within = Neighborhood('radius', {'radius': self.cutoff})
-        self.laws_ = [RateLaw(x.diff(s.t, 2), neighbors(force, neighborhood=within))]
+        self.laws_ = [DynamicLaw(target=x.diff(s.t, 2), rate=neighbors(force, neighborhood=within))]
 
 
 class Drag(Interaction):
@@ -680,7 +698,7 @@ class Drag(Interaction):
     def _prepare(self, s):
         super()._prepare(s)
         x = s.target.x
-        self.laws_ = [RateLaw(x.diff(s.t, 2), -s.gamma * x.diff(s.t))]
+        self.laws_ = [DynamicLaw(target=x.diff(s.t, 2), rate=-s.gamma * x.diff(s.t))]
 
 
 def get_pair_coefficients(value):
@@ -741,7 +759,7 @@ systems](glossary.md#nested-system), and each partition runs with its own solver
 ```python
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import reduction
 from skcomplex.systems import System
 
@@ -751,14 +769,20 @@ def collect(agent, system):
 
 
 growth = Interaction(
-    'growth', roles={'target': 'stock'}, laws=lambda s: [RateLaw(s.target.n, s.target.n * (1 - s.target.n / 1000))]
+    'growth',
+    roles={'target': 'stock'},
+    laws=lambda s: [DynamicLaw(target=s.target.n, rate=s.target.n * (1 - s.target.n / 1000))],
 )
-income = Interaction('income', roles={'target': 'farmers'}, laws=lambda s: [UpdateLaw(s.target, collect)])
+income = Interaction(
+    'income', roles={'target': 'farmers'}, laws=lambda s: [DynamicLaw(target=s.target, update=collect)]
+)
 harvest = Interaction(
     'harvest',
     roles={'stock': 'land/stock', 'farmers': 'village/farmers'},
     params={'effort': 0.05},
-    laws=lambda s: [RateLaw(s.stock.n, -s.effort * reduction(1, kind='count', over=s.farmers) * s.stock.n)],
+    laws=lambda s: [
+        DynamicLaw(target=s.stock.n, rate=-s.effort * reduction(1, kind='count', over=s.farmers) * s.stock.n)
+    ],
 )
 land = System('land', elements=[Element('stock', values={'n': 1000.0})], interactions=[growth])
 village = System('village', elements=[Element('farmers', values={'wealth': 0.0}, n_members=10)], interactions=[income])
@@ -779,7 +803,7 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 from skcomplex.types import Role
 
@@ -794,7 +818,7 @@ class Heating(Interaction):
     def _prepare(self, context):
         super()._prepare(context)
         room, t = context.room, context.t
-        self.laws_ = [RateLaw(room.T.diff(t), -context.k * room.T + context.heater.power)]
+        self.laws_ = [DynamicLaw(target=room.T.diff(t), rate=-context.k * room.T + context.heater.power)]
 
 
 class Thermostat(Interaction):
@@ -805,7 +829,7 @@ class Thermostat(Interaction):
 
     def _prepare(self, context):
         super()._prepare(context)
-        self.laws_ = [UpdateLaw(context.heater.power, (context.room.T < 5) * 1.0)]
+        self.laws_ = [DynamicLaw(target=context.heater.power, update=(context.room.T < 5) * 1.0)]
 
 
 house = System(

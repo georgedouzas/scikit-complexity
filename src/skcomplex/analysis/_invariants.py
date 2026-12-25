@@ -63,10 +63,10 @@ class InvariantsResult:
         >>> from skcomplex.types import Observable
         >>> from skcomplex.components.elements import Element
         >>> from skcomplex.components.interactions import Interaction
-        >>> from skcomplex.components.laws import RateLaw
+        >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> spring = Interaction('spring', roles={'target': 'mass'}, params={'k': 1.0},
-        ...     laws=lambda s: [RateLaw(s.target.x.diff(s.t, 2), -s.k * s.target.x)])
+        >>> spring = Interaction('spring', roles={'target': 'mass'}, params={'k': 1.0}, laws=lambda s: [DynamicLaw(
+        ...     target=s.target.x.diff(s.t, 2), rate=-s.k * s.target.x)])
         >>> system = System(elements=[Element('mass', values={'x': 1.0, "x'": 0.0})], interactions=[spring])
         >>> position = Observable('position', lambda s: s.mass.x)
         >>> invariants(system, expressions=[position]).rates['position']
@@ -132,10 +132,10 @@ def invariants(
         >>> from skcomplex.types import Observable
         >>> from skcomplex.components.elements import Element
         >>> from skcomplex.components.interactions import Interaction
-        >>> from skcomplex.components.laws import RateLaw
+        >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> spring = Interaction('spring', roles={'target': 'mass'}, params={'k': 1.0},
-        ...     laws=lambda s: [RateLaw(s.target.x.diff(s.t, 2), -s.k * s.target.x)])
+        >>> spring = Interaction('spring', roles={'target': 'mass'}, params={'k': 1.0}, laws=lambda s: [DynamicLaw(
+        ...     target=s.target.x.diff(s.t, 2), rate=-s.k * s.target.x)])
         >>> system = System(elements=[Element('mass', values={'x': 1.0, "x'": 0.0})], interactions=[spring])
         >>> energy = Observable('energy', lambda s: s.mass.x**2 + s.mass.x_d1**2)
         >>> invariants(system, expressions=[energy]).conserved

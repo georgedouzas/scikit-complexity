@@ -16,7 +16,7 @@ from sklearn.base import clone
 from skcomplex import SolverTags, Tags
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, EventLaw, NoiseLaw, RateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw
 from skcomplex.components.laws.utils import pulse_train, series, sign, step, where
 from skcomplex.engine import solvers
 from skcomplex.engine._utils import symbol
@@ -67,7 +67,7 @@ def _mackey_glass_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the delayed production and loss of blood cells, `x' = beta x_tau / (1 + x_tau^n) - gamma x`."""
     x = s.target.x
     history = x(t=s.t - s.tau)
-    return [RateLaw(x, s.beta * history / (1 + history**s.n) - s.gamma * x)]
+    return [DynamicLaw(target=x, rate=s.beta * history / (1 + history**s.n) - s.gamma * x)]
 
 
 def _mackey_glass(*, x: float = 0.5, tau: float = 17.0) -> System:
@@ -84,7 +84,7 @@ def _mackey_glass(*, x: float = 0.5, tau: float = 17.0) -> System:
 def _delayed_logistic_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return Hutchinson's delayed logistic growth `x' = r x (1 - x(t - tau) / K)`."""
     x = s.target.x
-    return [RateLaw(x, s.r * x * (1 - x(t=s.t - s.tau) / s.K))]
+    return [DynamicLaw(target=x, rate=s.r * x * (1 - x(t=s.t - s.tau) / s.K))]
 
 
 def _hutchinson(*, r: float = 1.0, tau: float = 2.0) -> System:
@@ -103,8 +103,10 @@ def _bouncing_ball_laws(s: SimpleNamespace) -> list[BaseTerm]:
     height = s.target.h
     velocity = height.diff(s.t)
     return [
-        RateLaw(height.diff(s.t, 2), -s.g),
-        EventLaw(height, {velocity: velocity - (1 + s.e) * velocity}, direction=-1, label='impact'),
+        DynamicLaw(target=height.diff(s.t, 2), rate=-s.g),
+        DynamicLaw(
+            events={'impact': {'when': height, 'reset': {velocity: velocity - (1 + s.e) * velocity}, 'direction': -1}},
+        ),
     ]
 
 
@@ -118,7 +120,10 @@ def _bouncing_ball(solver: BaseSolver | str = 'auto') -> System:
 def _bathtub_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the faucet that opens after five minutes and the drain that empties the tub while there is water."""
     water = s.target.water
-    return [RateLaw(water, s.inflow * step(s.t, 5.0)), RateLaw(water, -where(water > 0, s.outflow, 0))]
+    return [
+        DynamicLaw(target=water, rate=s.inflow * step(s.t, 5.0)),
+        DynamicLaw(target=water, rate=-where(water > 0, s.outflow, 0)),
+    ]
 
 
 def _bathtub(water: float) -> System:
@@ -131,7 +136,7 @@ def _clock_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return a pendulum clock whose escapement `2 lam sign(|theta| - theta_c)` damps or pumps its swing."""
     theta = s.target.theta
     escapement = 2 * s.lam * sign(abs(theta) - s.theta_c)
-    return [RateLaw(theta.diff(s.t, 2), -s.g * sin(theta) - escapement * theta.diff(s.t))]
+    return [DynamicLaw(target=theta.diff(s.t, 2), rate=-s.g * sin(theta) - escapement * theta.diff(s.t))]
 
 
 def _clocks(n_clocks: int = 2) -> System:
@@ -316,13 +321,13 @@ def _system(label, laws, solver='auto', **values):
 def _clock(s):
     """Return a clock that ends the run at 3.2."""
     x = s.target.x
-    return [RateLaw(x.diff(s.t), 1), EventLaw(x - 3.2, terminal=True)]
+    return [DynamicLaw(target=x.diff(s.t), rate=1), DynamicLaw(events={'stop': {'when': x - 3.2, 'stop': True}})]
 
 
 def _first_order(s):
     """Return a first-order response to a step at 5."""
     y = s.target.y
-    return [RateLaw(y.diff(s.t), -s.target.k * y + step(s.t, 5.0))]
+    return [DynamicLaw(target=y.diff(s.t), rate=-s.target.k * y + step(s.t, 5.0))]
 
 
 def _geometric(convention):
@@ -331,7 +336,10 @@ def _geometric(convention):
     def laws(s):
         """Return the drift and the noise of the motion."""
         x = s.target.x
-        return [RateLaw(x.diff(s.t), s.target.mu * x), NoiseLaw(x, s.target.sigma * x, convention=convention)]
+        return [
+            DynamicLaw(target=x.diff(s.t), rate=s.target.mu * x),
+            DynamicLaw(target=x, noise=s.target.sigma * x, noise_params={'convention': convention}),
+        ]
 
     return laws
 
@@ -344,7 +352,7 @@ def _geometric_system(convention, solver='auto'):
 def _delayed(s):
     """Return a decay driven by the state one unit of time ago."""
     x = s.target.x
-    return [RateLaw(x.diff(s.t), -x(t=s.t - 1.0))]
+    return [DynamicLaw(target=x.diff(s.t), rate=-x(t=s.t - 1.0))]
 
 
 def _impact_times(n_impacts, h=1.0, g=9.81, e=0.8):
@@ -451,7 +459,7 @@ def test_terminal_event_ends_the_run():
     trajectory = _system('clock', _clock, x=0.0).prepare().simulate(horizon=_horizon(10, 0.5))
     assert trajectory.times[-1] == pytest.approx(3.2)
     assert trajectory.get_values('clock.x')[-1] == pytest.approx(3.2)
-    assert [event.label for event in trajectory.events] == ['laws']
+    assert [event.label for event in trajectory.events] == ['stop']
 
 
 def test_event_without_reset_fires_once():
@@ -460,7 +468,7 @@ def test_event_without_reset_fires_once():
     def marker(s):
         """Return a decline that marks its crossing of zero."""
         x = s.target.x
-        return [RateLaw(x.diff(s.t), -1), EventLaw(x, direction=-1)]
+        return [DynamicLaw(target=x.diff(s.t), rate=-1), DynamicLaw(events={'event': {'when': x, 'direction': -1}})]
 
     trajectory = _system('m', marker, x=1.0).prepare().simulate(horizon=_horizon(2, 0.5))
     assert [event.time for event in trajectory.events] == pytest.approx([1.0])
@@ -474,7 +482,10 @@ def test_chattering_event_raises(solver):
     def sticky(s):
         """Return a decline whose reset puts the state just above zero."""
         x = s.target.x
-        return [RateLaw(x.diff(s.t), -1), EventLaw(x, {x: 1e-12}, direction=-1)]
+        return [
+            DynamicLaw(target=x.diff(s.t), rate=-1),
+            DynamicLaw(events={'event': {'when': x, 'reset': {x: 1e-12}, 'direction': -1}}),
+        ]
 
     with pytest.raises(SolverError, match='chattering'):
         _system('c', sticky, solver(), x=1.0).prepare().simulate(horizon=_horizon(2, 0.5))
@@ -495,7 +506,7 @@ def test_pulse_train_and_series_breakpoints():
     def driven(s):
         """Return a rate of periodic pulses and an interpolated series."""
         drive = pulse_train(s.t, 2.0, 0.5) + series(s.t, [1.0, 3.0], [0.0, 1.0], kind='previous')
-        return [RateLaw(s.target.y.diff(s.t), drive)]
+        return [DynamicLaw(target=s.target.y.diff(s.t), rate=drive)]
 
     system = _system('d', driven, y=0.0).prepare()
     assert system._problem.breakpoints.get_between(0.0, 5.0) == [0.5, 1.0, 2.0, 2.5, 3.0, 4.0, 4.5]
@@ -550,7 +561,7 @@ def test_milstein_and_heun_converge_on_additive_noise():
     def ornstein(s):
         """Return the relaxation and the additive noise of the process."""
         x = s.target.x
-        return [RateLaw(x.diff(s.t), -x), NoiseLaw(x, 1.0)]
+        return [DynamicLaw(target=x.diff(s.t), rate=-x), DynamicLaw(target=x, noise=1.0)]
 
     for stepper in (SDESolver(method='milstein', dt=0.01), SDESolver(method='heun', dt=0.01)):
         system = _system('o', ornstein, stepper, x=0.0).prepare()
@@ -589,7 +600,7 @@ def test_events_are_attached_to_frames():
 def _short_delay(s):
     """Return a decay driven by the state a delay `tau` ago."""
     x = s.target.x
-    return [RateLaw(x.diff(s.t), -x(t=s.t - s.target.tau))]
+    return [DynamicLaw(target=x.diff(s.t), rate=-x(t=s.t - s.target.tau))]
 
 
 @pytest.mark.parametrize('tau', [1e-4, 1e-6])
@@ -603,7 +614,7 @@ def test_very_short_delay_with_scipy(tau):
 def _monthly_dose(s):
     """Return a decay with a short dose every 21 days."""
     c = s.target.c
-    return [RateLaw(c.diff(s.t), -s.target.k * c + pulse_train(s.t, 21, 1 / 24))]
+    return [DynamicLaw(target=c.diff(s.t), rate=-s.target.k * c + pulse_train(s.t, 21, 1 / 24))]
 
 
 def test_periodic_breakpoints_over_unbounded_runs():
@@ -618,7 +629,7 @@ def test_periodic_breakpoints_over_unbounded_runs():
 def _scaled_delay(s):
     """Return a decay driven by the state twice the parameter `tau` ago."""
     x = s.target.x
-    return [RateLaw(x.diff(s.t), -x(t=s.t - 2 * s.target.tau))]
+    return [DynamicLaw(target=x.diff(s.t), rate=-x(t=s.t - 2 * s.target.tau))]
 
 
 def test_delay_of_parameter_expression():
@@ -657,7 +668,7 @@ def _crossing(label: str, guard, reset) -> Interaction:
     return Interaction(
         label,
         roles={'target': 'counter'},
-        laws=lambda s: [EventLaw(guard(s), {s.target.tally: reset(s)}, label=label)],
+        laws=lambda s: [DynamicLaw(events={label: {'when': guard(s), 'reset': {s.target.tally: reset(s)}}})],
     )
 
 

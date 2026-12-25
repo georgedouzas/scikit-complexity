@@ -10,7 +10,7 @@ import pytest
 from skcomplex.analysis import defects
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, RateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw
 from skcomplex.errors import AnalysisError
 from skcomplex.systems import System
 from skcomplex.types import Period
@@ -34,7 +34,7 @@ class PhaseOscillatorElement(Element):
 
 def _rotation_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the rotation of the phase at its natural frequency, `theta' = omega`."""
-    return [RateLaw(s.target.theta.diff(s.t), s.omega)]
+    return [DynamicLaw(target=s.target.theta.diff(s.t), rate=s.omega)]
 
 
 def _defect_pair(size):

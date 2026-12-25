@@ -9,7 +9,7 @@ from sage.all__sagemath_symbolics import var
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import both, components
 from skcomplex.components.laws.utils._reductions import neighborhoods_in
 from skcomplex.components.spaces import NetworkSpace
@@ -47,7 +47,7 @@ class ComponentsInteraction(Interaction):
         active = s.links.a
         if self.sites:
             active = both(s.links.a != 0, both(s.nodes.a > 0.5, s.nodes.other.a > 0.5))
-        self.laws_ = [RateLaw(s.nodes.a, components(active, kind=self.reduce))]
+        self.laws_ = [DynamicLaw(target=s.nodes.a, rate=components(active, kind=self.reduce))]
 
 
 def _random_network(seed, directed=False):

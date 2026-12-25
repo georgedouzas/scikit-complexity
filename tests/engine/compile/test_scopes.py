@@ -6,7 +6,7 @@ from sage.all__sagemath_symbolics import var
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.compile._scopes import ScopesPass
 from skcomplex.errors import LabelError
 from skcomplex.systems import System
@@ -19,14 +19,19 @@ def test_scopes_pass_get_end_symbols():
 
 def _tank(washout):
     """Return a tank fed at the rate `F` of the interaction `feed` and washed out by a rate that reads it."""
-    feed = Interaction('feed', roles={'target': 'tank'}, params={'F': 0.5}, laws=lambda s: [RateLaw(s.target.u, s.F)])
+    feed = Interaction(
+        'feed',
+        roles={'target': 'tank'},
+        params={'F': 0.5},
+        laws=lambda s: [DynamicLaw(target=s.target.u, rate=s.F)],
+    )
     drain = Interaction('washout', roles={'target': 'tank'}, laws=washout)
     return System(elements=[Element('tank', values={'u': 0.0})], interactions=[feed, drain])
 
 
 def _washout(s):
     """Return the washout at the rate `F` of the interaction `feed`."""
-    return [RateLaw(s.target.u, -s.feed.F * s.target.u)]
+    return [DynamicLaw(target=s.target.u, rate=-s.feed.F * s.target.u)]
 
 
 def test_laws_read_a_parameter_of_another_interaction_of_their_system():
@@ -44,12 +49,12 @@ def test_laws_read_a_parameter_of_another_interaction_of_their_system():
 
 def _unknown_label(s):
     """Return a washout that reads an interaction the system does not have."""
-    return [RateLaw(s.target.u, -s.inflow.F * s.target.u)]
+    return [DynamicLaw(target=s.target.u, rate=-s.inflow.F * s.target.u)]
 
 
 def _unknown_parameter(s):
     """Return a washout that reads a parameter the feed does not have."""
-    return [RateLaw(s.target.u, -s.feed.D * s.target.u)]
+    return [DynamicLaw(target=s.target.u, rate=-s.feed.D * s.target.u)]
 
 
 def test_laws_that_read_an_unknown_interaction_or_parameter_raise_a_label_error():

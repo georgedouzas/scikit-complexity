@@ -20,7 +20,7 @@ from sage.all__sagemath_symbolics import RealSet
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw, StaticLaw
 from skcomplex.errors import ValidationError
 from skcomplex.systems import System
 
@@ -33,7 +33,7 @@ class Heater(Element):
 
 
 def warm(s):
-    return [RateLaw(s.target.T, s.target.power - s.target.T)]
+    return [DynamicLaw(target=s.target.T, rate=s.target.power - s.target.T)]
 
 
 warming = Interaction('warming', roles={'target': 'heater'}, laws=warm)
@@ -211,7 +211,7 @@ and its position is the output.
 from skcomplex.analysis import linearization
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 from skcomplex.types import Role
 
@@ -224,7 +224,7 @@ class Push(Interaction):
     def _prepare(self, context):
         super()._prepare(context)
         cart, t = context.target, context.t
-        self.laws_ = [RateLaw(cart.x.diff(t, 2), cart.force)]
+        self.laws_ = [DynamicLaw(target=cart.x.diff(t, 2), rate=cart.force)]
 
 
 cart = System(elements=[Element('cart', values={'x': 0.0, 'force': 0.0})], interactions=[Push('push', target='cart')])

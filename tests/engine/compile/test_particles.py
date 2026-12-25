@@ -5,7 +5,7 @@ import pytest
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import ContinuousSpace
 from skcomplex.systems import System
 
@@ -23,8 +23,14 @@ def _get_walkers(boundary, order):
 
     def laws(s):
         if order == 1:
-            return [RateLaw(s.target.x.diff(s.t), 1.0), RateLaw(s.target.y.diff(s.t), -2.0)]
-        return [RateLaw(s.target.x.diff(s.t, 2), 0.0), RateLaw(s.target.y.diff(s.t, 2), 0.0)]
+            return [
+                DynamicLaw(target=s.target.x.diff(s.t), rate=1.0),
+                DynamicLaw(target=s.target.y.diff(s.t), rate=-2.0),
+            ]
+        return [
+            DynamicLaw(target=s.target.x.diff(s.t, 2), rate=0.0),
+            DynamicLaw(target=s.target.y.diff(s.t, 2), rate=0.0),
+        ]
 
     drift = Interaction('drift', roles={'target': 'walkers'}, laws=laws)
     return System(elements=[walkers], interactions=[drift], space=box).prepare()
@@ -48,6 +54,6 @@ def test_periodic_boundary_leaves_agents_to_their_space():
     """Test that agents whose rule walks `x` past a periodic wall run, with no boundary law on their positions."""
     box = ContinuousSpace(extent=(10.0, 10.0), boundary='periodic')
     walkers = Element('walkers', values={'x': [8.5, 1.0], 'y': [5.0, 5.0]}, n_members=2, space=box)
-    walk = Interaction('walk', roles={'target': 'walkers'}, laws=lambda s: [UpdateLaw(s.target, _step)])
+    walk = Interaction('walk', roles={'target': 'walkers'}, laws=lambda s: [DynamicLaw(target=s.target, update=_step)])
     trajectory = System(elements=[walkers], interactions=[walk], space=box).prepare().simulate(horizon=2)
     np.testing.assert_allclose(trajectory.get_agents('walkers', 2).locations, [[0.5, 5.0], [3.0, 5.0]])

@@ -14,7 +14,7 @@ from scipy.linalg import expm
 from skcomplex import SolverTags, Tags
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DissipatorLaw, GeneratorLaw, RateLaw
+from skcomplex.components.laws import DissipatorLaw, DynamicLaw, GeneratorLaw
 from skcomplex.components.laws.utils import local_operator
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.engine._utils import symbol
@@ -207,7 +207,7 @@ def test_compiler_rejects_classical_elements_and_laws():
     with pytest.raises(IncompatibleLawsError, match='rabbits'):
         OperatorCompiler().prepare(System(elements=[QubitElement('q'), Element('rabbits', values={'x': 1.0})])).apply()
     with pytest.raises(IncompatibleLawsError, match='RateLaw'):
-        OperatorCompiler().prepare(_qubit(lambda q: [RateLaw(symbol('x'), 1)])).apply()
+        OperatorCompiler().prepare(_qubit(lambda q: [DynamicLaw(target=symbol('x'), rate=1)])).apply()
 
 
 def test_compiler_rejects_negative_rates():
@@ -338,7 +338,7 @@ def test_operator_compiler_adds_generator_laws_and_rejects_other_laws():
     assert problem.dimensions == (2,)
     assert OperatorCompiler().prepare(_qubit(_fixed)).apply().problem_.generator
     with pytest.raises(IncompatibleLawsError, match='RateLaw, which OperatorCompiler cannot compile'):
-        OperatorCompiler().prepare(_qubit(lambda q: [RateLaw(symbol('x'), 1)])).apply()
+        OperatorCompiler().prepare(_qubit(lambda q: [DynamicLaw(target=symbol('x'), rate=1)])).apply()
 
 
 class TwoStateElement(Element):

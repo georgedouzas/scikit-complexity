@@ -12,6 +12,7 @@ from sage.all__sagemath_symbolics import SR, Expression, var
 
 from ....errors import ValidationError
 from .._base import BaseTerm
+from .._law import BaseLaw
 from ._operators import _OperatorFunction
 
 RELAXATIONS: dict[str, _Relaxation] = {}
@@ -58,12 +59,28 @@ class _RelaxFunction(_OperatorFunction):
 RELAX = _RelaxFunction('relax', nargs=2)
 
 
+def _get_terms(laws: object) -> tuple[BaseTerm, ...]:
+    """Return the terms of a law or a sequence of laws, each law lowered and checked."""
+    given = (laws,) if isinstance(laws, BaseLaw | BaseTerm) else tuple(laws) if isinstance(laws, Sequence) else (laws,)
+    terms: list[BaseTerm] = []
+    for law in given:
+        if isinstance(law, BaseLaw):
+            law._check()
+            terms += law._get_terms()
+        elif isinstance(law, BaseTerm):
+            terms.append(law)
+        else:
+            error_msg = 'The rules and the drive of a relaxation must be laws, such as a `DynamicLaw` with an `update`.'
+            raise ValidationError(error_msg)
+    return tuple(terms)
+
+
 def relax(
     state: object,
-    rules: BaseTerm | Sequence[BaseTerm],
+    rules: BaseLaw | BaseTerm | Sequence[BaseLaw | BaseTerm],
     stable: Callable[..., bool],
     *,
-    drive: BaseTerm | Sequence[BaseTerm] = (),
+    drive: BaseLaw | BaseTerm | Sequence[BaseLaw | BaseTerm] = (),
     activity: Callable[..., object] | None = None,
     max_iter: int = 100_000,
 ) -> Expression:
@@ -116,19 +133,16 @@ def relax(
 
     Examples:
         >>> from sage.all__sagemath_symbolics import var
-        >>> from skcomplex.components.laws import UpdateLaw
+        >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.components.laws.utils import relax
-        >>> burn = UpdateLaw(var('fire'), lambda fire, **kwargs: fire, arrays=True)
+        >>> burn = DynamicLaw(target=var('fire'), update=lambda fire, **kwargs: fire, update_params={'arrays': True})
         >>> relax(var('fire'), burn, lambda fire: True)
         relax(fire)
     """
-    rules = (rules,) if isinstance(rules, BaseTerm) else tuple(rules)
-    drive = (drive,) if isinstance(drive, BaseTerm) else tuple(drive)
+    rules = _get_terms(rules)
+    drive = _get_terms(drive)
     if not rules:
-        error_msg = 'A relaxation has no rules to settle the state with. Give it an UpdateLaw.'
-        raise ValidationError(error_msg)
-    if not all(isinstance(law, BaseTerm) for law in (*rules, *drive)):
-        error_msg = 'The rules and the drive of a relaxation must be laws, such as an UpdateLaw.'
+        error_msg = 'A relaxation has no rules to settle the state with. Give it a `DynamicLaw` with an `update`.'
         raise ValidationError(error_msg)
     relaxation = _Relaxation(rules, stable, drive, activity, int(max_iter))
     name = f'_relaxation_{id(relaxation)}'

@@ -232,11 +232,12 @@ class OptimalControlSolver(Solver):
     Examples:
         >>> from skcomplex.components.elements import Element
         >>> from skcomplex.components.interactions import Interaction
-        >>> from skcomplex.components.laws import ObjectiveLaw, RateLaw
+        >>> from skcomplex.components.laws import DynamicLaw, StaticLaw
+        >>> from skcomplex.components.laws.utils import integral
         >>> from skcomplex.engine.solvers import OptimalControlSolver
         >>> from skcomplex.systems import System
-        >>> control = Interaction('control', roles={'target': 'plant'}, laws=lambda s: [
-        ...     RateLaw(s.target.x, s.target.u), ObjectiveLaw(s.target.x**2 + s.target.u**2, controls=[s.target.u])])
+        >>> control = Interaction('control', roles={'target': 'plant'}, laws=lambda s: [DynamicLaw(target=s.target.x,
+        ...     rate=s.target.u), StaticLaw(objective=integral(s.target.x**2 + s.target.u**2), over=[s.target.u])])
         >>> plant = Element('plant', values={'x': 1.0, 'u': 0.0})
         >>> solver = OptimalControlSolver(method='pontryagin')
         >>> system = System(elements=[plant], interactions=[control], solver=solver).prepare()

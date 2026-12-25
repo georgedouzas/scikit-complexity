@@ -7,7 +7,7 @@ from scipy.spatial.transform import Rotation
 from skcomplex.analysis import chain_shape
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.errors import AnalysisError
 from skcomplex.systems import System
@@ -89,7 +89,7 @@ def test_shape_reads_a_lattice_state_of_a_trajectory():
     drive = Interaction(
         's',
         roles={'target': 'chain'},
-        laws=lambda s: [UpdateLaw(s.target.x, s.target.x + s.target.stretch)],
+        laws=lambda s: [DynamicLaw(target=s.target.x, update=s.target.x + s.target.stretch)],
     )
     trajectory = System(elements=[_chain()], interactions=[drive], random_state=0).prepare().simulate(horizon=2)
     values = chain_shape(trajectory, kind='end-to-end', group='chain.x').values

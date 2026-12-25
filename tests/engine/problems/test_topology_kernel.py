@@ -7,7 +7,7 @@ from sage.all__sagemath_symbolics import var
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import JumpLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw, JumpLaw, UpdateLaw
 from skcomplex.components.spaces import NetworkSpace
 from skcomplex.engine.problems._topology_kernel import TopologyKernel, _TopologyRequest
 from skcomplex.errors import ValidationError
@@ -132,10 +132,15 @@ def test_request_of_a_law_reads_the_kind_and_the_settings():
         UpdateLaw(None, 0.1, request='rewire', request_params={'keep': 'target'}),
     )
     assert (request.kind, request.keep, request.edges) == ('rewire', 'target', 1)
-    assert _TopologyRequest._get_request_of(UpdateLaw(var('x'), 0.1)) is None
+    assert _TopologyRequest._get_request_of(DynamicLaw(target=var('x'), update=0.1)) is None
     jump = JumpLaw(var('rate'), request='rewire', request_params={'keep': 'source'}, label='rewiring')
     assert (_TopologyRequest._get_request_of(jump).kind, _TopologyRequest._get_request_of(jump).keep) == (
         'rewire',
         'source',
     )
-    assert _TopologyRequest._get_request_of(JumpLaw(var('rate'), {var('x'): 1})) is None
+    assert (
+        _TopologyRequest._get_request_of(
+            DynamicLaw(jumps={'jump': {'frequency': var('rate'), 'change': {var('x'): 1}}}),
+        )
+        is None
+    )

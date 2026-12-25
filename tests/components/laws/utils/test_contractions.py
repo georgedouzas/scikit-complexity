@@ -8,7 +8,7 @@ from sage.all__sagemath_symbolics import var
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, RateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw
 from skcomplex.components.laws.utils import contraction
 from skcomplex.components.laws.utils._contractions import contractions_in
 from skcomplex.engine.backends import JaxBackend, NumbaBackend, NumpyBackend
@@ -50,7 +50,7 @@ class CubicInteraction(Interaction):
         """Set the contraction of the tensor with the states."""
         super()._prepare(context)
         x = context.target.x
-        self.laws_: list[BaseTerm] = [RateLaw(x.diff(context.t), contraction(context.T, x, x))]
+        self.laws_: list[BaseTerm] = [DynamicLaw(target=x.diff(context.t), rate=contraction(context.T, x, x))]
 
 
 def _cubic(tensor, x, target='species', backend='auto'):

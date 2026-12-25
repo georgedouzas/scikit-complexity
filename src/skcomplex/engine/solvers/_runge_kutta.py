@@ -52,11 +52,11 @@ class RungeKuttaSolver(Solver):
     Examples:
         >>> from skcomplex.components.elements import Element
         >>> from skcomplex.components.interactions import Interaction
-        >>> from skcomplex.components.laws import RateLaw
+        >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.engine.solvers import RungeKuttaSolver
         >>> from skcomplex.systems import System
-        >>> growth = Interaction('growth', roles={'target': 'population'},
-        ...     laws=lambda s: [RateLaw(s.target.x, s.target.x)])
+        >>> growth = Interaction('growth', roles={'target': 'population'}, laws=lambda s: [DynamicLaw(target=s.target.x,
+        ...     rate=s.target.x)])
         >>> population = Element('population', values={'x': 1.0})
         >>> solver = RungeKuttaSolver('euler', dt=0.5)
         >>> system = System(elements=[population], interactions=[growth], solver=solver).prepare()

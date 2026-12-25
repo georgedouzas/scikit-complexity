@@ -10,7 +10,7 @@ from sage.all__sagemath_symbolics import exp, pi, sin, sqrt
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import (
     advection,
     collision_integral,
@@ -44,7 +44,12 @@ def _field(label, laws, space, *, size=None, solver=None, backend=None, **values
 
 def _heat(label, space, **values):
     """Return a field whose value `u` diffuses at the rate `D`."""
-    return _field(label, lambda m: [RateLaw(m.u, m.D * laplacian(m.u))], space, **({'u': 0.0, 'D': 1.0} | values))
+    return _field(
+        label,
+        lambda m: [DynamicLaw(target=m.u, rate=m.D * laplacian(m.u))],
+        space,
+        **({'u': 0.0, 'D': 1.0} | values),
+    )
 
 
 def _heat_kernel(backend):
@@ -61,7 +66,7 @@ def _heat_kernel(backend):
 
 def test_uniform_decay():
     """Test that every site of a 50 x 50 field follows the exponential decay of the single-site equation."""
-    grid = _field('grid', lambda m: [RateLaw(m.u, -m.k * m.u)], LatticeSpace((50, 50)), u=2.0, k=0.5)
+    grid = _field('grid', lambda m: [DynamicLaw(target=m.u, rate=-m.k * m.u)], LatticeSpace((50, 50)), u=2.0, k=0.5)
     trajectory = grid.prepare().simulate(horizon=_horizon(2, 0.5))
     expected = 2 * np.exp(-0.5 * trajectory.times)[:, None] * np.ones(2500)
     assert trajectory.get_values('grid.u') == pytest.approx(expected, rel=1e-5)
@@ -115,11 +120,11 @@ def test_advection_and_divergence():
     positions = np.arange(200) * 0.05
     profile = np.exp(-((positions - 3) ** 2))
     space = LatticeSpace(200, spacing=0.05)
-    drift = _field('a', lambda m: [RateLaw(m.u, -advection(m.u, [1.0]))], space, u=profile)
+    drift = _field('a', lambda m: [DynamicLaw(target=m.u, rate=-advection(m.u, [1.0]))], space, u=profile)
     moved = drift.prepare().simulate(horizon=np.arange(3.0)).states[-1]
     assert positions[np.argmax(moved)] == pytest.approx(5.0)
     assert moved.sum() == pytest.approx(profile.sum())
-    diffusion = _field('d', lambda m: [RateLaw(m.u, divergence(gradient(m.u, 1)))], space, u=profile)
+    diffusion = _field('d', lambda m: [DynamicLaw(target=m.u, rate=divergence(gradient(m.u, 1)))], space, u=profile)
     spread = diffusion.prepare().simulate(horizon=np.arange(2.0)).states[-1]
     assert spread.max() < profile.max()
     assert spread.sum() == pytest.approx(profile.sum())
@@ -167,9 +172,15 @@ def test_agents_read_and_deposit_fields():
     walkers = System(
         'walkers',
         elements=[markers],
-        interactions=[Interaction('marking', roles={'target': 'markers'}, laws=lambda s: [UpdateLaw(s.target, _mark)])],
+        interactions=[
+            Interaction(
+                'marking',
+                roles={'target': 'markers'},
+                laws=lambda s: [DynamicLaw(target=s.target, update=_mark)],
+            ),
+        ],
     )
-    ground = _field('level', lambda m: [RateLaw(m.u, 0 * laplacian(m.u))], LatticeSpace((4, 3)), u=0.0)
+    ground = _field('level', lambda m: [DynamicLaw(target=m.u, rate=0 * laplacian(m.u))], LatticeSpace((4, 3)), u=0.0)
     trajectory = System(systems=[walkers, ground.set_params(label='ground')]).prepare().simulate(horizon=np.arange(6.0))
     level = trajectory.get_lattice('ground/level.u')[-1]
     assert level[1, 2] == pytest.approx(5.0)
@@ -183,7 +194,7 @@ def test_laplacian_damps_the_checkerboard_mode(discretization):
     rows, columns = np.indices((16, 16))
     checkerboard = 0.01 * np.cos(np.pi * (rows + columns))
     space = LatticeSpace((16, 16), spacing=1.0, discretization=discretization)
-    field = _field('m', lambda m: [RateLaw(m.u, m.u + laplacian(m.u))], space, u=checkerboard)
+    field = _field('m', lambda m: [DynamicLaw(target=m.u, rate=m.u + laplacian(m.u))], space, u=checkerboard)
     final = np.asarray(field.prepare().simulate(horizon=_horizon(0.5, 0.01)).get_values('m.u'))[-1]
     expected = (
         0.01 * np.exp((1 - 8) * 0.5)
@@ -199,7 +210,13 @@ def _rate(law, space, values, backend=None):
     The field holds the values `u` and `v` and the parameters `k` and `w`, and `u` changes at the rate `law(s)`.
     """
     values = {'u': 0.0, 'v': 0.0, 'k': 1.0, 'w': 1.0} | values
-    field = _field('m', lambda m: [RateLaw(m.u, law(m)), RateLaw(m.v, 0 * m.v)], space, backend=backend, **values)
+    field = _field(
+        'm',
+        lambda m: [DynamicLaw(target=m.u, rate=law(m)), DynamicLaw(target=m.v, rate=0 * m.v)],
+        space,
+        backend=backend,
+        **values,
+    )
     problem = field.prepare()._problem
     drift = problem.drift(0.0, problem.initial_state, problem.initial_parameters)
     return np.ravel(problem.states.read(drift, 'm.u'))
@@ -508,7 +525,13 @@ def test_identical_operators_apply_once_per_evaluation(monkeypatch):
         return inverse_helmholtz(s.u) ** 2 + solution + laplacian(solution**2)
 
     space = LatticeSpace(n, spacing=spacing, discretization='spectral')
-    field = _field('m', lambda m: [RateLaw(m.u, law(m))], space, backend=NumpyBackend(), u=np.sin(positions))
+    field = _field(
+        'm',
+        lambda m: [DynamicLaw(target=m.u, rate=law(m))],
+        space,
+        backend=NumpyBackend(),
+        u=np.sin(positions),
+    )
     problem = field.prepare()._problem
     state, parameters = problem.initial_state, problem.initial_parameters
     transforms.clear()
@@ -530,7 +553,12 @@ def _colliding_gas(kernel):
     start = np.exp(-((vx - 1) ** 2 + vy**2) / 2) + np.exp(-((vx + 1) ** 2 + vy**2) / 2)
 
     def laws(gas):
-        return [RateLaw(gas.x, collision_integral(gas.x, lambda speed, cosine: kernel(speed, cosine, gas.nu)))]
+        return [
+            DynamicLaw(
+                target=gas.x,
+                rate=collision_integral(gas.x, lambda speed, cosine: kernel(speed, cosine, gas.nu)),
+            ),
+        ]
 
     return _field('gas', laws, space, x=start[None], nu=1.0), start
 

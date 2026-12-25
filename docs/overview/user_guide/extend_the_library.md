@@ -22,7 +22,7 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 from skcomplex.types import Role
 
@@ -35,7 +35,7 @@ class Inflow(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        self.laws_ = [RateLaw(s.stock.level, s.q)]
+        self.laws_ = [DynamicLaw(target=s.stock.level, rate=s.q)]
 
 
 inflow = System(
@@ -51,7 +51,9 @@ A one-off `Interaction` takes the same parameter in `params`, as scikit-learn's 
 Its laws read it as `s.q`, and the system names it `fill__q` too, so the class and the one-off rule are interchangeable.
 
 ```python continuation
-fill = Interaction('fill', roles={'stock': 'tank'}, params={'q': 1.0}, laws=lambda s: [RateLaw(s.stock.level, s.q)])
+fill = Interaction(
+    'fill', roles={'stock': 'tank'}, params={'q': 1.0}, laws=lambda s: [DynamicLaw(target=s.stock.level, rate=s.q)]
+)
 one_off = System(elements=[Element('tank', values={'level': 1.0})], interactions=[fill])
 levels = one_off.prepare().simulate(horizon=np.arange(11) * 0.1).get_values('tank.level')
 one_off.get_params()['fill__q'], round(float(levels[-1]), 3)
@@ -111,7 +113,7 @@ from typing import Annotated
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.errors import RoleElementError
 from skcomplex.systems import System
 from skcomplex.types import Role
@@ -124,7 +126,7 @@ class BitRule(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        self.laws_ = [UpdateLaw(s.target.bit, 1 - s.target.bit)]
+        self.laws_ = [DynamicLaw(target=s.target.bit, update=1 - s.target.bit)]
 
 
 rule = BitRule('flip', target='bits')
@@ -149,7 +151,7 @@ from one of two providers, each agent a member of a group in a
 ```python
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import pairs
 from skcomplex.components.spaces import ContinuousSpace
 from skcomplex.systems import System
@@ -165,7 +167,7 @@ class Meal(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        self.laws_ = [UpdateLaw(s, self.serve)]
+        self.laws_ = [DynamicLaw(target=s, update=self.serve)]
 
     def serve(self, system):
         eaters, providers = system.get_agents('eaters'), system.get_agents('providers')
@@ -207,7 +209,7 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 
 
@@ -224,7 +226,9 @@ def record(agent, system):
 starts = np.empty(2, dtype=object)
 starts[:] = [(), (7,)]
 queues = QueueElement('queues', orders=starts, n_members=2)
-ordering = Interaction('ordering', roles={'target': 'queues'}, laws=lambda s: [UpdateLaw(s.target, record)])
+ordering = Interaction(
+    'ordering', roles={'target': 'queues'}, laws=lambda s: [DynamicLaw(target=s.target, update=record)]
+)
 trajectory = System(elements=[queues], interactions=[ordering], random_state=0).prepare().simulate(horizon=1)
 trajectory.get_agents('queues', 1).values['orders'].tolist()
 ```

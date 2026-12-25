@@ -8,7 +8,7 @@ import pytest
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import neighbors
 from skcomplex.components.spaces import ContinuousSpace, Neighborhood, NetworkSpace
 from skcomplex.engine.backends import NumbaBackend, NumpyBackend
@@ -149,7 +149,12 @@ def test_nearest_neighbourhood_needs_a_whole_number_of_neighbours(k):
 
 def _count(s):
     """Return the sum of the tags of the Delaunay neighbours, powers of two that name them, as the value `out`."""
-    return [UpdateLaw(s.target.out, neighbors(s.target.other.tag, kind='sum', neighborhood=Neighborhood('delaunay')))]
+    return [
+        DynamicLaw(
+            target=s.target.out,
+            update=neighbors(s.target.other.tag, kind='sum', neighborhood=Neighborhood('delaunay')),
+        ),
+    ]
 
 
 def _system(positions, side, boundary, backend='auto', tags=None):
@@ -240,10 +245,10 @@ def test_adjacency_neighbourhood_of_a_missing_layer_lists_the_layers():
         'spread',
         roles={'target': 'people'},
         laws=lambda s: [
-            UpdateLaw(
-                s.target.x,
-                lambda infected, *contacts, **kwargs: np.maximum(infected, sum(contacts) > 0),
-                neighborhood=Neighborhood('adjacency', {'layer': 'work'}),
+            DynamicLaw(
+                target=s.target.x,
+                update=lambda infected, *contacts, **kwargs: np.maximum(infected, sum(contacts) > 0),
+                update_params={'neighborhood': Neighborhood('adjacency', {'layer': 'work'})},
             ),
         ],
     )

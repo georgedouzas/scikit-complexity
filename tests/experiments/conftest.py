@@ -8,7 +8,7 @@ from sage.all__sagemath_symbolics import Expression, pi
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, RateLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw
 from skcomplex.components.laws.utils import pulse_train
 from skcomplex.engine.solvers import ScipyODESolver
 from skcomplex.systems import BaseSystem, System
@@ -37,7 +37,7 @@ QSP_RATES = {
 def _henon_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the Hénon map `x' = 1 - a x² + y`, `y' = b x`."""
     x, y = s.target.x, s.target.y
-    return [UpdateLaw(x, 1 - s.a * x**2 + y), UpdateLaw(y, s.b * x)]
+    return [DynamicLaw(target=x, update=1 - s.a * x**2 + y), DynamicLaw(target=y, update=s.b * x)]
 
 
 def _henon(*, a: float = 1.4, b: float = 0.3, label: str = 'henon_map') -> System:
@@ -70,11 +70,11 @@ def _qsp_laws(s: SimpleNamespace) -> list[BaseTerm]:
     proliferation = s.proliferation * effector / (1 + treg / s.suppression)
     dosing = s.dose * pulse_train(s.t, s.period, 1.0, start=s.start)
     return [
-        RateLaw(cancer, s.growth * cancer * (1 - cancer / s.capacity) - killing),
-        RateLaw(effector, s.recruitment * cancer + proliferation - s.effector_death * effector),
-        RateLaw(treg, s.treg_recruitment * cancer - s.treg_death * treg),
-        RateLaw(central, dosing - (s.clearance + s.k12) * central + s.k21 * peripheral),
-        RateLaw(peripheral, s.k12 * central - s.k21 * peripheral),
+        DynamicLaw(target=cancer, rate=s.growth * cancer * (1 - cancer / s.capacity) - killing),
+        DynamicLaw(target=effector, rate=s.recruitment * cancer + proliferation - s.effector_death * effector),
+        DynamicLaw(target=treg, rate=s.treg_recruitment * cancer - s.treg_death * treg),
+        DynamicLaw(target=central, rate=dosing - (s.clearance + s.k12) * central + s.k21 * peripheral),
+        DynamicLaw(target=peripheral, rate=s.k12 * central - s.k21 * peripheral),
     ]
 
 

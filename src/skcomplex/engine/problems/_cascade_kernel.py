@@ -109,19 +109,19 @@ class CascadeKernel(BaseKernel):
         >>> import numpy as np
         >>> from skcomplex.components.elements import Element
         >>> from skcomplex.components.interactions import Interaction
-        >>> from skcomplex.components.laws import UpdateLaw
+        >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.components.laws.utils import relax
         >>> from skcomplex.components.spaces import LatticeSpace
         >>> from skcomplex.systems import System
         >>> def laws(s):
-        ...     grain = UpdateLaw(s.target.h, lambda h, random, **_: h + random.random(3), arrays=True, stochastic=True)
-        ...     topple = UpdateLaw(s.target.h, lambda h, **kwargs: np.where(h >= 2, h - 2, h), arrays=True)
-        ...     cascade = relax(s.target.h, topple, lambda h: bool((h < 2).all()), drive=grain)
-        ...     return [UpdateLaw(s.target.h, cascade, label='avalanche')]
+        ...     h, arrays, noisy = s.target.h, {'arrays': True}, {'arrays': True, 'stochastic': True}
+        ...     grain = DynamicLaw(target=h, update=lambda h, random, **_: h + random.random(3), update_params=noisy)
+        ...     topple = DynamicLaw(target=h, update=lambda h, **_: np.where(h >= 2, h - 2, h), update_params=arrays)
+        ...     return [DynamicLaw(target=h, update=relax(h, topple, lambda h: bool((h < 2).all()), drive=grain),
+        ...         label='avalanche')]
         >>> pile = Element('pile', values={'h': [0.0, 1.0, 0.0]}, space=LatticeSpace(3))
         >>> system = System(elements=[pile], interactions=[Interaction('fall', roles={'target': 'pile'}, laws=laws)])
-        >>> kernel = system.prepare().simulate(horizon=0).problem.lattice[0]
-        >>> type(kernel).__name__, kernel.label
+        >>> type(kernel := system.prepare().simulate(horizon=0).problem.lattice[0]).__name__, kernel.label
         ('CascadeKernel', 'avalanche')
     """
 

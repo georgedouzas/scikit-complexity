@@ -10,7 +10,7 @@ from sage.sets.real_set import RealSet
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import JumpLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw, JumpLaw
 from skcomplex.components.laws.utils import reduction, where
 from skcomplex.components.spaces import LatticeSpace, NetworkSpace
 from skcomplex.errors import ValidationError
@@ -43,9 +43,9 @@ def _counts(**values):
         'constant',
         roles={'target': 'a'},
         laws=lambda s: [
-            UpdateLaw(s.target.amount, s.target.amount),
-            UpdateLaw(s.target.events, s.target.events),
-            UpdateLaw(s.target.level, s.target.level),
+            DynamicLaw(target=s.target.amount, update=s.target.amount),
+            DynamicLaw(target=s.target.events, update=s.target.events),
+            DynamicLaw(target=s.target.level, update=s.target.level),
         ],
     )
     return System(elements=[CountElement('a', **values)], interactions=[constant])
@@ -112,7 +112,7 @@ class SpreadInteraction(Interaction):
     def _prepare(self, context=None):
         """Set the spread as a rule of the system."""
         super()._prepare(context)
-        self.laws_ = [UpdateLaw(context, self.spread)]
+        self.laws_ = [DynamicLaw(target=context, update=self.spread)]
 
     def spread(self, system):
         """Set every value to the weighted sum of the values."""
@@ -142,7 +142,7 @@ class Coupling(Interaction):
         """Set the coupled update of every member."""
         super()._prepare(context)
         x = context.target.x
-        self.laws_ = [UpdateLaw(x, reduction(x, weights=context.a))]
+        self.laws_ = [DynamicLaw(target=x, update=reduction(x, weights=context.a))]
 
 
 class SpeciesGrowthInteraction(Interaction):
@@ -166,7 +166,7 @@ class SpeciesGrowthInteraction(Interaction):
         super()._prepare(context)
         x = context.target.x
         taken = 0 if self.resources is None else reduction(context.resources.R, weights=np.ones((3, 2)))
-        self.laws_ = [RateLaw(x, (context.r - taken) * x)]
+        self.laws_ = [DynamicLaw(target=x, rate=(context.r - taken) * x)]
 
 
 def _species(**arguments):
@@ -214,7 +214,7 @@ class DriftInteraction(Interaction):
     def _prepare(self, context):
         """Set the drift of every particle by the row of its own vector."""
         super()._prepare(context)
-        self.laws_ = [RateLaw(context.target.x, context.v[0] + 2 * context.v[1])]
+        self.laws_ = [DynamicLaw(target=context.target.x, rate=context.v[0] + 2 * context.v[1])]
 
 
 def _drifting(v, n_members=3):
@@ -292,7 +292,7 @@ def test_a_law_counts_the_members_of_a_group_with_no_values_off_a_network():
     counting = Interaction(
         'counting',
         roles={'target': 'stock', 'source': 'cells'},
-        laws=lambda s: [RateLaw(s.target.x, reduction(1, kind='count', over=s.source))],
+        laws=lambda s: [DynamicLaw(target=s.target.x, rate=reduction(1, kind='count', over=s.source))],
     )
     system = System(
         elements=[Element('stock', values={'x': 0.0}), Element('cells', n_members=4)],

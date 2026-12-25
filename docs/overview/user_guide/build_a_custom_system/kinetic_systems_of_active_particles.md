@@ -53,7 +53,7 @@ population. A rate law runs in continuous time, so the system needs no setting f
 
 ```python continuation
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import bilinear
 from skcomplex.systems import System
 from skcomplex.types import Role
@@ -80,7 +80,7 @@ class Exchange(Interaction):
     def _prepare(self, s):
         super()._prepare(s)
         f = s.population.f
-        self.laws_ = [RateLaw(f, bilinear(s.eta, exchange_table(0.2, 0.3), f, f, conserved=True))]
+        self.laws_ = [DynamicLaw(target=f, rate=bilinear(s.eta, exchange_table(0.2, 0.3), f, f, conserved=True))]
 
 
 economy = System(elements=[wealth], interactions=[Exchange('exchange')]).prepare()
@@ -132,7 +132,7 @@ class Killing(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        self.laws_ = [RateLaw(s.prey.f, bilinear(-s.k, None, s.prey.f, s.hunter.f))]
+        self.laws_ = [DynamicLaw(target=s.prey.f, rate=bilinear(-s.k, None, s.prey.f, s.hunter.f))]
 
 
 tumour = Element('tumour', values={'f': 1.0}, space=LatticeSpace(1))
@@ -162,7 +162,7 @@ class Persuasion(Interaction):
                 outcomes[h, k, h + int(np.sign(k - h))] += 0.5
                 outcomes[h, k, h] += 0.5
         f = s.people.f
-        self.laws_ = [RateLaw(f, bilinear(1.0, outcomes, f, f, conserved=True))]
+        self.laws_ = [DynamicLaw(target=f, rate=bilinear(1.0, outcomes, f, f, conserved=True))]
 
 
 opinions = Element('opinions', values={'f': [0.6, 0.1, 0.3]}, space=LatticeSpace(3))
@@ -195,7 +195,7 @@ class Coagulation(Interaction):
         n = s.particles.f
         gain = bilinear(fits * s.kernel / 2, merged, n, n)
         loss = bilinear(-fits * s.kernel, None, n, n)
-        self.laws_ = [RateLaw(n, gain), RateLaw(n, loss)]
+        self.laws_ = [DynamicLaw(target=n, rate=gain), DynamicLaw(target=n, rate=loss)]
 
 
 clusters = Element('clusters', values={'f': [1.0, 0, 0, 0, 0, 0]}, space=LatticeSpace(6))
@@ -251,7 +251,7 @@ class Policy(Interaction):
             rates[candidate, 0] = float(outcome != candidate)
             table[candidate, 0, outcome] = 1.0
         form = bilinear(rates * s.tax, table, s.population.f, s.government.f, conserved=True)
-        self.laws_ = [RateLaw(s.population.f, form)]
+        self.laws_ = [DynamicLaw(target=s.population.f, rate=form)]
 
 
 government = Element('government', values={'f': 1.0}, space=LatticeSpace(1))
@@ -393,7 +393,7 @@ from sage.all__sagemath_gap import libgap
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import neighbors, where
 from skcomplex.components.spaces import NetworkSpace
 from skcomplex.systems import System
@@ -426,7 +426,7 @@ def cayley_graph(generators, radius=None):
 def majority(s):
     alive = s.target.alive
     total, count = alive + neighbors(s.target.other.alive), 1 + neighbors(1)
-    return [UpdateLaw(alive, where(2 * total > count, 1, where(2 * total < count, 0, alive)))]
+    return [DynamicLaw(target=alive, update=where(2 * total > count, 1, where(2 * total < count, 0, alive)))]
 
 
 free = libgap.FreeGroup(['a', 'b'])
@@ -520,7 +520,7 @@ from typing import Annotated
 from skcomplex.analysis import automaton
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.systems import System
 
@@ -535,7 +535,9 @@ def cellular_automaton(space, neighborhood, value, rule, alive=0):
     step = Interaction(
         'rule',
         roles={'target': 'cells'},
-        laws=lambda s: [UpdateLaw(s.target.alive, value, neighborhood=neighborhood, rule=rule)],
+        laws=lambda s: [
+            DynamicLaw(target=s.target.alive, update=value, update_params={'neighborhood': neighborhood, 'rule': rule})
+        ],
     )
     return System(elements=[Cells('cells', alive=alive, space=space)], interactions=[step])
 

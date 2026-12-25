@@ -14,7 +14,7 @@ from sklearn.base import clone
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import NoiseLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw, UpdateLaw
 from skcomplex.components.laws.utils import neighbors, reduction
 from skcomplex.components.spaces import BaseSpace, ContinuousSpace, LatticeSpace, Neighborhood, NetworkSpace
 from skcomplex.engine.backends import NumbaBackend, NumpyBackend
@@ -60,7 +60,7 @@ class GrowthInteraction(Interaction):
         """Set the rate of growth."""
         super()._prepare(context)
         s = context
-        self.laws_ = [RateLaw(s.target.n, s.r * s.target.n)]
+        self.laws_ = [DynamicLaw(target=s.target.n, rate=s.r * s.target.n)]
 
 
 class PredationInteraction(Interaction):
@@ -86,8 +86,8 @@ class PredationInteraction(Interaction):
         super()._prepare(context)
         s = context
         self.laws_ = [
-            RateLaw(s.prey.n, -s.a * s.predator.n * s.prey.n),
-            RateLaw(s.predator.n, s.b * s.predator.n * s.prey.n),
+            DynamicLaw(target=s.prey.n, rate=-s.a * s.predator.n * s.prey.n),
+            DynamicLaw(target=s.predator.n, rate=s.b * s.predator.n * s.prey.n),
         ]
 
 
@@ -109,7 +109,7 @@ class InflowInteraction(Interaction):
         """Set the inflow into the sink."""
         super()._prepare(context)
         s = context
-        self.laws_ = [RateLaw(s.sink.n, s.source.n)]
+        self.laws_ = [DynamicLaw(target=s.sink.n, rate=s.source.n)]
 
 
 class ShockInteraction(Interaction):
@@ -130,7 +130,7 @@ class ShockInteraction(Interaction):
         """Set the noise of the target."""
         super()._prepare(context)
         s = context
-        self.laws_ = [NoiseLaw(s.target.n, 1.0, process=s.noise.dW)]
+        self.laws_ = [DynamicLaw(target=s.target.n, noise=1.0, noise_params={'process': s.noise.dW})]
 
 
 class WeightedInteraction(Interaction):
@@ -151,7 +151,7 @@ class WeightedInteraction(Interaction):
         """Set the weighted sum of the neighbours."""
         super()._prepare(context)
         s = context
-        self.laws_ = [RateLaw(s.nodes.n, neighbors(s.nodes.other.n, weights=s.links.n))]
+        self.laws_ = [DynamicLaw(target=s.nodes.n, rate=neighbors(s.nodes.other.n, weights=s.links.n))]
 
 
 def _shocked(first, second):
@@ -329,8 +329,8 @@ class _ExchangeInteraction(Interaction):
         super()._prepare(context)
         flow = context.k * (context.source.x - context.target.x)
         self.laws_ = [
-            RateLaw(context.target.x.diff(context.t), flow),
-            RateLaw(context.source.x.diff(context.t), -flow),
+            DynamicLaw(target=context.target.x.diff(context.t), rate=flow),
+            DynamicLaw(target=context.source.x.diff(context.t), rate=-flow),
         ]
 
 
@@ -375,7 +375,10 @@ def test_an_interaction_without_a_class_runs_along_edges():
         'exchange',
         among='nodes',
         along='edges',
-        laws=lambda s: [RateLaw(s.target.x, s.source.x - s.target.x), RateLaw(s.source.x, s.target.x - s.source.x)],
+        laws=lambda s: [
+            DynamicLaw(target=s.target.x, rate=s.source.x - s.target.x),
+            DynamicLaw(target=s.source.x, rate=s.target.x - s.source.x),
+        ],
     )
     last = System(elements=[nodes], interactions=[exchange]).prepare().simulate(horizon=_horizon(0.5, 0.01))
     expected = expm(-nx.laplacian_matrix(graph).toarray() * 0.5) @ start
@@ -408,7 +411,7 @@ def test_interaction_along_hyperedges_of_one_size_skips_the_others():
         among='nodes',
         along='hyperedges',
         along_params={'size': 3},
-        laws=lambda s: [RateLaw(s.member.x.diff(s.t), 1.0)],
+        laws=lambda s: [DynamicLaw(target=s.member.x.diff(s.t), rate=1.0)],
     )
     trajectory = System(elements=[nodes], interactions=[push]).prepare().simulate(horizon=_horizon(1, 0.5))
     assert trajectory.get_values('nodes.x')[-1] == pytest.approx([1.0, 1.0, 1.0, 0.0])
@@ -443,7 +446,7 @@ def test_interaction_along_neighborhoods_adds_up_the_groups_of_a_member():
         'weighted',
         among='voters',
         along='neighborhoods',
-        laws=lambda s: [UpdateLaw(s.member.s, s.member.s * reduction(s.members.s, over=s.members))],
+        laws=lambda s: [DynamicLaw(target=s.member.s, update=s.member.s * reduction(s.members.s, over=s.members))],
     )
     result = System(elements=[voters], interactions=[weighted]).prepare().simulate(horizon=1).get_values('voters.s')[1]
     rows, columns = np.divmod(np.arange(16), 4)
@@ -465,7 +468,7 @@ class _TriangleGrowthInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the ageing of the triangle."""
         super()._prepare(context)
-        self.laws_ = [UpdateLaw(context.hyperedge.age, context.hyperedge.age + 1)]
+        self.laws_ = [DynamicLaw(target=context.hyperedge.age, update=context.hyperedge.age + 1)]
 
 
 def test_interaction_along_hyperedges_of_one_size_runs_on_a_growing_group():
@@ -535,12 +538,16 @@ class GravityInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the acceleration of the target."""
         super()._prepare(context)
-        self.laws_ = [RateLaw(context.target.x.diff(context.t, 2), -context.g)]
+        self.laws_ = [DynamicLaw(target=context.target.x.diff(context.t, 2), rate=-context.g)]
 
 
 def test_an_interaction_without_a_class_runs_like_a_subclass():
     """Test that a rule given by `roles` and `laws` gives the trajectory of the same rule written as a class."""
-    one_off = Interaction('gravity', roles={'target': 'ball'}, laws=lambda s: [RateLaw(s.target.x.diff(s.t, 2), -9.81)])
+    one_off = Interaction(
+        'gravity',
+        roles={'target': 'ball'},
+        laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t, 2), rate=-9.81)],
+    )
     trajectories = [
         System(elements=[Element('ball', values={'x': 10.0})], interactions=[interaction])
         .prepare()
@@ -556,7 +563,10 @@ def test_an_interaction_without_a_class_binds_several_roles_and_clones():
 
     def predation(s):
         eaten = 0.1 * s.prey.n * s.predator.n
-        return [RateLaw(s.prey.n.diff(s.t), -eaten), RateLaw(s.predator.n.diff(s.t), eaten)]
+        return [
+            DynamicLaw(target=s.prey.n.diff(s.t), rate=-eaten),
+            DynamicLaw(target=s.predator.n.diff(s.t), rate=eaten),
+        ]
 
     interaction = Interaction('predation', roles={'predator': 'foxes', 'prey': 'rabbits'}, laws=predation)
     elements = [Element('foxes', values={'n': 1.0}), Element('rabbits', values={'n': 10.0})]
@@ -577,7 +587,7 @@ def test_an_interaction_without_a_class_rejects_wrong_arguments(arguments, match
 
 def _grow(s):
     """Return the growth of the fish at the rate `r` of the interaction."""
-    return [RateLaw(s.target.n.diff(s.t), s.r * s.target.n)]
+    return [DynamicLaw(target=s.target.n.diff(s.t), rate=s.r * s.target.n)]
 
 
 def test_an_interaction_without_a_class_reads_its_params_as_parameters():
@@ -633,7 +643,7 @@ def test_an_interaction_without_a_class_passes_its_params_to_array_functions():
         'halving',
         roles={'target': 'cells'},
         params={'p': 0.5},
-        laws=lambda s: [UpdateLaw(s.target.x, scale, arrays=True)],
+        laws=lambda s: [DynamicLaw(target=s.target.x, update=scale, update_params={'arrays': True})],
     )
     trajectory = System(elements=[cells], interactions=[halving]).prepare().simulate(horizon=np.arange(3.0))
     np.testing.assert_allclose(trajectory.get_lattice('cells.x')[-1], np.full(3, 0.25))
@@ -645,7 +655,7 @@ def test_an_interaction_without_a_class_reads_a_vector_in_params():
         'growth',
         roles={'target': 'fish'},
         params={'r': [0.5, 1.0]},
-        laws=lambda s: [RateLaw(s.target.n.diff(s.t), s.r[1] * s.target.n)],
+        laws=lambda s: [DynamicLaw(target=s.target.n.diff(s.t), rate=s.r[1] * s.target.n)],
     )
     system = System(elements=[Element('fish', values={'n': 1.0})], interactions=[growth])
     assert system.prepare().simulate(horizon=_horizon(1, 0.5)).get_values('fish.n')[-1] == pytest.approx(
@@ -708,7 +718,11 @@ def test_an_interaction_without_a_class_rejects_wrong_per_member(per_member, mat
 def test_an_interaction_without_a_class_binds_among_as_a_role():
     """Test that `among` of a rule written without a class binds its group, which the laws read as `s.among`."""
     cells = Element('cells', values={'n': np.ones(3)}, n_members=3)
-    decay = Interaction('decay', among='cells', laws=lambda s: [RateLaw(s.among.n.diff(s.t), -s.among.n)])
+    decay = Interaction(
+        'decay',
+        among='cells',
+        laws=lambda s: [DynamicLaw(target=s.among.n.diff(s.t), rate=-s.among.n)],
+    )
     system = System(elements=[cells], interactions=[decay]).prepare()
     assert system.equations_ == {'cells.n[i]': '-cells.n[i]'}
     assert system.simulate(horizon=1.0).get_values('cells.n')[-1] == pytest.approx(np.full(3, np.exp(-1.0)), rel=1e-3)
@@ -717,7 +731,10 @@ def test_an_interaction_without_a_class_binds_among_as_a_role():
 def _push_apart(s):
     """Return equal and opposite velocities of the two members of a pair, along the line between them."""
     separation = s.first.x - s.second.x
-    return [RateLaw(s.first.x.diff(s.t), separation), RateLaw(s.second.x.diff(s.t), -separation)]
+    return [
+        DynamicLaw(target=s.first.x.diff(s.t), rate=separation),
+        DynamicLaw(target=s.second.x.diff(s.t), rate=-separation),
+    ]
 
 
 @pytest.mark.parametrize('backend', [NumpyBackend, NumbaBackend])

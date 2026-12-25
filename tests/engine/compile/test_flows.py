@@ -8,7 +8,7 @@ import pytest
 from skcomplex.analysis import loops
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.errors import ConservationError, LabelError, ValidationError
 from skcomplex.systems import System
 from skcomplex.types import Quantity, Role
@@ -66,8 +66,8 @@ class TermsInteraction(Interaction):
 def _births_and_deaths(s):
     """Return births into the living and deaths from the living into the dead."""
     return [
-        RateLaw({s.n: +1}, RATES['births'] * s.n, label='births'),
-        RateLaw({s.n: -1, s.m: +1}, RATES['deaths'] * s.n, label='deaths'),
+        DynamicLaw(target={s.n: +1}, rate=RATES['births'] * s.n, label='births'),
+        DynamicLaw(target={s.n: -1, s.m: +1}, rate=RATES['deaths'] * s.n, label='deaths'),
     ]
 
 
@@ -109,7 +109,9 @@ def test_flow_matrix_and_loops_read_the_signs_of_the_flows():
 
 def test_a_flow_out_of_the_system_has_only_its_source():
     """Test that a flow that maps one stock to -1 is an outflow, recorded as a positive amount."""
-    trajectory = _system(lambda s: [RateLaw({s.n: -1}, 0.5 * s.n, label='deaths')]).simulate(horizon=np.arange(2.0))
+    trajectory = _system(lambda s: [DynamicLaw(target={s.n: -1}, rate=0.5 * s.n, label='deaths')]).simulate(
+        horizon=np.arange(2.0),
+    )
     np.testing.assert_allclose(trajectory.get_values('population.deaths'), 0.5 * trajectory.get_values('population.n'))
     matrix = loops(trajectory, kind='flow-matrix')
     assert matrix.holders == ('population.n', 'environment')
@@ -130,7 +132,13 @@ def test_a_flow_between_elements_is_reported_under_its_interaction():
             """Set the flow."""
             super()._prepare(context)
             if hasattr(context, 'upper'):
-                self.laws_ = [RateLaw({context.upper.n: -1, context.lower.n: +1}, context.upper.n / 2, label='drain')]
+                self.laws_ = [
+                    DynamicLaw(
+                        target={context.upper.n: -1, context.lower.n: +1},
+                        rate=context.upper.n / 2,
+                        label='drain',
+                    ),
+                ]
 
     tanks = [PeopleElement('upper'), PeopleElement('lower', n=0.0)]
     system = System(elements=tanks, interactions=[TwoTanksInteraction('pipe', upper='upper', lower='lower')])
@@ -142,15 +150,25 @@ def test_a_flow_between_elements_is_reported_under_its_interaction():
     ('terms', 'error', 'match'),
     [
         (
-            lambda s: [RateLaw({s.n: -1}, s.n, label='f'), RateLaw({s.m: +1}, 2 * s.n, label='f')],
+            lambda s: [
+                DynamicLaw(target={s.n: -1}, rate=s.n, label='f'),
+                DynamicLaw(target={s.m: +1}, rate=2 * s.n, label='f'),
+            ],
             ValidationError,
             'move',
         ),
-        (lambda s: [RateLaw({s.n: -1}, s.n, label='f'), RateLaw({s.m: -1}, s.n, label='f')], ValidationError, 'Rename'),
-        (lambda s: [RateLaw({s.n: -1, s.m: -1}, s.n, label='f')], ValidationError, 'signs'),
-        (lambda s: [RateLaw({s.n: 2}, s.n, label='f')], ValidationError, 'signs'),
-        (lambda s: [RateLaw({s.n: -1, s.m: +1}, s.n)], ValidationError, 'no label'),
-        (lambda s: [RateLaw({s.n: -1, s.k: +1}, s.n, label='f')], ConservationError, 'quantities'),
+        (
+            lambda s: [
+                DynamicLaw(target={s.n: -1}, rate=s.n, label='f'),
+                DynamicLaw(target={s.m: -1}, rate=s.n, label='f'),
+            ],
+            ValidationError,
+            'Rename',
+        ),
+        (lambda s: [DynamicLaw(target={s.n: -1, s.m: -1}, rate=s.n, label='f')], ValidationError, 'signs'),
+        (lambda s: [DynamicLaw(target={s.n: 2}, rate=s.n, label='f')], ValidationError, 'signs'),
+        (lambda s: [DynamicLaw(target={s.n: -1, s.m: +1}, rate=s.n)], ValidationError, 'no label'),
+        (lambda s: [DynamicLaw(target={s.n: -1, s.k: +1}, rate=s.n, label='f')], ConservationError, 'quantities'),
     ],
 )
 def test_flows_that_break_the_rules_are_rejected(terms, error, match):
@@ -162,7 +180,11 @@ def test_flows_that_break_the_rules_are_rejected(terms, error, match):
 def test_two_flows_with_one_label_on_one_element_are_rejected():
     """Test that two interactions setting a flow of the same label on one element raise a label error."""
     interactions = [
-        TermsInteraction(label, target='population', terms=lambda s: [RateLaw({s.n: +1}, 1.0, label='births')])
+        TermsInteraction(
+            label,
+            target='population',
+            terms=lambda s: [DynamicLaw(target={s.n: +1}, rate=1.0, label='births')],
+        )
         for label in ('first', 'second')
     ]
     with pytest.raises(LabelError, match='births'):
@@ -173,7 +195,7 @@ def test_an_inflow_that_sage_writes_with_a_minus_sign_enters_its_stock():
     """Test that an inflow such as `x (1 - y)`, which Sage writes as `-x (y - 1)`, is drawn into its stock."""
 
     def logistic(s):
-        return [RateLaw({s.n: +1}, s.n * (1 - s.m), label='growth')]
+        return [DynamicLaw(target={s.n: +1}, rate=s.n * (1 - s.m), label='growth')]
 
     system = _system(logistic, PeopleElement('population', n=1.0, m=0.5))
     graph = loops(system).graph

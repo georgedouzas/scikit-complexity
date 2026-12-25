@@ -12,7 +12,7 @@ from sage.all__sagemath_symbolics import SR, sqrt
 from skcomplex.analysis import NeighborsResult, neighbors
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, RateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw
 from skcomplex.components.laws.utils import neighbors as neighbor_sum
 from skcomplex.components.spaces import ContinuousSpace, Neighborhood
 from skcomplex.engine.solvers import SymplecticSolver
@@ -34,7 +34,7 @@ def _lennard_jones_laws(cutoff: float, s: SimpleNamespace) -> list[BaseTerm]:
     energy = 4 * s.epsilon * ((s.sigma / distance) ** 12 - (s.sigma / distance) ** 6)
     slope = energy.diff(distance).subs({distance: r})
     force = neighbor_sum(-slope * separation / r, neighborhood=Neighborhood('radius', {'radius': cutoff}))
-    return [RateLaw(x.diff(s.t, 2), force / s.inertia.mass)]
+    return [DynamicLaw(target=x.diff(s.t, 2), rate=force / s.inertia.mass)]
 
 
 def _lennard_jones_fluid(

@@ -6,7 +6,7 @@ from sage.all__sagemath_symbolics import abs_symbolic, cos, sin
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import ConstraintLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw, StaticLaw
 from skcomplex.components.laws.utils import residence, where
 from skcomplex.errors import ValidationError
 from skcomplex.systems import System
@@ -25,17 +25,17 @@ def _double_pendulum(s):
     """Return the coupled equations of the double pendulum."""
     a, b, g, t = s.target.a, s.target.b, s.target.g, s.t
     return [
-        ConstraintLaw(
-            2 * a.diff(t, 2) + cos(a - b) * b.diff(t, 2) == -(b.diff(t) ** 2) * sin(a - b) - 2 * g * sin(a),
+        StaticLaw(
+            constraint=2 * a.diff(t, 2) + cos(a - b) * b.diff(t, 2) == -(b.diff(t) ** 2) * sin(a - b) - 2 * g * sin(a),
         ),
-        ConstraintLaw(b.diff(t, 2) + cos(a - b) * a.diff(t, 2) == a.diff(t) ** 2 * sin(a - b) - g * sin(b)),
+        StaticLaw(constraint=b.diff(t, 2) + cos(a - b) * a.diff(t, 2) == a.diff(t) ** 2 * sin(a - b) - g * sin(b)),
     ]
 
 
 def _jerk(s):
     """Return Sprott's jerk equation."""
     x, t = s.target.x, s.t
-    return [RateLaw(x.diff(t, 3), -s.target.A * x.diff(t, 2) - x.diff(t) + abs_symbolic(x) - 1)]
+    return [DynamicLaw(target=x.diff(t, 3), rate=-s.target.A * x.diff(t, 2) - x.diff(t) + abs_symbolic(x) - 1)]
 
 
 @pytest.mark.slow
@@ -64,7 +64,11 @@ def test_third_order_jerk_is_bounded_and_chaotic():
 def test_derivative_at_order_is_rejected_in_rates():
     """Test that a rate cannot read the derivative of a state's own order."""
     with pytest.raises(ValidationError, match='below its declared order'):
-        _run(MassElement('mass'), lambda s: [RateLaw(s.target.x.diff(s.t, 2), s.target.x.diff(s.t, 2))], 1)
+        _run(
+            MassElement('mass'),
+            lambda s: [DynamicLaw(target=s.target.x.diff(s.t, 2), rate=s.target.x.diff(s.t, 2))],
+            1,
+        )
 
 
 def test_residence_counts_the_steps_a_state_holds_its_value():
@@ -74,7 +78,7 @@ def test_residence_counts_the_steps_a_state_holds_its_value():
     def switch(s):
         """Return the switch of the value after it has held it for `held` steps."""
         x = s.target.x
-        return [UpdateLaw(x, where(residence(x) >= s.target.held, 1 - x, x))]
+        return [DynamicLaw(target=x, update=where(residence(x) >= s.target.held, 1 - x, x))]
 
     trajectory = _run(toggles, switch, 6)
     np.testing.assert_array_equal(
@@ -86,4 +90,4 @@ def test_residence_counts_the_steps_a_state_holds_its_value():
 def test_residence_outside_update_laws_is_rejected():
     """Test that a law other than an update law cannot read the residence of a state."""
     with pytest.raises(ValidationError, match='only update laws'):
-        _run(MassElement('mass'), lambda s: [RateLaw(s.target.x, residence(s.target.x))], 1)
+        _run(MassElement('mass'), lambda s: [DynamicLaw(target=s.target.x, rate=residence(s.target.x))], 1)

@@ -7,7 +7,7 @@ import pytest
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import NoiseLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import fractional
 from skcomplex.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.engine.compile._pass_compiler import PassCompiler
@@ -29,7 +29,7 @@ def _system(label, laws, size=None, **settings):
 
 def _relaxing(**settings):
     """Return an element whose value relaxes with a Caputo derivative of order 0.6."""
-    return _system('r', lambda r: [RateLaw(fractional(r.x, 0.6), -r.x)], **settings)
+    return _system('r', lambda r: [DynamicLaw(target=fractional(r.x, 0.6), rate=-r.x)], **settings)
 
 
 def test_validate_fractional_state_with_rk4_names_fractional_solvers():
@@ -42,7 +42,9 @@ def test_validate_fractional_state_with_rk4_names_fractional_solvers():
 
 def test_validate_order_out_of_range_names_interval():
     """Test that a state of order 1.5 gives one error naming the element and the interval of fractional orders."""
-    report = PassCompiler().prepare(_system('a', lambda a: [RateLaw(fractional(a.x, 1.5), -a.x)])).report_
+    report = (
+        PassCompiler().prepare(_system('a', lambda a: [DynamicLaw(target=fractional(a.x, 1.5), rate=-a.x)])).report_
+    )
     assert [issue.code for issue in report.errors] == ['value']
     assert report.errors[0].path == 'rule'
     assert '(0, 1], but got 1.5' in report.errors[0].message
@@ -68,7 +70,7 @@ def test_validate_noise_on_fractional_state_is_unsupported():
     """Test that a noise law on a fractional state is reported, since no fractional solver runs noise laws."""
 
     def laws(a):
-        return [RateLaw(fractional(a.x, 0.6), 0 * a.x), NoiseLaw(a.x, 0.1)]
+        return [DynamicLaw(target=fractional(a.x, 0.6), rate=0 * a.x), DynamicLaw(target=a.x, noise=0.1)]
 
     with pytest.raises(ValidationError, match=r'a\.x has a fractional derivative of order 0\.6 and a derivative'):
         _system('a', laws).prepare()
@@ -87,19 +89,21 @@ def test_compiler_rejects_a_hurst_index_out_of_range():
         ValidationError,
         match=r'rule: The Hurst index of the noise of x_f is 1.0. Give a number in \(0, 1\)',
     ):
-        _system('f', lambda f: [NoiseLaw(f.x, 1, hurst=1.0)]).prepare()
+        _system('f', lambda f: [DynamicLaw(target=f.x, noise=1, noise_params={'hurst': 1.0})]).prepare()
 
 
 def test_compiler_rejects_a_state_dependent_fractional_amplitude():
     """Test that a fractional amplitude that reads its own state names the state and the supported case."""
     with pytest.raises(ValidationError, match=r'depends on the state f.x. Only state-independent amplitudes'):
-        _system('f', lambda f: [NoiseLaw(f.x, f.x, hurst=0.7)]).prepare()
+        _system('f', lambda f: [DynamicLaw(target=f.x, noise=f.x, noise_params={'hurst': 0.7})]).prepare()
 
 
 def test_compiler_lowers_a_hurst_index_of_one_half_to_noise():
     """Test that fractional noise of Hurst index 1/2 compiles to an ordinary noise row with no fractional rows."""
-    problem = _system('f', lambda f: [NoiseLaw(f.x, f.x, hurst=0.5)], 3).prepare()._problem
-    plain = _system('f', lambda f: [NoiseLaw(f.x, f.x)], 3).prepare()._problem
+    problem = (
+        _system('f', lambda f: [DynamicLaw(target=f.x, noise=f.x, noise_params={'hurst': 0.5})], 3).prepare()._problem
+    )
+    plain = _system('f', lambda f: [DynamicLaw(target=f.x, noise=f.x)], 3).prepare()._problem
     assert problem.form == FormKind.SDE
     assert problem.fractional == ()
     assert np.array_equal(problem.noise_rows, plain.noise_rows)
@@ -107,7 +111,11 @@ def test_compiler_lowers_a_hurst_index_of_one_half_to_noise():
 
 def test_compiler_records_the_hurst_index_of_fractional_rows():
     """Test that fractional rows of a group record the Hurst index of every row from the parameters."""
-    problem = _system('f', lambda f: [NoiseLaw(f.x, (2 * f.D) ** 0.5, hurst=0.3)], 4).prepare()._problem
+    problem = (
+        _system('f', lambda f: [DynamicLaw(target=f.x, noise=(2 * f.D) ** 0.5, noise_params={'hurst': 0.3})], 4)
+        .prepare()
+        ._problem
+    )
     rows = problem.fractional[0]
     assert rows.positions.tolist() == [0, 1, 2, 3]
     assert np.allclose(rows.hurst(problem.initial_parameters), 0.3)

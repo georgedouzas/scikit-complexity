@@ -13,7 +13,7 @@ from skcomplex.analysis import stability
 from skcomplex.analysis._stability import _Dynamics, _read_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, RateLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw
 from skcomplex.components.laws.utils import divergence, laplacian, neighbors, reduction
 from skcomplex.components.spaces import LatticeSpace, NetworkSpace
 from skcomplex.errors import AnalysisError
@@ -42,7 +42,7 @@ def _equations(
         'equations',
         roles={'target': 'state'},
         params=params,
-        laws=lambda s: [RateLaw(getattr(s.target, name), rate(s)) for name in states],
+        laws=lambda s: [DynamicLaw(target=getattr(s.target, name), rate=rate(s)) for name in states],
     )
     return System(elements=[Element('state', values=states)], interactions=[equations])
 
@@ -53,7 +53,7 @@ def _cusp_form(beta1: float, beta2: float) -> System:
         'cusp_form',
         roles={'target': 'form'},
         params={'beta1': beta1, 'beta2': beta2},
-        laws=lambda s: [RateLaw(s.target.x, s.beta1 + s.beta2 * s.target.x - s.target.x**3)],
+        laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.beta1 + s.beta2 * s.target.x - s.target.x**3)],
     )
     return System(elements=[Element('form', values={'x': 0.5})], interactions=[cusp])
 
@@ -62,7 +62,7 @@ def _cascade_push(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the tipping of every element, pushed by its neighbours `d (x_j + 1)` and its control `c`."""
     x = s.target.x
     push = neighbors(s.d * (s.target.other.x + 1))
-    return [RateLaw(x.diff(s.t), -(x**3) + x + FOLD * s.c + push)]
+    return [DynamicLaw(target=x.diff(s.t), rate=-(x**3) + x + FOLD * s.c + push)]
 
 
 def _tipping_cascade(c: Sequence[float], d: float) -> System:
@@ -82,7 +82,7 @@ def _coupled_logistic_maps(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the logistic map of every node mixed with the mean map of its neighbours."""
     x, other = s.target.x, s.target.other.x
     mean = neighbors(s.r * other * (1 - other), kind='mean')
-    return [UpdateLaw(x, (1 - s.epsilon) * (s.r * x * (1 - x)) + s.epsilon * mean)]
+    return [DynamicLaw(target=x, update=(1 - s.epsilon) * (s.r * x * (1 - x)) + s.epsilon * mean)]
 
 
 def _rate(label, state, rate, target='cells'):
@@ -90,7 +90,7 @@ def _rate(label, state, rate, target='cells'):
     return Interaction(
         label,
         roles={'target': target},
-        laws=lambda s: [RateLaw(getattr(s.target, state).diff(s.t), rate(s))],
+        laws=lambda s: [DynamicLaw(target=getattr(s.target, state).diff(s.t), rate=rate(s))],
     )
 
 
@@ -110,7 +110,7 @@ class _BrusselatorFieldElement(Element):
 def _autocatalysis(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the cubic autocatalysis `v + 2 u -> 3 u` of the cells."""
     propensity = SR(s.k) * s.target.v * s.target.u**2
-    return [RateLaw(s.target.v, -1 * propensity), RateLaw(s.target.u, 1 * propensity)]
+    return [DynamicLaw(target=s.target.v, rate=-1 * propensity), DynamicLaw(target=s.target.u, rate=1 * propensity)]
 
 
 def _brusselator(b, *, discretization='spectral', boundary='periodic'):
@@ -193,7 +193,12 @@ def _hawks_and_doves(V=2.0, C=3.0, size=2):
     def replication(s):
         """Return the replicator dynamics of the members."""
         x = s.target.x
-        return [RateLaw(x.diff(s.t), x * (reduction(x, weights=payoff) - reduction(x * reduction(x, weights=payoff))))]
+        return [
+            DynamicLaw(
+                target=x.diff(s.t),
+                rate=x * (reduction(x, weights=payoff) - reduction(x * reduction(x, weights=payoff))),
+            ),
+        ]
 
     return System(
         elements=[Element('population', values={'x': [1 / size] * size}, n_members=size)],
@@ -312,7 +317,7 @@ class _Fisher(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         super()._prepare(context)
         u, t = context.target.u, context.t
-        self.laws_ = [RateLaw(u.diff(t), context.r * u * (1 - u) + context.D * laplacian(u))]
+        self.laws_ = [DynamicLaw(target=u.diff(t), rate=context.r * u * (1 - u) + context.D * laplacian(u))]
 
 
 def test_dispersion_relation_of_a_system_of_a_plain_element():
@@ -330,7 +335,10 @@ def test_dispersion_relation_reads_the_params_of_a_one_off_interaction():
         'fisher',
         roles={'target': 'plate'},
         laws=lambda s: [
-            RateLaw(s.target.u.diff(s.t), s.r * s.target.u * (1 - s.target.u) + s.D * laplacian(s.target.u)),
+            DynamicLaw(
+                target=s.target.u.diff(s.t),
+                rate=s.r * s.target.u * (1 - s.target.u) + s.D * laplacian(s.target.u),
+            ),
         ],
         params={'D': 1.0, 'r': 0.5},
     )
@@ -340,7 +348,7 @@ def test_dispersion_relation_reads_the_params_of_a_one_off_interaction():
 
 def _spread(s):
     """Return the diffusion of the plate at the coefficient `D` of the interaction `growth`."""
-    return [RateLaw(s.target.u.diff(s.t), s.growth.D * laplacian(s.target.u))]
+    return [DynamicLaw(target=s.target.u.diff(s.t), rate=s.growth.D * laplacian(s.target.u))]
 
 
 def test_dispersion_relation_reads_a_parameter_of_another_interaction():
@@ -349,7 +357,7 @@ def test_dispersion_relation_reads_a_parameter_of_another_interaction():
     growth = Interaction(
         'growth',
         roles={'target': 'plate'},
-        laws=lambda s: [RateLaw(s.target.u.diff(s.t), s.r * s.target.u * (1 - s.target.u))],
+        laws=lambda s: [DynamicLaw(target=s.target.u.diff(s.t), rate=s.r * s.target.u * (1 - s.target.u))],
         params={'D': 1.0, 'r': 0.5},
     )
     spread = Interaction('spread', roles={'target': 'plate'}, laws=_spread)
@@ -485,7 +493,7 @@ def test_stability_writes_out_a_neighbour_mean():
 def _maximum_push(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the push of every element by the largest state of its neighbours."""
     x = s.target.x
-    return [RateLaw(x.diff(s.t), -x + neighbors(s.target.other.x, kind='max'))]
+    return [DynamicLaw(target=x.diff(s.t), rate=-x + neighbors(s.target.other.x, kind='max'))]
 
 
 def test_stability_rejects_a_neighbour_maximum():

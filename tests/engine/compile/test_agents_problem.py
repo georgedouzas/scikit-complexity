@@ -5,7 +5,7 @@ import pytest
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.errors import BackendError
 from skcomplex.systems import System
 
@@ -18,6 +18,6 @@ def _turn(agent, system):
 def test_mesa_backend_rejects_complex_agent_state():
     """Test that an agent type with a complex state names the state and the Mesa backend."""
     walkers = Element('walkers', values={'z': np.zeros(3, dtype=complex)}, n_members=3)
-    rule = Interaction('turn', roles={'target': 'walkers'}, laws=lambda s: [UpdateLaw(s.target, _turn)])
+    rule = Interaction('turn', roles={'target': 'walkers'}, laws=lambda s: [DynamicLaw(target=s.target, update=_turn)])
     with pytest.raises(BackendError, match=r'walkers.*complex state z.*Mesa'):
         System(elements=[walkers], interactions=[rule]).prepare()

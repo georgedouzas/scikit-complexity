@@ -6,7 +6,7 @@ import pytest
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import laplacian
 from skcomplex.components.spaces import LatticeSpace, Neighborhood, NetworkSpace
 from skcomplex.errors import ValidationError
@@ -173,7 +173,7 @@ def test_lattice_space_with_the_edge_of_each_state_joins_its_members_periodicall
 
 def _heat(s):
     """Return the diffusion of a field `u`."""
-    return [RateLaw(s.target.u.diff(s.t), laplacian(s.target.u))]
+    return [DynamicLaw(target=s.target.u.diff(s.t), rate=laplacian(s.target.u))]
 
 
 def _heated(space):

@@ -63,11 +63,11 @@ class SymplecticSolver(Solver):
     Examples:
         >>> from skcomplex.components.elements import Element
         >>> from skcomplex.components.interactions import Interaction
-        >>> from skcomplex.components.laws import RateLaw
+        >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.engine.solvers import SymplecticSolver
         >>> from skcomplex.systems import System
-        >>> spring = Interaction('spring', roles={'target': 'mass'},
-        ...     laws=lambda s: [RateLaw(s.target.x.diff(s.t, 2), -s.target.x)])
+        >>> spring = Interaction('spring', roles={'target': 'mass'}, laws=lambda s: [DynamicLaw(target=s.target.x.diff(
+        ...     s.t, 2), rate=-s.target.x)])
         >>> mass = Element('mass', values={'x': 1.0, "x'": 0.0})
         >>> solver = SymplecticSolver(order=4, dt=0.01)
         >>> system = System(elements=[mass], interactions=[spring], solver=solver).prepare()

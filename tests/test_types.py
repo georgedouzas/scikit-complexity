@@ -12,7 +12,7 @@ from sage.all__sagemath_symbolics import GF, QQ, RR, pi, var
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import laplacian
 from skcomplex.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.engine.backends import NumbaBackend, NumpyBackend
@@ -75,9 +75,9 @@ class PullInteraction(Interaction):
         super()._prepare(context)
         s = context
         pull = sum((member.x for member in s.inputs), 0) if self.inputs else -1
-        self.laws_ = [RateLaw(s.target.x, pull)]
+        self.laws_ = [DynamicLaw(target=s.target.x, rate=pull)]
         if self.switch is not None:
-            self.laws_.append(RateLaw(s.target.x, -s.switch.level))
+            self.laws_.append(DynamicLaw(target=s.target.x, rate=-s.switch.level))
 
 
 def _prepare(*elements: Element, **roles: Any) -> System:
@@ -393,7 +393,7 @@ class RelaxationInteraction(Interaction):
         super()._prepare(context)
         Q = context.target.Q
         square = (Q * Q).trace()
-        self.laws_ = [RateLaw(Q, -(square - context.S**2 / 2) * Q)]
+        self.laws_ = [DynamicLaw(target=Q, rate=-(square - context.S**2 / 2) * Q)]
 
 
 def test_tensor_holds_its_symmetry():
@@ -422,13 +422,13 @@ def test_tensor_state_holds_the_independent_components_and_stays_traceless():
 def _decay(s):
     """Return the decay of the tensor `Q` at unit rate."""
     Q = s.target.Q
-    return [RateLaw(Q, -Q)]
+    return [DynamicLaw(target=Q, rate=-Q)]
 
 
 def _smooth(s):
     """Return the relaxation of the tensor `Q` by the Laplacian of every entry of its matrix."""
     Q = s.target.Q
-    return [RateLaw(Q, Q.apply_map(laplacian))]
+    return [DynamicLaw(target=Q, rate=Q.apply_map(laplacian))]
 
 
 def _film(space, laws, **settings):

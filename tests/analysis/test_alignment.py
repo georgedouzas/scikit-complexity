@@ -16,7 +16,7 @@ from scipy.spatial import cKDTree
 from skcomplex.analysis import AlignmentResult, alignment
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, ObjectiveLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, StaticLaw
 from skcomplex.components.laws.utils import draw, mod, neighbors, shift_member
 from skcomplex.components.spaces import ContinuousSpace, LatticeSpace
 from skcomplex.engine.solvers import MetropolisSolver
@@ -39,7 +39,7 @@ def _xy_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the energy `-J sum cos(theta_i - theta_j)` of every spin over the temperature."""
     angle = s.target.theta
     energy = -s.J * neighbors(cos(angle - s.target.other.theta))
-    return [ObjectiveLaw(SR(energy) / SR(s.temperature), angle)]
+    return [StaticLaw(objective=SR(energy) / SR(s.temperature), over=angle)]
 
 
 def _xy_energy(pairs: npt.NDArray[np.intp], J: float, t: float, values: Mapping[str, object]) -> float:
@@ -79,7 +79,10 @@ def _xy(
 def _memory_step_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the step `x' = x + v` of every walker and its velocity `v' = alpha v + xi`, with a normal kick."""
     x, v = s.target.x, s.target.v
-    return [UpdateLaw(x, x + v), UpdateLaw(v, s.alpha * v + draw('xi', 'norm', loc=0, scale=s.sigma))]
+    return [
+        DynamicLaw(target=x, update=x + v),
+        DynamicLaw(target=v, update=s.alpha * v + draw('xi', 'norm', loc=0, scale=s.sigma)),
+    ]
 
 
 def _random_walk_with_memory(
@@ -105,7 +108,7 @@ def _optimal_velocity_laws(s: SimpleNamespace) -> list[BaseTerm]:
     x, t = s.target.x, s.t
     headway = mod(shift_member(x, 1) - x, s.road_length)
     goal = s.V0 * (tanh(headway - s.hc) + tanh(s.hc))
-    return [RateLaw(x.diff(t, 2), (goal - x.diff(t)) / (1 / s.a))]
+    return [DynamicLaw(target=x.diff(t, 2), rate=(goal - x.diff(t)) / (1 / s.a))]
 
 
 def _optimal_velocity(

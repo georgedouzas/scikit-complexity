@@ -17,7 +17,7 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 from skcomplex.types import Role
 
@@ -37,7 +37,7 @@ class Growth(Interaction):
     def _prepare(self, s):
         super()._prepare(s)
         x = s.target.x
-        self.laws_ = [RateLaw(x.diff(s.t), s.r * x)]
+        self.laws_ = [DynamicLaw(target=x.diff(s.t), rate=s.r * x)]
 
 
 rabbits = System(
@@ -121,7 +121,7 @@ import networkx as nx
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import NetworkSpace
 from skcomplex.systems import System
 from skcomplex.types import Role
@@ -134,7 +134,10 @@ class Exchange(Interaction):
     def _prepare(self, s):
         super()._prepare(s)
         flow = s.edge.w * (s.source.x - s.target.x)
-        self.laws_ = [RateLaw(s.target.x.diff(s.t), flow), RateLaw(s.source.x.diff(s.t), -flow)]
+        self.laws_ = [
+            DynamicLaw(target=s.target.x.diff(s.t), rate=flow),
+            DynamicLaw(target=s.source.x.diff(s.t), rate=-flow),
+        ]
 
 
 roads = NetworkSpace(nx.path_graph(3))
@@ -204,7 +207,7 @@ from sage.all__sagemath_symbolics import RealSet
 from skcomplex.components.elements import Element
 from skcomplex.types import Quantity
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.runtime import ConservationObserver
 from skcomplex.systems import System
 from skcomplex.types import Role
@@ -225,7 +228,7 @@ class Drain(Interaction):
     def _prepare(self, s):
         super()._prepare(s)
         level = s.target.level
-        self.laws_ = [RateLaw({level: -1}, s.k * level, label='drained')]
+        self.laws_ = [DynamicLaw(target={level: -1}, rate=s.k * level, label='drained')]
 
 
 monitor = ConservationObserver()
@@ -254,7 +257,7 @@ from typing import Annotated
 from skcomplex.components.elements import Element
 from skcomplex.types import Period
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 from skcomplex.types import Role
 
@@ -273,7 +276,7 @@ class Turn(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        self.laws_ = [RateLaw(s.target.theta.diff(s.t), s.target.omega)]
+        self.laws_ = [DynamicLaw(target=s.target.theta.diff(s.t), rate=s.target.omega)]
 
 
 clock = System(elements=[Clock('clock')], interactions=[Turn('turn')]).prepare()
@@ -309,7 +312,7 @@ from typing import Annotated
 from skcomplex.components.elements import Element
 from skcomplex.types import Member
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 from skcomplex.types import Role
 
@@ -328,7 +331,7 @@ class Closing(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        self.laws_ = [UpdateLaw(s, self.close)]
+        self.laws_ = [DynamicLaw(target=s, update=self.close)]
 
     def close(self, system):
         if system.count('firms') == 2:
@@ -362,7 +365,7 @@ import numpy as np
 from skcomplex.components.elements import Element
 from skcomplex.types import Tensor
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.systems import System
 from skcomplex.types import Role
@@ -382,7 +385,7 @@ class Ordering(Interaction):
     def _prepare(self, s):
         super()._prepare(s)
         Q = s.target.Q
-        self.laws_ = [RateLaw(Q, -((Q * Q).trace() - 0.5) * Q)]
+        self.laws_ = [DynamicLaw(target=Q, rate=-((Q * Q).trace() - 0.5) * Q)]
 
 
 crystal = Crystal('crystal', Q=np.tile([0.2, 0.1], (4, 1)), space=LatticeSpace((2, 2)))

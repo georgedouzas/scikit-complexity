@@ -6,7 +6,7 @@ from sage.all__sagemath_symbolics import var
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import periodic_guard, pulse_train, ramp, series
 from skcomplex.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.errors import ValidationError
@@ -21,7 +21,7 @@ def _rate_system(label, state, rate, backend='auto', size=None, **values):
     laws = Interaction(
         'rate',
         roles={'target': label},
-        laws=lambda s: [RateLaw(getattr(s.target, state).diff(s.t), rate(s))],
+        laws=lambda s: [DynamicLaw(target=getattr(s.target, state).diff(s.t), rate=rate(s))],
     )
     return System(elements=[Element(label, values=values, n_members=size)], interactions=[laws], backend=backend)
 
