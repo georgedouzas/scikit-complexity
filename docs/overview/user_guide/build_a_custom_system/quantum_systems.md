@@ -9,7 +9,8 @@ vector space whose unit vectors are the possible states.
 This section finds the two lowest energies of a chain of four spins, the Heisenberg chain. Every spin one half is a
 member of an [`Element`](../core_components/elements.md#element) whose value `hilbert` describes the Hilbert space of
 its state `psi`. Neighbouring spins on a ring exchange their spin with the coupling `J`, the Heisenberg exchange
-`J (Sx Sx + Sy Sy + Sz Sz)`, which a [`GeneratorLaw`](../core_components/laws.md#generatorlaw) adds to the Hamiltonian.
+`J (Sx Sx + Sy Sy + Sz Sz)`, which the `rate` of a [`DynamicLaw`](../core_components/laws.md#dynamiclaw) adds to the
+Hamiltonian.
 The compiled problem gives the matrix of the generator, and NumPy diagonalises it.
 
 ```python fixture:extra_physics_quantum
@@ -17,7 +18,7 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import GeneratorLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import local_operator
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.engine.compile import OperatorCompiler
@@ -39,7 +40,7 @@ class SpinHalf:
 
 def heisenberg(s):
     first, second = s.source.psi, s.target.psi
-    return [GeneratorLaw(s.J * sum(local_operator(first, name) * local_operator(second, name) for name in 'xyz'))]
+    return [DynamicLaw(rate=s.J * sum(local_operator(first, name) * local_operator(second, name) for name in 'xyz'))]
 
 
 def spin_chain(n_sites, observables=()):
@@ -84,8 +85,8 @@ within it, with an error that names the element.
 
 This section writes the generator of a system from the operators of its subsystems. The
 [`Interaction`](../core_components/interactions.md#interaction) `exchange` above, bound `among` the spins, writes the
-exchange once for a bond and sets it as a `GeneratorLaw`. Here the chain has six sites and starts in the alternating
-state up, down, up, down, up, down, and its observable `sz` records the expectation of `Sz` at every site.
+exchange once for a bond and sets it as the `rate` of a `DynamicLaw`. Here the chain has six sites and starts in the
+alternating state up, down, up, down, up, down, and its observable `sz` records the expectation of `Sz` at every site.
 
 ```python continuation fixture:extra_physics_quantum
 def local_spin(member):
@@ -106,12 +107,15 @@ the unitary evolution conserves it exactly.
 
 Laws name the operators of a subsystem with `local_operator(s.psi, name)`, from
 `skcomplex.components.laws.utils`. Operators combine by sums, numbers, and symbolic coefficients of parameters
-and time. `operator_product` and `dagger` keep the order of products and adjoints. Two laws of the core build the
-dynamics.
+and time. `operator_product` and `dagger` keep the order of products and adjoints. A
+[`DynamicLaw`](../core_components/laws.md#dynamiclaw) builds the dynamics, and needs no `target`, since its operators
+name their subsystems.
 
-- [`GeneratorLaw(operator)`](../core_components/laws.md#generatorlaw) adds to the generator, with `ħ = 1`.
-- [`DissipatorLaw(operator, rate)`](../core_components/laws.md#dissipatorlaw) adds a Lindblad dissipator, a term that
-  lets the system lose energy or coherence to its surroundings, which makes the system open.
+- `DynamicLaw(rate=operator)` adds the operator to the generator, with `ħ = 1`.
+- A jump whose `change` is an operator, such as `jumps={'decay': {'frequency': 0.5, 'change': L}}`, adds a Lindblad
+  dissipator of the collapse operator `L` at the rate 0.5, a term that lets the system lose energy or coherence to its
+  surroundings, which makes the system open.
+- Any other field on a state of a Hilbert space, such as a `noise`, is the issue `operator-term`.
 
 An interaction bound `among` a group along the edges is written once for a bond, with `s.source` and `s.target`. It acts
 on every pair of neighbours of the space of that group, here the
@@ -132,17 +136,16 @@ solvers of `skcomplex.engine.solvers` hand every frame to QuTiP.
 - `LindbladSolver`, the default, solves the master equation.
 - `JumpTrajectoriesSolver` draws quantum jumps from the random stream of the run.
 
-A dephasing of every spin, a dissipator of its `z` component, makes the chain open, and the default solver evolves its
+A dephasing of every spin, a jump of its `z` component, makes the chain open, and the default solver evolves its
 density matrix.
 
 ```python continuation fixture:extra_physics_quantum
-from skcomplex.components.laws import DissipatorLaw
+def dephasing(s):
+    jumps = {f'dephase_{i}': {'frequency': 1.0, 'change': local_operator(m.psi, 'z')} for i, m in enumerate(s.target)}
+    return [DynamicLaw(jumps=jumps)]
 
-noise = Interaction(
-    'noise',
-    roles={'target': 'chain'},
-    laws=lambda s: [DissipatorLaw(local_operator(spin.psi, 'z'), 1.0) for spin in s.target],
-)
+
+noise = Interaction('noise', roles={'target': 'chain'}, laws=dephasing)
 closed = spin_chain(4)
 dephased = System(elements=closed.elements, interactions=[*closed.interactions, noise]).prepare()
 dephased.simulate(horizon=np.arange(3.0)).get_values('purity').round(3).tolist()

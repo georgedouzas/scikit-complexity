@@ -22,9 +22,9 @@ from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
 from shared.checks import check_system, expect_error
-from shared.general.rewriting import PatchElement, SubstitutionLaw
+from shared.general.rewriting import PatchElement, Substitution
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm
+from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -51,7 +51,7 @@ class CantorInteraction(Interaction):
             The length of each kept part relative to its interval.
     """
 
-    _law_classes = (SubstitutionLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -76,7 +76,9 @@ class CantorInteraction(Interaction):
             ('interval', {'scale': context.ratio}),
             ('interval', {'scale': context.ratio, 'translation': (1 - context.ratio, 0)}),
         ]
-        self.laws_: list[BaseTerm] = [SubstitutionLaw('interval', pieces)]
+        self.laws_: list[BaseTerm] = [
+            DynamicLaw(target=context.target, update=Substitution('interval', pieces).rewrite),
+        ]
 
 
 class CantorSetSystem(BaseSystem):

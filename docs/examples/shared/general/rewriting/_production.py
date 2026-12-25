@@ -1,4 +1,4 @@
-"""Define the law of one production of a string rewriting system."""
+"""Define the rule of one production of a string rewriting system."""
 
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
@@ -10,15 +10,13 @@ from typing import cast
 
 from shared.general.rewriting._errors import RewritingError
 from shared.general.rewriting.types import Letters, Module
-from skcomplex import LawTags, Tags
-from skcomplex.components.laws import BaseTerm
 
 MODULE_SIZE = 2
 
 
 @dataclass(frozen=True)
-class ProductionLaw(BaseTerm):
-    """A law that rewrites every matching symbol of a word by a successor.
+class Production:
+    """A rule that rewrites every matching symbol of a word by a successor.
 
     A string rewriting system, or L-system, grows a word by replacing each symbol by a string at every generation. A
     interaction that binds a word sets its productions, and every generation applies all of them at once. The
@@ -27,8 +25,8 @@ class ProductionLaw(BaseTerm):
     element. A production with a left or a right context matches only where the neighbours spell it, skipping ignored
     symbols and bracketed branches.
 
-    Unlike `UpdateLaw`, which changes the value of a fixed number of states, it replaces symbols by strings, so the word
-    grows. Choose it when a structure develops by repeated rewriting.
+    Unlike a plain update, which changes the value of a fixed number of states, it replaces symbols by strings, so the
+    word grows. Choose it when a structure develops by repeated rewriting.
 
     It appears in many fields. Lindenmayer systems model the branching of plants, rewriting rules build fractal curves,
     and grammars generate the structure of sentences.
@@ -54,8 +52,6 @@ class ProductionLaw(BaseTerm):
             The probability of a stochastic production, or `None` for a deterministic one. The probabilities of the
             stochastic productions of one predecessor, context, and condition sum to one.
 
-        label:
-            The name of the law, or the empty string for a law without one.
     """
 
     predecessor: str | Module
@@ -65,19 +61,6 @@ class ProductionLaw(BaseTerm):
     right: Letters | None = None
     condition: object = None
     probability: object = None
-    label: str = ''
-
-    def _get_targets(self) -> tuple[object, ...]:
-        """Return no states.
-
-        A production rewrites the word of its element as a whole.
-        """
-        return ()
-
-    @classmethod
-    def _get_tags(cls) -> Tags:
-        """Return the tags of the law, its kind, form, times, and spaces."""
-        return Tags('law', law_tags=LawTags('update', 'rewriting', time=frozenset({'discrete'})))
 
     def _check(self) -> None:
         """Raise an error for a bad predecessor, module, or numeric probability.
@@ -85,7 +68,6 @@ class ProductionLaw(BaseTerm):
         The predecessor is one symbol or module, a module is a pair of a nonempty name and a tuple of parameters, and a
         numeric probability is in `[0, 1]`.
         """
-        super()._check()
         predecessor = self.predecessor
         if not (isinstance(predecessor, str) and len(predecessor) == 1) and not self._is_module(predecessor):
             error_msg = f'The predecessor of a production is one symbol or module, not {predecessor!r}.'
@@ -140,3 +122,26 @@ class ProductionLaw(BaseTerm):
                 The successor.
         """
         return self.successor
+
+    def rewrite(self, element: object, system: object) -> None:
+        """Raise an error, since a rule rewrites the whole word at once, as `RewritingCompiler` runs it.
+
+        A `DynamicLaw` holds this method as its `update`, such as `DynamicLaw(target=s.target, update=rule.rewrite)`,
+        and `RewritingCompiler` reads the rule from it.
+
+        Args:
+            element:
+                The word the rule rewrites.
+
+            system:
+                The namespace of the system.
+
+        Raises:
+            RewritingError:
+                Always, since only `RewritingCompiler` applies the rule.
+        """
+        error_msg = (
+            f'{self!r} rewrites the whole word at once, which RewritingCompiler runs, not {element!r} of '
+            f'{system!r} one at a time.'
+        )
+        raise RewritingError(error_msg)

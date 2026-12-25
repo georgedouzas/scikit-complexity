@@ -21,6 +21,7 @@ __all__: list[str] = [
     'LabelError',
     'MissingExtraError',
     'NotPreparedError',
+    'OperatorTermError',
     'ParameterError',
     'ParameterShapeError',
     'PhaseSpaceTooLargeError',
@@ -422,6 +423,26 @@ class IncompatibleLawsError(ValidationError):
     Examples:
         >>> from skcomplex.errors import IncompatibleLawsError, ValidationError
         >>> issubclass(IncompatibleLawsError, ValidationError)
+        True
+    """
+
+
+class OperatorTermError(IncompatibleLawsError):
+    """An error for a law on a state of a Hilbert space that holds a term the operator form has no place for.
+
+    A `DynamicLaw` on such a state gives the Hermitian generator in its `rate` and one collapse operator per jump, so
+    `noise`, `update`, `increment`, and `events` have no meaning there. Write the evolution as a generator and jumps, or
+    move the term to a classical system. It catches a qubit given a noise of a classical value, and a spin chain given
+    an update rule.
+
+    Read more in the user guide, under Quantum systems.
+
+    See Also:
+        IncompatibleLawsError: Raised for a system that mixes kinds of law that no single problem can hold.
+
+    Examples:
+        >>> from skcomplex.errors import IncompatibleLawsError, OperatorTermError
+        >>> issubclass(OperatorTermError, IncompatibleLawsError)
         True
     """
 

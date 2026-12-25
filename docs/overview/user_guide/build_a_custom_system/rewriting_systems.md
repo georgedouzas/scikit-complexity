@@ -99,7 +99,7 @@ trajectory.get_values('plant.x').tolist(), float(trajectory.get_values('plant.st
 After five generations the word is `F(1) F(0.5) F(0.25) F(0.125) A(0.0625)`, a stem of length 1.875 under its apex. The
 apex stops at 0.0625, since the condition `x > 0.1` fails there.
 
-A [`ProductionLaw`][production] of the gallery writes such a rule on the word itself and can take several forms.
+A [`Production`][production] of the gallery writes such a rule on the word itself and can take several forms.
 
 - **Stochastic.** Its probabilities sum to one per predecessor and context, and it draws from the random stream of
   the run.
@@ -211,7 +211,7 @@ round(scaling(kept[-1] > 0, kind='box-counting', kind_params={'scales': [3, 9, 2
 
 The estimate is 0.63, the dimension `log 2 / log 3` of the Cantor set.
 
-A [`SubstitutionLaw`][substitution] of the gallery writes the rule on the tiles themselves. It replaces every tile of a
+A [`Substitution`][substitution] of the gallery writes the rule on the tiles themselves. It replaces every tile of a
 prototile by pieces, each placed relative to it by an affine map with a scale, a rotation, a translation, and a
 reflection, so it also tiles the plane. Its structures report their length and area at every frame and give the boolean
 grid that `scaling` reads. The gallery scripts of the [Cantor set][cantor] and of the [Sierpinski triangle][sierpinski]
@@ -221,8 +221,8 @@ grow patches, and the [`GeometryVisual`][visual] draws them.
 [word]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/general/README.md#wordelement
 [patch]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/general/README.md#patchelement
 [interaction]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/general/README.md#rewritinginteraction
-[production]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/general/README.md#productionlaw
-[substitution]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/general/README.md#substitutionlaw
+[production]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/general/README.md#production
+[substitution]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/general/README.md#substitution
 [visual]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/general/README.md#geometryvisual
 [koch]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/mathematics/fractals/plot_koch_curve.py
 [cantor]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/mathematics/fractals/plot_cantor_set.py

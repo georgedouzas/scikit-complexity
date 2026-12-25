@@ -402,8 +402,7 @@ each says so when given a function.
 
 - The `constraint` of a [`StaticLaw`](../core_components/laws.md#staticlaw) is solved symbolically, so a function goes
   in the `rate` of the highest derivative.
-- `GeneratorLaw` and `DissipatorLaw` of the [quantum package](quantum_systems.md) build quantum operators from
-  symbols.
+- The generator and the collapse operators of a [quantum system](quantum_systems.md) are built from symbols.
 - A conservation law `DynamicLaw(target=u, rate=-divergence(flux))` on a finite-volume field takes the derivative of its
   flux, for the wave speeds and for the critical points of the Godunov flux, so a function goes in the `speed` of the
   `scheme` and `scheme_params` of the lattice of the field.

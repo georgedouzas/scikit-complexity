@@ -15,7 +15,7 @@ from shared.general.rewriting import _patch
 from shared.general.rewriting._base_structure import BaseStructure
 from shared.general.rewriting._errors import RewritingError
 from shared.general.rewriting._patch_structure import PatchStructure
-from shared.general.rewriting._substitution import SubstitutionLaw
+from shared.general.rewriting._substitution import Substitution
 from shared.general.rewriting._word_kernel import IDENTIFIER, _Parameters
 from shared.general.rewriting.types import Placement
 from skcomplex.engine.problems import BaseKernel, RunState
@@ -62,7 +62,7 @@ class PatchKernel(BaseKernel):
         self,
         path: str,
         patch: _patch.PatchElement,
-        substitutions: Sequence[SubstitutionLaw],
+        substitutions: Sequence[Substitution],
         parameters: _Parameters,
     ) -> None:
         self.path = path

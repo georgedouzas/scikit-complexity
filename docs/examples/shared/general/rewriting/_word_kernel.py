@@ -17,7 +17,7 @@ from sage.all__sagemath_symbolics import SR, Expression
 from shared.general.rewriting import _word
 from shared.general.rewriting._base_structure import BaseStructure
 from shared.general.rewriting._errors import RewritingError
-from shared.general.rewriting._production import ProductionLaw
+from shared.general.rewriting._production import Production
 from shared.general.rewriting._rewriting_loops import (
     ACTION_CODES,
     DRAW,
@@ -135,7 +135,7 @@ class WordKernel(BaseKernel):
         self,
         path: str,
         word: _word.WordElement,
-        productions: Sequence[ProductionLaw],
+        productions: Sequence[Production],
         parameters: _Parameters,
     ) -> None:
         self.path = path
@@ -205,7 +205,7 @@ class WordKernel(BaseKernel):
             raise RewritingError(error_msg)
         return self.names_.index(name)
 
-    def _get_successor(self, production: ProductionLaw, variables: list[Expression]) -> int:
+    def _get_successor(self, production: Production, variables: list[Expression]) -> int:
         """Compile the successor of a production and return its index."""
         modules = self._parse_word(production.successor, self.names_)
         text = self._get_production_text(production)
@@ -269,7 +269,7 @@ class WordKernel(BaseKernel):
 
         return evaluate
 
-    def _get_groups(self, productions: Sequence[ProductionLaw]) -> list[_Group]:
+    def _get_groups(self, productions: Sequence[Production]) -> list[_Group]:
         """Return the groups of productions in the order they are tried."""
         groups: dict[tuple[str, ...] | int, _Group] = {}
         members: dict[tuple[str, ...] | int, tuple[list[int], list[Callable[..., Arrays] | None]]] = {}
@@ -517,7 +517,7 @@ class WordKernel(BaseKernel):
         )
 
     @staticmethod
-    def _get_alphabet_of(word: _word.WordElement, productions: Sequence[ProductionLaw]) -> dict[str, int]:
+    def _get_alphabet_of(word: _word.WordElement, productions: Sequence[Production]) -> dict[str, int]:
         """Return the arity of every symbol.
 
         It is declared, or taken from the axiom and the productions.
@@ -560,7 +560,7 @@ class WordKernel(BaseKernel):
             modules:
                 The modules of the word, each a pair of its name and its parameters.
         """
-        if ProductionLaw._is_module(value):
+        if Production._is_module(value):
             return [cast('Module', value)]
         if isinstance(value, str):
             return [(value, ())] if value in names else [(item, ()) for item in value]
@@ -576,7 +576,7 @@ class WordKernel(BaseKernel):
         return f'{name}({", ".join(str(item) for item in parameters)})'
 
     @staticmethod
-    def _get_production_text(production: ProductionLaw) -> str:
+    def _get_production_text(production: Production) -> str:
         """Return a production as written, such as `B < A → B`, for error messages."""
         head = WordKernel._get_written(WordKernel._parse_word(production.predecessor)[0])
         if production.left is not None:

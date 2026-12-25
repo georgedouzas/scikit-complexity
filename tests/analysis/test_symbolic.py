@@ -11,7 +11,7 @@ from skcomplex.analysis import symbolic
 from skcomplex.analysis._symbolic import _MittagLefflerFunction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, GeneratorLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw
 from skcomplex.components.laws.utils import fractional, local_operator, neighbors
 from skcomplex.components.spaces import ContinuousSpace, LatticeSpace, Neighborhood
 from skcomplex.engine.compile import OperatorCompiler
@@ -135,12 +135,12 @@ def _exchange_laws(s: SimpleNamespace) -> list[BaseTerm]:
         + local_operator(first, 'y') * local_operator(second, 'y')
         + s.delta * local_operator(first, 'z') * local_operator(second, 'z')
     )
-    return [GeneratorLaw(s.J * exchange)]
+    return [DynamicLaw(rate=s.J * exchange)]
 
 
 def _field_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the field `-h Σ S^z` on the spins of a chain."""
-    return [GeneratorLaw(-s.h * sum(local_operator(member.psi, 'z') for member in s.target))]
+    return [DynamicLaw(rate=-s.h * sum(local_operator(member.psi, 'z') for member in s.target))]
 
 
 def _heisenberg_chain() -> System:

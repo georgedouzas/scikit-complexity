@@ -722,7 +722,8 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         roles = [value for value in vars(context).values() if isinstance(value, SimpleNamespace)]
         jumps = dict(law.get_params(deep=False)['jumps'] or {})
         for name, jump in jumps.items():
-            for key in dict(jump.get('change') or {}):
+            change = jump.get('change')
+            for key in change if isinstance(change, Mapping) else ():
                 members = (
                     key.members if isinstance(key, _Count) else (key.source, key.to) if isinstance(key, _Links) else ()
                 )

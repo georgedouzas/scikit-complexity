@@ -34,8 +34,8 @@ class WordElement(Element):
     r"""An element that holds a word of symbols that productions rewrite in parallel.
 
     A word is a string of modules, symbols that may carry parameters. At each step every symbol is replaced at once by
-    the word its `ProductionLaw` gives, as in an L-system, the grammar that Lindenmayer introduced to describe the
-    growth of plants. An interaction that binds the word sets these laws, such as a `RewritingInteraction`. The states
+    the word its `Production` gives, as in an L-system, the grammar that Lindenmayer introduced to describe the
+    growth of plants. An interaction that binds the word sets these rules, such as a `RewritingInteraction`. The states
     of the word are the count of each symbol whose name is made of letters, digits, and underscores, and the length
     `size` of the word.
 

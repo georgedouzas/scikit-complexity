@@ -25,7 +25,7 @@ from skcomplex.engine.problems import BaseProblem
 from skcomplex.engine.problems._operator_problem import OperatorProblem
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.enums import FormKind
-from skcomplex.errors import IncompatibleLawsError, ValidationError
+from skcomplex.errors import IncompatibleLawsError, OperatorTermError, ValidationError
 from skcomplex.systems import System
 from skcomplex.types import Array, Observable, Role
 
@@ -113,7 +113,7 @@ class ExchangeInteraction(Interaction):
         super()._prepare(context)
         a, b = context.source.psi, context.target.psi
         exchange = sum(local_operator(a, axis) * local_operator(b, axis) for axis in 'xyz')
-        self.laws_ = [GeneratorLaw(context.J * exchange)]
+        self.laws_ = [DynamicLaw(rate=context.J * exchange)]
 
 
 class DecayInteraction(Interaction):
@@ -127,7 +127,8 @@ class DecayInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the decay."""
         super()._prepare(context)
-        self.laws_ = [DissipatorLaw(local_operator(context.target.psi, 'minus'), context.gamma)]
+        decay = {'frequency': context.gamma, 'change': local_operator(context.target.psi, 'minus')}
+        self.laws_ = [DynamicLaw(jumps={'decay': decay})]
 
 
 class RuleInteraction(Interaction):
@@ -151,7 +152,7 @@ def _qubit(laws):
 
 def _fixed(q):
     """Return the constant generator of a qubit."""
-    return [GeneratorLaw(0.5 * local_operator(q.psi, 'z') + local_operator(q.psi, 'x'))]
+    return [DynamicLaw(rate=0.5 * local_operator(q.psi, 'z') + local_operator(q.psi, 'x'))]
 
 
 def _chain(size, psi='up', interactions=()):
@@ -192,12 +193,12 @@ def test_compiler_folds_constant_generators():
 def test_compiler_rejects_non_hermitian_generators():
     """Test that a generator without its adjoint raises an error that names the law."""
     with pytest.raises(ValidationError, match=r'generator of rule is not Hermitian.*adjoint'):
-        OperatorCompiler().prepare(_qubit(lambda q: [GeneratorLaw(local_operator(q.psi, 'plus'))])).apply()
+        OperatorCompiler().prepare(_qubit(lambda q: [DynamicLaw(rate=local_operator(q.psi, 'plus'))])).apply()
 
 
 def test_compiler_rejects_classical_symbols_in_coefficients():
     """Test that a coefficient reading a symbol other than parameters and time raises an error."""
-    foreign = _qubit(lambda q: [GeneratorLaw(symbol('n_rabbits') * local_operator(q.psi, 'z'))])
+    foreign = _qubit(lambda q: [DynamicLaw(rate=symbol('n_rabbits') * local_operator(q.psi, 'z'))])
     with pytest.raises(ValidationError, match='n_rabbits'):
         OperatorCompiler().prepare(foreign).apply()
 
@@ -212,8 +213,11 @@ def test_compiler_rejects_classical_elements_and_laws():
 
 def test_compiler_rejects_negative_rates():
     """Test that a dissipator with a negative rate raises an error."""
+    decaying = _qubit(
+        lambda q: [DynamicLaw(jumps={'decay': {'frequency': -1.0, 'change': local_operator(q.psi, 'minus')}})],
+    )
     with pytest.raises(ValidationError, match='non-negative'):
-        OperatorCompiler().prepare(_qubit(lambda q: [DissipatorLaw(local_operator(q.psi, 'minus'), -1.0)])).apply()
+        OperatorCompiler().prepare(decaying).apply()
 
 
 @pytest.mark.parametrize(
@@ -386,7 +390,7 @@ def test_system_runs_a_one_off_interaction_of_a_qubit():
     flip = Interaction(
         'flip',
         roles={'target': 'q'},
-        laws=lambda s: [GeneratorLaw(2 * local_operator(s.target.psi, 'x'))],
+        laws=lambda s: [DynamicLaw(rate=2 * local_operator(s.target.psi, 'x'))],
     )
     system = System(elements=[QubitElement('q')], interactions=[flip]).prepare()
     observable = Observable('sz', local_z, group='q', kind='sum')
@@ -412,3 +416,10 @@ def test_compiler_checks_the_space_of_a_subsystem(settings, message):
     """Test that a subsystem needs a positive dimension, square operators, basis states, and its display."""
     with pytest.raises(ValidationError, match=message):
         OperatorCompiler._get_view_of(QubitElement('q', **settings))
+
+
+def test_noise_on_a_hilbert_space_state_is_the_issue_operator_term():
+    """Test that a noise on the state of a qubit is the issue `operator-term`, naming `noise` and the law."""
+    noisy = _qubit(lambda q: [DynamicLaw(target=q.psi, noise=0.1, label='kick')])
+    with pytest.raises(OperatorTermError, match=r"'kick' with `noise`.*\[operator-term\]"):
+        noisy.prepare()

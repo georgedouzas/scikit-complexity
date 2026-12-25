@@ -26,10 +26,10 @@ from shared.general.elements import NonnegativeElement
 from shared.general.rewriting import (
     GeometryVisual,
     PatchElement,
-    ProductionLaw,
+    Production,
     RewritingError,
     RewritingInteraction,
-    SubstitutionLaw,
+    Substitution,
     WordElement,
 )
 from shared.general.rewriting._patch_structure import PatchStructure
@@ -142,7 +142,7 @@ class KochCurveSystem(BaseSystem):
 
     def _build_system(self) -> System:
         """Return the components of the system built from its model parameters."""
-        bend = RewritingInteraction('bend', target='koch', laws=[ProductionLaw('F', 'F+F--F+F')])
+        bend = RewritingInteraction('bend', target='koch', rules=[Production('F', 'F+F--F+F')])
         word = WordElement(
             'koch',
             axiom='F',
@@ -275,7 +275,7 @@ def test_word_is_drawn_as_its_geometry() -> None:
 
 def test_word_is_rewritten_in_parallel() -> None:
     """Test that a word is rewritten by its productions at every step, its size growing as the Fibonacci numbers."""
-    growth = RewritingInteraction('growth', target='algae', laws=[ProductionLaw('A', 'AB'), ProductionLaw('B', 'A')])
+    growth = RewritingInteraction('growth', target='algae', rules=[Production('A', 'AB'), Production('B', 'A')])
     system = System(elements=[WordElement('algae', axiom='A')], interactions=[growth])
     trajectory = system.prepare().simulate(horizon=4)
     assert trajectory.get_values('algae.size').tolist() == [1.0, 2.0, 3.0, 5.0, 8.0]
@@ -292,9 +292,9 @@ def test_word_reads_modules_and_declared_names() -> None:
 def test_production_checks_its_predecessor_successor_and_probability() -> None:
     """Test that a production refuses several predecessor symbols, a module without a name, and a bad probability."""
     for law, message in [
-        (ProductionLaw('AB', 'A'), 'one symbol or module'),
-        (ProductionLaw('A', ['F', ('', (1.0,))]), 'successor of a production has the module'),
-        (ProductionLaw('A', 'B', probability=2.0), r'in \[0, 1\]'),
+        (Production('AB', 'A'), 'one symbol or module'),
+        (Production('A', ['F', ('', (1.0,))]), 'successor of a production has the module'),
+        (Production('A', 'B', probability=2.0), r'in \[0, 1\]'),
     ]:
         with expect_error(RewritingError, message):
             law._check()
@@ -302,22 +302,24 @@ def test_production_checks_its_predecessor_successor_and_probability() -> None:
 
 def test_production_takes_a_module_as_predecessor() -> None:
     """Test that a module, a pair of a name and a tuple of parameters, is one predecessor."""
-    law = ProductionLaw(('A', (1.0,)), [('F', (1.0,)), 'A'])
+    law = Production(('A', (1.0,)), [('F', (1.0,)), 'A'])
     law._check()
     assert law._get_value({}) == [('F', (1.0,)), 'A']
 
 
 def test_prepare_sets_the_productions_for_the_word() -> None:
-    """Test that the interaction prepared on the namespace of a word sets the productions it is given."""
-    laws = [ProductionLaw('A', 'AB'), ProductionLaw('B', 'A')]
-    interaction = RewritingInteraction('growth', target='algae', laws=laws).prepare(SimpleNamespace(target=None))
-    assert interaction.laws_ == laws
+    """Test that the interaction prepared on the namespace of a word sets one dynamic law for each production."""
+    rules = [Production('A', 'AB'), Production('B', 'A')]
+    interaction = RewritingInteraction('growth', target='algae', rules=rules).prepare(
+        SimpleNamespace(target=SimpleNamespace()),
+    )
+    assert [law.get_params()['update'].__self__ for law in interaction.laws_] == rules
 
 
-def test_prepare_rejects_a_law_that_rewrites_nothing() -> None:
-    """Test that a law that is neither a production nor a substitution is rejected."""
-    with expect_error(RewritingError, 'ProductionLaw or SubstitutionLaw'):
-        RewritingInteraction('growth', target='algae', laws=[DynamicLaw(target=1, rate=1)]).prepare()
+def test_prepare_rejects_a_rule_that_rewrites_nothing() -> None:
+    """Test that a rule that is neither a production nor a substitution is rejected."""
+    with expect_error(RewritingError, 'Production or Substitution'):
+        RewritingInteraction('growth', target='algae', rules=[DynamicLaw(target=1, rate=1)]).prepare()
 
 
 def test_simulate_rewrites_two_words_by_their_own_interactions() -> None:
@@ -325,8 +327,8 @@ def test_simulate_rewrites_two_words_by_their_own_interactions() -> None:
     system = System(
         elements=[WordElement('algae', axiom='A'), WordElement('morse', axiom='0')],
         interactions=[
-            RewritingInteraction('growth', target='algae', laws=[ProductionLaw('A', 'AB'), ProductionLaw('B', 'A')]),
-            RewritingInteraction('doubling', target='morse', laws=[ProductionLaw('0', '01'), ProductionLaw('1', '10')]),
+            RewritingInteraction('growth', target='algae', rules=[Production('A', 'AB'), Production('B', 'A')]),
+            RewritingInteraction('doubling', target='morse', rules=[Production('0', '01'), Production('1', '10')]),
         ],
     )
     trajectory = system.prepare().simulate(horizon=3)
@@ -350,7 +352,7 @@ def test_views_and_logs_of_word_geometries() -> None:
     """Test the views of a 3D word geometry, an unbounded word, and a word without a geometry, and the logs."""
     with tempfile.TemporaryDirectory() as folder:
         tmp_path = Path(folder)
-        branching = RewritingInteraction('branching', target='tree', laws=[ProductionLaw('F', 'F[&F][/^F]')])
+        branching = RewritingInteraction('branching', target='tree', rules=[Production('F', 'F[&F][/^F]')])
         tree = System(
             elements=[WordElement('tree', axiom='F', angle=30.0, dimension=3)],
             interactions=[branching],
@@ -380,23 +382,23 @@ class GrowthInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the production."""
         super()._prepare(context)
-        production = ProductionLaw(
+        production = Production(
             ('A', (X,)),
             [('F', (X,)), ('A', (X * context.R,))],
             condition=X > 0.1,
         )
-        self.laws_ = [production]
+        self.laws_ = [DynamicLaw(target=context.target, update=production.rewrite)]
 
 
 def _rewritten(element, rules=()):
-    """Return the system of a word or a patch rewritten by the given laws."""
-    rewriting = RewritingInteraction('rules', target=element.label, laws=list(rules))
+    """Return the system of a word or a patch rewritten by the given rules."""
+    rewriting = RewritingInteraction('rules', target=element.label, rules=list(rules))
     return System(elements=[element], interactions=[rewriting])
 
 
 def _algae(label='algae', axiom='A'):
     """Return the L-system of the algae of Lindenmayer."""
-    return _rewritten(WordElement(label, axiom=axiom), [ProductionLaw('A', 'AB'), ProductionLaw('B', 'A')])
+    return _rewritten(WordElement(label, axiom=axiom), [Production('A', 'AB'), Production('B', 'A')])
 
 
 def _fibonacci():
@@ -437,7 +439,7 @@ def test_stochastic_choice() -> None:
     """Test that stochastic productions are chosen by their probabilities and reproduced by the seed."""
     system = _rewritten(
         WordElement('word', axiom='F' * 10000, alphabet='F+'),
-        [ProductionLaw('F', 'F+F', probability=0.3), ProductionLaw('F', 'F', probability=0.7)],
+        [Production('F', 'F+F', probability=0.3), Production('F', 'F', probability=0.7)],
     )
     first = _simulate(system, random_state=3, horizon=1)
     second = _simulate(system, random_state=3, horizon=1)
@@ -450,7 +452,7 @@ def test_probabilities_that_do_not_sum_to_one() -> None:
     """Test that stochastic probabilities that sum to 0.9 are refused with the symbol and the sum."""
     system = _rewritten(
         WordElement('word', axiom='F'),
-        [ProductionLaw('F', 'FF', probability=0.4), ProductionLaw('F', 'F', probability=0.5)],
+        [Production('F', 'FF', probability=0.4), Production('F', 'F', probability=0.5)],
     )
     with expect_error(RewritingError, r"of 'F' in word 'word' have probabilities that sum to 0\.9"):
         RewritingCompiler().prepare(system).apply()
@@ -458,7 +460,7 @@ def test_probabilities_that_do_not_sum_to_one() -> None:
 
 def test_context_with_ignored_symbols() -> None:
     """Test a left context that skips an ignored symbol."""
-    system = _rewritten(WordElement('word', axiom='BAA+A', ignore='+'), [ProductionLaw('A', 'B', left='B')])
+    system = _rewritten(WordElement('word', axiom='BAA+A', ignore='+'), [Production('A', 'B', left='B')])
     trajectory = _simulate(system, horizon=3)
     assert [trajectory.get_structure('word', frame).text for frame in range(1, 4)] == ['BBA+A', 'BBB+A', 'BBB+B']
 
@@ -468,10 +470,10 @@ def test_bracketed_contexts() -> None:
     system = _rewritten(
         WordElement('word', axiom='AB[C]D[E]'),
         [
-            ProductionLaw('C', 'X', left='B'),
-            ProductionLaw('B', 'Y', right='D'),
-            ProductionLaw('D', 'Z', left='B'),
-            ProductionLaw('E', 'W', right='F'),
+            Production('C', 'X', left='B'),
+            Production('B', 'Y', right='D'),
+            Production('D', 'Z', left='B'),
+            Production('E', 'W', right='F'),
         ],
     )
     trajectory = _simulate(system, horizon=1)
@@ -480,7 +482,7 @@ def test_bracketed_contexts() -> None:
 
 def test_context_takes_precedence() -> None:
     """Test that a context-sensitive production wins over a context-free one of the same symbol."""
-    system = _rewritten(WordElement('word', axiom='BAA'), [ProductionLaw('A', 'C'), ProductionLaw('A', 'B', left='B')])
+    system = _rewritten(WordElement('word', axiom='BAA'), [Production('A', 'C'), Production('A', 'B', left='B')])
     assert _simulate(system, horizon=1).get_structure('word', 1).text == 'BBC'
 
 
@@ -505,7 +507,7 @@ def test_parameter_change_between_generations() -> None:
 
 def test_exponential_growth_stopped() -> None:
     """Test that the size guard raises before the generation that exceeds it and keeps the earlier frames."""
-    system = _rewritten(WordElement('koch', axiom='F', max_size=10**5), [ProductionLaw('F', 'F+F--F+F')])
+    system = _rewritten(WordElement('koch', axiom='F', max_size=10**5), [Production('F', 'F+F--F+F')])
     recorder = RecorderObserver()
     with expect_error(RewritingError, "Word 'koch' would reach 152916 symbols at generation 8"):
         _simulate(system, observers=[recorder], horizon=10)
@@ -514,7 +516,7 @@ def test_exponential_growth_stopped() -> None:
 
 def test_benchmark_of_a_large_word() -> None:
     """Test that one generation of a word of a million symbols takes under 1 s on a loaded machine."""
-    system = _rewritten(WordElement('koch', axiom='F', alphabet='F+-'), [ProductionLaw('F', 'F+F--F+F')])
+    system = _rewritten(WordElement('koch', axiom='F', alphabet='F+-'), [Production('F', 'F+F--F+F')])
     problem = RewritingCompiler().prepare(system).apply().problem_
     compiled = problem.rewriting[0]
     word = WordStructure(tuple(compiled.names_), np.zeros(10**6, dtype=np.int64), np.zeros((10**6, 0)), 0)
@@ -526,18 +528,18 @@ def test_benchmark_of_a_large_word() -> None:
 
 def test_malformed_systems() -> None:
     """Test the errors of unknown symbols, non-symbol predecessor parameters, mixed laws, and wrong targets."""
-    system = _rewritten(WordElement('word', axiom='A', alphabet='A'), [ProductionLaw('A', 'AB')])
+    system = _rewritten(WordElement('word', axiom='A', alphabet='A'), [Production('A', 'AB')])
     with expect_error(RewritingError, 'not in its alphabet'):
         RewritingCompiler().prepare(system).apply()
     system = _rewritten(
         WordElement('word', axiom=[('A', (1.0,))]),
-        [ProductionLaw(('A', (1.0,)), 'A')],
+        [Production(('A', (1.0,)), 'A')],
     )
     with expect_error(RewritingError, 'distinct symbols'):
         RewritingCompiler().prepare(system).apply()
     system = _rewritten(
         WordElement('word', axiom=[('A', (1.0,))]),
-        [ProductionLaw(('A', (X,)), [('A', (X * symbol('q'),))])],
+        [Production(('A', (X,)), [('A', (X * symbol('q'),))])],
     )
     with expect_error(RewritingError, 'neither a parameter'):
         RewritingCompiler().prepare(system).apply()
@@ -550,8 +552,8 @@ def test_malformed_systems() -> None:
     )
     with expect_error(IncompatibleLawsError, 'binds plant'):
         RewritingCompiler().prepare(system).apply()
-    system = _rewritten(WordElement('word', axiom='A'), [SubstitutionLaw('A', [])])
-    with expect_error(RewritingError, 'rewritten by ProductionLaws'):
+    system = _rewritten(WordElement('word', axiom='A'), [Substitution('A', [])])
+    with expect_error(RewritingError, 'rewritten by Productions'):
         RewritingCompiler().prepare(system).apply()
 
 
@@ -559,7 +561,7 @@ def test_koch_curve_length() -> None:
     """Test the word geometry of the Koch L-system at generation 4."""
     system = _rewritten(
         WordElement('koch', axiom='F', angle=60.0, contraction=1 / 3),
-        [ProductionLaw('F', 'F+F--F+F')],
+        [Production('F', 'F+F--F+F')],
     )
     trajectory = _simulate(system, horizon=4)
     curve = trajectory.get_structure('koch', 4)
@@ -616,7 +618,7 @@ def test_word_geometry_errors() -> None:
 def _cantor(generations):
     """Return the trajectory of the Cantor substitution."""
     interval = {'interval': [(0, 0), (1, 0)]}
-    rule = SubstitutionLaw(
+    rule = Substitution(
         'interval',
         [('interval', {'scale': 1 / 3}), ('interval', {'scale': 1 / 3, 'translation': (2 / 3, 0)})],
     )
@@ -656,7 +658,7 @@ def _sierpinski(generations):
     height = np.sqrt(3) / 2
     triangle = {'triangle': [(0, 0), (1, 0), (0.5, height)]}
     corners = [(0, 0), (0.5, 0), (0.25, height / 2)]
-    rule = SubstitutionLaw('triangle', [('triangle', {'scale': 0.5, 'translation': corner}) for corner in corners])
+    rule = Substitution('triangle', [('triangle', {'scale': 0.5, 'translation': corner}) for corner in corners])
     return _simulate(_rewritten(PatchElement('gasket', prototiles=triangle), [rule]), horizon=generations)
 
 
@@ -695,7 +697,7 @@ def test_chair_tiling_covers_its_chair() -> None:
         ('chair', {'scale': 0.5, 'rotation': -90, 'translation': (0, 2)}),
     ]
     trajectory = _simulate(
-        _rewritten(PatchElement('chairs', prototiles=chair), [SubstitutionLaw('chair', pieces)]),
+        _rewritten(PatchElement('chairs', prototiles=chair), [Substitution('chair', pieces)]),
         horizon=3,
     )
     patch = trajectory.get_structure('chairs', 3)
@@ -714,10 +716,10 @@ def test_unsubstituted_tiles_are_kept_and_named_errors() -> None:
     """Test that tiles without substitution are kept, and unknown prototiles are refused."""
     square = {'square': [(0, 0), (1, 0), (1, 1), (0, 1)]}
     dot = {'dot': [(0, 0), (0.1, 0)]}
-    rule = SubstitutionLaw('square', [('square', {'scale': 0.5}), ('dot', {})])
+    rule = Substitution('square', [('square', {'scale': 0.5}), ('dot', {})])
     trajectory = _simulate(_rewritten(PatchElement('patch', prototiles={**square, **dot}), [rule]), horizon=2)
     assert trajectory.get_values('patch.dot').tolist() == [0, 1, 2]
-    system = _rewritten(PatchElement('patch', prototiles={**square, **dot}), [SubstitutionLaw('circle', [])])
+    system = _rewritten(PatchElement('patch', prototiles={**square, **dot}), [Substitution('circle', [])])
     with expect_error(RewritingError, 'not one of'):
         RewritingCompiler().prepare(system).apply()
     system = _rewritten(PatchElement('patch', prototiles={**square, **dot}), [rule, rule])
@@ -756,22 +758,22 @@ def test_rule_of_a_word() -> None:
 def test_words_reference_values() -> None:
     """Test the words of the algae, of a seeded stochastic system, and of a context-sensitive system."""
     algae = _simulate(
-        _rewritten(WordElement('word', axiom='A'), [ProductionLaw('A', 'AB'), ProductionLaw('B', 'A')]),
+        _rewritten(WordElement('word', axiom='A'), [Production('A', 'AB'), Production('B', 'A')]),
         7,
     )
     assert algae.get_values('word.size').tolist() == [1.0, 2.0, 3.0, 5.0, 8.0, 13.0, 21.0, 34.0]
     assert algae.get_structure('word', 7).text == 'ABAABABAABAABABAABABAABAABABAABAAB'
-    rules = [ProductionLaw('F', 'F+F', probability=0.3), ProductionLaw('F', 'F-F', probability=0.7)]
+    rules = [Production('F', 'F+F', probability=0.3), Production('F', 'F-F', probability=0.7)]
     stochastic = _simulate(_rewritten(WordElement('word', axiom='F', alphabet='F+-'), rules), 4, random_state=3)
     assert stochastic.get_structure('word', 4).text == 'F+F+F+F-F-F+F+F-F+F-F+F-F-F-F-F'
-    rules = [ProductionLaw('a', 'b', left='b'), ProductionLaw('b', 'a')]
+    rules = [Production('a', 'b', left='b'), Production('b', 'a')]
     moving = _simulate(_rewritten(WordElement('word', axiom='baaa'), rules), 3)
     assert [moving.get_structure('word', step).text for step in range(4)] == ['baaa', 'abaa', 'aaba', 'aaab']
 
 
 def test_three_dimensional_geometry_reference_values() -> None:
     """Test the points and the branch depths of a branching word in three dimensions against literal values."""
-    rules = [ProductionLaw('F', 'F[&F][/^F]')]
+    rules = [Production('F', 'F[&F][/^F]')]
     tree = WordElement('tree', axiom='F', alphabet='F&^/\\[]', angle=30.0, dimension=3, contraction=0.5)
     word = _rewritten(tree, rules)
     trajectory = _simulate(word, 1)
@@ -793,7 +795,7 @@ test_word_reads_modules_and_declared_names()
 test_production_checks_its_predecessor_successor_and_probability()
 test_production_takes_a_module_as_predecessor()
 test_prepare_sets_the_productions_for_the_word()
-test_prepare_rejects_a_law_that_rewrites_nothing()
+test_prepare_rejects_a_rule_that_rewrites_nothing()
 test_simulate_rewrites_two_words_by_their_own_interactions()
 test_rewriting_problem_is_a_base_problem_and_not_the_compilers()
 test_views_and_logs_of_word_geometries()

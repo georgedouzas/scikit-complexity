@@ -28,7 +28,7 @@ from shared.checks import check_system, expect_error
 from shared.physics.quantum import SubsystemElement, operator_measures
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import BaseInteraction, Interaction
-from skcomplex.components.laws import DissipatorLaw, DynamicLaw, GeneratorLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw, RateLaw
 from skcomplex.components.laws.utils import laplacian, local_operator
 from skcomplex.components.spaces import BaseSpace, LatticeSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
@@ -204,9 +204,7 @@ class LatticeHamiltonianInteraction(Interaction):
         """
         super()._prepare(context)
         psi = context.target.psi
-        self.laws_ = [
-            GeneratorLaw(-context.D * local_operator(psi, 'laplacian') + local_operator(psi, 'potential')),
-        ]
+        self.laws_ = [DynamicLaw(rate=-context.D * local_operator(psi, 'laplacian') + local_operator(psi, 'potential'))]
 
 
 class PositionDephasingInteraction(Interaction):
@@ -250,7 +248,11 @@ class PositionDephasingInteraction(Interaction):
         """
         super()._prepare(context)
         psi = context.target.psi
-        self.laws_ = [DissipatorLaw(local_operator(psi, f'site_{site}'), context.gamma) for site in range(self.n_sites)]
+        jumps = {
+            f'dephase_{site}': {'frequency': context.gamma, 'change': local_operator(psi, f'site_{site}')}
+            for site in range(self.n_sites)
+        }
+        self.laws_ = [DynamicLaw(jumps=jumps)]
 
 
 class SchrodingerSystem(BaseSystem):

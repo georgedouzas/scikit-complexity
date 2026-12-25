@@ -9,13 +9,15 @@ from typing import Any
 
 from ...errors import ValidationError
 from ._base import BaseTerm
+from ._dissipator import DissipatorLaw
 from ._event import EventLaw
+from ._generator import GeneratorLaw
 from ._jump import JumpLaw
 from ._law import BaseLaw
 from ._noise import NoiseLaw
 from ._rate import RateLaw
 from ._update import UpdateLaw
-from .utils import draw
+from .utils import draw, has_operator
 from .utils._network import _NetworkJump
 from .utils._objectives import _RunObjective
 
@@ -134,6 +136,9 @@ class DynamicLaw(BaseLaw):
     def _check_jump(self, name: str, jump: Mapping[str, Any]) -> None:
         """Raise an error for a jump without one clock that fits the time of the law."""
         self._check_keys(f'jumps[{name!r}]', jump, JUMP_KEYS)
+        if self._is_collapse(jump):
+            self._check_collapse(name, jump)
+            return
         clocks = [key for key in CLOCKS if jump.get(key) is not None]
         if len(clocks) != 1:
             error_msg = (
@@ -161,6 +166,22 @@ class DynamicLaw(BaseLaw):
             raise self._get_error(error_msg)
         self._get_network_request(name, jump)
 
+    @staticmethod
+    def _is_collapse(jump: Mapping[str, Any]) -> bool:
+        """Return whether a jump is a Lindblad term, whose change is a collapse operator."""
+        change = jump.get('change')
+        return change is not None and not isinstance(change, Mapping) and has_operator(change)
+
+    def _check_collapse(self, name: str, jump: Mapping[str, Any]) -> None:
+        """Raise an error for a Lindblad jump without a frequency or with other keys."""
+        others = sorted(key for key in jump if key not in {'frequency', 'change'})
+        if jump.get('frequency') is None or others:
+            error_msg = (
+                f'The jump {name!r} has a collapse operator as its `change`, a Lindblad term of a state of a Hilbert '
+                f'space, so it takes only its rate as `frequency`, not {others or ["no frequency"]}.'
+            )
+            raise self._get_error(error_msg)
+
     def _get_network_request(self, name: str, jump: Mapping[str, Any]) -> tuple[str, dict] | None:
         """Return the request of a jump that changes a network, or `None`."""
         try:
@@ -174,7 +195,11 @@ class DynamicLaw(BaseLaw):
 
     def _get_further(self) -> dict[str, object]:
         """Return the further edges that close triangles of a created node, from a jump."""
-        requests = {name: self._get_network_request(name, jump) for name, jump in (self.jumps or {}).items()}
+        requests = {
+            name: self._get_network_request(name, jump)
+            for name, jump in (self.jumps or {}).items()
+            if not self._is_collapse(jump)
+        }
         further = [name for name, request in requests.items() if request is not None and request[0] == 'further']
         if not further:
             return {}
@@ -229,7 +254,9 @@ class DynamicLaw(BaseLaw):
     def _get_terms(self) -> list[BaseTerm]:
         """Return the terms the law holds, one or more per field it uses."""
         terms: list[BaseTerm] = []
-        if self.rate is not None:
+        if self.rate is not None and has_operator(self.rate):
+            terms.append(GeneratorLaw(self.rate, label=self.label))
+        elif self.rate is not None:
             terms.append(RateLaw(self.target, self.rate, label=self.label))
         if self.noise is not None:
             terms.append(NoiseLaw(self.target, self.noise, label=self.label, **dict(self.noise_params or {})))
@@ -241,7 +268,9 @@ class DynamicLaw(BaseLaw):
         if self.increment is not None:
             terms.append(UpdateLaw(self.target, self.increment, increment=True, label=self.label, **settings))
         for name, jump in (self.jumps or {}).items():
-            terms += self._get_jump_terms(name, jump)
+            collapse = self._is_collapse(jump)
+            terms += [DissipatorLaw(jump['change'], jump['frequency'], label=name)] if collapse else []
+            terms += [] if collapse else self._get_jump_terms(name, jump)
         for name, event in (self.events or {}).items():
             terms.append(
                 EventLaw(
@@ -290,7 +319,8 @@ class DynamicLaw(BaseLaw):
             for change in CONTINUOUS:
                 self._check_exclusive(step, change, f'State the step and the `{change}` in two laws.')
         for name in (*CONTINUOUS, *DISCRETE):
-            if params[name] is not None and self.target is None:
+            operator = name == 'rate' and has_operator(params[name])
+            if params[name] is not None and self.target is None and not operator:
                 error_msg = f'`{name}` needs a `target`, the value it changes.'
                 raise self._get_error(error_msg)
         for name, value in params.items():

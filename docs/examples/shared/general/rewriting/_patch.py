@@ -10,7 +10,7 @@ import numpy as np
 from shared.general.rewriting import _rewriting_compiler
 from shared.general.rewriting._errors import RewritingError
 from shared.general.rewriting._geometry_visual import GeometryVisual
-from shared.general.rewriting._substitution import SubstitutionLaw
+from shared.general.rewriting._substitution import Substitution
 from shared.general.rewriting.types import Placement, Vertices
 from skcomplex.components.elements import Element
 from skcomplex.components.spaces import BaseSpace
@@ -24,8 +24,8 @@ class PatchElement(Element):
     """An element that holds tiles that substitutions replace in parallel.
 
     A tile is a copy of a prototile, a basic shape, under an affine placement, a map that scales, rotates, and moves it.
-    At each step every tile is replaced at once by the tiles that its `SubstitutionLaw` gives. An interaction that binds
-    the patch sets these laws, such as a `RewritingInteraction`. The states of the patch are the count of each
+    At each step every tile is replaced at once by the tiles that its `Substitution` gives. An interaction that binds
+    the patch sets these rules, such as a `RewritingInteraction`. The states of the patch are the count of each
     prototile and the number `size` of tiles.
 
     Unlike `WordElement`, which rewrites a string of symbols, it rewrites shapes in the plane. Choose it when a model
@@ -40,7 +40,7 @@ class PatchElement(Element):
 
         tiles:
             Each tile at the start, as a pair of a prototile name and its placement, a dict of the keywords of an
-            affine map as in the pieces of `SubstitutionLaw`, or `None` for the first prototile in place.
+            affine map as in the pieces of `Substitution`, or `None` for the first prototile in place.
 
         prototiles:
             The basic shapes, a dict from the name of every prototile, which names its count state, to its vertices
@@ -107,7 +107,7 @@ class PatchElement(Element):
                 error_msg = f'The patch {self.label} has a tile of the unknown prototile {name!r}.'
                 raise RewritingError(error_msg)
             if placement is not None:
-                SubstitutionLaw._check_placement(f'the tiles of the patch {self.label!r}', placement)
+                Substitution._check_placement(f'the tiles of the patch {self.label!r}', placement)
 
     def _get_compiler(self) -> BaseCompiler:
         """Return the rewriting compiler, which compiles words and patches."""

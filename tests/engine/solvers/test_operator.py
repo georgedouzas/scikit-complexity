@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DissipatorLaw, GeneratorLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import local_operator
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.engine.compile._pass_compiler import PassCompiler
@@ -37,7 +37,7 @@ class RabiInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the drive of the qubit."""
         super()._prepare(context)
-        self.laws_ = [GeneratorLaw(context.omega / 2 * local_operator(context.target.psi, 'x'))]
+        self.laws_ = [DynamicLaw(rate=context.omega / 2 * local_operator(context.target.psi, 'x'))]
 
 
 class DecayInteraction(Interaction):
@@ -51,7 +51,8 @@ class DecayInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the decay of the qubit."""
         super()._prepare(context)
-        self.laws_ = [DissipatorLaw(local_operator(context.target.psi, 'minus'), context.gamma)]
+        decay = {'frequency': context.gamma, 'change': local_operator(context.target.psi, 'minus')}
+        self.laws_ = [DynamicLaw(jumps={'decay': decay})]
 
 
 class DephasingInteraction(Interaction):
@@ -65,7 +66,8 @@ class DephasingInteraction(Interaction):
         """Set the drive and the dephasing of the qubit."""
         super()._prepare(context)
         psi = context.target.psi
-        self.laws_ = [GeneratorLaw(local_operator(psi, 'x')), DissipatorLaw(local_operator(psi, 'z'), 0.3)]
+        dephase = {'frequency': 0.3, 'change': local_operator(psi, 'z')}
+        self.laws_ = [DynamicLaw(rate=local_operator(psi, 'x'), jumps={'dephase': dephase})]
 
 
 class XXZInteraction(Interaction):
@@ -88,8 +90,8 @@ class XXZInteraction(Interaction):
         super()._prepare(context)
         a, b = context.source.psi, context.target.psi
         self.laws_ = [
-            GeneratorLaw(
-                local_operator(a, 'x') * local_operator(b, 'x')
+            DynamicLaw(
+                rate=local_operator(a, 'x') * local_operator(b, 'x')
                 + local_operator(a, 'y') * local_operator(b, 'y')
                 + context.delta * local_operator(a, 'z') * local_operator(b, 'z'),
             ),

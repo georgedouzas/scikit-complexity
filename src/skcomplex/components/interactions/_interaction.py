@@ -430,7 +430,8 @@ class Interaction(BaseInteraction):
             params = law.get_params(deep=False) if isinstance(law, DynamicLaw) else {}
             others = [key for key in ('rate', 'noise', 'update', 'increment', 'events') if params.get(key) is not None]
             structural = all(
-                any(isinstance(key, _Count | _Links) for key in dict(jump.get('change') or {}))
+                isinstance(jump.get('change'), Mapping)
+                and any(isinstance(key, _Count | _Links) for key in jump['change'])
                 for jump in jumps.values()
             )
             if not isinstance(law, DynamicLaw) or others or not jumps or not structural:

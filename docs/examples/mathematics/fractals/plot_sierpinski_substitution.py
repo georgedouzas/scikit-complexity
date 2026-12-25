@@ -24,11 +24,11 @@ from shared.general.rewriting import (
     GeometryVisual,
     PatchElement,
     RewritingError,
-    SubstitutionLaw,
+    Substitution,
 )
 from shared.general.rewriting.types import Placement, Vertices
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm
+from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import (
     BaseSolver,
@@ -59,7 +59,7 @@ class SierpinskiInteraction(Interaction):
             The shape is unknown.
     """
 
-    _law_classes = (SubstitutionLaw,)
+    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, target: Role, shape: str = 'triangle') -> None:
         super().__init__(label)
@@ -85,7 +85,7 @@ class SierpinskiInteraction(Interaction):
         """
         super()._prepare(context)
         prototile, _, pieces = self._get_sierpinski_tiles(self.shape)
-        self.laws_: list[BaseTerm] = [SubstitutionLaw(prototile, pieces)]
+        self.laws_: list[BaseTerm] = [DynamicLaw(target=context.target, update=Substitution(prototile, pieces).rewrite)]
 
     @staticmethod
     def _get_sierpinski_tiles(shape: str) -> tuple[str, Vertices, list[tuple[str, Placement]]]:
@@ -313,7 +313,10 @@ with tempfile.TemporaryDirectory() as folder:
 
 # Check that the Sierpinski carpet replaces a square by eight smaller ones.
 interaction = SierpinskiInteraction('copies', target='sierpinski', shape='carpet')
-assert len(interaction.prepare(SimpleNamespace(target=None)).laws_[0].pieces) == 8
+assert (
+    len(interaction.prepare(SimpleNamespace(target=SimpleNamespace())).laws_[0].get_params()['update'].__self__.pieces)
+    == 8
+)
 
 
 # The former tests of the patches and substitutions of `shared.general.rewriting`.
@@ -351,12 +354,12 @@ def test_substitution_checks_its_pieces() -> None:
         ([('interval', {'matrix': [[1, 0], [0, 1]]})], "'matrix'"),
     ]:
         with expect_error(RewritingError, message):
-            SubstitutionLaw('interval', pieces)._check()
+            Substitution('interval', pieces)._check()
 
 
 def test_substitution_evaluates_its_maps_with_defaults() -> None:
     """Test that the value of a substitution gives every map its scale, rotation, and translation, with defaults."""
-    law = SubstitutionLaw('interval', [('interval', {'scale': 0.5})])
+    law = Substitution('interval', [('interval', {'scale': 0.5})])
     assert law._get_value({}) == [('interval', (0.5, 0.0, (0.0, 0.0)))]
 
 

@@ -19,9 +19,20 @@ from sklearn.base import clone
 from ...components.elements import BaseElement, Element
 from ...components.elements._element import RESERVED
 from ...components.interactions import BaseInteraction
-from ...components.laws import BaseTerm, DissipatorLaw, GeneratorLaw
+from ...components.laws import (
+    BaseTerm,
+    ConstraintLaw,
+    DissipatorLaw,
+    EventLaw,
+    GeneratorLaw,
+    JumpLaw,
+    NoiseLaw,
+    ObjectiveLaw,
+    RateLaw,
+    UpdateLaw,
+)
 from ...enums import FormKind, VariableKind
-from ...errors import IncompatibleLawsError, SkcomplexError, ValidationError
+from ...errors import IncompatibleLawsError, OperatorTermError, SkcomplexError, ValidationError
 from ...extras import load_extra
 from ...types import Array, Observable
 from .._utils import declarations_of, symbol, vector
@@ -120,6 +131,13 @@ class OperatorCompiler(BaseCompiler):
         except SkcomplexError as error:
             fix = 'Pass elements, groups, interactions, and systems as children.'
             return [self._get_issue_of(error, system.label, 'structure', fix)]
+        try:
+            self._compile_operator(system, max_dimension=getattr(self.solver, 'max_dimension', self.max_dimension))
+        except OperatorTermError as error:
+            fix = 'Give the law a generator in `rate` and Lindblad jumps, or move the term to a classical value.'
+            return [self._get_issue_of(error, system.label, 'operator-term', fix)]
+        except SkcomplexError:
+            return []
         return []
 
     def _compile(self, initial_state: Mapping[str, object]) -> BaseProblem:
@@ -451,8 +469,30 @@ class OperatorCompiler(BaseCompiler):
         if isinstance(law, DissipatorLaw):
             dissipators.append((owner, law.operator, law.rate))
             return
-        error_msg = f'{owner} returns the law {law._get_name()}, which {type(self).__name__} cannot compile.'
-        raise IncompatibleLawsError(error_msg)
+        field = OperatorCompiler._get_field_of(law)
+        label = law._get_fields().get('label')
+        named = f' {label!r}' if label else ''
+        error_msg = (
+            f'{owner} returns the law{named} with `{field}`, a {law._get_name()}, which {type(self).__name__} cannot '
+            'compile. A law on a state of a Hilbert space holds its generator in `rate` and its Lindblad terms as '
+            "jumps whose `change` is a collapse operator, such as `jumps={'decay': {'frequency': 0.5, 'change': L}}`."
+        )
+        raise OperatorTermError(error_msg)
+
+    @staticmethod
+    def _get_field_of(law: BaseTerm) -> str:
+        """Return the field of a dynamic or a static law that a term comes from."""
+        if isinstance(law, UpdateLaw):
+            return 'increment' if law.increment else 'update'
+        fields: tuple[tuple[type[BaseTerm], str], ...] = (
+            (RateLaw, 'rate'),
+            (NoiseLaw, 'noise'),
+            (JumpLaw, 'jumps'),
+            (EventLaw, 'events'),
+            (ConstraintLaw, 'constraint'),
+            (ObjectiveLaw, 'objective'),
+        )
+        return next((field for kind, field in fields if isinstance(law, kind)), law._get_name())
 
     def _get_interaction_laws(
         self,

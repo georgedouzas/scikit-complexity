@@ -30,7 +30,7 @@ from shared.checks import check_system, expect_error
 from shared.physics.quantum import QUBIT, ModeElement, QubitElement, SubsystemElement, mode_space, operator_measures
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import BaseInteraction, Interaction
-from skcomplex.components.laws import BaseTerm, DissipatorLaw, DynamicLaw, GeneratorLaw
+from skcomplex.components.laws import BaseTerm, DynamicLaw, GeneratorLaw
 from skcomplex.components.laws.utils import local_operator
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.engine._utils import symbol
@@ -181,7 +181,11 @@ class DephasingInteraction(Interaction):
                 The namespace of the spins of the target, the time `t`, and the parameters.
         """
         super()._prepare(context)
-        self.laws_ = [DissipatorLaw(local_operator(member.psi, 'z'), context.gamma) for member in context.target]
+        jumps = {
+            f'dephase_{index}': {'frequency': context.gamma, 'change': local_operator(member.psi, 'z')}
+            for index, member in enumerate(context.target)
+        }
+        self.laws_ = [DynamicLaw(jumps=jumps)]
 
 
 class XXZExchangeInteraction(Interaction):
@@ -240,7 +244,7 @@ class XXZExchangeInteraction(Interaction):
             + local_operator(first, 'y') * local_operator(second, 'y')
             + context.delta * local_operator(first, 'z') * local_operator(second, 'z')
         )
-        self.laws_ = [GeneratorLaw(context.J * exchange)]
+        self.laws_ = [DynamicLaw(rate=context.J * exchange)]
 
 
 class ZeemanFieldInteraction(Interaction):
@@ -272,7 +276,7 @@ class ZeemanFieldInteraction(Interaction):
                 The namespace of the spins of the target, the time `t`, and the parameters.
         """
         super()._prepare(context)
-        self.laws_ = [GeneratorLaw(-context.h * sum(local_operator(member.psi, 'z') for member in context.target))]
+        self.laws_ = [DynamicLaw(rate=-context.h * sum(local_operator(member.psi, 'z') for member in context.target))]
 
 
 def local_magnetization(member: SimpleNamespace) -> Expression:
@@ -573,7 +577,8 @@ class _DriveInteraction(Interaction):
         """Set the field and the decay."""
         super()._prepare(context)
         psi = context.target.psi
-        self.laws_ = [GeneratorLaw(local_operator(psi, 'x')), DissipatorLaw(local_operator(psi, 'minus'), 0.25)]
+        decay = {'frequency': 0.25, 'change': local_operator(psi, 'minus')}
+        self.laws_ = [DynamicLaw(rate=local_operator(psi, 'x'), jumps={'decay': decay})]
 
 
 class _ClassicalInteraction(Interaction):
@@ -658,7 +663,7 @@ assert len(problem.dissipators) == 1
 assert not problem.pure
 assert isinstance(_qubit().prepare().solver_, LindbladSolver)
 assert isinstance(_qubit().set_params(solver=UnitarySolver()).prepare().solver_, UnitarySolver)
-with expect_error(IncompatibleLawsError, 'RateLaw, which OperatorCompiler cannot compile'):
+with expect_error(IncompatibleLawsError, 'a RateLaw, which OperatorCompiler cannot compile'):
     OperatorCompiler().prepare(_qubit(_ClassicalInteraction('classical', target='q'))).apply()
 run = _qubit(_DriveInteraction('drive', target='q')).prepare().simulate(horizon=np.arange(2.0))
 assert run.get_values('purity')[-1] < 1

@@ -21,7 +21,7 @@ The package has one subpackage per concept, and every recipe is imported from it
 | `dynamics` | systems given as equations | `EquationInteraction`, `FlowInteraction`, `RelaxationInteraction`, `AnnotatedElement`, `DynamicalSystem`, `NetworkDynamicalSystem`, `ReactionDiffusionSystem`, `StockFlowSystem` |
 | `agents` | agent rules | `MovementInteraction`, `ChoiceInteraction`, `ImitationInteraction`, `EvolutionInteraction`, `BirthDeathInteraction` |
 | `matching` | markets that pair two groups | `MatchingInteraction` and its named rules |
-| `rewriting` | words and tilings that grow by rules | `WordElement`, `PatchElement`, `RewritingInteraction`, `ProductionLaw`, `SubstitutionLaw`, their structures, `GeometryVisual`, and `RewritingSolver` |
+| `rewriting` | words and tilings that grow by rules | `WordElement`, `PatchElement`, `RewritingInteraction`, `Production`, `Substitution`, their structures, `GeometryVisual`, and `RewritingSolver` |
 
 ## NonnegativeElement
 
@@ -1964,9 +1964,9 @@ the Fibonacci numbers.
 
 ```python
 from skcomplex.systems import System
-from shared.general.rewriting import ProductionLaw, RewritingInteraction, WordElement
+from shared.general.rewriting import Production, RewritingInteraction, WordElement
 
-growth = RewritingInteraction('growth', target='algae', laws=[ProductionLaw('A', 'AB'), ProductionLaw('B', 'A')])
+growth = RewritingInteraction('growth', target='algae', rules=[Production('A', 'AB'), Production('B', 'A')])
 algae = System(elements=[WordElement('algae', axiom='A')], interactions=[growth]).prepare()
 algae.simulate(horizon=5).get_values('algae.size').tolist()
 ```
@@ -1975,7 +1975,7 @@ The Thue and Morse sequence of symbolic dynamics comes from the same classes, wi
 becoming `10`.
 
 ```python continuation
-doubling = RewritingInteraction('doubling', target='morse', laws=[ProductionLaw('0', '01'), ProductionLaw('1', '10')])
+doubling = RewritingInteraction('doubling', target='morse', rules=[Production('0', '01'), Production('1', '10')])
 morse = System(elements=[WordElement('morse', axiom='0')], interactions=[doubling]).prepare()
 morse.simulate(horizon=3).get_values('morse.size').tolist()
 ```
@@ -2019,17 +2019,18 @@ it doubles every symbol of a word.
 
 ```python
 from skcomplex.systems import System
-from shared.general.rewriting import ProductionLaw, RewritingInteraction, WordElement
+from shared.general.rewriting import Production, RewritingInteraction, WordElement
 
-doubling = RewritingInteraction('doubling', target='word', laws=[ProductionLaw('A', 'AA')])
+doubling = RewritingInteraction('doubling', target='word', rules=[Production('A', 'AA')])
 word = System(elements=[WordElement('word', axiom='A')], interactions=[doubling]).prepare()
 word.simulate(horizon=3).get_values('word.size').tolist()
 ```
 
 The word holds 1, 2, 4, and 8 symbols.
 
-**How the engine runs it.** The interaction sets its laws in `laws_` when it is prepared on the namespace of its word,
-and the rewriting compiler, which the word names, compiles them into one kernel per word or patch.
+**How the engine runs it.** The interaction sets one `DynamicLaw(target=s.target, update=rule.rewrite)` for each rule
+in `laws_` when it is prepared on the namespace of its word, and the rewriting compiler, which the word names, reads the
+rules back and compiles them into one kernel per word or patch.
 
 **How it combines.** Rules that read parameters of their own, such as the ratio of a Cantor set, are written as a
 subclass of `Interaction` whose `_prepare` sets them, and its numeric arguments are parameters of the system that a
@@ -2040,16 +2041,16 @@ other law.
 
 Its source is [`shared.general.rewriting`](rewriting).
 
-## ProductionLaw
+## Production
 
-A `ProductionLaw` rewrites every matching symbol of a word by a string at every generation, as an L-system does. The
+A `Production` rewrites every matching symbol of a word by a string at every generation, as an L-system does. The
 Koch curve replaces each segment `F` by `F+F--F+F`, where `+` and `-` turn the drawing pen.
 
 ```python
 from skcomplex.systems import System
-from shared.general.rewriting import ProductionLaw, RewritingInteraction, WordElement
+from shared.general.rewriting import Production, RewritingInteraction, WordElement
 
-bend = RewritingInteraction('bend', target='koch', laws=[ProductionLaw('F', 'F+F--F+F')])
+bend = RewritingInteraction('bend', target='koch', rules=[Production('F', 'F+F--F+F')])
 koch = System(elements=[WordElement('koch', axiom='F')], interactions=[bend]).prepare()
 koch.simulate(horizon=3).get_values('koch.size').tolist()
 ```
@@ -2060,8 +2061,8 @@ The same law runs a grammar of linguistics. A sentence `S` becomes a noun phrase
 phrase becomes a determiner `D` and a word `W`, and a verb phrase takes a noun phrase as its object.
 
 ```python continuation
-grammar = [ProductionLaw('S', 'NV'), ProductionLaw('N', 'DW'), ProductionLaw('V', 'VN')]
-parsing = RewritingInteraction('grammar', target='sentence', laws=grammar)
+grammar = [Production('S', 'NV'), Production('N', 'DW'), Production('V', 'VN')]
+parsing = RewritingInteraction('grammar', target='sentence', rules=grammar)
 sentence = System(elements=[WordElement('sentence', axiom='S')], interactions=[parsing]).prepare()
 sentence.simulate(horizon=3).get_values('sentence.size').tolist()
 ```
@@ -2081,7 +2082,7 @@ stochastic production lies in `[0, 1]`, and preparing a system with it raises a 
 ```python continuation
 from shared.general.rewriting import RewritingError
 
-weeds = RewritingInteraction('weeds', target='weed', laws=[ProductionLaw('F', 'FF', probability=1.5)])
+weeds = RewritingInteraction('weeds', target='weed', rules=[Production('F', 'FF', probability=1.5)])
 try:
     System(elements=[WordElement('weed', axiom='F')], interactions=[weeds]).prepare()
 except RewritingError as error:
@@ -2105,11 +2106,11 @@ outer thirds of every interval builds the Cantor set.
 
 ```python
 from skcomplex.systems import System
-from shared.general.rewriting import PatchElement, RewritingInteraction, SubstitutionLaw
+from shared.general.rewriting import PatchElement, RewritingInteraction, Substitution
 
 thirds = [{'scale': 1 / 3}, {'scale': 1 / 3, 'translation': (2 / 3, 0)}]
 removal = RewritingInteraction(
-    'removal', target='cantor', laws=[SubstitutionLaw('interval', [('interval', third) for third in thirds])]
+    'removal', target='cantor', rules=[Substitution('interval', [('interval', third) for third in thirds])]
 )
 cantor = PatchElement('cantor', prototiles={'interval': [(0, 0), (1, 0)]})
 System(elements=[cantor], interactions=[removal]).prepare().simulate(horizon=3).get_values('cantor.size').tolist()
@@ -2120,7 +2121,7 @@ Replacing every triangle by its three corner triangles builds the Sierpinski tri
 ```python continuation
 corners = [(0, 0), (1 / 2, 0), (1 / 4, 1 / 2)]
 pieces = [('triangle', {'scale': 1 / 2, 'translation': corner}) for corner in corners]
-copies = RewritingInteraction('copies', target='sierpinski', laws=[SubstitutionLaw('triangle', pieces)])
+copies = RewritingInteraction('copies', target='sierpinski', rules=[Substitution('triangle', pieces)])
 triangle = PatchElement('sierpinski', prototiles={'triangle': [(0, 0), (1, 0), (1 / 2, 1)]})
 System(elements=[triangle], interactions=[copies]).prepare().simulate(horizon=3).get_values('sierpinski.size').tolist()
 ```
@@ -2152,9 +2153,9 @@ tiling of a quasicrystal, is written the same way.
 
 Its source is [`shared.general.rewriting`](rewriting).
 
-## SubstitutionLaw
+## Substitution
 
-A `SubstitutionLaw` replaces every tile of a prototile, a shape of tile, by smaller placed pieces at every generation.
+A `Substitution` replaces every tile of a prototile, a shape of tile, by smaller placed pieces at every generation.
 Each piece pairs a prototile name with an affine map from the frame of the parent tile, a dict of the keywords
 `scale`, `rotation` in degrees, `translation`, and `reflect` across the x axis, or of `matrix`, a homogeneous 3 by 3
 matrix. A missing keyword keeps the identity, and the scale, the rotation, and the translation can be expressions of
@@ -2163,12 +2164,12 @@ every square.
 
 ```python
 from skcomplex.systems import System
-from shared.general.rewriting import PatchElement, RewritingInteraction, SubstitutionLaw
+from shared.general.rewriting import PatchElement, RewritingInteraction, Substitution
 
 corners = [(i / 3, j / 3) for i in range(3) for j in range(3) if (i, j) != (1, 1)]
 pieces = [('square', {'scale': 1 / 3, 'translation': corner}) for corner in corners]
 square = {'square': [(0, 0), (1, 0), (1, 1), (0, 1)]}
-holes = RewritingInteraction('holes', target='carpet', laws=[SubstitutionLaw('square', pieces)])
+holes = RewritingInteraction('holes', target='carpet', rules=[Substitution('square', pieces)])
 carpet = System(elements=[PatchElement('carpet', prototiles=square)], interactions=[holes]).prepare()
 carpet.simulate(horizon=3).get_values('carpet.size').tolist()
 ```
@@ -2181,7 +2182,7 @@ squares of half the size.
 ```python continuation
 corners = [(0, 0), (1 / 2, 0), (0, 1 / 2), (1 / 2, 1 / 2)]
 pieces = [('square', {'scale': 1 / 2, 'translation': corner}) for corner in corners]
-refinement = RewritingInteraction('refinement', target='grid', laws=[SubstitutionLaw('square', pieces)])
+refinement = RewritingInteraction('refinement', target='grid', rules=[Substitution('square', pieces)])
 grid = System(elements=[PatchElement('grid', prototiles=square)], interactions=[refinement]).prepare()
 grid.simulate(horizon=3).get_values('grid.size').tolist()
 ```
@@ -2200,7 +2201,7 @@ raises a `RewritingError` for any other piece or for an unknown key of the dict.
 ```python continuation
 from shared.general.rewriting import RewritingError
 
-thirds = RewritingInteraction('thirds', target='tiles', laws=[SubstitutionLaw('square', [('square', 1 / 3)])])
+thirds = RewritingInteraction('thirds', target='tiles', rules=[Substitution('square', [('square', 1 / 3)])])
 try:
     System(elements=[PatchElement('tiles', prototiles=square)], interactions=[thirds]).prepare()
 except RewritingError as error:

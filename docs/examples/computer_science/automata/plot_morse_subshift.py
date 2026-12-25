@@ -16,7 +16,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from shared.checks import check_system
-from shared.general.rewriting import ProductionLaw, RewritingInteraction, WordElement
+from shared.general.rewriting import Production, RewritingInteraction, WordElement
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -120,7 +120,7 @@ class MorseSubshiftSystem(BaseSystem):
                 RewritingInteraction(
                     'doubling',
                     target='morse',
-                    laws=[ProductionLaw('0', '01'), ProductionLaw('1', '10')],
+                    rules=[Production('0', '01'), Production('1', '10')],
                 ),
             ],
         )

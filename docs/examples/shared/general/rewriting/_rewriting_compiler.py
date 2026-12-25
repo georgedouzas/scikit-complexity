@@ -14,10 +14,10 @@ from sage.all__sagemath_symbolics import NN, SR, Expression
 from shared.general.rewriting import _patch, _word
 from shared.general.rewriting._errors import RewritingError
 from shared.general.rewriting._patch_kernel import PatchKernel
-from shared.general.rewriting._production import ProductionLaw
+from shared.general.rewriting._production import Production
 from shared.general.rewriting._rewriting_problem import RewritingProblem
 from shared.general.rewriting._rewriting_solver import RewritingSolver
-from shared.general.rewriting._substitution import SubstitutionLaw
+from shared.general.rewriting._substitution import Substitution
 from shared.general.rewriting._word_kernel import WordKernel, _Parameters
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import BaseInteraction
@@ -28,11 +28,11 @@ from skcomplex.enums import FormKind
 from skcomplex.errors import IncompatibleLawsError, SkcomplexError, ValidationError
 from skcomplex.types import Visual
 
-LAWS_OF = {'sequence': ProductionLaw, 'tiling': SubstitutionLaw}
-PRODUCTION_LAWS = (ProductionLaw, SubstitutionLaw)
+RULES_OF = {'sequence': Production, 'tiling': Substitution}
+RULES = (Production, Substitution)
 
 
-type Production = ProductionLaw | SubstitutionLaw
+type Rule = Production | Substitution
 
 
 class RewritingCompiler(BaseCompiler):
@@ -162,22 +162,24 @@ class RewritingCompiler(BaseCompiler):
         interaction: BaseInteraction,
         bound: Mapping[str, str],
         namespaces: Mapping[str, SimpleNamespace],
-    ) -> list[Production]:
+    ) -> list[Rule]:
         """Return the checked productions or substitutions an interaction sets."""
         roles = {name: namespaces[target] for name, target in bound.items()}
         namespace = SimpleNamespace(**roles, **vars(namespaces[path]))
         returned = list(interaction._get_laws_of(namespace))
-        laws = [law for law in returned if isinstance(law, PRODUCTION_LAWS)]
-        wrong = [law for law in returned if not isinstance(law, PRODUCTION_LAWS)]
+        rules = [getattr(getattr(law, 'value', None), '__self__', None) for law in returned]
+        wrong = [law for law, rule in zip(returned, rules, strict=True) if not isinstance(rule, RULES)]
         if wrong:
             error_msg = (
-                f'{path} sets {type(wrong[0]).__name__} in `laws_`, but a word or a patch changes by its '
-                'productions only. Set ProductionLaw or SubstitutionLaw laws.'
+                f'{path} sets {type(wrong[0]).__name__} in `laws_`, but a word or a patch changes by its rules only. '
+                'Set dynamic laws whose update is the rewrite of a rule, such as '
+                'DynamicLaw(target=s.target, update=Production(...).rewrite).'
             )
             raise RewritingError(error_msg)
-        for law in laws:
-            law._check()
-        return laws
+        checked = [rule for rule in rules if isinstance(rule, RULES)]
+        for rule in checked:
+            rule._check()
+        return checked
 
     @staticmethod
     def _get_parameters(
@@ -235,7 +237,7 @@ class RewritingCompiler(BaseCompiler):
     def _get_compiled(
         path: str,
         element: Element,
-        laws: list[Production],
+        laws: list[Rule],
         parameters: _Parameters,
         values: npt.NDArray[np.float64],
     ) -> WordKernel | PatchKernel:
@@ -247,7 +249,7 @@ class RewritingCompiler(BaseCompiler):
         if kind is None:
             error_msg = f'{path} holds no sequence or tiling that rewriting laws rewrite.'
             raise ValidationError(error_msg)
-        expected = LAWS_OF[kind]
+        expected = RULES_OF[kind]
         wrong = [law for law in laws if not isinstance(law, expected)]
         if wrong:
             error_msg = f'{type(element).__name__} {path!r} is rewritten by {expected.__name__}s, but got {wrong[0]!r}.'
@@ -257,14 +259,14 @@ class RewritingCompiler(BaseCompiler):
             kernel = WordKernel(
                 path,
                 element,
-                [law for law in laws if isinstance(law, ProductionLaw)],
+                [law for law in laws if isinstance(law, Production)],
                 parameters,
             )
         elif isinstance(element, _patch.PatchElement):
             kernel = PatchKernel(
                 path,
                 element,
-                [law for law in laws if isinstance(law, SubstitutionLaw)],
+                [law for law in laws if isinstance(law, Substitution)],
                 parameters,
             )
         else:
@@ -338,7 +340,7 @@ class RewritingCompiler(BaseCompiler):
         namespaces.update({path: SimpleNamespace(t=RewritingCompiler._get_symbol('t')) for path in rewritten})
         parameters = _Parameters(tuple(symbols.values()), RewritingCompiler._get_symbol('t'))
         initial_parameters = np.asarray(values, dtype=float)
-        productions: dict[str, list[Production]] = {path: [] for path in elements}
+        productions: dict[str, list[Rule]] = {path: [] for path in elements}
         for path, (_, interaction) in interactions.items():
             laws = RewritingCompiler._get_productions(path, interaction, bound[path], namespaces)
             for target in dict.fromkeys(bound[path].values()):

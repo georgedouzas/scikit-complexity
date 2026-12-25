@@ -7,8 +7,17 @@ import pytest
 from sage.all__sagemath_symbolics import var
 
 from skcomplex.components.elements import Element
-from skcomplex.components.laws import DynamicLaw, EventLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
-from skcomplex.components.laws.utils import draw, final, fractional, integral, where
+from skcomplex.components.laws import (
+    DissipatorLaw,
+    DynamicLaw,
+    EventLaw,
+    GeneratorLaw,
+    JumpLaw,
+    NoiseLaw,
+    RateLaw,
+    UpdateLaw,
+)
+from skcomplex.components.laws.utils import draw, final, fractional, integral, local_operator, where
 from skcomplex.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.errors import ValidationError
 
@@ -141,3 +150,26 @@ def test_run_helpers_belong_to_objectives(field: str) -> None:
     law = DynamicLaw(target=X, **{field: integral(X**2) + final(X)})
     with pytest.raises(ValidationError, match=f'`{field}` holds `integral` or `final`.*objective of a `StaticLaw`'):
         law._check()
+
+
+def test_operator_rate_and_collapse_jumps_lower_to_the_operator_terms():
+    """Test that a rate of local operators lowers to the generator and a collapse jump to a dissipator."""
+    q = var('q')
+    law = DynamicLaw(
+        rate=local_operator(q, 'z'),
+        jumps={'decay': {'frequency': 0.5, 'change': local_operator(q, 'minus')}},
+    )
+    law._check()
+    generator, dissipator = law._get_terms()
+    assert isinstance(generator, GeneratorLaw)
+    assert generator.operator == local_operator(q, 'z')
+    assert isinstance(dissipator, DissipatorLaw)
+    assert (dissipator.operator, dissipator.rate, dissipator.label) == (local_operator(q, 'minus'), 0.5, 'decay')
+
+
+def test_collapse_jump_takes_only_a_frequency():
+    """Test that a jump whose change is a collapse operator rejects another clock and a reset."""
+    q = var('q')
+    jump = {'probability': 0.5, 'change': local_operator(q, 'minus')}
+    with pytest.raises(ValidationError, match='takes only its rate as `frequency`'):
+        DynamicLaw(jumps={'decay': jump})._check()
